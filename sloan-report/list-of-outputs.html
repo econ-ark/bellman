@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>List of outputs · Bellman: A Declarative Modeling Language for Economic Dynamics</title>
+<meta name="description" content="Final substantive report to the Alfred P. Sloan Foundation on Bellman, a declarative modeling language for economic dynamics.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+<a class="skip" href="#report">Skip to the report</a>
+
+<header class="bar">
+  <div class="bar-inner">
+    <a class="home" href="https://bellman.io/"><img src="logo.svg" alt="" width="40" height="36">Project Bellman</a>
+    <a class="report" href="index.html">Sloan final substantive report</a>
+    <a class="pdf" href="sloan-final-report.pdf">Download PDF</a>
+  </div>
+</header>
+
+<main id="report">
+<h2 id="list-of-outputs"><span class="secnum">3</span> List of outputs</h2>
+<h3 id="project-bellman"><span class="secnum">3.1</span> Project Bellman</h3>
+<ul>
+<li><strong>Pre-release of the Project Bellman <a href="https://github.com/econ-ark/bellman">repository</a> and <a href="https://bellman.io/">website</a></strong>, which hold the language, the compiler and the documentation under the Apache 2.0 license (31 October 2026).</li>
+<li><strong><a href="https://bellman.io/bellman-calculus/">The Bellman calculus</a></strong>, the formal type system of the language (31 October 2026).</li>
+<li><strong><a href="https://github.com/econ-ark/bellman/tree/d0aef6bb2abd8c2b049a55926fbf2b2b1e25d3cb/applications">15 example models</a></strong> from the literature and the HARK library, with semantic ontologies compiled for 47 of their 53 model files (23 November 2026).</li>
+<li><strong>Pre-release of Bellman Workbench</strong>, an <a href="https://bellman.io/overview/07-workbench/">integrated development environment</a> in which a user specifies a model graphically (November 2026).</li>
+<li><strong>Pre-release of Matsya</strong>, the AI harness, with a <a href="https://bellman.io/matsya/">guide</a>. A <a href="https://github.com/econ-ark/matsya/tree/697cea6b43f3fa2873d3c0e21b32d704934ef162">prototype</a> translated between model files and mathematical descriptions (April 2026). A test of translation used excerpts of ten papers (October 2026).</li>
+<li><strong>Grammar rebuilt on dynspec</strong>, the grammar of the Dyno library by Pablo Winant and Ousema Bouaneni (August 2026). Dynspec merged <a href="https://github.com/EconForge/dyno.py/pull/15">our changes</a> on 1 October 2026.</li>
+<li><strong>Initial set of Rosetta stones for HARK and dolo</strong>. Rosetta stones for Dynare, QuantEcon and other toolkits are in preparation.</li>
+<li><strong>HARK releases 0.17.0 to <a href="https://github.com/econ-ark/HARK/releases/tag/0.17.2">0.17.2</a></strong> (January to May 2026). Lujan maintained HARK, and the releases raised the number of HARK’s model files from 12 to 15.</li>
+</ul>
+<h3 id="society-for-computational-economics-working-group-1"><span class="secnum">3.2</span> Society for Computational Economics Working Group 1</h3>
+<ul>
+<li><strong>Venice workshop</strong>, the workshop of the proposal, which the Society held as its pre-conference on toolkits (28 June 2026). At the workshop the Society began its research program <a href="https://llorracc.github.io/workspace-comp-econ-soc/readme/"><em>AI as Babel Fish for Structural Economics</em></a>. Shanker presented the language for one hour, with <a href="https://github.com/econ-ark/cef-2026-slides">slides</a> by Carroll and Shanker, and the public <a href="https://llorracc.github.io/workspace-comp-econ-soc/preconference-summary/">record of the workshop</a> holds the responses of developers of Dynare, QuantEcon, the sequence-space Jacobian toolkit, dolo, the VFI Toolkit, GDSGE and RISE. About 25 people attended in person and 14 remotely.</li>
+<li><strong>Working Group 1 of the Society</strong>, on language and semantics, which Shanker and Matt McKay of QuantEcon co-chair. The group had eight volunteers by 14 July 2026, held its <a href="https://econ-ark.github.io/sce-wg-1/meeting-2026-10-01.html">first full meeting</a> on 1 October 2026, and includes developers of Dynare, the VFI Toolkit, GDSGE and QuantEcon. Its proposal for a journal special issue on semantic ontologies is in draft, and the group has first drafts of ontologies for <a href="https://github.com/econ-ark/sce-wg-1/blob/main/ontologies/probability-distributions/README.md">probability distributions</a> and for a class of <a href="https://github.com/econ-ark/sce-wg-1/blob/main/ontologies/buffer-stock-models/README.md">saving models</a> (October and November 2026).</li>
+<li><strong>QuantEcon community library</strong>, which we helped to initiate. We contributed its first model, the <a href="https://quantecon.github.io/community-library/models/buffer-stock/">buffer-stock saving model</a>, and an implementation of the model in HARK (draft of 20 October 2026).</li>
+<li><strong>Presentations of the Bellman calculus</strong> by Shanker to the Tv = v reading group in mathematical economics, which John Stachurski chairs (several sessions in 2026). The <a href="https://akshayshanker.github.io/DP-cat/">slides</a> are public.</li>
+</ul>
+<h3 id="papers"><span class="secnum">3.3</span> Papers</h3>
+<ol type="1">
+<li>Lujan, <em>The Sequential Endogenous Grid Method</em>. Published in the <a href="https://doi.org/10.1016/j.jedc.2026.105442"><em>Journal of Economic Dynamics and Control</em>, volume 194</a>.</li>
+<li>Lujan, <em>The Endogenous Grid Method for Epstein–Zin Preferences</em>. <a href="https://arxiv.org/abs/2601.04438">arXiv 2601.04438</a>, January 2026; submitted to <em>Computational Economics</em>.</li>
+<li>Carroll, Chipeniuk, Lujan, Tokuoka and Wu, <em>The Method of Moderation</em>. An Econ-ARK replication archive (<a href="https://econ-ark.github.io/method-of-moderation/">REMARK</a>); submitted to the <em>Journal of Economic Dynamics and Control</em>.</li>
+<li>Bardóczy, Shanker and Velásquez-Giraldo, <em>Sequence-Space Jacobians of Life-Cycle Models</em>. Federal Reserve Board <a href="https://www.federalreserve.gov/econres/feds/sequence-space-jacobians-of-life-cycle-models.htm">working paper</a>, June 2026; submitted to a journal.</li>
+<li>Lujan, <em>Theoretical Foundations of Sequential Dynamic Programming</em>. <a href="https://arxiv.org/abs/2610.27449">arXiv 2610.27449</a>, October 2026.</li>
+<li>Shanker and Stachurski, <em>Firm Entry and Exit with Unbounded Productivity</em>. <a href="https://arxiv.org/abs/1910.14023v4">arXiv 1910.14023</a>, revised November 2026.</li>
+<li>Carroll and Lujan, <em>Theory-Informed Neural Networks for Heterogeneous-Agent Macroeconomics</em>. Working paper.</li>
+</ol>
+<p><strong class="parahead">People supported.</strong> The grant supported two researchers, Shanker and Lujan. Lujan is an early-career researcher. The grant did not fund any students or postdoctoral fellows.</p>
+
+<nav class="steps" aria-label="Sections"><a class="previous" href="key-changes.html"><span class="step-label">Previous</span><span class="secnum">2</span>Key changes</a><a class="next" href="diversity-equity-and-inclusion.html"><span class="step-label">Next</span><span class="secnum">4</span>Diversity, equity and inclusion</a></nav>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <p><strong>Econ-ARK</strong> Sloan final substantive report</p>
+    <p><a href="index.html">Contents</a> <a href="sloan-final-report.pdf">Download PDF</a> <a href="https://bellman.io/">bellman.io</a></p>
+  </div>
+</footer>
+</body>
+</html>

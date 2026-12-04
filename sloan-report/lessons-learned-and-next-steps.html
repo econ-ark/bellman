@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lessons learned and next steps · Bellman: A Declarative Modeling Language for Economic Dynamics</title>
+<meta name="description" content="Final substantive report to the Alfred P. Sloan Foundation on Bellman, a declarative modeling language for economic dynamics.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+<a class="skip" href="#report">Skip to the report</a>
+
+<header class="bar">
+  <div class="bar-inner">
+    <a class="home" href="https://bellman.io/"><img src="logo.svg" alt="" width="40" height="36">Project Bellman</a>
+    <a class="report" href="index.html">Sloan final substantive report</a>
+    <a class="pdf" href="sloan-final-report.pdf">Download PDF</a>
+  </div>
+</header>
+
+<main id="report">
+<h2 id="lessons-learned-and-next-steps"><span class="secnum">5</span> Lessons learned and next steps</h2>
+<h3 id="challenges-and-lessons"><span class="secnum">5.1</span> Challenges and lessons</h3>
+<p><strong class="parahead">Language design.</strong> The hardest problem was to make a language general enough for the range of models that economists write and exact enough for a program to check. In May 2026 the idea of compiling a model file into a semantic ontology solved this problem. From this work we learned to settle the semantics first and to keep the syntax, the grammar and the semantics of a language as separate parts rather than as one monolithic language system. The literature on declarative languages draws this lesson, but few systems apply it, and the lesson guided our rebuilding of the grammar on dynspec.</p>
+<p><strong class="parahead">AI systems.</strong> Because AI systems changed quickly, from February 2026 the verification of model code written by AI systems became a central aim of the design, and we added Matsya to the work plan.</p>
+<p><strong class="parahead">Adoption.</strong> Working group members pointed out that existing toolkits will not simply adopt a new language system to replace their own, because each toolkit has its own language and users. Thus the approach of Project Bellman is to provide an ontology for interoperation between toolkits and with AI, rather than to replace existing language systems. A standard therefore has to come from the bottom up, through applications that the community itself builds.</p>
+<p>Users also want to keep control over their modeling methods. This led to greater emphasis on user control, so the user keeps full control of the implementing code and may use the semantic ontology in any way.</p>
+<p><strong class="parahead">Common framework.</strong> Members of the working group asked why a statement of a model’s meaning must be machine-readable when an AI system can read a textbook. That question helped shape our educational work. McKay and Shanker wrote a <a href="https://econ-ark.github.io/sce-wg-1/semantic-ontology-primer/">primer on semantic ontologies</a> for the working group, and the community library gives economists examples to work through.</p>
+<h3 id="next-steps-and-sustainability"><span class="secnum">5.2</span> Next steps and sustainability</h3>
+<p><strong class="parahead">Technical work.</strong> Key areas of further technical work include:</p>
+<ul>
+<li>Further applications, the completion of the Rosetta stones for HARK and the addition of other toolkits.</li>
+<li>Before the formal release, we will test the software, checking solver code against the semantic ontology and the compiler against the Bellman calculus.</li>
+<li>A formal theoretical paper on the Bellman calculus.</li>
+</ul>
+<p><strong class="parahead">Community.</strong> The key to the community work is to build genuine collaboration through Working Group 1 of the Society and the QuantEcon community library. The working group is now settling the journal, the editors and the contributors of the special issue. Beyond the working group, Shanker will present the language at a meeting with QuantEcon during the annual meeting of the Allied Social Science Associations in Washington, DC (3 to 5 January 2027).</p>
+<p><strong class="parahead">Sustainability.</strong> Since September 2026 Econ-ARK’s general funds have paid for the development of the language, including its public release. We received these funds from consulting work with T. Rowe Price. We plan to fund further development through executive education and to pursue other sponsorship opportunities, and we are pursuing grants to explore the mathematical theory of the links between the language and AI systems.</p>
+
+<nav class="steps" aria-label="Sections"><a class="previous" href="diversity-equity-and-inclusion.html"><span class="step-label">Previous</span><span class="secnum">4</span>Diversity, equity and inclusion</a></nav>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <p><strong>Econ-ARK</strong> Sloan final substantive report</p>
+    <p><a href="index.html">Contents</a> <a href="sloan-final-report.pdf">Download PDF</a> <a href="https://bellman.io/">bellman.io</a></p>
+  </div>
+</footer>
+</body>
+</html>
