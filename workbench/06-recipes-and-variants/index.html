@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1412,6 +1412,8 @@
       
         
       
+        
+      
     
     
     
@@ -1497,7 +1499,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1526,6 +1528,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2034,6 +2064,8 @@
       
         
       
+        
+      
     
     
     
@@ -2092,6 +2124,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2315,7 +2375,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2531,7 +2591,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2561,6 +2621,8 @@
   
     
     
+      
+        
       
         
       
@@ -2666,6 +2728,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3093,7 +3183,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3530,7 +3620,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6046,7 +6136,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7748,7 +7838,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8029,29 +8119,29 @@
 <p>A <strong>recipe</strong> names the trellis file, the stage declarations, and the sources that supply parameter values, numerical settings, and method assignments. Each use of a stage in a period is a <strong>stage occurrence</strong>, with the sources the recipe selects for that period. The base recipe is <code>declaration/spec.yml</code>. <a href="../../Bellman-Sym/08-bellman-factory/">The Bellman factory</a>.</p>
 <h2 id="1-select-a-recipe-and-inspect-a-stage">1 Select a recipe and inspect a stage<a class="headerlink" href="#1-select-a-recipe-and-inspect-a-stage" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Open the model folder containing <code>declaration/</code>. In <strong>Files</strong>, choose <code>spec.yml</code> or a variant such as <code>spec.high-risk.yml</code>. The editor opens the file, <strong>Trellis</strong> shows that recipe's periods, and the path at the top names the active recipe.</li>
+<li>Open the model folder containing <code>declaration/</code>. In <strong>Files</strong>, choose <code>spec.yml</code> or a variant such as <code>spec.high-risk.yml</code>. The editor opens the file, <strong>Trellis</strong> shows that recipe's periods, and the path in the main bar names the active recipe.</li>
 <li>Open <strong>Inspector</strong> to see <strong>Recipe</strong> under the editor. The top control names the trellis file. Each stage row shows the stage key, its file, and entries under <strong>Calibration</strong>, <strong>Settings</strong>, <strong>Methods</strong>, and <strong>Periods</strong>.</li>
-<li>To see the values used at a particular occurrence, double-click its card in <strong>Trellis</strong>, or select the card and choose <strong>Open the stage</strong> in <strong>Details</strong>. The stage file opens with that occurrence's bindings. Use <strong>Parameters</strong>, <strong>Settings</strong>, or <strong>Methods</strong> in the Inspector. The position control in the top path lets you select another occurrence when the file is used more than once. If opening a stage from <strong>Files</strong> shows it without values, select the intended recipe and open the stage from its trellis card.</li>
+<li>To see the values used at a particular occurrence, double-click its card in <strong>Trellis</strong>, or select the card and choose <strong>Open the stage</strong> in <strong>Details</strong>. The stage file opens with that occurrence's bindings. Use <strong>Parameters</strong>, <strong>Settings</strong>, or <strong>Methods</strong> in the Inspector. The position control in the path lets you select another occurrence when the file is used more than once. If opening a stage from <strong>Files</strong> shows it without values, select the intended recipe and open the stage from its trellis card.</li>
 </ol>
 <p>The period selector above the graph filters what you see. Choose <strong>all</strong> or a period range, untick stage keys to hide their occurrences, or type a restriction such as <code>periods 0–2</code>, <code>stages cons, port</code>, or <code>periods 0–1, stages cons</code> and press Enter. The restriction affects the view. To change the periods in which a stage occurs, edit its recipe row as described below.</p>
 <h2 id="2-change-the-files-a-recipe-uses">2 Change the files a recipe uses<a class="headerlink" href="#2-change-the-files-a-recipe-uses" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Open the recipe and click a stage row in <strong>Recipe</strong>, or focus the row and press Enter or Space. The open row shows selectors for its stage file and its existing source entries. Use the trellis selector above the table to choose a different trellis file.</li>
-<li>Choose a file of the matching kind. <strong>Calibration</strong> supplies parameter values, <strong>Settings</strong> supplies numerical choices such as grid sizes, and <strong>Methods</strong> names the routines attached to named targets in the stage. A source list is read in order, with later entries overriding assignments to the same name. Sources listed for a period range apply after the common <code>all</code> list. To add a source entry or range list, edit the recipe text.</li>
-<li>An entry such as <code>$cons_calibration</code> is a <strong>slot</strong>, a place for a mapping passed when loading the recipe in Python. An unfilled slot contributes no assignments. To use a saved source in the Workbench, replace the slot with a matching file in the selector. Where <strong>New file</strong> is offered beside a slot, it creates a starter source, replaces the slot with its path, and opens the file for editing.</li>
+<li>Choose a file of the matching kind. <strong>Calibration</strong> supplies parameter values, <strong>Settings</strong> supplies numerical choices such as grid sizes, and <strong>Methods</strong> names the numerical methods attached to named targets in the stage. A source list is read in order, with later entries overriding assignments to the same name. Sources listed for a period range apply after the common <code>all</code> list. To add a source entry or range list, edit the recipe text.</li>
+<li>An entry such as <code>$cons_calibration</code> is a <strong>slot</strong>, a place for a mapping passed when loading the recipe in Python. An unfilled slot contributes no assignments. To use a saved source in the Workbench, replace the slot with a matching file in the selector. Where the slot stands in place of the calibration of a stage with parameters, the Workbench shows the stage as its stage file alone defines it, and binds its methods and its settings once a file takes the place of the slot and gives every parameter a value. Where <strong>New file</strong> is offered beside a slot, it creates a starter source, replaces the slot with its path, and opens the file for editing.</li>
 <li>To restrict a stage to certain periods, enter a range such as <code>0–0</code> in its <strong>Periods</strong> cell and press Enter. This writes <code>periods: [0, 0]</code> and leaves the stage active only in the terminal period if the period lists it. Clearing the cell removes the recipe's restriction. This is separate from a source range, which changes the assignments a stage receives in periods where it is already active.</li>
 <li>Inspect the recipe's edited text and save it. If <strong>New file</strong> opened a source, fill and save that file, then return to the recipe and save its changed reference. Reopen an occurrence to check the applied bindings. <strong>Problems</strong> links to any binding refusal and the source it names.</li>
 </ol>
 <p>See <a href="../../Bellman-Sym/08-bellman-factory/#32-the-source-lists-and-the-merge">Source order, slots and period ranges</a> for the rules on merging sources.</p>
-<p>In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated declarations keep their calibration sources. A fixed table or function gives an age profile, read at an age field supplied through the model. The recipe still permits positional calibration; methods and settings can vary independently of modularity.</p>
+<p>In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated declarations keep their calibration sources. A fixed table or function gives an age profile, read at the age the model supplies. The recipe still permits positional calibration; methods and settings can vary independently of modularity.</p>
 <p>To change an existing table or matrix, follow its parameter-name source link in <strong>Parameters</strong>, edit the YAML in the source file, and save it. The value-entry control can add a missing list or matrix, but refuses to replace an existing entry with a list. Reopen the occurrence to inspect the bound result.</p>
 <h2 id="3-create-a-variant">3 Create a variant<a class="headerlink" href="#3-create-a-variant" title="Permanent link">&para;</a></h2>
 <ol>
 <li>In <strong>Files</strong>, choose <strong>New variant</strong>. It starts from <code>declaration/spec.yml</code>, even if another recipe is open. Save pending changes to the recipe, its trellis file, or a period template it uses before copying.</li>
-<li>Enter a <strong>Name</strong> such as <code>high-risk</code>, using letters, digits, and hyphens, and choose <strong>Write the variant</strong>. The Workbench creates <code>spec.high-risk.yml</code>, <code>trellis.high-risk.yml</code>, and copies of the period templates the base trellis names. It opens the new recipe and shows its trellis.</li>
+<li>Enter a <strong>Name</strong> such as <code>high-risk</code>, using letters, digits, and hyphens, and choose <strong>Write the variant</strong>. Workbench creates <code>spec.high-risk.yml</code>, <code>trellis.high-risk.yml</code>, and copies of the period templates the base trellis names. It opens the new recipe and shows its trellis.</li>
 <li>Edit period lists or connectors through the variant's files. To vary a calibration, setting, or method independently, give the variant its own source file and choose that file in the variant recipe. To vary an equation, copy the stage declaration to a separate stage folder and point the variant's stage row to it.</li>
 </ol>
-<p>The copy shares the original stage files and the calibration, settings, methods, and registry sources they reference until you change those paths. Editing a shared source affects every recipe that names it. The <strong>New variant</strong> form lists the registry sources the copy keeps, such as an age-profile table. Check its domain and the terminal data you supply if the variant changes the ages its recurrence reaches. <a href="../../Bellman-Sym/reference/model-directory-layout/#3-variants">Variants in the model directory</a>.</p>
+<p>The copy shares the original stage files, the calibration, settings and methods sources they reference, and the sources of the recipe's <code>registry</code> block, until you change those paths. Editing a shared source affects every recipe that names it. The <strong>New variant</strong> form lists the <code>registry</code> sources the copy keeps, such as an age-profile table. Check its domain and the terminal data you supply if the variant changes the ages its recurrence reaches. <a href="../../Bellman-Sym/reference/model-directory-layout/#3-variants">Variants in the model directory</a>.</p>
 <h2 id="4-give-a-variant-its-own-calibration">4 Give a variant its own calibration<a class="headerlink" href="#4-give-a-variant-its-own-calibration" title="Permanent link">&para;</a></h2>
 <p>Change the safe return in a disposable copy of <code>applications/cons-port</code>:</p>
 <ol>

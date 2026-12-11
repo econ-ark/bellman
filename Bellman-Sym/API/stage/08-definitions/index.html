@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1947,6 +1977,8 @@
       
         
       
+        
+      
     
     
     
@@ -2005,6 +2037,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2308,7 +2368,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2524,7 +2584,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2554,6 +2614,8 @@
   
     
     
+      
+        
       
         
       
@@ -2659,6 +2721,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3086,7 +3176,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3523,7 +3613,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6039,7 +6129,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7741,7 +7831,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8046,22 +8136,22 @@
 <h1 id="the-definitions-table">The definitions table<a class="headerlink" href="#the-definitions-table" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p><code>stage.definitions</code> is the read-only table of everything a stage file declares, each name once, and of every line its <a href="../../../01-stage/#3-builder-blocks">blocks</a> write, in file order. A record is read by its identity as a key, <code>list()</code> answers the table grouped by kind and <code>denote(identity)</code> the card of one record. Every listing is printed by the package from <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>, except the last, which is printed from the perfect-foresight stage file <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl</code> with its methods file <code>methods.bl</code>, which defines the stationary coefficients, and its calibration file.</p>
+<p><code>stage.definitions</code> is the read-only table of everything a stage file declares, each name once, and of every line its <a href="../../../01-stage/#3-builder-blocks">blocks</a> write, in file order. A record is read by its identity as a key, <code>stage.definitions[identity]</code>, which answers the handle of the record, and the handle's <code>math</code> is the card of the record; <code>list()</code> answers the table grouped by kind. Every listing is printed by the package from <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>, except the last, which is printed from the perfect-foresight stage file <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl</code> with its calibration file and its methods file <code>methods.bl</code>, which defines the stationary coefficients.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../01-the-stage/">The stage</a>: the object <code>stage</code> below; <a href="../../../01-stage/">Stage tutorial</a>: the declarations as the file writes them.
 <strong>Used by</strong> — <a href="../05-piece/">A piece</a>: the kernels an operation reads from this table.
-<strong>Formal account</strong> — <a href="../../../../bellman-calculus/04-fields%2C%20functions%20and%20types/">Fields, functions and types</a>: the sets and functions a record denotes.
+<strong>Formal account</strong> — <a href="../../../../bellman-calculus/04-fields%2C%20functions%20and%20types/">Variables, functions and types</a>: the sets and functions a record denotes.
 <strong>See also</strong> — <a href="../../">API</a> §2.4: every path of the stage object in one table.</p>
 </details>
-<p>The graphs of a stage refer to its definitions by <strong>identity</strong>, a key of the form <code>&lt;stage&gt;:&lt;kind&gt;:&lt;name&gt;</code>, <code>cons:parameter:ρ</code>, whose middle segment names the kind of the record; a line's record is keyed by the line's address instead, <code>cntn_to_dcsn.value</code>. Two kinds are made by the construction from the blocks: a record of kind <code>g</code> is a <strong>law of motion</strong>, the map a forward block applies to the state, and a record of kind <code>G</code> is a <strong>value aggregator</strong>, the pointwise function a backward block applies to the continuation value.</p>
+<p>The graphs of a stage refer to its definitions by <strong>identity</strong>, a key of the form <code>&lt;stage&gt;:&lt;kind&gt;:&lt;name&gt;</code>, <code>cons:parameter:ρ</code>, whose middle segment names the kind of the record; a line's record is keyed by the line's address instead, <code>cntn_to_dcsn.value</code>. Two kinds are made by the construction from the blocks: a record of kind <code>g</code> is a <strong>law of motion</strong>, the map a forward block applies to the state, and a record of kind <code>G</code> is a <strong>value aggregator</strong>, the pointwise function a backward block applies to the continuation value. The table is the index of the definitions of a stage by identity: each definition stands in it once, and every piece that uses a definition cites the definition there. The law of a shock is one record of the table, as the law of motion 𝑔 of a forward builder is, and the shock itself is read at the forward builder that draws it (<a href="../04-builder/">A builder</a> §1).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">elaborate_stage</span><span class="p">,</span> <span class="n">load_stage</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">))</span>
 </code></pre></div>
 <h2 id="1-the-table">1 The table<a class="headerlink" href="#1-the-table" title="Permanent link">&para;</a></h2>
-<p><code>stage.definitions</code> is a read-only mapping from each identity to its record, in file order. <code>list()</code> answers the records grouped by kind, each with the set, the map or the relation it denotes, so that the table says what the model is.</p>
+<p><code>stage.definitions</code> is a read-only mapping from each identity to the handle of its record, in file order. <code>list()</code> answers the records grouped by kind, each with the set, the map or the relation it denotes, so that the table says what the model is.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">definitions</span><span class="p">))</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">definitions</span><span class="o">.</span><span class="n">list</span><span class="p">())</span>
 </code></pre></div>
@@ -8077,69 +8167,72 @@
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>  cons:parameter:ρ   ρ  ∈ [1, ∞)
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
 <a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>FUNCTIONS 2 ──────────────────────────────────────────────────────────────────
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>  cons:function:𝑢    𝑢  : ℝ₊₊ → ℝ,  c ↦ c^(1 − ρ)/(1 − ρ)
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>  cons:function:𝑢    𝑢  : (c : ℝ₊₊) → ℝ,  c ↦ c^(1 − ρ)/(1 − ρ)
 <a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>                     conditions ¬(1 − ρ = 0)
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>  cons:function:𝑑𝑢   𝑑𝑢  : ℝ₊₊ → ℝ₊₊,  c ↦ c^(−ρ)
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>  cons:function:𝑑𝑢   𝑑𝑢  : (c : ℝ₊₊) → ℝ₊₊,  c ↦ c^(−ρ)
 <a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>
 <a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>CORRESPONDENCES 1 ────────────────────────────────────────────────────────────
 <a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>  cons:correspondence:Γ   Γ  : ℝ₊₊ ⇉ ℝ₊₊,  x ↦ (0, x]
 <a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>
 <a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>LAWS OF MOTION 2 ─────────────────────────────────────────────────────────────
-<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>  cons:g:arvl_to_dcsn   𝑔≺  : Xm × ℝ₊ → Xm,  (m, l) ↦ m
-<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>  cons:g:dcsn_to_cntn   𝑔≻  : {m_d, c ∈ Xm × ℝ₊₊ | c ∈ Γ(m_d)} → Xa,
-<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>                              (m_d, c) ↦ m_d − c
-<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>
-<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>VALUE AGGREGATORS 3 ──────────────────────────────────────────────────────────
-<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>  cons:G:cntn_to_dcsn   𝐺≻  : {V≻, m_d, c ∈ [−∞, ∞) × Xm × ℝ₊₊ | c ∈ Γ(m_d)}
-<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>                                → [−∞, ∞),
-<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>                              (V≻, m_d, c) ↦ 𝑢(c) + V≻
-<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>                        conditions 𝑉(m_d) ∈ [−∞, ∞)
-<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>                                   marginal-reading: the right side of each
-<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>                                     derivative line equals the derivative, in
-<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>                                     the named coordinate, of the value the
-<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>                                     builder writes, under the envelope
-<a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>                                     conditions: concavity of the continuation
-<a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>                                     value, interiority of the maximizer or
-<a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a>                                     the multiplier's term at a binding
-<a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a>                                     constraint, differentiability of the
-<a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a>                                     reward in the control, a measurable
-<a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a>                                     selection of the policy, and
-<a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a>                                     differentiability of the value at the
-<a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a>                                     point read; listed and not checked
-<a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a>                                     [required]
-<a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a>  cons:G:dcsn_to_arvl   𝐺≺  : [−∞, ∞) × Xm × ℝ₊ → ℝ,  (V, m, l) ↦ V
-<a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a>                        conditions 𝑉≺(m) ∈ ℝ
-<a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a>                                   𝑉≺(m, l) ∈ ℝ
-<a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a>  cons:G:policy         𝐺≻  : {V≻, m_d, c ∈ [−∞, ∞) × Xm × ℝ₊₊ | c ∈ Γ(m_d)}
-<a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a>                                → [−∞, ∞),
-<a id="__codelineno-2-48" name="__codelineno-2-48" href="#__codelineno-2-48"></a>                              (V≻, m_d, c) ↦ 𝑢(c) + V≻
-<a id="__codelineno-2-49" name="__codelineno-2-49" href="#__codelineno-2-49"></a>                        conditions ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[&gt;] ∈ [−∞, −∞])
-<a id="__codelineno-2-50" name="__codelineno-2-50" href="#__codelineno-2-50"></a>
-<a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a>BLOCK LINES 6 ────────────────────────────────────────────────────────────────
-<a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a>  arvl_to_dcsn.1          m_d = m
-<a id="__codelineno-2-53" name="__codelineno-2-53" href="#__codelineno-2-53"></a>  dcsn_to_cntn.1          a = m_d - c
-<a id="__codelineno-2-54" name="__codelineno-2-54" href="#__codelineno-2-54"></a>  cntn_to_dcsn.value      V        = 𝑢(c) + V[&gt;]          :: [id=value]
-<a id="__codelineno-2-55" name="__codelineno-2-55" href="#__codelineno-2-55"></a>                          conditions 𝑉(m_d) ∈ [−∞, ∞)
-<a id="__codelineno-2-56" name="__codelineno-2-56" href="#__codelineno-2-56"></a>  cntn_to_dcsn.marginal   D_{m_d}V = 𝑑𝑢(c)                :: [id=marginal]
-<a id="__codelineno-2-57" name="__codelineno-2-57" href="#__codelineno-2-57"></a>                          conditions marginal-reading: the right side of each
-<a id="__codelineno-2-58" name="__codelineno-2-58" href="#__codelineno-2-58"></a>                                       derivative line equals the derivative,
-<a id="__codelineno-2-59" name="__codelineno-2-59" href="#__codelineno-2-59"></a>                                       in the named coordinate, of the value
-<a id="__codelineno-2-60" name="__codelineno-2-60" href="#__codelineno-2-60"></a>                                       the builder writes, under the envelope
-<a id="__codelineno-2-61" name="__codelineno-2-61" href="#__codelineno-2-61"></a>                                       conditions: concavity of the
-<a id="__codelineno-2-62" name="__codelineno-2-62" href="#__codelineno-2-62"></a>                                       continuation value, interiority of the
-<a id="__codelineno-2-63" name="__codelineno-2-63" href="#__codelineno-2-63"></a>                                       maximizer or the multiplier's term at a
-<a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a>                                       binding constraint, differentiability
-<a id="__codelineno-2-65" name="__codelineno-2-65" href="#__codelineno-2-65"></a>                                       of the reward in the control, a
-<a id="__codelineno-2-66" name="__codelineno-2-66" href="#__codelineno-2-66"></a>                                       measurable selection of the policy, and
-<a id="__codelineno-2-67" name="__codelineno-2-67" href="#__codelineno-2-67"></a>                                       differentiability of the value at the
-<a id="__codelineno-2-68" name="__codelineno-2-68" href="#__codelineno-2-68"></a>                                       point read; listed and not checked
-<a id="__codelineno-2-69" name="__codelineno-2-69" href="#__codelineno-2-69"></a>                                       [required]
-<a id="__codelineno-2-70" name="__codelineno-2-70" href="#__codelineno-2-70"></a>  dcsn_to_arvl.value      V[&lt;] = V                        :: [id=value]
-<a id="__codelineno-2-71" name="__codelineno-2-71" href="#__codelineno-2-71"></a>                          conditions 𝑉≺(m) ∈ ℝ
-<a id="__codelineno-2-72" name="__codelineno-2-72" href="#__codelineno-2-72"></a>                                     𝑉≺(m, l) ∈ ℝ
-<a id="__codelineno-2-73" name="__codelineno-2-73" href="#__codelineno-2-73"></a>  policy.optimality       c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[&gt;])
-<a id="__codelineno-2-74" name="__codelineno-2-74" href="#__codelineno-2-74"></a>                            :: [id=optimality]
-<a id="__codelineno-2-75" name="__codelineno-2-75" href="#__codelineno-2-75"></a>                          conditions ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[&gt;] ∈ [−∞, −∞])
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>  cons:g:arvl_to_dcsn   𝑔≺ : (m : Xm, l : ℝ₊) → Xm
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>                        m_d = 𝑔≺(m, l) = m
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>  cons:g:dcsn_to_cntn   𝑔≻ : (m_d : Xm, c : ℝ₊₊) → Xa,  c ∈ Γ(m_d)
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>                        a = 𝑔≻(m_d, c) = m_d − c
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>VALUE AGGREGATORS 3 ──────────────────────────────────────────────────────────
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>  cons:G:cntn_to_dcsn   𝐺≻ : (V≻ : [−∞, ∞), m_d : Xm, c : ℝ₊₊) → [−∞, ∞),
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>                          c ∈ Γ(m_d)
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>                        V∼ = 𝐺≻(V≻, m_d, c) = 𝑢(c) + V≻
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>                        conditions 𝑉∼(m_d) ∈ [−∞, ∞)
+<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>                                   marginal-reading: the right side of each
+<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>                                     derivative line equals the derivative, in
+<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>                                     the named coordinate, of the value the
+<a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>                                     builder writes, under the envelope
+<a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>                                     conditions: concavity of the continuation
+<a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a>                                     value, interiority of the maximizer or
+<a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a>                                     the multiplier's term at a binding
+<a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a>                                     constraint, differentiability of the
+<a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a>                                     reward in the control, a measurable
+<a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a>                                     selection of the policy, and
+<a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a>                                     differentiability of the value at the
+<a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a>                                     point read; listed and not checked
+<a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a>                                     [required]
+<a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a>  cons:G:dcsn_to_arvl   𝐺≺ : (V∼ : [−∞, ∞), m : Xm, l : ℝ₊) → ℝ
+<a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a>                        V≺ = 𝐺≺(V∼, m, l) = V∼
+<a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a>                        conditions 𝑉≺(m) ∈ ℝ
+<a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a>                                   𝑉≺(m, l) ∈ ℝ
+<a id="__codelineno-2-48" name="__codelineno-2-48" href="#__codelineno-2-48"></a>  cons:G:policy         𝐺_policy.optimality≻ : (V≻ : [−∞, ∞),
+<a id="__codelineno-2-49" name="__codelineno-2-49" href="#__codelineno-2-49"></a>                                            m_d : Xm,
+<a id="__codelineno-2-50" name="__codelineno-2-50" href="#__codelineno-2-50"></a>                                            c : ℝ₊₊) → [−∞, ∞),  c ∈ Γ(m_d)
+<a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a>                        𝐺_policy.optimality≻(V≻, m_d, c) = 𝑢(c) + V≻
+<a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a>                        conditions ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
+<a id="__codelineno-2-53" name="__codelineno-2-53" href="#__codelineno-2-53"></a>
+<a id="__codelineno-2-54" name="__codelineno-2-54" href="#__codelineno-2-54"></a>BLOCK LINES 6 ────────────────────────────────────────────────────────────────
+<a id="__codelineno-2-55" name="__codelineno-2-55" href="#__codelineno-2-55"></a>  arvl_to_dcsn.1          m_d = m
+<a id="__codelineno-2-56" name="__codelineno-2-56" href="#__codelineno-2-56"></a>  dcsn_to_cntn.1          a = m_d - c
+<a id="__codelineno-2-57" name="__codelineno-2-57" href="#__codelineno-2-57"></a>  cntn_to_dcsn.value      V        = 𝑢(c) + V[&gt;]          :: [id=value]
+<a id="__codelineno-2-58" name="__codelineno-2-58" href="#__codelineno-2-58"></a>                          conditions 𝑉∼(m_d) ∈ [−∞, ∞)
+<a id="__codelineno-2-59" name="__codelineno-2-59" href="#__codelineno-2-59"></a>  cntn_to_dcsn.marginal   D_{m_d}V = 𝑑𝑢(c)                :: [id=marginal]
+<a id="__codelineno-2-60" name="__codelineno-2-60" href="#__codelineno-2-60"></a>                          conditions marginal-reading: the right side of each
+<a id="__codelineno-2-61" name="__codelineno-2-61" href="#__codelineno-2-61"></a>                                       derivative line equals the derivative,
+<a id="__codelineno-2-62" name="__codelineno-2-62" href="#__codelineno-2-62"></a>                                       in the named coordinate, of the value
+<a id="__codelineno-2-63" name="__codelineno-2-63" href="#__codelineno-2-63"></a>                                       the builder writes, under the envelope
+<a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a>                                       conditions: concavity of the
+<a id="__codelineno-2-65" name="__codelineno-2-65" href="#__codelineno-2-65"></a>                                       continuation value, interiority of the
+<a id="__codelineno-2-66" name="__codelineno-2-66" href="#__codelineno-2-66"></a>                                       maximizer or the multiplier's term at a
+<a id="__codelineno-2-67" name="__codelineno-2-67" href="#__codelineno-2-67"></a>                                       binding constraint, differentiability
+<a id="__codelineno-2-68" name="__codelineno-2-68" href="#__codelineno-2-68"></a>                                       of the reward in the control, a
+<a id="__codelineno-2-69" name="__codelineno-2-69" href="#__codelineno-2-69"></a>                                       measurable selection of the policy, and
+<a id="__codelineno-2-70" name="__codelineno-2-70" href="#__codelineno-2-70"></a>                                       differentiability of the value at the
+<a id="__codelineno-2-71" name="__codelineno-2-71" href="#__codelineno-2-71"></a>                                       point read; listed and not checked
+<a id="__codelineno-2-72" name="__codelineno-2-72" href="#__codelineno-2-72"></a>                                       [required]
+<a id="__codelineno-2-73" name="__codelineno-2-73" href="#__codelineno-2-73"></a>  dcsn_to_arvl.value      V[&lt;] = V                        :: [id=value]
+<a id="__codelineno-2-74" name="__codelineno-2-74" href="#__codelineno-2-74"></a>                          conditions 𝑉≺(m) ∈ ℝ
+<a id="__codelineno-2-75" name="__codelineno-2-75" href="#__codelineno-2-75"></a>                                     𝑉≺(m, l) ∈ ℝ
+<a id="__codelineno-2-76" name="__codelineno-2-76" href="#__codelineno-2-76"></a>  policy.optimality       c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[&gt;])
+<a id="__codelineno-2-77" name="__codelineno-2-77" href="#__codelineno-2-77"></a>                            :: [id=optimality]
+<a id="__codelineno-2-78" name="__codelineno-2-78" href="#__codelineno-2-78"></a>                          conditions ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
 </code></pre></div>
 <p>The answer of <code>list()</code> also reads as a mapping from each kind to the identities of its records:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">identities</span> <span class="ow">in</span> <span class="n">stage</span><span class="o">.</span><span class="n">definitions</span><span class="o">.</span><span class="n">list</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -8154,33 +8247,38 @@
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>G              cons:G:cntn_to_dcsn, cons:G:dcsn_to_arvl, cons:G:policy
 </code></pre></div>
 <h2 id="2-one-record">2 One record<a class="headerlink" href="#2-one-record" title="Permanent link">&para;</a></h2>
-<p>A record is read by its identity as a key and has eight attributes, which are attributes and not fields, a field being an economic quantity of the model: <code>identity</code>; <code>kind</code>, one of <code>set</code>, <code>parameter</code>, <code>derived_parameter</code>, <code>distribution</code>, <code>function</code>, <code>function_alias</code>, <code>correspondence</code>, <code>g</code>, <code>G</code>, <code>line</code> and <code>multiplier</code>; <code>coordinates</code>, the record's named coordinates, each with its declared set where the file declares one; <code>equations</code>, which for a law of motion or an aggregator holds the addresses of the block's lines and no copy of their algebra, and for a derived parameter the term of its definition; <code>tags</code>, the entries of a line's annotation; <code>address</code>, where the file writes the record, the block for a law of motion or an aggregator; <code>ordinal</code>, the position of a line among the items of its block's body, counted from 1 with the branches of a branching block counted in turn, which outside a branch is the <code>n</code> of an unnamed line's address <code>&lt;block&gt;.&lt;n&gt;</code> and is the number a refusal names a line by, and <code>None</code> on a record of any other kind; and <code>categories</code>, on a set marked <code>!categories</code> (<a href="../../../reference/symbols-conventions/">Symbol conventions</a> §9.2), its category map as one frozen <code>CategoryCodes</code> record of the identifier written after the marker, or <code>None</code>, and the pairs of a code and its category's name in increasing code order, <code>CategoryCodes(identifier='household_status', codes=((0, 'newborn'), (1, 'old')))</code> for the set <code>HouseholdStatus</code> of that section, and <code>None</code> on every other record.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">record</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"cons:G:cntn_to_dcsn"</span><span class="p">]</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">for</span> <span class="n">attribute</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"identity"</span><span class="p">,</span> <span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"equations"</span><span class="p">,</span> <span class="s2">"tags"</span><span class="p">,</span> <span class="s2">"address"</span><span class="p">,</span> <span class="s2">"ordinal"</span><span class="p">):</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">attribute</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">record</span><span class="p">,</span><span class="w"> </span><span class="n">attribute</span><span class="p">)</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'coordinates'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="p">[</span><span class="n">name</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">record</span><span class="o">.</span><span class="n">coordinates</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+<p>A record is read by its identity as a key, <code>stage.definitions[identity]</code>, which answers the <strong>handle</strong> of the record, the object by which the record is reached from the stage: its <code>math</code> is the card of the record (§3), its <code>sympy</code> the record's supported equations as SymPy expressions, its <code>identity</code> and <code>kind</code> those of the record, and its <code>record</code> the record the table stores. The stored record has eight attributes, read through <code>record</code>: <code>identity</code>; <code>kind</code>, one of <code>set</code>, <code>parameter</code>, <code>derived_parameter</code>, <code>distribution</code>, <code>function</code>, <code>function_alias</code>, <code>correspondence</code>, <code>g</code>, <code>G</code>, <code>line</code> and <code>multiplier</code>; <code>coordinates</code>, the record's named coordinates, each with its declared set where the file declares one; <code>equations</code>, which for a law of motion or an aggregator holds the addresses of the block's lines and no copy of their algebra, and for a derived parameter the term of its definition; <code>tags</code>, the entries of a line's annotation; <code>address</code>, where the file writes the record, the block for a law of motion or an aggregator; <code>ordinal</code>, the position of a line among the items of its block's body, counted from 1 with the branches of a branching block counted in turn, which outside a branch is the <code>n</code> of an unnamed line's address <code>&lt;block&gt;.&lt;n&gt;</code> and is the number a refusal names a line by, and <code>None</code> on a record of any other kind; and <code>categories</code>, on a set marked <code>!categories</code> (<a href="../../../reference/symbols-conventions/">Symbol conventions</a> §9.2), its category map as one frozen <code>CategoryCodes</code> record of the identifier written after the marker, or <code>None</code>, and the pairs of a code and its category's name in increasing code order, <code>CategoryCodes(identifier='household_status', codes=((0, 'newborn'), (1, 'old')))</code> for the set <code>HouseholdStatus</code> of that section, and <code>None</code> on every other record.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">handle</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"cons:G:cntn_to_dcsn"</span><span class="p">]</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">handle</span><span class="p">),</span> <span class="n">handle</span><span class="o">.</span><span class="n">kind</span><span class="p">)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"cons:function:𝑢"</span><span class="p">]</span><span class="o">.</span><span class="n">sympy</span><span class="p">)</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">record</span> <span class="o">=</span> <span class="n">handle</span><span class="o">.</span><span class="n">record</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">for</span> <span class="n">attribute</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"identity"</span><span class="p">,</span> <span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"equations"</span><span class="p">,</span> <span class="s2">"tags"</span><span class="p">,</span> <span class="s2">"address"</span><span class="p">,</span> <span class="s2">"ordinal"</span><span class="p">):</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">attribute</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">record</span><span class="p">,</span><span class="w"> </span><span class="n">attribute</span><span class="p">)</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'coordinates'</span><span class="si">:</span><span class="s2">&lt;12</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="p">[</span><span class="n">name</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">record</span><span class="o">.</span><span class="n">coordinates</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>identity     'cons:G:cntn_to_dcsn'
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>kind         'G'
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>equations    ('cntn_to_dcsn.value', 'cntn_to_dcsn.marginal')
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>tags         ()
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>address      'cntn_to_dcsn'
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>ordinal      None
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>coordinates  ['V', 'c']
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Definition('cons', 'cons:G:cntn_to_dcsn') G
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>(Lambda(c, c**(1 - ρ)/(1 - ρ)),)
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>identity     'cons:G:cntn_to_dcsn'
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>kind         'G'
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>equations    ('cntn_to_dcsn.value', 'cntn_to_dcsn.marginal')
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>tags         ()
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>address      'cntn_to_dcsn'
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>ordinal      None
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>coordinates  ['V', 'c']
 </code></pre></div>
 <h2 id="3-the-card-of-a-record">3 The card of a record<a class="headerlink" href="#3-the-card-of-a-record" title="Permanent link">&para;</a></h2>
-<p>A distribution card binds the local arguments of a law such as <code>s(_age) ~ Categorical((ψ[_age], 1 - ψ[_age]))</code>. The corresponding forward measure's extension applies that definition to the supplied age. The <a href="../04-builder/#5-the-kernels-of-a-builder">life-cycle example</a> asks the builder for this applied law as detached numerical data.</p>
-<p><code>stage.definitions.denote(identity)</code> answers the card of one record: the function or set it defines, the conditions on its values, the lines of the file it comes from and the records of the declared names it refers to. The card is asked of the table, since a record does not hold the stage it belongs to. The card of a set marked <code>!categories</code> prints the set's category map, the second object the set denotes (<a href="../05-piece/">A piece</a> §6), on the row under the set, <code>0 ↦ newborn, 1 ↦ old (categories household_status)</code>, and <code>list()</code> prints the same row. The card of a distribution declared by <code>N</code>, <code>LogNormal</code>, <code>Uniform</code>, <code>TruncatedNormal</code> or <code>TypeIExtremeValue</code> prints in the same way the second object the declaration denotes, its measure at the written arguments (<a href="../../../reference/laws/">Shock distributions</a> §1), on the row under the law: <code>y ~ N(0, 1)</code> is followed by <code>P_y = measure on ℝ given by B ↦ …</code>, and <code>list()</code> prints the same row. The row stands on the declaration's own card alone: the card of another record that reads the declaration lists it by its law.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">definitions</span><span class="o">.</span><span class="n">denote</span><span class="p">(</span><span class="s2">"cons:G:cntn_to_dcsn"</span><span class="p">))</span>
+<p>A distribution card binds the local arguments of a law such as <code>s(_age) ~ Categorical((ψ[_age], 1 - ψ[_age]))</code>. The shock draw of the corresponding forward builder applies that definition to the supplied age. The <a href="../04-builder/#5-the-kernels-of-a-builder">life-cycle example</a> asks the builder for this applied law as detached numerical data.</p>
+<p><code>stage.definitions[identity].math</code> answers the card of one record: the function or set it defines, the conditions on its values, the lines of the file it comes from and the records of the declared names it refers to. The card is read from the handle, which holds the stage version beside the record, since the stored record does not hold the stage it belongs to. The card of a set marked <code>!categories</code> prints the set's category map, the second object the set denotes (<a href="../05-piece/">A piece</a> §6), on the row under the set, <code>0 ↦ newborn, 1 ↦ old (categories household_status)</code>, and <code>list()</code> prints the same row. The card of a distribution declared by <code>N</code>, <code>LogNormal</code>, <code>Uniform</code>, <code>TruncatedNormal</code>, <code>TruncatedLogNormal</code>, <code>TypeIExtremeValue</code>, <code>Normal</code> or <code>PointMass</code>, or by an operation or <code>exp</code> applied to one of them, prints in the same way the second object the declaration denotes, its measure at the written arguments (<a href="../../../reference/laws/">Shock distributions</a> §1), on the row under the law: <code>y ~ N(0, 1)</code> is followed by <code>P_y = measure on ℝ given by B ↦ …</code>, and <code>list()</code> prints the same row. The row stands on the declaration's own card alone: the card of another record that reads the declaration lists it by its law.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"cons:G:cntn_to_dcsn"</span><span class="p">]</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>STAGE cons / VALUE AGGREGATOR cntn_to_dcsn
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>Defines
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>  𝐺≻  : {V≻, m_d, c ∈ [−∞, ∞) × Xm × ℝ₊₊ | c ∈ Γ(m_d)} → [−∞, ∞),
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>        (V≻, m_d, c) ↦ 𝑢(c) + V≻
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>  𝐺≻ : (V≻ : [−∞, ∞), m_d : Xm, c : ℝ₊₊) → [−∞, ∞),  c ∈ Γ(m_d)
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>  V∼ = 𝐺≻(V≻, m_d, c) = 𝑢(c) + V≻
 <a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
 <a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>Conditions
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>  𝑉(m_d) ∈ [−∞, ∞)
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>  𝑉∼(m_d) ∈ [−∞, ∞)
 <a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>  marginal-reading: the right side of each derivative line equals the
 <a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    derivative, in the named coordinate, of the value the builder writes,
 <a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    under the envelope conditions: concavity of the continuation value,
@@ -8200,30 +8298,33 @@
 <a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
 <p>The card of a law of motion states the map on the feasible pairs, since the policy block binds the control to a correspondence; its type is derived when the card is asked for and stored nowhere, and its <code>Source</code> section holds the line of the file with its number:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">definitions</span><span class="o">.</span><span class="n">denote</span><span class="p">(</span><span class="s2">"cons:g:dcsn_to_cntn"</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"cons:g:dcsn_to_cntn"</span><span class="p">]</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>STAGE cons / LAW OF MOTION dcsn_to_cntn
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>Defines
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  𝑔≻  : {m_d, c ∈ Xm × ℝ₊₊ | c ∈ Γ(m_d)} → Xa,  (m_d, c) ↦ m_d − c
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>──────────────────────────────────────────────────────────────────────────────
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>Source  cons.bl
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>  17  a = m_d - c
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>
-<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>Definitions referenced
-<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>  Xm    cons:set:Xm
-<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>  Xa    cons:set:Xa
-<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>  Γ     cons:correspondence:Γ
-<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  𝑔≻ : (m_d : Xm, c : ℝ₊₊) → Xa,  c ∈ Γ(m_d)
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>  a = 𝑔≻(m_d, c) = m_d − c
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>──────────────────────────────────────────────────────────────────────────────
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>Source  cons.bl
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>  17  a = m_d - c
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>Definitions referenced
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>  Xm    cons:set:Xm
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>  Xa    cons:set:Xa
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>  Γ     cons:correspondence:Γ
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
-<p>A <strong>derived parameter</strong>, a constant that a definition without arguments writes from the stage's parameters (<a href="../06-par-and-settings/">Parameters and settings</a> §1.1), is a record of the kind <code>derived_parameter</code>, whose identity is <code>&lt;stage&gt;:derived:&lt;name&gt;</code>. Its card prints its definition after <code>:=</code> and, on a calibrated version, the value the definition takes at the calibration on the row under it, and <code>list()</code> prints the same two rows under the heading <code>DERIVED PARAMETERS</code>, after the parameters. The listing reads the perfect-foresight stage with the addition <code>methods.bl</code> beside it, a methods file whose line <code>κ := 1 - q</code> defines the marginal propensity to consume κ from the stage's own derived parameter q, and calibrates the stage:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">derived</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    <span class="s2">"applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl"</span><span class="p">))</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">derived</span><span class="o">.</span><span class="n">methodize</span><span class="p">(</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="s2">"applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/methods.bl"</span><span class="p">)</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="n">derived</span><span class="o">.</span><span class="n">calibrate</span><span class="p">(</span>
+<p>A <strong>derived parameter</strong>, a constant that a definition without arguments writes from the stage's parameters (<a href="../06-par-and-settings/">Parameters and settings</a> §1.1), is a record of the kind <code>derived_parameter</code>, whose identity is <code>&lt;stage&gt;:derived:&lt;name&gt;</code>. Its card prints its definition after <code>:=</code> and, on a calibrated version, the value the definition takes at the calibration on the row under it, and <code>list()</code> prints the same two rows under the heading <code>DERIVED PARAMETERS</code>, after the parameters. The listing holds the perfect-foresight stage under one name, <code>derived</code>, by <code>MakeStage</code> (<a href="../09-binding-verbs/">The layering steps</a>), and binds its parameters and then its methods, the addition <code>methods.bl</code> beside the stage file, a methods file whose line <code>κ := 1 - q</code> defines the marginal propensity to consume κ from the stage's own derived parameter q:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">MakeStage</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">derived</span> <span class="o">=</span> <span class="n">MakeStage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="s2">"applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl"</span><span class="p">))</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="n">derived</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span>
 <a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>    <span class="s2">"applications/consumption-perfect-foresight-crra/declaration/calibration/perfect_foresight.yml"</span><span class="p">)</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">derived</span><span class="o">.</span><span class="n">definitions</span><span class="o">.</span><span class="n">denote</span><span class="p">(</span><span class="s2">"perfect_foresight:derived:κ"</span><span class="p">))</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="n">derived</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    <span class="s2">"applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/methods.bl"</span><span class="p">)</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">derived</span><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">"perfect_foresight:derived:κ"</span><span class="p">]</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>STAGE perfect_foresight / DERIVED PARAMETER κ
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -8240,7 +8341,7 @@
 <a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>  q     perfect_foresight:derived:q
 <a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
-<p>A parameter's declaration is a record of this table; its value is not, since calibration binds the values, and <a href="../06-par-and-settings/">Parameters and settings</a> reads the two together. A derived parameter's value is not a record either: it is computed from the definition at the calibration whenever the card or <code>stage.par</code> shows it, and no binding holds it.</p>
+<p>A parameter's declaration is a record of this table; its value is not, since parameterization binds the values, and <a href="../06-par-and-settings/">Parameters and settings</a> reads the two together. A derived parameter's value is not a record either: it is computed from the definition at the calibration whenever the card or <code>stage.par</code> shows it, and no binding holds it.</p>
 
 
 
@@ -8296,13 +8397,13 @@
         
         
           
-          <a href="../09-binding-verbs/" class="md-footer__link md-footer__link--next" aria-label="Next: The binding verbs">
+          <a href="../09-binding-verbs/" class="md-footer__link md-footer__link--next" aria-label="Next: The layering steps">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                The binding verbs
+                The layering steps
               </div>
             </div>
             <div class="md-footer__button md-icon">

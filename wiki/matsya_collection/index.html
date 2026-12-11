@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -6275,10 +6365,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-what-a-collection-does-in-a-search" class="md-nav__link">
+  <a href="#2-collections-in-a-search" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 What a collection does in a search
+        2 Collections in a search
       
     </span>
   </a>
@@ -7752,7 +7842,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7929,10 +8019,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-what-a-collection-does-in-a-search" class="md-nav__link">
+  <a href="#2-collections-in-a-search" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 What a collection does in a search
+        2 Collections in a search
       
     </span>
   </a>
@@ -8062,15 +8152,15 @@
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Used by</strong> — <a href="../bellman_sym_writer/">Prose-to-Bellman-Sym</a>: the passages sent to Prose-to-Bellman-Sym, and to the Model-prose-writer, the role that prepares the description from the source material, come from searches and requests that read every collection the user may read (§4).
-<strong>See also</strong> — <a href="../prose_writer/">Prose writer</a> and <a href="../judge/">Judge</a>: the two other maps of the Matsya service recorded in this wiki; <a href="../handler/">Handler</a>: the Rosetta-stone term, which names a solver and has nothing to do with a collection.</p>
+<p><strong>Used by</strong> — <a href="../bellman_sym_writer/">Bellman-SYM writer</a>: the passages sent to the Bellman-SYM writer, and to the source preparer, the role that prepares the description from the source material, come from searches and requests that read every collection the user may read (§4).
+<strong>See also</strong> — <a href="../prose_writer/">Prose writer</a> and <a href="../judge/">Judge</a>: the two other maps of the Matsya service recorded in this wiki; <a href="../handler/">Handler</a>: the executable implementation of a numerical method, which has nothing to do with a collection.</p>
 </details>
 <h2 id="1-the-five-collections">1 The five collections<a class="headerlink" href="#1-the-five-collections" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
 <th>Collection</th>
-<th>What it holds</th>
+<th>Contents</th>
 <th>Access</th>
 </tr>
 </thead>
@@ -8104,7 +8194,8 @@
 </table>
 <p>The list of indexed sources, selected on 7 October 2026 and renewed on 9 October, holds 814 sources: 197 of the repository, 153 of the literature, 230 articles, 209 of HARK and 25 of Buffer Stock Theory. The service's list of indexed sources, and the index itself, record each source's collection under the name <code>corpus</code>. A collection is not the same as a checkout: the journal articles are drawn from the literature checkout, 220 of them, and from this repository, the other 10.</p>
 <p>The index also records, within each collection, each admitted document with the sections its headings open, the links its authors wrote and the tags it carries. A link resolves only to an admitted document of its own collection read from the same checkout: a destination that names a document of another collection, as when an article text names a note of the literature collection kept in the same checkout, is recorded as unavailable for that reason, and a link is never followed to read the file it names. Two documents are associated through a shared tag only when the tag is on their collection's list of usable topic tags: nineteen tags that name objects of the language for the repository, twenty-two topic tags of its notes for the literature, and none for the articles, HARK and Buffer Stock Theory. The two operations that read these records, <code>related</code> and <code>read</code>, apply the permissions a search applies, by collection and access class, to every document they would name.</p>
-<h2 id="2-what-a-collection-does-in-a-search">2 What a collection does in a search<a class="headerlink" href="#2-what-a-collection-does-in-a-search" title="Permanent link">&para;</a></h2>
+<p><a id="2-what-a-collection-does-in-a-search"></a></p>
+<h2 id="2-collections-in-a-search">2 Collections in a search<a class="headerlink" href="#2-collections-in-a-search" title="Permanent link">&para;</a></h2>
 <p>A request names the collections to read; when the request omits that field, the service reads the repository and Buffer Stock Theory, and an empty list is refused. Every candidate passage is scored by one formula,</p>
 <div class="arithmatex">\[
 \text{score} = 0.7\,\text{lexical} + 0.3\,\max(0, \text{dense}) + 0.3\,[\text{phrase}],

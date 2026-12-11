@@ -879,7 +879,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1314,6 +1314,8 @@
       
         
       
+        
+      
     
     
     
@@ -1399,7 +1401,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1428,6 +1430,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1936,6 +1966,8 @@
       
         
       
+        
+      
     
     
     
@@ -1994,6 +2026,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2217,7 +2277,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2433,7 +2493,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2463,6 +2523,8 @@
   
     
     
+      
+        
       
         
       
@@ -2568,6 +2630,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2995,7 +3085,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3432,7 +3522,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5948,7 +6038,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7650,7 +7740,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7829,16 +7919,518 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#after-the-release-004" class="md-nav__link">
+  <a href="#after-the-release-0061" class="md-nav__link">
     <span class="md-ellipsis">
       
-        After the release 0.04
+        After the release 0.061
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="After the release 0.04">
+    <nav class="md-nav" aria-label="After the release 0.061">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-10-methods-and-handlers-on-the-graph-of-bellman-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-10 — Methods and handlers on the graph of Bellman Workbench
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-10-a-warning-for-a-handler-inside-a-handlers-place" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-10 — A warning for a handler inside a handler's place
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-09-handler-entries-and-cover" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-09 — Handler entries and cover
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-09-reference-page-on-probability-distributions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-09 — Reference page on probability distributions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-09-download-of-the-desktop-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-09 — Download of the desktop application
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-09-grammar-files-read-as-utf-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-09 — Grammar files read as UTF-8
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-09-distributions-written-as-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-09 — Distributions written as operations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-08-a-failed-matsya-job-keeps-the-record-of-the-work-done-before-its-failure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — A failed Matsya job keeps the record of the work done before its failure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-08-the-desktop-application-with-its-own-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — The desktop application with its own Python
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-08-binding-of-a-stage-through-makestage-in-bellman-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — Binding of a stage through MakeStage in Bellman Workbench
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-08-one-call-stagebindsource-for-the-three-layering-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — One call, stage.bind(source), for the three layering steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-08-a-variable-read-at-the-stage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — A variable read at the stage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-04-arguments-given-by-name-in-a-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-04 — Arguments given by name in a call
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-30-install-devsh-installs-packagesmeaning-map-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-30 — install-dev.sh installs packages/meaning-map-training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-28-harks-rosetta-stone-for-buffer-stock-on-harks-main-branch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-28 — HARK's Rosetta stone for buffer stock on HARK's main branch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-28-refusals-that-give-the-reads-of-a-name-and-the-key-of-a-supply-and-the-samples-of-the-shocks-in-the-hark-program" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-28 — Refusals that give the reads of a name and the key of a supply, and the samples of the shocks in the HARK program
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0061-the-internal-developer-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.061, the internal developer release
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.061, the internal developer release">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-27-the-header-of-a-block-written-with-two-colons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-27 — The header of a block written with two colons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-shocks-at-their-builder-the-decision-mark-named-arguments-and-one-record-of-a-kernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — Shocks at their builder, the decision mark, named arguments and one record of a kernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-comments-docstrings-and-messages-without-internal-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — Comments, docstrings and messages without internal codes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-the-places-of-a-function-representation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — The places of a function representation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-strict-and-weak-bounds-of-a-feasible-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — Strict and weak bounds of a feasible set
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-the-listing-of-a-stages-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — The listing of a stage's variables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#006-the-internal-developer-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.06, the internal developer release
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.06, the internal developer release">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-reads-at-a-perch-binding-verbs-that-return-a-new-stage-and-the-methodized-stage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — Reads at a perch, binding verbs that return a new stage, and the methodized stage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-ripples-on-the-sculling-video-a-lighter-layer-over-the-second-section" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — Ripples on the sculling video, a lighter layer over the second section
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-variables-in-the-documentation-and-tutorials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Variables in the documentation and tutorials
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-supplied-policies-and-symbolic-derivatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Supplied policies and symbolic derivatives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-minimum-human-wealth-in-buffer-stock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Minimum human wealth in buffer stock
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-variable-and-function-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Variable and function access
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-semantic-stage-quantities-and-numerical-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Semantic stage quantities and numerical results
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-shorter-code-of-the-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Shorter code of the package
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-shorter-docstrings-in-the-code-of-the-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — Shorter docstrings in the code of the package
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-tests-grouped-by-process-shared-objects-and-a-checked-form-of-the-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — Tests grouped by process, shared objects and a checked form of the tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-digests-of-the-printed-texts-in-the-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — Digests of the printed texts in the tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-a-smaller-installation-of-bellman-workbench-its-tests-in-a-workflow-of-their-own-and-five-corrected-defects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — A smaller installation of Bellman Workbench, its tests in a workflow of their own and five corrected defects
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-digests-of-the-parsed-terms-in-the-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — Digests of the parsed terms in the tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-test-functions-without-docstrings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — Test functions without docstrings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-20-three-spellings-that-dynspec-has-gained-since-july" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-20 — Three spellings that dynspec has gained since July
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#005-the-internal-developer-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.05, the internal developer release
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.05, the internal developer release">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-18-the-pre-release-status-the-instructions-for-the-tests-and-the-about-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-18 — The pre-release status, the instructions for the tests and the About page
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-18-drawings-laid-out-with-no-extra-install-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-18 — Drawings laid out with no extra install step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-18-the-workflow-of-the-tests-time-limit-and-filter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-18 — The workflow of the tests: time limit and filter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-17-the-workflow-of-the-tests-of-the-language-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-17 — The workflow of the tests of the language package
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#2026-11-16-supplied-fields-and-age-profiles" class="md-nav__link">
@@ -11232,16 +11824,518 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#after-the-release-004" class="md-nav__link">
+  <a href="#after-the-release-0061" class="md-nav__link">
     <span class="md-ellipsis">
       
-        After the release 0.04
+        After the release 0.061
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="After the release 0.04">
+    <nav class="md-nav" aria-label="After the release 0.061">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-10-methods-and-handlers-on-the-graph-of-bellman-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-10 — Methods and handlers on the graph of Bellman Workbench
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-10-a-warning-for-a-handler-inside-a-handlers-place" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-10 — A warning for a handler inside a handler's place
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-09-handler-entries-and-cover" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-09 — Handler entries and cover
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-09-reference-page-on-probability-distributions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-09 — Reference page on probability distributions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-09-download-of-the-desktop-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-09 — Download of the desktop application
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-09-grammar-files-read-as-utf-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-09 — Grammar files read as UTF-8
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-09-distributions-written-as-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-09 — Distributions written as operations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-08-a-failed-matsya-job-keeps-the-record-of-the-work-done-before-its-failure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — A failed Matsya job keeps the record of the work done before its failure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-08-the-desktop-application-with-its-own-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — The desktop application with its own Python
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-08-binding-of-a-stage-through-makestage-in-bellman-workbench" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — Binding of a stage through MakeStage in Bellman Workbench
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-08-one-call-stagebindsource-for-the-three-layering-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — One call, stage.bind(source), for the three layering steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-08-a-variable-read-at-the-stage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-08 — A variable read at the stage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-04-arguments-given-by-name-in-a-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-12-04 — Arguments given by name in a call
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-30-install-devsh-installs-packagesmeaning-map-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-30 — install-dev.sh installs packages/meaning-map-training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-28-harks-rosetta-stone-for-buffer-stock-on-harks-main-branch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-28 — HARK's Rosetta stone for buffer stock on HARK's main branch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-28-refusals-that-give-the-reads-of-a-name-and-the-key-of-a-supply-and-the-samples-of-the-shocks-in-the-hark-program" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-28 — Refusals that give the reads of a name and the key of a supply, and the samples of the shocks in the HARK program
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0061-the-internal-developer-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.061, the internal developer release
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.061, the internal developer release">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-27-the-header-of-a-block-written-with-two-colons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-27 — The header of a block written with two colons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-shocks-at-their-builder-the-decision-mark-named-arguments-and-one-record-of-a-kernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — Shocks at their builder, the decision mark, named arguments and one record of a kernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-comments-docstrings-and-messages-without-internal-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — Comments, docstrings and messages without internal codes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-the-places-of-a-function-representation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — The places of a function representation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-strict-and-weak-bounds-of-a-feasible-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — Strict and weak bounds of a feasible set
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-the-listing-of-a-stages-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — The listing of a stage's variables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#006-the-internal-developer-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.06, the internal developer release
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.06, the internal developer release">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-reads-at-a-perch-binding-verbs-that-return-a-new-stage-and-the-methodized-stage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — Reads at a perch, binding verbs that return a new stage, and the methodized stage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-26-ripples-on-the-sculling-video-a-lighter-layer-over-the-second-section" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-26 — Ripples on the sculling video, a lighter layer over the second section
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-variables-in-the-documentation-and-tutorials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Variables in the documentation and tutorials
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-supplied-policies-and-symbolic-derivatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Supplied policies and symbolic derivatives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-minimum-human-wealth-in-buffer-stock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Minimum human wealth in buffer stock
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-variable-and-function-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Variable and function access
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-semantic-stage-quantities-and-numerical-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Semantic stage quantities and numerical results
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-23-shorter-code-of-the-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-23 — Shorter code of the package
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-shorter-docstrings-in-the-code-of-the-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — Shorter docstrings in the code of the package
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-tests-grouped-by-process-shared-objects-and-a-checked-form-of-the-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — Tests grouped by process, shared objects and a checked form of the tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-digests-of-the-printed-texts-in-the-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — Digests of the printed texts in the tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-a-smaller-installation-of-bellman-workbench-its-tests-in-a-workflow-of-their-own-and-five-corrected-defects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — A smaller installation of Bellman Workbench, its tests in a workflow of their own and five corrected defects
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-digests-of-the-parsed-terms-in-the-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — Digests of the parsed terms in the tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-22-test-functions-without-docstrings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-22 — Test functions without docstrings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-20-three-spellings-that-dynspec-has-gained-since-july" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-20 — Three spellings that dynspec has gained since July
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#005-the-internal-developer-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.05, the internal developer release
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.05, the internal developer release">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-18-the-pre-release-status-the-instructions-for-the-tests-and-the-about-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-18 — The pre-release status, the instructions for the tests and the About page
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-18-drawings-laid-out-with-no-extra-install-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-18 — Drawings laid out with no extra install step
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-18-the-workflow-of-the-tests-time-limit-and-filter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-18 — The workflow of the tests: time limit and filter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-11-17-the-workflow-of-the-tests-of-the-language-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2026-11-17 — The workflow of the tests of the language package
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#2026-11-16-supplied-fields-and-age-profiles" class="md-nav__link">
@@ -14630,7 +15724,373 @@
 
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>The one changelog of the project, published as the Changelog page of the documentation site. Each entry is a dated heading followed by bullets that state what changed and where; the newest entry stands first. An entry of the release names the lane whose work it records, and an entry of the work before the release names its subject. The entries of the release 0.01 stand under its heading, and the entries of the work before it under the heading "Before the release".</p>
-<h2 id="after-the-release-004">After the release 0.04<a class="headerlink" href="#after-the-release-004" title="Permanent link">&para;</a></h2>
+<h2 id="after-the-release-0061">After the release 0.061<a class="headerlink" href="#after-the-release-0061" title="Permanent link">&para;</a></h2>
+<h3 id="2026-12-10-methods-and-handlers-on-the-graph-of-bellman-workbench">2026-12-10 — Methods and handlers on the graph of Bellman Workbench<a class="headerlink" href="#2026-12-10-methods-and-handlers-on-the-graph-of-bellman-workbench" title="Permanent link">&para;</a></h3>
+<ul>
+<li>With the operative builders shown, a gear marks each box and each builder at which the methods file types a method or a grid. A press on the gear opens the entries of the place: the method, the grid, the settings with their values, and the handler. <a href="../overview/07-workbench/">Bellman Workbench</a> describes the graph.</li>
+<li>A line under a name prints the handler named there, and a line beside the boxes of an open builder marks the boxes that the handler computes.</li>
+<li>Details of a box or of a builder opens with the rows <code>Inputs</code>, <code>Outputs</code>, <code>At</code> and <code>Rule</code>, and then prints the entries of each place. The legend lists the places in a table with the columns <code>Place</code>, <code>Method</code> and <code>Handler</code>.</li>
+</ul>
+<h3 id="2026-12-10-a-warning-for-a-handler-inside-a-handlers-place">2026-12-10 — A warning for a handler inside a handler's place<a class="headerlink" href="#2026-12-10-a-warning-for-a-handler-inside-a-handlers-place" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A handler entry inside a place already naming a handler binds with a warning. The entry of 9 December below describes the refusal <code>handler-inside-handler</code>, which this change replaces. The outer handler computes everything inside its place, and the inner entry is kept as written (<a href="../Bellman-Sym/04a-handlers/">Handlers</a>, §2).</li>
+<li>The warning is a <code>UserWarning</code> at the line of the call that binds the methods file. Its text gives the positions of the two entries. A later read of the stage warns of nothing.</li>
+</ul>
+<h3 id="2026-12-09-handler-entries-and-cover">2026-12-09 — Handler entries and cover<a class="headerlink" href="#2026-12-09-handler-entries-and-cover" title="Permanent link">&para;</a></h3>
+<ul>
+<li><a href="../Bellman-Sym/04a-handlers/">Handlers</a> brings together the rules for naming a program at an operator's place, the inputs and results of a handler, and its limits.</li>
+<li><code>handlers()</code> lists the named handlers at the builders of a stage, one graph, one builder or one operation. An operation covered by a handler at a line or builder answers that entry.</li>
+<li>A handler entry inside a place already naming a handler is refused with <code>handler-inside-handler</code>. Application methods retain their inner methods and grids; the worker's consumption stage of retirement-choice names separate handlers for the candidate lines and the upper envelope.</li>
+</ul>
+<h3 id="2026-12-09-reference-page-on-probability-distributions">2026-12-09 — Reference page on probability distributions<a class="headerlink" href="#2026-12-09-reference-page-on-probability-distributions" title="Permanent link">&para;</a></h3>
+<ul>
+<li><a href="../Bellman-Sym/reference/probability-distributions/">Probability distributions</a> states what each family and each operation of a distribution declaration denotes: its set, its measure and its conditions. It states each operation as the image of a distribution under a function, as a distribution conditional on a set, or as a mixture.</li>
+<li>Each table of the page names the definitions of the package that it states. In the repository a name is a link to the line of its definition, and <code>docs/_hooks/reference_pages.py</code> writes that line. The published page shows the name without the link.</li>
+</ul>
+<h3 id="2026-12-09-download-of-the-desktop-application">2026-12-09 — Download of the desktop application<a class="headerlink" href="#2026-12-09-download-of-the-desktop-application" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A user of a Mac with Apple silicon and macOS 14 or later installs the desktop application of Bellman Workbench from the disk image of a release. <a href="../overview/00-install/">Install Bellman Workbench</a> §3.1 gives the three steps.</li>
+<li>The build from the source stands in §3.2 of that page, and §3.3 opens a first model: <strong>File → Open Project…</strong> on a model folder, or <strong>New trellis</strong> in an empty folder.</li>
+<li>§4 of that page states the update of an application installed from a download, and the table of §5 gains two rows on the first opening of a downloaded copy.</li>
+</ul>
+<h3 id="2026-12-09-grammar-files-read-as-utf-8">2026-12-09 — Grammar files read as UTF-8<a class="headerlink" href="#2026-12-09-grammar-files-read-as-utf-8" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>bellman.syntax.parse</code> reads the two grammar files of the language as UTF-8 on every system. On Windows it read them in the code page of the system and stopped at the first stage file with a <code>UnicodeDecodeError</code>.</li>
+</ul>
+<h3 id="2026-12-09-distributions-written-as-operations">2026-12-09 — Distributions written as operations<a class="headerlink" href="#2026-12-09-distributions-written-as-operations" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Admitted forms.</strong> The right side of a distribution line has one of four forms, and the forms nest. <a href="../Bellman-Sym/reference/laws/">Shock distributions</a> §1.2 states the forms, and <a href="../bellman-calculus/APPX-D-KINDS-AND-SORTS/#sets-of-values">Appendix D</a> §2 gives the set of each form and the law it denotes.<ul>
+<li>A family, such as <code>LogNormal(μ, σ)</code>. Two families are added: <code>Normal(μ, σ)</code>, which takes the standard deviation, and <code>PointMass(x)</code>.</li>
+<li>An operation applied to a distribution. Four operations are added: <code>Truncated(D, l, u)</code>, <code>Scaled(D, c)</code>, <code>Standardized(D, m, s)</code> and <code>MeanOne(D)</code>. An operation takes its arguments by position only.</li>
+<li><code>exp</code> applied to a distribution, <code>exp(D)</code>. This form is not one of the operations.</li>
+<li>A mixture, <code>Mixture((w₁, D₁), …)</code>.</li>
+<li>The line <code>ψ ~ MeanOne(exp(Standardized(Truncated(Normal(0, 1), -2, 2), 0, σ_ψ)))</code> elaborates, and the package constructs its forward builders graph.</li>
+</ul>
+</li>
+<li><strong>Refused forms.</strong> Seven forms are refused under <code>readable-form</code> when the file is read. <a href="../Bellman-Sym/reference/laws/">Shock distributions</a> §3.1 quotes each refusal.<ul>
+<li>Arithmetic on a distribution, <code>2 * N(0, 1)</code>.</li>
+<li>A function of numbers other than <code>exp</code> applied to a distribution, <code>log(N(0, 1))</code>.</li>
+<li>A number where an operation takes a distribution, <code>Truncated(0.5, 0, 1)</code>.</li>
+<li>A wrong count of arguments of a family or an operation.</li>
+<li>A distribution where a family or an operation takes a number, <code>LogNormal(N(0, 1), 0.1)</code>.</li>
+<li>A call of <code>exp</code> that holds a distribution and has more than one argument, <code>exp(Normal(0, 1), 2)</code>.</li>
+<li>A term that is no distribution where an operation takes one, <code>Truncated(Invariant(1), 0, 1)</code>.</li>
+</ul>
+</li>
+<li><strong>Conditions.</strong> The package checks the conditions of the added families and operations. <a href="../Bellman-Sym/reference/laws/">Shock distributions</a> §3 states them.<ul>
+<li>The numbers have conditions: σ &gt; 0 and μ, σ finite for <code>Normal</code>; x finite for <code>PointMass</code>; l &lt; u for <code>Truncated</code>; c &gt; 0 finite for <code>Scaled</code>; s &gt; 0 and m, s finite for <code>Standardized</code>.</li>
+<li>A number written as a number is checked when the file is read. A parameter is checked when the parameters are bound. A failure is refused under <code>distribution-domain</code>.</li>
+<li>Where a number is not written as a number, the stage records the condition among <code>stage.obligations()</code> as <code>distribution-parameters-in-domain</code>.</li>
+<li>The weights of a <code>Mixture</code>, a <code>Categorical</code> or a <code>Bernoulli</code> inside an operation, under <code>exp</code> or as a component of a mixture are checked as the weights of a declaration are. The stage records undecided weights as <code>distribution-weights-are-a-probability-vector</code>.</li>
+<li>Three conditions are defined by an integral, and the package computes no integral. The stage records each as <code>distribution-parameters-in-domain</code>.<ul>
+<li><code>Truncated(D, l, u)</code>: the interval has positive probability under D.</li>
+<li><code>Standardized(D, m, s)</code>: D has a finite mean and a finite, positive variance.</li>
+<li><code>MeanOne(D)</code>: a draw of D is positive with probability one, and D has a finite mean.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>Tree of a distribution.</strong> The read <code>stage.builder["arvl_to_dcsn"].shocks["ψ"].dist.tree</code> answers the right side of the line as nested nodes.<ul>
+<li>The read answers a tree where one declaration states the distribution of the shock alone. For a shock declared jointly with another, or by a line that reads a parent shock, the read answers <code>None</code>.</li>
+<li>A node is a triple: a name, each argument as the package prints it, and for each argument its number or its node.</li>
+<li><code>TruncatedNormal</code> and <code>TruncatedLogNormal</code> give the nodes of their newer spellings. A number written as a component of a mixture gives the node of <code>PointMass</code>. <code>N(μ, v)</code> gives a node named <code>N</code>.</li>
+<li>The shock record of the forward record of a period gives the tree of every declaration in an eleventh field, <code>tree</code>. A program that unpacks the shock record into ten names must take the eleventh.</li>
+</ul>
+</li>
+<li><strong>Existing lines.</strong> A line that the package read before keeps its reading, with two exceptions: a distribution line that calls one of the six new names (fourth item), and the two lines of the last item.<ul>
+<li>A number or a parameter as a component of a mixture is a point mass at that number.</li>
+<li><code>N(μ, 0)</code> and <code>LogNormal(μ, 0)</code> are point masses, at μ and at exp(μ).</li>
+<li>A right side that begins with a name outside the table of families, such as <code>Invariant(…)</code>, builds a stage, and <code>stage.builder.fwd</code> holds a refusal under <code>not-constructed</code>.</li>
+<li><code>Normal</code>, <code>PointMass</code>, <code>Truncated</code>, <code>Scaled</code>, <code>Standardized</code> and <code>MeanOne</code> are names of the language. Inside a distribution line a call of one of them is the family or the operation, also where the stage file declares a function of that name.</li>
+<li>Outside a distribution line a call of one of these names that no definition declares is an external call, listed by <code>stage.diagnostics()["external_calls"]</code>.</li>
+<li>Two lines that the package accepted by fault are refused. <code>ψ ~ 2 * N(0, 1)</code> built a stage with no measure. <code>ψ ~ LogNormal(N(0, 1), 0.1)</code> formed a measure with a distribution in the place of a number.</li>
+</ul>
+</li>
+<li><strong>Provisional choices.</strong> Three choices wait for a review by AAS and may change.<ul>
+<li>The set of <code>Truncated(D, l, u)</code> is the set of D, so that the language gains no type depending on a value.</li>
+<li>An operation takes its arguments by position only.</li>
+<li>The read <code>dist.tree</code> and the field <code>tree</code> of the shock record of the forward record take the form stated above.</li>
+</ul>
+</li>
+<li><strong>Stage encoding.</strong> The schema of the stage encoding takes version 2.8.</li>
+</ul>
+<h3 id="2026-12-08-a-failed-matsya-job-keeps-the-record-of-the-work-done-before-its-failure">2026-12-08 — A failed Matsya job keeps the record of the work done before its failure<a class="headerlink" href="#2026-12-08-a-failed-matsya-job-keeps-the-record-of-the-work-done-before-its-failure" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A job of the Matsya service that fails after its work has started keeps a record: the prepared model prose, the written declaration files and the cycles completed before the failure. Before, a failed job returned its failure code and nothing else.</li>
+<li><code>GET /v1/model-iterations/{job_id}</code> returns the record under <code>result</code>, with the status <code>failed</code> and the failure code as the reason. The job's state <code>failed</code> and its field <code>error</code> are unchanged. The record holds no text of the failed call and no error message.</li>
+<li>A failed job of a session is not current: no later job continues it, and the session's conversation discusses it only once its user selects it.</li>
+<li>A job that fails before its work starts, and a job that a restart of the service interrupts, keep no record, as before.</li>
+<li>The client <code>bellman-matsya</code> is version 0.13.1. Three commands treat a failed job that holds a record as they treat a job ended <code>not_converged</code>.<ul>
+<li><code>job status</code> prints <code>The job failed with the code &lt;code&gt;.</code> and names the provisional files.</li>
+<li><code>job files</code> writes the job's prose, report and files into the model folder.</li>
+<li><code>project pull</code> with no job named takes the failed job, as the latest ended job of its session that holds a record.</li>
+</ul>
+</li>
+<li>Bellman Workbench shows the parts, the failure code and the download of such a job, with no change of its code.</li>
+<li>The Matsya service is version 0.1.16 (<code>packages/matsya/tests/test_failed_job_record.py</code>, <code>packages/bellman-matsya-client/tests/test_failed_job_record_client.py</code>, <code>packages/bellman-workbench/tests/test_failed_job_record_workbench.py</code>). The service on DigitalOcean still runs 0.1.13 and returns no record for a failed job until the new version is installed there.</li>
+</ul>
+<h3 id="2026-12-08-the-desktop-application-with-its-own-python">2026-12-08 — The desktop application with its own Python<a class="headerlink" href="#2026-12-08-the-desktop-application-with-its-own-python" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The desktop application of Bellman Workbench holds its own Python 3.12, the packages <code>bellman</code> and <code>bellman-workbench</code> and the model templates, and needs no Python on the computer. <code>npm ci</code> and <code>npm run build</code> in <code>packages/bellman-desktop</code> build it. <a href="../overview/00-install/">Install Bellman Workbench</a> §3 gives the steps for a Mac with Apple silicon.</li>
+<li><strong>Settings → External Workbench…</strong> runs a Workbench of another Python environment, and <strong>Settings → Built-in Workbench</strong> returns to the application's own. A command saved under the earlier name <code>workbench_command</code> is no longer read.</li>
+<li>Where Git is not installed, <strong>New trellis</strong> writes the new folder without a repository.</li>
+<li>The About window names the versions of <code>bellman</code>, of <code>bellman-workbench</code> and of the Python.</li>
+</ul>
+<h3 id="2026-12-08-binding-of-a-stage-through-makestage-in-bellman-workbench">2026-12-08 — Binding of a stage through <code>MakeStage</code> in Bellman Workbench<a class="headerlink" href="#2026-12-08-binding-of-a-stage-through-makestage-in-bellman-workbench" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Bellman Workbench binds the open stage file through <code>MakeStage</code>, by <code>stage.bind</code>, and stops at the first step that the package refuses.</li>
+<li>A stage that declares parameters and has no calibration yet shows as its stage file alone defines it. Where the recipe gives settings or methods for such a stage, the Settings or the Methods tab says that the settings or the methods are bound once the parameters have values.</li>
+<li>The function <code>bind_stage</code> of <code>bellman.stage</code> is removed.</li>
+</ul>
+<h3 id="2026-12-08-one-call-stagebindsource-for-the-three-layering-steps">2026-12-08 — One call, <code>stage.bind(source)</code>, for the three layering steps<a class="headerlink" href="#2026-12-08-one-call-stagebindsource-for-the-three-layering-steps" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The call.</strong> <code>stage.bind(source)</code> takes each of the three layering steps of a stage: parameterization, methodization and settingization. It takes the place of the three methods <code>stage.calibrate</code>, <code>stage.methodize</code> and <code>stage.configure</code>, on <code>MakeStage</code> and on a stage version. See <a href="../Bellman-Sym/API/stage/09-binding-verbs/">The layering steps</a>, the page formerly titled "The binding verbs", at the same address.</li>
+<li><strong>The order.</strong> The layers are bound in the order parameters, methods, settings, each once, and <code>bind</code> binds the first layer that the stage does not hold. No layer is bound after the settings. A stage with nothing to bind at a step takes the empty source, <code>stage.bind({})</code> for the parameters and the settings and <code>stage.bind([])</code> for the methods. On a stage version <code>bind</code> keeps the same order: the former methods of a stage version bind a layer after the settings and replace an earlier binding of the same kind, and <code>bind</code> refuses both. Other values, methods or settings are bound on a new <code>MakeStage</code>.</li>
+<li><strong>The former names.</strong> Code written with the three former methods runs as before, so that a program of an earlier release needs no change. On a stage version each former method applies its operator in any order. On a <code>MakeStage</code> each takes its step where that step comes next, and is refused elsewhere with the sentence of <code>bind</code> for a source of its layer. The former level names <code>stage.calibrated</code> and <code>stage.configured</code> answer the levels <code>parameterized</code> and <code>settingized</code>. Each use gives a <code>FutureWarning</code> that names the call or the level to write, and the completion of <code>stage.</code> lists no former name. A later release removes the former names. See <a href="../Bellman-Sym/API/stage/09-binding-verbs/">The layering steps</a> §1.5.</li>
+<li><strong>The layer of a source.</strong> The source shows its layer. The path of a <code>.bl</code> file, a mapping <code>{text, origin}</code> and a list of these show the methods. A YAML file or a mapping shows the parameters under the section <code>calibration:</code> or <code>parameters:</code> and the settings under the section <code>settings:</code>. A mapping without sections, the empty mapping included, and a source with both sections are read as the layer that comes next.</li>
+<li><strong>The refusals.</strong> <code>bind</code> refuses a source of a later layer and names the call to write first, a source of a layer that the stage holds, any source on a stage that holds its settings, and a flat mapping read as the settings that holds the name of a parameter of the stage. The keyword <code>files=</code> is given with the settings alone.</li>
+<li><strong>The layers that <code>supply</code> requires.</strong> <code>supply</code> requires the three layers by the test of <code>bind</code>: the methods step taken, also where the methods file types no method, as for the stage <code>bequest</code> of the retirement-choice application. Before, <code>supply</code> required a typed method.</li>
+<li><strong>The levels.</strong> The four levels of a <code>MakeStage</code> are <code>declared</code>, <code>parameterized</code>, <code>methodized</code> and <code>settingized</code>; the levels <code>calibrated</code> and <code>configured</code> took the names <code>parameterized</code> and <code>settingized</code>. The short form reads <code>MakeStage('cons', settingized)</code>. The version words that a stage version prints, <code>symbolic</code>, <code>calibrated</code>, <code>methodized</code> and <code>specified</code>, are unchanged.</li>
+<li><strong>The printed sentences.</strong> The stage sheet prints <code>stage = stage.bind(parameters)</code>, <code>stage = stage.bind(methods)</code> and <code>stage = stage.bind(settings)</code> beside a layer that the stage does not hold. On a stage that holds its settings, to which <code>bind</code> adds no layer, the sheet and the refusal of a parameter without a value print <code>stage = MakeStage(record)</code>. The refusals and the conditions of the rules that named a step "calibration" or "configuration" name parameterization or settingization, and a setting's value is its bound value.</li>
+<li><strong>The functions that stay.</strong> The three operators <code>calibrate</code>, <code>methodize</code> and <code>configure</code> of <code>bellman.stage.binding_verbs</code> keep their names as functions, and <code>bind</code> applies them. The trellis verbs <code>calibrate_trellis</code>, <code>methodize_trellis</code> and <code>configure_trellis</code>, <code>elaborate_stage</code> and <code>bind_stage</code> are unchanged.</li>
+<li><strong>A second simulation of one policy.</strong> No layer is bound after a solution. <a href="../Bellman-Sym/11-solutions-at-the-perches/">Solutions at the perches</a> §5.1 shows the two routes to a second simulation of one policy: a copy of the stage, under the same forward method and settings, and a new <code>MakeStage</code> bound with other forward settings. Each takes the same policy objects.</li>
+<li><strong>The pages.</strong> The pages of the documentation, the lessons, the notebooks of the applications and the package README write <code>stage.bind</code> and name the three steps parameterization, methodization and settingization. <code>tests/test_documentation_content.py</code> refuses the three former calls, the two former level names and the former name of the steps on a page, in a lesson and in an application.</li>
+</ul>
+<h3 id="2026-12-08-a-variable-read-at-the-stage">2026-12-08 — A variable read at the stage<a class="headerlink" href="#2026-12-08-a-variable-read-at-the-stage" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The stage reads a variable by a key and answers the address that the read at its perch answers: <code>stage["V[&lt;]"]</code> equals <code>stage.arvl["V"]</code>, so that <code>stage["V[&lt;]"].func</code> is the arrival value function. Before, <code>stage[key]</code> raised <code>KeyError</code> for every key. A <code>MakeStage</code> answers a key as the stage of its latest level does.</li>
+<li>A key is the name as the stage file writes it, mark included: on the buffer-stock stage <code>stage["V[&lt;]"]</code>, <code>stage["V"]</code>, <code>stage["V[&gt;]"]</code>, <code>stage["c"]</code>, and <code>stage["a"]</code> for savings at continuation, which the file writes without a mark. The stage also reads every variable by its name with the mark of its own perch: savings stand at continuation, so that <code>stage["a[&gt;]"]</code> equals <code>stage["a"]</code>, and consumption stands at decision, so that <code>stage["c[~]"]</code> equals <code>stage["c"]</code>. A name with the mark of another perch is another variable or none. The name of a variable that blocks keep is read at the perch where the file types it: <code>applications/life-cycle/declaration/stages/mortality/mortality.bl</code> types <code>age</code> at continuation and keeps it at decision and at arrival, so that <code>stage["age"]</code> equals <code>stage["age[&gt;]"]</code>, and <code>stage["age[~]"]</code> and <code>stage["age[&lt;]"]</code> are the addresses at decision and at arrival. A name that the file types for two variables, one of them at decision, is read at decision. On the methodized buffer-stock stage the candidate of the endogenous grid method, <code>stage["c[&gt;]"]</code>, equals <code>stage.cntn["c"]</code> and is not the control <code>stage["c"]</code>.</li>
+<li>A key is refused with <code>KeyError</code>, and the message ends "stage.variables() lists every declared name", in six cases: a mark of a perch at which no variable of that name stands, <code>stage["c[&lt;]"]</code>, whose message on the methodized stage gives the keys <code>stage["c"]</code> and <code>stage["c[&gt;]"]</code>; a name without the mark that the file writes on it at every perch, whose message gives the name with its mark; a name that the file types for two variables, at arrival and at continuation, and for none at decision, whose message gives the name with the mark of each perch; a shock, which is still read at the forward builder that draws it, <code>stage.builder["arvl_to_dcsn"].shocks["ψ"]</code>; a parameter, read at <code>stage.par["β"]</code>; and a name the stage does not declare.</li>
+<li>The read at a perch, <code>stage.cntn["V"]</code>, is unchanged, and the pages still teach it as the first read. The pages <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/">Variables and functions</a> §1, <a href="../Bellman-Sym/11-solutions-at-the-perches/">Solutions at the perches</a> §6 and the API index state the read at the stage, and the row <code>stage[key]</code> of the API index prints its answer.</li>
+</ul>
+<h3 id="2026-12-04-arguments-given-by-name-in-a-call">2026-12-04 — Arguments given by name in a call<a class="headerlink" href="#2026-12-04-arguments-given-by-name-in-a-call" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A call in a stage file may give its arguments by name, after any it gives by position: <code>TruncatedNormal(0, 1, l=-3, u=3)</code> is <code>TruncatedNormal(0, 1, -3, 3)</code>, and <code>LogNormal(σ=0.1, μ=0)</code> is <code>LogNormal(0, 0.1)</code>. The lowering writes the call by position (<code>syntax/named_arguments.py</code>), so the term, the stage and every record built from it are those of the call by position.</li>
+<li>A name is the callee's own: the parameter's name in a function the file defines, or the name of a family's argument in its written call, which <code>ArgumentShape.parameters</code> in <code>distributions/families.py</code> now holds. An argument takes a name only where its function or its family gives it one: <code>exp</code>, <code>log</code>, <code>min</code>, <code>max</code>, <code>Mixture</code> and <code>Categorical</code> give none.</li>
+<li>No argument has a default. A call that leaves out an argument, names one its callee does not take, or gives one twice is refused under <code>syntax</code>, with the text to write; an argument by position after one by name is refused by the parser.</li>
+<li>The grammar's rule for a call, in <code>syntax/grammars/stage.lark</code>, takes the named arguments; <a href="../Bellman-Sym/appendices/12-equation-parsing-rules/">Equation parsing rules</a> §3 and <a href="../Bellman-Sym/reference/laws/">Shock distributions</a> §2 describe them.</li>
+</ul>
+<h3 id="2026-11-30-install-devsh-installs-packagesmeaning-map-training">2026-11-30 — install-dev.sh installs packages/meaning-map-training<a class="headerlink" href="#2026-11-30-install-devsh-installs-packagesmeaning-map-training" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>install-dev.sh</code> installs <code>packages/meaning-map-training</code> in editable mode, after <code>bellman</code>, <code>asva</code> and <code>bellman-workbench</code>. <code>pytest.ini</code> collects that package's tests, which could not import the package in an environment made by <code>install-dev.sh</code>, so that a plain <code>pytest</code> from the repository root stopped at the collection of seven of its test files.</li>
+<li>The package's <code>pyproject.toml</code> pins <code>sympy</code> 1.14.0, which its comparator imports, and <code>networkx</code> 3.6.1, which pip installs in place of the release that DisCoPy brings in.</li>
+<li>The README and the header of <code>requirements.txt</code> name the package.</li>
+</ul>
+<h3 id="2026-11-28-harks-rosetta-stone-for-buffer-stock-on-harks-main-branch">2026-11-28 — HARK's Rosetta stone for buffer stock on HARK's main branch<a class="headerlink" href="#2026-11-28-harks-rosetta-stone-for-buffer-stock-on-harks-main-branch" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The Rosetta stone <code>applications/buffer-stock/code/hark_rosetta_buffer_stock.py</code> gives HARK's transition matrix on HARK's main branch as well as on HARK's release 0.17.2. On the main branch HARK refused the stone's call, and three of the stone's tests failed.</li>
+<li>HARK's main branch, since its pull request 1822, divides bank balances by Γ in its default matrix, which the release 0.17.2 does not. It also weights each survivor by <code>LivPrb * PermGroFac / PermGroFacAgg</code> under the permanent-income-neutral measure and refuses a weight above one. The stage has no death and its permanent income grows at Γ, so on that HARK the stone sets <code>PermGroFacAgg</code> to Γ and scales no atom by Γ. The matrix, the ergodic masses, the grid and consumption on the grid are then those that the stone gives under 0.17.2, to the last digit.</li>
+<li>Both HARKs report the version 0.17.2. The stone tells them apart with <code>matrix_divides_by_growth()</code>, which reads the arguments of HARK's <code>gen_tran_matrix_1D</code>.</li>
+<li>The record that <code>transition_path</code> returns says which convention HARK's default matrix has, in <code>native_matrix_has_growth</code>; where it is true, <code>native_matrix</code> is <code>matrix</code>. Under the release 0.17.2 the stone gives what it gave before.</li>
+</ul>
+<h3 id="2026-11-28-refusals-that-give-the-reads-of-a-name-and-the-key-of-a-supply-and-the-samples-of-the-shocks-in-the-hark-program">2026-11-28 — Refusals that give the reads of a name and the key of a supply, and the samples of the shocks in the HARK program<a class="headerlink" href="#2026-11-28-refusals-that-give-the-reads-of-a-name-and-the-key-of-a-supply-and-the-samples-of-the-shocks-in-the-hark-program" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The refusal of a name read at the stage itself, <code>stage["c"]</code>, gives the reads of that name where the stage declares it: the read at each perch of a variable, <code>stage.dcsn["c"]</code> and <code>stage.cntn["c"]</code> on the methodized buffer-stock stage, and for a shock the read at the forward builder that draws it, <code>stage.builder["arvl_to_dcsn"].shocks["ψ"]</code>. A name written with a mark, <code>stage["V[&gt;]"]</code>, gives the reads of its name without the mark. The refusal of a name that the stage does not declare is unchanged, and so is the refusal of a read at another perch, <code>stage.arvl["c"]</code>, whose rule gives the reads in both refusals.</li>
+<li>The call of a function or a derivative with nothing supplied, <code>stage.dcsn["c"].func(2.0)</code> or <code>stage.dcsn["V"].d["m"].func(2.0)</code>, is refused at the path of its read, <code>stage.dcsn["c"].func</code>, in place of the identity <code>buffer_stock:dcsn:c</code>. After the sentence "No numerical object was supplied at this item." the refusal says that <code>stage.supply</code> supplies the object, with that read as the key. For a stage at a position of a trellis, which <code>stage.supply</code> refuses, the refusal names <code>supply_trellis</code> and the key of that position, <code>(0, "buffer_stock", stage.cntn["V"].func)</code>. The refusal after a discard and the refusal of <code>.val.num</code> are unchanged.</li>
+<li>The HARK program of the buffer-stock application, <code>applications/buffer-stock/code/hark_rosetta_buffer_stock.py</code>, supplies the samples of the shocks ψ and ξ under <code>stage.builder["arvl_to_dcsn"].shocks["ψ"].var</code> and <code>stage.builder["arvl_to_dcsn"].shocks["ξ"].var</code>, beside the samples of k, m, c, a and V. Its test reads every sample back at its address. Before, the program supplied no sample of a shock.</li>
+<li>The pages <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/">Variables and functions</a> and <a href="../Bellman-Sym/11-solutions-at-the-perches/">Solutions at the perches</a> print the new messages.</li>
+</ul>
+<h2 id="0061-the-internal-developer-release">0.061, the internal developer release<a class="headerlink" href="#0061-the-internal-developer-release" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The release gathers the work on <code>main</code> since the tag <code>internal-dev-0.06</code>, whose dated entries stand below. Its principal part is a set of changes to the reads and the prints of a stage.<ul>
+<li>A shock is read at the forward builder of its edge, with its variable and its law.</li>
+<li>Every printed name of a variable or a function at the decision perch carries the mark ∼, and the written mark <code>[~]</code> is kept and checked.</li>
+<li>Every printed signature of a function names its arguments.</li>
+<li>The joint law of a perch is read at the perch, and a state gives its marginal.</li>
+<li>A kernel has one record, <code>Kernel</code>, with one name for each kernel, argument and output.</li>
+<li>The other parts are the listing <code>stage.variables()</code>, the places of a function representation, the header of a block written with two colons, and comments without internal codes.</li>
+</ul>
+</li>
+<li>The release is the tag <code>internal-dev-0.061</code> of 27 November 2026 on <code>main</code>, at the commit that records it. The checks ran on that commit, in a clean copy of the repository.<ul>
+<li>The complete set of the package's tests gave 7,433 tests passed, 20 skipped and 25 expected failures.</li>
+<li>The tests of the applications and the lessons gave 275 passed and 4 skipped.</li>
+<li>The checks of the documentation gave 270 passed and 3 expected failures.</li>
+<li>No test failed, and <code>mkdocs build --strict</code> passed.</li>
+<li>The check of the package's imports reported six imports that read a later folder, as at the release 0.06.</li>
+<li>The check of the document properties reported 12 faults, against 15 at the release 0.06. The check of the decision records reported none, against 63.</li>
+</ul>
+</li>
+</ul>
+<h3 id="2026-11-27-the-header-of-a-block-written-with-two-colons">2026-11-27 — The header of a block written with two colons<a class="headerlink" href="#2026-11-27-the-header-of-a-block-written-with-two-colons" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A block written with two colons between its header and its body, <code>[id=policy, …] :: { … }</code>, records the header that the file writes, as a block written without them does.</li>
+<li>Before, the header record of such a block held the whole text of the block, or, where a block inside it was written without the two colons, the text up to the end of the header of the first such block. The Model Explorer showed that text as the header of the block. The terms, the graphs and the printed cards of the stage did not differ. No stage file of the repository writes the two colons, and no recorded encoding changes.</li>
+<li>The editor of Bellman Workbench draws the two colons before the brace of a body as punctuation. Before, it drew the brace as part of a statement's annotation.</li>
+</ul>
+<h3 id="2026-11-26-shocks-at-their-builder-the-decision-mark-named-arguments-and-one-record-of-a-kernel">2026-11-26 — Shocks at their builder, the decision mark, named arguments and one record of a kernel<a class="headerlink" href="#2026-11-26-shocks-at-their-builder-the-decision-mark-named-arguments-and-one-record-of-a-kernel" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Shocks.</strong> A shock is read at the forward builder that draws it: <code>stage.builder["arvl_to_dcsn"].shocks</code> maps each shock of the edge, in the order of the draws, to its address, with <code>.var</code> and <code>.dist</code>; <code>.shocks.dist</code> is the joint law of the shocks of the edge, and <code>.shocks["ψ"].dist</code> its marginal on ψ, which prints the declaration for a shock declared alone. A shock has no <code>.func</code>. <code>stage.arvl["ψ"]</code> is refused with the read at the builder, and a name that is no shock of the edge is refused with the shocks of the edge. A sample of a shock is supplied under <code>.shocks["ψ"].var</code>. See <a href="../Bellman-Sym/API/stage/04-builder/">A builder</a> §1.</li>
+<li><strong>The draw of a shock.</strong> The operation <code>DistributionExtension</code> is now <code>ShockDraw</code>, as in <code>arvl_to_dcsn:ShockDraw:ψ</code>; the mark of its measure wire <code>with-distribution</code> is now <code>with-shock</code>, its card title <code>DISTRIBUTION EXTENSION</code> is now <code>SHOCK DRAW</code>, and the anchors <code>distribution-extension</code> and <code>distributionextension</code> of two reference pages are now <code>shock-draw</code> and <code>shockdraw</code>. The stage encoding is version 2.7, and a stage saved under version 2.6 is not read. Encoding 2.7 also adds the field <code>outputs</code> to <code>records.Denoted</code> and <code>records.BlockDenoted</code>: the outputs that the rule of a kernel of a law of motion or a value aggregator writes on its left, empty for every other object.</li>
+<li><strong>The decision mark.</strong> Every printed name of a variable or a function at the decision perch carries ∼: <code>𝑉∼</code>, <code>𝑐∼</code>, <code>m∼ : Ω → Xm</code> and <code>μ_m∼</code>. A point keeps its bare name in a rule and in a named domain, as in <code>𝑉∼(m)</code>, and a point bound by a set is bare at every perch, <code>{k, ψ, ξ ∈ …}</code>. The LaTeX form writes <code>\sim</code>, the SymPy name ends in <code>_sim</code>, and the card of a stage no longer prints <code>unmarked: decision</code>. In a stage file the mark <code>[~]</code> is kept and checked: written on a side marked <code>!arvl</code> or <code>!cntn</code> it is refused under <code>field-perch</code>, and <code>stage.dcsn["m[~]"]</code> reads the decision state.</li>
+<li><strong>Named arguments.</strong> Every printed signature of a function names its arguments, <code>𝑉≺ : (k : Xa) → ℝ</code> in place of <code>𝑉≺ : Xa → ℝ</code>. A constant prints the state of its perch with the word <code>constant</code>, <code>ℎ_min≻ : (a : Xa) → ℝ₊,  constant</code> in place of <code>ℎ_min≻ : {()} → ℝ₊</code>. The <code>type</code> of a wire of <code>signature()</code> and of a port of Model Explorer, an authored function of the definitions table, <code>𝑢 : (c : ℝ₊₊) → ℝ</code>, and the law of motion at a branch in a <code>Where</code> section name their arguments too. A set of functions that a wire carries names the arguments of its maps as well, as the output of an identification does, <code>{f ∈ {c ∈ ((m_d : Xm) → ℝ₊₊) | c(m_d) ∈ Γ(m_d)} | …}</code>, and a long set written by comprehension breaks at its bar, never inside the parentheses of a map. The labels of an identification name the policy with its mark, <code>𝑐∼ ∘ 𝑚_d≻</code> and <code>Pullback of 𝑐∼ along 𝑚_d≻</code>, and its kernel prints <code>equation 𝑐∼ = 𝑐≻</code>. The rule of an endogenous-grid policy names the decision state, <code>𝑐∼(m) = 𝑐≻(a)  at m = 𝑚≻(a), a ∈ Xa</code> in place of <code>𝑐(𝑚≻(a)) = 𝑐≻(a)  on 𝑚≻(Xa)</code>. With <code>!node</code> on the candidate lines of a methods file, <code>stage.dcsn["c"].func</code> is still the policy, a function of the decision state, and the stage file <code>benhabib_bellman.bl</code> declares <code>Xm := ℝ₊</code> for its decision state.</li>
+<li><strong>Reads of a stage.</strong> <code>V.func.supplied</code> answers the object supplied under <code>V.func</code>, and <code>V.d["a"].func.supplied</code> the object supplied for a derivative. <code>stage.cntn.dist</code> is the joint law of the states of a perch, and <code>stage.cntn["a_3"].dist</code> its marginal on one state, in place of the joint measure printed at each state. <code>stage.cntn.list()</code> lists every variable of the perch with its role and the status of its function, and the shocks drawn before the perch. See <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/">Variables and functions</a>.</li>
+<li><strong>Kernels.</strong> A kernel is one record of class <code>Kernel</code> by every route: <code>stage.builder["dcsn_to_cntn"].g</code>, the law of motion of a forward builder; <code>stage.builder["cntn_to_dcsn"].G</code>, the aggregator of a backward value builder or a node; <code>operation.kernel</code>; <code>stage.dcsn["V"].d["m"].kernel</code>, the kernel of a derivative line; and <code>kernels()[key]</code>. The record answers <code>.name</code>, <code>.math</code>, <code>.sort</code>, <code>.func</code>, which evaluates the kernel at the calibration of the stage, and <code>.func.compiled</code>, the plain Python function; <code>K["V"]</code> is the kernel of one output. Removed, with their replacements: <code>operation.kernel()</code> and its option <code>across_expectation</code>, now the read <code>operation.kernel</code>; <code>operation.compile_kernel()</code>, now <code>.func</code> and <code>.func.compiled</code>; <code>kernels().output_kernels</code>, now <code>K["V"]</code>; the class <code>PieceKernel</code> and the earlier text class <code>Kernel</code>, now the one record <code>Kernel</code>; the field <code>function</code>, now <code>.func.compiled</code>; the fields <code>kernel</code> and <code>relative_name</code>, with no replacement. See <a href="../Bellman-Sym/API/stage/05-piece/">A piece</a> §2.</li>
+<li><strong>Names in a kernel.</strong> A kernel prints under one name, the letter of its family, a subscript for an operation below its builder and the mark of its edge: <code>𝐺≻</code> for the aggregation of a value builder, <code>𝐺_value:1≺</code> for an integrand, <code>𝐺_risk_ce≻</code> for a node and <code>𝐺_policy.InvEuler≻</code> for the policy builder, in place of names that two kernels shared. A coordinate is bare and a value carries the mark of its perch, <code>(V≻, h_min≻, m, c)</code>; a derivative is <code>D_{a}V≻</code> in place of <code>D_{a}(V≻)</code>, and <code>D_a_V_cntn</code> in the Python text in place of <code>argument</code>. A derivative line takes the arguments that its right side reads, <code>(c)</code> for <code>D_{m}V = 𝑑𝑢(c)</code>, in place of the arguments of the aggregation. The <code>.math</code> of no kernel prints <code>UNRESOLVED</code>. A kept constant carries the mark of its perch in every kernel, <code>𝑔≻ : (m : Xm, c : ℝ₊, age≻ : Age)</code> in place of <code>age : Age</code>. An output that the stage names nowhere, an integrand or the objective of a policy, is its printed expression, <code>(Γ · ψ)^(1 − ρ) · V∼</code> in place of <code>(Γ*ψ)^(1 - ρ)*V∼</code>, and the rule then has no left side; where an output has no declared set, <code>.math</code> is one line, <code>D_{m}V∼ = 𝐺_marginal≻(c) = 𝑑𝑢(c),  c ∈ ℝ₊₊</code>, in place of a signature ending at its domain. The Python function of a kernel is named from its printed name, <code>G_cntn</code> for <code>𝐺≻</code> and <code>g_keep_cntn</code> for <code>𝑔_keep≻</code>, in place of a name that several kernels shared, and <code>str(K)</code> and the messages of <code>.func</code> print the printed name. A call of <code>max</code> or <code>min</code> prints as written in <code>.math</code>, <code>max(Θ≻, b)</code>. <code>.origins</code> of an aggregation of several lines names each line.</li>
+<li><strong>Laws of motion and constants in print.</strong> Every rule, operation signature, record and label names a law of motion as its kernel is named, with the mark of its edge, in place of a bare <code>𝑔</code>: <code>𝑉∼(m) = 𝑢(𝑐∼(m)) + β · 𝑉≻(𝑔≻(m, 𝑐∼(m)))</code>, <code>𝑉≻ ∘ 𝑔≻(·, 𝑐∼)</code> and <code>Pullback of 𝑉∼ along the law of motion 𝑔≺</code>. The law of the shocks of an edge carries the mark of that edge, <code>μ_{ψ, ξ}≺</code> for the shocks of <code>arvl_to_dcsn</code> in buffer stock. A constant in a rule is written by its value, with no empty parentheses, <code>h_min∼ = h_min≻</code>, and a kernel of no argument by its name, <code>𝐺_marginal≻ = 0</code>. A name written with the mark of a perch prints with the sign of the perch, <code>V≻</code> and <code>D_{a}V≻</code>; the kernel lines of an argmax, a relation, a shock draw and an expectation, the rows of a guard and the declared laws print in mathematics, <code>σ_Ψ²</code> in place of <code>σ_Ψ^2</code>, and a point mass has one form, <code>(p_zero, 0)</code>. The frame of a sub-builder in a drawing carries the mark of its perch, <code>risk_ce → 𝐶𝐸∼(m_d, ν)</code>. The parser refuses the mark of a perch on a subject of a joint declaration, <code>(x, z[&gt;]) ~ …</code>, as it refuses one on a subject declared alone.</li>
+<li><strong>Pages.</strong> The pages on a builder, a piece, variables and functions, the definitions table and the solutions at the perches document the new reads, and every page quoting a printed name or signature was brought to the package's print. <a href="../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6 states that the law of a state coordinate is the marginal of the measure of its perch, and the law of a shock the marginal, on the shock, of the joint measure of the state and the shocks of its edge; no kind and no sort changed.</li>
+</ul>
+<h3 id="2026-11-26-comments-docstrings-and-messages-without-internal-codes">2026-11-26 — Comments, docstrings and messages without internal codes<a class="headerlink" href="#2026-11-26-comments-docstrings-and-messages-without-internal-codes" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The comments, the docstrings and the printed messages of the package <code>bellman</code> cite no internal document by a code. The codes removed name an amendment, a specification by its number, a decision or register entry, a task, unit or design pass of a build, or a decision record. A reader of the public code cannot look such a code up. Each sentence keeps the fact it states. No behavior changed.</li>
+<li>Thirteen printed messages changed, each only by the removal of the citation: the refusals of a backward builder under <code>definition-order</code> and under <code>shock-observed</code>, the refusal of two sets on a variable listed on a side or in a tuple, the refusal of a bound written after a comma, the refusals of <code>calibrate</code> of a parameter without a value, of a value outside its declared set, of a parameter-only condition that the values make false and of a law whose support lies outside its subject's declared set, the sentence of the model explorer on a trellis graph it does not draw, the error of a kernel asked to move an aggregation across an expectation whose map is not affine, and three errors raised by the package's internal records. The lesson <code>topics/the-native-mathematics</code> was executed again for the new message, and the reference page of the methods records the new line numbers of <code>stage/method_rows.py</code>.</li>
+<li>Five further printed messages changed in the same way, by the removal of a specification number or a decision code: three refusals of a trellis recipe, the error of <code>methodize</code> for a stage without stage text, and the <code>definition-order</code> refusal of a derivative of an undefined function.</li>
+<li>The comments and the docstrings of the Workbench (<code>bellman-workbench</code>), of the Matsya service (<code>matsya</code>) and of its client (<code>bellman-matsya-client</code>) cite no amendment by its code. No shown text, message, name or field of a request changed.</li>
+<li>The comments of the grammar files changed, so the digests of the grammar files in the provenance of a stage, <code>stage.provenance["versions"]["grammar"]</code>, differ from those of the release 0.06. The grammar is unchanged.</li>
+</ul>
+<h3 id="2026-11-26-the-places-of-a-function-representation">2026-11-26 — The places of a function representation<a class="headerlink" href="#2026-11-26-the-places-of-a-function-representation" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>methodize</code> refuses a representation, such as <code>!Linear</code>, <code>!pchip</code> or <code>!closed_form</code>, typed at a line not marked <code>!node</code>, a line marked <code>!doc</code> among them, or at a correspondence, a definition whose body is a set, under the rule <code>method-admission</code>. A representation stores a function where the function is evaluated: at a line marked <code>!node</code>, at the Evaluation that closes a builder, at an authored <code>evaluate</code> occurrence or at a declared function. <code>admitted_methods</code> offers no representation at the refused places, and <a href="../Bellman-Sym/reference/methods/">Method types</a> lists the admitted places of each family. See <a href="../Bellman-Sym/04-methodization/">Methodization</a> §2 and <a href="../Bellman-Sym/reference/refusals/#method-admission">Refusals</a>.</li>
+</ul>
+<h3 id="2026-11-26-strict-and-weak-bounds-of-a-feasible-set">2026-11-26 — Strict and weak bounds of a feasible set<a class="headerlink" href="#2026-11-26-strict-and-weak-bounds-of-a-feasible-set" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The page on constraints, §1, now states that <code>&lt;</code> and <code>&lt;=</code> in a feasibility correspondence differ at the bound, that a maximizer may fail to exist over a set that excludes its bound, and that the package reads both forms as written and does not check that a maximizer exists.</li>
+</ul>
+<h3 id="2026-11-26-the-listing-of-a-stages-variables">2026-11-26 — The listing of a stage's variables<a class="headerlink" href="#2026-11-26-the-listing-of-a-stages-variables" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>stage.fields()</code> is now <code>stage.variables()</code>, and the record it returns, the class <code>Fields</code> of <code>bellman.display.printed_records</code>, is now <code>Variables</code>; the function <code>fields</code> of <code>bellman.stage.stage_answers</code> is now <code>variables</code>. The listing is unchanged: each declared variable of a stage with its perch, its role and its declared set. The earlier names are removed, and the pages, the lessons and the application notebooks use the new ones.</li>
+</ul>
+<h2 id="006-the-internal-developer-release">0.06, the internal developer release<a class="headerlink" href="#006-the-internal-developer-release" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The sixth internal release gathers the work on <code>main</code> since the tag <code>internal-dev-0.05</code>, whose dated entries stand below. Its principal parts are the semantic stage, in which a variable is read at its perch as an address with the readings <code>.func</code>, <code>.dist</code>, <code>.var</code> and <code>.d[...]</code>, numerical results are supplied to a stage by one mapping keyed by those readings, and <code>.math</code> is the read of every piece; binding verbs that each return a new stage, and the self-contained methodized stage, whose replaced lines stay as lines marked <code>!doc</code>; the class <code>MakeStage</code>, one object for the declared, calibrated, methodized and configured levels of a stage, by which every listing now binds a stage; the kind <code>Variable</code>, the definition of a realization and the role auxiliary in <a href="../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a>; the word <em>variable</em> for an economic variable throughout the documentation and the tutorials, with every page read against the package; minimum human wealth in place of the borrowing bound of buffer stock; a smaller installation of Bellman Workbench, with its tests in a workflow of their own; and the tests of the package grouped by process, with digests in place of stored texts.</li>
+<li>The release is the tag <code>internal-dev-0.06</code> of 26 November 2026 on <code>main</code>, at the commit that records it. On that commit, checked in a clean copy of the repository, the complete set of the package's tests gave 7,181 tests passed, 20 skipped and 25 expected failures; the tests of the applications and the lessons gave 275 passed and 4 skipped; and the checks of the documentation gave 270 passed and 3 expected failures. No test failed. <code>mkdocs build --strict</code> passed. The check of the package's imports reported six imports that read a later folder, in <code>distributions/families.py</code>, <code>fold/conditions.py</code> and <code>native/records.py</code>, against five at the release 0.05. The checks of the document properties and of the decision records reported 15 and 63 faults, against 14 and 62 at the release 0.05.</li>
+</ul>
+<h3 id="2026-11-26-reads-at-a-perch-binding-verbs-that-return-a-new-stage-and-the-methodized-stage">2026-11-26 — Reads at a perch, binding verbs that return a new stage, and the methodized stage<a class="headerlink" href="#2026-11-26-reads-at-a-perch-binding-verbs-that-return-a-new-stage-and-the-methodized-stage" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Reads.</strong> A variable is read at its perch, <code>stage.cntn["V"]</code>, <code>stage.dcsn["c"]</code> or <code>stage.arvl["k"]</code>, and a key may carry the mark of that perch. The stage itself reads no name: <code>stage["V[&gt;]"]</code> and <code>stage["c"]</code> raise <code>KeyError</code>, and the message gives the read at the perch. The address of a variable is an <code>ObjectHandle</code>, in <code>bellman.stage.objects</code>, which replaces <code>QuantityHandle</code> of <code>bellman.stage.quantities</code>. Two addresses of one name on one stage compare equal. The page of the address is <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/">Variables and functions</a>.</li>
+<li><strong>Readings.</strong> An address answers <code>.func</code>, <code>.dist</code>, <code>.var</code> and <code>.d[...]</code>, each an object with its own reads. <code>.func</code> is the one callable. A derivative is an address, <code>V.d["a"]</code>, whose callable is <code>V.d["a"].func</code>; the direct call <code>V.d["a"](x)</code> is removed, and <code>V.d["a"].d["a"]</code> is the second derivative. <code>.var</code> has a sort of the kind <code>var</code> and prints one line, the variable as a map from the population into its declared set; <code>.var</code> takes no call. <code>.disp</code> gives the symbol of a reading in LaTeX and in SymPy.</li>
+<li><strong>The read <code>.math</code>.</strong> <code>.math</code> is the read of every piece: the stage, a graph, a builder, an operation, a line, an address and its readings, and a definition, <code>stage.definitions[identity].math</code>. <code>denote()</code> still answers and is no longer taught. <code>stage.definitions[identity]</code> answers a handle with <code>math</code>, <code>sympy</code>, <code>identity</code>, <code>kind</code> and <code>record</code>; a field of the stored record is read through <code>.record</code>.</li>
+<li><strong>Printed forms.</strong> A declaration prints its name, declared set, role and perch, <code>V≻ : ℝ @ !vlu @ !cntn</code>, in place of a set of names in braces. The <code>.math</code> of a function prints its retained rule under its signature. A derivative that a line reads and no line states prints its requirement in words. The reading of a forward builder on variables lists its states, its shocks and its fixed inputs.</li>
+<li><strong>Binding verbs.</strong> <code>calibrate</code>, <code>methodize</code> and <code>configure</code> each return a new stage and leave the stage they are called on unchanged, so a call keeps its result: <code>stage = stage.calibrate(source)</code>. A line that calls a verb and drops the result binds nothing. The trellis verbs follow the same rule. See <a href="../Bellman-Sym/API/stage/09-binding-verbs/">The binding verbs</a>.</li>
+<li><strong>One object for the four levels.</strong> <code>MakeStage(record)</code> holds the declared, calibrated, methodized and configured levels of one stage under one name, each level a stage as the verbs of <code>ElaboratedStage</code> return it. <code>calibrate</code>, <code>methodize</code> and <code>configure</code> on a <code>MakeStage</code> are steps, each required and taken once, in that order, with an empty source where a stage has nothing to bind: each keeps the stage its verb returns as the next level and returns the object, and every other read goes to the level made last. A record that holds sources gives its levels in the one call <code>MakeStage(record)</code>. Other values, methods or settings are bound on a new <code>MakeStage</code>. The listings of the pages, the lessons and the application notebooks bind a stage by <code>MakeStage</code>. See <a href="../Bellman-Sym/API/stage/09-binding-verbs/">The binding verbs</a>.</li>
+<li><strong>A renamed function.</strong> <code>make_stage(term, spans)</code> is now <code>make_sem_ontology(term, spans)</code>. The function is unchanged: it builds the <code>ElaboratedStage</code> of a parsed stage file. The earlier name is removed, so that no function stands beside the class <code>MakeStage</code> under almost the same name.</li>
+<li><strong>The methodized stage.</strong> <code>methodize</code> returns one self-contained stage, the stage of the stage file together with its methods file. The lines of a solution method are the lines of their block, and each line of the stage file that they replace stays in the block as a documentation line marked <code>!doc</code>. A name that a line of a method writes, such as <code>c[&gt;]</code>, is a variable of the methodized stage with the role auxiliary, printed <code>!aux</code>, and is read as <code>stage.cntn["c"]</code>. <code>stage.declared</code> is removed: the stage as declared is the stage object before <code>methodize</code>. See <a href="../bellman-calculus/06-Methods/">Methods</a> §9.</li>
+<li><strong>Supplied results.</strong> <code>supply</code> requires a stage that is methodized, calibrated and configured, takes one mapping keyed by readings, and returns the stage it was called on: <code>stage.supply({V.func: v, V.d["a"].func: dv, V.var: sample, stage.builder["dcsn_to_cntn"]: matrix})</code>. The keyword arguments <code>derivatives</code>, <code>samples</code> and <code>matrices</code> are removed, and a written name is no longer a key. <code>discard</code> takes the same keys and also releases a sample and a matrix. <code>check_inputs</code> takes the function reading of each continuation input, such as <code>V.func</code>, as its key. <code>TransitionMatrix</code> loses its fields <code>policy</code> and <code>law</code>, and supply no longer checks finite values, signs or text labels. <a href="../Bellman-Sym/11-solutions-at-the-perches/">Solutions at the perches</a> §6 lists each earlier call with its replacement.</li>
+<li><strong>The Workbench.</strong> The layers button chooses between the stage as declared and the methodized stage, and acts wherever a methods source is bound.</li>
+<li><strong>Pages.</strong> The pages of the documentation were read whole against the files and the package they describe: the wiki, the examples, the calculus with its appendices, the language guide, the pages of the API, and the pages of the Workbench, Asva and Matsya. <a href="../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> gains the kind <code>Variable</code>, the definition of a realization, the population variable of every declared name and the role auxiliary.</li>
+<li><strong>Tests.</strong> The Tests workflow installs the symbolic extra and runs the tests of the applications and of the lessons.</li>
+</ul>
+<h3 id="2026-11-26-ripples-on-the-sculling-video-a-lighter-layer-over-the-second-section">2026-11-26 — Ripples on the sculling video, a lighter layer over the second section<a class="headerlink" href="#2026-11-26-ripples-on-the-sculling-video-a-lighter-layer-over-the-second-section" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The sculling video in the homepage's second section shows, for every stroke on each side, a ring of ripples that spreads on the water from the puddle the oar leaves, stays centred on it as it moves down the frame and keeps spreading for ten seconds, so that the ripples of successive strokes cross. The credit in §4 of <a href="../about/">About</a> states the adaptation.</li>
+<li>The navy layer over the second section is lighter, at 0.6 opacity in place of 0.76, so that the market, the sculls and the night lights can be seen behind the three tiles.</li>
+</ul>
+<h3 id="2026-11-23-variables-in-the-documentation-and-tutorials">2026-11-23 — Variables in the documentation and tutorials<a class="headerlink" href="#2026-11-23-variables-in-the-documentation-and-tutorials" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The <a href="../Bellman-Sym/03-field-equations/#2-equations-definitions-and-dependence">language guide</a> explains the budget equation in terms of resources, consumption and savings. The <a href="../wiki/field/">variable glossary</a> distinguishes a declaration, its representing function and a value for one individual.</li>
+<li>The <a href="../wiki/perch/">perch glossary</a> distinguishes the individual’s growing information history from the state coordinates available to the next module. Tutorial stage tables now label their declarations <em>Variables</em>.</li>
+</ul>
+<h3 id="2026-11-23-supplied-policies-and-symbolic-derivatives">2026-11-23 — Supplied policies and symbolic derivatives<a class="headerlink" href="#2026-11-23-supplied-policies-and-symbolic-derivatives" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Supplying a policy now records its ordered state arguments and the declared result set of the selected control. In a joint decision, each supplied control keeps its own identity and result set. <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/">Variables and functions</a></li>
+<li>Reading a value derivative through <code>.math.sympy</code> preserves the coordinate of differentiation. When an authored equation reads a marginal value at the next state, SymPy first differentiates the value function and then evaluates that derivative at the state supplied by the transition. <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/">Variables and functions</a></li>
+</ul>
+<h3 id="2026-11-23-minimum-human-wealth-in-buffer-stock">2026-11-23 — Minimum human wealth in buffer stock<a class="headerlink" href="#2026-11-23-minimum-human-wealth-in-buffer-stock" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The stage takes in nonnegative minimum human wealth as <code>h_min[&gt;]</code>. The borrowing limit is its negative. The methods file places the first savings point at <code>extra_grid - h_min[&gt;]</code>. A grid bound accepts the sum or difference of a supplied scalar constant and a declared scalar setting. <a href="../examples/buffer-stock/buffer_stock/">Buffer-stock consumption</a></li>
+</ul>
+<h3 id="2026-11-23-variable-and-function-access">2026-11-23 — Variable and function access<a class="headerlink" href="#2026-11-23-variable-and-function-access" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>stage.cntn["V"].var</code> denotes the population variable. <code>.func.math</code> gives the value function’s mathematical signature, and <code>.func(a)</code> and <code>.d["a"](a)</code> evaluate the supplied function and derivative. <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/">Variables and functions</a></li>
+<li>A stage occurrence lists its functions at each perch. A solver can discard a supplied numerical function or derivative while retaining its mathematical description. <a href="../Bellman-Sym/11-solutions-at-the-perches/">Solutions at the perches</a></li>
+</ul>
+<h3 id="2026-11-23-semantic-stage-quantities-and-numerical-results">2026-11-23 — Semantic stage quantities and numerical results<a class="headerlink" href="#2026-11-23-semantic-stage-quantities-and-numerical-results" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A field's written name locates its declaration, representing function and available items on the stage. The quantity handle reads the stored types and symbolic records before a solver supplies any result. <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/">Quantities</a></li>
+<li>A calibrated stage can hold functions, derivatives, samples and transition matrices supplied by a caller. A result belongs to its stage occurrence. Binding a copy allows a different calibration, method or setting, and a saved stage requires a fresh attachment. <a href="../Bellman-Sym/11-solutions-at-the-perches/">Solutions at the perches</a></li>
+</ul>
+<h3 id="2026-11-23-shorter-code-of-the-package">2026-11-23 — Shorter code of the package<a class="headerlink" href="#2026-11-23-shorter-code-of-the-package" title="Permanent link">&para;</a></h3>
+<ul>
+<li>182 clean-ups of the code of <code>packages/bellman/bellman</code> are built, and 4 more in part. Code that nothing reached is removed, functions that only forwarded a call are removed, two places that computed the same thing share one function, and work that was done twice is done once.</li>
+<li>No behaviour changed. No test, no stored text and no table of digests changed, and both sets of the tests pass as before.</li>
+<li>The code of the package holds 89,385 lines, where it held 90,732.</li>
+<li>The names of the public namespaces <code>bellman</code>, <code>bellman.stage</code>, <code>bellman.period</code> and <code>bellman.trellis</code> are unchanged. Some functions and values of the inner modules that nothing used are gone, among them <code>calibrated_version</code> and <code>methodized_version</code> of <code>bellman.stage.binding_verbs</code>, <code>typing_entry_at</code> of <code>bellman.syntax.typing_entries</code> and <code>compose</code> of <code>bellman.stage.term_operations</code>.</li>
+<li>The reference page of the methods is written again, since its entries cite lines of the package.</li>
+</ul>
+<h3 id="2026-11-22-shorter-docstrings-in-the-code-of-the-package">2026-11-22 — Shorter docstrings in the code of the package<a class="headerlink" href="#2026-11-22-shorter-docstrings-in-the-code-of-the-package" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The docstring of a private function of <code>packages/bellman/bellman</code>, a function whose name begins with one underscore, has one sentence of at most two lines, and a module docstring has at most ten lines. 1,085 docstrings in 105 files are shortened, and 410 comment lines keep what the code does not show. The docstrings of classes and of public functions are unchanged, and no code changed.</li>
+<li>The code of the package holds 90,732 lines, where it held 96,356.</li>
+<li>The reference page of the methods is written again, since its entries cite lines of the package.</li>
+</ul>
+<h3 id="2026-11-22-tests-grouped-by-process-shared-objects-and-a-checked-form-of-the-tests">2026-11-22 — Tests grouped by process, shared objects and a checked form of the tests<a class="headerlink" href="#2026-11-22-tests-grouped-by-process-shared-objects-and-a-checked-form-of-the-tests" title="Permanent link">&para;</a></h3>
+<ul>
+<li>In a run with <code>-n</code>, the cases of one stage file run in one process, and so do the other cases of one test file, except those that the file puts in a named group. <code>packages/bellman/tests/two_sets.py</code> gives each case its group, and the run uses the scheduler <code>loadgroup</code> of pytest-xdist, so a process elaborates a stage file once. The identifier of a case then ends in <code>@</code> and the name of its group.</li>
+<li>Five costly objects are built once in a process: the trellis of the durables model, the stage of each stage file that tests read and do not bind, the catalogue of refusals, the check of an encoding against the schema, and the solutions of the perfect-foresight application. With four processes on one machine, the complete set took 116 and 120 seconds in two runs, where it took 129 and 146. The default set takes about one minute, as before. No check is removed.</li>
+<li>The new file <code>packages/bellman/tests/test_the_form_of_the_tests.py</code> checks the form of the test files: a test function has no docstring, at most 60 lines and at most 10 assert statements; a file has at most 1,500 lines; the docstring of a fixture, a helper or a class has at most two lines, and a module docstring at most ten; no file imports from a test file; no two test functions have one name. Section 8 of the README of the package states these rules.</li>
+<li>Every test file follows the form. The tests that chose their code by a parameter are divided, as are the eight tests of more than 60 lines or 10 assert statements, and four long expected failures are divided so that each failing statement is one strict expected failure and each passing statement is a passing test. The complete set holds 7,076 cases, of which 25 are expected failures.</li>
+<li>The docstrings of the fixtures, helpers and classes of the tests are shortened: 436 docstrings lose 1,000 lines, and 77 comment lines keep what the code does not show. No code changed.</li>
+</ul>
+<h3 id="2026-11-22-digests-of-the-printed-texts-in-the-tests">2026-11-22 — Digests of the printed texts in the tests<a class="headerlink" href="#2026-11-22-digests-of-the-printed-texts-in-the-tests" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The tests store the printed text of a stage only for the eight corpus stages, in <code>packages/bellman/tests/snapshot/corpus/</code>. For the 44 other stage files that elaborate and for the adjuster stage of the fixtures, the new table <code>packages/bellman/tests/snapshot/printed_text_digests.json</code> holds the SHA-256 digests of the printed text: of the whole text, of the stage's own text and of each card. The message of a failing test names the cards that changed. The 45 printed texts are deleted, 2.32 MB.</li>
+<li>The table <code>parsed_term_digests.json</code> holds the digest of the parsed term of all 58 stage files, and the six files <code>&lt;file&gt;.bl.ast.json</code> of the refused stage files are deleted, 0.29 MB. The folder <code>corpus/</code> holds 16 files, where it held 67.</li>
+<li><code>python tests/snapshot/record.py --corpus</code>, run from <code>packages/bellman</code>, writes the 16 recordings and the two tables. <code>python tests/snapshot/record.py --corpus FOLDER</code> writes in FOLDER the parsed term of every stage file and the printed text of every stage file that elaborates, so that the files of two commits can be compared. The README of the package, the page on the layout of a model directory and <code>applications/README.md</code> describe the recordings as they now stand.</li>
+</ul>
+<h3 id="2026-11-22-a-smaller-installation-of-bellman-workbench-its-tests-in-a-workflow-of-their-own-and-five-corrected-defects">2026-11-22 — A smaller installation of Bellman Workbench, its tests in a workflow of their own and five corrected defects<a class="headerlink" href="#2026-11-22-a-smaller-installation-of-bellman-workbench-its-tests-in-a-workflow-of-their-own-and-five-corrected-defects" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>bellman</code> holds the classes of a view of Model Explorer in the new module <code>bellman.factory.graph_records</code>. The module is a copy of part of Google's <code>model_explorer/graph_builder.py</code>, version 0.1.33, under its Apache License 2.0. <code>to_model_explorer</code>, <code>perch_overlays</code> and <code>write_model_explorer</code> need no viewer installed, and the files that they write are unchanged. <code>explore</code> and <code>serve</code> still need the extra <code>explore</code>.</li>
+<li>Bellman Workbench imports nothing of Google's package, so it installs without the extra <code>explore</code>: <code>pip install -e packages/bellman -e packages/bellman-workbench</code>. On macOS with Python 3.12, a new environment measures 344 MB in place of 845 MB.</li>
+<li><code>bellman-workbench</code> requires <code>solara-server[starlette]</code> and <code>solara-ui</code> at version 1.62.1 in place of <code>solara</code>. A new environment holds six fewer distributions: <code>solara</code>, <code>watchfiles</code>, <code>watchdog</code>, <code>Markdown</code>, <code>pymdown-extensions</code> and <code>cachetools</code>.</li>
+<li>The Workbench's page no longer links Font Awesome's stylesheet, and the package no longer holds Font Awesome's files or a second copy of KaTeX's 20 fonts. The preview of a note draws its mathematics in the same faces, from the fonts among Solara's own files.</li>
+<li>The release build of the desktop program in <code>packages/bellman-desktop</code> is stripped, with link-time optimization and one code-generation unit. On macOS the program measures 5.8 MB in place of 32.5 MB.</li>
+<li>Five defects of the page are corrected. The initial diagrams of a trellis no longer replace a newer reading. Details lists the boxes of the cursor's block for the graph and the level shown. A reload of a file reads the checklist again. A change of folder clears the state of the open file as a change of file does. The package's reader of YAML files reads the checklist and the stage keys of a recipe: it refuses a key written twice, and it reads <code>on</code> and <code>off</code> as text.</li>
+<li>A workflow of its own, <code>Workbench tests</code>, runs the Workbench's tests that need no browser at each push or pull request that changes a file that these tests read. The 20 slowest of them carry the mark <code>complete_set</code> and run on pull requests and on pushes to <code>main</code> alone.</li>
+<li>The page Install gives three routes to install the Workbench: from a checkout, from built wheels, and on a machine without network access. The Workbench's <code>README.md</code> describes the package for a developer, and the Workbench guide describes the window.</li>
+</ul>
+<h3 id="2026-11-22-digests-of-the-parsed-terms-in-the-tests">2026-11-22 — Digests of the parsed terms in the tests<a class="headerlink" href="#2026-11-22-digests-of-the-parsed-terms-in-the-tests" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The tests store the parsed term of a stage file as JSON only for the six stage files that the package refuses. For each of the 52 stage files that elaborate, the table <code>packages/bellman/tests/snapshot/parsed_term_digests.json</code> holds the SHA-256 digest of the text of the parsed term. The 52 files <code>&lt;file&gt;.bl.ast.json</code> of those stage files are deleted, 1.64 MB.</li>
+<li><code>python tests/snapshot/record.py --corpus</code>, run from <code>packages/bellman</code>, writes the recordings and the table. <code>python tests/snapshot/record.py --corpus FOLDER</code> writes in FOLDER the recordings and the parsed term of every stage file, so that the terms of two commits can be compared. The message of a changed digest names both commands.</li>
+<li>The page on the layout of a model directory and the README of the package describe the recordings as they now stand.</li>
+</ul>
+<h3 id="2026-11-22-test-functions-without-docstrings">2026-11-22 — Test functions without docstrings<a class="headerlink" href="#2026-11-22-test-functions-without-docstrings" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A test function of <code>packages/bellman/tests</code> has no docstring. Its name states its claim. Where neither the name nor the code shows a reason, or the source of an expected value, one comment states it above the statement that it explains.</li>
+<li>The 2,009 docstrings of the test functions are removed, 5,630 lines, and 157 comments keep a reason or a source. The code of no test changed. The folder holds 60,617 lines of Python, where it held 66,016.</li>
+</ul>
+<h3 id="2026-11-20-three-spellings-that-dynspec-has-gained-since-july">2026-11-20 — Three spellings that dynspec has gained since July<a class="headerlink" href="#2026-11-20-three-spellings-that-dynspec-has-gained-since-july" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A block may be written with two colons between its header and its body, <code>[id=policy, …] :: { … }</code>, the form in which <a href="https://github.com/EconForge/dyno.py">Dyno</a> writes a block since its version 0.1.12. The block is the same block with them and without them, and no stage file changes.</li>
+<li>A plus sign may open the first term of a sum and changes nothing: <code>+a*b</code> is <code>a*b</code>. A sign written after another sign is refused, as before.</li>
+<li>A line that holds only spaces or tabs is a blank line. Before, the parser refused a stage file or a methods file that held such a line between two items or between two lines of a block.</li>
+<li>Every stage file and methods file of the repository is read as before. The table <code>packages/bellman/tests/snapshot/encoding_digests.json</code> is recorded again, since each encoding holds the digest of the grammar file, and the encodings change in that digest alone.</li>
+<li>A refusal of the parser where an expression may begin now lists <code>+</code> among the forms that the language admits, and a refusal at the end of a header lists <code>::</code>.</li>
+<li><a href="../Bellman-Sym/appendices/12-equation-parsing-rules/">Equation parsing rules</a> §1 and <a href="../Bellman-Sym/reference/forms/">Expression forms</a> §2 state the three spellings.</li>
+</ul>
+<h2 id="005-the-internal-developer-release">0.05, the internal developer release<a class="headerlink" href="#005-the-internal-developer-release" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The fifth internal release gathers the work on <code>main</code> since the tag <code>internal-dev-0.04</code>, whose dated entries stand below. Its principal parts are a field that a stage keeps unchanged, the constant field typed <code>!cnst</code>, and supplied fields such as an age profile; the definition of modularity in Appendix H of the calculus; eleven corrections where a stage writes a second value-type field; the forward record of a period, with one period's forward map and its fixed point; the tests of the language package in a default set and a complete set, with the workflow that runs them on GitHub; drawings laid out by the Graphviz libraries inside <code>pygraphviz</code>, with no extra install step; and the statement that the project is in pre-release.</li>
+<li>The release is the tag <code>internal-dev-0.05</code> of 18 November 2026 on <code>main</code>, at the commit that records it. On that commit, checked in a clean copy of the repository, the complete set of the package's tests gave 7,584 tests passed, 20 skipped and 15 expected failures, and the checks of the documentation gave 266 passed and 3 expected failures; no test failed. <code>mkdocs build --strict</code> reported no warning. The check of the package's imports reported five imports that read a later folder, in <code>distributions/families.py</code> and <code>fold/conditions.py</code>, against none at the release 0.04. The checks of the document properties and of the decision records reported 14 and 62 faults, against 67 and 65 at the release 0.04.</li>
+</ul>
+<h3 id="2026-11-18-the-pre-release-status-the-instructions-for-the-tests-and-the-about-page">2026-11-18 — The pre-release status, the instructions for the tests and the About page<a class="headerlink" href="#2026-11-18-the-pre-release-status-the-instructions-for-the-tests-and-the-about-page" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The root <code>README.md</code>, the About page and the page Install state that the project is in pre-release: the syntax of the language and the interfaces of the packages may still change between versions, with no promise of backward compatibility.</li>
+<li>The instructions for running the tests stand in <code>tests/README.md</code>. The section "Tests" of the root <code>README.md</code> is removed, and the table of contents of that file links the new page.</li>
+<li>The About page gives the credits of the homepage media in one footnote, to which the homepage's link "Media credits" points. The sections on the homepage media and on the typefaces are removed, and the license text of each typeface stays beside its files.</li>
+</ul>
+<h3 id="2026-11-18-drawings-laid-out-with-no-extra-install-step">2026-11-18 — Drawings laid out with no extra install step<a class="headerlink" href="#2026-11-18-drawings-laid-out-with-no-extra-install-step" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A drawing of a graph, of a period or of a trellis is laid out by the Graphviz libraries inside the Python package <code>pygraphviz</code>. <code>bellman</code> requires <code>pygraphviz</code> at version 2.0.4, so <code>pip</code> installs it with <code>bellman</code>. A user installs no other program for a drawing: a drawing needs neither Graphviz's program <code>dot</code> nor Node.js with <code>npm ci</code>.</li>
+<li><code>bellman</code> requires <code>pygraphviz</code> on the systems for which <code>pygraphviz</code> publishes an install file: macOS, Linux on x86-64 and on ARM, and Windows on x86-64. On a system that this list does not name, <code>bellman</code> installs without it, and <code>Drawing.svg()</code> refuses with a message that says what to install. On a listed system for which no install file fits, such as a Linux that uses the musl C library, <code>pip</code> builds <code>pygraphviz</code> from its source, which needs Graphviz with its development files; the README of the package lists the cases.</li>
+<li><code>Drawing.svg()</code> answers the picture wherever <code>pygraphviz</code> is installed, and a notebook cell that holds a drawing shows it. The module <code>bellman.display.graphviz_layout</code>, with <code>layout_svg</code>, <code>layout_command</code> and <code>layout_refusal</code>, is deleted, as are its Node script and <code>packages/bellman/package.json</code>.</li>
+<li>Graphviz measures a label with the fonts of the machine, so the size of a picture differs a little between machines. The thirteen lessons are recorded again with the new layout.</li>
+<li>Each frame of a drawing has an identifier of its own in the drawing's DOT text, the description of the drawing that Graphviz reads. Before, the frame of a builder whose last box was a sub-builder had the same identifier as that sub-builder's frame. Graphviz warns of two frames with one identifier, and the former layout discarded the warning. The name printed on each frame is unchanged, and no picture changes.</li>
+<li>The workflow <code>.github/workflows/tests.yml</code> installs neither Node.js nor a Node package.</li>
+<li>The root README, the README of the package, the README of the lessons and the install page of the Workbench no longer name Graphviz's program or Node.js as a requirement of a drawing.</li>
+</ul>
+<h3 id="2026-11-18-the-workflow-of-the-tests-time-limit-and-filter">2026-11-18 — The workflow of the tests: time limit and filter<a class="headerlink" href="#2026-11-18-the-workflow-of-the-tests-time-limit-and-filter" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The job of the workflow <code>.github/workflows/tests.yml</code> may run for 90 minutes; its limit was 45. On GitHub's machine a run of the complete set took 20 to 36 minutes on 18 November 2026.</li>
+<li>In the development repository a push or a pull request that changes files of the internal folder alone starts no run. The public repository has no such folder, so each push and each pull request there starts a run as before.</li>
+<li>The test of the catalogue entries of the refusal rules, <code>test_entry_answers_every_rule_from_the_checkout_or_the_installed_package</code> in <code>packages/bellman/tests/test_refusals.py</code>, asserts no time. It bounded each call of <code>entry</code> by one second, which GitHub's machine did not meet in two of three runs.</li>
+</ul>
+<h3 id="2026-11-17-the-workflow-of-the-tests-of-the-language-package">2026-11-17 — The workflow of the tests of the language package<a class="headerlink" href="#2026-11-17-the-workflow-of-the-tests-of-the-language-package" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The tests of <code>packages/bellman</code> form two sets. From the root of the repository, <code>python -m pytest packages/bellman/tests -n logical -rfEsxX</code> runs the default set, and the same command with <code>--complete</code> runs the complete set. The default set leaves out each case marked <code>complete_set</code>: all rows but one of some tests that run over a table, such as the list of the stage files of the applications, and a few tests that run only in the complete set, such as the elaboration of whole registries. The complete set runs every case.</li>
+<li>The workflow <code>.github/workflows/tests.yml</code> runs these tests on GitHub, on Ubuntu 24.04 with Python 3.12, and then, in the same set, the checks of the documentation, which stand in files of the folder <code>tests/</code> that the workflow names one by one. It runs the default set on a push to a branch other than <code>main</code>, and the complete set on a pull request and on a push to <code>main</code>. Its token can only read the repository, and it reads no secret of the repository, so the code of a pull request from a fork can change nothing in it.</li>
+<li>A contributor installs what the workflow installs: the package with its extras <code>dev</code>, <code>docs</code> and <code>explore</code>, the package <code>asva</code>, and the Node package that <code>packages/bellman/package.json</code> names, which lays the drawings out. The section "Tests" of <code>README.md</code> gives the install lines and the commands. The workflow does not install JAX. The tests that need JAX are skipped, and pytest gives the reason.</li>
+<li>The tests that fail for known faults, in the package and in the checks of the documentation, are marked as expected failures. A run reports them as <code>xfailed</code> and passes.</li>
+</ul>
 <h3 id="2026-11-16-supplied-fields-and-age-profiles">2026-11-16 — Supplied fields and age profiles<a class="headerlink" href="#2026-11-16-supplied-fields-and-age-profiles" title="Permanent link">&para;</a></h3>
 <ul>
 <li>A stage can keep a field unchanged by listing its name on both sides of a block without an identity equation. <code>!cnst</code> types a field whose value and domain are independent of the states of its perch; its value may be a number, table or function.</li>
@@ -14763,7 +16223,7 @@
 </ul>
 <h3 id="2026-11-11-homepage-type-spacing-and-layout">2026-11-11 — Homepage type, spacing and layout<a class="headerlink" href="#2026-11-11-homepage-type-spacing-and-layout" title="Permanent link">&para;</a></h3>
 <ul>
-<li>The <a href="../wiki/">homepage</a> sets its text in five sizes, stated for a window 1440 px wide: 96 px for the headline, 56 px for section headings, 24 px for titles and statements, 16 px for text, links and buttons, and 12 px for labels in capitals. Its distances are taken from eight steps between 4 px and 96 px, and every section stands on one grid of twelve columns. The sizes are stated at the head of <code>docs/_stylesheets/home.css</code>.</li>
+<li>The <a href="../bellman-calculus/catalogues/">homepage</a> sets its text in five sizes, stated for a window 1440 px wide: 96 px for the headline, 56 px for section headings, 24 px for titles and statements, 16 px for text, links and buttons, and 12 px for labels in capitals. Its distances are taken from eight steps between 4 px and 96 px, and every section stands on one grid of twelve columns. The sizes are stated at the head of <code>docs/_stylesheets/home.css</code>.</li>
 <li>The opening section shows the two triangles as one drawing at the left; the headline, the standfirst and the two buttons start on the centre line. The column of the lower triangle runs to its top corner, the top bar meets the column's side, and the orange block is the column's lowest block. The standfirst reads "A declarative, modular and machine verifiable language system for dynamic economics."</li>
 <li>The three tiles of the second section are Bellman language, Semantic ontology and AI interface, each with a new description.</li>
 <li>Applications shows Housing, Pensions and Buffer-stock saving as three tabs in a row above the model, which takes the full width of the page. The sentence that described each model and its link to the example page are removed; the links to all examples and to the Workbench guide remain. The left and right arrow keys move between the tabs, as the up and down keys do.</li>

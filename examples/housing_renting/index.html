@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5957,7 +6047,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7659,7 +7749,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7983,12 +8073,18 @@
 repository <code>akshayshanker/FUES</code> on GitHub, folder
 <code>examples/housing_renting/config_HR/</code>).
 FUES owns the housing-renting model registry (on its older
-config-driven schema; not dolo-plus stages). bellman-ddsl carries
-only the prose, stage docs and period diagrams
-that you see in this folder.</p>
+config-driven schema; not dolo-plus stages). The pages of this folder
+describe that model with stages in the earlier dolo-plus YAML, which no
+file of the repository holds.
+The application folder <a href="https://github.com/econ-ark/bellman/tree/main/applications/housing-renting"><code>applications/housing-renting/</code></a>
+writes, in <code>.bl</code> stage files, the related model of Dobrescu and Shanker's
+Application 3. That model adds a piecewise-linear tax on financial assets,
+uses logarithmic utility, and adds a renter's income at the rental stage
+rather than at the tenure choice; its <code>economics.md</code> states the model. <a href="period_and_nest/">Periods and calibration</a>
+§§1 and 2 quote that application's period and trellis files.</p>
 </div>
 <p>An agent lives for <span class="arithmatex">\(T\)</span> periods holding assets <span class="arithmatex">\(a \geq 0\)</span> and a housing stock <span class="arithmatex">\(H \geq 0\)</span>.  Each period she receives a Markov income shock <span class="arithmatex">\(y\)</span> and then decides whether to <strong>own</strong> or <strong>rent</strong> housing.  On the ownership path she adjusts her housing stock <span class="arithmatex">\(H'\)</span> (paying a transaction cost <span class="arithmatex">\(\phi\)</span> when <span class="arithmatex">\(H' \neq H\)</span>) and consumes; on the rental path she liquidates housing into cash and rents services <span class="arithmatex">\(S\)</span> at unit price <span class="arithmatex">\(P_r\)</span>.</p>
-<p>This is the model of Fella (2014), solved via DC-EGM with the FUES upper envelope of Dobrescu &amp; Shanker (2024).  See <a href="housing_owner/">Housing owner-only model</a> for the sequential (non-branching) submodel.</p>
+<p>The model extends the housing model of Fella (2014) with the choice to rent, and is solved by DC-EGM, the endogenous grid method for discrete-continuous choice, with the FUES upper envelope of Dobrescu &amp; Shanker (2024).  See <a href="housing_owner/">Housing owner-only model</a> for the sequential (non-branching) submodel.</p>
 <div class="admonition note">
 <p class="admonition-title">Branching syntax</p>
 <p>See <a href="../../wiki/branch/">branch</a> for what a branching stage is and how its branches are
@@ -8084,14 +8180,14 @@ u(c, h) = \frac{\bigl[\theta\, c^{\rho} + (1-\theta)\,(\kappa\, h + \iota)^{\rho
 \mathbb{I}: \quad \mathrm{v}_\prec = \mathrm{v} \qquad\text{(identity)}
 \]</div>
 <h2 id="period-composition">Period Composition<a class="headerlink" href="#period-composition" title="Permanent link">&para;</a></h2>
-<p>Both branches terminate with poststates that map to the next period's arrival <span class="arithmatex">\((a, H, y_{\text{pre}})\)</span> via a uniform inter-period connector:</p>
+<p>Both branches terminate with continuation states that map to the next period's arrival <span class="arithmatex">\((a, H, y_{\text{pre}})\)</span> via a uniform inter-period connector:</p>
 <div class="arithmatex">\[
 (b_o, H_{\text{nxt}}, y_o) \;\xrightarrow{\text{connector}}\; (a, H, y_{\text{pre}}) \qquad\text{(owner exit)}
 \]</div>
 <div class="arithmatex">\[
 (b_r, 0, y_r) \;\xrightarrow{\text{connector}}\; (a, 0, y_{\text{pre}}) \qquad\text{(renter exit, } H = 0\text{)}
 \]</div>
-<p>A renter arriving with <span class="arithmatex">\(H = 0\)</span> who chooses <code>own</code> starts from <span class="arithmatex">\(w_{\text{oc}} = (1+r)a + z[y]\)</span> — no housing equity.</p>
+<p>A renter arriving with <span class="arithmatex">\(H = 0\)</span> who chooses <code>own</code> has the resources <span class="arithmatex">\((1+r)a + z[y]\)</span> before any purchase of housing — no housing equity.</p>
 <h2 id="period-structure">Period Structure<a class="headerlink" href="#period-structure" title="Permanent link">&para;</a></h2>
 <div markdown="0">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" style="max-width:820px;width:100%;">
@@ -8119,8 +8215,8 @@ u(c, h) = \frac{\bigl[\theta\, c^{\rho} + (1-\theta)\,(\kappa\, h + \iota)^{\rho
   <circle class="dag-stg" cx="688" cy="27" r="3.5"/>
   <text class="dag-legend" x="695" y="30">stage</text>
   <circle class="dag-perch" cx="740" cy="27" r="3.5"/>
-  <text class="dag-legend" x="747" y="30">perch field</text>
-  <!-- Arrival perch fields -->
+  <text class="dag-legend" x="747" y="30">state at a perch</text>
+  <!-- Arrival states -->
   <circle class="dag-perch" cx="56" cy="115" r="5.5"/>
   <text class="dag-field" x="56" y="100" text-anchor="middle">a</text>
   <circle class="dag-perch" cx="56" cy="155" r="5.5"/>
@@ -8155,19 +8251,19 @@ u(c, h) = \frac{\bigl[\theta\, c^{\rho} + (1-\theta)\,(\kappa\, h + \iota)^{\rho
   <!-- Sequential edges: housing to cons -->
   <line class="dag-edge" x1="378" y1="80" x2="547" y2="80" marker-end="url(#dag-ah)"/>
   <line class="dag-edge" x1="378" y1="235" x2="547" y2="235" marker-end="url(#dag-ah)"/>
-  <!-- Continuation perch fields (owner) -->
+  <!-- Continuation states (owner) -->
   <circle class="dag-perch" cx="710" cy="60" r="5.5"/>
   <text class="dag-field" x="710" y="47" text-anchor="middle">b<tspan class="dag-sub" dy="3">o</tspan></text>
   <circle class="dag-perch" cx="710" cy="85" r="5.5"/>
   <text class="dag-field" x="710" y="104" text-anchor="middle">H<tspan class="dag-sub" dy="3">nxt</tspan></text>
   <text class="dag-ptag" x="730" y="74" text-anchor="start">&#x227B;</text>
-  <!-- Continuation perch fields (renter) -->
+  <!-- Continuation states (renter) -->
   <circle class="dag-perch" cx="710" cy="220" r="5.5"/>
   <text class="dag-field" x="710" y="208" text-anchor="middle">b<tspan class="dag-sub" dy="3">r</tspan></text>
   <circle class="dag-perch" cx="710" cy="248" r="5.5"/>
   <text class="dag-field" x="710" y="268" text-anchor="middle">H<tspan class="dag-sub" dy="3">r</tspan><tspan class="dag-sub" dx="1">=0</tspan></text>
   <text class="dag-ptag" x="730" y="237" text-anchor="start">&#x227B;</text>
-  <!-- Edges: cons to continuation perch fields -->
+  <!-- Edges: cons to continuation states -->
   <line class="dag-edge" x1="563" y1="76" x2="704" y2="62" marker-end="url(#dag-ah)"/>
   <line class="dag-edge" x1="563" y1="84" x2="704" y2="85" marker-end="url(#dag-ah)"/>
   <line class="dag-edge" x1="563" y1="231" x2="704" y2="220" marker-end="url(#dag-ah)"/>

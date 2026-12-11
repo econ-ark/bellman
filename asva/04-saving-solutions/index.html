@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5093,10 +5183,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-reading-it-back" class="md-nav__link">
+  <a href="#2-reading-a-solution" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 Reading it back
+        2 Reading a solution
       
     </span>
   </a>
@@ -6024,7 +6114,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7726,7 +7816,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7903,10 +7993,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-reading-it-back" class="md-nav__link">
+  <a href="#2-reading-a-solution" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 Reading it back
+        2 Reading a solution
       
     </span>
   </a>
@@ -8014,7 +8104,8 @@
 </tbody>
 </table>
 <p>A NumPy number among the leaves is written as a Python number.</p>
-<h2 id="2-reading-it-back">2 Reading it back<a class="headerlink" href="#2-reading-it-back" title="Permanent link">&para;</a></h2>
+<p><a id="2-reading-it-back"></a></p>
+<h2 id="2-reading-a-solution">2 Reading a solution<a class="headerlink" href="#2-reading-a-solution" title="Permanent link">&para;</a></h2>
 <p><code>load_solution(path)</code> returns the pair <code>(solution, metadata)</code>: the structure with its arrays read from the archive, and the dictionary given as <code>metadata</code> when the solution was written. A structure of dictionaries with string keys and of lists is read back as it was written. Three differences follow from the JSON format. A dictionary key is read back as a string, so a dictionary keyed by the integers 0, 1, … is read back keyed by <code>"0"</code>, <code>"1"</code>, …; a solution with string keys avoids the difference. A tuple is read back as a list. An array inside a tuple is not placed in the archive, since only dictionaries and lists are searched for arrays; it is written into the JSON file as a list of numbers.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">asva.run.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_solution</span><span class="p">,</span> <span class="n">load_solution</span>

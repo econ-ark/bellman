@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6068,7 +6158,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7770,7 +7860,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8083,7 +8173,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>θ  →  trial(θ): panels  →  moment_fn(panels): simulated moments  →  loss against the data moments
 </code></pre></div>
 <h2 id="1-the-trial-function">1 The trial function<a class="headerlink" href="#1-the-trial-function" title="Permanent link">&para;</a></h2>
-<p>The trial function is the reader's. It takes a dictionary of parameter values, such as <code>{"β": 0.95, "ρ": 2.0}</code>, solves and simulates the model at those values with the reader's own code, and returns the <strong>panels</strong>: a dictionary from variable names to arrays of shape (T, N), with the T periods in rows and the N simulated agents in columns. A missing observation is NaN, and a discrete choice is a number, such as 0 or 1, and not a string. The trial function draws its shocks from one fixed seed at every call, so that every candidate θ is evaluated on the same shocks and the loss is a deterministic function of θ; <code>estimate</code> passes it no seed.</p>
+<p>The trial function is the reader's. It takes a dictionary of parameter values, such as <code>{"β": 0.95, "ρ": 2.0}</code>, solves and simulates the model at those values with the reader's own code, and returns the <strong>panels</strong>: a dictionary from variable names to arrays of shape (T, N), with the T periods in rows and the N simulated agents in columns. The panels are a finite sample of simulated individuals, not the model's joint distribution of the variables, so the simulated moments are sample moments. A missing observation is NaN, and a discrete choice is a number, such as 0 or 1, and not a string. The trial function draws its shocks from one fixed seed at every call, so that every candidate θ is evaluated on the same shocks and the loss is a deterministic function of θ; <code>estimate</code> passes it no seed.</p>
 <h2 id="2-the-moment-specification">2 The moment specification<a class="headerlink" href="#2-the-moment-specification" title="Permanent link">&para;</a></h2>
 <p>A moment specification is a dictionary, usually read from YAML, with three keys:</p>
 <ul>

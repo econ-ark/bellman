@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5866,10 +5956,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-a-builder-composes" class="md-nav__link">
+  <a href="#composed-operations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What a builder composes
+        Composed operations
       
     </span>
   </a>
@@ -5877,10 +5967,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-a-builder-owns" class="md-nav__link">
+  <a href="#aggregators-and-laws-of-motion" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What a builder owns
+        Aggregators and laws of motion
       
     </span>
   </a>
@@ -5899,10 +5989,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-a-builder-is-not" class="md-nav__link">
+  <a href="#block-stage-and-routine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What a builder is not
+        Block, stage and routine
       
     </span>
   </a>
@@ -6094,7 +6184,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7796,7 +7886,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7984,10 +8074,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-a-builder-composes" class="md-nav__link">
+  <a href="#composed-operations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What a builder composes
+        Composed operations
       
     </span>
   </a>
@@ -7995,10 +8085,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-a-builder-owns" class="md-nav__link">
+  <a href="#aggregators-and-laws-of-motion" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What a builder owns
+        Aggregators and laws of motion
       
     </span>
   </a>
@@ -8017,10 +8107,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-a-builder-is-not" class="md-nav__link">
+  <a href="#block-stage-and-routine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What a builder is not
+        Block, stage and routine
       
     </span>
   </a>
@@ -8152,10 +8242,11 @@ to those at the preceding perch
 (<a href="../../bellman-calculus/05-Operators%20and%20builders/">Operators and builders</a> §6).
 In the <a href="../semgraph/">semgraph</a> a builder is one box at the builder <a href="../semgraph/">grain</a>, a <code>Builder</code> bubble
 whose name is the block's identifier, and opening the bubble shows the operators
-it composes. A builder is reached from the stage by the ordered pair of
-perches it joins, the key the package resolves whatever the block's
-identifier, or from the <a href="../perch/">perch</a> its edge leaves; the policy builder is read
-by its own key, <code>policy</code>.</p>
+it composes. A builder is reached from the stage by its written block name,
+<code>stage.builder["cntn_to_dcsn"]</code>, by the ordered pair of perches it joins,
+<code>stage.builder["cntn", "dcsn"]</code>, which the package also accepts, or from the
+<a href="../perch/">perch</a> its edge leaves; the policy builder is read by its own key,
+<code>policy</code>.</p>
 <h2 id="one-builder-per-block">One builder per block<a class="headerlink" href="#one-builder-per-block" title="Permanent link">&para;</a></h2>
 <p>A <a href="../stage/">stage file</a> writes one block for each edge it uses in each direction,
 together with a policy block, and elaboration constructs one builder for
@@ -8165,9 +8256,8 @@ forward builders <code>arvl_to_dcsn</code> and <code>dcsn_to_cntn</code>, at
 <code>stage.arvl.builder.fwd</code> and <code>stage.dcsn.builder.fwd</code>; the backward builders
 <code>cntn_to_dcsn</code> and <code>dcsn_to_arvl</code>, at <code>stage.dcsn.builder.bwd</code> and
 <code>stage.arvl.builder.bwd</code>; and the policy builder, at
-<code>stage.dcsn.builder.policy</code>. Each path reads one key of <code>stage.builder</code>, the
-pair of perches its builder joins or, for the policy builder, the key
-<code>"policy"</code>: <code>stage.dcsn.builder.bwd</code> is <code>stage.builder["cntn", "dcsn"]</code>.</p>
+<code>stage.dcsn.builder.policy</code>. Each builder is also accessible by its written block name. For example,
+<code>stage.dcsn.builder.bwd</code> is <code>stage.builder["cntn_to_dcsn"]</code>.</p>
 <p>The two directions act on different objects. A <a href="../backward_builder/">backward builder</a> carries
 value functions backward: <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span>, the <strong>builder at a policy</strong>,
 on the decision edge, one operator for each policy, whose signature is its
@@ -8189,7 +8279,7 @@ line, and the Evaluation at its output
 <h2 id="its-signature">Its signature<a class="headerlink" href="#its-signature" title="Permanent link">&para;</a></h2>
 <p>A <strong>builder signature</strong> is the builder's actual input and output <a href="../semgraph/">wires</a>, its
 <code>dom</code> and <code>cod</code>. It is derived from the operator constructed from the block;
-it is not a copy of the <a href="../field/">fields</a> listed in the block header.
+it is not a copy of the <a href="../field/">variables</a> listed in the block header.
 <code>stage.dcsn.builder.bwd.signature()</code> answers one record with two parts,
 <code>inputs</code> and <code>outputs</code>, each wire with its type. On a controlled backward edge, a continuation
 value function is an input and the <strong>decision value function</strong> is an output. The
@@ -8202,10 +8292,11 @@ keep the ordered input and output identities and types, the operation on
 every admissible assignment of the free inputs, the conditions under which
 the formulas are defined, local scope, conditional distributions and shared
 dependencies (<a href="../semgraph/">semgraph</a>).</p>
-<h2 id="what-a-builder-composes">What a builder composes<a class="headerlink" href="#what-a-builder-composes" title="Permanent link">&para;</a></h2>
+<p><a id="what-a-builder-composes"></a></p>
+<h2 id="composed-operations">Composed operations<a class="headerlink" href="#composed-operations" title="Permanent link">&para;</a></h2>
 <p>The <a href="../statement/">statements</a> of a <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">backward block</a> fold into <a href="../operator/">primitive operator</a> boxes of three kinds, <code>Pullback</code>, <code>Expectation</code> and <code>Aggregation</code>,
-emitted in the order the terms nest them, with an <code>Evaluation</code> at each
-<strong>evaluated field</strong>, a field whose function stands on a wire under the field's
+constructed in the order the terms nest them, with an <code>Evaluation</code> at each
+<strong>evaluated output</strong>, a variable whose function stands on a wire under the variable's
 name (<a href="../../Bellman-Sym/reference/operations/">operations</a>).</p>
 <p>A <strong>pullback</strong> composes a continuation function with the block's
 <a href="../operator/#kernels">law of motion</a>, <span class="arithmatex">\(K_g : v \mapsto v \circ g\)</span>; every term of function <a href="../sort/">sort</a> typed at
@@ -8220,21 +8311,22 @@ that occurrence's expectation, and the arithmetic outside every occurrence
 is one box per maximal pointwise segment. For a builder at a policy, the
 policy indexes the pullback, aggregation or conditional distribution in
 which it occurs. Evaluation then returns the resulting function under the
-evaluated field's name and reads no policy.</p>
+evaluated output's name and reads no policy.</p>
 <p>Whether a statement writes its arithmetic inside or outside the occurrence
 decides which mathematical order it denotes,
 <span class="arithmatex">\(B_\succ = \mathbb E_\mu \circ \operatorname{lift}(G) \circ K_g\)</span> or
 <span class="arithmatex">\(B_\succ = \operatorname{lift}(G) \circ \mathbb E_\mu \circ K_g\)</span>, and the
 fold never moves arithmetic across an expectation. A sub-term carrying no
-<a href="../sub_builder/">value input</a> is never a box: a named function applied to fields, a
-<a href="../parameters/">parameter</a>, an expression in fields and shocks are addends,
-factors and formal arguments of the aggregation's map. Evaluation at an evaluated field is the identity
-on a function or on a set of feasible policies into that field's declared
+<a href="../sub_builder/">value input</a> is never a box: a named function applied to variables, a
+<a href="../parameters/">parameter</a>, an expression in variables and shocks are addends,
+factors and formal arguments of the aggregation's map. Evaluation at an evaluated output is the identity
+on a function or on a set of feasible policies into that output's declared
 carrier, subject to range compatibility; it makes no selection, reads no
 policy and inserts none. A numerical method may store an interpolant as its
 representation of a function without changing exact Evaluation. A statement
 marked <code>!node</code> cuts a factor out of the composition, a <a href="../sub_builder/">sub-builder</a>.</p>
-<h2 id="what-a-builder-owns">What a builder owns<a class="headerlink" href="#what-a-builder-owns" title="Permanent link">&para;</a></h2>
+<p><a id="what-a-builder-owns"></a></p>
+<h2 id="aggregators-and-laws-of-motion">Aggregators and laws of motion<a class="headerlink" href="#aggregators-and-laws-of-motion" title="Permanent link">&para;</a></h2>
 <p>Each backward builder defines the aggregator <span class="arithmatex">\(G\)</span> of its block. Each forward
 builder owns one complete law of motion <span class="arithmatex">\(g\)</span>, referenced by identity both by
 its own push-forward and by the backward pullback of the paired edge:
@@ -8260,10 +8352,11 @@ translation unique
 A builder is primitive in one signature and composite in another, which is what
 <a href="../operator/">operator</a> means by the two words; <a href="../semgraph/">semgraph</a> owns the graphs and the
 grains.</p>
-<h2 id="what-a-builder-is-not">What a builder is not<a class="headerlink" href="#what-a-builder-is-not" title="Permanent link">&para;</a></h2>
+<p><a id="what-a-builder-is-not"></a></p>
+<h2 id="block-stage-and-routine">Block, stage and routine<a class="headerlink" href="#block-stage-and-routine" title="Permanent link">&para;</a></h2>
 <p>A builder is not its block, which is text; not a stage, which composes
 the builders of its edges; and not a numerical routine. A method attaches to
-a place, and a place may be a declared function, an evaluated field, a builder or an operator
+a place, and a place may be a declared function, an evaluated output, a builder or an operator
 occurrence, but attaching one neither supplies a routine nor runs it
 (<a href="../methodization/">methodization</a>). The <a href="../bellman_operator/">Bellman operator</a> of a stage is
 the composite <span class="arithmatex">\(\mathbb T\)</span>, not any one of its builders.</p>
@@ -8275,7 +8368,7 @@ function, the names of the function's arguments and outputs, the
 parameters with the values the <a href="../calibration/">calibration</a> binds, and, once the <a href="../settings/">settings</a>
 are bound, the <a href="../grid/">grid</a> of each place within the builder that types one,
 constructed at their values. A numerical operator is
-constructed from such records without the stage in hand
+constructed from such records without access to the stage
 (<a href="../../Bellman-Sym/API/stage/04-builder/">A builder</a> §5).</p>
 <h2 id="related-concepts">Related concepts<a class="headerlink" href="#related-concepts" title="Permanent link">&para;</a></h2>
 <p><a href="../backward_builder/">backward builder</a> and <a href="../forward_builder/">forward builder</a> give the mathematics of the two

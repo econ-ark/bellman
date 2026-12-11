@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5950,7 +6040,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7961,7 +8051,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8476,7 +8566,7 @@
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../02-working-from-the-command-line/">Working with Matsya from the command line</a>, which follows a session and a job, and <a href="../03-working-on-a-project-folder/">Working on a project folder</a>, which follows a model in its own folder.
 <strong>Continued by</strong> — <a href="../06-the-python-module/">The Python module and the files the client writes</a>, which gives the corresponding Python calls.
-<strong>See also</strong> — <a href="../../../wiki/">Matsya in three parts</a>, which defines a session, a job, a turn, a target and a job's label.</p>
+<strong>See also</strong> — <a href="../../../bellman-calculus/catalogues/">Matsya in three parts</a>, which defines a session, a job, a turn, a target and a job's label.</p>
 </details>
 <h2 id="1-reading-a-commands-answer">1 Reading a command's answer<a class="headerlink" href="#1-reading-a-commands-answer" title="Permanent link">&para;</a></h2>
 <p><code>bellman-matsya --help</code> lists the commands. For one command's options, run its own help, for example <code>bellman-matsya job submit --help</code> or <code>bellman-matsya project pull --help</code>. In the forms below, angle brackets stand for a value you supply; square brackets enclose an optional argument. A job or session identifier is the value printed when it is created.</p>
@@ -8510,15 +8600,15 @@
 <p>On a machine with no saved configuration and no <code>BELLMAN_MATSYA_TOKEN</code>, any command other than <code>docs</code> or bare <code>bellman-matsya</code> first prints two lines directing an assistant to <code>bellman-matsya docs --all</code>. Those lines precede even a JSON answer. Run <code>bellman-matsya configure</code> first if a program needs standard output to contain JSON alone. The Matsya token itself is never printed.</p>
 <h2 id="2-orientation-configuration-and-the-guide">2 Orientation, configuration and the guide<a class="headerlink" href="#2-orientation-configuration-and-the-guide" title="Permanent link">&para;</a></h2>
 <h3 id="21-orientation">2.1 Orientation<a class="headerlink" href="#21-orientation" title="Permanent link">&para;</a></h3>
-<p><code>bellman-matsya</code> with no arguments prints Markdown: what Matsya does; the installed guide's folder and the commands that print or update it; the client version; whether a token is saved or supplied by <code>BELLMAN_MATSYA_TOKEN</code>; and how to list the commands. In a project folder it also prints the session identifier, the latest job's label and any questions awaiting a reply. If the session cannot be read, it gives the reason. This form makes no change and has no <code>--json</code> option.</p>
+<p><code>bellman-matsya</code> with no arguments prints Markdown: what Matsya does; the installed guide's folder and the commands that print or update it; the client version; whether a Matsya token is saved or supplied by <code>BELLMAN_MATSYA_TOKEN</code>; and how to list the commands. In a project folder it also prints the session identifier, the latest job's label and any questions awaiting a reply. If the session cannot be read, it gives the reason. This form makes no change and has no <code>--json</code> option.</p>
 <p>After the line on the Matsya token, the orientation prints one line, which never contains a key, that names the key the next job, question or reply will use; of three sentences, it prints the first whose condition holds. When <code>BELLMAN_MATSYA_ANTHROPIC_KEY</code> is set and not empty, the line is <code>The environment variable `BELLMAN_MATSYA_ANTHROPIC_KEY` is set; new jobs, questions and replies that continue a job use its value in place of any saved key, and the Anthropic account of that key is charged.</code> Otherwise, when a key is saved (§2.2), it is <code>A personal Anthropic key is saved on this machine, in `&lt;file&gt;`; new jobs, questions and replies that continue a job use it, and the Anthropic account of that key is charged.</code>, with the saved file's path in place of <code>&lt;file&gt;</code>. Otherwise it is <code>No personal Anthropic key is selected; new jobs and questions use the service's key, and a reply that would continue a job run with a personal key is refused until one is selected.</code> When a key is selected and the service address is neither an HTTPS address nor an <code>http</code> address whose host is <code>localhost</code>, <code>127.0.0.1</code> or <code>::1</code>, the line adds <code>The service address &lt;address&gt; uses plain HTTP, so the client refuses to send a job, a question or a reply with this key.</code></p>
 <h3 id="22-configuration">2.2 Configuration<a class="headerlink" href="#22-configuration" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>bellman-matsya configure
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>bellman-matsya configure --set-anthropic-key
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>bellman-matsya configure --clear-anthropic-key
 </code></pre></div>
-<p><code>bellman-matsya configure</code>, without an option, asks only for a Matsya token beginning <code>msy_</code>. It saves the token in the user's configuration file without sending a request and retains any custom service address already saved there. Otherwise the client uses <code>http://45.55.225.169:8710</code>. It prints the file's path, explains that the service keeps session entries and job records, and suggests <code>bellman-matsya index</code> to check access. <code>BELLMAN_MATSYA_TOKEN</code> and <code>BELLMAN_MATSYA_SERVER</code> override saved values for later commands. This interactive command has no <code>--json</code> option; an invalid token or saved address ends with status <code>1</code>.</p>
-<p>The two options, which cannot be combined, manage the optional personal Anthropic key that a registered holder may add after the Matsya token is configured (<a href="../../../wiki/">Matsya in three parts</a> §1); neither asks for the Matsya token, and the key is never an argument of a command. The help of <code>configure</code> and the set-up lines of <code>bellman-matsya --help</code> name them, with <code>BELLMAN_MATSYA_ANTHROPIC_KEY</code>, as optional additions made after the Matsya token is configured. <code>--set-anthropic-key</code> requires a configured Matsya token, saved by <code>configure</code> or set in <code>BELLMAN_MATSYA_TOKEN</code>. Without one it prints <code>Error: no Matsya token is configured. A personal Anthropic key is an addition to a Matsya token, not a substitute for it: save the Matsya token the service's administrator gave you with bellman-matsya configure, or set BELLMAN_MATSYA_TOKEN.</code> on standard error, asks for nothing, writes nothing and exits with status <code>1</code>; an unreadable saved service address is reported as <code>configure</code> without an option reports it. With a Matsya token, it asks for the key without echoing the characters, removes the whitespace around it, and refuses a key that is then empty or contains a character other than the visible ASCII characters <code>!</code> to <code>~</code> with <code>Error: the key you entered is empty or contains a space, a line break or another character that an HTTP header does not allow; nothing was saved.</code> and status <code>1</code>. Otherwise it saves the key, followed by one line feed, in <code>~/.config/bellman-matsya/anthropic-key</code> with the owner-only mode 0600, replacing a key saved before, and prints the file's path, that the jobs and questions you start are then charged to the Anthropic account of that key, and how to remove it. <code>--clear-anthropic-key</code>, which needs no Matsya token, deletes that file and prints whether a saved key was removed; with no key in the environment, later work then uses the service's key. <code>configure</code> without an option rewrites <code>config.toml</code> and leaves a saved key in place.</p>
+<p><code>bellman-matsya configure</code>, without an option, asks only for a Matsya token beginning <code>msy_</code>. It saves the token in the user's configuration file without sending a request and retains any custom service address already saved there. Otherwise the client uses <code>http://45.55.225.169:8710</code>. It prints the file's path, explains that the service keeps session entries and job records, and suggests <code>bellman-matsya index</code> to check access. <code>BELLMAN_MATSYA_TOKEN</code> and <code>BELLMAN_MATSYA_SERVER</code> override saved values for later commands. This interactive command has no <code>--json</code> option; an invalid Matsya token or saved address ends with status <code>1</code>.</p>
+<p>The two options, which cannot be combined, manage the optional personal Anthropic key that a registered holder may add after the Matsya token is configured (<a href="../../../bellman-calculus/catalogues/">Matsya in three parts</a> §1); neither asks for the Matsya token, and the key is never an argument of a command. The help of <code>configure</code> and the set-up lines of <code>bellman-matsya --help</code> name them, with <code>BELLMAN_MATSYA_ANTHROPIC_KEY</code>, as optional additions made after the Matsya token is configured. <code>--set-anthropic-key</code> requires a configured Matsya token, saved by <code>configure</code> or set in <code>BELLMAN_MATSYA_TOKEN</code>. Without one it prints <code>Error: no Matsya token is configured. A personal Anthropic key is an addition to a Matsya token, not a substitute for it: save the Matsya token the service's administrator gave you with bellman-matsya configure, or set BELLMAN_MATSYA_TOKEN.</code> on standard error, asks for nothing, writes nothing and exits with status <code>1</code>; an unreadable saved service address is reported as <code>configure</code> without an option reports it. With a Matsya token, it asks for the key without echoing the characters, removes the whitespace around it, and refuses a key that is then empty or contains a character other than the visible ASCII characters <code>!</code> to <code>~</code> with <code>Error: the key you entered is empty or contains a space, a line break or another character that an HTTP header does not allow; nothing was saved.</code> and status <code>1</code>. Otherwise it saves the key, followed by one line feed, in <code>~/.config/bellman-matsya/anthropic-key</code> with the owner-only mode 0600, replacing a key saved before, and prints the file's path, that the jobs and questions you start are then charged to the Anthropic account of that key, and how to remove it. <code>--clear-anthropic-key</code>, which needs no Matsya token, deletes that file and prints whether a saved key was removed; with no key in the environment, later work then uses the service's key. <code>configure</code> without an option rewrites <code>config.toml</code> and leaves a saved key in place.</p>
 <p>A nonempty <code>BELLMAN_MATSYA_ANTHROPIC_KEY</code> supplies a key without saving it, and every command uses it in place of a saved key. Every command that contacts the service removes the whitespace around the selected key and checks it in the same way before it sends a request; a key that fails the check is refused with one sentence that names its source, and the command exits with status <code>1</code> and prints no traceback. For the variable the sentence is <code>Error: the personal Anthropic key in BELLMAN_MATSYA_ANTHROPIC_KEY is empty or contains a space, a line break or another character that an HTTP header does not allow; set the variable to the key alone, or unset it to use the service's key.</code>, and for the saved file <code>Error: the personal Anthropic key in the saved file &lt;path&gt; is empty or contains a space, a line break or another character that an HTTP header does not allow; set it again with bellman-matsya configure --set-anthropic-key, or remove it with bellman-matsya configure --clear-anthropic-key.</code>, with the file's path in place of <code>&lt;path&gt;</code>. A selected key is sent, in the header <code>Bellman-Matsya-Anthropic-Key</code>, with a job's submission, a question and a reply named with <code>--replies-to</code>, and with no other request (§§4–7). No command prints it, and a message the client composes shows <code>&lt;Anthropic API key&gt;</code> in its place, as it shows <code>&lt;Matsya token&gt;</code> in place of the Matsya token. <code>bellman-matsya configuration effective</code> (§9) prints the address, the configuration and the session that the next job or question would use, and where the address, the Matsya token and the key come from, without either secret.</p>
 <h3 id="23-the-guide">2.3 The guide<a class="headerlink" href="#23-the-guide" title="Permanent link">&para;</a></h3>
 <table>

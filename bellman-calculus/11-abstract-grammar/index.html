@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3552,7 +3642,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6068,7 +6158,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7770,7 +7860,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8079,19 +8169,19 @@
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../07-stage-composition/">Stage composition</a> and <a href="../08-periods-and-trellis/">Periods and the trellis</a> define the compatible compositions.
 <strong>Formal account</strong> — <a href="../APPX-B-INITIAL-ALGEBRA/">Initial-algebra semantics</a> treats specified terms and interpretations; <a href="../APPX-C-STAGE-TERM/">The stage term</a> gives the stage-level signature.
-<strong>Used by</strong> — <a href="../../Bellman-Sym/01-stage/">Stages</a>, <a href="../../Bellman-Sym/03-field-equations/">Field equations</a>, <a href="../../Bellman-Sym/06-period/">Period Syntax</a>, <a href="../../Bellman-Sym/07-trellis/">Trellis Syntax</a> and <a href="../../Bellman-Sym/04-methodization/">Methodization</a> state the authoring rules; Bellman-SYM's <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> states the interpretation rules.</p>
+<strong>Used by</strong> — <a href="../../Bellman-Sym/01-stage/">Stages</a>, <a href="../../Bellman-Sym/03-field-equations/">Stage equations</a>, <a href="../../Bellman-Sym/06-period/">Period Syntax</a>, <a href="../../Bellman-Sym/07-trellis/">Trellis Syntax</a> and <a href="../../Bellman-Sym/04-methodization/">Methodization</a> state the authoring rules; Bellman-SYM's <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> states the interpretation rules.</p>
 </details>
 <h2 id="1-two-grammars">1 Two grammars<a class="headerlink" href="#1-two-grammars" title="Permanent link">&para;</a></h2>
 <p>The <strong>concrete grammar</strong> specifies which source strings are well formed. The <strong>abstract grammar</strong> describes the structure of their expressions after punctuation is removed. Schmidt distinguishes the derivation tree from the string that abbreviates it.<sup id="fnref:schmidt"><a class="footnote-ref" href="#fn:schmidt">1</a></sup> For the current language, the declarations and arithmetic equations of <code>.bl</code> stage files and methods files are parsed, while supporting YAML records model composition and the values that calibration and configuration bind. The mathematical composition notation used here is a separate description of the resulting operations.</p>
-<p>The syntax pages use <strong>ASDL</strong>, the Zephyr Abstract Syntax Description Language, to describe constructor positions and their types.<sup id="fnref:asdl"><a class="footnote-ref" href="#fn:asdl">2</a></sup> An <strong>ASDL field</strong> is a named position in a constructor, distinct from an economic field. The symbols <code>?</code> and <code>*</code> denote an optional position and a list. These notations describe syntax structure; they do not make every mathematical diagram on this page a concrete parser constructor. An operator's method and grid components, written as typing entries of the operator's name, are described in <a href="../06-Methods/">Methods</a> §2.</p>
+<p>The syntax pages use <strong>ASDL</strong>, the Zephyr Abstract Syntax Description Language, to describe constructor positions and their types.<sup id="fnref:asdl"><a class="footnote-ref" href="#fn:asdl">2</a></sup> An <strong>ASDL field</strong> is a named position in a constructor, distinct from an economic variable. The symbols <code>?</code> and <code>*</code> denote an optional position and a list. These notations describe syntax structure; they do not make every mathematical diagram on this page a concrete parser constructor. An operator's method and grid components, written as typing entries of the operator's name, are described in <a href="../06-Methods/">Methods</a> §2.</p>
 <p>The following is schematic mathematical composition notation, not the <code>.bl</code> abstract grammar or a loader schema. It suppresses documentation names and binding records to show the composition operands:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>model_term = TRELLIS(period* periods, connector* inter_connectors)
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>period     = PERIOD(stage_occurrence* stages, connector* connectors)
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>connector  = CONNECTOR(pair* pairs)
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pair       = (identifier source, identifier target)
 </code></pre></div>
-<p>Here a stage occurrence supplies a stage operation with its required tuple of continuation fields. Its symbol carries no date. Repeated modular declarations share their calibration sources and operator family; the supplied tuple may differ. Stage declarations, function bodies, arithmetic, local binders and branches have their own source structures; they are not terminal atoms in the concrete grammar. The current forms are recorded on Bellman-SYM's pages on stages and field equations. <a href="../APPX-C-STAGE-TERM/">The stage term</a> gives a mathematical inventory, not a competing <code>STAGE</code> parser production.</p>
-<p>A connector records compatible field identifications. An empty explicit rename list gives an identity connection only when the source rules already determine matching boundaries; it cannot supply missing compatibility. The compositions below are restricted to chains with those identifications specified. General branching and the economic order of stages are not determined by the order of entries in an ASDL list. <a href="../08-periods-and-trellis/">Periods and the trellis</a> §§3–6 supplies the boundary conditions.</p>
+<p>Here a stage occurrence supplies a stage operation with the required tuple of representing functions of its continuation variables. Its symbol carries no date. Repeated modular declarations share their calibration sources and operator family; the supplied tuple may differ. Stage declarations, function bodies, arithmetic, local binders and branches have their own source structures; they are not terminal atoms in the concrete grammar. The current forms are recorded on Bellman-SYM's pages on stages and stage equations. <a href="../APPX-C-STAGE-TERM/">The stage term</a> gives a mathematical inventory, not a competing <code>STAGE</code> parser production.</p>
+<p>A connector records compatible variable identifications. An empty explicit rename list gives an identity connection only when the source rules already determine the matching state coordinates; such a list cannot supply missing compatibility. The compositions below are restricted to chains with those identifications specified. General branching and the economic order of stages are not determined by the order of entries in an ASDL list. <a href="../08-periods-and-trellis/">Periods and the trellis</a> §§3–6 supplies the conditions on the connections and on the two ends of the trellis.</p>
 <p>A source format can be changed without changing meaning only when its translation preserves the declared terms, binding and interpretation. A new file format is not automatically equivalent because it can store similar lists. Three objects therefore remain distinct: the source string, a mathematical term describing composition, and its interpretation in a specified algebra of operations.</p>
 <h2 id="2-expressions-are-objects">2 Expressions are objects<a class="headerlink" href="#2-expressions-are-objects" title="Permanent link">&para;</a></h2>
 <p>Backus's <a href="../../wiki/ffp/">FFP systems</a> use objects to represent functions systematically. Functional forms are represented by sequences whose first element identifies the form and whose remaining elements give its parameters.<sup id="fnref:backus-131"><a class="footnote-ref" href="#fn:backus-131">3</a></sup> The representation and evaluation functions are part of the description of the system.<sup id="fnref:backus-1331"><a class="footnote-ref" href="#fn:backus-1331">4</a></sup> This provides a comparison with headed composition records; it does not prescribe the parser or runtime representation of Bellman-SYM.</p>
@@ -8100,7 +8190,7 @@
 <p class="admonition-title">Note</p>
 <p>Backus's representation function <span class="arithmatex">\(\rho\)</span> and meaning function <span class="arithmatex">\(\mu\)</span> are his notation. This page uses <span class="arithmatex">\(\Upsilon\)</span> for the interpretation of its mathematical terms. Backus's <span class="arithmatex">\(\rho\)</span> is distinct from this project's numerical-construction map Ρ and from a utility-curvature parameter.</p>
 </div>
-<p>Consider the existing two-stage consumption–portfolio composition schematically. The current period authoring example of Bellman-SYM includes a separate discount stage; here its placement is left within the specified stage operations. Once their compatible boundaries and fixed policies have been supplied, a coarse object representation is</p>
+<p>Consider the existing two-stage consumption–portfolio composition schematically. The current period authoring example of Bellman-SYM includes a separate discount stage; here its placement is left within the specified stage operations. Once their compatible connections and fixed policies have been supplied, a coarse object representation is</p>
 <div class="arithmatex">\[
 P\equiv\langle\mathrm{PERIOD},\langle s_{\mathrm{cons}},s_{\mathrm{port}}\rangle,\langle C\rangle\rangle,
 \qquad C\equiv\langle\mathrm{CONNECTOR},\langle\langle a,k\rangle\rangle\rangle.
@@ -8110,7 +8200,7 @@ P\equiv\langle\mathrm{PERIOD},\langle s_{\mathrm{cons}},s_{\mathrm{port}}\rangle
 \Upsilon(P)=\Upsilon(s_{\mathrm{cons}})\circ\varkappa^*\circ\Upsilon(s_{\mathrm{port}})
 =\mathbb T_{[\mathrm{cons}],\pi}\circ\varkappa^*\circ\mathbb T_{[\mathrm{port}],\pi}.
 \]</div>
-<p>The map <span class="arithmatex">\(\varkappa\)</span> identifies the compatible boundary states, and its <strong>pullback</strong> acts on functions by <span class="arithmatex">\((\varkappa^*v)(x)=v(\varkappa(x))\)</span>. It implements the declared renaming, not a new economic transformation. Consumption precedes portfolio choice in economic time; the portfolio operator is applied first in backward calculation. Field dependencies and declared joins establish this order, not YAML list position.</p>
+<p>The map <span class="arithmatex">\(\varkappa\)</span> identifies the paired states of the two stages, and its <strong>pullback</strong> acts on functions by <span class="arithmatex">\((\varkappa^*v)(x)=v(\varkappa(x))\)</span>. It implements the declared renaming, not a new economic transformation. Consumption precedes portfolio choice in economic time; the portfolio operator is applied first in backward calculation. Variable dependencies and declared joins establish this order, not YAML list position.</p>
 <p>This composition resembles Backus's <strong>insert</strong>, which applies a binary function repeatedly across a sequence.<sup id="fnref:backus-insert"><a class="footnote-ref" href="#fn:backus-insert">6</a></sup> To use insert on representations of functions, one must specify an operation that constructs a representation of their composite. Backus's FFP allows forms represented by objects; it does not by itself define the calculus's composition rules. Here those rules are the displayed equations on compatible domains.</p>
 <p>For a finite horizon of <span class="arithmatex">\(H\ge2\)</span> periods, numbered here in forward economic order, write</p>
 <div class="arithmatex">\[
@@ -8168,24 +8258,24 @@ N\equiv\langle\mathrm{TRELLIS},\langle P_0,\ldots,P_{H-1}\rangle,
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>│   │   └─ definitions, parameters and domains
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>│   ├─ stage occurrence s_port
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>│   └─ CONNECTOR
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>│       └─ field pair (a, k)
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>│       └─ state pair (a, k)
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>├─ inter-period connector χ₀
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>├─ PERIOD P₁
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>└─ …
 </code></pre></div>
-<p><strong>The stage entries have internal structure.</strong> The tree suppresses it for the composition calculation; it is not a claim that arithmetic or local definitions are unparsed. Backus distinguishes primitive functions, defined functions and functional forms.<sup id="fnref:backus-tri"><a class="footnote-ref" href="#fn:backus-tri">8</a></sup> This classification offers a comparison with supplied operations, local definitions and ways of combining operations. Parameters, field names and domains are other inputs, not automatically members of that function classification.</p>
+<p><strong>The stage entries have internal structure.</strong> The tree suppresses it for the composition calculation; it is not a claim that arithmetic or local definitions are unparsed. Backus distinguishes primitive functions, defined functions and functional forms.<sup id="fnref:backus-tri"><a class="footnote-ref" href="#fn:backus-tri">8</a></sup> This classification offers a comparison with supplied operations, local definitions and ways of combining operations. Parameters, variable names and domains are other inputs, not automatically members of that function classification.</p>
 <p><strong>The displayed tree suppresses builder symbols.</strong> At this coarse level, <span class="arithmatex">\(\Upsilon\)</span> assigns each stage occurrence its specified backward operation and composes those operations through the connectors. In the finer signature of <a href="../APPX-C-STAGE-TERM/">The stage term</a>, builders are themselves symbols. The uniqueness statement in <a href="../APPX-B-INITIAL-ALGEBRA/">Initial-algebra semantics</a> §§1–2 applies only after the signature, target operations and assignments to free inputs have been supplied. It does not infer missing economic equations from a stage header.</p>
 <p><strong>The encoding resembles FFP representations.</strong> A head and its operands describe a represented compound operation. The term remains distinct from its mathematical meaning and from whichever software structures retain interpreted equations.</p>
 <p><a id="4-what-the-tree-is-not"></a></p>
 <h2 id="4-source-and-retained-structures">4 Source and retained structures<a class="headerlink" href="#4-source-and-retained-structures" title="Permanent link">&para;</a></h2>
 <p>Arithmetic such as <code>R*k + y</code> is parsed into expression structure. Local function types and binders remain available to interpretation; substitution must respect scope. The source may author evaluation, optimization and implicit relations. Their meaning and applicable conditions come from the declared expression and the interpretation rules of Bellman-SYM's Appendix C, not an inference that all branches expose the same method operations.</p>
-<p>In the specified construction, parser trees and source locations are temporary. The stage retains interpreted equations, definitions and typed diagrams. Periods and the trellis retain their outer records, with fresh objects for distinct occurrences; reuse of a module does not imply one shared mutable stage object or a retained whole-trellis syntax graph. These statements describe the construction specified for the language, not completion of every runtime component.</p>
+<p>In the specified construction, parser trees and source locations are temporary. The stage retains interpreted equations, definitions and typed diagrams. Periods and the trellis retain their outer records, with fresh objects for distinct occurrences; reuse of a module does not imply one shared mutable stage object or a retained whole-trellis syntax graph. These statements describe the construction specified for the language; they do not state that the package implements every part of it.</p>
 <p>The mathematical signatures used here are <strong>many-sorted</strong>: each symbol has a rank, its declared input sorts and its output sort (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §3, D1). Their vocabulary is the specified signature under discussion. Adding a form requires extending that signature and its interpretation; defining a local function within the admitted language is a different act. Neither statement proves all the identities an extension might need.</p>
 <p>Branching also requires its own interpretation. A finite choice compares complete feasible branch values; an exogenous branch uses the declared conditional probabilities. Evaluating all feasible branch values and then maximizing is generally different from evaluating a single branch selected by a pre-existing predicate. Ties and measurable policy selection retain the qualifications in <a href="../09-branching/">Branching</a>.</p>
 <h2 id="5-the-typing-entries-of-a-methods-file">5 The typing entries of a methods file<a class="headerlink" href="#5-the-typing-entries-of-a-methods-file" title="Permanent link">&para;</a></h2>
-<p>A methods file adds to a stage file the numerical choices of its operators without changing the model's equations: a <strong>typing entry</strong> types one component of an operator by the path of that component, <code>policy.method : !egm(tol=tol_v)</code> for the method and <code>policy.grid : !Cartesian(a=(a_min, a_max, n_a))</code> for the grid, the discretized domain on which the operator's function is represented, written with one of the three grid words <code>!Cartesian</code>, <code>!Points</code> and <code>!Fibred</code>; a <strong>handler binding</strong>, <code>policy.handler : "cons-port:egm"</code>, names the program that realizes the operator. An entry stands inside a block's header, in the groups that <code>|</code> opens after the block's own entries, or at file level with the full path. A typing entry assigns the method or the grid component of one operator's signature, so that the operator is realized by that method on that grid while the model's equations are unchanged, and a handler binding names the program that realizes it (<a href="../../wiki/handler/">the handler</a>); this section records the constructors the entries parse to, in the house dialect of the ASDL notation, with the grammar that owns each line: <code>(core)</code> for a form that dyno's own files could carry, <code>(stage)</code> for a form that belongs to the typing layer of Bellman-SYM.</p>
+<p>A methods file adds to a stage file the numerical choices of its operators without changing the model's equations: a <strong>typing entry</strong> types one component of an operator by the path of that component, <code>policy.method : !egm(tol=tol_v)</code> for the method and <code>policy.grid : !Cartesian(a=(a_min, a_max, n_a))</code> for the grid, the discretized domain on which the operator's function is represented, written with one of the three grid words <code>!Cartesian</code>, <code>!Points</code> and <code>!Fibred</code>; a <strong>handler binding</strong>, <code>policy.handler : "cons-port:egm"</code>, names the program that realizes the operator. An entry stands inside a block's header, in the groups that <code>|</code> opens after the block's own entries, or at file level with the full path. A typing entry assigns the method or the grid component of one operator's signature, so that the operator is realized by that method on that grid while the model's equations are unchanged, and a handler binding names the program that realizes it (<a href="../../wiki/handler/">the handler</a>); this section records the constructors the entries parse to, in the project's dialect of the ASDL notation, the 1997 standard with its recorded conventions, among them <code>+=</code> for an alternative added to an existing sort. Each line names the grammar that owns it: <code>(core)</code> for a form that the files of <a href="https://github.com/EconForge/dyno.py">Dyno</a> could carry, Dyno being the library from whose grammar the Bellman grammar is derived, and <code>(stage)</code> for a form that belongs to the typing layer of Bellman-SYM. The <strong>host</strong> grammar is the grammar to which the typing layer is added.</p>
 <p>The representation words <code>!Linear</code>, <code>!pchip</code> and <code>!closed_form</code>, each of which states the numerical form of a function (<a href="../06-Methods/">Methods</a> §4), and the word of the explicit solution method, <code>!explicit</code>, are method words like <code>!egm</code>, written in a typing entry of the method component, <code>policy.evaluate.method : !Linear</code> or <code>policy.method : !explicit</code>. The lines of <code>!explicit</code>, which give each output of the builder by a formula, stand in a block of the methods file whose id is the builder's, as the lines of <code>!egm</code> do (§5 of Bellman-SYM's page on methodization).</p>
-<p>A <a href="../../wiki/parameters/">derived parameter</a>, a name that a definition without arguments defines from parameters, derived parameters and numbers, <code>q : (0,1) := (β*R)^(1/ρ)/R</code>, is written in a stage file or a methods file with the definition form <code>:=</code> that a stage file already uses. Its formula may be written by cases, <code>if c then e₁ else e₂</code> (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §4). Its definition may declare a set, <code>q : (0,1) := (β*R)^(1/ρ)/R</code>, and the line is then a declaration that carries a value.</p>
+<p>A <a href="../../wiki/parameters/">derived parameter</a>, a name that a definition without arguments defines from parameters, derived parameters and numbers, <code>q := (β*R)^(1/ρ)/R</code>, is written in a stage file or a methods file with the definition form <code>:=</code> that a stage file already uses. Its formula may be written by cases, <code>if c then e₁ else e₂</code> (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §4). Its definition may declare a set, <code>q : (0,1) := (β*R)^(1/ρ)/R</code>, and the line is then a declaration that carries a value.</p>
 <p>A derived parameter that a methods file defines adds a condition on the parameters, that its value exists and lies in its declared set, which is <span class="arithmatex">\(\mathbb R\)</span> where none is written. For a stage methodized by that file, the admissible set of the parameters is the set of the parameter vectors at which these conditions hold as well as those of the stage file (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §4).</p>
 <p>The formula by cases adds a constructor; the grid sum below adds another. A method word uses the <code>Method</code> component below; a block uses the host's <code>Block</code>. A derived-parameter definition uses the host's <code>Assignment</code>, or its <code>Declaration</code> with <code>value</code> when a set is declared. Where the formula is written by cases, the value that either of the two holds is a term of the constructor that the typing layer adds to the expressions, <code>expr += Conditional(cond test, expr then, expr otherwise)</code>, a <code>(stage)</code> line whose box stands in §2 of Bellman-SYM's page on equation parsing rules.</p>
 <details class="ast">
@@ -8219,7 +8309,7 @@ N\equiv\langle\mathrm{TRELLIS},\langle P_0,\ldots,P_{H-1}\rangle,
 <li>A path has at least one segment and ends in <code>method</code>, <code>grid</code> or <code>handler</code>. Each keyword occurs once in its word.</li>
 <li>Method arguments use <code>Name</code>, <code>Literal</code>, <code>Quoted</code>, <code>Values</code> or <code>Nested</code>; binding refuses a number at any depth and requires each bare name to be a declared setting.</li>
 <li>A <code>Cartesian</code> grid has at least one factor and no repeated coordinate. Factor order carries no meaning.</li>
-<li>A factor's scalar argument is a setting name or a sum of one supplied scalar constant and one scalar setting, as <code>L + extra_grid</code>. The constant must be an external continuation input listed in the block that owns the place. The grammar also parses numbers, which binding refuses. Counts and bounds retain their numerical requirements.</li>
+<li>A factor's scalar argument is a setting name or a sum or difference of one supplied scalar continuation constant and one declared scalar setting, in the written order, as in <code>extra_grid - h_min[&gt;]</code>. The constant must be an external continuation input listed in the block that owns the place. The grammar also parses numbers, which binding refuses. Counts and bounds retain their numerical requirements.</li>
 <li>A spacing is a word with optional keyword arguments. A <code>PointGrid</code> without <code>nodes</code> is the empty grid.</li>
 <li><code>require</code> lists predicate words, singly or in a tuple, without arguments and in written order. In <code>Cartesian</code>, a <code>require=</code> value of another shape is a factor for a coordinate named <code>require</code>.</li>
 </ul>

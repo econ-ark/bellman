@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1189,10 +1189,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-edit-field-declarations" class="md-nav__link">
+  <a href="#3-variable-declarations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 Edit field declarations
+        3 Variable declarations
       
     </span>
   </a>
@@ -1423,6 +1423,8 @@
       
         
       
+        
+      
     
     
     
@@ -1508,7 +1510,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1537,6 +1539,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2045,6 +2075,8 @@
       
         
       
+        
+      
     
     
     
@@ -2103,6 +2135,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2326,7 +2386,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2542,7 +2602,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2572,6 +2632,8 @@
   
     
     
+      
+        
       
         
       
@@ -2677,6 +2739,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3104,7 +3194,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3541,7 +3631,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6057,7 +6147,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7759,7 +7849,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7947,10 +8037,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-edit-field-declarations" class="md-nav__link">
+  <a href="#3-variable-declarations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 Edit field declarations
+        3 Variable declarations
       
     </span>
   </a>
@@ -8053,15 +8143,16 @@
 <ol>
 <li>Open the stage file in <strong>Files</strong>, or double-click the stage at the period you want to inspect in <strong>Trellis</strong>. Once saved, the revised equation applies at every occurrence that uses the same file.</li>
 <li>Select the relevant box in the stage graph, then choose its source link in <strong>Details</strong> to open the defining line in the editor.</li>
-<li>Edit the equation in the editor. If it now reads or writes a different field, check its declaration and the block’s header, which lists the fields the block reads or writes. <a href="../../Bellman-Sym/03-field-equations/">Field equations</a> describes the syntax.</li>
+<li>Edit the equation in the editor. If it now reads or writes a different variable, check its declaration and the block’s header, which lists the variables the block reads or writes. <a href="../../Bellman-Sym/03-field-equations/">Stage equations</a> describes the syntax.</li>
 </ol>
-<p>For example, the <a href="../../Bellman-Sym/03-field-equations/#1-consumption-and-savings">consumption and savings stage</a> defines saving by <code>a = m_d - c</code>, where <code>m_d</code> is cash on hand at the decision and <code>c</code> is consumption. After changing that budget equation, use <strong>Initial</strong> to check the fields it reads and writes, then trace where saving is used in the <a href="../03-inspect-a-model/">model graph</a>.</p>
+<p>For example, the <a href="../../Bellman-Sym/03-field-equations/#1-consumption-and-savings">consumption and savings stage</a> defines saving by <code>a = m_d - c</code>, where <code>m_d</code> is cash on hand at the decision and <code>c</code> is consumption. After changing that budget equation, use <strong>Initial</strong> to check the variables it reads and writes, then trace where saving is used in the <a href="../03-inspect-a-model/">model graph</a>.</p>
 <h2 id="2-check-the-graph-after-editing">2 Check the graph after editing<a class="headerlink" href="#2-check-the-graph-after-editing" title="Permanent link">&para;</a></h2>
 <p>Pause after typing to let Workbench read the new text. When the reading succeeds, the graph updates from the editor. If the text is refused, the editor marks the line and <strong>Problems</strong> lists the reason. When a previous graph is available, Workbench dims it and labels it <strong>last constructed</strong>. Use the marked source line to correct the current text.</p>
 <p>A stage can construct in one direction and have a refused graph in the other. Check <strong>Forward</strong> and <strong>Backward</strong> when an equation affects both. Construction and binding let you inspect the equations and their supplied values and methods. Computing a numerical policy or simulating the model requires a separate step.</p>
-<h2 id="3-edit-field-declarations">3 Edit field declarations<a class="headerlink" href="#3-edit-field-declarations" title="Permanent link">&para;</a></h2>
-<p>In <strong>Inspector → Fields</strong>, choose the table for arrival, decision, or continuation. Select a field name to find its declaration. Where a set or role is editable, enter the new set or choose a role. To add a field, complete <strong>New field</strong> and <strong>Set</strong>, choose its role, then select <strong>+</strong>. In a branching stage, use the table for the branch you intend to change.</p>
-<p>These actions edit the source in the editor. Check <strong>Problems</strong>, then save the file to keep the change. See <a href="../../Bellman-Sym/01-stage/">Stage fields</a> for the declaration rules.</p>
+<p><a id="3-edit-field-declarations"></a></p>
+<h2 id="3-variable-declarations">3 Variable declarations<a class="headerlink" href="#3-variable-declarations" title="Permanent link">&para;</a></h2>
+<p>In <strong>Inspector → Fields</strong>, choose the table for arrival, decision, or continuation. Select a variable name to find its declaration. Where a set or role is editable, enter the new set or choose a role. To add a variable, enter its name in the box labeled <strong>New field</strong> and its set in <strong>Set</strong>, choose its role, then select <strong>+</strong>. In a branching stage, use the table for the branch you intend to change.</p>
+<p>These actions edit the source in the editor. Check <strong>Problems</strong>, then save the file to keep the change. See <a href="../../Bellman-Sym/01-stage/#2-declarations-and-types">Stages</a> §2 for the declaration rules.</p>
 <h2 id="4-change-parameter-values-and-methods">4 Change parameter values and methods<a class="headerlink" href="#4-change-parameter-values-and-methods" title="Permanent link">&para;</a></h2>
 <p>Open the stage as an occurrence of the recipe you intend to change. In <strong>Inspector</strong>, use the relevant tab to find the source for that occurrence.</p>
 <table>
@@ -8088,7 +8179,7 @@
 </table>
 <p>Confirming a row writes its source file without pressing <strong>Save</strong> in the editor. Save or discard any unsaved edits to that file before using the row. If the tab names no source, open the recipe and use its <strong>Recipe</strong> tab or edit its text to attach the appropriate file. <a href="../../Bellman-Sym/reference/model-directory-layout/">Model directory layout</a> · <a href="../../Bellman-Sym/04-methodization/">Methodization</a></p>
 <p>A <code>.bl</code> file whose first nonblank line is <code>@methods:</code> followed by the stage name is a <a href="../../wiki/addition/">methods addition</a>. Workbench opens it as text and lists additions kept beside their stage files in the <strong>Recipe</strong> tab’s methods choices. When the recipe selects an addition, the package reads it with the stage. The <strong>Methods</strong> tab displays any methods it binds as text. To change the addition, edit and save the file itself. Matsya’s <strong>Build declaration</strong> refuses a model whose selected files include a methods addition.</p>
-<p>To trace an executable routine, follow the method's source link in <strong>Methods</strong> and check the handler named there. A tag displayed in the graph identifies the bound method. The method file or addition gives the declaration you need to trace its implementation.</p>
+<p>To trace an executable routine, follow the method's source link in <strong>Methods</strong> and check the handler named there. In a stage's graph, a gear marks a place with a bound method: press it to read the method, its grid, its settings and its handler, and follow the place's name to the entry in the methods file. The method file or addition gives the declaration you need to trace its implementation.</p>
 <h2 id="5-undo-and-save">5 Undo and save<a class="headerlink" href="#5-undo-and-save" title="Permanent link">&para;</a></h2>
 <p>Use <strong>Command+Z</strong> on macOS or <strong>Ctrl+Z</strong> on Windows and Linux to undo an edit in the editor. If you made an unsaved change through the graph, undo it from the editor tab of a file that the change edited.</p>
 <p>Choose <strong>Save</strong> to write the open editor tab. If an edit changed several files, save each tab marked <strong>unsaved</strong>. For a value already written through an Inspector row, restore the earlier value in its source file.</p>

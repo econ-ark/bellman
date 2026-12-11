@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -6292,10 +6382,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-where-matsya-handlers-belong" class="md-nav__link">
+  <a href="#1-configuration-and-frame" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 Where Matsya handlers belong
+        1 Configuration and frame
       
     </span>
   </a>
@@ -6325,10 +6415,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-how-matsya-handlers-are-loaded-and-changed" class="md-nav__link">
+  <a href="#4-loading-and-revision" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4 How Matsya handlers are loaded and changed
+        4 Loading and revision
       
     </span>
   </a>
@@ -7752,7 +7842,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7918,10 +8008,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-where-matsya-handlers-belong" class="md-nav__link">
+  <a href="#1-configuration-and-frame" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 Where Matsya handlers belong
+        1 Configuration and frame
       
     </span>
   </a>
@@ -7951,10 +8041,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-how-matsya-handlers-are-loaded-and-changed" class="md-nav__link">
+  <a href="#4-loading-and-revision" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4 How Matsya handlers are loaded and changed
+        4 Loading and revision
       
     </span>
   </a>
@@ -8065,7 +8155,8 @@
 <p><strong>Uses:</strong> <a href="../matsya_instructions/">Matsya instructions</a> specify what the language model should do, while <a href="../reference-guides-matsya/">Reference guides in Matsya</a> supply documentation.
 <strong>See also:</strong> <a href="../handler/">Handler</a> describes the separate use of this word for an implementation of a numerical operation in a solver.</p>
 </details>
-<h2 id="1-where-matsya-handlers-belong">1 Where Matsya handlers belong<a class="headerlink" href="#1-where-matsya-handlers-belong" title="Permanent link">&para;</a></h2>
+<p><a id="1-where-matsya-handlers-belong"></a></p>
+<h2 id="1-configuration-and-frame">1 Configuration and frame<a class="headerlink" href="#1-configuration-and-frame" title="Permanent link">&para;</a></h2>
 <p>A <strong>configuration</strong> is the folder containing Matsya's instructions, guides, settings and coordinating functions. Its <code>matsya_handler.py</code> file contains thirteen required functions and, in a configuration that enables the conversation role, a fourteenth, <code>conversation_reply</code>, which only such a configuration must hold. These are executable code, stored separately from the instruction texts supplied to language models.</p>
 <p>The <strong>frame</strong> is the Matsya package that loads the configuration, defines the required function names and parameters, and provides access to language-model calls, the Bellman-SYM elaborator, the comparator and job records. For each job it builds one record holding these facilities and the job's data, the <strong>job frame</strong> (the class <code>Frame</code>), which most Matsya handlers receive as their <code>frame</code> argument. Small functions such as <code>select_pages</code> and <code>normalize_source</code> receive their inputs directly.</p>
 <p>A Matsya handler coordinates a task such as writing a declaration. A <a href="../handler/">numerical handler</a> implements a selected numerical operation, such as an endogenous-grid step. Keeping the qualifier “Matsya” identifies which meaning is intended.</p>
@@ -8139,7 +8230,7 @@
 <p>The functions have different responsibilities. In particular, <code>write</code> includes a language-model call, whereas <code>compare</code> invokes a deterministic comparison program. The thirteen required functions therefore do not represent thirteen language-model roles or thirteen calls per job.</p>
 <p>The <code>compare</code> handler receives the resolved connections selected from the same elaborated stages as the dossier. A recipe's effective period parameter values are compared with the connections. An uncertified connection or route is returned to <code>write</code> for correction before the comparison can report equality.</p>
 <h2 id="3-a-declaration-writing-example">3 A declaration-writing example<a class="headerlink" href="#3-a-declaration-writing-example" title="Permanent link">&para;</a></h2>
-<p>Suppose the supplied description states a household's consumption problem.</p>
+<p>Suppose the supplied description states an individual's consumption problem.</p>
 <ol>
 <li>The <code>write</code> Matsya handler selects the language-guide pages and combines them with the description, any permitted retrieved guidance and any correction feedback.</li>
 <li>It calls the <code>call</code> Matsya handler for the role <code>BellmanStageProse_to_BellmanSYMDeclaration</code>, the Bellman-SYM writer. That function puts the writer's instruction text before the selected material and requests an answer from the configured language model.</li>
@@ -8148,7 +8239,8 @@
 <li>If the elaborator refuses a declaration, the Matsya handler can return the refusal to the language model for correction within the configured round limit. Its result includes the files, the elaborated semantic object, where the elaboration succeeded, and the round records.</li>
 </ol>
 <p>This separates three contributions: instructions tell the language model what to produce, reference pages explain the language, and Matsya handler code determines how the call and its answer are processed. The Matsya handler does not become the language model that writes the declaration.</p>
-<h2 id="4-how-matsya-handlers-are-loaded-and-changed">4 How Matsya handlers are loaded and changed<a class="headerlink" href="#4-how-matsya-handlers-are-loaded-and-changed" title="Permanent link">&para;</a></h2>
+<p><a id="4-how-matsya-handlers-are-loaded-and-changed"></a></p>
+<h2 id="4-loading-and-revision">4 Loading and revision<a class="headerlink" href="#4-loading-and-revision" title="Permanent link">&para;</a></h2>
 <p>At the start of a job, Matsya checks the configuration's files against its <strong>manifest</strong>, the record of their content hashes, and checks each <a href="../reference-guides-matsya/">reference guide</a> against its <strong>page manifest</strong>, the record of the pages the guide holds. A page manifest of the form that the guide builder now writes, <code>matsya-guides/3</code>, also records each saved page's sections, links and tags, and Matsya checks those records against the saved guide. It then imports <code>matsya_handler.py</code>, requires each named Matsya handler to be callable and checks its <strong>parameter list</strong>, the ordered names of the arguments the function accepts, against the package's requirements. It requires <code>conversation_reply</code> only of a configuration that names the conversation role among its roles, which must then also hold the role's instruction text and settings; a configuration that holds some of these parts without the others is refused. These checks establish file identity and compatible parameter names; they do not prove that a Matsya handler implements the intended economic task correctly.</p>
 <p>The processor builds the job frame from the loaded texts, guides, settings and program functions, then calls <code>cycle</code> with it to coordinate the job. The job frame's <code>index</code> is the <strong>reading controller</strong>, the part of the program through which the Matsya handlers read the retrieval index and the guides' records: a Matsya handler binds it to the role of each run of <code>prepare</code> or <code>write</code>, and it then answers that role's requests for further documentation, refuses an address the role was not shown, a guide the role may not read or a passage of a collection the user may not read, holds the role within the allowances of the settings, and keeps a record of each request's outcome, which the processor writes into the job's record. A Matsya handler may narrow its searches and cannot widen them. Matsya handlers use the job frame's functions for the elaboration and for the comparison of elaborated semantic objects. In the current configuration, language-model calls go through the <code>call</code> Matsya handler. These calls reach the language model's provider through the frame. The frame counts the <strong>language-model tokens</strong> of each message before sending it (a token is the unit of text, a word or part of a word, in which the provider counts and prices a message) and refuses a call that would carry the tokens charged to its role, or to the whole job, past a <strong>ceiling</strong>, a limit the settings place on those tokens over all of a job's calls. After such a refusal the processor ends the job <code>not_converged</code> with the reason <code>token_ceiling_reached</code>, whatever <code>cycle</code> returns or raises, so a Matsya handler that catches the refusal can neither continue the job nor report another outcome.</p>
 <p>A turn of conversation mode is run by the program's <strong>turn runner</strong>, which builds a job frame for the turn as the processor builds one for a job and calls <code>conversation_reply</code> once. The turn runner binds the reading controller to the snapshot of the index the turn reads, to the collections the person asking may read, to the allowances of the conversation role and to three reference guides, so that the Matsya handler places in a message only passages of the collections the person may read, the rule a job's reading controller applies as well. It counts the turn's tokens against a ceiling of its own, and it checks the Matsya handler's answer: every citation must name material supplied to the role in the turn and quote it, and a call refused at a ceiling ends the turn <code>incomplete</code> with the reason <code>token_ceiling_reached</code>, whatever the Matsya handler returns. The Matsya handler chooses the reading and assembles the messages; the turn runner alone sets the permissions, the snapshot and the limits and accepts or refuses the answer.</p>

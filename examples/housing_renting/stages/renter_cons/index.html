@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6037,7 +6127,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7739,7 +7829,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8024,7 +8114,10 @@
 
 
 <h1 id="stage-5-renter-consumption">Stage 5: Renter Consumption<a class="headerlink" href="#stage-5-renter-consumption" title="Permanent link">&para;</a></h1>
-<p>Same EGM structure as owner consumption, but utility uses rental services <span class="arithmatex">\(S\)</span> instead of owned housing.  The poststate <span class="arithmatex">\(H_r = 0\)</span> ensures renters arrive at the next period with no housing stock.</p>
+<blockquote>
+<p>Source: the stage in the earlier dolo-plus YAML of the FUES housing-renting model, which no file of the repository holds. The stage file <code>applications/housing-renting/declaration/stages/renter_cons/renter_cons.bl</code> writes the corresponding stage of a related model; <a href="../../">Housing tenure-choice model</a> states the differences.</p>
+</blockquote>
+<p>Same EGM structure as owner consumption, but utility uses rental services <span class="arithmatex">\(S\)</span> instead of owned housing.  The continuation state <span class="arithmatex">\(H_r = 0\)</span> ensures renters arrive at the next period with no housing stock.</p>
 <h2 id="bellman-calculus">Bellman calculus<a class="headerlink" href="#bellman-calculus" title="Permanent link">&para;</a></h2>
 <p>Rent path, <span class="arithmatex">\(x_\prec = \{w_{\text{rc}}, S, y_r\}\)</span>, <span class="arithmatex">\(x_\succ = \{b_r, H_r, y_r\}\)</span>.</p>
 <div class="arithmatex">\[
@@ -8101,7 +8194,7 @@
 <a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a><span class="w">      </span><span class="no">V[&lt;] = V</span>
 </code></pre></div>
 <h2 id="methodization">Methodization<a class="headerlink" href="#methodization" title="Permanent link">&para;</a></h2>
-<p>EGM with FUES upper envelope.  The discrete rental grid creates non-concavities analogous to the owner path.</p>
+<p>EGM with FUES upper envelope.  As on the owner path, the discrete tenure and housing choices of the next period make the continuation value non-concave, and FUES removes the candidate points that do not lie on the upper envelope.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">stage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RenterConsumptionChoice</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">methods</span><span class="p">:</span>

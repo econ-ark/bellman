@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://bellman.io/Bellman-Sym/API/stage/02-initial/">
       
       
-        <link rel="prev" href="../01-the-stage/">
+        <link rel="prev" href="../01a-variables-and-functions/">
       
       
         <link rel="next" href="../03-build/">
@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1947,6 +1977,8 @@
       
         
       
+        
+      
     
     
     
@@ -2005,6 +2037,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2308,7 +2368,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2524,7 +2584,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2554,6 +2614,8 @@
   
     
     
+      
+        
       
         
       
@@ -2659,6 +2721,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3086,7 +3176,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3523,7 +3613,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6039,7 +6129,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7741,7 +7831,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8046,7 +8136,7 @@
 <h1 id="the-initial-diagrams">The initial diagrams<a class="headerlink" href="#the-initial-diagrams" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p><code>stage.initial</code> holds the two initial diagrams of a stage, <code>backward</code> and <code>forward</code>: the <a href="../../../01-stage/#3-builder-blocks">blocks</a> of each direction on the <a href="../../../../wiki/field/">fields</a> they read and write. A block is read by its id as a key of the diagram that holds it, and a line of a block by a second key. This page states what each of them answers, with every listing printed by the package from <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>.</p>
+<p>The two initial diagrams record which variables each authored block reads and writes. <code>stage.initial.backward</code> and <code>stage.initial.forward</code> select the direction. Read a block by its identifier and a line within the block by a second key. The examples use the consumption stage in the portfolio application.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -8054,11 +8144,12 @@
 <strong>Used by</strong> — <a href="../03-build/">The builders graphs</a>: the same blocks as the operators they denote.
 <strong>See also</strong> — <a href="../../">API</a> §2.4: every path of the stage object in one table.</p>
 </details>
-<p>The stage holds four graphs, and two words name any one of them: its <strong>level</strong>, the field level of the initial diagrams on this page or the operator level of <a href="../03-build/">the builders graphs</a>, and its <strong>direction</strong>, <code>backward</code> or <code>forward</code>, which the paths of the builders write <code>bwd</code> and <code>fwd</code> (<a href="../03-build/">The builders graphs</a> §1). <code>stage.initial.forward</code> is the graph at the field level in the forward direction, and <code>stage.builder.bwd</code> the graph at the operator level in the backward direction.</p>
-<p>An <strong>initial diagram</strong> is a graph of the stage whose boxes are the blocks of the stage file and whose <strong>wires</strong>, the typed connections along which the boxes read and write, carry fields, one graph for each direction. The <strong>backward initial diagram</strong> holds the blocks whose outputs are values or the policy's control; the <strong>forward initial diagram</strong> holds the blocks whose outputs are states of a later <a href="../../../../wiki/perch/">perch</a>. The two are separate graphs and no path puts them in one picture. They hold no operator: the operators stand in <a href="../03-build/">the builders graphs</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">elaborate_stage</span><span class="p">,</span> <span class="n">load_stage</span>
+<p>An <strong>initial diagram</strong> records the connections between the blocks of a stage file. A box stands for an authored block. Its <strong>ports</strong> are its ordered inputs and outputs. A <strong>wire</strong> connects ports that refer to the same declared variable. On an initial diagram a wire has the type <code>!object</code>: it identifies one declared variable, and a signature prints it as the variable's declaration, with its name, its declared set, its role and its perch, <code>V≻ : [−∞, ∞) @ !vlu @ !cntn</code> for the continuation value. For example, the wire <code>a≻</code> stands for continuation savings with its declared set, role and perch. Its interpretation as a population variable is read at <code>stage.cntn["a"].var</code>. <a href="../01a-variables-and-functions/">Variables and functions</a></p>
+<p>The backward initial diagram records blocks producing values or controls. The forward initial diagram records blocks producing states at a later <a href="../../../../wiki/perch/">perch</a>. Each direction also has a builders graph giving the operations those blocks denote. The two kinds of graph, initial diagrams and builders graphs, each in two directions, are the four graphs that a stage holds. <a href="../03-build/">The builders graphs</a></p>
+<p>The listings hold the consumption stage under one name, <code>stage</code>, by <code>MakeStage</code>. Its reads answer the declared <strong>level</strong>, the stage of the stage file alone, until §3 takes the <strong>layering steps</strong> of parameterization and methodization (<a href="../09-binding-verbs/">The layering steps</a>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">MakeStage</span><span class="p">,</span> <span class="n">load_stage</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">))</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">MakeStage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">))</span>
 </code></pre></div>
 <h2 id="1-the-two-diagrams">1 The two diagrams<a class="headerlink" href="#1-the-two-diagrams" title="Permanent link">&para;</a></h2>
 <p><code>stage.initial</code> answers the two diagrams, <code>stage.initial.backward</code> and <code>stage.initial.forward</code>. Its <code>list()</code> names the blocks of both directions, and its <code>methods</code> the methods bound within them, empty before <a href="../07-methods/">methodization</a>.</p>
@@ -8073,101 +8164,105 @@
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>dcsn_to_cntn   block, forward
 </code></pre></div>
 <h2 id="2-one-diagram">2 One diagram<a class="headerlink" href="#2-one-diagram" title="Permanent link">&para;</a></h2>
-<p><code>stage.initial.backward</code> answers one diagram. <code>list()</code> names its blocks with the fields each writes; <code>signature()</code> names the fields supplied to the diagram and the fields it produces; <code>denote()</code> answers the diagram's printed record, one entry per block and the lines of the file the blocks hold; <code>diagram()</code> answers its drawing, a <code>Drawing</code> that displays in a notebook and writes SVG by <code>svg()</code>; <code>graph</code> answers the hypergraph itself, an object of DisCoPy, the diagram library the package keeps its graphs in.</p>
+<p><code>stage.initial.backward.list()</code> names each block and its outputs. On the same diagram, <code>signature()</code> gives the diagram’s inputs and outputs, and <code>.math</code> shows each block with its authored lines. Use <code>diagram()</code> for the notebook drawing and its <code>svg()</code> representation. The <code>graph</code> attribute holds the underlying DisCoPy hypergraph. Its <code>wires</code> entries index the wire sorts in <code>spider_types</code> within that graph. A sort records an identity, role, perch and domain.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="p">))</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="o">.</span><span class="n">list</span><span class="p">())</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="o">.</span><span class="n">signature</span><span class="p">())</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>InitialDiagram('cons', 'backward')
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>cntn_to_dcsn  block  → V
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>cntn_to_dcsn  block  → V∼
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>dcsn_to_arvl  block  → V≺
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>policy        block  → c
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>in         V≻ : {V≻}
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>out        V≺ : {V≺}
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>out        c : {c}
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>policy        block  → c∼
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>in         V≻ : [−∞, ∞) @ !vlu @ !cntn
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>out        V≺ : ℝ @ !vlu @ !arvl
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>out        c∼ : ℝ₊₊ @ !ctrl @ !dcsn
 </code></pre></div>
-<p>The diagram's printed record states which fields are supplied to each block on a wire and which each writes, not what any of them computes. A coordinate stands on no wire, and a derivative line adds none: the line <code>cntn_to_dcsn.marginal</code>, <code>D_{m_d}V = 𝑑𝑢(c)</code>, states the derivative of the value <code>V</code> that its block writes, reads only the coordinate <code>c</code> and writes no field of its own. The backward diagram's record, then the forward one's:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="o">.</span><span class="n">denote</span><span class="p">())</span>
+<p>The printed record identifies the variables supplied to and produced by each block. For instance, the authored line <code>cntn_to_dcsn.marginal</code> states the derivative <code>D_{m_d}V = 𝑑𝑢(c)</code>. The block produces the variable <code>V</code>. The line reads the control coordinate <code>c</code> and introduces no additional output wire. The following records show the two directions.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>STAGE cons / BACKWARD INITIAL DIAGRAM
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>Signature
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>  in   V≻  : {V≻}
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>  in   V≻  : [−∞, ∞) @ !vlu @ !cntn
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>       ────────────────────────────────────────
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>  out  V≺  : {V≺}
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>       c   : {c}
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>  out  V≺  : ℝ @ !vlu @ !arvl
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>       c∼  : ℝ₊₊ @ !ctrl @ !dcsn
 <a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
 <a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>Operations
 <a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>  cntn_to_dcsn
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>  in: V≻                                out: V
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>  in: V≻                                out: V∼
 <a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
 <a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>  dcsn_to_arvl
-<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>  in: V                                 out: V≺
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>  in: V∼                                out: V≺
 <a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
 <a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>  policy
-<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>  in: V≻                                out: c
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>  in: V≻                                out: c∼
 <a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>──────────────────────────────────────────────────────────────────────────────
 <a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>Source  cons.bl
-<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>  backward  ≺ V≺  ←  ∼ V  ←  ≻ V≻
-<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>  policy    ∼ c  ←  ≻ V≻
+<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>  backward  ≺ V≺  ←  ∼ V∼  ←  ≻ V≻
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>  policy    ∼ c∼  ←  ≻ V≻
 <a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>  21        V        = 𝑢(c) + V[&gt;]                       :: [id=value]
 <a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>  22        D_{m_d}V = 𝑑𝑢(c)                             :: [id=marginal]
 <a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>  26        V[&lt;] = V                                     :: [id=value]
 <a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>  30        c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[&gt;])  :: [id=optimality]
 <a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">forward</span><span class="o">.</span><span class="n">denote</span><span class="p">())</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">forward</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>STAGE cons / FORWARD INITIAL DIAGRAM
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>Signature
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>  in   m≺  : {m≺}
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>       l≺  : {m≺, l≺}
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>       ─────────────────────────────────────────
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>  out  a≻  : {a≻}
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>  in   m≺  : Xm @ !state @ !arvl
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>       l≺  : ℝ₊ @ !state @ !arvl
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>       ──────────────────────────────────────────
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>  out  a≻  : Xa @ !state @ !cntn
 <a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>
 <a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>Operations
 <a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>  arvl_to_dcsn
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>  in: m≺, l≺                            out: m_d
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>  in: m≺, l≺                            out: m_d∼
 <a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>
 <a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>  dcsn_to_cntn
-<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>  in: m_d                               out: a≻
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>  in: m_d∼                              out: a≻
 <a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>──────────────────────────────────────────────────────────────────────────────
 <a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>Source  cons.bl
-<a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>  forward  ≺ m≺, l≺  →  ∼ m_d  →  ≻ a≻
+<a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>  forward  ≺ m≺, l≺  →  ∼ m_d∼  →  ≻ a≻
 <a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>  13       m_d = m
 <a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>  17       a = m_d - c
-<a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>
+<a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>Definitions referenced
+<a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>  Xm    cons:set:Xm
+<a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>  Xa    cons:set:Xa
+<a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>DisCoPy's own class <code>Diagram</code> names something else, the interior of one box. These pages write "DisCoPy <code>Diagram</code>" for the class and "initial diagram" for the field-level graph of a stage.</p>
+<p>DisCoPy's own class <code>Diagram</code> names something else, the interior of one box. These pages write "DisCoPy <code>Diagram</code>" for the class and "initial diagram" for the graph of a stage’s declared connections.</p>
 </div>
 <h2 id="3-a-block-and-its-lines">3 A block and its lines<a class="headerlink" href="#3-a-block-and-its-lines" title="Permanent link">&para;</a></h2>
-<p>A block is read by its id, as a key of the diagram that holds it. It answers <code>list()</code>, the lines it holds, and <code>denote()</code>, its wires, its conditions and the lines of the file it holds. A control that a block lists among its inputs is the coordinate its lines are written in and no wire, so the block's <code>signature()</code> does not list it: <code>cntn_to_dcsn</code> lists <code>c</code> among its inputs, and its only input wire is <code>V≻</code>.</p>
+<p>A block is read by its id, as a key of the diagram that holds it. It answers <code>list()</code>, the lines it holds, and <code>.math</code>, its wires, its conditions and the lines of the file it holds. A control that a block lists among its inputs is the coordinate its lines are written in and no wire, so the block's <code>signature()</code> does not list it: <code>cntn_to_dcsn</code> lists <code>c</code> among its inputs, and its only input wire is <code>V≻</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">block</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="p">[</span><span class="s2">"cntn_to_dcsn"</span><span class="p">]</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">block</span><span class="p">))</span>
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">list</span><span class="p">())</span>
 <a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">signature</span><span class="p">())</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Block('cons', 'cntn_to_dcsn')
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>value     line  → V
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>value     line  → V∼
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>marginal  line
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>in         V≻ : {V≻}
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>out        V : {V}
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>in         V≻ : [−∞, ∞) @ !vlu @ !cntn
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>out        V∼ : [−∞, ∞) @ !vlu @ !dcsn
 </code></pre></div>
 <p>The block's printed record, its card, gives its wires, the conditions on its outputs and the lines of the file it holds:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">denote</span><span class="p">())</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>STAGE cons / BACKWARD BLOCK cntn_to_dcsn
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>Signature
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>  in   V≻  : {V≻}
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>       ──────────
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>  out  V   : {V}
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>  in   V≻  : [−∞, ∞) @ !vlu @ !cntn
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>       ────────────────────────────
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>  out  V∼  : [−∞, ∞) @ !vlu @ !dcsn
 <a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>
 <a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>Conditions
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>  𝑉(m_d) ∈ [−∞, ∞)
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>  𝑉∼(m_d) ∈ [−∞, ∞)
 <a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>  marginal-reading: the right side of each derivative line equals the
 <a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>    derivative, in the named coordinate, of the value the builder writes,
 <a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>    under the envelope conditions: concavity of the continuation value,
@@ -8181,22 +8276,32 @@
 <a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>  22  D_{m_d}V = 𝑑𝑢(c)        :: [id=marginal]
 <a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
-<p>A line of a block is read by a second key, its id, and answers <code>denote()</code>, the statement the file writes with its position, <code>signature()</code>, <code>obligations()</code> and <code>methods</code>. A line marked <code>!doc</code> states what the control is and is no equation a method solves, so it has no box in the diagram and forms no operation of the builder: the builder's card prints it under <code>Declared</code>, with the constructed output substituted, and the line as the file writes it under <code>Source</code> (<a href="../03-build/">The builders graphs</a> §3). It is still read by its key. The consumption stage marks no line so; its maximization <code>optimality</code> forms an operation, and the portfolio stage <code>port.bl</code> of the same application marks its maximization <code>objective</code>.</p>
+<p>A line of a block is read by a second key, its id, and answers <code>.math</code>, the statement the file writes with its position, <code>signature()</code>, <code>obligations()</code> and <code>methods</code>. A line marked <code>!doc</code> is a <strong>documentation line</strong>: it states the rule that the other lines of its block compute, and no operation reads it, so it has no box in the diagram, forms no operation of the builder and answers <code>.math</code> and <code>methods</code> alone. The builder's card prints it under <code>Declared</code>, with the constructed output substituted, and the line as the file writes it under <code>Source</code> (<a href="../03-build/">The builders graphs</a> §3). It is still read by its key. The consumption stage file marks no line so, and its maximization <code>optimality</code> forms an operation:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">line</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="p">[</span><span class="s2">"cntn_to_dcsn"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">]</span>
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">line</span><span class="p">))</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">denote</span><span class="p">())</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="p">[</span><span class="s2">"policy"</span><span class="p">,</span> <span class="s2">"optimality"</span><span class="p">]))</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>Line('cons', 'cntn_to_dcsn.value')
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>STAGE cons / BACKWARD BLOCK cntn_to_dcsn / value
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>Conditions
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>  𝑉(m_d) ∈ [−∞, ∞)
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>  𝑉∼(m_d) ∈ [−∞, ∞)
 <a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>──────────────────────────────────────────────────────────────────────────────
 <a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>Source  cons.bl
 <a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>  21  V        = 𝑢(c) + V[&gt;]  :: [id=value]
 <a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>Line('cons', 'policy.optimality')
+</code></pre></div>
+<p>In the methodized stage, the level that methodization makes from the stage file and its methods file, the three lines of the endogenous grid method are lines of the policy block, and the maximization <code>optimality</code> that they replace stays in the block as a documentation line, with no wire after it in the block's listing (<a href="../../../04-methodization/">Methodization</a> §5). The portfolio stage <code>port.bl</code> of the same application marks its maximization <code>objective</code> with <code>!doc</code> in the stage file itself. The listing takes the two steps on <code>stage</code>, whose reads then answer the methodized level:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">({</span><span class="s2">"ρ"</span><span class="p">:</span> <span class="mf">6.0</span><span class="p">})</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/methods.bl"</span><span class="p">)</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="p">[</span><span class="s2">"policy"</span><span class="p">]</span><span class="o">.</span><span class="n">list</span><span class="p">())</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>optimality      line
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>InvEuler        line  → c≻
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>grid            line  → m_d≻
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>identification  line  → c∼
 </code></pre></div>
 <p>A key that names no block, or a line the block does not hold, is refused with a <code>KeyError</code> that names the keys the diagram or the block holds.</p>
 
@@ -8237,7 +8342,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../01-the-stage/" class="md-footer__link md-footer__link--prev" aria-label="Previous: The stage">
+          <a href="../01a-variables-and-functions/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Variables and functions">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -8247,7 +8352,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                The stage
+                Variables and functions
               </div>
             </div>
           </a>

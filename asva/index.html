@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5955,7 +6045,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7657,7 +7747,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7954,7 +8044,7 @@
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../Bellman-Sym/08-bellman-factory/">The Bellman factory</a>: the recipe and the specified trellis, the runner's tests holding the fills of a recipe's slots; <a href="../Bellman-Sym/API/stage/04-builder/">A builder</a> §5: the record of a builder's kernels, from which <code>egm</code> builds the endogenous grid step.
 <strong>Used by</strong> — <a href="01-numerical-steps/">Numerical steps</a>, <a href="02-the-runner/">The runner</a>, <a href="03-parameter-sweeps/">Parameter sweeps</a>, <a href="04-saving-solutions/">Saving solutions</a>, <a href="05-estimation/">Estimation</a> and <a href="06-cross-entropy-method/">The cross-entropy method</a>: the reference pages of the package.
-<strong>See also</strong> — <a href="../wiki/handler/">Handler</a>: the routine a methods file names for a method.</p>
+<strong>See also</strong> — <a href="../Bellman-Sym/04a-handlers/">Handlers</a>: the programs named at operator places and the rules for their entries.</p>
 </details>
 <details class="note">
 <summary>Key terminology</summary>
@@ -7968,11 +8058,11 @@
 <tbody>
 <tr>
 <td><strong>Perch</strong></td>
-<td>One of the three information sets within a stage: arrival, when the stage begins; decision, when the choice is made; continuation, after the choice (<a href="../wiki/perch/">wiki</a>).</td>
+<td>A named node of a stage with its own information set. Arrival holds what the individual knows on entering the stage, before its shocks and choice; decision holds what is known when the choice is made, the arguments of the policy; and continuation holds what is known after the stage's shocks and choice, the state passed forward (<a href="../wiki/perch/">wiki</a>).</td>
 </tr>
 <tr>
 <td><strong>Handler</strong></td>
-<td>The routine a methods file names for a method, written <code>package:function</code>, such as <code>asva:make_egm_1d</code> (<a href="../wiki/handler/">wiki</a>).</td>
+<td>The program computing an operator and everything inside it, named at its place, such as <code>asva:make_egm_1d</code> (<a href="../Bellman-Sym/04a-handlers/">Handlers</a>).</td>
 </tr>
 <tr>
 <td><strong>Record of a builder's kernels</strong></td>
@@ -7980,7 +8070,7 @@
 </tr>
 <tr>
 <td><strong>Endogenous grid method</strong></td>
-<td>The method that computes the optimal choice at each point of a grid of the continuation state by inverting the Euler equation, and then the decision state at which that choice is made (Carroll 2006).</td>
+<td>The method that computes, at each point of a grid of the continuation state, a candidate choice by inverting the Euler equation, and then the decision state at which that choice is made; the policy, a function of the decision state, is read from these pairs (Carroll 2006).</td>
 </tr>
 <tr>
 <td><strong>Upper envelope</strong></td>
@@ -8068,16 +8158,19 @@
 </tbody>
 </table>
 <h2 id="3-asva-and-bellman">3 Asva and bellman<a class="headerlink" href="#3-asva-and-bellman" title="Permanent link">&para;</a></h2>
-<p>A methods file may name an asva function as the <a href="../wiki/handler/">handler</a> of a method. The <a href="../examples/retirement/retirement_choice/">retirement-choice application</a> attaches the endogenous grid method to the consumption stages of its retiree and its worker by entries such as the worker's, written in the bracket of the block <code>policy</code> of its methods file <code>applications/retirement-choice/declaration/stages/worker_cons/methods.bl</code>, an addition to the stage file: the method <code>!egm</code>, its grid of savings, one factor keyed by the coordinate <code>b</code> with the bounds and the count as settings, and the handler, the asva function named as a quoted string (<a href="../Bellman-Sym/04-methodization/">Methodization</a>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>[id=policy, method : !egm | grid : !Cartesian(b=(a_min, a_max, n_a)) | handler : "asva:make_egm_1d"
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    | upper_env.method : !FUES(m_bar=m_bar) | upper_env.handler : "dcsmm:EGM_UE"] {
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(β*D_{b}V[&gt;])                 :: [id=InvEuler]
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    w[&gt;] = b + c[&gt;]                            :: [id=endoggrid]
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    v[&gt;] = 𝑢(c[&gt;]) + β*V[&gt;]                    :: [id=cand_value]
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    c    = upper_env(w[&gt;], c[&gt;], v[&gt;])          :: [id=envelope]
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>}
+<p>A methods file may name an asva function at an operator's place (<a href="../Bellman-Sym/04a-handlers/">Handlers</a>). The <a href="../examples/retirement/retirement_choice/">retirement-choice application</a> types the endogenous grid method and its savings grid at the worker's policy builder. The three lines constructing candidates name <code>asva:make_egm_1d</code>, and the upper envelope names <code>dcsmm:EGM_UE</code>. The block of <code>applications/retirement-choice/declaration/stages/worker_cons/methods.bl</code> is:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>[id=policy, method : !egm | grid : !Cartesian(b=(a_min, a_max, n_a))
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    | InvEuler.handler : "asva:make_egm_1d" | endoggrid.handler : "asva:make_egm_1d"
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    | cand_value.handler : "asva:make_egm_1d"
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    | upper_env.method : !FUES(m_bar=m_bar) | upper_env.handler : "dcsmm:EGM_UE"] {
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(β*D_{b}V[&gt;])                 :: [id=InvEuler]
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    w[&gt;] = b + c[&gt;]                            :: [id=endoggrid]
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    v[&gt;] = 𝑢(c[&gt;]) + β*V[&gt;]                    :: [id=cand_value]
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    c    = upper_env(w[&gt;], c[&gt;], v[&gt;])          :: [id=envelope]
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>}
 </code></pre></div>
-<p><code>bellman</code> keeps the method on the policy builder, <code>policy</code>, whose lines the block of the methods file writes (<a href="../Bellman-Sym/reference/methods/#egm">the method type <code>!egm</code></a>), and records the handler's name with it; it neither imports the function nor calls it. The reader's own code builds the step and applies it: from the <a href="../wiki/specified_stage/">specified stage</a> it computes the arrays and the functions that <code>make_egm_1d</code> or another asva function takes, or it passes the records of the stage's kernels to <code>egm</code> (<a href="01-numerical-steps/">Numerical steps</a> §6).</p>
+<p>In the block, <code>c[&gt;]</code> is candidate consumption at each point of the savings grid, an auxiliary variable that the line <code>InvEuler</code> defines, and <code>w[&gt;]</code> is the endogenous grid of resources at which each candidate is chosen. The control <code>c</code>, the consumption policy, is what the upper envelope gives from these candidates; <code>c[&gt;]</code> is not the control.</p>
+<p><code>bellman</code> keeps the method on the policy builder, <code>policy</code>, whose lines the block of the methods file writes (<a href="../Bellman-Sym/reference/methods/#egm">the method type <code>!egm</code></a>), and records the handlers at the candidate lines and the upper envelope; it neither imports these functions nor calls them. The reader's own code builds the step and applies it: from the <a href="../wiki/specified_stage/">specified stage</a> it computes the arrays and the functions that <code>make_egm_1d</code> or another asva function takes, or it passes the records of the stage's kernels to <code>egm</code> (<a href="01-numerical-steps/">Numerical steps</a> §6).</p>
 <p>A test of the runner holds fills keyed by slot name, and these are the keyword arguments of <code>load_recipe</code> and <code>assemble_trellis</code> of <code>bellman.trellis</code>, so that one test selects one variant of the model that a registry's recipe describes (<a href="02-the-runner/">The runner</a> §2).</p>
 <h2 id="4-simulation">4 Simulation<a class="headerlink" href="#4-simulation" title="Permanent link">&para;</a></h2>
 <p>This release of asva does not simulate. The module <code>asva.simulate</code> is installed with the package, and its two functions that simulate a population of agents, <code>simulate</code> over the periods and <code>simulate_period</code> over the stages of one period, raise an error when they are called. The simulated panels that an estimation needs are therefore computed by the reader's own code (<a href="05-estimation/">Estimation</a> §1).</p>

@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -4779,10 +4869,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#adc-structure" class="md-nav__link">
+  <a href="#stage-structure" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ADC Structure
+        Stage Structure
       
     </span>
   </a>
@@ -4846,10 +4936,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#joint-correlated-shocks" class="md-nav__link">
+  <a href="#shock-correlation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Joint Correlated Shocks
+        Shock Correlation
       
     </span>
   </a>
@@ -6109,7 +6199,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7811,7 +7901,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7988,10 +8078,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#adc-structure" class="md-nav__link">
+  <a href="#stage-structure" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ADC Structure
+        Stage Structure
       
     </span>
   </a>
@@ -8055,10 +8145,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#joint-correlated-shocks" class="md-nav__link">
+  <a href="#shock-correlation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Joint Correlated Shocks
+        Shock Correlation
       
     </span>
   </a>
@@ -8168,8 +8258,11 @@
 
 
 <h1 id="port_stage">port_stage<a class="headerlink" href="#port_stage" title="Permanent link">&para;</a></h1>
-<p><strong>Portfolio allocation stage with post-decision correlated shocks.</strong></p>
-<p>This stage implements portfolio choice where the agent allocates wealth between risky and risk-free assets <em>before</em> shocks are realized.</p>
+<blockquote>
+<p>Source: an earlier form of the stage file <code>port-with-shocks/library/port_stage.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>, with the file's word <code>mover</code> written as <code>builder</code>; the file is no longer in the repository. The last form of that file, and the recorded YAML of the fixed reference, <code>applications/cons-port/reference/legacy/syntax/stages/port/port_stage.yaml</code>, declare the two shocks through a joint normal vector <code>ζ</code> whose covariance contains the correlation <code>ρ_ζ</code>. The current stage file, <code>applications/cons-port/declaration/stages/port/port.bl</code>, begins at the decision perch with capital <code>k</code> and draws <code>(Ψ, θ)</code> from a joint lognormal law with that correlation.</p>
+</blockquote>
+<p><strong>Portfolio allocation stage with shocks drawn after the decision.</strong></p>
+<p>This stage states a portfolio choice in which the agent allocates wealth between a risky and a risk-free asset <em>before</em> the shocks are realized.</p>
 <h2 id="stage-overview">Stage Overview<a class="headerlink" href="#stage-overview" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -8180,7 +8273,7 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Prestate</strong></td>
+<td><strong>Arrival state</strong></td>
 <td><code>k</code> (investable assets)</td>
 </tr>
 <tr>
@@ -8189,15 +8282,16 @@
 </tr>
 <tr>
 <td><strong>Shocks</strong></td>
-<td>Joint post-decision <code>(Ψ, θ)</code></td>
+<td><code>(Ψ, θ)</code>, drawn after the decision</td>
 </tr>
 <tr>
-<td><strong>Poststate</strong></td>
-<td><code>m</code> (cash-on-hand)</td>
+<td><strong>Continuation state</strong></td>
+<td><code>m</code> (cash on hand)</td>
 </tr>
 </tbody>
 </table>
-<h2 id="adc-structure">ADC Structure<a class="headerlink" href="#adc-structure" title="Permanent link">&para;</a></h2>
+<p><a id="adc-structure"></a></p>
+<h2 id="stage-structure">Stage Structure<a class="headerlink" href="#stage-structure" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>[ARRIVAL] ───g_ad───▶ [DECISION] ───g_de───▶ [CONTINUATION]
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    k                   k_d, ς       Ψ,θ           m
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>              identity          portfolio+shocks
@@ -8209,9 +8303,9 @@
 <h2 id="economic-problem">Economic Problem<a class="headerlink" href="#economic-problem" title="Permanent link">&para;</a></h2>
 <p>The portfolio stage solves:
 $$
-V(k) = \max_{\varsigma} \mathbb{E}_{\Psi,\theta} \left[ V^{e}(m) \right]
+V(k) = \max_{\varsigma} \mathbb{E}<em _succ>{\Psi,\theta} \left[ V</em>(m) \right]
 $$</p>
-<p>where cash-on-hand after portfolio choice and shock realization is:
+<p>where <span class="arithmatex">\(V_{\succ}\)</span> is the continuation value function and cash on hand after the portfolio choice and the realization of the shocks is:
 $$
 m = k \cdot (\varsigma \Psi + (1-\varsigma) R) + \theta
 $$</p>
@@ -8288,7 +8382,7 @@ $$</p>
 </code></pre></div>
 <h2 id="key-features">Key Features<a class="headerlink" href="#key-features" title="Permanent link">&para;</a></h2>
 <h3 id="post-decision-shock-timing">Post-Decision Shock Timing<a class="headerlink" href="#post-decision-shock-timing" title="Permanent link">&para;</a></h3>
-<p>Unlike the noport stage, the portfolio decision <code>ς</code> is made <em>before</em> shocks are realized. The shocks appear in the <code>dcsn_to_cntn_transition</code>, meaning:</p>
+<p>Unlike the noport stage, which has no decision, this stage has a decision, the portfolio share <code>ς</code>, made <em>before</em> the shocks are realized. The shocks appear in the <code>dcsn_to_cntn_transition</code>, meaning:</p>
 <ol>
 <li>Agent observes <code>k</code> at arrival</li>
 <li>Agent chooses portfolio allocation <code>ς</code></li>
@@ -8300,8 +8394,9 @@ $$</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>V = max_{ς}(E_{Ψ,θ}(V[&gt;]))
 </code></pre></div></p>
 <p>This is a max-over-expectation (rather than expectation-over-max), which is characteristic of portfolio problems where the decision must be made before uncertainty resolves.</p>
-<h3 id="joint-correlated-shocks">Joint Correlated Shocks<a class="headerlink" href="#joint-correlated-shocks" title="Permanent link">&para;</a></h3>
-<p>The shocks <code>Ψ</code> (risky return) and <code>θ</code> (income) can be correlated via the <code>ρ_ζ</code> parameter, allowing for realistic modeling of return-income correlations.</p>
+<p><a id="joint-correlated-shocks"></a></p>
+<h3 id="shock-correlation">Shock Correlation<a class="headerlink" href="#shock-correlation" title="Permanent link">&para;</a></h3>
+<p>The YAML above declares the correlation parameter <code>ρ_ζ</code> but draws <code>Ψ</code> (risky return) and <code>θ</code> (income) from two separate lognormal laws, so <code>ρ_ζ</code> enters no equation and the two shocks are independent. In the forms named at the head of this page, <code>ρ_ζ</code> is the correlation of the logarithms of the two shocks; the calibration of the fixed reference sets it to zero.</p>
 <h2 id="period-usage">Period Usage<a class="headerlink" href="#period-usage" title="Permanent link">&para;</a></h2>
 <p>This stage is used in:</p>
 <ul>
@@ -8416,6 +8511,9 @@ $$</p>
         <script src="../../../_javascripts/figure_sequences.js"></script>
       
     
+  
+    <script src="../../../_javascripts/mathjax.js"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
   
 
   </body>

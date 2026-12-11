@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1943,6 +1973,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +2033,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2224,7 +2284,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2440,7 +2500,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2472,6 +2532,8 @@
   
     
     
+      
+        
       
         
       
@@ -2577,6 +2639,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2880,10 +2970,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#r5-fields-to-functions" class="md-nav__link">
+  <a href="#r5-variables-and-their-representing-functions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        R5 Fields to functions
+        R5 Variables and their representing functions
       
     </span>
   </a>
@@ -3305,7 +3395,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3742,7 +3832,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6258,7 +6348,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7960,7 +8050,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8265,10 +8355,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#r5-fields-to-functions" class="md-nav__link">
+  <a href="#r5-variables-and-their-representing-functions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        R5 Fields to functions
+        R5 Variables and their representing functions
       
     </span>
   </a>
@@ -8484,7 +8574,7 @@
 <li><strong>refusals</strong> names the rules under which those functions refuse, each linked to its entry on the Refusals page.</li>
 <li><strong>test</strong> names one test of the package that exercises the rule, by its file and its function, with the case in brackets where the function has several.</li>
 </ul>
-<p>A dash in a column means that the row names nothing there. A rule with a dash under <strong>checked by</strong> is carried out by the package, and no file is refused under it. A checking function with a dash under <strong>refusals</strong> refuses without naming a rule, as <code>calibrate</code> refuses a value outside its declared set. A function whose name begins with an underscore is internal to its module.</p>
+<p>A dash in a column means that the row names nothing there. A rule with a dash under <strong>checked by</strong> is carried out by the package, and no file is refused under it. A checking function with a dash under <strong>refusals</strong> refuses without naming a rule, as <a href="../../API/stage/09-binding-verbs/">parameterization</a> refuses a value outside its declared set. A function whose name begins with an underscore is internal to its module.</p>
 <p>§4 names the place that lists the rules that the language has and the package does not yet check: §5.3 of Appendix C, whose table gives for each rule what the package does today and the smallest text that shows it. That table is printed from the package's own tables, as this page is, so each of those rules stands once on the site.</p>
 <p>§5 lists the refusal rules of the rules that other pages state, such as the rules of a <a href="../../04-methodization/">methods file</a>, each beside the page that states it.</p>
 <!-- Everything between the two markers below, with its headings, is written by docs/_hooks/reference_pages.py from the tables `SEMANTIC_RULES` and `RULES_STATED_ELSEWHERE` of the package (`packages/bellman/bellman/semantic_rules.py`); change the tables and run the script, never this part of the page by hand. -->
@@ -8534,7 +8624,7 @@
 <td><code>packages/bellman/tests/test_declared_sets.py</code><br><code>test_sets_with_ratio_endpoints_are_refused_only_where_they_leave_no_number_quoting_them</code></td>
 </tr>
 <tr>
-<td>A name declared at the top level is a parameter where no block header lists it and a field where one does, and no line writes a parameter.</td>
+<td>A name declared at the top level is a parameter where no block header lists it and a variable where one does, and no line writes a parameter.</td>
 <td><code>typing/declarations.py</code>: <code>Declarations.roles</code>, <code>Declarations.parameters</code></td>
 <td><code>typing/declarations.py</code>: <code>Declarations.roles</code>, <code>Declarations.check_writes_no_parameter</code></td>
 <td><a href="../refusals/#parameter-or-field"><code>parameter-or-field</code></a></td>
@@ -8570,7 +8660,7 @@
 </tr>
 <tr>
 <td>A category name is no term of the file, and arithmetic reads the integer codes.</td>
-<td><code>stage/kernels.py</code>: <code>compile_kernel</code></td>
+<td><code>stage/kernels.py</code>: <code>kernel_of</code></td>
 <td><code>typing/declarations.py</code>: <code>Declarations.check_names_in_scope</code></td>
 <td><a href="../refusals/#name-in-scope"><code>name-in-scope</code></a></td>
 <td><code>packages/bellman/tests/test_category_codes.py</code><br><code>test_the_compiled_law_of_motion_and_value_aggregation_compute_with_the_integer_codes</code></td>
@@ -8597,7 +8687,7 @@
 <td><code>packages/bellman/tests/test_parsing.py</code><br><code>test_a_name_that_would_collide_with_the_spelling_of_an_identity_is_refused_where_it_is_written</code></td>
 </tr>
 <tr>
-<td>The set of a parameter, of a setting or of a derived parameter reads parameters, derived parameters, named sets and numbers, and no field; a shock is read inside an expectation over it where its law reads no field.</td>
+<td>The set of a parameter, of a setting or of a derived parameter reads parameters, derived parameters, named sets and numbers, and no variable; a shock is read inside an expectation over it where its law reads no variable.</td>
 <td><code>typing/declarations.py</code>: <code>Declarations.field_read_in_set</code></td>
 <td><code>typing/declarations.py</code>: <code>Declarations.check_parameter_sets</code></td>
 <td><a href="../refusals/#readable-form"><code>readable-form</code></a></td>
@@ -8646,7 +8736,7 @@
 <td><code>packages/bellman/tests/test_derived_parameters.py</code><br><code>test_a_derived_parameter_is_refused_at_its_definition[a call of min where the stage defines min]</code></td>
 </tr>
 <tr>
-<td>The test of a definition by cases reads what a branch reads, parameters, derived parameters and finite numbers: a set, a field or a function there is refused, and so is a label of a finite set, as it is in arithmetic.</td>
+<td>The test of a definition by cases reads what a branch reads, parameters, derived parameters and finite numbers: a set, a variable or a function there is refused, and so is a label of a finite set, as it is in arithmetic.</td>
 <td><code>typing/context.py</code>: <code>TypingContext._typed_expression</code></td>
 <td><code>typing/context.py</code>: <code>TypingContext._numeric_arguments</code><br><code>typing/declarations.py</code>: <code>derived_parameter_fault</code></td>
 <td><a href="../refusals/#well-typed"><code>well-typed</code></a>, <a href="../refusals/#derived-parameter"><code>derived-parameter</code></a></td>
@@ -8660,7 +8750,7 @@
 <td><code>packages/bellman/tests/test_derived_parameter_values.py</code><br><code>test_calibration_computes_human_wealth_from_its_definition_and_keeps_no_value_of_it</code></td>
 </tr>
 <tr>
-<td>A branch written <code>inf</code> or <code>-inf</code> is admitted only in a definition whose declared set can hold that infinity, as the form of the set decides, and the set ℝ of a definition that declares none holds neither; calibration holds the value, finite or infinite, to the declared set.</td>
+<td>A branch written <code>inf</code> or <code>-inf</code> is admitted only in a definition whose declared set can hold that infinity, as the form of the set decides, and the set ℝ of a definition that declares none holds neither; parameterization holds the value, finite or infinite, to the declared set.</td>
 <td><code>typing/declarations.py</code>: <code>infinities_written</code><br><code>syntax/source.py</code>: <code>may_hold_infinity</code></td>
 <td><code>typing/declarations.py</code>: <code>infinite_branch_fault</code>, <code>Declarations.check_derived_parameters</code><br><code>fold/derived_parameters.py</code>: <code>derived_order</code><br><code>stage/calibration_requirements.py</code>: <code>calibration_requirements</code></td>
 <td><a href="../refusals/#derived-parameter"><code>derived-parameter</code></a></td>
@@ -8674,7 +8764,7 @@
 <td><code>packages/bellman/tests/test_derived_parameter_values.py</code><br><code>test_an_endpoint_that_is_the_bare_name_of_a_parameter_reads_as_its_value_finite_or_infinite</code></td>
 </tr>
 <tr>
-<td>A bound of a declared set may call <code>log</code>, <code>exp</code>, <code>min</code> and <code>max</code>, which calibration evaluates as in a derived parameter's definition, and a bound that computes with a name valued at an infinity, or with the written <code>inf</code>, has no value and refuses the calibration; a bound that calls another function is not decided, whatever it computes with.</td>
+<td>A bound of a declared set may call <code>log</code>, <code>exp</code>, <code>min</code> and <code>max</code>, which parameterization evaluates as in a derived parameter's definition, and a bound that computes with a name valued at an infinity, or with the written <code>inf</code>, has no value and refuses the calibration; a bound that calls another function is not decided, whatever it computes with.</td>
 <td><code>stage/calibration_requirements.py</code>: <code>_bound_at</code></td>
 <td><code>stage/calibration_requirements.py</code>: <code>judged</code></td>
 <td>—</td>
@@ -8752,11 +8842,18 @@
 <td><code>packages/bellman/tests/test_parsing.py</code><br><code>test_a_control_listed_at_the_arrival_perch_on_the_continuation_side_is_refused</code></td>
 </tr>
 <tr>
-<td>A derivative line states the derivative of the value that its block writes, once for each derivative term, and adds no field and no output.</td>
+<td>A derivative line states the derivative of the value that its block writes, once for each derivative term, and adds no variable and no output.</td>
 <td><code>typing/line_unknowns.py</code>: <code>derivative_left_side</code><br><code>fold/backward.py</code>: <code>stated_derivatives</code></td>
 <td><code>typing/declarations.py</code>: <code>Declarations.check_stated_once</code></td>
 <td><a href="../refusals/#defined-once"><code>defined-once</code></a></td>
 <td><code>packages/bellman/tests/test_refusals.py</code><br><code>test_the_smallest_example_breaking_a_rule_of_construction_is_refused_under_it[defined-once]</code></td>
+</tr>
+<tr>
+<td>The mark <code>[~]</code> names a variable at the decision perch, and a perch mark on a name agrees with the perch word of the side that lists the name.</td>
+<td><code>syntax/lower.py</code>: <code>ToAst.bracketed_name</code><br><code>typing/declarations.py</code>: <code>Declarations.perch_of_mark</code></td>
+<td><code>typing/declarations.py</code>: <code>Declarations.perch_of</code>, <code>Declarations.check_decision_marks</code></td>
+<td><a href="../refusals/#field-perch"><code>field-perch</code></a>, <a href="../refusals/#name-in-scope"><code>name-in-scope</code></a></td>
+<td><code>packages/bellman/tests/test_refusals.py</code><br><code>test_a_mark_on_a_listing_that_names_a_perch_other_than_the_word_of_its_side_is_refused</code></td>
 </tr>
 </tbody>
 </table>
@@ -8781,7 +8878,7 @@
 <td><code>packages/bellman/tests/test_refusals.py</code><br><code>test_a_form_the_parser_reads_but_the_language_does_not_is_refused_where_it_is_written[two lines under one id]</code></td>
 </tr>
 <tr>
-<td>A statement marked <code>!doc</code> defines no equation of its block, and the binder of a documentary maximization declares the feasible set of its control.</td>
+<td>A statement marked <code>!doc</code> defines no equation of its block, and the binder of a maximization marked <code>!doc</code> declares the feasible set of its control.</td>
 <td><code>stage/construction.py</code>: <code>_line_role</code><br><code>fold/block_lines.py</code>: <code>doc_lines</code><br><code>stage/carriers.py</code>: <code>_maximisations</code><br><code>fold/stage_fold.py</code>: <code>_selected_controls</code></td>
 <td>—</td>
 <td>—</td>
@@ -8802,7 +8899,7 @@
 <td><code>packages/bellman/tests/test_category_codes.py</code><br><code>test_the_marker_of_categories_is_refused_on_a_field_declaration_a_function_a_line_or_a_header</code></td>
 </tr>
 <tr>
-<td>A clause after <code>⟂</code> carries one bound, written with the bounded quantity first, or, after an equation, two bounds in ascending order.</td>
+<td>A clause after <code>⟂</code> carries one bound, written with the bounded expression first, or, after an equation, two bounds in ascending order.</td>
 <td><code>typing/declarations.py</code>: <code>Declarations.clause_reads</code></td>
 <td><code>typing/declarations.py</code>: <code>Declarations.clause_reads</code></td>
 <td><a href="../refusals/#readable-form"><code>readable-form</code></a></td>
@@ -8838,21 +8935,21 @@
 <td>—</td>
 </tr>
 <tr>
-<td>The declared set of a field is the intersection of the sets written for it at its declaration and at its listings.</td>
+<td>The declared set of a variable is the intersection of the sets written for it at its declaration and at its listings.</td>
 <td><code>stage/construction.py</code>: <code>_field_sorts</code><br><code>typing/sets.py</code>: <code>meet</code></td>
 <td>—</td>
 <td>—</td>
 <td><code>packages/bellman/tests/test_declared_sets.py</code><br><code>test_a_field_carries_the_intersection_of_the_sets_of_its_listings</code></td>
 </tr>
 <tr>
-<td>The set on which a block writes a field lies in the set on which each other block reads it.</td>
+<td>The set on which a block writes a variable lies in the set on which each other block reads it.</td>
 <td><code>typing/sets.py</code>: <code>within</code></td>
 <td><code>fold/declared_sets.py</code>: <code>check_declared_sets</code></td>
 <td><a href="../refusals/#set-mismatch"><code>set-mismatch</code></a></td>
 <td><code>packages/bellman/tests/test_refusals.py</code><br><code>test_the_smallest_example_breaking_a_rule_of_construction_is_refused_under_it[set-mismatch]</code></td>
 </tr>
 <tr>
-<td>A field has one perch, and a name has one role and one meaning: a field, a function, a named set, a shock or a parameter.</td>
+<td>A variable other than a shock has one perch. A name has exactly one meaning: one variable, function, named set or parameter, with one role.</td>
 <td><code>typing/declarations.py</code>: <code>Declarations.roles</code>, <code>Declarations.declared_as</code></td>
 <td><code>typing/declarations.py</code>: <code>Declarations.explicit_perch</code>, <code>Declarations.note_role</code>, <code>Declarations.check_names</code>, <code>Declarations.check_one_meaning</code></td>
 <td><a href="../refusals/#field-perch"><code>field-perch</code></a>, <a href="../refusals/#one-name-one-meaning"><code>one-name-one-meaning</code></a></td>
@@ -8946,14 +9043,14 @@
 <td><code>packages/bellman/tests/test_refusals.py</code><br><code>test_the_smallest_example_breaking_a_rule_of_construction_is_refused_under_it[value-input-role]</code></td>
 </tr>
 <tr>
-<td>A backward header lists the value fields that its block reads and writes and the controls at which its lines are read, and no state.</td>
+<td>A backward header lists the values that its block reads and writes and the controls at which its lines are read, and no state.</td>
 <td><code>typing/declarations.py</code>: <code>Declarations.state_perch</code>, <code>Declarations.header_without</code></td>
 <td><code>typing/declarations.py</code>: <code>Declarations.check_header_coordinate</code></td>
 <td><a href="../refusals/#header-coordinate"><code>header-coordinate</code></a></td>
 <td><code>packages/bellman/tests/test_refusals.py</code><br><code>test_the_smallest_example_breaking_a_rule_of_construction_is_refused_under_it[header-coordinate]</code></td>
 </tr>
 <tr>
-<td>A forward header lists every field that the lines of its block read and no earlier line defines, and a backward header every value field and every control that its lines read.</td>
+<td>A forward header lists every variable that the lines of its block read and no earlier line defines, and a backward header every value and every control that its lines read.</td>
 <td><code>typing/line_unknowns.py</code>: <code>listed_identity</code></td>
 <td><code>typing/declarations.py</code>: <code>Declarations.check_names_in_scope</code></td>
 <td><a href="../refusals/#signature-complete"><code>signature-complete</code></a></td>
@@ -8974,7 +9071,7 @@
 <td><code>packages/bellman/tests/test_refusals.py</code><br><code>test_the_smallest_example_breaking_a_rule_of_construction_is_refused_under_it[defined-once]</code></td>
 </tr>
 <tr>
-<td>The stage reads the continuation values and the arrival state and writes the arrival values and the continuation state, and every field is produced and consumed.</td>
+<td>The stage reads the continuation values and the arrival state and writes the arrival values and the continuation state, and every variable is produced and consumed.</td>
 <td><code>stage/construction.py</code>: <code>_stage_hypergraph</code></td>
 <td><code>stage/construction.py</code>: <code>_check_fields_produced_and_consumed</code></td>
 <td><a href="../refusals/#stage-boundary"><code>stage-boundary</code></a></td>
@@ -8988,7 +9085,7 @@
 <td><code>packages/bellman/tests/test_refusals.py</code><br><code>test_the_smallest_example_breaking_a_rule_of_construction_is_refused_under_it[output-defined]</code></td>
 </tr>
 <tr>
-<td>One block writes a field between two perches.</td>
+<td>One block writes a variable between two perches.</td>
 <td>—</td>
 <td><code>typing/declarations.py</code>: <code>Declarations.check_one_builder_per_output</code></td>
 <td><a href="../refusals/#one-builder-per-output"><code>one-builder-per-output</code></a></td>
@@ -9053,7 +9150,7 @@
 </thead>
 <tbody>
 <tr>
-<td>An output side with several coordinates is a tuple of fields, each defined by its own statement.</td>
+<td>An output side with several coordinates is a tuple of variables, each defined by its own statement.</td>
 <td><code>typing/declarations.py</code>: <code>Declarations.read_side</code><br><code>fold/stage_fold.py</code>: <code>law_of_motion_equations</code><br><code>stage/defining_expressions.py</code>: <code>law_outputs_rule</code></td>
 <td><code>stage/construction.py</code>: <code>_check_block_outputs</code></td>
 <td><a href="../refusals/#output-defined"><code>output-defined</code></a></td>
@@ -9067,7 +9164,7 @@
 <td><code>packages/bellman/tests/test_joint_choices.py</code><br><code>test_a_joint_choice_writes_its_outputs_in_the_order_of_its_left_side</code></td>
 </tr>
 <tr>
-<td>A tuple of names typed on a product declares one field for each factor, and a name typed on a product is one field whose coordinates a selection reads.</td>
+<td>A tuple of names typed on a product declares one variable for each factor, and a name typed on a product is one variable whose coordinates a selection reads.</td>
 <td><code>typing/line_unknowns.py</code>: <code>group_coordinates</code><br><code>typing/context.py</code>: <code>TypingContext._selected_type</code></td>
 <td><code>typing/line_unknowns.py</code>: <code>group_coordinates</code></td>
 <td><a href="../refusals/#readable-form"><code>readable-form</code></a></td>
@@ -9096,14 +9193,14 @@
 </thead>
 <tbody>
 <tr>
-<td>A perch mark names the perch of a field and binds no name.</td>
+<td>A perch mark is a convention of spelling from which the language reads the perch type of a variable, and it binds no name.</td>
 <td><code>typing/line_unknowns.py</code>: <code>perch_of_spelling</code>, <code>listed_identity</code>, <code>free_names</code></td>
 <td>—</td>
 <td>—</td>
 <td>—</td>
 </tr>
 <tr>
-<td>A line reads a field of a later perch, on its right side and in its clause, only inside an expectation over each shock drawn on the edges between the two perches.</td>
+<td>A line reads a variable of a later perch, on its right side and in its clause, only inside an expectation over each shock drawn on the edges between the two perches.</td>
 <td><code>typing/declarations.py</code>: <code>Declarations.shock_edge</code><br><code>typing/line_unknowns.py</code>: <code>free_names_with_shocks</code></td>
 <td><code>typing/declarations.py</code>: <code>Declarations.check_known_at_perch</code>, <code>Declarations.check_shock_observed</code>, <code>Declarations.check_forward_reading</code></td>
 <td><a href="../refusals/#shock-observed"><code>shock-observed</code></a></td>
@@ -9111,8 +9208,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="r5-fields-to-functions">R5 Fields to functions<a class="headerlink" href="#r5-fields-to-functions" title="Permanent link">&para;</a></h3>
-<p>The rules of Appendix C <a href="../../appendices/14-appendix-c-syntax-to-semantics/#r5-fields-to-functions">R5</a>.</p>
+<p><a id="r5-fields-to-functions"></a></p>
+<h3 id="r5-variables-and-their-representing-functions">R5 Variables and their representing functions<a class="headerlink" href="#r5-variables-and-their-representing-functions" title="Permanent link">&para;</a></h3>
+<p>The rules of Appendix C <a href="../../appendices/14-appendix-c-syntax-to-semantics/#r5-variables-and-their-representing-functions">R5</a>.</p>
 <table>
 <thead>
 <tr>
@@ -9125,7 +9223,7 @@
 </thead>
 <tbody>
 <tr>
-<td>A field is represented by a function on the declared sets of the state coordinates of its perch.</td>
+<td>A variable measurable with respect to its perch state has a representing function on that state domain under the measurable-space assumptions of the appendix.</td>
 <td><code>stage/carriers.py</code>: <code>_wire_type</code>, <code>coordinate_domain</code></td>
 <td>—</td>
 <td>—</td>
@@ -9139,7 +9237,7 @@
 <td><code>packages/bellman/tests/test_policy.py</code><br><code>test_a_policy_kernel_of_a_portfolio_choice_reads_the_share_and_gives_its_value_at_a_point</code></td>
 </tr>
 <tr>
-<td>A decision state read at the continuation perch is supplied by a coordinate line, <code>m_d[&gt;] = a + c[&gt;]</code>, and no other field of an earlier perch is read at a later one.</td>
+<td>A decision state read at the continuation perch is supplied by a coordinate line, <code>m_d[&gt;] = a + c[&gt;]</code>, and no other variable of an earlier perch is read at a later one.</td>
 <td><code>fold/policy.py</code>: <code>_coordinate_wires</code>, <code>_explicit_lines_aggregation</code></td>
 <td><code>typing/declarations.py</code>: <code>Declarations.check_forward_reading</code></td>
 <td><a href="../refusals/#forward-composite"><code>forward-composite</code></a></td>
@@ -9187,6 +9285,13 @@
 <td><code>stage/binding_verbs.py</code>: <code>calibrated_obligations</code></td>
 <td>—</td>
 <td><code>packages/bellman/tests/test_calibration_judgment_and_conditions.py</code><br><code>test_calibration_establishes_the_condition_of_the_utility_with_the_value_as_evidence</code></td>
+</tr>
+<tr>
+<td>A backward line reads a decision state by its bare name, also where the stage places a state of the same name at another perch.</td>
+<td><code>typing/line_unknowns.py</code>: <code>perch_of_spelling</code></td>
+<td><code>typing/declarations.py</code>: <code>Declarations.refuse_two_perch_state</code></td>
+<td><a href="../refusals/#name-in-scope"><code>name-in-scope</code></a></td>
+<td><code>packages/bellman/tests/test_backward_blocks.py</code><br><code>test_a_value_line_reads_the_decision_state_beside_a_continuation_state_of_its_name</code></td>
 </tr>
 </tbody>
 </table>
@@ -9243,7 +9348,7 @@
 <td>—</td>
 <td><code>fold/backward.py</code>: <code>check_output_shocks</code></td>
 <td><a href="../refusals/#shock-observed"><code>shock-observed</code></a></td>
-<td><code>packages/bellman/tests/test_shock_expectations.py</code><br><code>test_a_term_whose_path_integrates_some_shocks_may_read_a_constant_but_not_a_shock</code></td>
+<td><code>packages/bellman/tests/test_shock_expectations.py</code><br><code>test_a_term_whose_path_integrates_some_shocks_and_reads_a_shock_is_refused</code></td>
 </tr>
 <tr>
 <td>A maximization on a line not marked <code>!doc</code> forms an <code>Argmax</code> operation whose output is the set of maximizing policies, and the closing <code>Evaluation</code> selects no member of it.</td>
@@ -9287,6 +9392,13 @@
 <td>—</td>
 <td>—</td>
 </tr>
+<tr>
+<td>A function representation is typed at a <code>!node</code> line, at the Evaluation that closes a builder, at an <code>evaluate</code> occurrence or at a declared function; a line not marked <code>!node</code> and a correspondence take none.</td>
+<td>—</td>
+<td><code>stage/places.py</code>: <code>_check_admission</code></td>
+<td><a href="../refusals/#method-admission"><code>method-admission</code></a></td>
+<td><code>packages/bellman/tests/test_representations.py</code><br><code>test_a_typing_entry_that_its_place_cannot_read_is_refused_at_its_line_in_the_addition[representation-at-a-line-not-marked-node]</code></td>
+</tr>
 </tbody>
 </table>
 <h3 id="r8-evaluation-and-policy">R8 Evaluation and policy<a class="headerlink" href="#r8-evaluation-and-policy" title="Permanent link">&para;</a></h3>
@@ -9317,7 +9429,7 @@
 <td><code>packages/bellman/tests/test_refusals.py</code><br><code>test_the_smallest_example_breaking_a_rule_of_construction_is_refused_under_it[candidate-read]</code></td>
 </tr>
 <tr>
-<td>The derivative of a value is no field: a line reads it by the term <code>D_{a}V[&gt;]</code>, in a state coordinate of the perch at which the value is read.</td>
+<td>A line reads the derivative of a representing value function by the term <code>D_{a}V[&gt;]</code>, in a state coordinate of the perch at which the value is read.</td>
 <td><code>stage/defining_expressions.py</code>: <code>_resolved_derivative</code><br><code>typing/primitive_definitions.py</code>: <code>_derivative</code><br><code>stage/stage_answers.py</code>: <code>derivative_reads</code></td>
 <td><code>typing/context.py</code>: <code>TypingContext._check_derivative_binder</code><br><code>syntax/lower.py</code>: <code>ToAst._classifier_of_word</code></td>
 <td><a href="../refusals/#derivative-coordinate"><code>derivative-coordinate</code></a>, <a href="../refusals/#marginal-role-retired"><code>marginal-role-retired</code></a></td>
@@ -9325,14 +9437,14 @@
 </tr>
 <tr>
 <td>A derivative line, in the stage file or in a block of the methods file that names the builder's block, is recorded at the builder's <code>Evaluation</code> with the condition <code>marginal-reading</code>, and nothing is differentiated.</td>
-<td><code>fold/backward.py</code>: <code>stated_derivatives</code><br><code>stage/levels.py</code>: <code>operative_level</code><br><code>stage/stage_answers.py</code>: <code>_symbolic_obligations</code></td>
+<td><code>fold/backward.py</code>: <code>stated_derivatives</code><br><code>stage/levels.py</code>: <code>construct</code><br><code>stage/stage_answers.py</code>: <code>_symbolic_obligations</code></td>
 <td>—</td>
 <td>—</td>
 <td><code>packages/bellman/tests/test_backward_blocks.py</code><br><code>test_the_evaluation_of_a_builder_records_its_derivative_line_as_a_stated_derivative</code></td>
 </tr>
 <tr>
-<td>The lines of a solution method typed on the policy builder are the rows of the operative builder, the declared builder keeps the maximization, and the endogenous grid method records the condition <code>egm-eligibility</code>.</td>
-<td><code>stage/levels.py</code>: <code>operative_level</code>, <code>construct</code>, <code>declared_version</code></td>
+<td>The lines of a solution method typed on the policy builder are the rows of the builder, the maximization they replace stays in the block as a line marked <code>!doc</code>, and the endogenous grid method records the condition <code>egm-eligibility</code>.</td>
+<td><code>stage/levels.py</code>: <code>construct</code>, <code>_methodized_tree</code></td>
 <td><code>stage/levels.py</code>: <code>_refuse_formula_only</code></td>
 <td><a href="../refusals/#explicit-solution"><code>explicit-solution</code></a></td>
 <td><code>packages/bellman/tests/test_two_levels_and_several_methods_files.py</code><br><code>test_egm_on_the_policy_builder_adds_the_condition_egm_eligibility_and_no_other</code></td>
@@ -9442,7 +9554,7 @@
 <td><code>fold/policy.py</code>: <code>_output_rows</code><br><code>stage/defining_expressions.py</code>: <code>_identification_wires</code>, <code>_admitted_values</code>, <code>_grid_rules</code></td>
 <td>—</td>
 <td>—</td>
-<td><code>packages/bellman/tests/test_kernels.py</code><br><code>test_compile_kernel_refuses_the_identification_of_the_policy_block_as_a_relation</code></td>
+<td><code>packages/bellman/tests/test_kernels.py</code><br><code>test_the_function_of_the_identification_of_the_policy_block_is_refused_as_a_relation</code></td>
 </tr>
 <tr>
 <td>The coordinate line agrees with the law of motion solved for the decision coordinate at the candidates.</td>
@@ -9565,6 +9677,10 @@
 <td><a href="../../API/stage/01-the-stage/">The stage</a></td>
 </tr>
 <tr>
+<td><a href="../refusals/#supplied-result"><code>supplied-result</code></a></td>
+<td><a href="../../API/stage/01-the-stage/">The stage</a></td>
+</tr>
+<tr>
 <td><a href="../refusals/#law-requirement"><code>law-requirement</code></a></td>
 <td><a href="../../API/stage/04-builder/">A builder</a></td>
 </tr>
@@ -9574,7 +9690,7 @@
 </tr>
 <tr>
 <td><a href="../refusals/#policy-objective"><code>policy-objective</code></a></td>
-<td><a href="../../03-field-equations/">Field equations</a></td>
+<td><a href="../../03-field-equations/">Stage equations</a></td>
 </tr>
 <tr>
 <td><a href="../refusals/#method-admission"><code>method-admission</code></a></td>

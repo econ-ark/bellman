@@ -143,7 +143,7 @@
     ],
     "native_sha256": {
       "packages/bellman-workbench/js/codemirror/src/hidden_types.js": "c52d6587818638f071267af4fc2d5caf03c0b39c97cab6077c49b7a199753e09",
-      "packages/bellman-workbench/bellman_workbench/public/codemirror/bellman-workbench.js": "151afa800c6af7150308fce6e08dd645e80e3d94f3e8e40353ded3583ae78afd"
+      "packages/bellman-workbench/bellman_workbench/public/codemirror/bellman-workbench.js": "127a83f8fbd685e9de0e961347fd1b3cbdad020a64f2e0832c2bdb3a9bfc81ac"
     }
   },
   "excerpts": {

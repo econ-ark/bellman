@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3439,7 +3529,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5955,7 +6045,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7657,7 +7747,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7935,11 +8025,11 @@
 </details>
 <p><a id="what-this-documentation-is-for"></a></p>
 <h2 id="1-purpose">1. Purpose<a class="headerlink" href="#1-purpose" title="Permanent link">&para;</a></h2>
-<p>A recursive dynamic program specifies sequential choices, current rewards and continuation values. The calculus records which information is available at each stage and how its operations compose. It distinguishes random fields from representing functions, mathematical interpretation from numerical approximation, and fixed-policy evaluation from optimization.</p>
+<p>A recursive dynamic program specifies sequential choices, current rewards and continuation values. The calculus records which information is available at each perch of a stage and how the operations of the stages compose. It distinguishes population variables from representing functions, mathematical interpretation from numerical approximation, and fixed-policy evaluation from optimization.</p>
 <p>The intended reader is an economist interpreting or constructing a model. The exposition uses mathematical prose and selected derivations; unfinished sections remain labeled. A typed graph does not by itself prove integrability, optimal selection or numerical convergence. The source rules and Python interfaces belong to <a href="../wiki/sym/">Bellman-SYM</a>, while these pages discuss their mathematical meaning.</p>
 <p><a id="contents-and-reading-order"></a></p>
 <h2 id="2-reading-order">2. Reading order<a class="headerlink" href="#2-reading-order" title="Permanent link">&para;</a></h2>
-<p>Start with <a href="01-Introduction%20to%20T-calculus/">Introduction</a> and the <a href="02-Illustrative%20example/">buffer-stock example</a>, then read stages, fields and operators. The branching notes contain further example outlines; they are not additional fully developed running examples.</p>
+<p>Start with <a href="01-Introduction%20to%20T-calculus/">Introduction</a> and the <a href="02-Illustrative%20example/">buffer-stock example</a>, then read stages, variables and operators. The branching notes contain further example outlines; they are not additional fully developed running examples.</p>
 <table>
 <thead>
 <tr>
@@ -7961,8 +8051,8 @@
 <td>Information, sufficient states, conditional laws and stage operators.</td>
 </tr>
 <tr>
-<td><a href="04-fields%2C%20functions%20and%20types/">Fields, functions and types</a></td>
-<td>Random quantities, declared sets, representative functions and binding.</td>
+<td><a href="04-fields%2C%20functions%20and%20types/">Variables, functions and types</a></td>
+<td>Population variables, declared sets, representing functions and binding.</td>
 </tr>
 <tr>
 <td><a href="05-Operators%20and%20builders/">Operators and builders</a></td>
@@ -7970,7 +8060,7 @@
 </tr>
 <tr>
 <td><a href="06-Methods/">Methods</a></td>
-<td>The signature of an operator with its method and grid components, composition over the field component, the grid as a retract, the handler, the two erasures and the two levels of a stage.</td>
+<td>The signature of an operator with its method and grid components, composition over the input and output sorts, the grid as a retract, the handler, the two erasures and the methodized stage.</td>
 </tr>
 <tr>
 <td><a href="07-stage-composition/">Stage composition</a></td>
@@ -7978,7 +8068,7 @@
 </tr>
 <tr>
 <td><a href="08-periods-and-trellis/">Periods and the trellis</a></td>
-<td>A trellis as a diagram of connected periods; repeated maps on continuation fields and their stationary fixed points.</td>
+<td>A trellis as a diagram of connected periods; repeated maps on the inputs sent backward and their stationary fixed points.</td>
 </tr>
 <tr>
 <td><a href="09-branching/">Branching</a></td>
@@ -8029,7 +8119,7 @@
 </tr>
 <tr>
 <td><a href="APPX-G-FUNCTIONAL-PROGRAMMING/">Appendix G — Functional programming</a></td>
-<td>Primitive objects, typed expressions, stages, the calibration, methodization and configuration functors, and numerical realization.</td>
+<td>Primitive objects, typed expressions, stages, calibration, the binding maps, and numerical realization.</td>
 </tr>
 <tr>
 <td><a href="APPX-H-MODULARITY/">Appendix H — Modularity</a></td>
@@ -8037,11 +8127,11 @@
 </tr>
 <tr>
 <td><a href="catalogues/">Catalogue index</a></td>
-<td>Field, function, operator and parameter/settings inventories.</td>
+<td>Variable, function, operator and parameter/settings inventories.</td>
 </tr>
 <tr>
-<td><a href="catalogues/fields/">Fields</a></td>
-<td>Field declarations, declared sets and representatives.</td>
+<td><a href="catalogues/fields/">Variables</a></td>
+<td>Variable declarations, declared sets and representing functions.</td>
 </tr>
 <tr>
 <td><a href="catalogues/functions/">Functions</a></td>

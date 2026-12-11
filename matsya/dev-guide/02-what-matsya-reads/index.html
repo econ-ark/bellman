@@ -27,7 +27,7 @@
     
     
       
-        <title>What Matsya reads - Project Bellman</title>
+        <title>Messages to the language models - Project Bellman</title>
       
     
     
@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#what-matsya-reads" class="md-skip">
+        <a href="#messages-to-the-language-models" class="md-skip">
           Skip to content
         </a>
       
@@ -120,7 +120,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              What Matsya reads
+              Messages to the language models
             
           </span>
         </div>
@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5950,7 +6040,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7668,7 +7758,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7686,7 +7776,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7778,10 +7868,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-where-a-text-and-the-code-depend-on-each-other" class="md-nav__link">
+  <a href="#7-dependencies-between-texts-and-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7 Where a text and the code depend on each other
+        7 Dependencies between texts and code
       
     </span>
   </a>
@@ -8026,10 +8116,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-where-a-text-and-the-code-depend-on-each-other" class="md-nav__link">
+  <a href="#7-dependencies-between-texts-and-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7 Where a text and the code depend on each other
+        7 Dependencies between texts and code
       
     </span>
   </a>
@@ -8133,14 +8223,14 @@
   
 
 
-<h1 id="what-matsya-reads">What Matsya reads<a class="headerlink" href="#what-matsya-reads" title="Permanent link">&para;</a></h1>
+<h1 id="messages-to-the-language-models">Messages to the language models<a class="headerlink" href="#messages-to-the-language-models" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>Every call to a language model sends one message made of labeled parts. The first part is the role's instruction text; guide parts, saved pages of the published documentation, follow it, and together with the text they form the beginning that is marked for the provider's prompt cache, the provider's store of a message beginning it has already processed, which a later message with the same beginning reuses at a lower price. Then come the retrieved passages, the source material or the dossier, and any feedback on an earlier answer. The source preparer and the Bellman-SYM writer may also answer a call with one request for a further guide page or index passage; the reading controller, the program's object between the Matsya handlers and the index, answers it within the allowances of the settings and places the result after the cached prefix in the role's next message (§5). The seven instruction texts, the three reference guides and the settings, which name the pages each role receives, the rounds each step may take and the language model each role runs on, come from the configuration folder; the retrieved passages, the source, the dossier, the feedback and the results of requests are produced during the job. Before a message is sent, the program counts its language-model tokens, the units of text in which the provider counts and prices a message, and checks the bounds the settings set on one message and on a whole job. The instruction texts are the trained object <span class="arithmatex">\(\mathfrak{t}\)</span> and the settings the trained object <span class="arithmatex">\(\mathfrak{s}\)</span> of <a href="../../../wiki/">the guide's first page</a> §1, except the token ceilings, which a training pass holds fixed; the reference guides are copies of published pages, built under a fixed construction policy, and are not trained; the program fixes only names, types and places. A configuration that enables the optional conversation role holds an eighth instruction text and two more settings, and the message of a turn of conversation mode has the same form (§8).</p>
+<p>Every call to a language model sends one message made of labeled parts. The first part is the role's instruction text; guide parts, saved pages of the published documentation, follow it, and together with the text they form the beginning that is marked for the provider's prompt cache, the provider's store of a message beginning it has already processed, which a later message with the same beginning reuses at a lower price. Then come the retrieved passages, the source material or the dossier, and any feedback on an earlier answer. The source preparer and the Bellman-SYM writer may also answer a call with one request for a further guide page or index passage; the reading controller, the program's object between the Matsya handlers and the index, answers it within the allowances of the settings and places the result after the cached prefix in the role's next message (§5). The seven instruction texts, the three reference guides and the settings, which name the pages each role receives, the rounds each step may take and the language model each role runs on, come from the configuration folder; the retrieved passages, the source, the dossier, the feedback and the results of requests are produced during the job. Before a message is sent, the program counts its language-model tokens, the units of text in which the provider counts and prices a message, and checks the bounds the settings set on one message and on a whole job. The instruction texts are the trained object <span class="arithmatex">\(\mathfrak{t}\)</span> and the settings the trained object <span class="arithmatex">\(\mathfrak{s}\)</span> of <a href="../../../bellman-calculus/catalogues/">the guide's first page</a> §1, except the token ceilings, which a training pass holds fixed; the reference guides are copies of published pages, built under a fixed construction policy, and are not trained; the program fixes only names, types and places. A configuration that enables the optional conversation role holds an eighth instruction text and two more settings, and the message of a turn of conversation mode has the same form (§8).</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../../../wiki/">the guide's first page</a> §§1–2: the program and the configuration folder, the frame and the job frame, the roles, the Bellman-SYM elaborator and the elaborated semantic object, the dossier; <a href="../../../wiki/matsya_instructions/">Matsya instructions</a> and <a href="../../../wiki/reference-guides-matsya/">Reference guides in Matsya</a>, which define the two kinds of text.
+<p><strong>Builds on</strong> — <a href="../../../bellman-calculus/catalogues/">the guide's first page</a> §§1–2: the program and the configuration folder, the frame and the job frame, the roles, the Bellman-SYM elaborator and the elaborated semantic object, the dossier; <a href="../../../wiki/matsya_instructions/">Matsya instructions</a> and <a href="../../../wiki/reference-guides-matsya/">Reference guides in Matsya</a>, which define the two kinds of text.
 <strong>Used by</strong> — <a href="../03-matsya-handlers/">The Matsya handlers</a>, whose functions assemble the messages described here.
 <strong>See also</strong> — <a href="../01-the-retrieval-index/">The retrieval index</a> §§4–8, for passages, links and tags; <a href="../../user-guide/07-collections-and-weights/">Collections and weights</a> §6, for which collections a person may read; <a href="../03-matsya-handlers/">The Matsya handlers</a> §7, for a turn of conversation mode.</p>
 </details>
@@ -8394,11 +8484,12 @@
 <p><strong>A new preparation attempt.</strong> A job that names a session whose earlier job holds a record continues that job: the job store's latest job of the session is read, its identity, status and source digest stand in the new job's record under <code>continues</code> beside the new job's own source digest, and preparation runs again on the whole enlarged source material, the initial search naming the new concepts first. The earlier job's record and the description it accepted are never altered. The record states with the initial search whether the source material gained a concept, changed only its requested formulation, or neither.</p>
 <h2 id="6-the-source">6 The source<a class="headerlink" href="#6-the-source" title="Permanent link">&para;</a></h2>
 <p>The request's source becomes a <code>Source</code> record through the Matsya handler <code>normalize_source</code>. A typed description is <code>{"kind": "description", "text": ...}</code>; its text is stripped and its digest is the SHA-256 of the stripped text. A paper is <code>{"kind": "paper", "text": ...}</code>, the paper's text in Markdown or LaTeX, kept as sent so that the lines of its references are the lines of the file, and its digest is the SHA-256 of that text; a paper sent as numbered pages or as a PDF is refused with the sentence that a paper is sent as text, and a PDF is converted to Markdown or LaTeX before it is sent. Either text holds at most 8,000,000 characters. A job started from a session whose entries hold a <code>paper</code> entry is sent as a paper, so that the checks of a paper apply to the session's text.</p>
-<h2 id="7-where-a-text-and-the-code-depend-on-each-other">7 Where a text and the code depend on each other<a class="headerlink" href="#7-where-a-text-and-the-code-depend-on-each-other" title="Permanent link">&para;</a></h2>
+<p><a id="7-where-a-text-and-the-code-depend-on-each-other"></a></p>
+<h2 id="7-dependencies-between-texts-and-code">7 Dependencies between texts and code<a class="headerlink" href="#7-dependencies-between-texts-and-code" title="Permanent link">&para;</a></h2>
 <p>The answer formats the texts ask for are read by code in the Matsya handlers that expects exactly those formats, so a change of a text that alters an answer's format needs a matching change of the code: the four JSON fields of the source preparer, the judge's JSON with its ten item names, the distribution check's three fields, the Bellman-SYM writer's <code>### file: &lt;name&gt;</code> blocks, its <code># from:</code> lines, its JSON input request and its <code>## Assumptions supplied</code> heading; the heading Structure of the description <span class="arithmatex">\(M\)</span> and its lines <code>- period &lt;name&gt;: &lt;key&gt;, &lt;key&gt;</code>, one for each period template, which the function <code>structure_of</code> of the Matsya handler module reads; and the heading <code>## Values left to $fill</code> of a recipe's note, which the Matsya handlers <code>write</code> and <code>unresolved_note</code> read. The request form <code>matsya_request</code>, its fields and its statuses, which the texts of the source preparer and the Bellman-SYM writer explain, are read by the reading controller, which is part of the program; a text may explain them differently but cannot change them, and the labels of the controller's parts that the texts name are the controller's. The ten judge items are spelled identically in <code>BellmanStageProse-judge.md</code> and in the Matsya handler module, <code>matsya_handler.py</code>. The texts of 8 October 2026 contain three inconsistencies: the Bellman-SYM writer's text promises "any exemplars permitted for this request", and no Matsya handler sends a part so labeled; the same text says "You have at most three rounds in all", which repeats the setting <code>writer_rounds</code> and would contradict it if the setting changed; and the headings of <code>ElaboratedSemanticObject-to-BellmanStageProse.md</code> and <code>typed-form-writer.md</code> still say "reader", though the role is now called "prose writer".</p>
 <h2 id="8-the-message-of-a-turn">8 The message of a turn<a class="headerlink" href="#8-the-message-of-a-turn" title="Permanent link">&para;</a></h2>
 <p>A configuration that enables the optional <strong>conversation role</strong>, <code>conversation_answer</code> (a provisional key), answers a question asked in a session in a <strong>turn</strong>, under the instruction text <code>texts/conversation-answer.md</code>. The <strong>turn runner</strong>, <code>TurnRunner</code> of <code>conversation.py</code>, binds the reading controller for the turn and calls the Matsya handler <code>conversation_reply</code> once (<a href="../03-matsya-handlers/">The Matsya handlers</a> §7).</p>
-<p><strong>What the role may read.</strong> The turn runner binds the controller to the turn's snapshot of the index: the active index when the turn starts, or the earlier snapshot that the request names by <code>index_digest</code>, which can be searched when it was built with the service's encoder and otherwise answers a search request <code>unsupported</code>. It binds it as well to the collections the person asking may read, to the conversation role's allowances of <code>reading</code>, counted over the whole turn, and to three guides, <code>writer</code>, <code>calculus</code> and <code>reader</code>. Unlike a job's controller it excludes no source cluster, since a turn writes no declaration. A passage enters a message when the person may read its collection, whether or not it is marked <code>model_prompt</code>, so that the literature, the articles and the private repository passages appear in a turn's message for a person granted them, as they appear in the results of <code>POST /v1/search</code> and <code>POST /v1/answer</code>, and a request for a passage the person may not read receives the same <code>unavailable</code> as an absent address. The controller has a third source beside the guides and the index, <code>job</code>: the outputs of the jobs started from the session, that is, the description <span class="arithmatex">\(M\)</span>, the dossier of the elaborated semantic object, the prose writer's description <span class="arithmatex">\(M'\)</span>, the judge's tables, the comparison profile, the elaborator's refusals and the stage files, each addressed as <code>job:&lt;job&gt;/&lt;output&gt;</code> and read with <code>read</code>. Each job carries a <strong>label</strong>: the session's name, the version of the session's text the job was built from (the session's revision when the job started, or, for a job a turn submitted, when the turn submitted it), the job's number among the session's jobs and its state, as in <code>Household with firms · version 2 · job 7 · converged</code>, with <code>, built from an earlier version</code> after a job that was not current at its end; the part of addresses gives it beside each output. The job a turn reads without a request is the session's <strong>selected job</strong>, the job its user chose through <code>POST /v1/sessions/{session_id}/selected-job</code>, or, when none is selected, the latest job that holds a record and was current at its end; a job that was not current, or that its user cancelled, reaches a message only when the selection or a <code>read</code> request names it, and the line that heads its material then states the version of the text it was built from and the version the text is at now. The turn's result names under <code>job</code> the job whose outputs were supplied without a request, with its label, or holds <code>null</code>. The <strong>retained evidence</strong> of a turn is the set of passages the previous turn of the session cited; the turn runner reads each again from the turn's snapshot and keeps it only when the snapshot holds it and the person may still read it and send it, recording each other one as dropped with the reason <code>not_in_snapshot</code> or <code>not_permitted</code>.</p>
+<p><strong>What the role may read.</strong> The turn runner binds the controller to the turn's snapshot of the index: the active index when the turn starts, or the earlier snapshot that the request names by <code>index_digest</code>, which can be searched when it was built with the service's encoder and otherwise answers a search request <code>unsupported</code>. It binds it as well to the collections the person asking may read, to the conversation role's allowances of <code>reading</code>, counted over the whole turn, and to three guides, <code>writer</code>, <code>calculus</code> and <code>reader</code>. Unlike a job's controller it excludes no source cluster, since a turn writes no declaration. A passage enters a message when the person may read its collection, whether or not it is marked <code>model_prompt</code>, so that the literature, the articles and the private repository passages appear in a turn's message for a person granted them, as they appear in the results of <code>POST /v1/search</code> and <code>POST /v1/answer</code>, and a request for a passage the person may not read receives the same <code>unavailable</code> as an absent address. The controller has a third source beside the guides and the index, <code>job</code>: the outputs of the jobs started from the session, that is, the description <span class="arithmatex">\(M\)</span>, the dossier of the elaborated semantic object, the prose writer's description <span class="arithmatex">\(M'\)</span>, the judge's tables, the comparison profile, the elaborator's refusals and the stage files, each addressed as <code>job:&lt;job&gt;/&lt;output&gt;</code> and read with <code>read</code>. Each job carries a <strong>label</strong>: the session's name, the job's target, the version of the session's text the job was built from (the session's revision when the job started, or, for a job a turn submitted, when the turn submitted it), the job's number among the session's jobs and its state, as in <code>Household with firms · trellis · version 2 · job 7 · converged</code>, with <code>, built from an earlier version</code> after a job that was not current at its end; the part of addresses gives it beside each output. The job a turn reads without a request is the session's <strong>selected job</strong>, the job its user chose through <code>POST /v1/sessions/{session_id}/selected-job</code>, or, when none is selected, the latest job that holds a record and was current at its end; a job that was not current, or that its user cancelled, reaches a message only when the selection or a <code>read</code> request names it, and the line that heads its material then states the version of the text it was built from and the version the text is at now. The turn's result names under <code>job</code> the job whose outputs were supplied without a request, with its label, or holds <code>null</code>. The <strong>retained evidence</strong> of a turn is the set of passages the previous turn of the session cited; the turn runner reads each again from the turn's snapshot and keeps it only when the snapshot holds it and the person may still read it and send it, recording each other one as dropped with the reason <code>not_in_snapshot</code> or <code>not_permitted</code>.</p>
 <p><strong>The parts.</strong> The starting <code>conversation_reply</code> makes one search from the question and assembles each message in this order: the instruction text and the pages <code>conversation_pages</code> names, from the calculus guide, the language guide and the stage interface guide, as the cached prefix; the passages of the search, then the retained passages, under <code>retrieved Bellman language passages</code>; <code>the addresses you may request</code>, which lists the guide pages and, one line each, the outputs of every job of the session; after the role's first request, <code>the material your requests added</code>; <code>the decision list of the previous turn</code>, the user's decisions and the questions still open, each one sentence with the numbers of the entries it rests on; <code>the session's entries before the question</code>, each under a line naming its number, its kind, the job or turn that wrote it and the entry it replies to; <code>the outputs of the job this conversation discusses</code>, which holds, all but its stage files, the outputs of the job the turn reads without a request, the selected job or else the latest current job, when there is one; for a stage file the question names, which the turn runner elaborates before the Matsya handler runs, <code>the dossier of the stage file the question names</code> with <code>the prose writer's description of that dossier</code>, written by the prose writer from the dossier alone, or <code>the elaborator's refusal of the stage file the question names</code>; the fields the caller attached, <code>refusal</code>, <code>timing</code> and <code>package_version</code>; and <code>the question</code>. No message holds the text of the stage file a question names, and a job's stage files reach a message only by the role's <code>read</code> request, which its instruction text reserves for a question about their spelling.</p>
 <p><strong>The answer and its checks.</strong> The role answers with one request in the form of §5, or with one JSON object holding <code>status</code>, which is <code>answered</code> or <code>needs_input</code>; <code>answer</code>; <code>citations</code>, each an address copied from the message with a <code>quote</code> from the material at that address; <code>questions</code>; <code>decisions</code>, the decision list brought up to date; and, with <code>answered</code> alone, <code>submit_job</code> when the question asks for a job. The Matsya handler examines every answer for the request form first, checks the rest, and sends an answer whose form, citations or decision list fail back to the role under <code>your previous answer</code> and <code>the faults of your previous answer</code>, within <code>conversation_rounds</code> answers. The turn runner checks the Matsya handler's return again: every citation must name material supplied in the turn and its quote must occur in that material, runs of white space counting as one space, within one supplied part or within parts that stand next to one another in their source, so that two parts with an unread part between them never form a quotation, or the turn ends <code>incomplete</code> with <code>unsupported_citation</code>; a decision item that names an entry above the question is dropped. The turn runner fills in each citation of the result with the material's path, heading, location and standing in the project as the index or the guide records them. A turn that reaches a limit ends <code>incomplete</code> with <code>request_rounds_exhausted</code>, <code>conversation_rounds_exhausted</code> or <code>token_ceiling_reached</code>, and its answer is two fixed sentences of the program, the first naming the reason and the second the request or call not carried out; a call the provider cannot complete ends it <code>incomplete</code> with the call's code, one fixed sentence and the material already supplied listed. The record of a turn, of schema <code>matsya-conversation-turn/1</code>, holds the calls, the reading record, the retained passages kept and dropped, the decision lists and the ledger, and holds no message text and no passage text beyond the result.</p>
 <p><strong>A job the turn submits.</strong> When the question asks for a job to be started from the session, in whatever words ("submit this as a job"), the role's answer carries <code>submit_job</code>, <code>{"max_cycles": &lt;integer or null&gt;, "target": &lt;target&gt;}</code>, which the Matsya handler accepts with <code>answered</code> alone and checks against the setting <code>cycle_maximum</code> and the four targets, <code>stage</code>, <code>period</code>, <code>trellis</code> and <code>recipe</code>: the target the user's words name or, when they name none, the one the role infers from the discussion and states in its answer, so that the person can correct it in the next turn. Once the answer's citations are accepted, the turn runner submits a job from the turn's session through the job runner, as the person asking, before it stores the turn's record. The job store fixes the job's version at that moment, so that the job's source material is the session's text with the question that asked for it, however long the job waits for a worker. The turn's result names the job under <code>job_started</code> with its label, and the job's record and <code>GET /v1/model-iterations/{job_id}</code> name the turn under <code>started_by</code>. When the service refuses the submission, because the session holds no text but the question, because the answer asks for more cycles than the configuration allows, or because no worker can take the job, <code>job_started</code> is <code>null</code> and the turn runner appends to the answer a fixed sentence that says why; the turn still ends <code>answered</code>. The role cancels no job and selects none; the person does both with the client.</p>

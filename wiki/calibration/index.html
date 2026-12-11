@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5969,7 +6059,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7671,7 +7761,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7923,11 +8013,11 @@
 
 
 <h1 id="calibration">Calibration<a class="headerlink" href="#calibration" title="Permanent link">&para;</a></h1>
-<p><strong>Calibration</strong> supplies values for the model's declared economic <a href="../parameters/">parameters</a>. It is distinct from <a href="../settings/">settings</a>, which configure numerical approximation. Declaring risk aversion in a <code>.bl</code> <a href="../stage/">stage file</a> fixes its name and its declared set; supplying a particular value calibrates that declaration. The parameter lines of a file together define one admissible set of parameter vectors, and each line adds one condition: a declaration adds that the parameter's value lies in its declared set, which may name other parameters, as <code>Γ : (0, R)</code> does, and the definition of a <a href="../parameters/">derived parameter</a> adds that its formula has a value in the set the definition declares, which is <code>ℝ</code> where it declares none. The values a calibration supplies are one vector of that set (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §4).</p>
-<p>The stage verb is <code>stage.calibrate(calibration_source)</code>, with a source path or mapping; <code>calibrate_trellis(elaborated, syntactic)</code> applies it at every position of a <a href="../trellis/">trellis</a> with the calibration the <a href="../trellis/">syntactic trellis</a> holds there. It requires a value for every declared parameter and refuses a value for a <a href="../parameters/">derived parameter</a>. It judges the values in three steps. First it judges each declared value against the parameter's declared set and refuses a value outside it. Second it evaluates each derived parameter's definition at the declared values, and refuses a definition that has no value there. Third, at the declared and the derived values together, it judges each derived parameter's value against the set its definition declares, and every membership the first step left undecided, such as that of a set that names a derived parameter, and again refuses a value outside its set. Where the steps do not decide a membership, as for a parameter declared on a set whose bound holds an expectation over a shock <code>y</code>, <code>(0, E_{y}(y))</code>, the value is bound and <code>stage.obligations()</code> lists the membership as a condition that stays required (<a href="../../Bellman-Sym/API/stage/09-binding-verbs/">The binding verbs</a> §2). The checks of distributions and supports follow, and read the derived values as well. The verb adds the values to the <a href="../stage/">stage occurrence</a> it is called on and returns it, with the mapping among its bindings; <code>stage.par["ρ"]</code> then answers the parameter's record, whose <code>value</code> is the number bound. Parameter names remain symbolic in retained equations. Additional shared-source keys can remain in the mapping without creating new declarations. In a trellis, a parameter name two stages of one <a href="../period/">period</a> declare is one <a href="../parameters/">parameter</a> of the period: <code>calibrate_trellis</code> supplies it once, from the sources of the stages that declare it, and refuses two sources that give it two values or a value outside a declaring stage's set (<a href="../../Bellman-Sym/API/factory/trellis-factory/">The trellis factory</a> §4).</p>
-<p>Stage examples apply elaboration, <a href="../methodization/">methodization</a>, calibration and configuration as four explicit steps. The trellis factory applies calibration before methodization. The stage API also permits other binding orders, with checks deferred until their inputs exist. Configuration applied before methodization binds the settings without judging them, since no methods file declares them yet; methodization then judges them against the settings its files declare, and refuses a declared setting with no value under <code>setting-unvalued</code> and a value outside its declared set under <code>setting-outside-set</code>. Calibration may likewise be applied after either (<a href="../../Bellman-Sym/API/stage/09-binding-verbs/">The binding verbs</a> §3). Applying <code>stage.calibrate</code> again binds the new values on the same stage, in place of the earlier ones, and returns that stage, so that every variable that refers to the stage reads the new values; <code>calibrate_trellis</code> applied again returns a new trellis whose stage occurrences hold the new values, and leaves the earlier trellis as it was. This does not prove that the binding operations commute. A refused calibration leaves the <a href="../stage/">stage version</a> as it was, with its earlier values. A subsequent connection report on that earlier trellis reads the values it still holds, not values from the refused request. See <a href="../specified_stage/">specified stage</a> for the complete lifecycle.</p>
-<p>In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated declarations share their operators and calibration sources. Their supplied fields may differ, and methods and settings remain separate numerical choices. A stage occurrence's position is an address in the trellis, not an input to its equations. The recipe may nevertheless select different calibration sources by position; the package accepts such models without asserting modularity.</p>
-<p>A recipe can combine baseline and overriding parameter sources before calibration: the syntactic trellis holds the merged mappings, and the stage verb binds. The merge and parent-source rules are those of the <a href="../spec_factory/">specification factory</a>. Merging source mappings does not itself validate stage mathematics or produce a numerical solution. A calibrated stage still needs the applicable analytic assumptions, compatible methods and continuation data.</p>
+<p>A <strong>calibration</strong> supplies a value for each of the model's declared economic <a href="../parameters/">parameters</a>, and <strong>parameterization</strong> is the step that binds a calibration to a stage, the first of the three <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">layering steps</a>. A calibration is distinct from the <a href="../settings/">settings</a>, which are numerical choices of the methods. Declaring risk aversion in a <code>.bl</code> <a href="../stage/">stage file</a> fixes its name and its declared set; supplying a particular value calibrates that declaration. The parameter lines of a file together define one admissible set of parameter vectors, and each line adds one condition: a declaration adds that the parameter's value lies in its declared set, which may name other parameters, as <code>Γ : (0, R)</code> does, and the definition of a <a href="../parameters/">derived parameter</a> adds that its formula has a value in the set the definition declares, which is <code>ℝ</code> where it declares none. The values a calibration supplies are one vector of that set (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §4).</p>
+<p>For one stage the call is <code>stage.bind(calibration_source)</code>, with a source path or mapping; <code>calibrate_trellis(elaborated, syntactic)</code> binds, at every position of a <a href="../trellis/">trellis</a>, the calibration the <a href="../trellis/">syntactic trellis</a> holds there. Parameterization requires a value for every declared parameter and refuses a value for a <a href="../parameters/">derived parameter</a>. It judges the values in three parts. First it judges each declared value against the parameter's declared set and refuses a value outside it. Second it evaluates each derived parameter's definition at the declared values, and refuses a definition that has no value there. Third, at the declared and the derived values together, it judges each derived parameter's value against the set its definition declares, and every membership the first part left undecided, such as that of a set that names a derived parameter, and again refuses a value outside its set. Where the three parts do not decide a membership, as for a parameter declared on a set whose bound holds an expectation over a shock <code>y</code>, <code>(0, E_{y}(y))</code>, the value is bound and <code>stage.obligations()</code> lists the membership as a condition that stays required (<a href="../../Bellman-Sym/API/stage/09-binding-verbs/">The layering steps</a> §2). The checks of distributions and supports follow, and read the derived values as well. On a <code>MakeStage</code>, the object holding one stage through its levels, the call is the first <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">layering step</a>: it keeps the <a href="../stage/">stage version</a> holding the values, with the mapping among its bindings, as the parameterized <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">level</a> and changes no level, while the same call on a level returns that stage version and leaves the stage it is called on unchanged; <code>stage.par["ρ"]</code> then answers the parameter's record, whose <code>value</code> is the number bound. Parameter names remain symbolic in retained equations. Additional shared-source keys can remain in the mapping without creating new declarations. In a trellis, a parameter name two stages of one <a href="../period/">period</a> declare is one <a href="../parameters/">parameter</a> of the period: <code>calibrate_trellis</code> supplies it once, from the sources of the stages that declare it, and refuses two sources that give it two values or a value outside a declaring stage's set (<a href="../../Bellman-Sym/API/factory/trellis-factory/">The trellis factory</a> §4).</p>
+<p>The three layering steps of a stage are taken in the order parameterization, <a href="../methodization/">methodization</a>, settingization, each once, which is also the order of the trellis factory. A stage refuses a second calibration, and other values are bound on a new <code>MakeStage</code> (<a href="../../Bellman-Sym/API/stage/09-binding-verbs/">The layering steps</a> §1.2). <code>calibrate_trellis</code> applied again returns a new trellis whose stage occurrences hold the new values, and leaves the earlier trellis as it was. A refused calibration returns no stage, and the <a href="../stage/">stage version</a> it was called on keeps its earlier values. A subsequent connection report on that earlier trellis reads the values it still holds, not values from the refused request. See <a href="../specified_stage/">specified stage</a> for the complete lifecycle.</p>
+<p>In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated declarations share their operators and calibration sources. Their supplied inputs may differ, and methods and settings remain separate numerical choices. A stage occurrence's position is an address in the trellis, not an input to its equations. The recipe may nevertheless select different calibration sources by position; the package accepts such models without asserting modularity.</p>
+<p>A recipe can combine baseline and overriding parameter sources before any stage is bound: the syntactic trellis holds the merged mappings, and <code>calibrate_trellis</code> binds them. The merge and parent-source rules are those of the <a href="../spec_factory/">specification factory</a>. Merging source mappings does not itself validate stage mathematics or produce a numerical solution. A calibrated stage still needs the applicable analytic assumptions, compatible methods and continuation data.</p>
 <p>See <a href="../../Bellman-Sym/API/factory/stage-factory/">Stage functions</a> and <a href="../../Bellman-Sym/API/factory/spec-factory/">Recipe functions</a>.</p>
 
 

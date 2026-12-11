@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1423,6 +1423,8 @@
       
         
       
+        
+      
     
     
     
@@ -1508,7 +1510,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1537,6 +1539,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2045,6 +2075,8 @@
       
         
       
+        
+      
     
     
     
@@ -2103,6 +2135,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2326,7 +2386,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2542,7 +2602,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2572,6 +2632,8 @@
   
     
     
+      
+        
       
         
       
@@ -2677,6 +2739,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3104,7 +3194,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3541,7 +3631,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6057,7 +6147,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7759,7 +7849,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8051,7 +8141,7 @@
 <p>Share the model files and the recipe your colleague should open. Add the commit identifier when the files are in Git, and include an exported view when the diagram itself matters.</p>
 <h2 id="1-review-and-commit-changes">1 Review and commit changes<a class="headerlink" href="#1-review-and-commit-changes" title="Permanent link">&para;</a></h2>
 <p>In a folder under Git, Workbench shows Git's change marks beside files and offers <strong>commit</strong> and <strong>push</strong> under <strong>More</strong> at the bottom of the window.</p>
-<p>If you create a Git repository outside Workbench, close the model window and open it again. In the browser version, stop and restart the Workbench command for that folder.</p>
+<p>If you create a Git repository outside Workbench, close the model window and open it again. In the browser version, stop and restart the <code>bellman-workbench</code> command for that folder.</p>
 <ol>
 <li>Save the files you intend to share. Review their changes in your Git client, including any new files.</li>
 <li>Open <strong>More → commit</strong>. Check the branch shown in the form and untick any file you want to leave out. The form lists new, changed and deleted files from the open model folder.</li>
@@ -8085,7 +8175,7 @@
 <tbody>
 <tr>
 <td>The desktop app cannot start Workbench.</td>
-<td>Read the error and its log path. Use <strong>Settings → Workbench command…</strong> to select the installed executable, then reopen the project.</td>
+<td>Read the error and the log that it names. If the opening screen shows no line <code>External Workbench:</code>, the app ran its own Workbench; reopen the project, since the first start after a new installation can take up to a minute and a start of over 90 seconds ends with <code>Workbench did not finish starting within the allowed time</code>. If the line shows and you chose that <code>bellman-workbench</code> under <strong>Settings → External Workbench…</strong>, choose another command there or choose <strong>Settings → Built-in Workbench</strong>, then reopen the project. If you started the app with the variable <code>BELLMAN_DESKTOP_COMMAND</code>, that variable names the Workbench and comes before Settings: correct the variable, or quit the app and start it without the variable.</td>
 </tr>
 <tr>
 <td>The browser cannot open Workbench.</td>

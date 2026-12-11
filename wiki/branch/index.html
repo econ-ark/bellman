@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6050,7 +6140,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7752,7 +7842,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8062,8 +8152,8 @@ continuation state and its own section of the <a href="../operator/#kernels">law
 retire, adjust or keep. In a <a href="../stage/">stage file</a> the decision-to-continuation <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">block</a>
 declares the <strong>label coordinate</strong>, a control typed by the finite set of
 labels, <code>d : !ctrl @ {work, retire}</code>, and contains one labeled nested block
-per branch defining that branch's continuation <a href="../field/">fields</a>; the <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">backward block</a>
-lists the per-branch continuation values as separate fields and selects
+per branch defining that branch's continuation <a href="../field/">variables</a>; the <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">backward block</a>
+lists the per-branch continuation values as separate variables and selects
 among them by tuple selection indexed by the label coordinate, and the
 maximization line of the policy block, over the same tuple, forms a row of
 kind <a href="../../Bellman-Sym/reference/operations/#argmax"><code>Argmax</code></a>, whose output is the set of policies that choose a largest
@@ -8073,15 +8163,15 @@ nothing else declares it.</p>
 <h2 id="the-mathematics">The mathematics<a class="headerlink" href="#the-mathematics" title="Permanent link">&para;</a></h2>
 <p>The continuation state space is a disjoint union of the branches' spaces,
 <span class="arithmatex">\(\mathsf X_\succ = \bigsqcup_{j \in J} \mathsf X_{\succ, j}\)</span> (the operator
-algebra, Appendix F §5), one <strong>summand</strong> per label, named by the fields its
+algebra, Appendix F §5), one <strong>summand</strong> per label, named by the variables its
 branch writes: in the retirement choice the summand of <code>work</code> is the set of
 <code>a_w</code> and the summand of <code>retire</code> the set of <code>a_r</code>. The label adds no
-<a href="../perch/">perch</a> and is no state field. A function on a disjoint union is the tuple of its
+<a href="../perch/">perch</a> and is no state coordinate. A function on a disjoint union is the tuple of its
 restrictions to the summands, and a finite measure on it the tuple of its
 restrictions, so a continuation value is the tuple of the branches' values,
 each a function on its own summand.</p>
 <p>In the <a href="../semgraph/">semgraph</a> the branching block <code>dcsn_to_cntn</code> is one box of the
-forward <a href="../semgraph/">initial diagram</a>, whose outputs are the fields of every branch,
+forward <a href="../semgraph/">initial diagram</a>, whose outputs are the variables of every branch,
 <code>a_w</code> and <code>a_r</code>, in label order. Each branch is a bubble inside it,
 <code>dcsn_to_cntn.work</code>, holding the block's lines read at that label. The
 block owns one law of motion, and its <strong>section</strong> at a label,
@@ -8098,14 +8188,15 @@ the selection. Forward, the <strong>fork</strong> is
 the push-forward at the policy into the disjoint union, one measure per
 label: the mass of the decision states the policy sends to that label,
 pushed along its section. Since the policy sends every decision state to one
-label, and where every branch line writes into its field's declared set, the
+label, and where every branch line writes into its variable's declared set, the
 masses of the branch measures sum to the mass of the decision measure; the
 package records this as a condition, established for <code>ret_choice</code> and
 required for <code>tenure</code>, whose keep line's range is not established.
 A branch may also be drawn by nature: the label is then a shock with its
 probability distribution, the value is the branch values weighted by that
 distribution, Σ_j p(j | x) Q_j(x), and the fork is the push-forward of the
-measure extended by the distribution, routed by the drawn label.</p>
+measure extended by the distribution, in which the drawn label determines the
+summand that receives each part of the mass.</p>
 <h2 id="branch-against-sub-builder">Branch against sub-builder<a class="headerlink" href="#branch-against-sub-builder" title="Permanent link">&para;</a></h2>
 <p>A labeled branch block is a bubble inside the forward block of the initial
 diagram, as a <a href="../sub_builder/">sub-builder</a> is a bubble inside a builder, and the two are

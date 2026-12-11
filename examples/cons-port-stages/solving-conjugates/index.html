@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5060,10 +5150,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#step-1-translate-a-one-stage-dolo-plus-model-vanilla-dolo-dtccegm-horse" class="md-nav__link">
+  <a href="#step-1-translate-a-one-stage-dolo-plus-model-vanilla-dolo-the-dtcc-egm-solver" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Step 1: Translate a one-stage dolo-plus model → vanilla Dolo (dtcc/EGM horse)
+        Step 1: Translate a one-stage dolo-plus model → vanilla Dolo (the dtcc EGM solver)
       
     </span>
   </a>
@@ -5126,10 +5216,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#refs" class="md-nav__link">
+  <a href="#references" class="md-nav__link">
     <span class="md-ellipsis">
       
-        refs:
+        References
       
     </span>
   </a>
@@ -6266,7 +6356,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7968,7 +8058,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8314,10 +8404,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#step-1-translate-a-one-stage-dolo-plus-model-vanilla-dolo-dtccegm-horse" class="md-nav__link">
+  <a href="#step-1-translate-a-one-stage-dolo-plus-model-vanilla-dolo-the-dtcc-egm-solver" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Step 1: Translate a one-stage dolo-plus model → vanilla Dolo (dtcc/EGM horse)
+        Step 1: Translate a one-stage dolo-plus model → vanilla Dolo (the dtcc EGM solver)
       
     </span>
   </a>
@@ -8380,10 +8470,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#refs" class="md-nav__link">
+  <a href="#references" class="md-nav__link">
     <span class="md-ellipsis">
       
-        refs:
+        References
       
     </span>
   </a>
@@ -8482,7 +8572,7 @@
 
 
 <h1 id="solving-a-finite-horizon-consumption-problem-via-stachurskis-slider">Solving a finite-horizon consumption problem via Stachurski's Slider<a class="headerlink" href="#solving-a-finite-horizon-consumption-problem-via-stachurskis-slider" title="Permanent link">&para;</a></h1>
-<p>This note works through a concrete example — the portfolio-choice and consumption-savings problem over a finite horizon — to show how "order semiconjugate transform" connects a particular ordering of operators within a stage to the dolo solver -- which uses an alternative ordering of operators. </p>
+<p>This note works through a concrete example — the consumption–savings problem with income risk over a finite horizon, written with the no-portfolio and consumption stages of the portfolio–consumption model — to show how the semiconjugate transform connects a particular ordering of operators within a stage to the dolo solver -- which uses an alternative ordering of operators. </p>
 <p>We begin from the terminal period, build the object we need to iterate on, and show that two natural orderings of the same Bellman operator are semiconjugate. We use this duality relationship to transform one ordering to the other, send it to dolo, and bring it back via the "slider". </p>
 <h2 id="1-the-problem">1. The problem<a class="headerlink" href="#1-the-problem" title="Permanent link">&para;</a></h2>
 <p>Let's start with two equivalent formulations of the same finite-horizon consumption–savings problem.</p>
@@ -8491,8 +8581,8 @@
 <li><strong>Problem B</strong>: a two-stage factorization of the same period operator into a <strong>noport stage</strong> (pure expectation) and a <strong>cons stage</strong> (pure maximization). </li>
 </ul>
 <p>Suppose we have technology (code) to solve problem A, but we actually want to solve problem B. On the surface these two views look irreconcilable, and one may retort, "but problem B is totally different and cannot be solved using machinery used to solve problem A". </p>
-<p>However, these two dynamical systems <em>are related</em> by <strong>order semiconjugacy</strong> (due to Stachurski and Sargent (2026) and other references): they use the same sub-operators in opposite order.</p>
-<p>Thankfully, Bellman calculus stages can represent both problem A and problem B as stages, and we can see their duality clearly. </p>
+<p>However, these two dynamical systems <em>are related</em> by <strong>strong semiconjugacy</strong> (Sargent and Stachurski 2026): they use the same sub-operators in opposite order.</p>
+<p>Stages of the Bellman calculus can represent both problem A and problem B, and the stages make the relation between the two visible. </p>
 <h3 id="a-the-primal-sequence-problem-with-shocks-after-decision">A. The primal sequence problem with shocks after decision<a class="headerlink" href="#a-the-primal-sequence-problem-with-shocks-after-decision" title="Permanent link">&para;</a></h3>
 <p>Let's start with the sequence problem that problem A tries to tackle. An agent lives for <span class="arithmatex">\(H\)</span> periods. In each period <span class="arithmatex">\(t = 0, \ldots, H-1\)</span> the agent:</p>
 <ol>
@@ -8520,7 +8610,7 @@ V_t(m) = \max_{c \in (0,m)} \Bigl\{ u(c) + \beta \, \mathbb{E}_{\theta'}\bigl[ V
 \]</div>
 <p>Solving the finite-horizon problem amounts to computing the iterates <span class="arithmatex">\(\hat{\mathbf{S}}^n V_H\)</span> for <span class="arithmatex">\(n = 1, \ldots, H\)</span>.</p>
 <h4 id="the-bellman-equation-at-the-three-perches">The Bellman equation at the three perches<a class="headerlink" href="#the-bellman-equation-at-the-three-perches" title="Permanent link">&para;</a></h4>
-<p>Map the period into a single stage with the three <a href="../../../wiki/perch/">perches</a>, the information sets arrival, decision and continuation (ADC). The shock <span class="arithmatex">\(\theta'\)</span> occurs <em>after</em> the decision — it is a post-decision shock in <span class="arithmatex">\(\mathrm{g}_{\sim\succ}\)</span>. The three perches carry:</p>
+<p>Map the period into a single stage with three named <a href="../../../wiki/perch/">perches</a>, arrival, decision and continuation (ADC). Arrival and decision here share the same information about cash on hand. The shock <span class="arithmatex">\(\theta'\)</span> occurs <em>after</em> the decision — it is a post-decision shock in <span class="arithmatex">\(\mathrm{g}_{\sim\succ}\)</span>. The three perches carry:</p>
 <table>
 <thead>
 <tr>
@@ -8564,9 +8654,9 @@ V_t(m) = \max_{c \in (0,m)} \Bigl\{ u(c) + \beta \, \mathbb{E}_{\theta'}\bigl[ V
 <ul>
 <li><span class="arithmatex">\(\mathbb{I}\)</span> (decision → arrival): identity, <span class="arithmatex">\(\mathrm{v}_\prec(m) = \mathrm{v}_\cdot(m)\)</span>.</li>
 </ul>
-<p>The full stage operator is just <span class="arithmatex">\(\mathbb{B}\)</span> (since <span class="arithmatex">\(\mathbb{I}\)</span> is trivial). With the inter-period connector identifying <span class="arithmatex">\(m' = m\)</span>, this gives exactly (B). The expectation is locked inside <span class="arithmatex">\(\mathbb{B}\)</span> — inseparable from the maximization.</p>
+<p>The full stage operator is just <span class="arithmatex">\(\mathbb{B}\)</span> (since <span class="arithmatex">\(\mathbb{I}\)</span> is trivial). With the inter-period connector identifying <span class="arithmatex">\(m' = m\)</span>, this gives exactly (B). In this stage the expectation is part of <span class="arithmatex">\(\mathbb{B}\)</span> and is not written as an operator of its own.</p>
 <h4 id="factoring-the-operator">Factoring the operator<a class="headerlink" href="#factoring-the-operator" title="Permanent link">&para;</a></h4>
-<p>Although <span class="arithmatex">\(\mathbb{B}\)</span> is monolithic in the ADC, it decomposes analytically into two sub-operators:</p>
+<p>Although <span class="arithmatex">\(\mathbb{B}\)</span> is a single builder of the stage, it decomposes analytically into two sub-operators:</p>
 <div class="arithmatex">\[
 (\mathbf{E}\, v)(a) = \mathbb{E}_\theta\bigl[v(aR + \theta)\bigr],
 \qquad
@@ -8594,14 +8684,14 @@ V_t(m) = \max_{c \in (0,m)} \Bigl\{ u(c) + \beta \, \mathbb{E}_{\theta'}\bigl[ V
 
 <p>We want to iterate Problem B's modular operator <span class="arithmatex">\(\mathbf{S} = \mathbf{E} \circ \mathbf{M}\)</span> on asset-space values. Problem A's monolithic operator <span class="arithmatex">\(\hat{\mathbf{S}} = \mathbf{M} \circ \mathbf{E}\)</span> acts on cash-on-hand values — the same sub-operators in reverse order. Stachurski's semiconjugate transform connects the two.</p>
 <blockquote>
-<p><strong>Definition</strong> (Stachurski 2009, 2022). Dynamical systems <span class="arithmatex">\((V, \mathbf{S})\)</span> and <span class="arithmatex">\((\hat V, \hat{\mathbf{S}})\)</span> on posets are <em>order semiconjugate under <span class="arithmatex">\(\mathbf{F}, \mathbf{G}\)</span></em> when there exist order-preserving maps <span class="arithmatex">\(\mathbf{F} \colon V \to \hat V\)</span> and <span class="arithmatex">\(\mathbf{G} \colon \hat V \to V\)</span> satisfying</p>
+<p><strong>Definition</strong> (Sargent and Stachurski 2026, <em>Dynamic Programming, Volume II: General States</em>, §5.2.1). Dynamical systems <span class="arithmatex">\((V, \mathbf{S})\)</span> and <span class="arithmatex">\((\hat V, \hat{\mathbf{S}})\)</span> on posets are <em>strongly semiconjugate under <span class="arithmatex">\(\mathbf{F}, \mathbf{G}\)</span></em> when there exist maps <span class="arithmatex">\(\mathbf{F} \colon V \to \hat V\)</span> and <span class="arithmatex">\(\mathbf{G} \colon \hat V \to V\)</span> satisfying</p>
 <div class="arithmatex">\[
 \mathbf{S} = \mathbf{G} \circ \mathbf{F}
 \qquad\text{and}\qquad
 \hat{\mathbf{S}} = \mathbf{F} \circ \mathbf{G}.
 \]</div>
 </blockquote>
-<p>From this, two commuting identities follow:</p>
+<p>The definition does not require the two maps to preserve order. Their result on order stability adds that requirement: both maps preserve order, or both reverse it. From the definition, two commuting identities follow:</p>
 <div class="arithmatex">\[
 \mathbf{F} \circ \mathbf{S} = \hat{\mathbf{S}} \circ \mathbf{F}
 \qquad\text{and}\qquad
@@ -8666,7 +8756,7 @@ V_t(m) = \max_{c \in (0,m)} \Bigl\{ u(c) + \beta \, \mathbb{E}_{\theta'}\bigl[ V
 <h2 id="3-the-syntax">3. The syntax<a class="headerlink" href="#3-the-syntax" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
 <p class="admonition-title">The earlier YAML design</p>
-<p>Sections 3 and 4 write the stages in the dolo-plus YAML of the project's earlier design and solve problem A through its translator to Dolo. The dolo-plus files and the translator <code>doloplus_to_dolo</code> were archived with that design on 13 September 2026, and the other files the steps name are no longer in the repository, so the steps of §4 cannot be run from this repository. The current stage files of the portfolio-consumption model are under <code>applications/portfolio-choice/</code>, and the lesson <code>tutorials/models/cons-port/03-solving-the-two-orders.ipynb</code> solves both orders of its portfolio and consumption stages and recovers the portfolio-first order's value from the consumption-first order's.</p>
+<p>Sections 3 and 4 write the stages in the dolo-plus YAML of the project's earlier design and solve problem A through its translator to Dolo. The dolo-plus files and the translator <code>doloplus_to_dolo</code> were archived with that design on 13 September 2026, and the other files the steps name are no longer in the repository, so the steps of §4 cannot be run from this repository. The current stage files of the portfolio-consumption model are under <code>applications/cons-port/declaration/stages/</code>, and the lesson <code>tutorials/models/cons-port/03-solving-the-two-orders.ipynb</code> solves both orders of its portfolio and consumption stages and recovers the portfolio-first order's value from the consumption-first order's.</p>
 </div>
 <h3 id="31-problem-a-single-stage-representation">3.1 Problem A: single-stage representation<a class="headerlink" href="#31-problem-a-single-stage-representation" title="Permanent link">&para;</a></h3>
 <p><strong>Existing Dolo syntax.</strong> The Dolo EGM model represents the full period as a single monolithic step. The state is cash-on-hand <span class="arithmatex">\(w\)</span> and the transition folds both the decision and the next-period shock into one equation — exactly <span class="arithmatex">\(\hat{\mathbf{S}} = \mathbf{M} \circ \mathbf{E}\)</span>:</p>
@@ -8785,9 +8875,10 @@ V_t(m) = \max_{c \in (0,m)} \Bigl\{ u(c) + \beta \, \mathbb{E}_{\theta'}\bigl[ V
 <li><strong><span class="arithmatex">\(\mathbf{E}\)</span></strong>: integrate the current <span class="arithmatex">\(m\)</span>-space value function <span class="arithmatex">\(v(\cdot)\)</span> over the next-period shock to get an <span class="arithmatex">\(a\)</span>-space continuation value <span class="arithmatex">\(w(a)=\mathbb{E}_\theta[v(aR+\theta)]\)</span>,</li>
 <li><strong><span class="arithmatex">\(\mathbf{M}\)</span></strong>: maximize <span class="arithmatex">\(u(c) + \beta\, w(m - c)\)</span> over <span class="arithmatex">\(c\)</span> (EGM-compatible since <span class="arithmatex">\(w\)</span> is a smooth expected continuation value).</li>
 </ol>
-<p><strong>Conceptual seam (level values vs EGM objects).</strong> The semiconjugacy identities above are stated for operators acting on level value functions (<span class="arithmatex">\(v, w, V\)</span>). The dtcc/EGM “Dolo horse”, however, does not carry level values explicitly: it propagates a <em>marginal</em> object (<code>dV</code> in dolo-plus stage syntax, renamed to <code>mr</code> in vanilla Dolo) built from the envelope condition <span class="arithmatex">\(u'(c)\)</span> and used in the inverse-Euler update. Accordingly, the translator synthesized the Dolo <code>expectation:</code> block from the stage’s marginal equations (e.g. <code>ShadowBellman</code> / <code>MarginalBellman</code>), and EGM’s inner loop accumulates <code>mr</code> (its internal <code>z</code>) rather than <span class="arithmatex">\(V\)</span>. This is why the final “<span class="arithmatex">\(\mathbf{E}\)</span>” step in the code below returns <code>mr(a)</code> on the asset grid, not a level value function.</p>
+<p><strong>Level values and EGM objects.</strong> The semiconjugacy identities above are stated for operators acting on level value functions (<span class="arithmatex">\(v, w, V\)</span>). The dtcc EGM solver of Dolo, however, does not carry level values explicitly: it propagates a <em>marginal</em> object (<code>dV</code> in dolo-plus stage syntax, renamed to <code>mr</code> in vanilla Dolo) built from the envelope condition <span class="arithmatex">\(u'(c)\)</span> and used in the inverse-Euler update. Accordingly, the translator synthesized the Dolo <code>expectation:</code> block from the stage’s marginal equations (e.g. <code>ShadowBellman</code> / <code>MarginalBellman</code>), and EGM’s inner loop accumulates <code>mr</code> (its internal <code>z</code>) rather than <span class="arithmatex">\(V\)</span>. This is why the final “<span class="arithmatex">\(\mathbf{E}\)</span>” step in the code below returns <code>mr(a)</code> on the asset grid, not a level value function.</p>
 <h3 id="pseudocode">Pseudocode<a class="headerlink" href="#pseudocode" title="Permanent link">&para;</a></h3>
-<h4 id="step-1-translate-a-one-stage-dolo-plus-model-vanilla-dolo-dtccegm-horse">Step 1: Translate a one-stage dolo-plus model → vanilla Dolo (dtcc/EGM horse)<a class="headerlink" href="#step-1-translate-a-one-stage-dolo-plus-model-vanilla-dolo-dtccegm-horse" title="Permanent link">&para;</a></h4>
+<p><a id="step-1-translate-a-one-stage-dolo-plus-model-vanilla-dolo-dtccegm-horse"></a></p>
+<h4 id="step-1-translate-a-one-stage-dolo-plus-model-vanilla-dolo-the-dtcc-egm-solver">Step 1: Translate a one-stage dolo-plus model → vanilla Dolo (the dtcc EGM solver)<a class="headerlink" href="#step-1-translate-a-one-stage-dolo-plus-model-vanilla-dolo-the-dtcc-egm-solver" title="Permanent link">&para;</a></h4>
 <p>The translator <code>doloplus_to_dolo</code> (formerly <code>packages/dolo/dolo/compiler/doloplus_translator/core.py</code>, archived) converted a dolo-plus <code>adc-stage</code> YAML file to a vanilla Dolo dtcc model using external mapping tables.</p>
 <p>Translation was driven entirely by the YAML payload (in particular <code>dolo_plus.equation_symbols</code>); the split-file attachments (<code>methodize</code>, <code>configure</code>, <code>calibrate</code>) were not consumed by the translator unless they were first materialized into the YAML.</p>
 <p>The minimal dolo-plus input the steps read, already “materialized” (has <code>calibration</code>, <code>domain</code>, <code>options</code>, <code>exogenous</code>, and <code>dolo_plus.equation_symbols</code>), was:</p>
@@ -8867,12 +8958,13 @@ V_t(m) = \max_{c \in (0,m)} \Bigl\{ u(c) + \beta \, \mathbb{E}_{\theta'}\bigl[ V
 <li>A <strong>generic operator</strong> can replace <span class="arithmatex">\(\mathbf{M}\)</span> with policy iteration, marginal value iteration, or any other method with the same inputs and outputs.</li>
 </ul>
 <p>The mathematical content — the stages, their transitions, and the semiconjugate relationship between the two orderings — is invariant across all three approaches.</p>
-<h3 id="refs">refs:<a class="headerlink" href="#refs" title="Permanent link">&para;</a></h3>
+<p><a id="refs"></a></p>
+<h3 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h3>
 <ul>
 <li><a href="../../../wiki/semiconjugacy/">Semiconjugacy</a>, the concept wiki's entry, with the iterates identity and its source. #semi-conjugacy</li>
 <li>Stachurski, J. (2009). <em>Economic Dynamics</em>. MIT Press.</li>
 <li>Stachurski, J. (2022). <em>Economic Dynamics</em>, 2nd ed. MIT Press.</li>
-<li>Sargent, T. J. and Stachurski, J. (2025). <em>Dynamic Programming</em>, vol. 2. Manuscript.</li>
+<li>Sargent, T. J. and Stachurski, J. (2026). <em>Dynamic Programming, Volume II: General States</em>. Edition of 10 April 2026, §5.2.1.</li>
 </ul>
 
 

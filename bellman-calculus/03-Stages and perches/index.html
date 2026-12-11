@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3150,10 +3240,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#24-the-arrival-kernel" class="md-nav__link">
+  <a href="#24-the-arrival-builder" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.4 The arrival kernel
+        2.4 The arrival builder
       
     </span>
   </a>
@@ -3243,7 +3333,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3680,7 +3770,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6196,7 +6286,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7898,7 +7988,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8187,10 +8277,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#24-the-arrival-kernel" class="md-nav__link">
+  <a href="#24-the-arrival-builder" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.4 The arrival kernel
+        2.4 The arrival builder
       
     </span>
   </a>
@@ -8333,9 +8423,9 @@
 <details class="info">
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../02-Illustrative%20example/">Illustrative example</a> gives the consumption–savings factorization.
-<strong>Used by</strong> — <a href="../04-fields%2C%20functions%20and%20types/">Fields, functions and types</a> develops the fields and functions at each perch; Bellman-SYM's <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> states the representation and binding conditions for written equations; <a href="../../Bellman-Sym/01-stage/">Stages</a> and <a href="../../Bellman-Sym/03-field-equations/">Field equations</a> give the <code>.bl</code> syntax of the stage defined here.</p>
+<strong>Used by</strong> — <a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> develops the variables and functions at each perch; Bellman-SYM's <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> states the representation and binding conditions for written equations; <a href="../../Bellman-Sym/01-stage/">Stages</a> and <a href="../../Bellman-Sym/03-field-equations/">Stage equations</a> give the <code>.bl</code> syntax of the stage defined here.</p>
 </details>
-<p>The <a href="../02-Illustrative%20example/">illustrative example</a> separates the optimizing decision builder <span class="arithmatex">\(\mathbb T_\succ\)</span> from the fixed-policy builder <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span>. With arrival builder <span class="arithmatex">\(\mathbb T_\prec\)</span>, their stage compositions are <span class="arithmatex">\(\mathbb T=\mathbb T_\prec\circ\mathbb T_\succ\)</span> and <span class="arithmatex">\(\mathbb T_\pi=\mathbb T_\prec\circ\mathbb T_{\succ,\pi}\)</span>. A <strong>builder</strong> is the operator of one edge of the stage, or one of the two operators that are the image of no edge, the policy builder and the optimizing decision builder (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6): a backward builder maps a tuple of representing functions at one perch to the tuple at an earlier perch, and a forward builder how a measure at one perch determines a measure at the next. <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6 derives the builders <span class="arithmatex">\(\mathbb T_\prec\)</span> and <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span>, and the forward builders of §1.2 below, as the images of the transitions of a stage under its models, where a transition is a law of motion with its shock law.</p>
+<p>The <a href="../02-Illustrative%20example/">illustrative example</a> separates the optimizing decision builder <span class="arithmatex">\(\mathbb T_\succ\)</span> from the fixed-policy builder <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span>. With arrival builder <span class="arithmatex">\(\mathbb T_\prec\)</span>, their stage compositions are <span class="arithmatex">\(\mathbb T=\mathbb T_\prec\circ\mathbb T_\succ\)</span> and <span class="arithmatex">\(\mathbb T_\pi=\mathbb T_\prec\circ\mathbb T_{\succ,\pi}\)</span>. A <strong>builder</strong> is the operator of one edge of the stage, or one of the two operators that are the image of no edge, the policy builder and the optimizing decision builder (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6): a backward builder maps a tuple of representing functions at one perch to the tuple at an earlier perch, and a forward builder maps a measure at one perch to a measure at the next. <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6 derives the builders <span class="arithmatex">\(\mathbb T_\prec\)</span> and <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span>, and the forward builders of §1.2 below, as the images of the transitions of a stage under its models, where a transition is a law of motion with its shock law.</p>
 <p>Section 1 defines the stage's mathematical data and the inputs and outputs of its operators; §2 defines the operators, and §3 states their information requirements. Authored stage declarations and equations use the <code>.bl</code> stage syntax of <a href="../../wiki/sym/">Bellman-SYM</a>. The mathematical tuple below describes their interpretation at one calibration and supplied continuation tuple at which the stage is well posed (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §§4 and 6), not a second source file or a retained parsing object.</p>
 <h2 id="1-the-general-stage">1. The general stage<a class="headerlink" href="#1-the-general-stage" title="Permanent link">&para;</a></h2>
 <h3 id="11-basic-setup-of-the-symbolic-stage">1.1 Basic setup of the symbolic stage<a class="headerlink" href="#11-basic-setup-of-the-symbolic-stage" title="Permanent link">&para;</a></h3>
@@ -8351,39 +8441,39 @@ G_{\prec},\ G_{\succ}
 \]</div>
 <p>of eleven primitive objects, counting each shock pair as one entry. The tuple is taken at fixed values of any supplied constants read by a law or a forward equation:</p>
 <ul>
-<li>three <strong>state spaces</strong> <span class="arithmatex">\(\mathsf{X}_\prec, \mathsf{X}_\sim, \mathsf{X}_\succ\)</span>, one at each of three indices that we call <strong>perches</strong> (arrival, decision, continuation);</li>
-<li>an <strong>action space</strong> <span class="arithmatex">\(\mathsf{A}\)</span> with a <strong>feasibility correspondence</strong> <span class="arithmatex">\(\Gamma : \mathsf{X}_\sim \rightrightarrows \mathsf{A}\)</span> that states the feasible actions at each decision state; it may read a supplied value-type field;</li>
+<li>three <strong>state spaces</strong> <span class="arithmatex">\(\mathsf{X}_\prec, \mathsf{X}_\sim, \mathsf{X}_\succ\)</span>, one at each of the three named nodes of the stage, called <strong>perches</strong> (arrival, decision, continuation);</li>
+<li>an <strong>action space</strong> <span class="arithmatex">\(\mathsf{A}\)</span> with a <strong>feasibility correspondence</strong> <span class="arithmatex">\(\Gamma : \mathsf{X}_\sim \rightrightarrows \mathsf{A}\)</span> that states the feasible actions at each decision state; it may read a supplied variable of value type;</li>
 <li>two <strong>shock pairs</strong> <span class="arithmatex">\((\mathsf{Z}_\zeta, \mu_\zeta)\)</span>, <span class="arithmatex">\((\mathsf{Z}_\eta, \mu_\eta)\)</span>, each a measurable shock space with a declared probability law, <strong>pre-decision</strong> (<span class="arithmatex">\(\zeta\)</span>) and <strong>post-decision</strong> (<span class="arithmatex">\(\eta\)</span>), describing within-stage randomness;</li>
-<li>two <strong>forward transition maps</strong> <span class="arithmatex">\(g_\prec : \mathsf{X}_\prec \times \mathsf{Z}_\zeta \to \mathsf{X}_\sim\)</span> and <span class="arithmatex">\(g_\succ : \operatorname{Gr}(\Gamma) \times \mathsf{Z}_\eta \to \mathsf{X}_\succ\)</span>, the first determining the decision state and the second the continuation state. Each jointly measurable transition map, together with its shock law, induces a <strong>probability kernel</strong>, indexed by an arrival state on the first edge and a feasible state–action pair on the second;</li>
+<li>two <strong>forward transition maps</strong> <span class="arithmatex">\(g_\prec : \mathsf{X}_\prec \times \mathsf{Z}_\zeta \to \mathsf{X}_\sim\)</span> and <span class="arithmatex">\(g_\succ : \operatorname{Gr}(\Gamma) \times \mathsf{Z}_\eta \rightharpoonup \mathsf{X}_\succ\)</span>, the first determining the decision state and the second the continuation state. The second is a partial map, defined at each feasible pair and shock where its equations are defined and satisfy the continuation declared sets (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 6). Each jointly measurable transition map, together with its shock law, induces a <strong>probability kernel</strong>, indexed by an arrival state on the first edge and, on the second, by a feasible state–action pair at which the map is defined for almost every shock; at another feasible pair the induced measure has mass below one;</li>
 <li>
-<p>two <strong>pointwise aggregators</strong> <span class="arithmatex">\(G_\prec, G_\succ\)</span>. Writing <span class="arithmatex">\(\mathsf{L}\)</span> for the <strong>value line</strong> in which rewards and values take their values — the extended reals <span class="arithmatex">\(\bar{\mathbb{R}}\)</span> by default, declarable as the reals <span class="arithmatex">\(\mathbb{R}\)</span> (<span class="arithmatex">\(\S 1.2\)</span>) — and <span class="arithmatex">\(\operatorname{Gr}(\Gamma) := \{(x, a) \in \mathsf{X}_\sim \times \mathsf{A} : a \in \Gamma(x)\}\)</span> for the graph of the feasibility correspondence, each is a point-level (jointly measurable) map acting on a value <em>variable</em>, not a value function,</p>
+<p>two <strong>pointwise aggregators</strong> <span class="arithmatex">\(G_\prec, G_\succ\)</span>. Writing <span class="arithmatex">\(\mathsf{L}\)</span> for the <strong>value line</strong> in which rewards and values take their values — the extended reals <span class="arithmatex">\(\bar{\mathbb{R}}\)</span> by default, declarable as the reals <span class="arithmatex">\(\mathbb{R}\)</span>, since the value line is the declared set of the value variable (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 6) — and <span class="arithmatex">\(\operatorname{Gr}(\Gamma) := \{(x, a) \in \mathsf{X}_\sim \times \mathsf{A} : a \in \Gamma(x)\}\)</span> for the graph of the feasibility correspondence, each is a point-level (jointly measurable) map acting on a value <em>variable</em>, not a value function,</p>
 <div class="arithmatex">\[
 G_\succ : \mathsf{L} \times \operatorname{Gr}(\Gamma) \times \mathsf{Z}_\eta \to \mathsf{L},
 \qquad
 G_\prec : \mathsf{L} \times \mathsf{X}_\prec \times \mathsf{Z}_\zeta \to \mathsf{L}.
 \]</div>
-<p><span class="arithmatex">\(G_\succ(w, x, a, \eta)\)</span> aggregates a continuation-value scalar <span class="arithmatex">\(w\)</span> with the decision pair <span class="arithmatex">\((x, a)\)</span> and the realized post-decision shock <span class="arithmatex">\(\eta\)</span> — in the expected-utility case it contains a specified reward and discount (note below) — and <span class="arithmatex">\(G_\prec(w, x_\prec, \zeta)\)</span> does the same on the arrival edge, the identity in <span class="arithmatex">\(w\)</span> when that edge has no reward. The backward <em>operators</em> these kernels generate — read on value fields and on value functions — are assembled in <span class="arithmatex">\(\S 2\)</span>.</p>
+<p><span class="arithmatex">\(G_\succ(w, x, a, \eta)\)</span> aggregates a continuation-value scalar <span class="arithmatex">\(w\)</span> with the decision pair <span class="arithmatex">\((x, a)\)</span> and the realized post-decision shock <span class="arithmatex">\(\eta\)</span> — in the expected-utility case it contains a specified reward and discount (note below) — and <span class="arithmatex">\(G_\prec(w, x_\prec, \zeta)\)</span> does the same on the arrival edge, the identity in <span class="arithmatex">\(w\)</span> when that edge has no reward. The backward <em>operators</em> these aggregators generate — read on value variables and on value functions — are assembled in <span class="arithmatex">\(\S 2\)</span>.</p>
 </li>
 </ul>
 <p>We use standard Borel state, action, and shock spaces: measurable spaces equivalent to Borel subsets of complete separable metric spaces, including real domains and finite products. The displayed fixed laws describe shocks independent of information at their source perch. This is a specialization used below, not a requirement of the Bellman calculus. More generally, replace them by specified probability kernels <span class="arithmatex">\(\mu_\zeta(\mathrm dz\mid x_\prec)\)</span> and <span class="arithmatex">\(\mu_\eta(\mathrm dz\mid x,a)\)</span> on every required source state and feasible state–action pair, retaining their conditioning arguments in every integral. A marginal law alone does not assert independence.</p>
 <p>For the domain calculations of <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6, an excluded action has choice value <span class="arithmatex">\(-\infty\)</span>. Feasibility remains a separate relation: a feasible action can also have that value. The soundness result there states its additional restriction on this case.</p>
 <details class="note">
-<summary>The backward kernel and preferences</summary>
+<summary>The aggregator and preferences</summary>
 <p>In expected utility, <span class="arithmatex">\(G_\succ(w,x,a,\eta)=r(x,a,\eta)+\beta w\)</span>, where <span class="arithmatex">\(r\)</span> is the one-stage reward and <span class="arithmatex">\(0&lt;\beta&lt;1\)</span> is the discount factor. State- or action-dependent discounting can instead be declared explicitly. These maps are affine in <span class="arithmatex">\(w\)</span>: they add a reward to a linear continuation term. Integrating them yields an affine policy-evaluation operator, not the undiscounted Markov expectation operator.</p>
 <p>Nonlinear preferences are written with each map placed where it belongs relative to the shock integral. A statement may apply one pointwise map inside the integral and another outside it, and an Epstein–Zin certainty equivalent, whose normalization sits outside the integral, is the case with both maps nonlinear; §2.3a gives the general form. The aggregator entry of the tuple for an edge is read as that pair of maps, the outer map being the identity in the form of §2.2. #todo resolved 12 September 2026: the extension is §2.3a.</p>
 </details>
 <p><a id="111-what-the-perches-do"></a></p>
 <h4 id="111-perch-information">1.1.1 Perch information<a class="headerlink" href="#111-perch-information" title="Permanent link">&para;</a></h4>
-<p>A stage constitutes one self-contained decision episode, and its <strong>perches</strong> can be viewed as the decision maker's vantage points, ordered by how much the agent knows:</p>
+<p>The nodes occur in the order of a decision episode. Each perch <span class="arithmatex">\(p\)</span> has a state space <span class="arithmatex">\(\mathsf X_p\)</span> and, in a probabilistic realization, an associated information set <span class="arithmatex">\(\mathcal F_p\)</span>. A value function attached to <span class="arithmatex">\(p\)</span> is evaluated on its declared state domain in <span class="arithmatex">\(\mathsf X_p\)</span>.</p>
 <ul>
-<li><strong>arrival</strong> (<span class="arithmatex">\(\prec\)</span>) — entry to the stage, before any within-stage shock or decision;</li>
-<li><strong>decision</strong> (<span class="arithmatex">\(\cdot\)</span>) — the point of choice, after the pre-decision shock has been observed and the <a href="../../wiki/forward_builder/">arrival-to-decision transition</a> <span class="arithmatex">\(g_\prec\)</span> has occurred</li>
-<li><strong>continuation</strong> (<span class="arithmatex">\(\succ\)</span>) — exit from the stage, after the action, any post-decision shock and the <a href="../../wiki/forward_builder/">decision-to-continuation transition</a> <span class="arithmatex">\(g_\succ\)</span> has occurred.</li>
+<li><strong>Arrival</strong> (<span class="arithmatex">\(\prec\)</span>). The incoming state is given before the current stage’s shocks and actions.</li>
+<li><strong>Decision</strong> (<span class="arithmatex">\(\sim\)</span>). After any pre-decision shock has been observed, the <a href="../../wiki/forward_builder/">arrival-to-decision transition</a> gives the decision state. The choice must be measurable with respect to decision information. A state policy chooses <span class="arithmatex">\(\pi(X_\sim)\)</span> there.</li>
+<li><strong>Continuation</strong> (<span class="arithmatex">\(\succ\)</span>). After the action and any post-decision shock, the <a href="../../wiki/forward_builder/">decision-to-continuation transition</a> gives the continuation state. Its declared coordinates supply the state interface to the next stage.</li>
 </ul>
 <blockquote>
-<p>Operationally, the sequence of events in the stage runs as follows. Given an initial arrival state <span class="arithmatex">\(x_{\prec}\)</span>, the agent draws an <em>observable</em> shock <span class="arithmatex">\(z_{\zeta} \in \mathsf{Z}_{\zeta}\)</span>, and the state transitions to the decision state <span class="arithmatex">\(x_{\sim} = g_{\prec}(x_{\prec}, z_{\zeta})\)</span>. Given a value function <span class="arithmatex">\(v_\succ\)</span>, the agent then selects a feasible action <span class="arithmatex">\(a \in \Gamma(x_{\sim})\)</span> by applying some criterion to the decision-perch value the backward kernel <span class="arithmatex">\(G_\succ\)</span> returns — the continuation value carried back to the decision perch, with the post-decision shock integrated out (<span class="arithmatex">\(\S 2\)</span>). Once the action is taken and the unobserved shock is realized, the state transitions to <span class="arithmatex">\(x_{\succ} = g_{\succ}(x_{\sim}, a, z_{\eta})\)</span>.</p>
+<p>Operationally, the sequence of events in the stage runs as follows. Given an initial arrival state <span class="arithmatex">\(x_{\prec}\)</span>, the agent draws an <em>observable</em> shock <span class="arithmatex">\(z_{\zeta} \in \mathsf{Z}_{\zeta}\)</span>, and the state transitions to the decision state <span class="arithmatex">\(x_{\sim} = g_{\prec}(x_{\prec}, z_{\zeta})\)</span>. Given a value function <span class="arithmatex">\(v_\succ\)</span>, the agent then selects a feasible action <span class="arithmatex">\(a \in \Gamma(x_{\sim})\)</span> by applying some criterion to the choice value at the decision perch, which integrates the aggregator <span class="arithmatex">\(G_\succ\)</span> over the post-decision shock (<span class="arithmatex">\(\S 2.2\)</span>). Once the action is taken and the unobserved shock is realized, the state transitions to <span class="arithmatex">\(x_{\succ} = g_{\succ}(x_{\sim}, a, z_{\eta})\)</span>.</p>
 </blockquote>
-<p>Which shocks are present pins down the stage's timing, and there are four possible cases:</p>
+<p>The shocks present determine the stage's timing, and there are four possible cases:</p>
 <table>
 <thead>
 <tr>
@@ -8422,13 +8512,13 @@ G_\prec : \mathsf{L} \times \mathsf{X}_\prec \times \mathsf{Z}_\zeta \to \mathsf
 </table>
 <div class="admonition example">
 <p class="admonition-title">The buffer-stock stage, as a tuple</p>
-<p>The following state spaces, action space, shock laws, transitions, and backward kernels specify the buffer-stock stage.</p>
+<p>The following state spaces, action space, shock laws, transitions, and aggregators specify the buffer-stock stage.</p>
 <ul>
 <li><strong>States.</strong> <span class="arithmatex">\(\mathsf{X}_\prec = \mathbb{R}_{+}\)</span> (arrival assets <span class="arithmatex">\(k\)</span>), <span class="arithmatex">\(\mathsf{X}_\sim = \mathbb{R}_{++}\)</span> (market resources <span class="arithmatex">\(m\)</span>), <span class="arithmatex">\(\mathsf{X}_\succ = \mathbb{R}_{+}\)</span> (end-of-period assets <span class="arithmatex">\(a\)</span>).</li>
 <li><strong>Action and feasibility.</strong> <span class="arithmatex">\(\mathsf{A} = \mathbb{R}_{++}\)</span> (consumption <span class="arithmatex">\(c\)</span>), with <span class="arithmatex">\(\Gamma(m) = \{\, c \in \mathsf{A} : c \le m \,\} = (0, m]\)</span>.</li>
 <li><strong>Shock pairs.</strong> The pre-decision pair has <span class="arithmatex">\(\mathsf{Z}_\zeta \subseteq \mathbb{R}_{++}\)</span> and <span class="arithmatex">\(\mu_\zeta\)</span> the law of the labor-income draw <span class="arithmatex">\(y\)</span>; the post-decision space <span class="arithmatex">\(\mathsf{Z}_\eta\)</span> is a one-point space (no post-decision shock).</li>
 <li><strong>Transitions.</strong> <span class="arithmatex">\(g_\prec(k, y) = R\,k + y\)</span>; <span class="arithmatex">\(g_\succ(m, c) = m - c\)</span>, deterministic because its shock slot is trivial, so its derived kernel is a point mass.</li>
-<li><strong>Backward kernels.</strong> <span class="arithmatex">\(G_\succ(w, m, c) = u(c) + \beta\, w\)</span> — the expected-utility (affine) kernel of the note above, with nothing integrated since the post-decision edge is deterministic — and <span class="arithmatex">\(G_\prec(w, k, y) = w\)</span>, the identity kernel whose operator integrates the income draw over <span class="arithmatex">\(\mu_\zeta\)</span>.</li>
+<li><strong>Aggregators.</strong> <span class="arithmatex">\(G_\succ(w, m, c) = u(c) + \beta\, w\)</span> — the expected-utility (affine) aggregator of the note above, with nothing integrated since the post-decision edge is deterministic — and <span class="arithmatex">\(G_\prec(w, k, y) = w\)</span>, the identity aggregator, whose operator integrates the income draw over <span class="arithmatex">\(\mu_\zeta\)</span>.</li>
 </ul>
 <p>The sequence of events: arrive holding <span class="arithmatex">\(k\)</span>; observe <span class="arithmatex">\(y\)</span>; have decision state <span class="arithmatex">\(m = g_\prec(k, y) = R\,k + y\)</span>; choose <span class="arithmatex">\(c \in \Gamma(m)\)</span>; exit with the continuation state <span class="arithmatex">\(a = g_\succ(m, c) = m - c\)</span>, which the next stage receives as its arrival state. This is the pre-decision-only case of the table above.</p>
 </div>
@@ -8440,24 +8530,24 @@ v(x) = \sup_{a \in \Gamma(x)}\bigl\{r(x, a) + \beta\, \mathbb{E}[v(x') \mid x, a
 \]</div>
 <p>A stage makes the timing within an episode explicit. Its decision state includes information observed before choice, and its continuation state follows the action and any post-decision shock. The buffer-stock example has no post-decision shock within the chosen stage, but the next arrival expectation appears in the continuation function. Under a fixed policy the two transition maps compose into one state-transition kernel. The optimizing recursion additionally retains the order in which information is observed and choices are made.</p>
 <p>The fully observed Markov decision process interpretation requires the chosen state to determine the relevant payoffs and conditional transition laws. Declaring a decision state does not prove that sufficiency. An observed variable that changes a future shock law must be retained or represented by another sufficient statistic. A partially observed model may instead use a belief state, a conditional distribution over the hidden state, if that state is sufficient. Neither case implies that the current state reconstructs every historical observation (§3).</p>
-<p>Two devices make this timing visible. The <strong>perch indices</strong> name arrival, decision and continuation as the nested filtration of <span class="arithmatex">\(\S 3\)</span>; and because the pre-decision shock is observed before the action, the choice falls on a state already carrying the within-period information, with the continuation perch the <strong>post-decision state</strong> of approximate dynamic programming when the post-decision shock is trivial (Powell 2011). #check-details</p>
+<p>The three <strong>perch indices</strong> name nodes in stage order. The pre-decision shock is observed before the decision node, where the policy is evaluated. When the post-decision shock is trivial, the state at continuation is the <strong>post-decision state</strong> of approximate dynamic programming (Powell 2011). #check-details</p>
 </div>
 <h3 id="12-wiring-the-stage">1.2 Wiring the stage<a class="headerlink" href="#12-wiring-the-stage" title="Permanent link">&para;</a></h3>
-<p>The Bellman calculus stage records compositions through the inputs and outputs of its operators. <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6 collects them in the operator signature of the stage, whose sorts name the spaces of value functions and of measures defined below and the set of policies, and whose symbols are the builders. The backward operator takes the tuple of continuation fields and returns the tuple sent back at arrival. In the scalar specialization below, the tuple has one value field, so its representing functions satisfy</p>
+<p>The Bellman calculus stage records compositions through the inputs and outputs of its operators. <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6 collects them in the operator signature of the stage, whose sorts name the spaces of value functions and of measures defined below and the set of policies, and whose symbols are the builders. The backward operator takes the tuple of representing functions of the continuation variables and returns the tuple of representing functions at arrival. In the scalar specialization below, the tuple has one value variable, so its representing functions satisfy</p>
 <div class="arithmatex">\[
 \mathbb{T}_{\pi}\;\colon\; v_\succ \longmapsto v_\prec,
 \]</div>
-<p>a continuation-input and arrival-output relation. Additional value-type fields are additional inputs and outputs, with their own representing functions and domains. The stages represented here have this input–output form; what changes between applications is the <strong>state space</strong> at each perch, the form of the transitions and their shock distributions, the feasibility correspondence, and the methods used to realize the builders.</p>
-<p><strong>Backward spaces and wiring.</strong> For each perch <span class="arithmatex">\(m \in \{\prec, \sim, \succ\}\)</span> we now add one additional space: the <em>value functions at perch <span class="arithmatex">\(m\)</span></em>, simply written <span class="arithmatex">\(\mathsf{V}_m\)</span>. We can think of these as the space of <span class="arithmatex">\(\mathsf{L}\)</span>-valued functions on <span class="arithmatex">\(\mathsf{X}_m\)</span>, so that evaluating a value function at a state, <span class="arithmatex">\(v(x) \in \mathsf{L}\)</span>, is ordinary function application. With several fields, use the product <span class="arithmatex">\(\mathsf B_m\)</span> of their representing-function spaces, as Appendix D §6 defines. Its coordinates may have measurable domains smaller than the state space; operators are partial maps and compose only where each application is defined. The scalar notation below is their one-field specialization. Boundedness, continuity, integrability, and equivalence-class conventions are additional mathematical choices, not consequences of the declared set of a value field. The backward builders are named operations between these spaces,</p>
+<p>a continuation-input and arrival-output relation. Additional variables of value type are additional inputs and outputs, with their own representing functions and domains. The stages represented here have this input–output form; what changes between applications is the <strong>state space</strong> at each perch, the form of the transitions and their shock distributions, the feasibility correspondence, and the methods used to realize the builders.</p>
+<p><strong>Backward spaces and wiring.</strong> For each perch <span class="arithmatex">\(m \in \{\prec, \sim, \succ\}\)</span> we now add one additional space: the <em>value functions at perch <span class="arithmatex">\(m\)</span></em>, simply written <span class="arithmatex">\(\mathsf{V}_m\)</span>. We can think of these as the space of <span class="arithmatex">\(\mathsf{L}\)</span>-valued functions on <span class="arithmatex">\(\mathsf{X}_m\)</span>, so that evaluating a value function at a state, <span class="arithmatex">\(v(x) \in \mathsf{L}\)</span>, is ordinary function application. With several variables, use the product <span class="arithmatex">\(\mathsf B_m\)</span> of their representing-function spaces, as Appendix D §6 defines. Its coordinates may have measurable domains smaller than the state space; operators are partial maps and compose only where each application is defined. The scalar notation below is their one-variable specialization. Boundedness, continuity, integrability, and equivalence-class conventions are additional mathematical choices, not consequences of the declared set of a value variable. The backward builders are named operations between these spaces,</p>
 <div class="arithmatex">\[
 \mathbb{T}_{\succ,\pi} \;\colon\; \mathsf{V}_\succ \to \mathsf{V}_\sim,
 \qquad
 \mathbb{T}_{\prec} \;\colon\; \mathsf{V}_\sim \to \mathsf{V}_\prec.
 \]</div>
-<p>For this currying statement, fix common scalar spaces on which the displayed operators are total. The subscript <span class="arithmatex">\(\pi\)</span> means that the policy is fixed: <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span> is one operator for each <span class="arithmatex">\(\pi \in \Pi_\Gamma\)</span>, and the family <span class="arithmatex">\(\pi \mapsto \mathbb T_{\succ,\pi}\)</span> is a map <span class="arithmatex">\(\Pi_\Gamma \to [\mathsf V_\succ \to \mathsf V_\sim]\)</span>, which currying, the correspondence between a map of two arguments and a map of the first argument alone whose value is a map of the second, identifies with a map <span class="arithmatex">\(\Pi_\Gamma \times \mathsf V_\succ \to \mathsf V_\sim\)</span> in the category of sets, the spaces <span class="arithmatex">\(\mathsf V_\succ\)</span> and <span class="arithmatex">\(\mathsf V_\sim\)</span> being sets of functions.</p>
-<p>The policy is therefore not an input in a space of value functions and not an argument of the operator at a policy: it names the member of the family, and the semantic graph records it so, the operator at a policy answering the inputs and outputs of that member and the policy typed where the stage text defines it, on the output of the policy builder (see <a href="../05-Operators%20and%20builders/">Operators and builders</a> §6).</p>
-<p>For a maximizing policy rule with an attained measurable maximizer, the optimizing builder has the same input and output spaces but is denoted <span class="arithmatex">\(\mathbb T_\succ\)</span>, without <span class="arithmatex">\(\pi\)</span>. Its stage composite is <span class="arithmatex">\(\mathbb T=\mathbb T_\prec\circ\mathbb T_\succ\)</span>. The undiscounted expectation operators <span class="arithmatex">\(P_\prec\)</span>, <span class="arithmatex">\(P_{\succ,\pi}\)</span>, and <span class="arithmatex">\(P_\pi\)</span> are defined separately in §2; only these have the plain distribution pairing. A field value of <span class="arithmatex">\(-\infty\)</span> does not define feasibility: a feasible action may still have that value. The domain results of Appendix D §6 explicitly state their narrower assumptions.</p>
-<p><strong>Fields and policy indices.</strong> A policy indexes a decision edge; a field sent backward is a coordinate of the operator's input and output. Suppose a partial map has the form <span class="arithmatex">\(\Phi(\varsigma,v)=(\tau\varsigma,\mathbb T_\varsigma v)\)</span>, with first component depending only on <span class="arithmatex">\(\varsigma\)</span>. It determines <span class="arithmatex">\(\tau\)</span> on the projection of its domain and each <span class="arithmatex">\(\mathbb T_\varsigma\)</span> on that fibre's domain. It determines no value of <span class="arithmatex">\(\tau\)</span> where no pair is in its domain. Conversely, a specified <span class="arithmatex">\(\tau\)</span> and these partial maps determine <span class="arithmatex">\(\Phi\)</span>. This is the argument-by-argument correspondence of currying, with explicit domains. The family alone does not determine the base update: identity maps on one common fibre can accompany different updates.</p>
+<p>For this currying statement, fix common scalar spaces on which the displayed operators are total. The subscript <span class="arithmatex">\(\pi\)</span> means that the policy is fixed: <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span> is one operator for each <span class="arithmatex">\(\pi \in \Pi_\Gamma\)</span>, the set of measurable feasible policies, and the family <span class="arithmatex">\(\pi \mapsto \mathbb T_{\succ,\pi}\)</span> is a map <span class="arithmatex">\(\Pi_\Gamma \to [\mathsf V_\succ \to \mathsf V_\sim]\)</span>, which currying, the correspondence between a map of two arguments and a map of the first argument alone whose value is a map of the second, identifies with a map <span class="arithmatex">\(\Pi_\Gamma \times \mathsf V_\succ \to \mathsf V_\sim\)</span> in the category of sets, the spaces <span class="arithmatex">\(\mathsf V_\succ\)</span> and <span class="arithmatex">\(\mathsf V_\sim\)</span> being sets of functions.</p>
+<p>The policy is therefore neither an input in a space of value functions nor an argument of the operator at a policy: it names a member of the family. The semantic graph records the policy in the same way. The operator at a policy has the inputs and outputs of that member, and the policy is typed where the stage text defines it, on the output of the policy builder (see <a href="../05-Operators%20and%20builders/">Operators and builders</a> §6).</p>
+<p>For a maximizing policy rule with an attained measurable maximizer, the optimizing builder has the same input and output spaces but is denoted <span class="arithmatex">\(\mathbb T_\succ\)</span>, without <span class="arithmatex">\(\pi\)</span>. Its stage composite is <span class="arithmatex">\(\mathbb T=\mathbb T_\prec\circ\mathbb T_\succ\)</span>. The undiscounted expectation operators <span class="arithmatex">\(P_\prec\)</span>, <span class="arithmatex">\(P_{\succ,\pi}\)</span>, and <span class="arithmatex">\(P_\pi\)</span> are defined separately in §2; only these have the plain distribution pairing. A variable value of <span class="arithmatex">\(-\infty\)</span> does not define feasibility: a feasible action may still have that value. The domain results of Appendix D §6 explicitly state their narrower assumptions.</p>
+<p><strong>Variables and policy indices.</strong> A policy indexes a decision edge; the representing function of a variable sent backward is a coordinate of the operator's input and output. Suppose a partial map has the form <span class="arithmatex">\(\Phi(\varsigma,v)=(\tau\varsigma,\mathbb T_\varsigma v)\)</span>, with first component depending only on <span class="arithmatex">\(\varsigma\)</span>. It determines <span class="arithmatex">\(\tau\)</span> on the projection of its domain and each <span class="arithmatex">\(\mathbb T_\varsigma\)</span> on that fiber's domain. It determines no value of <span class="arithmatex">\(\tau\)</span> where no pair is in its domain. Conversely, a specified <span class="arithmatex">\(\tau\)</span> and these partial maps determine <span class="arithmatex">\(\Phi\)</span>. This is the argument-by-argument correspondence of currying, with explicit domains. The family alone does not determine the base update: identity maps on one common fiber can accompany different updates.</p>
 <p><strong>Forward spaces and wiring.</strong> The forward direction gets the same treatment: adjoin at each perch one further space <span class="arithmatex">\(\mathsf{M}_m\)</span>, the finite measures over perch-<span class="arithmatex">\(m\)</span> states. A finite measure is specified by its integrals: for <span class="arithmatex">\(f\)</span> a measurable real-valued function integrable under <span class="arithmatex">\(\mu\)</span> on <span class="arithmatex">\(\mathsf{X}_m\)</span>,</p>
 <div class="arithmatex">\[
 \langle \mu,\, f \rangle_m \;=\; \int_{\mathsf{X}_m} f\; d\mu \;\in\; \bar{\mathbb{R}},
@@ -8471,27 +8561,27 @@ v(x) = \sup_{a \in \Gamma(x)}\bigl\{r(x, a) + \beta\, \mathbb{E}[v(x') \mid x, a
 \]</div>
 <p>the single family letter <span class="arithmatex">\(\mathbb{M}\)</span> naming both forward edge push-forwards, with the perch subscript marking the edge. The subscript <span class="arithmatex">\(\pi\)</span> on <span class="arithmatex">\(\mathbb{M}_{\succ,\pi}\)</span> records a need the transition itself imposes: <span class="arithmatex">\(g_\succ(x, a, \eta)\)</span> takes an action argument, and pushing a distribution through it requires a <em>policy function</em> <span class="arithmatex">\(\pi\)</span>. The arrival push-forward <span class="arithmatex">\(\mathbb{M}_\prec\)</span> has no policy argument. As on the backward side, <span class="arithmatex">\(\mathbb M_{\succ,\pi}\)</span> is one push-forward for each <span class="arithmatex">\(\pi \in \Pi_\Gamma\)</span>, and the family <span class="arithmatex">\(\pi \mapsto \mathbb M_{\succ,\pi}\)</span> is a map <span class="arithmatex">\(\Pi_\Gamma \to [\mathsf M_\sim \to \mathsf M_\succ]\)</span>; the policy is not an input in a space of measures and not an argument of the push-forward at a policy, and the semantic graph records the push-forward at a policy with the measure it reads and the measure it writes.</p>
 <h3 id="13-the-stage-as-a-graph">1.3 The stage as a graph<a class="headerlink" href="#13-the-stage-as-a-graph" title="Permanent link">&para;</a></h3>
-<p>A stage has a graph of three perches joined by two edges. Each edge has a forward transition and forward builder, and a backward builder. Section 1.2 specifies the domains and codomains of these builders; §2 defines their operations. The nodes represent information sets rather than individual states, and the graph records which operators can be composed.</p>
+<p>A stage has a graph of three perches joined by two edges. Each edge has a forward transition and forward builder, and a backward builder. Section 1.2 specifies the domains and codomains of these builders; §2 defines their operations. Each node is a perch, a named node of the stage with an associated information set, and not an individual state; the graph records which operators can be composed.</p>
 <p>Mathematical assumptions determine whether their stated domains and compositions are valid; numerical methods must satisfy the assumptions required by those operators. A changed economic model can require different state spaces or methods. <a href="../APPX-C-STAGE-TERM/">Appendix C</a> gives the mathematical stage representation; <a href="../../wiki/methodization/">methodization</a> attaches the numerical schemes.</p>
 <figure>
   <img alt="One stage: arrival (≺, state k), decision (·, state m) and continuation (≻, state a) perches, with forward transitions g≺ and g≻ and backward builders 𝕋_≺ and 𝕋_≻." src="../../_assets/stage-adc-diagram.svg" width="520" />
 <br />
 <figcaption>One stage: the three perches with forward transitions ($g_\prec$, $g_\succ$) above and backward builders ($\mathbb{T}_{\prec}$, $\mathbb{T}_{\succ,\pi}$) below.</figcaption>
 </figure>
-<p>Solid arrows run forward, in the direction agents move (the transitions <span class="arithmatex">\(g_\prec\)</span> and <span class="arithmatex">\(g_\succ\)</span>); dashed arrows run backward, in the direction value propagates (the builders <span class="arithmatex">\(\mathbb{T}_{\prec}\)</span> and <span class="arithmatex">\(\mathbb{T}_{\succ,\pi}\)</span>). The next section walks these arrows in turn: first backward, then forward.</p>
+<p>Solid arrows run forward, in the direction agents move (the transitions <span class="arithmatex">\(g_\prec\)</span> and <span class="arithmatex">\(g_\succ\)</span>); dashed arrows run backward, in the direction value propagates (the builders <span class="arithmatex">\(\mathbb{T}_{\prec}\)</span> and <span class="arithmatex">\(\mathbb{T}_{\succ,\pi}\)</span>). The next section takes these arrows in turn: first the backward arrows, then the forward arrows.</p>
 <h2 id="2-mathematical-elaboration">2. Mathematical elaboration<a class="headerlink" href="#2-mathematical-elaboration" title="Permanent link">&para;</a></h2>
 <p>The input and output spaces in §1.2 distinguish continuation, decision, and arrival functions. We now define their action. A pointwise aggregator <span class="arithmatex">\(G\)</span> combines a continuation value with current state, action, and shock arguments. Integrating that expression gives a choice value, and a policy selects an action at each state. The transition, conditional distribution and aggregator at that policy define the fixed-policy builder. A supremum over all feasible actions gives the optimizing decision operator.</p>
 <p><a id="the-induced-aggregator-read-on-fields-primary"></a></p>
 <h3 id="21-conditional-choice-values">2.1 Conditional choice values<a class="headerlink" href="#21-conditional-choice-values" title="Permanent link">&para;</a></h3>
-<p>A <strong>field</strong> is a random quantity that a stage declares (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5). A field other than a shock is a random variable measurable with respect to the information at its perch, and a shock belongs to no perch. On a probability space <span class="arithmatex">\((\Omega,\Sigma,\mathbb P)\)</span>, let <span class="arithmatex">\(\mathrm X=\mathrm X_\sim\)</span> be a decision state and <span class="arithmatex">\(\mathrm A\)</span> a feasible action measurable at decision information <span class="arithmatex">\(\mathcal F_\sim\)</span>. A continuation field <span class="arithmatex">\(V_\succ\)</span> is measurable at continuation information <span class="arithmatex">\(\mathcal F_\succ\)</span>; this alone does not place it in <span class="arithmatex">\(L^2\)</span>, the space of square-integrable random variables. If the following local payoff is integrable, its conditional expectation is</p>
+<p>A stage declares a role and a set for each economic <strong>variable</strong> that its declarations introduce; an auxiliary variable, which an equation of a block defines, has the role auxiliary (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5). In a compatible realization a state coordinate, a control and, under the conditions of P12, a variable of value type are measurable with respect to the information of their perch (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §§5 to 7). A shock is drawn on a transition. On a probability space <span class="arithmatex">\((\Omega,\Sigma,\mathbb P)\)</span>, let <span class="arithmatex">\(\mathrm X=\mathrm X_\sim\)</span> be a decision state and <span class="arithmatex">\(\mathrm A\)</span> a feasible action measurable at decision information <span class="arithmatex">\(\mathcal F_\sim\)</span>. A continuation variable <span class="arithmatex">\(\mathrm V_\succ\)</span> is measurable at continuation information <span class="arithmatex">\(\mathcal F_\succ\)</span>; this alone does not place it in <span class="arithmatex">\(L^2\)</span>, the space of square-integrable random variables. If the following local payoff is integrable, its conditional expectation is</p>
 <div class="arithmatex">\[
 \mathrm Q=\mathbb E[G_\succ(\mathrm V_\succ,\mathrm X,\mathrm A,\eta)\mid\mathcal F_\sim].
 \]</div>
-<p>This defines <span class="arithmatex">\(\mathrm Q\)</span> along the specified random state and action, up to almost-sure equality. It does not define payoffs under actions that this trajectory never chooses. The arrival field is defined analogously by <span class="arithmatex">\(\mathbb E[G_\prec(V_\sim,X_\prec,\zeta)\mid\mathcal F_\prec]\)</span>. These formulas use the argument order declared in §1.1.</p>
+<p>This defines <span class="arithmatex">\(\mathrm Q\)</span> along the specified random state and action, up to almost-sure equality. It does not define payoffs under actions that this trajectory never chooses. The arrival variable is defined analogously by <span class="arithmatex">\(\mathbb E[G_\prec(\mathrm V_\sim,\mathrm X_\prec,\zeta)\mid\mathcal F_\prec]\)</span>. These formulas use the argument order declared in §1.1.</p>
 <p><a id="the-function-representation--almost-surely"></a></p>
 <h3 id="22-function-representation">2.2 Function representation<a class="headerlink" href="#22-function-representation" title="Permanent link">&para;</a></h3>
-<p>Suppose <span class="arithmatex">\(\mathrm X_\succ=g_\succ(\mathrm X,\mathrm A,\eta)\)</span> and the continuation field has a specified measurable representative <span class="arithmatex">\(\mathrm V_\succ=v_\succ(\mathrm X_\succ)\)</span> almost surely. This representation requires a version of the field measurable with respect to <span class="arithmatex">\(\sigma(X_\succ)\)</span>: a random variable agreeing with the field almost surely. Measurability with respect to <span class="arithmatex">\(\mathcal F_\succ\)</span> alone does not ensure such a version. Here <span class="arithmatex">\(\sigma(X_\succ)\)</span> denotes the information generated by the state. The state must also determine the conditional shock law and the payoff arguments used below. Bellman-SYM's Appendix C, §1.2 and rules R5–R7, states these requirements.</p>
-<p>For policy comparisons, specify <span class="arithmatex">\(v_\succ\)</span> and the transition and shock law pointwise on their stated domains. For each continuation function in the chosen domain, require the following absolute integral to be finite at every feasible pair. Define the induced <strong>choice-value aggregator</strong> on every <span class="arithmatex">\((x,a)\in\operatorname{Gr}(\Gamma)\)</span> by</p>
+<p>Suppose <span class="arithmatex">\(\mathrm X_\succ=g_\succ(\mathrm X,\mathrm A,\eta)\)</span> and the continuation variable has a specified measurable representing function <span class="arithmatex">\(v_\succ\)</span>, with <span class="arithmatex">\(\mathrm V_\succ(\omega)=v_\succ(\mathrm X_\succ(\omega))\)</span> almost surely. This representation requires a version of the variable measurable with respect to <span class="arithmatex">\(\sigma(\mathrm X_\succ)\)</span>: a random variable agreeing with the variable almost surely. Measurability with respect to <span class="arithmatex">\(\mathcal F_\succ\)</span> alone does not ensure such a version. Here <span class="arithmatex">\(\sigma(\mathrm X_\succ)\)</span> denotes the information generated by the state. The state must also determine the conditional shock law and the payoff arguments used below. Bellman-SYM's Appendix C, §1.2 and rules R5–R7, states these requirements.</p>
+<p>For policy comparisons, specify <span class="arithmatex">\(v_\succ\)</span> and the transition and shock law pointwise on their stated domains. For each continuation function in the chosen domain, require the integral of the absolute value of the integrand displayed below to be finite at every feasible pair. Define the induced <strong>choice-value aggregator</strong> on every <span class="arithmatex">\((x,a)\in\operatorname{Gr}(\Gamma)\)</span> by</p>
 <div class="arithmatex">\[
 B_\succ(x,a,v_\succ)
 :=\int_{\mathsf Z_\eta}
@@ -8502,16 +8592,16 @@ G_\succ\bigl(v_\succ(g_\succ(x,a,\eta)),x,a,\eta\bigr)
 <div class="arithmatex">\[
 Q=B_\succ(X,A,v_\succ)\quad\text{almost surely}.
 \]</div>
-<p>The first display defines a function on all feasible pairs. The second relates its evaluation to a conditional expectation along one trajectory. An almost-sure field identity by itself fixes a representative only almost everywhere under that trajectory's law; it cannot supply action values at other states or under policies that assign positive probability to previously null sets. This is why the domain and representative choices remain explicit.</p>
+<p>The first display defines a function on all feasible pairs. The second relates its evaluation to a conditional expectation along one trajectory. An almost-sure variable identity by itself fixes a representing function only almost everywhere under that trajectory's law; it cannot supply action values at other states or under policies that assign positive probability to previously null sets. For this reason the choices of the domain and of the representing function remain explicit.</p>
 <p><a id="affine-linear-and-nonlinear"></a></p>
 <h3 id="23-reward-and-continuation">2.3 Reward and continuation<a class="headerlink" href="#23-reward-and-continuation" title="Permanent link">&para;</a></h3>
-<p>When the kernel is <em>affine in the value</em>, <span class="arithmatex">\(G_\succ(w, x, a, \eta) = r(x, a, \eta) + \beta\, w\)</span> (expected utility), the induced aggregator splits into an integrated reward and an expectation,</p>
+<p>When the aggregator is <em>affine in the value</em>, <span class="arithmatex">\(G_\succ(w, x, a, \eta) = r(x, a, \eta) + \beta\, w\)</span> (expected utility), the induced aggregator splits into an integrated reward and an expectation,</p>
 <div class="arithmatex">\[
 B_\succ(x, a, v_\succ) = \bar{r}(x, a) + \beta\,(P_\succ\,v_\succ)(x, a),
 \qquad
 (P_\succ\,v_\succ)(x, a) = \int v_\succ(g_\succ(x, a, \eta))\,\mu_\eta(\mathrm{d}\eta),
 \]</div>
-<p>with <span class="arithmatex">\(\bar{r}(x, a) = \int r(x, a, \eta)\,\mu_\eta(\mathrm{d}\eta)\)</span>. Here <span class="arithmatex">\(P_\succ\)</span> is the <strong>Markov expectation operator</strong> of the edge — linear, positive, and mass-preserving (<span class="arithmatex">\(P_\succ\mathbf{1} = \mathbf{1}\)</span>), the pointwise transition expectation for the pair <span class="arithmatex">\((x,a)\)</span>. The induced <span class="arithmatex">\(B_\succ\)</span> is <strong>affine, not linear</strong>: the reward sits outside the expectation, and the discounted kernel <span class="arithmatex">\(\mathrm{K} = \beta\,P_\succ\)</span> (Stachurski's linear-decision-process form <span class="arithmatex">\(B = r + \mathrm{K}\,v\)</span>) is positive linear but mass-preserving only at <span class="arithmatex">\(\beta = 1\)</span>. Under a fixed measurable feasible policy <span class="arithmatex">\(\pi\)</span>, define <span class="arithmatex">\(P_{\succ,\pi}f(x)=(P_\succ f)(x,\pi(x))\)</span> and <span class="arithmatex">\(\bar{r}_\pi(x)=\bar{r}(x,\pi(x))\)</span>. The policy-evaluation operator is</p>
+<p>with <span class="arithmatex">\(\bar{r}(x, a) = \int r(x, a, \eta)\,\mu_\eta(\mathrm{d}\eta)\)</span>. Here <span class="arithmatex">\(P_\succ\)</span> is the <strong>Markov expectation operator</strong> of the edge — linear, positive, and mass-preserving (<span class="arithmatex">\(P_\succ\mathbf{1} = \mathbf{1}\)</span>) at each pair <span class="arithmatex">\((x,a)\)</span> where <span class="arithmatex">\(g_\succ(x,a,\eta)\)</span> is defined for almost every <span class="arithmatex">\(\eta\)</span> (§1.1), the pointwise transition expectation for the pair <span class="arithmatex">\((x,a)\)</span>. The induced <span class="arithmatex">\(B_\succ\)</span> is <strong>affine, not linear</strong>: the reward sits outside the expectation, and the discounted kernel <span class="arithmatex">\(\mathrm{K} = \beta\,P_\succ\)</span> (the form <span class="arithmatex">\(B = r + \mathrm{K}\,v\)</span> of a linear decision process; Sargent and Stachurski 2026, <em>Dynamic Programming, Volume II: General States</em>, chapter “Linear Decision Processes”) is positive linear but mass-preserving only at <span class="arithmatex">\(\beta = 1\)</span>. Under a fixed measurable feasible policy <span class="arithmatex">\(\pi\)</span>, define <span class="arithmatex">\(P_{\succ,\pi}f(x)=(P_\succ f)(x,\pi(x))\)</span> and <span class="arithmatex">\(\bar{r}_\pi(x)=\bar{r}(x,\pi(x))\)</span>. The policy-evaluation operator is</p>
 <div class="arithmatex">\[
 \mathbb T_{\succ,\pi}f=\bar{r}_\pi+\beta P_{\succ,\pi}f.
 \]</div>
@@ -8524,11 +8614,12 @@ B_\succ(x,a,v_\succ)
 =G^{\mathrm{out}}<em Z__eta _mathsf>\succ\Bigl(\int</em>}G^{\mathrm{in}<em>\succ\bigl(v</em>\succ(g_\succ(x,a,\eta)),x,a,\eta\bigr)\,\mu_\eta(\mathrm d\eta),\,x,\,a\Bigr),
 $$
 where <span class="arithmatex">\(G^{\mathrm{in}}_\succ:\mathsf L\times\operatorname{Gr}(\Gamma)\times\mathsf Z_\eta\to\mathsf L\)</span> is the arithmetic written inside the expectation and <span class="arithmatex">\(G^{\mathrm{out}}_\succ:\mathsf L\times\operatorname{Gr}(\Gamma)\to\mathsf L\)</span> the arithmetic written outside it. The display of §2.2 is the case <span class="arithmatex">\(G^{\mathrm{out}}_\succ(w,x,a)=w\)</span>. The expected-utility statement written as a reward plus a discounted expectation, <span class="arithmatex">\(u(c)+\beta\,\mathbb E_\eta[v_\succ(g_\succ(x,a,\eta))]\)</span>, is the case <span class="arithmatex">\(G^{\mathrm{in}}_\succ(w,x,a,\eta)=w\)</span> with <span class="arithmatex">\(G^{\mathrm{out}}_\succ(w,x,a)=u(c)+\beta\,w\)</span>. An Epstein–Zin recursion has both maps nonlinear, <span class="arithmatex">\(G^{\mathrm{in}}_\succ(w,x,a,\eta)=w^{1-\gamma}\)</span> and <span class="arithmatex">\(G^{\mathrm{out}}_\succ(w,x,a)=\bigl(u(c)^{1-\rho}+\beta\,w^{(1-\rho)/(1-\gamma)}\bigr)^{1/(1-\rho)}\)</span>, and its normalization outside the integral is where <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> sits. A statement with several expectations, or a block split by <code>!node</code> statements into sub-builders, composes further maps and integrals in the order written; the two-map form is what one expectation gives.</p>
-<p>The two placements coincide exactly when <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> is affine in <span class="arithmatex">\(w\)</span>. Then <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> passes through the integral by linearity, under the finite absolute integral required in §2.2, and the two maps collapse to the one kernel of §2.2; §2.3 is this case with <span class="arithmatex">\(G^{\mathrm{in}}_\succ\)</span> the identity. When <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> is nonlinear the placement is part of the specification, and the two forms denote different operators.</p>
-<p>Integrability is required of the inner integrand, <span class="arithmatex">\(\int_{\mathsf Z_\eta}\bigl|G^{\mathrm{in}}_\succ(v_\succ(g_\succ(x,a,\eta)),x,a,\eta)\bigr|\,\mu_\eta(\mathrm d\eta)&lt;\infty\)</span> on every feasible pair, and <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> must be defined at the resulting values. The induced aggregator preserves pointwise order in <span class="arithmatex">\(v_\succ\)</span> when <span class="arithmatex">\(G^{\mathrm{in}}_\succ\)</span> and <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> are each nondecreasing in their value argument, which is the monotonicity that a recursive decision process requires of its aggregator (Sargent and Stachurski, <em>Dynamic Programming</em>, volume 2, the definition of a recursive decision process). The arrival edge has the same two-map form with <span class="arithmatex">\(G_\prec\)</span>, <span class="arithmatex">\(x_\prec\)</span> and <span class="arithmatex">\(\zeta\)</span> in place of <span class="arithmatex">\(G_\succ\)</span>, <span class="arithmatex">\((x,a)\)</span> and <span class="arithmatex">\(\eta\)</span>.</p>
+<p>If <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> is affine in <span class="arithmatex">\(w\)</span>, the two placements give the same operator for every shock law and every continuation function. <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> then passes through the integral by linearity, under the finite absolute integral required in §2.2, and the two maps reduce to the one aggregator of §2.2; §2.3 is this case with <span class="arithmatex">\(G^{\mathrm{in}}_\succ\)</span> the identity. The converse needs a shock that matters. Suppose that two shocks lead to distinct continuation states at a pair <span class="arithmatex">\((x,a)\)</span>, and that <span class="arithmatex">\(G^{\mathrm{in}}_\succ(\cdot,x,a,\eta)\)</span> maps <span class="arithmatex">\(\mathsf L\)</span> onto one interval <span class="arithmatex">\(I\)</span> at both. If the two placements agree for every law on those two shocks and every continuation function, then <span class="arithmatex">\(G^{\mathrm{out}}_\succ(\cdot,x,a)\)</span> preserves every convex combination of two points of <span class="arithmatex">\(I\)</span>, and so is affine on <span class="arithmatex">\(I\)</span>. Where no shock changes the continuation state, the placements agree for every <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span>. When <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> is nonlinear the placement is part of the specification, and the two forms denote different operators in general. They agree, for example, where the shock law is a point mass, as on the decision edge of the buffer-stock stage.</p>
+<p>Integrability is required of the inner integrand, <span class="arithmatex">\(\int_{\mathsf Z_\eta}\bigl|G^{\mathrm{in}}_\succ(v_\succ(g_\succ(x,a,\eta)),x,a,\eta)\bigr|\,\mu_\eta(\mathrm d\eta)&lt;\infty\)</span> on every feasible pair, and <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> must be defined at the resulting values. The induced aggregator preserves pointwise order in <span class="arithmatex">\(v_\succ\)</span> when <span class="arithmatex">\(G^{\mathrm{in}}_\succ\)</span> and <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> are each nondecreasing in their value argument, which is the monotonicity that a recursive decision process requires of its aggregator (Sargent and Stachurski 2026, <em>Dynamic Programming, Volume II: General States</em>, chapter “Recursive Decision Processes”, the monotonicity condition in the definition of a recursive decision process). The arrival edge has the same two-map form with <span class="arithmatex">\(G_\prec\)</span>, <span class="arithmatex">\(x_\prec\)</span> and <span class="arithmatex">\(\zeta\)</span> in place of <span class="arithmatex">\(G_\succ\)</span>, <span class="arithmatex">\((x,a)\)</span> and <span class="arithmatex">\(\eta\)</span>.</p>
 <p>A nonlinear <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> can also be written as its own edge: the inner integral is then the arrival builder of an edge that draws the shock, and <span class="arithmatex">\(G^{\mathrm{out}}_\succ\)</span> is the aggregator of the preceding decision edge, whose law of motion is deterministic. This re-timing exposes the intermediate information set as a perch. It is a modeling choice, not a requirement.</p>
 <p><a id="the-arrival-kernel"></a></p>
-<h3 id="24-the-arrival-kernel">2.4 The arrival kernel<a class="headerlink" href="#24-the-arrival-kernel" title="Permanent link">&para;</a></h3>
+<p><a id="24-the-arrival-kernel"></a></p>
+<h3 id="24-the-arrival-builder">2.4 The arrival builder<a class="headerlink" href="#24-the-arrival-builder" title="Permanent link">&para;</a></h3>
 <p>The arrival aggregator defines the arrival builder by</p>
 <div class="arithmatex">\[
 (\mathbb T_\prec v)(x_\prec)
@@ -8542,7 +8633,7 @@ where <span class="arithmatex">\(G^{\mathrm{in}}_\succ:\mathsf L\times\operatorn
 <p>When <span class="arithmatex">\(G_\prec(w,x_\prec,\zeta)=w\)</span>, the builder equals <span class="arithmatex">\(P_\prec\)</span>. This is the buffer-stock case. An arrival reward or nonlinear arrival aggregator must remain in <span class="arithmatex">\(\mathbb T_\prec\)</span> and does not belong to <span class="arithmatex">\(P_\prec\)</span>.</p>
 <p><a id="the-policy"></a></p>
 <h3 id="25-the-policy">2.5 The policy<a class="headerlink" href="#25-the-policy" title="Permanent link">&para;</a></h3>
-<p>The selection is a <strong>separate layer</strong>, acting on the induced aggregator, not part of the backward kernel. Abstractly,</p>
+<p>The selection is a <strong>separate layer</strong>, acting on the induced aggregator, not part of the aggregator <span class="arithmatex">\(G_\succ\)</span>. Abstractly,</p>
 <div class="arithmatex">\[
 (\mathbb T_\succ\,v_\succ)(x) \;=\; \sup_{a \in \Gamma(x)} B_\succ(x, a, v_\succ),
 \]</div>
@@ -8564,7 +8655,7 @@ where <span class="arithmatex">\(G^{\mathrm{in}}_\succ:\mathsf L\times\operatorn
 \mathrm Q=\mathbb E[u(\mathrm A)+\mathrm W\mid\mathcal F_\sim],\qquad
 \mathrm V_\sim=\mathrm Q.
 \]</div>
-<p>Here <span class="arithmatex">\(\mathrm A\)</span> is a specified feasible decision action, <span class="arithmatex">\(\mathrm W\)</span> is the discounted continuation field, and the conditional expectation defines the decision value. The individual expressions have different roles: pointwise scaling, expectation, and assignment. The <code>.bl</code> declarations and named blocks that express such equations are described in Bellman-SYM's Field equations page. Their operator decomposition is developed in <a href="../05-Operators%20and%20builders/">Operators and builders</a>. #todo <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6 and <a href="../06-Methods/">Methods</a> §§1 and 4 state how a numerical method targets an intermediate operation: the operation is one operator of the stage, and an entry of a methods file writes the method on its name. An account of the expressions above in those terms remains open; current authoring rules are defined in the syntax documentation.</p>
+<p>Here <span class="arithmatex">\(\mathrm A\)</span> is a specified feasible decision action, <span class="arithmatex">\(\mathrm W\)</span> is the discounted continuation variable, and the conditional expectation defines the decision value. The individual expressions have different roles: pointwise scaling, expectation, and assignment. The <code>.bl</code> declarations and named blocks that express such equations are described in Bellman-SYM's Stage equations page. Their operator decomposition is developed in <a href="../05-Operators%20and%20builders/">Operators and builders</a>. #todo <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6 and <a href="../06-Methods/">Methods</a> §§1 and 4 state how a numerical method targets an intermediate operation: the operation is one operator of the stage, and an entry of a methods file writes the method on its name. An account of the expressions above in those terms remains open; current authoring rules are defined in the syntax documentation.</p>
 <details class="note">
 <summary>Remark — where the expectation sits (the two forms)</summary>
 <p>A pre-decision shock is observed before choice, while a post-decision shock is not. Moving a physical shock between those information sets changes the decision problem. The <a href="../02-Illustrative%20example/">illustrative example</a> instead changes the boundary of the recursion while preserving when income is observed: it forms the next arrival expectation as a continuation function before the current choice. Such factorization must retain the relevant state and conditional law. With nonlinear aggregation the order of evaluation also matters; expectation may not be moved through it without an argument. <a href="../10-semi-conjugacy/">Semi-conjugacy</a> discusses alternative recursions. The post-decision terminology depends on the timing convention.<sup id="fnref:postdec"><a class="footnote-ref" href="#fn:postdec">1</a></sup></p>
@@ -8591,7 +8682,7 @@ P_\pi=P_\prec\circ P_{\succ,\pi},
 \qquad
 \mathbb M_{\succ,\pi}\mu=(g_{\succ,\pi})_\#(\mu\otimes\mu_\eta),
 \]</div>
-<p>where <span class="arithmatex">\(\otimes\)</span> is the product of independent probability laws and <span class="arithmatex">\(g_\#\)</span> denotes the distribution induced by applying <span class="arithmatex">\(g\)</span>. For state-dependent conditional shock laws the corresponding joint law is formed from the state measure and its conditional kernel, not a product of marginals. When a shock is deterministic, its measure is a point mass; the buffer-stock continuation law is the image under <span class="arithmatex">\(m\mapsto m-\pi(m)\)</span>.</p>
+<p>where <span class="arithmatex">\(\otimes\)</span> is the product of a finite measure on the source states with the probability law of the shock, which is independent of the source state, and <span class="arithmatex">\(g_\#\)</span> denotes the distribution induced by applying <span class="arithmatex">\(g\)</span>. For state-dependent conditional shock laws the corresponding joint law is formed from the state measure and its conditional kernel, not a product of marginals. When a shock is deterministic, its measure is a point mass; the buffer-stock continuation law is the image under <span class="arithmatex">\(m\mapsto m-\pi(m)\)</span>.</p>
 <p>The composition gives</p>
 <div class="arithmatex">\[
 \langle\mathbb M_\pi\mu_\prec,f\rangle_\succ
@@ -8608,28 +8699,28 @@ P_\pi=P_\prec\circ P_{\succ,\pi},
 </details>
 <p><a id="breaking-down-builders-into-primitive-operators"></a></p>
 <h3 id="28-breaking-down-builders-into-primitive-operators">2.8 Breaking down builders into primitive operators<a class="headerlink" href="#28-breaking-down-builders-into-primitive-operators" title="Permanent link">&para;</a></h3>
-<p>The continuation-to-decision builder combines simpler operators: pullback along the law of motion, expectation, reward aggregation, and, for optimization, selection. <strong>Pullback along the law of motion</strong> evaluates a continuation function at the state the transition determines. With additive expected utility and constant discount, the induced choice value is the expected reward plus the discounted expected continuation value (§2). Selection chooses a policy; that policy indexes the pullback, aggregation or conditional distribution of the fixed-policy builder. Exact Evaluation remains an identity on its function or feasible-policy set and makes no selection. An attained supremum is obtained only if the policy is a maximizer.</p>
-<p>A <strong>handler</strong> is a numerical routine attached to an operator. A maximizing search and a first-order inversion may implement the same selection when their mathematical assumptions hold; they are not interchangeable without those assumptions. <a href="../05-Operators%20and%20builders/">Operators and builders</a> develops the decomposition, and <a href="../04-fields%2C%20functions%20and%20types/">Fields, functions and types</a> states the inputs and outputs of its operations. The mathematical stage signature is described in <a href="../APPX-C-STAGE-TERM/">Appendix C</a>.</p>
+<p>The continuation-to-decision builder combines simpler operators: pullback along the law of motion, expectation, reward aggregation, and, for optimization, selection. <strong>Pullback along the law of motion</strong> evaluates a continuation function at the state the transition determines. With additive expected utility and constant discount, the induced choice value is the expected reward plus the discounted expected continuation value (§2). Selection chooses a policy; that policy indexes the pullback, aggregation or conditional distribution of the fixed-policy builder. Exact <a href="../catalogues/operators/#evaluation">Evaluation</a> remains an identity on its function or feasible-policy set and makes no selection. An attained supremum is obtained only if the policy is a maximizer.</p>
+<p>A <strong>handler</strong> is a numerical routine attached to an operator. A maximizing search and a first-order inversion may implement the same selection when their mathematical assumptions hold; they are not interchangeable without those assumptions. <a href="../05-Operators%20and%20builders/">Operators and builders</a> develops the decomposition, and <a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> states the inputs and outputs of its operations. The mathematical stage signature is described in <a href="../APPX-C-STAGE-TERM/">Appendix C</a>.</p>
 <h2 id="3-an-information-view">3. An information view<a class="headerlink" href="#3-an-information-view" title="Permanent link">&para;</a></h2>
-<p>A <strong>perch</strong> represents an information set, formalized as a <span class="arithmatex">\(\sigma\)</span>-algebra. It records <em>what the agent knows</em> at that point, and therefore <em>what a policy may condition on</em>. As a stage proceeds the agent only ever learns more, so the three information sets are nested,</p>
+<p>In an information statement, <em>perch</em> can serve as shorthand for the information set associated with the named node. In a realization of the stage, the individual’s information includes everything observed up to each perch. These histories grow within the stage, and their <span class="arithmatex">\(\sigma\)</span>-algebras are nested,</p>
 <div class="arithmatex">\[
 \text{arrival information} \ \subseteq\ \text{decision information}
-\ \subseteq\ \text{continuation information};
+\ \subseteq\ \text{continuation information}.
 \]</div>
-<p>Thus the arrival/decision/continuation split is not three times on a clock nor do the perches represent operators, they are three states of knowledge.</p>
+<p>Two distinct nodes may have the same information set. For example, a deterministic transition under a fixed policy can introduce no new observation.</p>
 <details class="note">
 <summary>The information-set reading, formally</summary>
-<p>On <span class="arithmatex">\((\Omega,\Sigma,\mathbb P)\)</span> the perches form a <strong>filtration</strong>, a nested family <span class="arithmatex">\(\mathcal F_\prec\subseteq\mathcal F_\sim\subseteq\mathcal F_\succ\)</span> of information sets. A state <span class="arithmatex">\(X_p\)</span> measurable at perch <span class="arithmatex">\(p\)</span> satisfies <span class="arithmatex">\(\sigma(X_p)\subseteq\mathcal F_p\)</span>. <strong>State sufficiency</strong> means that the relevant payoffs and conditional future laws can be expressed using that state. It does not imply equality of these information sets: the agent may remember an old shock that no longer affects any payoff or transition.</p>
-<p>A real-valued field <span class="arithmatex">\(Z\)</span> has a measurable representation <span class="arithmatex">\(Z=z(X_p)\)</span> almost surely when it is measurable with respect to <span class="arithmatex">\(\sigma(X_p)\)</span>. Measurability with respect to the larger <span class="arithmatex">\(\mathcal F_p\)</span> alone is insufficient. Its representative is determined only almost everywhere under the law of <span class="arithmatex">\(X_p\)</span>, unless a pointwise domain-defined function is supplied. The precise representation requirements are in Bellman-SYM's Appendix C, §1.2 and rule R5.</p>
-<p>In a history-based construction, observed pre-decision shocks enlarge arrival information, and post-decision shocks enlarge decision information. On histories that hold the action as a coordinate, the choice counts as made after the decision perch. A field whose equation reads that choice, such as assets after consumption, is therefore known from continuation. Restricting histories to a deterministic policy can make that action measurable in decision information; it does not change the authored origin classification. Randomized policies require their additional randomization and its timing to be specified. #check-details-aas</p>
+<p>On <span class="arithmatex">\((\Omega,\Sigma,\mathbb P)\)</span> the observed histories give a <strong>filtration</strong>, the nested family <span class="arithmatex">\(\mathcal F_\prec\subseteq\mathcal F_\sim\subseteq\mathcal F_\succ\)</span>. The information carried by the current state satisfies <span class="arithmatex">\(\sigma(X_p)\subseteq\mathcal F_p\)</span>. A transition may discard a state coordinate, so successive state-generated <span class="arithmatex">\(\sigma\)</span>-algebras need not be nested. <strong>State sufficiency</strong> means that the relevant payoffs and conditional future laws can be expressed using that state. It does not imply equality of these information sets: for example, the individual may remember a previously observed shock that no longer affects any payoff or transition.</p>
+<p>A real-valued variable <span class="arithmatex">\(\mathrm Z\)</span> has a measurable representation <span class="arithmatex">\(\mathrm Z(\omega)=z(\mathrm X_p(\omega))\)</span> almost surely when it is measurable with respect to <span class="arithmatex">\(\sigma(\mathrm X_p)\)</span>. Measurability with respect to the larger <span class="arithmatex">\(\mathcal F_p\)</span> alone is insufficient. Its representative is determined only almost everywhere under the law of <span class="arithmatex">\(\mathrm X_p\)</span>, unless a pointwise domain-defined function is supplied. The precise representation requirements are in Bellman-SYM's Appendix C, §1.2 and rule R5.</p>
+<p>The decision history includes the arrival history and any newly observed pre-decision shocks. The continuation history also includes any newly observed post-decision shocks. On histories that hold the action as a coordinate, the choice counts as made after the decision perch. A variable whose equation reads that choice, such as assets after consumption, is therefore known from continuation. Restricting histories to a deterministic policy can make that action measurable in decision information; it does not change the authored origin classification. Randomized policies require their additional randomization and its timing to be specified. #check-details-aas</p>
 </details>
-<p>In the surface syntax a perch is written as a perch word after a side of a block header, <code>!arvl</code>, <code>!dcsn</code> or <code>!cntn</code>, or as a mark on a name, <code>[&lt;]</code>, <code>[~]</code> or <code>[&gt;]</code>, where the decision mark is usually omitted; with marks, an arrival variable is written <code>m[&lt;]</code>, a decision variable <code>m</code>, a continuation variable <code>a[&gt;]</code>. The tags say what is known where: <code>m[&lt;]</code> asserts "<span class="arithmatex">\(m\)</span> is settled on arrival," a declared control <code>c</code> is chosen at decision information, <code>a[&gt;]</code> asserts "<span class="arithmatex">\(a\)</span> is determined by the time we continue."</p>
-<p><a href="../04-fields%2C%20functions%20and%20types/">Next → 04. Fields, functions and types</a></p>
+<p>In the surface syntax a perch is written as a perch word after a side of a block header, <code>!arvl</code>, <code>!dcsn</code> or <code>!cntn</code>, or as a mark on a name, <code>[&lt;]</code>, <code>[~]</code> or <code>[&gt;]</code>, where the decision mark is usually omitted; with marks, a variable at the arrival perch is written <code>m[&lt;]</code>, a variable at the decision perch <code>m</code>, and a variable at the continuation perch <code>a[&gt;]</code>. The perch type of a name says what is known where: a variable typed <code>!arvl</code> is settled on arrival, a declared control <code>c</code> is chosen at decision information, and a variable typed <code>!cntn</code> is determined by the time we continue. A mark is one spelling of a perch type. Two names that differ in the marks <code>[&lt;]</code> and <code>[&gt;]</code>, such as <code>m[&lt;]</code> and <code>m</code>, are two variables, and <code>x[~]</code> and <code>x</code> are one. The rules on marks are conventions of spelling, which belong to the language and are stated in §§1.1 and 2.2 of Bellman-SYM's Appendix C; the perch type carries the meaning (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2).</p>
+<p><a href="../04-fields%2C%20functions%20and%20types/">Next → 04. Variables, functions and types</a></p>
 <div class="footnote">
 <hr />
 <ol>
 <li id="fn:postdec">
-<p>When the post-decision shock is trivial, as in the buffer-stock example, the continuation perch is the <em>post-decision state</em> of approximate dynamic programming (Powell 2011) and the <em>afterstate</em> of Sutton and Barto (1998). Hull (2015) studied post-decision-state value functions as a solution method for economic models, and Carroll's <em>Solving MicroDSOPs</em> works with the same object as the end-of-period (Gothic) value function. For that example, in Powell's timing, the decision perch is his pre-decision state, and a stage's arrival perch is the previous stage's post-decision state carried across the boundary. Hull, I. (2015). Approximate dynamic programming with post-decision states as a solution method for dynamic economic models. <em>Journal of Economic Dynamics and Control</em> 55, 57–70.&#160;<a class="footnote-backref" href="#fnref:postdec" title="Jump back to footnote 1 in the text">&#8617;</a></p>
+<p>When the post-decision shock is trivial, as in the buffer-stock example, the state at continuation is the <em>post-decision state</em> of approximate dynamic programming (Powell 2011) and the <em>afterstate</em> of Sutton and Barto (1998). Hull (2015) studied post-decision-state value functions as a solution method for economic models, and Carroll's <em>Solving MicroDSOPs</em> works with the same object as the end-of-period (Gothic) value function. In that example, Powell’s pre-decision state is the state at decision. The previous stage’s post-decision assets supply the incoming state at arrival. Hull, I. (2015). Approximate dynamic programming with post-decision states as a solution method for dynamic economic models. <em>Journal of Economic Dynamics and Control</em> 55, 57–70.&#160;<a class="footnote-backref" href="#fnref:postdec" title="Jump back to footnote 1 in the text">&#8617;</a></p>
 </li>
 </ol>
 </div>
@@ -8688,13 +8779,13 @@ P_\pi=P_\prec\circ P_{\succ,\pi},
         
         
           
-          <a href="../04-fields%2C%20functions%20and%20types/" class="md-footer__link md-footer__link--next" aria-label="Next: 04. Fields, functions and types">
+          <a href="../04-fields%2C%20functions%20and%20types/" class="md-footer__link md-footer__link--next" aria-label="Next: 04. Variables, functions and types">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                04. Fields, functions and types
+                04. Variables, functions and types
               </div>
             </div>
             <div class="md-footer__button md-icon">

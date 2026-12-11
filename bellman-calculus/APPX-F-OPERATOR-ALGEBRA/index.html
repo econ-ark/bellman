@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3439,7 +3529,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6151,7 +6241,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7853,7 +7943,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8238,55 +8328,58 @@
 <h1 id="appendix-f-operator-algebra">Appendix F — Operator algebra<a class="headerlink" href="#appendix-f-operator-algebra" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>Operator composition combines transition, reward, selection and evaluation operations with compatible types. The transition operators have a distribution/function pairing; optimizing operations require additional assumptions. This appendix distinguishes exact algebraic identities from numerical convergence claims.</p>
+<p>Operator composition combines transition, reward, selection and evaluation operations with compatible types. The transition expectation pairs with the forward update of measures under stated integrability assumptions; optimizing operations require further assumptions. This appendix distinguishes exact algebraic identities from numerical convergence claims.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../05-Operators%20and%20builders/">Operators and builders</a> defines the stage operators.
 <strong>Formal account</strong> — <a href="../APPX-B-INITIAL-ALGEBRA/">Initial-algebra semantics</a> proves exact refinement for specified interpretations.
-<strong>Used by</strong> — <a href="../../Bellman-Sym/04-methodization/">Methodization</a> attaches the methods, settings and calibration whose obligations §6 states; Bellman-SYM's <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> and <a href="../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a> state the reading of the authored equations and their boundaries.
+<strong>Used by</strong> — <a href="../../Bellman-Sym/04-methodization/">Methodization</a> attaches the calibration, methods and settings whose obligations §6 states; Bellman-SYM's <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> and <a href="../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a> state the reading of the authored equations and their boundaries.
 <strong>See also</strong> — <a href="../APPX-C-STAGE-TERM/">The stage term</a> distinguishes mathematical composition from concrete source and storage.</p>
 </details>
 <p>“Operator algebra” here concerns composition of the Bellman calculus's operations, not a functional-analytic algebra of bounded operators. We state which additional structures each interpretation uses.</p>
 <p><a id="f1-signature-objects-and-morphisms"></a></p>
 <h2 id="1-signatures-and-operator-types">1. Signatures and operator types<a class="headerlink" href="#1-signatures-and-operator-types" title="Permanent link">&para;</a></h2>
-<p>A stage has two mathematical many-sorted signatures, together with model data and an interpretation. The <strong>sorts</strong> of its state signature name state spaces, and those of its operator signature name spaces of value functions, spaces of measures and the set of policies. The <strong>operation symbols</strong> of a signature have ranks <span class="arithmatex">\(\omega:s_1\times\cdots\times s_n\to s\)</span>. In a categorical presentation, objects represent these sorts and a <strong>morphism</strong> is a typed operation between them. A signature alone does not supply categorical products or coproducts.</p>
-<p>At perch <span class="arithmatex">\(p\)</span>, write <span class="arithmatex">\(\mathsf V_p\)</span> for a chosen value-function space on state space <span class="arithmatex">\(\mathsf X_p\)</span>, and <span class="arithmatex">\(\mathsf M_p\)</span> for the finite measures on that state space, of which the probability measures are those of mass one (<a href="../03-Stages%20and%20perches/">Stages and perches</a> §1.2). Let <span class="arithmatex">\(\mathsf L\)</span> be the value line, the declared set of a value field, <span class="arithmatex">\(\Gamma(x)\)</span> the feasible actions, <span class="arithmatex">\(\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}\)</span>, and <span class="arithmatex">\(\mathsf Q_\Gamma\)</span> a chosen space of measurable choice-value functions on those pairs. The spaces must satisfy the closure and integrability requirements of the displayed operations.</p>
+<p>A stage has two mathematical many-sorted signatures, together with model data and an interpretation. The <strong>sorts</strong> of its state signature name state spaces, and those of its operator signature name spaces of representing-function tuples, spaces of finite measures and the set of policies. The <strong>operation symbols</strong> of a signature have ranks <span class="arithmatex">\(\omega:s_1\times\cdots\times s_n\to s\)</span>. In a categorical presentation, objects represent these sorts and a <strong>morphism</strong> is a typed operation between them. A signature alone does not supply categorical products or coproducts.</p>
+<p>At perch <span class="arithmatex">\(p\)</span>, write <span class="arithmatex">\(\mathsf V_p\)</span> for a chosen value-function space on state space <span class="arithmatex">\(\mathsf X_p\)</span>, and <span class="arithmatex">\(\mathsf M_p\)</span> for the finite measures on that state space, of which the probability measures are those of mass one (<a href="../03-Stages%20and%20perches/">Stages and perches</a> §1.2). Let <span class="arithmatex">\(\mathsf L\)</span> be the value line, the declared set of a value variable, <span class="arithmatex">\(\Gamma(x)\)</span> the feasible actions, <span class="arithmatex">\(\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}\)</span>, and <span class="arithmatex">\(\mathsf Q_\Gamma\)</span> a chosen space of measurable choice-value functions on those pairs. The spaces must satisfy the closure and integrability requirements of the displayed operations.</p>
 <p>Operators have domain sorts and a codomain sort, which together form the operator's rank. A first-order signature can treat them solely as operation symbols, without declaring an additional carrier of operator-valued data. This is a choice of signature, not a claim that functions can never be elements of a function space. <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §3, D1, defines the signature and the rank, and §6 there gives the two signatures of a stage.</p>
 <p><a id="f2-the-operator-category"></a></p>
 <h2 id="2-composition-and-builders">2. Composition and builders<a class="headerlink" href="#2-composition-and-builders" title="Permanent link">&para;</a></h2>
 <p>A categorical presentation must declare its generators, their types, the allowed composition operations and equations. For deterministic functions, product domains support pairing and copying of common inputs. A disjoint union represents labeled alternatives; its injections put each alternative into that union. These descriptions do not prove that every Bellman graph supports all the stated operations and identities.</p>
 <p>Composition <span class="arithmatex">\(g\circ f\)</span> requires compatible intermediate types. In the deterministic interpretation, a tensor <span class="arithmatex">\(f\otimes g\)</span> acts on paired inputs. In a stochastic interpretation a tensor typically specifies independent joint transitions; this is not automatically a categorical product. Builder symbols can be primitive in a coarse signature and derived compositions in a finer one.</p>
-<p>For a continuation field <span class="arithmatex">\(V_\succ\)</span> with decision-measurable state <span class="arithmatex">\(X\)</span> and feasible action <span class="arithmatex">\(A\)</span>, the trajectory payoff field is</p>
+<p>For a continuation variable <span class="arithmatex">\(\mathrm V_\succ\)</span> with decision-measurable state <span class="arithmatex">\(\mathrm X\)</span> and feasible action <span class="arithmatex">\(\mathrm A\)</span>, the trajectory payoff variable is</p>
 <div class="arithmatex">\[
-Q=\mathbb E[\mathrm G_\succ(V_\succ,X,A,\eta)\mid\mathcal F_\sim].
+\mathrm Q=\mathbb E[G_\succ(\mathrm V_\succ,\mathrm X,\mathrm A,\eta)\mid\mathcal F_\sim].
 \]</div>
 <p>Here <span class="arithmatex">\(\mathcal F_\sim\)</span> is decision information and <span class="arithmatex">\(\eta\)</span> the post-decision shock. The integrability actually required is that of the displayed local payoff. To compare every feasible action, specify instead the pointwise objective</p>
 <div class="arithmatex">\[
-(B_\succ\mathrm v_\succ)(x,a)
-=\int\mathrm G_\succ\bigl(\mathrm v_\succ(\mathrm g_\succ(x,a,\eta)),x,a,\eta\bigr)\,\mu_\eta(d\eta),
+(B_\succ v_\succ)(x,a)
+=\int G_\succ\bigl(v_\succ(g_\succ(x,a,\eta)),x,a,\eta\bigr)\,\mu_\eta(d\eta),
 \]</div>
-<p>with absolute integrability on every required pair. The map <span class="arithmatex">\(\mathrm g_\succ\)</span> is the decision-to-continuation transition, <span class="arithmatex">\(\mathrm G_\succ\)</span> the scalar payoff aggregator, and <span class="arithmatex">\(\mu_\eta\)</span> its conditional shock law, with state/action arguments suppressed only when unnecessary. State representation and conditional-law assumptions relate this function to the trajectory identity almost surely; that identity does not determine counterfactual action values. A map written outside the integral, <span class="arithmatex">\(B_\succ=\mathrm G^{\mathrm{out}}_\succ(\int\cdots)\)</span>, is the two-map form of <a href="../03-Stages%20and%20perches/">Stages and perches</a> §2.3a; the display is its case with the outer map the identity.</p>
-<p>Let <span class="arithmatex">\(\Pi_\Gamma\)</span> be feasible measurable policies. On a domain admitting a specified measurable maximizing selection,</p>
+<p>with absolute integrability on every required pair. The map <span class="arithmatex">\(g_\succ\)</span> is the decision-to-continuation transition, <span class="arithmatex">\(G_\succ\)</span> the scalar payoff aggregator, and <span class="arithmatex">\(\mu_\eta\)</span> the conditional law of the shock <span class="arithmatex">\(\eta\)</span>, with state/action arguments suppressed only when unnecessary. State representation and conditional-law assumptions relate this function to the trajectory identity almost surely; that identity does not determine counterfactual action values. A map written outside the integral, <span class="arithmatex">\(B_\succ=G^{\mathrm{out}}_\succ(\int\cdots)\)</span>, is the two-map form of <a href="../03-Stages%20and%20perches/">Stages and perches</a> §2.3a; the display is its case with the outer map the identity.</p>
+<p>Let <span class="arithmatex">\(\Pi_\Gamma\)</span> be the feasible measurable policies. The maximizing set <span class="arithmatex">\(\operatorname{argmax}Q\)</span> holds the policies that attain the maximum of <span class="arithmatex">\(Q(x,\cdot)\)</span> over <span class="arithmatex">\(\Gamma(x)\)</span> at every state; it may be empty and chooses no member (<a href="../catalogues/operators/#argmax">Operators</a>). On a domain admitting a specified measurable maximizing selection <span class="arithmatex">\(s\)</span>,</p>
 <div class="arithmatex">\[
-\operatorname{argmax}:\mathsf Q_\Gamma\to\Pi_\Gamma,
+\operatorname{argmax}:\mathsf Q_\Gamma\to\mathcal P(\Pi_\Gamma),
 \qquad
-\operatorname{evaluate}:\mathsf Q_\Gamma\times\Pi_\Gamma\to\mathsf V_\sim,
+s:\mathsf Q_\Gamma\rightharpoonup\Pi_\Gamma,\ s(Q)\in\operatorname{argmax}Q,
 \qquad
-\operatorname{evaluate}(Q,\pi)(x)=Q(x,\pi(x)).
+\iota^{*}:\mathsf Q_\Gamma\times\Pi_\Gamma\to\mathsf V_\sim,
+\qquad
+\iota^{*}(Q,\pi)(x)=Q(x,\pi(x)).
 \]</div>
-<p>Then optimizing evaluation and its derived maximum satisfy</p>
+<p>Here <span class="arithmatex">\(\iota^{*}\)</span> is <a href="../catalogues/operators/#policyinsertion">policy insertion</a>, distinct from Evaluation, the identity into the declared carrier. Then the optimizing decision builder and its derived maximum satisfy</p>
 <div class="arithmatex">\[
-\mathbb T_\succ=\operatorname{evaluate}\circ\langle B_\succ,\operatorname{argmax}\circ B_\succ\rangle,
+\mathbb T_\succ=\iota^{*}\circ\langle B_\succ,s\circ B_\succ\rangle
+\ \text{on}\ \{v\in\mathsf V_\succ:B_\succ v\in\operatorname{dom}s\},
 \qquad
-\max=\operatorname{evaluate}\circ\langle\mathrm{id}_{\mathsf Q_\Gamma},\operatorname{argmax}\rangle.
+\max=\iota^{*}\circ\langle\mathrm{id}_{\mathsf Q_\Gamma},s\rangle\ \text{on}\ \operatorname{dom}s.
 \]</div>
-<p>Without attainment the supremum value need not have this selected-policy representation. Direct search and first-order inversion approximate the same optimum only under their feasibility, sufficiency, selection and domain-coverage assumptions; at ties they need not select the same policy. Fixed-policy evaluation is <span class="arithmatex">\(\mathbb T_{\succ,\pi}v=\operatorname{evaluate}(B_\succ v,\pi)\)</span>.</p>
-<p>For the arrival transition <span class="arithmatex">\(\mathrm g_\prec\)</span>, pre-decision shock <span class="arithmatex">\(\zeta\)</span>, law <span class="arithmatex">\(\mu_\zeta\)</span>, and local aggregator <span class="arithmatex">\(\mathrm G_\prec\)</span>, arrival evaluation is</p>
+<p>Without attainment the supremum value need not have this selected-policy representation. Direct search and first-order inversion approximate the same optimum only under their feasibility, sufficiency, selection and domain-coverage assumptions; at ties they need not select the same policy. Fixed-policy evaluation is <span class="arithmatex">\(\mathbb T_{\succ,\pi}v=\iota^{*}(B_\succ v,\pi)\)</span>.</p>
+<p>For the arrival transition <span class="arithmatex">\(g_\prec\)</span>, pre-decision shock <span class="arithmatex">\(\zeta\)</span>, law <span class="arithmatex">\(\mu_\zeta\)</span>, and local aggregator <span class="arithmatex">\(G_\prec\)</span>, arrival evaluation is</p>
 <div class="arithmatex">\[
 \mathbb T_\prec=B_\prec:\mathsf V_\sim\to\mathsf V_\prec,
 \qquad
-(B_\prec v)(x_\prec)=\int\mathrm G_\prec\bigl(v(\mathrm g_\prec(x_\prec,\zeta)),x_\prec,\zeta\bigr)\,\mu_\zeta(d\zeta).
+(B_\prec v)(x_\prec)=\int G_\prec\bigl(v(g_\prec(x_\prec,\zeta)),x_\prec,\zeta\bigr)\,\mu_\zeta(d\zeta).
 \]</div>
 <p>The optimizing stage operator is <span class="arithmatex">\(\mathbb T=\mathbb T_\prec\circ\mathbb T_\succ\)</span>, and its fixed-policy counterpart is <span class="arithmatex">\(\mathbb T_\pi=\mathbb T_\prec\circ\mathbb T_{\succ,\pi}\)</span>.</p>
 <p>A joint implicit system may specify several outputs with a product codomain. It defines a selected function only where existence and a specified measurable selection are established; roots need separate optimality conditions. A nested builder may appear inside another mathematical expression. These facts do not supply either a generic solver theorem or a new source grammar.</p>
@@ -8304,7 +8397,7 @@ Q=\mathbb E[\mathrm G_\succ(V_\succ,X,A,\eta)\mid\mathcal F_\sim].
 <tbody>
 <tr>
 <td>Value recursion</td>
-<td>value functions, local aggregation and selection/evaluation</td>
+<td>value functions, local aggregation, selection and policy insertion</td>
 <td>pointwise domains, integrability and specified selection where required</td>
 </tr>
 <tr>
@@ -8315,16 +8408,16 @@ Q=\mathbb E[\mathrm G_\succ(V_\succ,X,A,\eta)\mid\mathcal F_\sim].
 </tbody>
 </table>
 <p>Copying is available in the Markov category of probability kernels: a state can be duplicated by the diagonal map. What fails for a general stochastic transition is preservation of that copying. Duplicating one random draw produces the same outcome twice, while two independent draws need not agree. Deterministic transitions preserve the diagonal. Fritz (2020), §10, Definition 10.1 and Remark 10.2, describes this distinction; it does not prove that every operation in a particular Bellman diagram preserves copying.</p>
-<p>DisCoPy supplies typed graph representations and composition operations. Any claimed universal property or equation-preserving interpretation still needs its own mathematical argument. The field and functional graphs represent the same authored equations under the assumptions of Bellman-SYM's Appendix C; they are not independently authored model sources.</p>
+<p>The Python library DisCoPy, on which the package builds its diagrams, supplies typed graph representations and composition operations. Any claimed universal property or equation-preserving interpretation still needs its own mathematical argument. The initial diagrams and the functional diagram of <a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> §4 represent the same authored equations under the assumptions of Bellman-SYM's Appendix C; they are not independently authored model sources.</p>
 <p><a id="f4-two-readings-transpose-under-the-pairing"></a></p>
 <h2 id="4-transition-pairing">4. Transition pairing<a class="headerlink" href="#4-transition-pairing" title="Permanent link">&para;</a></h2>
-<p>Write <span class="arithmatex">\(P_\prec\)</span> and <span class="arithmatex">\(P_{\succ,\pi}\)</span> for undiscounted transition expectations and <span class="arithmatex">\(\mathbb M_\prec,\mathbb M_{\succ,\pi}\)</span> for their forward probability propagation. With <span class="arithmatex">\(\langle\mu,f\rangle=\int f\,d\mu\)</span>,</p>
+<p>Write <span class="arithmatex">\(P_\prec\)</span> and <span class="arithmatex">\(P_{\succ,\pi}\)</span> for undiscounted transition expectations and <span class="arithmatex">\(\mathbb M_\prec,\mathbb M_{\succ,\pi}\)</span> for the corresponding forward maps of measures. With <span class="arithmatex">\(\langle\mu,f\rangle=\int f\,d\mu\)</span>,</p>
 <div class="arithmatex">\[
 \langle\mathbb M_\prec\mu,f\rangle=\langle\mu,P_\prec f\rangle,
 \qquad
 \langle\mathbb M_{\succ,\pi}\mu,f\rangle=\langle\mu,P_{\succ,\pi}f\rangle.
 \]</div>
-<p>These identities hold for bounded measurable <span class="arithmatex">\(f\)</span> and extend to absolutely integrable evaluations. They compose with reversed order. Constant-discount expected utility instead gives <span class="arithmatex">\(\mathbb T_{\succ,\pi}f=\bar r_\pi+\beta P_{\succ,\pi}f\)</span>, where <span class="arithmatex">\(\bar r_\pi\)</span> is expected reward and <span class="arithmatex">\(0&lt;\beta&lt;1\)</span> is the constant discount factor. An arrival reward or nonlinear aggregator also remains outside the transition pairing. Neither optimization nor a generic reward-bearing backward graph is the transpose of probability propagation.</p>
+<p>These identities hold for every measurable <span class="arithmatex">\(f\)</span> integrable under <span class="arithmatex">\(\mathbb M_\prec\mu\)</span>, respectively <span class="arithmatex">\(\mathbb M_{\succ,\pi}\mu\)</span>, in particular for bounded measurable <span class="arithmatex">\(f\)</span>, and for every nonnegative measurable <span class="arithmatex">\(f\)</span> with both sides in <span class="arithmatex">\([0,\infty]\)</span> (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6). They compose with reversed order. Constant-discount expected utility instead gives <span class="arithmatex">\(\mathbb T_{\succ,\pi}f=\bar r_\pi+\beta P_{\succ,\pi}f\)</span>, where <span class="arithmatex">\(\bar r_\pi\)</span> is expected reward and <span class="arithmatex">\(0&lt;\beta&lt;1\)</span> is the constant discount factor. An arrival reward or nonlinear aggregator also remains outside the transition pairing. Neither optimization nor a generic reward-bearing backward graph is the transpose of probability propagation.</p>
 <p><a id="f5-branching"></a></p>
 <h2 id="5-branching">5. Branching<a class="headerlink" href="#5-branching" title="Permanent link">&para;</a></h2>
 <p>A disjoint union <span class="arithmatex">\(\mathsf X_\succ=\bigsqcup_{j\in J}\mathsf X_{\succ,j}\)</span> can represent labeled continuation alternatives, with <span class="arithmatex">\(J\)</span> a finite label set. Two economic mechanisms determine how the label is obtained.</p>
@@ -8348,7 +8441,7 @@ Q=\mathbb E[\mathrm G_\succ(V_\succ,X,A,\eta)\mid\mathcal F_\sim].
 \longrightarrow\text{reference approximation}
 \longrightarrow\text{package computation}.
 \]</div>
-<p>Calibration fixes parameter values in the model, at one point of their admissible set. In a modular model this assignment comes from the declaration’s recorded sources at every occurrence (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §4). Method assignment specifies a numerical procedure; settings choose its resolution or tolerances. A <strong>reference approximation</strong> is the numerical map defined by that procedure and its settings, independently of one implementation. A <strong>handler</strong> is the package routine intended to compute it. Equations and stages are authored in <code>.bl</code>, and so are the methods, in a methods file that declares the settings they read; the calibration and the values of the settings are YAML, as Bellman-SYM's rules for <a href="../../wiki/methodization/">methodization</a> describe.</p>
+<p>Calibration fixes parameter values in the model, at one point of their admissible set. In a modular model this assignment comes from the declaration’s recorded sources at every occurrence (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §4). Method assignment specifies a numerical procedure; settings choose its resolution or tolerances. A <strong>reference approximation</strong> is the numerical map defined by that procedure and its settings, independently of one implementation. A <strong>handler</strong> is the package routine intended to compute it. Equations and stages are authored in <code>.bl</code>, and so are the methods, in a methods file that declares the settings they read; the calibration and the values of the settings are written in YAML files, as Bellman-SYM's rules for <a href="../../wiki/methodization/">methodization</a> describe.</p>
 <h3 id="61-conditions-on-realization">6.1 Conditions on realization<a class="headerlink" href="#61-conditions-on-realization" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>L1 — Types.</strong> A numerical representation must state its own input and output domains and any maps between grid and exact objects. Equal mathematical ranks do not make different numerical representations identical.</li>
@@ -8358,7 +8451,7 @@ Q=\mathbb E[\mathrm G_\succ(V_\succ,X,A,\eta)\mid\mathcal F_\sim].
 </ul>
 <p>The mathematical obligations therefore have two parts: relate the reference approximation to the target, and relate the package computation to that reference. Floating-point and implementation error may prevent exact equality even when the reference scheme is well defined. Neither part is proved by attaching a method name.</p>
 <h3 id="62-endogenous-grid-methods-and-envelopes">6.2 Endogenous-grid methods and envelopes<a class="headerlink" href="#62-endogenous-grid-methods-and-envelopes" title="Permanent link">&para;</a></h3>
-<p>Nested endogenous-grid methods and candidate-envelope methods may use different decompositions. Some methods compare outer choices while solving an inner conditional problem; others compare several candidate controls or values at the same state. Their dimensionality, interpolation and selection rules depend on the declared model and the method. A numerical envelope step need not be an authored <code>upper_env</code> equation, and a method name alone does not establish a particular rank or convergence theorem. The supported authoring boundaries are specified in Bellman-SYM's Appendix D.</p>
+<p>Nested endogenous-grid methods and candidate-envelope methods may use different decompositions. Some methods compare outer choices while solving an inner conditional problem; others compare several candidate controls or values at the same state. Their dimensionality, interpolation and selection rules depend on the declared model and the method. A numerical envelope step need not be an authored <code>upper_env</code> equation, and a method name alone does not establish a particular rank or convergence theorem. Bellman-SYM's Appendix D specifies the places at which a numerical method may attach.</p>
 <p><a id="f7-typing-operators"></a></p>
 <h2 id="7-types-and-identities">7. Types and identities<a class="headerlink" href="#7-types-and-identities" title="Permanent link">&para;</a></h2>
 <p>An operator's mathematical type is its rank, its domain and codomain. Its declared name identifies an occurrence or definition in the source; equal denotations need not collapse distinct authored names, and equal names in different contexts need not identify one operation. Locally bound functions retain typed arguments and results. A numerical method record additionally states the representation and settings used by its handler.</p>
@@ -8369,8 +8462,8 @@ Q=\mathbb E[\mathrm G_\succ(V_\succ,X,A,\eta)\mid\mathcal F_\sim].
 <p>The result has one component per coordinate, on the common domain where those derivatives exist. A scalar partial derivative alone does not specify that gradient.</p>
 <p><a id="f8-data-not-operators"></a></p>
 <h2 id="8-model-data-and-induced-operations">8. Model data and induced operations<a class="headerlink" href="#8-model-data-and-induced-operations" title="Permanent link">&para;</a></h2>
-<p>The transitions <span class="arithmatex">\(\mathrm g_\prec,\mathrm g_\succ\)</span>, local aggregators <span class="arithmatex">\(\mathrm G_\prec,\mathrm G_\succ\)</span>, feasibility correspondence <span class="arithmatex">\(\Gamma\)</span>, and shock laws are model data. A coarse signature may use them only as the data that define its builders' interpretations. A finer signature may expose the functions as typed operations or values in chosen function spaces. The distinction depends on the chosen signature; it is not an absolute division between functions that may and may not be operators.</p>
-<p>Transition expectations require measurable transitions and conditional laws. Value evaluation requires integrable local payoffs on its stated domain. Optimization additionally needs an appropriate objective, feasible actions, and selection conditions when a policy is required. A general recursive preference cannot be inferred from one pointwise integrand if it uses additional normalization or a different order of expectation and aggregation. The extension to such preferences remains unfinished. #todo</p>
+<p>The transitions <span class="arithmatex">\(g_\prec,g_\succ\)</span>, local aggregators <span class="arithmatex">\(G_\prec,G_\succ\)</span>, feasibility correspondence <span class="arithmatex">\(\Gamma\)</span>, and shock laws are model data. A coarse signature may use them only as the data that define its builders' interpretations. A finer signature may expose the functions as typed operations or values in chosen function spaces. The distinction depends on the chosen signature; it is not an absolute division between functions that may and may not be operators.</p>
+<p>Transition expectations require measurable transitions and conditional laws. A backward builder requires integrable local payoffs on its stated domain. Optimization additionally needs an appropriate objective, feasible actions, and selection conditions when a policy is required. A general recursive preference cannot be inferred from one pointwise integrand if it uses additional normalization or a different order of expectation and aggregation. The extension to such preferences remains unfinished. #todo</p>
 <p>With identity payoff aggregation and one feasible action, the decision builder reduces to its transition expectation. When the transition kernel is the point mass at the current state, this expectation is the identity. A scalar-multiplication method is not implied by the absence of choice.</p>
 <p><a id="f9-cuts"></a></p>
 <h2 id="9-method-assignment-boundaries">9. Method assignment boundaries<a class="headerlink" href="#9-method-assignment-boundaries" title="Permanent link">&para;</a></h2>
@@ -8413,7 +8506,7 @@ Q=\mathbb E[\mathrm G_\succ(V_\succ,X,A,\eta)\mid\mathcal F_\sim].
 </tr>
 </tbody>
 </table>
-<p>Connectors identify compatible fields between stages or periods. A nonidentity transformation must be authored explicitly; a renaming alone does not define it. <a href="../07-stage-composition/">Stage composition</a> and <a href="../08-periods-and-trellis/">Periods and trellis</a> discuss these connections. A global categorical presentation remains subject to its declared equations and verified interpretation, rather than following from the table.</p>
+<p>Connectors identify compatible variables between stages or periods. A nonidentity transformation must be authored explicitly; a renaming alone does not define it. <a href="../07-stage-composition/">Stage composition</a> and <a href="../08-periods-and-trellis/">Periods and trellis</a> discuss these connections. A global categorical presentation remains subject to its declared equations and verified interpretation, rather than following from the table.</p>
 <h2 id="11-related-documents">11. Related documents<a class="headerlink" href="#11-related-documents" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../APPX-C-STAGE-TERM/">The stage term</a> and <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a>.</li>

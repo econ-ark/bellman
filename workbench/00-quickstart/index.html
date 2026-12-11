@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1401,6 +1401,8 @@
       
         
       
+        
+      
     
     
     
@@ -1486,7 +1488,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1515,6 +1517,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2023,6 +2053,8 @@
       
         
       
+        
+      
     
     
     
@@ -2081,6 +2113,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2304,7 +2364,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2520,7 +2580,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2550,6 +2610,8 @@
   
     
     
+      
+        
       
         
       
@@ -2655,6 +2717,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3082,7 +3172,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3519,7 +3609,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6035,7 +6125,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7737,7 +7827,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8004,23 +8094,23 @@
 
 
 <h1 id="quickstart">Quickstart<a class="headerlink" href="#quickstart" title="Permanent link">&para;</a></h1>
-<p>Open the supplied portfolio model, find the portfolio decision in its source, and trace one of its operations in the diagram. You need a <a href="../../overview/00-install/">Workbench installation</a> and a Bellman checkout containing the example.</p>
+<p>Open the supplied portfolio model, find the portfolio decision in its source, and trace one of its operations in the diagram. You need a <a href="../../overview/00-install/">Workbench installation</a> and a Bellman checkout containing the example. If you installed the desktop application from a download, you have no checkout yet: on the page of the release, under <strong>Assets</strong>, download <strong>Source code (zip)</strong> and open the file to unpack it. The unpacked folder serves as the checkout.</p>
 <h2 id="1-open-the-example">1 Open the example<a class="headerlink" href="#1-open-the-example" title="Permanent link">&para;</a></h2>
 <p>In the desktop app, choose <strong>File → Open Project…</strong> and open <code>applications/cons-port</code> inside the Bellman checkout. For the browser version, activate the Python environment used to install Workbench and run this command from the checkout:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>bellman-workbench<span class="w"> </span>applications/cons-port
 </code></pre></div>
-<p>The <strong>Trellis</strong> view opens on <code>spec.cons-port.yml</code>, the recipe with consumption before portfolio choice. A <strong>stage</strong> describes one part of the problem, such as allocating wealth to assets. A <strong>trellis</strong> arranges the stages across periods and connects the quantities they exchange.</p>
+<p>The <strong>Trellis</strong> view opens on <code>spec.cons-port.yml</code>, the recipe with consumption before portfolio choice. A <strong>stage</strong> describes one part of the problem, such as allocating wealth to assets. A <strong>trellis</strong> arranges the stages across periods and connects their outgoing and incoming states.</p>
 <h2 id="2-open-a-stage">2 Open a stage<a class="headerlink" href="#2-open-a-stage" title="Permanent link">&para;</a></h2>
 <ol>
-<li>In <strong>Files</strong>, expand <code>declaration/stages/port</code> and select <code>port.bl</code>. If the file tree is folded, select <strong>Files</strong> in the top bar.</li>
+<li>In <strong>Files</strong>, expand <code>declaration/stages/port</code> and select <code>port.bl</code>. If the file tree is folded, select <strong>Files</strong> in the main bar.</li>
 <li>Choose <strong>Stage</strong> above the diagram if the <strong>Trellis</strong> view is still selected. The editor shows the portfolio stage alongside its diagram.</li>
 <li>Select <strong>Forward</strong> under <strong>Direction</strong> and <strong>Operator</strong> under <strong>Graph</strong>. In the <code>dcsn_to_cntn</code> frame, select <code>𝑔≻∗μ</code>, the operation that applies the law of motion to a distribution. Use <strong>Fit</strong> at the foot of the graph if the frame is out of view.</li>
 <li>In <strong>Details</strong>, follow the source link to the law of motion for <code>w</code>, the resources carried forward after returns and income. Open <strong>Parameters</strong> under the editor to find the gross safe return <code>R</code> and the calibration file that supplies it.</li>
 </ol>
-<p>The path at the top identifies the recipe and the period you are reading. In this model, <code>periods[0]</code> is the terminal period.</p>
+<p>The path in the main bar identifies the recipe and the period you are reading. In this model, <code>periods[0]</code> is the terminal period.</p>
 <p><a href="../../_assets/workbench/portfolio-stage.png"><img alt="Workbench with the portfolio stage in the editor, its forward diagram to the right, and Parameters below the source." src="../../_assets/workbench/portfolio-stage.png" /></a></p>
 <h2 id="3-check-the-reading">3 Check the reading<a class="headerlink" href="#3-check-the-reading" title="Permanent link">&para;</a></h2>
-<p>Use <strong>Problems</strong> above the diagram to see what Workbench could not read or connect. Select a problem to locate the source when a location is available. The model’s <a href="../../Bellman-Sym/03-field-equations/">equations</a> specify the economic problem. Seeing its diagram confirms that Workbench can display a reading of those equations. A numerical solution is a separate step in the <a href="../../overview/06-workflow/">modelling workflow</a>.</p>
+<p>Use <strong>Problems</strong> above the diagram to see what Workbench could not read or connect. Select a problem to locate the source when a location is available. The model’s <a href="../../Bellman-Sym/03-field-equations/">equations</a> specify the economic problem. Seeing its diagram confirms that Workbench can display a reading of those equations. A numerical solution is a separate step in the <a href="../../overview/06-workflow/">modeling workflow</a>.</p>
 <p>Continue with <a href="../03-inspect-a-model/">Inspect a model</a> to read a stage in a particular period or <a href="../05-create-and-connect/">Create and connect stages</a> to start your own project.</p>
 
 

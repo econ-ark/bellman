@@ -865,6 +865,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#3-the-methods-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3 The methods file
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1000,7 +1011,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1435,6 +1446,8 @@
       
         
       
+        
+      
     
     
     
@@ -1520,7 +1533,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1549,6 +1562,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2057,6 +2098,8 @@
       
         
       
+        
+      
     
     
     
@@ -2115,6 +2158,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2338,7 +2409,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2554,7 +2625,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2584,6 +2655,8 @@
   
     
     
+      
+        
       
         
       
@@ -2689,6 +2762,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3116,7 +3217,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3553,7 +3654,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6069,7 +6170,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7771,7 +7872,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8003,6 +8104,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#3-the-methods-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3 The methods file
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8074,78 +8186,93 @@
 <h1 id="the-bellman-sym-language">The Bellman-SYM language<a class="headerlink" href="#the-bellman-sym-language" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>A stage is written in a stage file (a <code>.bl</code> file), and we read the buffer-stock file part by part. Every object has a type, and a field's type says where the field is known and what values it takes. The file opens with a preamble that declares parameters, shocks and functions. Its five blocks follow: two state the laws of motion, two state how value is computed backward, and one states the choice. Annotations give blocks and equations addresses; a numerical method can attach at an address only when the constructed object there admits that method.</p>
+<p>In the buffer-stock model, income shocks determine the resources available for consumption and saving. The stage file states the laws of motion, the value equations and the consumption choice. The methods file specifies how to compute the consumption policy on a grid.</p>
 </div>
-<p>Now that we have the core concepts, let's turn to the Bellman-SYM language. We write the stage of the previous page as a stage file, and the next page joins stage files into periods and a trellis. </p>
 <h2 id="1-the-stage-syntax">1 The stage syntax<a class="headerlink" href="#1-the-stage-syntax" title="Permanent link">&para;</a></h2>
-<p>We declare a stage in a stage file (a <code>.bl</code> file). A stage file declares the objects of a stage (<a href="../02-stage/">The stage</a> §1), together with their types. The types are the information, necessary and sufficient, that Bellman-SYM needs in order to turn the equations of the file, which are written as in a paper, into the operators that give the model its meaning. </p>
-<p>It is useful to understand what the types do before writing a file.</p>
+<p><a href="../02-stage/">The stage</a> introduced a simple model with assets <code>b</code> and one income draw <code>y</code>. The <a href="../../examples/buffer-stock/buffer_stock/">buffer-stock application</a> writes arrival assets as <code>k</code> and distinguishes a permanent income shock <code>ψ</code> from a transitory shock <code>ξ</code>. The individual observes market resources <code>m</code> before choosing consumption <code>c</code> and saving the remainder <code>a</code>.</p>
 <h3 id="11-typing">1.1 Typing<a class="headerlink" href="#11-typing" title="Permanent link">&para;</a></h3>
-<p>Every object in a stage is typed with a colon <code>:</code>. A field's type gives its set of values and its perch: <code>b : ℝ₊ @ !arvl</code> declares <code>b</code> a field known on arrival with values in ℝ₊. A field known at decision need not be known on arrival; seen from the arrival perch it is random, and a law of motion, with its shock, determines it from the arrival fields. Each object is typed once in the stage file. </p>
-<p>A type may have several components: a set, a role word such as <code>!ctrl</code> for the control, and a perch word such as <code>!arvl</code>, joined by <code>@</code> in any order. A shock's distribution is not a type and is written on its own line with <code>~</code>. <a href="../../Bellman-Sym/01-stage/">Stages</a> states the typing rules in full.</p>
+<p>A colon introduces a type. For example, <code>β : (0,1)</code> gives the discount factor its declared set, the interval strictly between zero and one.</p>
+<p>The symbol <code>@</code> combines the parts of a type. In <code>c : ℝ₊₊ @ !ctrl</code>, the set requires positive consumption and the role identifies consumption as the control the individual chooses. <a href="../../Bellman-Sym/01-stage/">Stages</a> gives the typing rules.</p>
 <h2 id="2-the-buffer-stock-stage-file">2 The buffer-stock stage file<a class="headerlink" href="#2-the-buffer-stock-stage-file" title="Permanent link">&para;</a></h2>
 <h3 id="21-preamble">2.1 Preamble<a class="headerlink" href="#21-preamble" title="Permanent link">&para;</a></h3>
-<p>The buffer-stock stage file first declares its parameters, its shocks and its functions, in what we call informally the 'preamble' of the stage. Each declaration is a name, a colon and a type: <code>β : (0,1)</code> says that the discount factor lies in the open unit interval.  Here is the buffer-stock preamble. 
+<p>The preamble of <code>buffer_stock.bl</code> names the sets <code>Xm</code> for resources and <code>Xa</code> for assets and savings. The symbol <code>~</code> assigns each income shock its probability law. Definitions begin with <code>:=</code>, including those for utility, marginal utility, inverse marginal utility and the set of feasible consumption choices <code>Γ_c</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>@stage: buffer_stock
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a># Declare parameters, shocks and functions
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>β : (0,1)
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>ρ : (1, inf)
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>R : ℝ₊₊
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>μ_y : ℝ
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>σ_y : ℝ₊
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>y : ℝ₊₊
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>y ~ LogNormal(μ_y, σ_y)
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)
-</code></pre></div></p>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Xm := ℝ
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>Xa := ℝ
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>β : (0,1)        :: ["discount factor"]
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>ρ : (1, inf)     :: ["coefficient of relative risk aversion, greater than one"]
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>R : ℝ₊₊          :: ["gross interest rate"]
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>Γ : ℝ₊₊          :: ["deterministic permanent income growth factor"]
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>σ_ψ : ℝ₊         :: ["standard deviation of the log permanent shock"]
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>σ_ξ : ℝ₊         :: ["standard deviation of the log transitory shock, conditional on a positive draw"]
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>p_zero : (0,1)   :: ["probability ℘ of a zero transitory draw"]
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>μ_ξ := -log(1 - p_zero) - σ_ξ^2/2   :: ["log-mean of the positive transitory draw, at which E[ξ] = 1"]
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>ψ : ℝ₊₊
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>ξ : ℝ₊
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>ξ ~ Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_ξ, σ_ξ)))
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)         :: [id=util]
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>𝑑𝑢(c : ℝ₊₊) := c^(-ρ)               :: [id=marg_util]
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>𝑑𝑢𝑖𝑛𝑣(v : ℝ₊₊) := v^(-1/ρ)     :: [id=inv_marg_util]
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>Γ_c(x : Xm) := {c : ℝ₊₊ | c &lt; x + h_min[&gt;]}   :: [id=feasible_consumption]
+</code></pre></div>
+<p>At market resources <code>m</code>, the last line requires positive consumption below <code>m + h_min[&gt;]</code>, where <code>h_min[&gt;]</code> is minimum human wealth at continuation. Savings must therefore exceed <code>−h_min[&gt;]</code>, the borrowing limit. In the stationary application, future income can be zero in each period, so minimum human wealth and the borrowing limit are both zero. Feasible savings then satisfy <span class="arithmatex">\(0&lt;a&lt;m\)</span>, although <code>Xa</code> is the whole real line. The simple model of <a href="../02-stage/">The stage</a> §1 admits <code>c = m</code>; this set does not.</p>
 <h3 id="22-blocks">2.2 Blocks<a class="headerlink" href="#22-blocks" title="Permanent link">&para;</a></h3>
-<p>A <strong>block</strong> connects one perch to the next, forward or backward. Its header, an annotation in square brackets, names the block and types its inputs and outputs; its body, in braces, holds the equations. Two blocks state the laws of motion, <code>arvl_to_dcsn</code> and <code>dcsn_to_cntn</code>; two state how value is computed backward, <code>cntn_to_dcsn</code> and <code>dcsn_to_arvl</code>; and the <code>policy</code> block states the choice. Let's look at the <code>arvl_to_dcsn</code> block:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>[id=arvl_to_dcsn, (b : ℝ₊ @ !arvl, y) -&gt; (m : ℝ₊₊ @ !dcsn)] {
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    m = R*b + y                  :: [id=resources]
+<p>A <strong>block</strong> has a header in square brackets and equations in braces. A forward header lists the states, shocks and controls used to compute the next state. The first forward block takes assets at arrival (<code>!arvl</code>) to resources at decision (<code>!dcsn</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>[id=arvl_to_dcsn, (k : Xa, ψ, ξ) : !arvl -&gt; (m : Xm) : !dcsn] {
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    m = R*k/(Γ*ψ) + ξ               :: [id=market_resources]
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>}
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -&gt; (a : Xa) : !cntn] {
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    a = m - c                       :: [id=savings]
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>}
 </code></pre></div>
-<p>Note that the body of a block begins with <code>{</code> and ends with <code>}</code>, and that within it each equation has a field on its left side and a formula on its right. A block is annotated in the square brackets before its body, and an equation after the <code>::</code> symbol: the annotation <code>:: [id=resources]</code> gives the equation its address. An <code>id</code> has no mathematical meaning: it gives the line an address, by which a methods file names it. <a href="../../Bellman-Sym/04-methodization/">Methodization</a> lists the constructed operators, <a href="../08-fields-evaluation-and-methods/">evaluated fields</a> and <a href="../../wiki/builder/">builders</a> to which methods can attach.</p>
-<p>A forward block's header lists every field its equations read that no earlier line of the block defines, including a control or a shock, and the state fields it writes. A backward block's header lists the value fields it reads and writes and the controls at which its equations are read, and no state. For example, the value equation <code>V = 𝑢(c, H_d) + β*V[&gt;]</code> in a housing stage reads <code>H_d</code>, a decision state, without listing it: that state is a coordinate of the decision value. A state of the backward block's input perch must instead be reached through the law of motion. A state listed on a backward header is refused.</p>
-<p>A field can also be defined within a block. Such a field is neither a state nor a control; it is just an intermediate quantity. For instance:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>[id=arvl_to_dcsn, (b : ℝ₊ @ !arvl, y) -&gt; (m : ℝ₊₊ @ !dcsn)] {
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    rtrns_b = R*b  
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    m = rtrns_b + y                  :: [id=resources]
+<p>A perch name on one side of a header applies to the states there. The shocks <code>ψ</code> and <code>ξ</code> belong to no perch and are drawn between arrival and decision. Arrival assets <code>k</code> are in units of the previous period’s permanent income. Permanent income grows by the factor <code>Γ*ψ</code>, so <code>R*k/(Γ*ψ)</code> expresses the asset return in current units. Adding <code>ξ</code> gives resources in those units. The second block subtracts consumption to obtain savings at continuation (<code>!cntn</code>).</p>
+<p>The <code>id</code> names a block or an equation within it. A methods file can refer to a block by its name, such as <code>dcsn_to_arvl</code>, or to a particular equation within the block. The marks <code>[&lt;]</code>, <code>[~]</code> and <code>[&gt;]</code> identify arrival, decision and continuation within the same stage at any date. The decision mark is usually omitted in the file, and the package prints it, <code>𝑉∼</code> and <code>𝑐∼</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>[id=cntn_to_dcsn, (V[&gt;] : ℝ @ !vlu, h_min[&gt;] : ℝ₊ @ !vlu @ !cnst, c) : !cntn -&gt; (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    V = 𝑢(c) + β*V[&gt;]               :: [id=value]
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    h_min = h_min[&gt;]                 :: [id=minimum_human_wealth]
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>}
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>[id=dcsn_to_arvl, (V, h_min) : !dcsn -&gt; (V[&lt;] : ℝ @ !vlu, h_min[&lt;] : ℝ₊ @ !vlu @ !cnst) : !arvl] {
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    V[&lt;] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)     :: [id=value]
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    h_min[&lt;] = if σ_ψ &gt; 0 then 0 else Γ*h_min/R :: [id=borrowing_bound]
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>}
 </code></pre></div>
-<p>The underscore in <code>rtrns_b</code> is part of the name and indexes nothing. </p>
-<p>Combining the other blocks, the whole stage file is:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>@stage: buffer_stock
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a># Declare parameters, shocks and functions
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>β : (0,1)
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>ρ : (1, inf)
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>R : ℝ₊₊
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>μ_y : ℝ
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>σ_y : ℝ₊
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>y : ℝ₊₊
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>y ~ LogNormal(μ_y, σ_y)
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a># Blocks
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>[id=arvl_to_dcsn, (b : ℝ₊ @ !arvl, y) -&gt; (m : ℝ₊₊ @ !dcsn)] {
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    m = R*b + y                  :: [id=resources]
-<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>}
-<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -&gt; (a : ℝ₊) : !cntn] {
-<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>    a = m - c                    :: [id=savings]
-<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>}
-<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>[id=cntn_to_dcsn, (V[&gt;] : ℝ @ !vlu, c) : !cntn -&gt; (V : ℝ @ !vlu) : !dcsn] {
-<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    V = 𝑢(c) + β*V[&gt;]            :: [id=value]
-<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>}
-<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>[id=dcsn_to_arvl, V : !dcsn -&gt; (V[&lt;] : ℝ @ !vlu) : !arvl] {
-<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>    V[&lt;] = E_{y}(V)              :: [id=value]
-<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>}
-<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>[id=policy, V[&gt;] : !cntn -&gt; c] {
-<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>    c = argmax_{c}(𝑢(c) + β*V[&gt;]) :: [id=choice]
-<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>}
+<p>A backward value header lists the values read and written and any control at which its equations are evaluated. The state at the output perch is the argument of the resulting value function and is omitted from the header. At decision the individual receives current utility plus discounted continuation value. At arrival the stage averages decision value over the two shocks. Value is measured in units of permanent income raised to <span class="arithmatex">\(1-\rho\)</span>, hence the factor <code>(Γ*ψ)^(1-ρ)</code>. The decision block carries minimum human wealth back from continuation. The arrival block sets it to zero when <code>σ_ψ &gt; 0</code>, as in the application’s calibration.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>[id=policy, (V[&gt;] : ℝ @ !vlu, h_min[&gt;]) : !cntn -&gt; (c : ℝ₊₊ @ !ctrl) : !dcsn] {
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[&gt;])     :: [id=optimality]
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>}
 </code></pre></div>
-<p>In the blocks above, <code>V[&gt;]</code> is the continuation value the stage receives, <code>V</code> the decision value, and <code>V[&lt;]</code> the arrival value; the marks <code>[&gt;]</code> and <code>[&lt;]</code> select perches, not calendar periods. Listing <code>y</code> among the inputs of the first block makes income an argument of its law of motion; it does not place <code>y</code> at the arrival perch, whose information is everything known before income is drawn. The operator <code>E_{y}</code> averages over the income law, and <code>argmax_{c}</code> gives the set of feasible maximizers: the policy block states that the policy lies in that set, and choosing one member of it is the task of a numerical method (<a href="../../Bellman-Sym/01-stage/">Stages</a> §4 says when a maximizer exists). </p>
-<p>Note that the file has no line for the borrowing constraint: the equation <code>a = m - c</code> and the declared domains of <code>c</code> and <code>a</code> jointly impose <code>0 &lt; c ≤ m</code>, and the maximization ranges over these feasible choices.</p>
+<p>For each feasible trial consumption <code>cp</code>, the objective evaluates the continuation value function at savings <code>m − cp</code>. The <code>argmax</code> identifies the set of maximizers. A solution method selects a consumption policy from that set when several policies attain the maximum. For the stationary buffer-stock continuation value, the maximizer is unique at each positive level of resources. <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/#r7-the-operations-a-line-writes">Appendix C, rules R7–R8</a> gives the general interpretation.</p>
+<h2 id="3-the-methods-file">3 The methods file<a class="headerlink" href="#3-the-methods-file" title="Permanent link">&para;</a></h2>
+<p>The accompanying <code>methods.bl</code> identifies the same <code>policy</code> block and assigns the <strong>endogenous grid method</strong> (<code>!egm</code>). The method fixes savings points <span class="arithmatex">\(a_j\)</span> and computes the corresponding resource levels. The first savings point is <code>extra_grid</code> above the borrowing limit, or 0.001 in the stationary application.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>[id=policy, policy.method : !egm | policy.grid : !Cartesian(a=(extra_grid - h_min[&gt;], a_max, n_a))
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    | policy.evaluate.method : !Linear] {
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    c[&gt;] = (β*D_{a}V[&gt;])^(-1/ρ)       :: [id=InvEuler]
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    m[&gt;] = a + c[&gt;]                 :: [id=g_cntn_to_dcsn]
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    c[~] = c[&gt;]                     :: [id=cons_choice]
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>}
+</code></pre></div>
+<p>The first line computes candidate consumption <span class="arithmatex">\(f(a)\)</span> from marginal continuation value. The second gives the resources <span class="arithmatex">\(\varphi(a)=a+f(a)\)</span> required to save <span class="arithmatex">\(a\)</span> and consume <span class="arithmatex">\(f(a)\)</span>. The third states the relation to the consumption policy, <span class="arithmatex">\(\pi(\varphi(a))=f(a)\)</span>. <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/#46-the-endogenous-grid-policy-with-and-without-its-final-line">Appendix C §4.6</a> gives the conditions under which these pairs identify the policy.</p>
+<p>The header assigns linear interpolation (<code>!Linear</code>) to <code>policy.evaluate</code>, the operation that evaluates the policy between the computed resource levels. The methods file gives no rule for resources below the first such level. At the smallest arrival asset point in the stationary application, a zero transitory draw can put resources in this interval. Extending the first positive consumption value as a constant would make consumption exceed resources near zero.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>[id=cntn_to_dcsn] {
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    D_{m}V = 𝑑𝑢(c)                                  :: [id=marginal]
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>}
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>[id=dcsn_to_arvl
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    | E_ψ_ξ.method : !gauss_hermite(n_ψ=n_ψ_nodes, n_ξ=n_ξ_nodes)
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    | evaluate.method : !Linear
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    | evaluate.grid : !Cartesian(k=(k_min, k_max, n_k))] {
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    D_{k}V[&lt;] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)    :: [id=marginal]
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>}
+</code></pre></div>
+<p>The remaining two entries add derivatives to the decision and arrival value equations. The arrival entry uses quadrature to approximate the expectation over the income shocks and linear interpolation on a grid of assets <code>k</code> to represent arrival value and its derivative. <a href="../../Bellman-Sym/04-methodization/">Methodization</a> describes how methods are assigned to a <a href="../../wiki/builder/">builder</a>, the operation defined by a block, or to a <a href="../08-fields-evaluation-and-methods/">function to represent numerically</a>.</p>
 
 
 
@@ -8253,6 +8380,9 @@
         <script src="../../_javascripts/figure_sequences.js"></script>
       
     
+  
+    <script src="../../_javascripts/mathjax.js"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
   
 
   </body>

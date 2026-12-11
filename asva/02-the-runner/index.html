@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6046,7 +6136,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7748,7 +7838,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8034,7 +8124,7 @@
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../../Bellman-Sym/API/factory/spec-factory/">Recipe functions</a>: slots, fills, <code>load_recipe</code> and <code>assemble_trellis</code>.
 <strong>Used by</strong> — <a href="../03-parameter-sweeps/">Parameter sweeps</a>: the tests as the points of a sweep.
-<strong>See also</strong> — <a href="../../wiki/">Asva</a> §2: the modules of the package.</p>
+<strong>See also</strong> — <a href="../../bellman-calculus/catalogues/">Asva</a> §2: the modules of the package.</p>
 </details>
 <h2 id="1-the-modules-of-the-runner">1 The modules of the runner<a class="headerlink" href="#1-the-modules-of-the-runner" title="Permanent link">&para;</a></h2>
 <table>
@@ -8107,7 +8197,7 @@
 </code></pre></div>
 <p><code>assemble_trellis(registry, recipe, **test.slots)</code> of <code>bellman.trellis</code> takes the same keywords and goes on to elaborate and bind: it returns the <a href="../../wiki/trellis/">specified trellis</a> of the test's model, every stage of every period with its calibration, methods and settings bound, which the reader's own code solves. A slot that no test binds contributes nothing, so the tests of a run name only the slots they change (<a href="../../Bellman-Sym/API/factory/spec-factory/">Recipe functions</a> §2.3).</p>
 <h2 id="3-tests-over-several-axes">3 Tests over several axes<a class="headerlink" href="#3-tests-over-several-axes" title="Permanent link">&para;</a></h2>
-<p><code>param_grid(**axes)</code>, from <code>asva.run.sweep</code>, returns the Cartesian product of named lists of values as a list of dictionaries, the last axis varying fastest. A test set over several axes writes each dictionary of the product into a bundle:</p>
+<p><code>param_grid(**axes)</code>, from <code>asva.run.sweep</code>, returns the Cartesian product of named lists of values as a list of dictionaries, the last axis varying fastest. A test set over several axes writes each dictionary of the product into a bundle. The two axes below are of different kinds: the discount factor β is a parameter of the economic model, and <code>n_a</code>, the number of points of the savings grid, is a numerical setting:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">asva.run.sweep</span><span class="w"> </span><span class="kn">import</span> <span class="n">param_grid</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">asva.run.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestSpec</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>

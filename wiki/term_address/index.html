@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7719,7 +7809,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8028,7 +8118,7 @@
 <p>Explicit ids survive changes that would shift ordinal positions, but no address is invariant under arbitrary source edits. Construction diagnostics use the address to look up a <a href="../source_span/">source span</a>, or report the address alone when positions are unavailable.</p>
 <h2 id="inspection-and-places">Inspection and places<a class="headerlink" href="#inspection-and-places" title="Permanent link">&para;</a></h2>
 <p>An address does not imply that its item is a separate graph box or a place a methods file can type. An alias can remain inspectable after substitution. Supported implicit <a href="../statement/">statements</a> and named <a href="../operator/">operator</a> occurrences can receive methods without <code>!node</code>; an authored node needs an explicit id for method attachment. Positional statement addresses support records and diagnostics, not stable user bindings.</p>
-<p>The entry <a href="../methodization/">methodization</a> states the places a methods file can type: a whole <a href="../builder/">builder</a>; the Evaluation that closes a builder, where a representation of what it stores stands; a named statement; a function the stage file defines; the name of an operator, which stands for every occurrence of the operator in a block or in the stage; and one occurrence of the operator in one line. A name and one of its occurrences cannot both be typed: the package refuses the two entries together under the rule <code>component-typed-twice</code>. A place names an existing computation and creates no equation.</p>
+<p>The entry <a href="../methodization/">methodization</a> states the places a methods file can type: a whole <a href="../builder/">builder</a>; the Evaluation that closes a builder, where a representation of what it stores stands; a named statement marked <code>!node</code>; a function the stage file defines; the name of an operator, which stands for every occurrence of the operator in a block or in the stage; and one occurrence of the operator in one line. A name and one of its occurrences cannot both be typed: the package refuses the two entries together under the rule <code>component-typed-twice</code>. A place names an existing computation and creates no equation.</p>
 <p>A <a href="../term_json_encoding/">decoder</a>'s path such as <code>items[3].d.subject</code> locates a defect inside an encoded value. It is a descriptive structural path, not a term address or a promise of JSONPath-standard conformance. See <a href="../../Bellman-Sym/API/stage/07-methods/">Methods and places</a>.</p>
 
 

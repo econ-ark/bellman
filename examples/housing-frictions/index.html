@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -3803,10 +3893,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-inspect-the-declaration" class="md-nav__link">
+  <a href="#2-declaration-files" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 Inspect the declaration
+        2 Declaration files
       
     </span>
   </a>
@@ -6024,7 +6114,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7726,7 +7816,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7903,10 +7993,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-inspect-the-declaration" class="md-nav__link">
+  <a href="#2-declaration-files" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 Inspect the declaration
+        2 Declaration files
       
     </span>
   </a>
@@ -7984,10 +8074,11 @@
 <h1 id="housing-adjustment">Housing adjustment<a class="headerlink" href="#housing-adjustment" title="Permanent link">&para;</a></h1>
 <p>A household holds financial assets and housing. After observing income, it chooses whether to keep its home or adjust its housing stock. Both paths include consumption and saving; the adjustment path also chooses a new housing stock and pays a proportional adjustment cost.</p>
 <h2 id="1-the-choice-shown">1 The choice shown<a class="headerlink" href="#1-the-choice-shown" title="Permanent link">&para;</a></h2>
-<p>The homepage diagram shows the forward part of <code>house_choice</code>, the <a href="../../wiki/stage/">stage</a> that states the keep-or-adjust decision. It shows how incoming assets and earnings determine available resources, then how the two branches pass quantities to their respective saving stages. The Source tab shows the same forward declaration.</p>
+<p>The homepage diagram shows the forward part of <code>house_choice</code>, the <a href="../../wiki/stage/">stage</a> that states the keep-or-adjust decision. It shows how incoming assets and earnings determine available resources, then which states each branch passes to its saving stage. The Source tab shows the same forward declaration.</p>
 <p>On the keep branch, housing remains available alongside financial resources. On the adjust branch, the existing house's value becomes available to finance consumption, saving and new housing. These later choices are written separately in <code>keeper_saving</code> and <code>adjuster_saving</code>.</p>
-<h2 id="2-inspect-the-declaration">2 Inspect the declaration<a class="headerlink" href="#2-inspect-the-declaration" title="Permanent link">&para;</a></h2>
-<p>Read <a href="https://github.com/econ-ark/bellman/blob/main/applications/housing-frictions/declaration/stages/house_choice/house_choice.bl">the choice stage</a> and the <a href="https://github.com/econ-ark/bellman/blob/main/applications/housing-frictions/economics.md">model's source notes</a>. The files are in <code>applications/housing-frictions/</code>; <a href="../../overview/07-workbench/">Bellman Workbench</a> displays their equations, quantities and diagrams.</p>
+<p><a id="2-inspect-the-declaration"></a></p>
+<h2 id="2-declaration-files">2 Declaration files<a class="headerlink" href="#2-declaration-files" title="Permanent link">&para;</a></h2>
+<p>Read <a href="https://github.com/econ-ark/bellman/blob/main/applications/housing-frictions/declaration/stages/house_choice/house_choice.bl">the choice stage</a> and the <a href="https://github.com/econ-ark/bellman/blob/main/applications/housing-frictions/economics.md">model's source notes</a>. The files are in <code>applications/housing-frictions/</code>; <a href="../../overview/07-workbench/">Bellman Workbench</a> displays their equations, variables and diagrams.</p>
 <p>The earnings profile, terminal value and consumption-utility exponent still require confirmation against the model's source, as the notes explain. This example is for inspecting the declaration; it reports no numerical solution.</p>
 
 

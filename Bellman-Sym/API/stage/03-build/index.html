@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1947,6 +1977,8 @@
       
         
       
+        
+      
     
     
     
@@ -2005,6 +2037,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2161,6 +2221,17 @@
     <span class="md-ellipsis">
       
         5 The hypergraph
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-handlers-of-the-graphs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6 Handlers of the graphs
       
     </span>
   </a>
@@ -2330,7 +2401,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2546,7 +2617,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2576,6 +2647,8 @@
   
     
     
+      
+        
       
         
       
@@ -2681,6 +2754,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3108,7 +3209,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3545,7 +3646,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6061,7 +6162,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7763,7 +7864,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7983,6 +8084,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#6-handlers-of-the-graphs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6 Handlers of the graphs
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8090,22 +8202,22 @@
 <h1 id="the-builders-graphs">The builders graphs<a class="headerlink" href="#the-builders-graphs" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p><code>stage.builder</code> reaches each builder of a stage by the ordered pair of <a href="../../../../wiki/perch/">perches</a> it joins, <code>stage.builder["cntn", "dcsn"]</code>, and each perch reaches the builders of the edge that leaves it, <code>stage.dcsn.builder.bwd</code>, a path defined as one such pair. The builders stand in two builders graphs: <code>stage.builder.bwd</code>, the backward builders on value functions that a solution applies, and <code>stage.builder.fwd</code>, the forward builders on measures that a simulation applies. Each graph answers the verbs of §3 and opens to a finer grain by an attribute. Every listing is printed by the package from <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>.</p>
+<p>Select a builder by the block name in the stage file, for example <code>stage.builder["cntn_to_dcsn"]</code>. At a <a href="../../../../wiki/perch/">perch</a>, <code>stage.dcsn.builder.bwd</code> selects the backward builder of the edge leaving decision. The backward builders graph, <code>stage.builder.bwd</code>, acts on value functions. The forward builders graph, <code>stage.builder.fwd</code>, acts on measures. The examples use the consumption stage of the portfolio-choice model.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../01-the-stage/">The stage</a>: the object <code>stage</code> below; <a href="../02-initial/">The initial diagrams</a>: the blocks these graphs read as operators.
 <strong>Used by</strong> — <a href="../04-builder/">A builder</a> and <a href="../05-piece/">A piece</a>: what a builder and an operator inside it answer.
 <strong>Formal account</strong> — <a href="../../../../bellman-calculus/05-Operators%20and%20builders/">Operators and builders</a>: the operators these graphs denote.
-<strong>See also</strong> — <a href="../../">API</a> §2.4: every path of the stage object in one table.</p>
+<strong>See also</strong> — <a href="../../">API</a> §2.4: every path of the stage object in one table; <a href="../../../04a-handlers/">Handlers</a>: the programs named at operator places and their cover of the parts.</p>
 </details>
-<p>A <strong>builders graph</strong> holds the <a href="../../../01-stage/#3-builder-blocks">blocks</a> of one direction as the operators they denote, one box per block. That box is the block's <strong>builder</strong>: in the backward graph an operator on value functions, in the forward graph an operator on finite measures over the states. The block and its builder share the block's id and are two objects, so that a request about the block, <code>stage.initial.backward["cntn_to_dcsn"]</code>, and one about the builder, <code>stage.builder["cntn", "dcsn"]</code>, are different requests. Reaching a builder neither solves nor simulates anything; it answers what the operator is.</p>
+<p>A <strong>builders graph</strong> holds the <a href="../../../01-stage/#3-builder-blocks">blocks</a> of one direction as the operators they denote, one box per block. That box is the block’s <strong>builder</strong>. A backward builder acts on value functions. A forward builder’s card shows the update of an individual’s state variables (<code>!var → !var</code>) and the induced map of their joint finite measures (<code>!measure → !measure</code>). The block and its builder share the block's id and are two objects, so that a request about the block, <code>stage.initial.backward["cntn_to_dcsn"]</code>, and one about the builder, <code>stage.builder["cntn_to_dcsn"]</code>, are different requests. Reaching a builder neither solves nor simulates anything; it answers what the operator is.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">elaborate_stage</span><span class="p">,</span> <span class="n">load_stage</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">))</span>
 </code></pre></div>
 <h2 id="1-the-builders-by-their-two-ends">1 The builders by their two ends<a class="headerlink" href="#1-the-builders-by-their-two-ends" title="Permanent link">&para;</a></h2>
-<p>A builder joins two perches in order: it reads the objects of the first perch and writes those of the second, as the header of its block declares them. The block <code>cntn_to_dcsn</code> reads the value at the continuation perch, <code>!cntn</code>, and writes the value at the decision perch, <code>!dcsn</code>, so its builder joins <code>cntn</code> to <code>dcsn</code>. That ordered pair is the builder's identity, and <code>stage.builder</code> is the mapping from each pair to the builder that joins it: <code>stage.builder["cntn", "dcsn"]</code> is the backward builder from continuation to decision, whatever id its block has. The words of a pair are the three perch words <code>"arvl"</code>, <code>"dcsn"</code> and <code>"cntn"</code>, which <code>bellman.stage</code> exports, so that after <code>from bellman.stage import cntn, dcsn</code> the same builder is <code>stage.builder[cntn, dcsn]</code>.</p>
+<p>The stage file gives each block a unique name. For example, <code>stage.builder["cntn_to_dcsn"]</code> selects the block’s backward builder from continuation to decision. The block header separately specifies the <a href="../../../../wiki/perch/">perches</a> where the builder reads and writes. The ordered pair <code>stage.builder["cntn", "dcsn"]</code> selects the same builder whenever exactly one non-policy builder joins those perches. The perch words are also exported by <code>bellman.stage</code>, so <code>stage.builder[cntn, dcsn]</code> works after <code>from bellman.stage import cntn, dcsn</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="p">))</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">view</span><span class="p">())</span>
 </code></pre></div>
@@ -8129,31 +8241,31 @@
 </thead>
 <tbody>
 <tr>
-<td><code>stage.builder["arvl", "dcsn"]</code></td>
+<td><code>stage.builder["arvl_to_dcsn"]</code></td>
 <td><code>arvl_to_dcsn</code></td>
 <td>carries the measure at arrival to the measure at decision</td>
 <td><span class="arithmatex">\(\mathbb M_\prec\)</span></td>
 </tr>
 <tr>
-<td><code>stage.builder["dcsn", "cntn"]</code></td>
+<td><code>stage.builder["dcsn_to_cntn"]</code></td>
 <td><code>dcsn_to_cntn</code></td>
 <td>carries the measure at decision to the measure at continuation, at a policy</td>
 <td><span class="arithmatex">\(\mathbb M_{\succ,\pi}\)</span></td>
 </tr>
 <tr>
-<td><code>stage.builder["cntn", "dcsn"]</code></td>
+<td><code>stage.builder["cntn_to_dcsn"]</code></td>
 <td><code>cntn_to_dcsn</code></td>
 <td>constructs the value functions at decision from those at continuation, at a policy</td>
 <td><span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span></td>
 </tr>
 <tr>
-<td><code>stage.builder["dcsn", "arvl"]</code></td>
+<td><code>stage.builder["dcsn_to_arvl"]</code></td>
 <td><code>dcsn_to_arvl</code></td>
 <td>constructs the value functions at arrival from those at decision</td>
 <td><span class="arithmatex">\(\mathbb T_\prec\)</span></td>
 </tr>
 <tr>
-<td><code>stage.builder.policy</code></td>
+<td><code>stage.builder["policy"]</code></td>
 <td><code>policy</code></td>
 <td>constructs the policy, the controls as functions of the decision state</td>
 <td>the policy builder</td>
@@ -8161,9 +8273,9 @@
 </tbody>
 </table>
 <p>The title of a builder's card prints its pair and after it, in brackets, the id of its block; the policy builder's title prints its key alone, <code>POLICY BUILDER policy</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">decision</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"cntn"</span><span class="p">,</span> <span class="s2">"dcsn"</span><span class="p">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">decision</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"cntn_to_dcsn"</span><span class="p">]</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">decision</span><span class="p">))</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nb">print</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">decision</span><span class="o">.</span><span class="n">denote</span><span class="p">())</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nb">print</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">decision</span><span class="o">.</span><span class="n">math</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Builder('cons', 'cntn_to_dcsn')
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>STAGE cons / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
@@ -8176,8 +8288,8 @@
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>stage 'cons': no builder joins cntn → arvl; the builders are arvl → dcsn, dcsn → cntn, cntn → dcsn, dcsn → arvl, policy
 </code></pre></div>
-<p>A pair that two builders join, as two forward blocks from arrival to decision may, is refused in the same way, and the refusal names the two builders, each with the key of its graph that reads it by the id of its block (§3). Where the construction refused the graph of one direction, a pair of that direction raises the construction's refusal, <code>NotConstructed</code> (<a href="../../../reference/refusals/">Refusals</a>), while the pairs of the other direction still answer.</p>
-<p>The declared builders, the operators the blocks of the stage file denote as elaboration builds them, are read by the same pairs through <code>stage.declared</code>: <code>stage.declared["cntn", "dcsn"]</code>, <code>stage.declared.policy</code> and <code>stage.declared.bwd</code> answer as <code>stage.builder</code> does. The two differ as soon as a methods file adds a line: a derivative line the file adds stands at the Evaluation of the operative builder and not at the declared one's, and the lines of a solution method stand in the operative builder in place of the stage file's, <code>stage.declared</code> keeping each builder as the stage file states it (<a href="../../../04-methodization/">Methodization</a> §5; <a href="../09-binding-verbs/">Binding verbs</a>; <a href="../04-builder/">A builder</a> §2). The card of a declared builder prints no binding, nor do the cards of the blocks and the lines of the initial diagrams, so that no binding changes them; their <code>methods</code> answers the methods the stage binds within them, which the cards of <code>stage.builder</code> print.</p>
+<p>When two blocks join the same pair, select each builder by its written block name. The pair alone raises a <code>KeyError</code> naming both blocks. Iterating over <code>stage.builder</code> yields unambiguous perch pairs and the key <code>"policy"</code> when one policy builder exists. For the written block names use <code>stage.builder.list()</code>. If construction refused an entire direction, the corresponding pair raises the construction’s refusal (<a href="../../../reference/refusals/">Refusals</a>).</p>
+<p>The <strong>stage as declared</strong> is the stage object before methodization, the declared or the parameterized <strong>level</strong> of a stage (<a href="../09-binding-verbs/">The layering steps</a>), and its builders are the operators that the blocks of the stage file denote. Methodization, the call <code>stage.bind(source)</code> with the methods file, makes the <strong>methodized stage</strong>, the methodized level, which is the stage of the union of the stage file and its methods file and whose builders are read by the same keys; the levels made before it are left unchanged (<a href="../../../04-methodization/">Methodization</a> §5). The two stages differ where a methods file adds a line. A derivative line that the methods file adds stands at the Evaluation of its builder in the methodized stage, and the lines of a solution method are the lines of their block, each line of the stage file that they replace staying in the block as a documentation line marked <code>!doc</code> (<a href="../04-builder/">A builder</a> §2). The cards of the methodized stage, those of its blocks among them, print the methods bound within each piece, and <code>methods</code> answers them; the cards of the stage as declared print none.</p>
 <h2 id="2-the-perch-paths">2 The perch paths<a class="headerlink" href="#2-the-perch-paths" title="Permanent link">&para;</a></h2>
 <p>Each perch of the stage is an object of its own, <code>stage.arvl</code>, <code>stage.dcsn</code> and <code>stage.cntn</code>, and its <code>builder</code> reaches the builders of the edge that leaves it, the step from that perch to the next: <code>fwd</code> is the forward builder of the edge, which carries the measure at the perch to the measure at the next perch, and <code>bwd</code> its backward builder, which constructs the value functions at the perch from those at the next perch. At the decision perch, <code>policy</code> also reaches the policy builder. Each path is defined as one key of <code>stage.builder</code> and nothing else, so a path and its pair never disagree.</p>
 <table>
@@ -8231,7 +8343,7 @@
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">perch</span> <span class="ow">in</span> <span class="n">perches</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">perch</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">list</span><span class="p">())</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span> <span class="o">==</span> <span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"cntn"</span><span class="p">,</span> <span class="s2">"dcsn"</span><span class="p">])</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span> <span class="o">==</span> <span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"cntn_to_dcsn"</span><span class="p">])</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>arrival
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>stage.arvl.builder.fwd   arvl → dcsn
@@ -8274,7 +8386,7 @@
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>BuildersGraph('cons', 'forward')
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>Builder('cons', 'cntn_to_dcsn')
 </code></pre></div>
-<p>The short form of a graph names the builders graph and its direction. A builders graph answers <code>list()</code>, its builders in order of application with the functions or measures each writes; <code>signature()</code>, the functions or measures it reads and those it writes, each with its type; <code>denote()</code>, its printed record, the operator the graph denotes with the builders within it; <code>diagram()</code>, its drawing, a <code>Drawing</code>; <code>obligations()</code>, the conditions its builders own together with those of the whole stage, each with its status; <code>methods</code>, the methods bound within it, which on this symbolic version are none (<a href="../07-methods/">Methods and places</a> §3); and <code>graph</code>, the DisCoPy hypergraph, an object of the diagram library the package keeps its graphs in (<a href="../02-initial/">The initial diagrams</a> §2).</p>
+<p>The short form of a graph names the builders graph and its direction. A builders graph answers <code>list()</code>, its builders in order of application with the functions or measures each writes; <code>signature()</code>, the functions or measures it reads and those it writes, each with its type; <code>.math</code>, its printed record, the operator the graph denotes with the builders within it; <code>diagram()</code>, its drawing, a <code>Drawing</code>; <code>obligations()</code>, the conditions its builders own together with those of the whole stage, each with its status; <code>methods</code>, the methods bound within it, which on this symbolic version are none (<a href="../07-methods/">Methods and places</a> §3); and <code>graph</code>, the DisCoPy hypergraph, an object of the diagram library the package keeps its graphs in (<a href="../02-initial/">The initial diagrams</a> §2).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="o">.</span><span class="n">list</span><span class="p">())</span>
 <a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="o">.</span><span class="n">signature</span><span class="p">())</span>
 <a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="nb">print</span><span class="p">()</span>
@@ -8284,14 +8396,14 @@
 <a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="o">.</span><span class="n">diagram</span><span class="p">())</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>
 <a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="o">.</span><span class="n">methods</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>1  cntn_to_dcsn  builder  → 𝑉
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>1  cntn_to_dcsn  builder  → 𝑉∼
 <a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>2  dcsn_to_arvl  builder  → 𝑉≺
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>3  policy        builder  → 𝑐
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>in         𝑉≻ : Xa → [−∞, ∞)
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>out        𝑉≺ : Xm → ℝ
-<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>out        𝑐(m_d) : 𝒫({c ∈ (Xm → ℝ₊₊) | c(m_d) ∈ Γ(m_d)})
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>3  policy        builder  → 𝑐∼
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>in         𝑉≻ : (a : Xa) → [−∞, ∞)
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>out        𝑉≺ : (m : Xm) → ℝ
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>out        𝑐∼(m_d) : 𝒫({c ∈ ((m_d : Xm) → ℝ₊₊) | c(m_d) ∈ Γ(m_d)})
 <a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>
-<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>1  arvl_to_dcsn  builder  → μ
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>1  arvl_to_dcsn  builder  → μ∼
 <a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>2  dcsn_to_cntn  builder  → μ≻
 <a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>in         μ≺ : finite measure on Xm × ℝ₊
 <a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>out        μ≻ : finite measure on Xa
@@ -8299,67 +8411,67 @@
 <a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>Drawing
 <a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>none
 </code></pre></div>
-<p>The policy stands on no <a href="../02-initial/">wire</a> into the decision builder: the decision builder is the operator at a policy, and the policy's type is printed once, on the output of the policy builder, <code>𝑐(m_d)</code> above.</p>
-<p>Read as one operator, the backward graph takes the value functions supplied at the continuation perch to those of the arrival perch, the stage's contribution to the Bellman operator. Its wires carry value functions, or sets of functions where an operation admits several: an operation of the kind <code>Argmax</code>, whose output is the set of maximizing policies, and an operation whose output is among the unknowns of its own rule, such as <code>identification:Pullback</code>, the identification of the policy builder once the methods file has brought the lines of the endogenous grid method, which equates the policy at the cash on hand of each saving with the candidate consumption there (<a href="../04-builder/">A builder</a> §2; <a href="../../../reference/operations/">Operations</a> §§1 and 4). An exact evaluation keeps such a set as it is, selecting no member. The policy builder states the policy, and which policy stands at the decision builder in a computation is stated at <a href="../07-methods/">methodization</a>. The policy is read where the control appears: in the law of motion, the aggregator and a conditional distribution of a decision builder, and in the push-forward of a forward decision builder, each of which the builder is stated at. An evaluation reads, selects and inserts no policy: it returns the field's function, and a set of feasible policies as that same set. The backward graph's printed record:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="o">.</span><span class="n">denote</span><span class="p">())</span>
+<p>The policy stands on no <a href="../02-initial/">wire</a> into the decision builder: the decision builder is the operator at a policy, and the policy's type is printed once, on the output of the policy builder, <code>𝑐∼(m_d)</code> above.</p>
+<p>Read as one operator, the backward graph takes the value functions supplied at the continuation perch to those of the arrival perch, the stage's contribution to the Bellman operator. Its wires carry value functions, or sets of functions where an operation admits several: an operation of the kind <code>Argmax</code>, whose output is the set of maximizing policies, and an operation whose output is among the unknowns of its own rule, such as <code>identification:Pullback</code>. In the methodized stage, whose policy block holds the lines of the endogenous grid method, that operation is the identification of the policy builder: it equates the policy at the cash on hand of each saving with the candidate consumption there (<a href="../04-builder/">A builder</a> §2; <a href="../../../reference/operations/">Operations</a> §§1 and 4). An exact evaluation keeps such a set as it is, selecting no member. The policy builder states the policy, and which policy stands at the decision builder in a computation is stated at <a href="../07-methods/">methodization</a>. The policy is read where the control appears: in the law of motion, the aggregator and a conditional distribution of a decision builder, and in the push-forward of a forward decision builder, each of which the builder is stated at. An evaluation reads, selects and inserts no policy: it returns the variable's function, and a set of feasible policies as that same set. The backward graph's printed record:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>STAGE cons / BACKWARD BUILDERS
 <a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>Signature
-<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>  in   𝑉≻  : Xa → [−∞, ∞)
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>  in   𝑉≻  : (a : Xa) → [−∞, ∞)
 <a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>       ──────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>  out  𝑉≺  : Xm → ℝ
-<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>       𝑐   : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>  out  𝑉≺  : (m : Xm) → ℝ
+<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>       𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 <a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>
 <a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>At
-<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>  𝑐  : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>  𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 <a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>
 <a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>Operations
 <a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>      cntn_to_dcsn
-<a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>      in: 𝑉≻                            out: 𝑉
+<a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>      in: 𝑉≻                            out: 𝑉∼
 <a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a>      ───────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>      rule: 𝑉 : Xm → [−∞, ∞)
+<a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>      rule: 𝑉∼ : (m_d : Xm) → [−∞, ∞)
 <a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a>
 <a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a>   1    Pullback
-<a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a>        in: 𝑉≻                          out: 𝑉≻ ∘ 𝑔≻(·, 𝑐)
+<a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a>        in: 𝑉≻                          out: 𝑉≻ ∘ 𝑔≻(·, 𝑐∼)
 <a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a>        ─────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a>        rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
+<a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a>        rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐∼))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
 <a id="__codelineno-18-22" name="__codelineno-18-22" href="#__codelineno-18-22"></a>
 <a id="__codelineno-18-23" name="__codelineno-18-23" href="#__codelineno-18-23"></a>   2    Aggregation
-<a id="__codelineno-18-24" name="__codelineno-18-24" href="#__codelineno-18-24"></a>        in: (1)                         out: 𝑉
+<a id="__codelineno-18-24" name="__codelineno-18-24" href="#__codelineno-18-24"></a>        in: (1)                         out: 𝑉∼
 <a id="__codelineno-18-25" name="__codelineno-18-25" href="#__codelineno-18-25"></a>        ─────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-26" name="__codelineno-18-26" href="#__codelineno-18-26"></a>        rule: 𝑉(m_d) = 𝑢(𝑐(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
+<a id="__codelineno-18-26" name="__codelineno-18-26" href="#__codelineno-18-26"></a>        rule: 𝑉∼(m_d) = 𝑢(𝑐∼(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
 <a id="__codelineno-18-27" name="__codelineno-18-27" href="#__codelineno-18-27"></a>
 <a id="__codelineno-18-28" name="__codelineno-18-28" href="#__codelineno-18-28"></a>   3    Evaluation
-<a id="__codelineno-18-29" name="__codelineno-18-29" href="#__codelineno-18-29"></a>        in: 𝑉                           out: 𝑉
+<a id="__codelineno-18-29" name="__codelineno-18-29" href="#__codelineno-18-29"></a>        in: 𝑉∼                          out: 𝑉∼
 <a id="__codelineno-18-30" name="__codelineno-18-30" href="#__codelineno-18-30"></a>        ─────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-31" name="__codelineno-18-31" href="#__codelineno-18-31"></a>        rule: 𝑉 : Xm → [−∞, ∞)
-<a id="__codelineno-18-32" name="__codelineno-18-32" href="#__codelineno-18-32"></a>              D_{m_d}𝑉(m_d) = 𝑑𝑢(𝑐(m_d))
+<a id="__codelineno-18-31" name="__codelineno-18-31" href="#__codelineno-18-31"></a>        rule: 𝑉∼ : (m_d : Xm) → [−∞, ∞)
+<a id="__codelineno-18-32" name="__codelineno-18-32" href="#__codelineno-18-32"></a>              D_{m_d}𝑉∼(m_d) = 𝑑𝑢(𝑐∼(m_d))
 <a id="__codelineno-18-33" name="__codelineno-18-33" href="#__codelineno-18-33"></a>
 <a id="__codelineno-18-34" name="__codelineno-18-34" href="#__codelineno-18-34"></a>      dcsn_to_arvl
-<a id="__codelineno-18-35" name="__codelineno-18-35" href="#__codelineno-18-35"></a>      in: 𝑉                             out: 𝑉≺
+<a id="__codelineno-18-35" name="__codelineno-18-35" href="#__codelineno-18-35"></a>      in: 𝑉∼                            out: 𝑉≺
 <a id="__codelineno-18-36" name="__codelineno-18-36" href="#__codelineno-18-36"></a>      ───────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-37" name="__codelineno-18-37" href="#__codelineno-18-37"></a>      rule: 𝑉≺ : Xm → ℝ
+<a id="__codelineno-18-37" name="__codelineno-18-37" href="#__codelineno-18-37"></a>      rule: 𝑉≺ : (m : Xm) → ℝ
 <a id="__codelineno-18-38" name="__codelineno-18-38" href="#__codelineno-18-38"></a>
 <a id="__codelineno-18-39" name="__codelineno-18-39" href="#__codelineno-18-39"></a>   4    Pullback
-<a id="__codelineno-18-40" name="__codelineno-18-40" href="#__codelineno-18-40"></a>        in: 𝑉                           out: 𝑉 ∘ 𝑔≺
+<a id="__codelineno-18-40" name="__codelineno-18-40" href="#__codelineno-18-40"></a>        in: 𝑉∼                          out: 𝑉∼ ∘ 𝑔≺
 <a id="__codelineno-18-41" name="__codelineno-18-41" href="#__codelineno-18-41"></a>        ─────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-42" name="__codelineno-18-42" href="#__codelineno-18-42"></a>        rule: (𝑉 ∘ 𝑔≺)(m, l) = 𝑉(𝑔≺(m, l))
+<a id="__codelineno-18-42" name="__codelineno-18-42" href="#__codelineno-18-42"></a>        rule: (𝑉∼ ∘ 𝑔≺)(m, l) = 𝑉∼(𝑔≺(m, l))
 <a id="__codelineno-18-43" name="__codelineno-18-43" href="#__codelineno-18-43"></a>
 <a id="__codelineno-18-44" name="__codelineno-18-44" href="#__codelineno-18-44"></a>   5    Aggregation
 <a id="__codelineno-18-45" name="__codelineno-18-45" href="#__codelineno-18-45"></a>        in: (4)                         out: 𝑉≺
 <a id="__codelineno-18-46" name="__codelineno-18-46" href="#__codelineno-18-46"></a>        ─────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-47" name="__codelineno-18-47" href="#__codelineno-18-47"></a>        rule: 𝑉≺ = 𝑉(𝑔≺(m, l))                             on (m, l) ∈ Xm × ℝ₊
+<a id="__codelineno-18-47" name="__codelineno-18-47" href="#__codelineno-18-47"></a>        rule: 𝑉≺ = 𝑉∼(𝑔≺(m, l))                            on (m, l) ∈ Xm × ℝ₊
 <a id="__codelineno-18-48" name="__codelineno-18-48" href="#__codelineno-18-48"></a>
 <a id="__codelineno-18-49" name="__codelineno-18-49" href="#__codelineno-18-49"></a>   6    Evaluation
 <a id="__codelineno-18-50" name="__codelineno-18-50" href="#__codelineno-18-50"></a>        in: 𝑉≺                          out: 𝑉≺
 <a id="__codelineno-18-51" name="__codelineno-18-51" href="#__codelineno-18-51"></a>        ─────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-52" name="__codelineno-18-52" href="#__codelineno-18-52"></a>        rule: 𝑉≺ : Xm → ℝ
+<a id="__codelineno-18-52" name="__codelineno-18-52" href="#__codelineno-18-52"></a>        rule: 𝑉≺ : (m : Xm) → ℝ
 <a id="__codelineno-18-53" name="__codelineno-18-53" href="#__codelineno-18-53"></a>
 <a id="__codelineno-18-54" name="__codelineno-18-54" href="#__codelineno-18-54"></a>      policy
-<a id="__codelineno-18-55" name="__codelineno-18-55" href="#__codelineno-18-55"></a>      in: 𝑉≻                            out: 𝑐
+<a id="__codelineno-18-55" name="__codelineno-18-55" href="#__codelineno-18-55"></a>      in: 𝑉≻                            out: 𝑐∼
 <a id="__codelineno-18-56" name="__codelineno-18-56" href="#__codelineno-18-56"></a>      ───────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-57" name="__codelineno-18-57" href="#__codelineno-18-57"></a>      rule: 𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+<a id="__codelineno-18-57" name="__codelineno-18-57" href="#__codelineno-18-57"></a>      rule: 𝑐∼ : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 <a id="__codelineno-18-58" name="__codelineno-18-58" href="#__codelineno-18-58"></a>
 <a id="__codelineno-18-59" name="__codelineno-18-59" href="#__codelineno-18-59"></a>   7    Pullback
 <a id="__codelineno-18-60" name="__codelineno-18-60" href="#__codelineno-18-60"></a>        in: 𝑉≻                          out: 𝑉≻ ∘ 𝑔≻
@@ -8372,20 +8484,20 @@
 <a id="__codelineno-18-67" name="__codelineno-18-67" href="#__codelineno-18-67"></a>        rule: (m_d, c) ↦ 𝑢(c) + 𝑉≻(𝑔≻(m_d, c))
 <a id="__codelineno-18-68" name="__codelineno-18-68" href="#__codelineno-18-68"></a>
 <a id="__codelineno-18-69" name="__codelineno-18-69" href="#__codelineno-18-69"></a>   9    optimality:Argmax
-<a id="__codelineno-18-70" name="__codelineno-18-70" href="#__codelineno-18-70"></a>        in: (8)                         out: 𝑐
+<a id="__codelineno-18-70" name="__codelineno-18-70" href="#__codelineno-18-70"></a>        in: (8)                         out: 𝑐∼
 <a id="__codelineno-18-71" name="__codelineno-18-71" href="#__codelineno-18-71"></a>        ─────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-72" name="__codelineno-18-72" href="#__codelineno-18-72"></a>        rule: 𝑐(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]
+<a id="__codelineno-18-72" name="__codelineno-18-72" href="#__codelineno-18-72"></a>        rule: 𝑐∼(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]
 <a id="__codelineno-18-73" name="__codelineno-18-73" href="#__codelineno-18-73"></a>
 <a id="__codelineno-18-74" name="__codelineno-18-74" href="#__codelineno-18-74"></a>  10    Evaluation
-<a id="__codelineno-18-75" name="__codelineno-18-75" href="#__codelineno-18-75"></a>        in: 𝑐                           out: 𝑐
+<a id="__codelineno-18-75" name="__codelineno-18-75" href="#__codelineno-18-75"></a>        in: 𝑐∼                          out: 𝑐∼
 <a id="__codelineno-18-76" name="__codelineno-18-76" href="#__codelineno-18-76"></a>        ─────────────────────────────────────────────────────────────────────
-<a id="__codelineno-18-77" name="__codelineno-18-77" href="#__codelineno-18-77"></a>        rule: 𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+<a id="__codelineno-18-77" name="__codelineno-18-77" href="#__codelineno-18-77"></a>        rule: 𝑐∼ : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 <a id="__codelineno-18-78" name="__codelineno-18-78" href="#__codelineno-18-78"></a>
 <a id="__codelineno-18-79" name="__codelineno-18-79" href="#__codelineno-18-79"></a>Conditions
-<a id="__codelineno-18-80" name="__codelineno-18-80" href="#__codelineno-18-80"></a>  cntn_to_dcsn:Aggregation       𝑉(m_d) ∈ [−∞, ∞)
+<a id="__codelineno-18-80" name="__codelineno-18-80" href="#__codelineno-18-80"></a>  cntn_to_dcsn:Aggregation       𝑉∼(m_d) ∈ [−∞, ∞)
 <a id="__codelineno-18-81" name="__codelineno-18-81" href="#__codelineno-18-81"></a>  dcsn_to_arvl:Aggregation       𝑉≺(m) ∈ ℝ
 <a id="__codelineno-18-82" name="__codelineno-18-82" href="#__codelineno-18-82"></a>  dcsn_to_arvl:Aggregation       𝑉≺(m, l) ∈ ℝ
-<a id="__codelineno-18-83" name="__codelineno-18-83" href="#__codelineno-18-83"></a>  policy.optimality:Aggregation  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[&gt;] ∈ [−∞, −∞])
+<a id="__codelineno-18-83" name="__codelineno-18-83" href="#__codelineno-18-83"></a>  policy.optimality:Aggregation  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
 <a id="__codelineno-18-84" name="__codelineno-18-84" href="#__codelineno-18-84"></a>  𝑢                              ¬(1 − ρ = 0)
 <a id="__codelineno-18-85" name="__codelineno-18-85" href="#__codelineno-18-85"></a>  cntn_to_dcsn.marginal          marginal-reading: the right side of each
 <a id="__codelineno-18-86" name="__codelineno-18-86" href="#__codelineno-18-86"></a>                                   derivative line equals the derivative, in
@@ -8419,9 +8531,9 @@
 <a id="__codelineno-18-114" name="__codelineno-18-114" href="#__codelineno-18-114"></a>  𝑔≻    cons:g:dcsn_to_cntn
 <a id="__codelineno-18-115" name="__codelineno-18-115" href="#__codelineno-18-115"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
-<p>The card names the policy under <code>At</code> and writes the law of motion at that policy out in its rules, <code>𝑉≻(𝑔≻(m_d, 𝑐(m_d)))</code>; on a version whose policy builder holds the lines of a solution method, it states the stage file's maximization under <code>Declared</code>, with the constructed output substituted (<a href="../04-builder/">A builder</a> §2). The graph holds the chain of the two backward builders and, beside it, the policy builder, which reads a copy of the continuation functions. No wire joins the policy builder's output to the decision builder, whose pullback, aggregation or conditional distribution refers to the policy by a free name (<a href="../04-builder/">A builder</a> §1), so the pieces form no chain: they stand in the order of their dependencies, each after every piece that writes a wire it reads, and the drawing shows the wiring.</p>
-<p>The forward graph is the operator on measures that a simulation, or the computation of a stationary distribution, iterates, and it is a chain: <code>arvl_to_dcsn</code> carries the arrival measure to the decision measure, and <code>dcsn_to_cntn</code> pushes that measure forward through the law of motion at the policy, the map <code>m_d ↦ 𝑔≻(m_d, 𝑐(m_d))</code>, taking as kernel data any conditional distribution of a shock that depends on the policy. Its printed record, the pieces of each builder in order of application:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">fwd</span><span class="o">.</span><span class="n">denote</span><span class="p">())</span>
+<p>The card names the policy under <code>At</code> and writes the law of motion at that policy out in its rules, <code>𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))</code>; on the methodized stage, whose policy builder holds the lines of a solution method, it states the stage file's maximization, the documentation line of the policy block, under <code>Declared</code>, with the constructed output substituted (<a href="../04-builder/">A builder</a> §2). The graph holds the chain of the two backward builders and, beside it, the policy builder, which reads a copy of the continuation functions. No wire joins the policy builder's output to the decision builder, whose pullback, aggregation or conditional distribution refers to the policy by a free name (<a href="../04-builder/">A builder</a> §1), so the pieces form no chain: they stand in the order of their dependencies, each after every piece that writes a wire it reads, and the drawing shows the wiring.</p>
+<p>The forward graph is the operator on measures that a simulation, or the computation of a stationary distribution, iterates, and it is a chain: <code>arvl_to_dcsn</code> carries the arrival measure to the decision measure, and <code>dcsn_to_cntn</code> pushes that measure forward through the law of motion at the policy, the map <code>m_d ↦ 𝑔≻(m_d, 𝑐∼(m_d))</code>, taking as kernel data any conditional distribution of a shock that depends on the policy. Its printed record, the pieces of each builder in order of application:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">fwd</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>STAGE cons / FORWARD BUILDERS
 <a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -8430,61 +8542,71 @@
 <a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>       ────────────────────────────────────────
 <a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>  out  μ≻  : finite measure on Xa
 <a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>
-<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>At
-<a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>  𝑐  : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
-<a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>
-<a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>Operations
-<a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>     arvl_to_dcsn
-<a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>     in: μ≺                             out: μ
-<a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>     ──────────────────────────────────────────
-<a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>     rule: μ : finite measure on Xm
-<a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>
-<a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>  1    Pushforward
-<a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a>       in: μ≺                           out: μ
-<a id="__codelineno-20-19" name="__codelineno-20-19" href="#__codelineno-20-19"></a>       ────────────────────────────────────────
-<a id="__codelineno-20-20" name="__codelineno-20-20" href="#__codelineno-20-20"></a>       rule: μ(B) = μ≺({m≺, l≺ ∈ Xm × ℝ₊ | 𝑔≺(m≺, l≺) ∈ B})
-<a id="__codelineno-20-21" name="__codelineno-20-21" href="#__codelineno-20-21"></a>
-<a id="__codelineno-20-22" name="__codelineno-20-22" href="#__codelineno-20-22"></a>     dcsn_to_cntn
-<a id="__codelineno-20-23" name="__codelineno-20-23" href="#__codelineno-20-23"></a>     in: μ                              out: μ≻
+<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>Forward interpretations
+<a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>  !var → !var
+<a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>    map  Compose the individual updates.
+<a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>    in   (m≺, l≺)
+<a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>    out  a≻
+<a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>  !measure → !measure
+<a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>    map  Compose the measure operations.
+<a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>    in   μ≺ on (m≺, l≺)
+<a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>    out  μ≻ on a≻
+<a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>
+<a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a>At
+<a id="__codelineno-20-19" name="__codelineno-20-19" href="#__codelineno-20-19"></a>  𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
+<a id="__codelineno-20-20" name="__codelineno-20-20" href="#__codelineno-20-20"></a>
+<a id="__codelineno-20-21" name="__codelineno-20-21" href="#__codelineno-20-21"></a>Operations
+<a id="__codelineno-20-22" name="__codelineno-20-22" href="#__codelineno-20-22"></a>     arvl_to_dcsn
+<a id="__codelineno-20-23" name="__codelineno-20-23" href="#__codelineno-20-23"></a>     in: μ≺                             out: μ∼
 <a id="__codelineno-20-24" name="__codelineno-20-24" href="#__codelineno-20-24"></a>     ──────────────────────────────────────────
-<a id="__codelineno-20-25" name="__codelineno-20-25" href="#__codelineno-20-25"></a>     rule: μ≻ : finite measure on Xa
+<a id="__codelineno-20-25" name="__codelineno-20-25" href="#__codelineno-20-25"></a>     rule: μ∼ : finite measure on Xm
 <a id="__codelineno-20-26" name="__codelineno-20-26" href="#__codelineno-20-26"></a>
-<a id="__codelineno-20-27" name="__codelineno-20-27" href="#__codelineno-20-27"></a>  2    Pushforward
-<a id="__codelineno-20-28" name="__codelineno-20-28" href="#__codelineno-20-28"></a>       in: μ                            out: μ≻
+<a id="__codelineno-20-27" name="__codelineno-20-27" href="#__codelineno-20-27"></a>  1    Pushforward
+<a id="__codelineno-20-28" name="__codelineno-20-28" href="#__codelineno-20-28"></a>       in: μ≺                           out: μ∼
 <a id="__codelineno-20-29" name="__codelineno-20-29" href="#__codelineno-20-29"></a>       ────────────────────────────────────────
-<a id="__codelineno-20-30" name="__codelineno-20-30" href="#__codelineno-20-30"></a>       rule: μ≻(B) = μ({m_d ∈ Xm | 𝑔≻(m_d, 𝑐(m_d)) ∈ B})
+<a id="__codelineno-20-30" name="__codelineno-20-30" href="#__codelineno-20-30"></a>       rule: μ∼(B) = μ≺({m, l ∈ Xm × ℝ₊ | 𝑔≺(m, l) ∈ B})
 <a id="__codelineno-20-31" name="__codelineno-20-31" href="#__codelineno-20-31"></a>
-<a id="__codelineno-20-32" name="__codelineno-20-32" href="#__codelineno-20-32"></a>Conditions
-<a id="__codelineno-20-33" name="__codelineno-20-33" href="#__codelineno-20-33"></a>  𝑢                         ¬(1 − ρ = 0)
-<a id="__codelineno-20-34" name="__codelineno-20-34" href="#__codelineno-20-34"></a>  policy.optimality         ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[&gt;] ∈ [−∞, −∞])
-<a id="__codelineno-20-35" name="__codelineno-20-35" href="#__codelineno-20-35"></a>  cntn_to_dcsn:Aggregation  𝑉(m_d) ∈ [−∞, ∞)
-<a id="__codelineno-20-36" name="__codelineno-20-36" href="#__codelineno-20-36"></a>  cntn_to_dcsn.marginal     marginal-reading: the right side of each
-<a id="__codelineno-20-37" name="__codelineno-20-37" href="#__codelineno-20-37"></a>                              derivative line equals the derivative, in the
-<a id="__codelineno-20-38" name="__codelineno-20-38" href="#__codelineno-20-38"></a>                              named coordinate, of the value the builder
-<a id="__codelineno-20-39" name="__codelineno-20-39" href="#__codelineno-20-39"></a>                              writes, under the envelope conditions: concavity
-<a id="__codelineno-20-40" name="__codelineno-20-40" href="#__codelineno-20-40"></a>                              of the continuation value, interiority of the
-<a id="__codelineno-20-41" name="__codelineno-20-41" href="#__codelineno-20-41"></a>                              maximizer or the multiplier's term at a binding
-<a id="__codelineno-20-42" name="__codelineno-20-42" href="#__codelineno-20-42"></a>                              constraint, differentiability of the reward in
-<a id="__codelineno-20-43" name="__codelineno-20-43" href="#__codelineno-20-43"></a>                              the control, a measurable selection of the
-<a id="__codelineno-20-44" name="__codelineno-20-44" href="#__codelineno-20-44"></a>                              policy, and differentiability of the value at
-<a id="__codelineno-20-45" name="__codelineno-20-45" href="#__codelineno-20-45"></a>                              the point read; listed and not checked
-<a id="__codelineno-20-46" name="__codelineno-20-46" href="#__codelineno-20-46"></a>                              [required]
-<a id="__codelineno-20-47" name="__codelineno-20-47" href="#__codelineno-20-47"></a>  dcsn_to_arvl:Aggregation  𝑉≺(m) ∈ ℝ
-<a id="__codelineno-20-48" name="__codelineno-20-48" href="#__codelineno-20-48"></a>  dcsn_to_arvl.value        𝑉≺(m, l) ∈ ℝ
-<a id="__codelineno-20-49" name="__codelineno-20-49" href="#__codelineno-20-49"></a>──────────────────────────────────────────────────────────────────────────────
-<a id="__codelineno-20-50" name="__codelineno-20-50" href="#__codelineno-20-50"></a>Source  cons.bl
-<a id="__codelineno-20-51" name="__codelineno-20-51" href="#__codelineno-20-51"></a>  13  m_d = m
-<a id="__codelineno-20-52" name="__codelineno-20-52" href="#__codelineno-20-52"></a>  17  a = m_d - c
-<a id="__codelineno-20-53" name="__codelineno-20-53" href="#__codelineno-20-53"></a>
-<a id="__codelineno-20-54" name="__codelineno-20-54" href="#__codelineno-20-54"></a>Definitions referenced
-<a id="__codelineno-20-55" name="__codelineno-20-55" href="#__codelineno-20-55"></a>  Xm    cons:set:Xm
-<a id="__codelineno-20-56" name="__codelineno-20-56" href="#__codelineno-20-56"></a>  Xa    cons:set:Xa
-<a id="__codelineno-20-57" name="__codelineno-20-57" href="#__codelineno-20-57"></a>  ρ     cons:parameter:ρ
-<a id="__codelineno-20-58" name="__codelineno-20-58" href="#__codelineno-20-58"></a>  𝑢     cons:function:𝑢
-<a id="__codelineno-20-59" name="__codelineno-20-59" href="#__codelineno-20-59"></a>  Γ     cons:correspondence:Γ
-<a id="__codelineno-20-60" name="__codelineno-20-60" href="#__codelineno-20-60"></a>  𝑔≺    cons:g:arvl_to_dcsn
-<a id="__codelineno-20-61" name="__codelineno-20-61" href="#__codelineno-20-61"></a>  𝑔≻    cons:g:dcsn_to_cntn
-<a id="__codelineno-20-62" name="__codelineno-20-62" href="#__codelineno-20-62"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<a id="__codelineno-20-32" name="__codelineno-20-32" href="#__codelineno-20-32"></a>     dcsn_to_cntn
+<a id="__codelineno-20-33" name="__codelineno-20-33" href="#__codelineno-20-33"></a>     in: μ∼                             out: μ≻
+<a id="__codelineno-20-34" name="__codelineno-20-34" href="#__codelineno-20-34"></a>     ──────────────────────────────────────────
+<a id="__codelineno-20-35" name="__codelineno-20-35" href="#__codelineno-20-35"></a>     rule: μ≻ : finite measure on Xa
+<a id="__codelineno-20-36" name="__codelineno-20-36" href="#__codelineno-20-36"></a>
+<a id="__codelineno-20-37" name="__codelineno-20-37" href="#__codelineno-20-37"></a>  2    Pushforward
+<a id="__codelineno-20-38" name="__codelineno-20-38" href="#__codelineno-20-38"></a>       in: μ∼                           out: μ≻
+<a id="__codelineno-20-39" name="__codelineno-20-39" href="#__codelineno-20-39"></a>       ────────────────────────────────────────
+<a id="__codelineno-20-40" name="__codelineno-20-40" href="#__codelineno-20-40"></a>       rule: μ≻(B) = μ∼({m_d ∈ Xm | 𝑔≻(m_d, 𝑐∼(m_d)) ∈ B})
+<a id="__codelineno-20-41" name="__codelineno-20-41" href="#__codelineno-20-41"></a>
+<a id="__codelineno-20-42" name="__codelineno-20-42" href="#__codelineno-20-42"></a>Conditions
+<a id="__codelineno-20-43" name="__codelineno-20-43" href="#__codelineno-20-43"></a>  𝑢                         ¬(1 − ρ = 0)
+<a id="__codelineno-20-44" name="__codelineno-20-44" href="#__codelineno-20-44"></a>  policy.optimality         ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
+<a id="__codelineno-20-45" name="__codelineno-20-45" href="#__codelineno-20-45"></a>  cntn_to_dcsn:Aggregation  𝑉∼(m_d) ∈ [−∞, ∞)
+<a id="__codelineno-20-46" name="__codelineno-20-46" href="#__codelineno-20-46"></a>  cntn_to_dcsn.marginal     marginal-reading: the right side of each
+<a id="__codelineno-20-47" name="__codelineno-20-47" href="#__codelineno-20-47"></a>                              derivative line equals the derivative, in the
+<a id="__codelineno-20-48" name="__codelineno-20-48" href="#__codelineno-20-48"></a>                              named coordinate, of the value the builder
+<a id="__codelineno-20-49" name="__codelineno-20-49" href="#__codelineno-20-49"></a>                              writes, under the envelope conditions: concavity
+<a id="__codelineno-20-50" name="__codelineno-20-50" href="#__codelineno-20-50"></a>                              of the continuation value, interiority of the
+<a id="__codelineno-20-51" name="__codelineno-20-51" href="#__codelineno-20-51"></a>                              maximizer or the multiplier's term at a binding
+<a id="__codelineno-20-52" name="__codelineno-20-52" href="#__codelineno-20-52"></a>                              constraint, differentiability of the reward in
+<a id="__codelineno-20-53" name="__codelineno-20-53" href="#__codelineno-20-53"></a>                              the control, a measurable selection of the
+<a id="__codelineno-20-54" name="__codelineno-20-54" href="#__codelineno-20-54"></a>                              policy, and differentiability of the value at
+<a id="__codelineno-20-55" name="__codelineno-20-55" href="#__codelineno-20-55"></a>                              the point read; listed and not checked
+<a id="__codelineno-20-56" name="__codelineno-20-56" href="#__codelineno-20-56"></a>                              [required]
+<a id="__codelineno-20-57" name="__codelineno-20-57" href="#__codelineno-20-57"></a>  dcsn_to_arvl:Aggregation  𝑉≺(m) ∈ ℝ
+<a id="__codelineno-20-58" name="__codelineno-20-58" href="#__codelineno-20-58"></a>  dcsn_to_arvl.value        𝑉≺(m, l) ∈ ℝ
+<a id="__codelineno-20-59" name="__codelineno-20-59" href="#__codelineno-20-59"></a>──────────────────────────────────────────────────────────────────────────────
+<a id="__codelineno-20-60" name="__codelineno-20-60" href="#__codelineno-20-60"></a>Source  cons.bl
+<a id="__codelineno-20-61" name="__codelineno-20-61" href="#__codelineno-20-61"></a>  13  m_d = m
+<a id="__codelineno-20-62" name="__codelineno-20-62" href="#__codelineno-20-62"></a>  17  a = m_d - c
+<a id="__codelineno-20-63" name="__codelineno-20-63" href="#__codelineno-20-63"></a>
+<a id="__codelineno-20-64" name="__codelineno-20-64" href="#__codelineno-20-64"></a>Definitions referenced
+<a id="__codelineno-20-65" name="__codelineno-20-65" href="#__codelineno-20-65"></a>  Xm    cons:set:Xm
+<a id="__codelineno-20-66" name="__codelineno-20-66" href="#__codelineno-20-66"></a>  Xa    cons:set:Xa
+<a id="__codelineno-20-67" name="__codelineno-20-67" href="#__codelineno-20-67"></a>  ρ     cons:parameter:ρ
+<a id="__codelineno-20-68" name="__codelineno-20-68" href="#__codelineno-20-68"></a>  𝑢     cons:function:𝑢
+<a id="__codelineno-20-69" name="__codelineno-20-69" href="#__codelineno-20-69"></a>  Γ     cons:correspondence:Γ
+<a id="__codelineno-20-70" name="__codelineno-20-70" href="#__codelineno-20-70"></a>  𝑔≺    cons:g:arvl_to_dcsn
+<a id="__codelineno-20-71" name="__codelineno-20-71" href="#__codelineno-20-71"></a>  𝑔≻    cons:g:dcsn_to_cntn
+<a id="__codelineno-20-72" name="__codelineno-20-72" href="#__codelineno-20-72"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
 <h2 id="4-the-grains">4 The grains<a class="headerlink" href="#4-the-grains" title="Permanent link">&para;</a></h2>
 <p>The <strong>grain</strong> of a graph is how far its boxes are opened. The stored graphs are at the builder grain, one box per block. <code>primitives</code> answers the same graph with every builder opened into its <strong>primitive operators</strong>, the finest boxes the construction makes, and <code>sub_builders</code> the graph with each line marked <code>!node</code> kept as a box of its own, a <strong>sub-builder</strong>. Each answers the same verbs as the graph, and a box at a finer grain is read by its whole name as a key of the graph at that grain.</p>
@@ -8494,18 +8616,18 @@
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>BuildersGraph('cons', 'backward', primitives)
 <a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>1  cntn_to_dcsn:Pullback          primitive
-<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>2  cntn_to_dcsn:Aggregation       primitive  → 𝑉
-<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>3  cntn_to_dcsn:Evaluation        primitive  → 𝑉
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>2  cntn_to_dcsn:Aggregation       primitive  → 𝑉∼
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>3  cntn_to_dcsn:Evaluation        primitive  → 𝑉∼
 <a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>1  dcsn_to_arvl:Pullback          primitive
-<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>2  dcsn_to_arvl:Aggregation       primitive  → 𝑉
+<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>2  dcsn_to_arvl:Aggregation       primitive  → 𝑉≺
 <a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>3  dcsn_to_arvl:Evaluation        primitive  → 𝑉≺
 <a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>1  policy:Pullback                primitive
 <a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a>2  policy.optimality:Aggregation  primitive
-<a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a>3  policy.optimality:Argmax       primitive  → 𝑐
-<a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a>4  policy:Evaluation              primitive  → 𝑐
+<a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a>3  policy.optimality:Argmax       primitive  → 𝑐∼
+<a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a>4  policy:Evaluation              primitive  → 𝑐∼
 <a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a>Operator('cons', 'cntn_to_dcsn:Aggregation')
 </code></pre></div>
-<p>A primitive operator's name is its builder and its kind, <code>cntn_to_dcsn:Pullback</code>, with a number where one builder holds several of one kind; an operator that realizes one line of the file carries that line's address in place of the bare builder, <code>policy.optimality:Aggregation</code>. <a href="../../../reference/operations/">Operations</a> lists the kinds an operator can be. A box that acts on every value function its block reads on one base carries no field in its name, whether that is one function or several: <code>cntn_to_dcsn:Pullback</code> and <code>dcsn_to_arvl:Pullback</code> each act on the one value their block reads. Where two boxes of one kind and one law of motion remain in one builder, because they act on functions of different states, each keeps in its name the field it acts on; no stage under <code>applications/</code> has two such boxes. The address of a line is the stable name: adding a statement to a file can merge two boxes of one kind into one box, whose name is then the builder's and no longer the line's, while the line's address is unchanged, which is why methods attach to lines.</p>
+<p>A primitive operator's name is its builder and its kind, <code>cntn_to_dcsn:Pullback</code>, with a number where one builder holds several of one kind; an operator that realizes one line of the file carries that line's address in place of the bare builder, <code>policy.optimality:Aggregation</code>. <a href="../../../reference/operations/">Operations</a> lists the kinds an operator can be. A box that acts on every value function its block reads on one base carries no variable in its name, whether that is one function or several: <code>cntn_to_dcsn:Pullback</code> and <code>dcsn_to_arvl:Pullback</code> each act on the one value their block reads. Where two boxes of one kind and one law of motion remain in one builder, because they act on functions of different states, each keeps in its name the name of the value whose function it acts on; no stage under <code>applications/</code> has two such boxes. The address of a line is the stable name: adding a statement to a file can merge two boxes of one kind into one box, whose name is then the builder's and no longer the line's, while the line's address is unchanged, which is why methods attach to lines.</p>
 <p>The consumption stage writes no line marked <code>!node</code>, so its two finer grains hold the same boxes. The smooth-ambiguity savings stage <code>applications/smooth-ambiguity-savings/declaration/stages/sa_savings/sa_savings.bl</code> marks two, the risk and the ambiguity certainty equivalents that <a href="../04-builder/">A builder</a> §4 reads, and its backward graph counts a different number of boxes at each grain:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">sa</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/smooth-ambiguity-savings/declaration/stages/sa_savings/sa_savings.bl"</span><span class="p">))</span>
 <a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="n">backward</span> <span class="o">=</span> <span class="n">sa</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span>
@@ -8520,7 +8642,7 @@
 <p>A box that a grain merges exists only at that grain, so it is not reached from the stored graph's boxes but from the graph or the builder opened at that grain. A derivative line adds no box: in the buffer-stock stage <code>applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl</code>, whose value line and derivative line at the arrival perch each take an expectation, the expectation of the value is the one expectation box of the arrival builder, and the derivative line is recorded at that builder's evaluation. The consumption stage declares no shock, so none of its boxes is merged.</p>
 <p>Reaching a piece resolves its pair, its perch path or its name against the stored graphs and stores nothing, so the box returned is the box the stored graph holds. Opening a finer grain builds fresh boxes, equal to the stored ones but not the same objects:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">stored</span>  <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="p">[</span><span class="s2">"pullback"</span><span class="p">]</span><span class="o">.</span><span class="n">box</span>
-<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="n">again</span>   <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"cntn"</span><span class="p">,</span> <span class="s2">"dcsn"</span><span class="p">][</span><span class="s2">"pullback"</span><span class="p">]</span><span class="o">.</span><span class="n">box</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="n">again</span>   <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"cntn_to_dcsn"</span><span class="p">][</span><span class="s2">"pullback"</span><span class="p">]</span><span class="o">.</span><span class="n">box</span>
 <a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="n">derived</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="o">.</span><span class="n">primitives</span><span class="p">[</span><span class="s2">"cntn_to_dcsn:Pullback"</span><span class="p">]</span><span class="o">.</span><span class="n">box</span>
 <a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"the same box twice:     "</span><span class="p">,</span> <span class="n">again</span> <span class="ow">is</span> <span class="n">stored</span><span class="p">)</span>
 <a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"a box of a finer grain: "</span><span class="p">,</span> <span class="n">derived</span> <span class="ow">is</span> <span class="n">stored</span><span class="p">,</span> <span class="s2">"but equal:"</span><span class="p">,</span> <span class="n">derived</span> <span class="o">==</span> <span class="n">stored</span><span class="p">)</span>
@@ -8555,6 +8677,9 @@
 <a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>  policy         in (0,)  out (3,)
 <a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>cod_wires  (2, 3)
 </code></pre></div>
+<h2 id="6-handlers-of-the-graphs">6 Handlers of the graphs<a class="headerlink" href="#6-handlers-of-the-graphs" title="Permanent link">&para;</a></h2>
+<p><code>stage.builder.handlers()</code> lists the handler entries of both builders graphs, one row per named place. A <strong>handler</strong> is the program computing an operator and everything inside it (<a href="../../../04a-handlers/">Handlers</a>). <code>stage.builder.bwd.handlers()</code> limits the listing to the backward graph; <code>stage.builder.fwd.handlers()</code> limits it to the forward graph. Each answer is a <code>Rows</code> listing with columns <code>place</code> and <code>handler</code>, the address and the program name as the methods file writes them. Before any handler is named, the listing is empty and prints <code>none</code>.</p>
+<p>The read computes its answer from the stage's places and entries; no graph keeps a second copy. A handler named at a definition belongs to no builder and is absent from these listings. The graphs of <code>stage.initial</code> answer the same read for the operator places their boxes hold. <a href="../04-builder/">A builder</a> §7 and <a href="../05-piece/">A piece</a> §7 describe the read on a smaller piece.</p>
 
 
 

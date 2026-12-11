@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1947,6 +1977,8 @@
       
         
       
+        
+      
     
     
     
@@ -2005,6 +2037,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2325,7 +2385,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2541,7 +2601,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2571,6 +2631,8 @@
   
     
     
+      
+        
       
         
       
@@ -2676,6 +2738,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3103,7 +3193,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3540,7 +3630,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6056,7 +6146,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7758,7 +7848,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8080,35 +8170,36 @@
 <h1 id="parameters-and-settings">Parameters and settings<a class="headerlink" href="#parameters-and-settings" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p><code>stage.par</code> answers a table of the parameters of a stage, the derived parameters the stage defines from them standing after the declared ones, and <code>stage.settings</code> a table of its settings; each entry is read by the name the file declares, <code>stage.par["ρ"]</code> and <code>stage.settings["n_a"]</code>, and neither table can be edited. A parameter is part of the economic problem and is declared in the stage file; a setting is a numerical choice of a method, declared with its set in the methods file and valued by configuration. Every listing is printed by the package from <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>, calibrated by <code>applications/portfolio-choice/declaration/calibration/portfolio.yml</code>, configured by <code>applications/portfolio-choice/declaration/settings/cons.yml</code>, and methodized by <code>applications/portfolio-choice/declaration/stages/cons/methods.bl</code>, the methods file beside the stage file, whose declarations fill the settings table's <code>set</code> column and whose entries fill its last three columns: the place at which each setting is read, the method there and, where the setting is a bound or a count of that place's grid, the grid's kind. The listings of §1.1 read instead the perfect-foresight stage file, <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl</code>, which defines the return patience factor, calibrated by <code>applications/consumption-perfect-foresight-crra/declaration/calibration/perfect_foresight.yml</code>.</p>
+<p><code>stage.par</code> answers a table of the parameters of a stage, the derived parameters the stage defines from them standing after the declared ones, and <code>stage.settings</code> a table of its settings; each entry is read by the name the file declares, <code>stage.par["ρ"]</code> and <code>stage.settings["n_a"]</code>, and neither table can be edited. A parameter is part of the economic problem and is declared in the stage file; a setting is a numerical choice of a method, declared with its set in the methods file and valued by settingization. Every listing is printed by the package from <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>, with the parameter values of <code>applications/portfolio-choice/declaration/calibration/portfolio.yml</code>, the methods of <code>applications/portfolio-choice/declaration/stages/cons/methods.bl</code>, the methods file beside the stage file, and the settings of <code>applications/portfolio-choice/declaration/settings/cons.yml</code>. The declarations of the methods file fill the settings table's <code>set</code> column, and its entries fill the last three columns: the place at which each setting is read, the method there and, where the setting is a bound or a count of that place's grid, the grid's kind. The listings of §1.1 read instead the perfect-foresight stage file, <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl</code>, which defines the return patience factor, with the parameter values of <code>applications/consumption-perfect-foresight-crra/declaration/calibration/perfect_foresight.yml</code>.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../01-the-stage/">The stage</a>: the object <code>stage</code> below; <a href="../09-binding-verbs/">The binding verbs</a>: <code>calibrate</code> and <code>configure</code>, which bind the values these tables read.
+<p><strong>Builds on</strong> — <a href="../01-the-stage/">The stage</a>: the object <code>stage</code> below; <a href="../09-binding-verbs/">The layering steps</a>: parameterization and settingization, which make the levels holding the values these tables read.
 <strong>Used by</strong> — <a href="../07-methods/">Methods and places</a>: the methods that read the settings.
 <strong>See also</strong> — <a href="../../">API</a> §2.4: every path of the stage object in one table; <a href="../../../04-methodization/">Methodization</a> §4: the declaration of a setting and the settings file.</p>
 </details>
-<p><a href="../../../../wiki/parameters/">Parameters</a> are the declared constants of the model, such as the risk aversion <code>ρ</code>, each declared in the stage file on a set and given a value by <a href="../../../../wiki/calibration/">calibration</a>; change one and the economic problem changes. <a href="../../../../wiki/settings/">Settings</a> are the numerical choices of the methods, such as the bounds and the count of a grid, each declared in the methods file on a set and given a value by configuration; none of them is an assertion of the model. The two tables are queries: each reads the one place the stage holds what it answers, and neither keeps a copy.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">elaborate_stage</span><span class="p">,</span> <span class="n">load_stage</span>
+<p><a href="../../../../wiki/parameters/">Parameters</a> are the declared constants of the model, such as the risk aversion <code>ρ</code>, each declared in the stage file on a set and given a value by parameterization, which binds a <a href="../../../../wiki/calibration/">calibration</a>; change one and the economic problem changes. <a href="../../../../wiki/settings/">Settings</a> are the numerical choices of the methods, such as the bounds and the count of a grid, each declared in the methods file on a set and given a value by settingization; none of them is an assertion of the model. The two tables are queries: each reads the one place the stage holds what it answers, and neither keeps a copy.</p>
+<p>The listings hold the consumption stage under one name, <code>stage</code>, by <code>MakeStage</code>, and bind it by its three <strong>layering steps</strong>, parameterization in §1, then methodization and settingization in §2. Each step makes a further <strong>level</strong> of the stage, and every read on <code>stage</code> answers the level made last (<a href="../09-binding-verbs/">The layering steps</a>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">MakeStage</span><span class="p">,</span> <span class="n">load_stage</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">))</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">MakeStage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">))</span>
 </code></pre></div>
 <h2 id="1-the-parameters">1 The parameters<a class="headerlink" href="#1-the-parameters" title="Permanent link">&para;</a></h2>
-<p><code>stage.par</code> answers one row per declared parameter, with the set it is declared on, its value or, before calibration, the word <code>unbound</code>, and the description the file gives, and then one row per derived parameter (§1.1). <code>stage.par["ρ"]</code> answers the record of one parameter, keyed by its name as the file declares it, which prints on one line; its <code>value</code> is the number the calibration binds. <code>list()</code> answers the rows, a record that prints as the table, and <code>view()</code> the table as text. Since <code>calibrate</code> binds the stage it is called on, <code>calibrated</code> below is <code>stage</code> itself, now with its parameter's value:</p>
+<p><code>stage.par</code> answers one row per declared parameter, with the set it is declared on, its value or, before parameterization, the word <code>unbound</code>, and the description the file gives, and then one row per derived parameter (§1.1). <code>stage.par["ρ"]</code> answers the record of one parameter, keyed by its name as the file declares it, which prints on one line; its <code>value</code> is the number the calibration binds. <code>list()</code> answers the rows, a record that prints as the table, and <code>view()</code> the table as text. Parameterization, the call <code>stage.bind(source)</code>, makes the parameterized level, which holds the value, and leaves the declared level, <code>stage.declared</code>, unchanged:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">par</span><span class="p">)</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">calibrated</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">calibrate</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/calibration/portfolio.yml"</span><span class="p">)</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">calibrated</span><span class="o">.</span><span class="n">par</span><span class="p">)</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">calibrated</span><span class="o">.</span><span class="n">par</span><span class="p">[</span><span class="s2">"ρ"</span><span class="p">])</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">calibrated</span><span class="o">.</span><span class="n">par</span><span class="p">[</span><span class="s2">"ρ"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">calibrated</span> <span class="ow">is</span> <span class="n">stage</span><span class="p">)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/calibration/portfolio.yml"</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">par</span><span class="p">)</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">par</span><span class="p">[</span><span class="s2">"ρ"</span><span class="p">])</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">par</span><span class="p">[</span><span class="s2">"ρ"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">stage</span><span class="o">.</span><span class="n">declared</span><span class="o">.</span><span class="n">par</span><span class="p">[</span><span class="s2">"ρ"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>name  set       value    describes
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ρ     [1, inf)  unbound
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>name  set       value  describes
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>ρ     [1, inf)  6.0
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>ρ = 6.0 : [1, inf)
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>6.0 True
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>6.0 unbound
 </code></pre></div>
-<p>The record is read from the parameter's declaration in the stage file and from the value calibration binds. The key is the name the file declares, and no other spelling is a key:</p>
+<p>The record is read from the parameter's declaration in the stage file and from the value the calibration binds. The key is the name the file declares, and no other spelling is a key:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">try</span><span class="p">:</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">stage</span><span class="o">.</span><span class="n">par</span><span class="p">[</span><span class="s2">"rho"</span><span class="p">]</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">except</span> <span class="ne">KeyError</span> <span class="k">as</span> <span class="n">refusal</span><span class="p">:</span>
@@ -8118,12 +8209,12 @@
 </code></pre></div>
 <h3 id="11-derived-parameters">1.1 Derived parameters<a class="headerlink" href="#11-derived-parameters" title="Permanent link">&para;</a></h3>
 <p>A <strong>derived parameter</strong> is a constant defined from calibrated parameters without arguments. The perfect-foresight stage defines the return patience factor <code>q : (0,1) := (β*R)^(1/ρ)/R</code>. <a href="../../../appendices/12-equation-parsing-rules/">Equation parsing rules</a> §2 states the allowed definitions and their evaluation order.</p>
-<p><code>stage.par</code> lists derived parameters after the calibrated ones. Each row gives the definition, declared set, description, and current value. Before calibration the value is <code>unbound</code>. The table evaluates a derived definition when queried; it stores no duplicate value.</p>
-<p>The stage's human wealth is a field sent backward. Its closed-form methods instead define the stationary constants <code>h_lim</code>, <code>L_lim</code>, and <code>κ</code> (<a href="../08-definitions/">The definitions table</a> §3). Those derived parameters appear only while those methods are bound.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">derived</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span>
+<p><code>stage.par</code> lists derived parameters after the declared ones. Each row gives the definition, declared set, description, and current value. Before parameterization the value is <code>unbound</code>. The table evaluates a derived definition when queried; it stores no duplicate value.</p>
+<p>The stage's human wealth is a variable sent backward. Its closed-form methods file, <code>methods.bl</code> beside the stage file, instead defines the stationary constants <code>h_lim</code>, <code>L_lim</code>, and <code>κ</code> (<a href="../08-definitions/">The definitions table</a> §3). Those derived parameters appear only on the methodized level made with that methods file. The listing holds the perfect-foresight stage under its own name, <code>derived</code>, by <code>MakeStage</code>, and binds its parameters:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">derived</span> <span class="o">=</span> <span class="n">MakeStage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="s2">"applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl"</span><span class="p">))</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">derived</span><span class="o">.</span><span class="n">par</span><span class="p">)</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">derived</span><span class="o">.</span><span class="n">calibrate</span><span class="p">(</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">derived</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="s2">"applications/consumption-perfect-foresight-crra/declaration/calibration/perfect_foresight.yml"</span><span class="p">)</span>
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">derived</span><span class="o">.</span><span class="n">par</span><span class="p">)</span>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">derived</span><span class="o">.</span><span class="n">par</span><span class="p">[</span><span class="s2">"q"</span><span class="p">])</span>
@@ -8142,14 +8233,14 @@
 <a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>q     (0, 1) := (β*R)^(1/ρ)/R  0.9615384615384615  the return patience factor; the return impatience condition is q &lt; 1
 <a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>q = 0.9615384615384615 : (0, 1) := (β*R)^(1/ρ)/R
 </code></pre></div>
-<p>Calibration supplies no value for a derived parameter. A source that supplies <code>q</code> is refused under <code>derived-parameter</code>, and leaves the stage unchanged. A definition with no value at the calibration is also refused. For example, the closed-form definition of <code>h_lim</code> divides by zero when <code>Γ = R</code>.</p>
+<p>A calibration supplies no value for a derived parameter. A source that supplies <code>q</code> is refused under <code>derived-parameter</code>. A definition with no value at the calibration is also refused. For example, the closed-form definition of <code>h_lim</code> divides by zero when <code>Γ = R</code>.</p>
 <h2 id="2-the-settings">2 The settings<a class="headerlink" href="#2-the-settings" title="Permanent link">&para;</a></h2>
-<p><code>stage.settings</code> answers one row per setting, with the setting's name, the set the methods file declares it on, its configured value or the word <code>unbound</code>, the place at which it is read, the method typed there and, where the setting is a bound or a count of a factor of that place's grid, the grid's kind. The settings the methods file declares come first, in declaration order; a key of the settings file that no declaration names follows, with its value and the other columns empty, since it binds nothing (the last listing of this section). A method reads a setting by its name: here the grid of the representation at the decision builder's Evaluation, <code>cntn_to_dcsn.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_m))</code>, reads <code>n_m</code>, <code>m_min</code> and <code>m_max</code> as the count and the bounds of its grid of resources, and the grid of the endogenous grid method on the policy builder, <code>grid : !Cartesian(a=(a_min, a_max, n_a))</code>, reads <code>n_a</code>, <code>a_min</code> and <code>a_max</code> as its grid of savings (<a href="../../../04-methodization/">Methodization</a> §3.2). <code>stage.settings["n_m"]</code> answers the record of one setting, and its <code>value</code> is the configured value.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">specified</span> <span class="o">=</span> <span class="p">(</span><span class="n">calibrated</span><span class="o">.</span><span class="n">methodize</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/methods.bl"</span><span class="p">)</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>             <span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/settings/cons.yml"</span><span class="p">))</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">specified</span><span class="o">.</span><span class="n">settings</span><span class="p">)</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">specified</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"n_m"</span><span class="p">])</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">specified</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"n_m"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+<p><code>stage.settings</code> answers one row per setting, with the setting's name, the set the methods file declares it on, its bound value or the word <code>unbound</code>, the place at which it is read, the method typed there and, where the setting is a bound or a count of a factor of that place's grid, the grid's kind. The settings the methods file declares come first, in declaration order; a key of the settings file that no declaration names follows, with its value and the other columns empty, since it binds nothing (the last listing of this section). A method reads a setting by its name: here the grid of the representation at the decision builder's Evaluation, <code>cntn_to_dcsn.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_m))</code>, reads <code>n_m</code>, <code>m_min</code> and <code>m_max</code> as the count and the bounds of its grid of resources, and the grid of the endogenous grid method on the policy builder, <code>grid : !Cartesian(a=(a_min, a_max, n_a))</code>, reads <code>n_a</code>, <code>a_min</code> and <code>a_max</code> as its grid of savings (<a href="../../../04-methodization/">Methodization</a> §3.2). <code>stage.settings["n_m"]</code> answers the record of one setting, and its <code>value</code> is the bound value. The listing binds the methods and the settings of <code>stage</code>, and reads the settingized level:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/methods.bl"</span><span class="p">)</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/settings/cons.yml"</span><span class="p">)</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">settings</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"n_m"</span><span class="p">])</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"n_m"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>name   set  value  read at                by       grid
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>n_a    ℕ    800    policy                 !egm     !Cartesian
@@ -8161,21 +8252,18 @@
 <a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>n_m = 100 : ℕ, read at cntn_to_dcsn.evaluate by !Linear for its grid !Cartesian
 <a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>100
 </code></pre></div>
-<p>Each record is read from the setting's declaration in the methods file, the value configuration binds and the entries that name the setting. A stage elaborated from its stage file alone holds no setting, and a key the stage does not hold is refused with the reason:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">bare</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">))</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">bare</span><span class="o">.</span><span class="n">settings</span><span class="p">))</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="n">bare</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"n_a"</span><span class="p">]</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="k">except</span> <span class="ne">KeyError</span> <span class="k">as</span> <span class="n">refusal</span><span class="p">:</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">refusal</span><span class="p">)</span>
+<p>Each record is read from the setting's declaration in the methods file, the value settingization binds and the entries that name the setting. The declared level, <code>stage.declared</code>, the stage elaborated from its stage file alone, which no step has changed, holds no setting, and a key the stage does not hold is refused with the reason:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">declared</span><span class="o">.</span><span class="n">settings</span><span class="p">))</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="n">stage</span><span class="o">.</span><span class="n">declared</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">"n_a"</span><span class="p">]</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">except</span> <span class="ne">KeyError</span> <span class="k">as</span> <span class="n">refusal</span><span class="p">:</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">refusal</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>0
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>"stage 'cons': 'n_a' is no setting of this version; its settings are none; a setting is declared in the methods file, and configure(stage, source) values it"
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>"stage 'cons': 'n_a' is no setting of this version; its settings are none; a setting is declared in the methods file, and stage = stage.bind(settings) values it"
 </code></pre></div>
-<p>Before configuration a declared setting stands in the table with the value <code>unbound</code>, as a parameter does before calibration, with the place that reads it; <code>configure</code> refuses a value outside the declared set, under <code>setting-outside-set</code>, and a declared setting that neither the settings file nor an earlier configuration of the version values, under <code>setting-unvalued</code>; a later configuration keeps the values bound before and replaces those it names again (<a href="../09-binding-verbs/">The binding verbs</a> §3; <a href="../../../reference/refusals/#setting-unvalued">Refusals</a>). The listing reads a second elaboration of the stage file with its methods file, since the verbs bind the stage they are called on and <code>stage</code> above is configured already:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">methodized</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">,</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>                                        <span class="p">[</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/methods.bl"</span><span class="p">]))</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">methodized</span><span class="o">.</span><span class="n">settings</span><span class="p">)</span>
+<p>Before settingization a declared setting stands in the table with the value <code>unbound</code>, as a parameter does before parameterization, with the place that reads it; settingization refuses a value outside the declared set, under <code>setting-outside-set</code>, and a declared setting that its source does not value, under <code>setting-unvalued</code> (<a href="../09-binding-verbs/">The layering steps</a> §3; <a href="../../../reference/refusals/#setting-unvalued">Refusals</a>). The listing reads the methodized level, which holds its parameters and no settings:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">methodized</span><span class="o">.</span><span class="n">settings</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>name   set  value    read at                by       grid
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>n_a    ℕ    unbound  policy                 !egm     !Cartesian
@@ -8185,9 +8273,17 @@
 <a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>m_min  Xm   unbound  cntn_to_dcsn.evaluate  !Linear  !Cartesian
 <a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>m_max  Xm   unbound  cntn_to_dcsn.evaluate  !Linear  !Cartesian
 </code></pre></div>
-<p>A settings file may hold the values of other stages of the application as well, so a stage can be given values that none of its declarations names. <code>configure</code> binds such a value, and <code>stage.settings</code> lists it after the declared settings, with no set and no place that reads it, which is where a misspelled key shows. A second configuration adds its values to those bound before, so the consumption stage configured by its own settings file and then by the settings file of the portfolio stage, <code>applications/portfolio-choice/declaration/settings/port.yml</code>, lists that file's keys, among them <code>n_k</code>, <code>n_Ψ_nodes</code> and <code>n_θ_nodes</code>, the grid and quadrature sizes of the portfolio stage:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">methodized</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/settings/cons.yml"</span><span class="p">)</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">methodized</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/settings/port.yml"</span><span class="p">)</span><span class="o">.</span><span class="n">settings</span><span class="p">)</span>
+<p>A settings source may hold the values of other stages of the application as well, so a stage can be given values that none of its declarations names. Settingization binds such a value, and <code>stage.settings</code> lists it after the declared settings, with no set and no place that reads it, which is where a misspelled key shows. The settings of a stage are bound once (<a href="../09-binding-verbs/">The layering steps</a> §1.2), so the listing makes a second <code>MakeStage</code> of the consumption stage, <code>wider</code>, and binds as its settings one mapping that holds the settings of two files, those of the consumption stage and those of the portfolio stage, <code>applications/portfolio-choice/declaration/settings/port.yml</code>. The table lists the keys of the second file, among them <code>n_k</code>, <code>n_Ψ_nodes</code> and <code>n_θ_nodes</code>, the grid and quadrature sizes of the portfolio stage:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage.sources</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_settings</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">wider</span> <span class="o">=</span> <span class="n">MakeStage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">))</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">wider</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/calibration/portfolio.yml"</span><span class="p">)</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="n">wider</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/methods.bl"</span><span class="p">)</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="n">wider</span><span class="o">.</span><span class="n">bind</span><span class="p">({</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="o">**</span><span class="n">load_settings</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/settings/cons.yml"</span><span class="p">),</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>    <span class="o">**</span><span class="n">load_settings</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/settings/port.yml"</span><span class="p">),</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="p">})</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">wider</span><span class="o">.</span><span class="n">settings</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>name       set  value   read at                by       grid
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>n_a        ℕ    800     policy                 !egm     !Cartesian
@@ -8206,9 +8302,9 @@
 <a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>sim_seed        12345
 </code></pre></div>
 <h2 id="3-one-value-by-its-name">3 One value by its name<a class="headerlink" href="#3-one-value-by-its-name" title="Permanent link">&para;</a></h2>
-<p>Each table also answers one value alone, read by its name as an attribute: <code>calibrated.par.ρ</code> answers the number <code>calibrated.par["ρ"].value</code> holds and <code>specified.settings.n_a</code> the configured value of <code>n_a</code>, except that a parameter or a setting whose name is one of the table's own attributes, such as <code>list</code>, <code>view</code> or <code>values</code>, is read by its key alone.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">calibrated</span><span class="o">.</span><span class="n">par</span><span class="o">.</span><span class="n">ρ</span><span class="p">)</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">specified</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">n_a</span><span class="p">)</span>
+<p>Each table also answers one value alone, read by its name as an attribute: <code>stage.par.ρ</code> answers the number <code>stage.par["ρ"].value</code> holds and <code>stage.settings.n_a</code> the bound value of <code>n_a</code>, except that a parameter or a setting whose name is one of the table's own attributes, such as <code>list</code>, <code>view</code> or <code>values</code>, is read by its key alone.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">par</span><span class="o">.</span><span class="n">ρ</span><span class="p">)</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">n_a</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>6.0
 <a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>800

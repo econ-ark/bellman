@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1412,6 +1412,8 @@
       
         
       
+        
+      
     
     
     
@@ -1497,7 +1499,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1526,6 +1528,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2034,6 +2064,8 @@
       
         
       
+        
+      
     
     
     
@@ -2092,6 +2124,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2315,7 +2375,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2531,7 +2591,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2561,6 +2621,8 @@
   
     
     
+      
+        
       
         
       
@@ -2666,6 +2728,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3093,7 +3183,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3530,7 +3620,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6046,7 +6136,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7748,7 +7838,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8033,7 +8123,7 @@
 <li><strong>Browser.</strong> With the Bellman Python environment active, run <code>bellman-workbench /path/to/model</code>. Keep that terminal open, and choose a file from <strong>Files</strong> in the browser. The default address is <code>http://localhost:8765/</code>. <a href="../../overview/00-install/">Install Bellman Workbench</a></li>
 </ul>
 <p>Open the folder above <code>declaration/</code> to see the whole project. Workbench opens the recipe or trellis when the folder contains one, and otherwise opens the first stage file. A <strong>recipe</strong> names the files used to assemble the model. A <strong>trellis</strong> describes its periods and their connections. <a href="../../Bellman-Sym/reference/model-directory-layout/#22-what-a-recipe-names">Recipes and model files</a> · <a href="../../Bellman-Sym/07-trellis/">Trellises</a></p>
-<p>A desktop link can open a file at a particular line. Use the form <code>bellman://open?folder=&lt;absolute-folder&gt;&amp;file=&lt;relative-file&gt;&amp;line=&lt;line-number&gt;</code>. URL-encode each value, use a file path relative to the model folder, and count lines from one. A link to a folder already open in Workbench uses its existing window. In the browser, add <code>?file=&lt;relative-file&gt;&amp;line=&lt;line-number&gt;</code> to the address of the running project.</p>
+<p>A desktop link can open a file at a particular line. Use the form <code>bellman://open?folder=&lt;absolute-folder&gt;&amp;file=&lt;relative-file&gt;&amp;line=&lt;line-number&gt;</code>. URL-encode each value, use a file path relative to the model folder, and count lines from one. A link to a folder already open in Workbench uses its existing window. In the browser, add <code>?file=&lt;relative-file&gt;&amp;line=&lt;line-number&gt;</code> to the address of the running project. An optional <code>&amp;box=&lt;name&gt;</code> in that address selects the graph box of that name. Workbench selects the block that holds the line once it has read the file. A link cannot open a file outside the model folder, and opening a link keeps the unsaved text of the open files.</p>
 <h2 id="2-set-up-the-window">2 Set up the window<a class="headerlink" href="#2-set-up-the-window" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -8053,7 +8143,7 @@
 </tr>
 <tr>
 <td><strong>Inspector</strong></td>
-<td>Read the open file's fields or the files named by its recipe.</td>
+<td>Read the open file's declarations or the files named by its recipe.</td>
 </tr>
 <tr>
 <td><strong>Semantic graph</strong> and <strong>Details</strong></td>
@@ -8066,8 +8156,9 @@
 </tbody>
 </table>
 <p>Use <strong>Files</strong>, <strong>Inspector</strong>, <strong>Details</strong> and <strong>Matsya</strong> in the main bar to open or close their areas. Drag a divider to resize adjacent areas. Double-click its handle to reset it. Workbench remembers sizes and folds for each folder in the browser. Use <strong>Tab</strong> to reach the main controls and <strong>Enter</strong> to activate a focused button.</p>
-<p>In the desktop app, <strong>Settings → Workbench command…</strong> chooses the <code>bellman-workbench</code> executable in your Bellman Python environment. <strong>Settings → Editor command…</strong> chooses the VS Code or Cursor executable. Open a new model window after changing it. With a source block selected, <strong>Open in editor</strong> opens its line in the configured editor. <a href="../../overview/00-install/#3-build-and-install-the-desktop-application">Install Bellman Workbench</a></p>
-<p>Use <strong>Types</strong> to show or fold the detailed annotations in stage headers. Use <strong>Notes</strong> to show explanatory annotations as written. A note glyph also previews its text on hover. The minimap at the right of the editor takes you to the selected line. These controls change the display.</p>
+<p>The desktop app runs its own built-in Workbench. To run one from a Python environment of your own instead, choose <strong>Settings → External Workbench…</strong> and select that environment's <code>bellman-workbench</code>; <strong>Settings → Built-in Workbench</strong> returns to the app's own. <strong>Settings → Editor command…</strong> chooses the VS Code or Cursor executable. Open a new model window after changing either choice. With a source block selected, <strong>Open in editor</strong> opens its line in the configured editor. <a href="../../overview/00-install/#3-install-the-desktop-application">Install Bellman Workbench</a></p>
+<p>The editor opens the file as it is saved on disk, and unsaved text stays in Workbench. In the browser version, set the environment variable <code>BELLMAN_WORKBENCH_EDITOR</code> before starting Workbench to offer <strong>Open in editor</strong>. Its value is a JSON list of the editor's command and its arguments, such as <code>'["code", "--goto"]'</code> or <code>'["cursor", "--goto"]'</code>. On Windows, the command names the editor's executable, such as <code>Code.exe</code> or <code>Cursor.exe</code>; Workbench refuses a <code>.cmd</code> or <code>.bat</code> command.</p>
+<p>Use <strong>Types</strong> to show or fold the detailed annotations in stage headers. With <strong>Types</strong> folded, the editor hides the spans that the VS Code extension's setting <code>dynspec.collapseHeaders</code> hides. Use <strong>Notes</strong> to show explanatory annotations as written. A note glyph also previews its text on hover. The minimap at the right of the editor takes you to the selected line. These controls change the display.</p>
 <h2 id="3-save-an-edit">3 Save an edit<a class="headerlink" href="#3-save-an-edit" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Select a file in <strong>Files</strong>, then edit its text. Its tab and tree entry show <code>unsaved</code> while the edit remains in the editor.</li>

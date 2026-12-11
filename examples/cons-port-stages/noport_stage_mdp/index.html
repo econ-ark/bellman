@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6131,7 +6221,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7833,7 +7923,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8213,7 +8303,7 @@
 
 <h1 id="formal-mdp-no-portfolio-stage-noport_stage">Formal MDP: No-Portfolio Stage (<code>noport_stage</code>)<a class="headerlink" href="#formal-mdp-no-portfolio-stage-noport_stage" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Source: the stage file <code>port-with-shocks/library/noport_stage.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>; the file is no longer in the repository.</p>
+<p>Source: the stage file <code>port-with-shocks/library/noport_stage.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>; the file is no longer in the repository. The section "YAML" below quotes it abridged, with the file's word <code>mover</code> written as <code>builder</code>. The current stage file, <code>applications/cons-port/declaration/stages/noport/noport.bl</code>, begins at the decision perch with capital <span class="arithmatex">\(k\)</span> and has no arrival perch.</p>
 </blockquote>
 <h2 id="rosetta-stone">Rosetta Stone<a class="headerlink" href="#rosetta-stone" title="Permanent link">&para;</a></h2>
 <table>
@@ -8353,7 +8443,7 @@ v_{\prec}(k) = \mathbb{E}_\theta\bigl[v_{\succ}(kR + \theta)\bigr].
 <div class="arithmatex">\[
 \mu_{\succ}(A) = \int \Pr(kR + \theta \in A) \, \mathrm{d}\mu_{\prec}(k).
 \]</div>
-<p>Since the arrival builder is identity, <span class="arithmatex">\(\mu = \mu_{\prec}\)</span> and the full forward map is <span class="arithmatex">\(\mathrm{F} = \mathrm{F}_{\succ}\)</span>.</p>
+<p>Since the arrival-to-decision transition <span class="arithmatex">\(\mathrm{g}_{\prec\sim}\)</span> is the identity, <span class="arithmatex">\(\mu = \mu_{\prec}\)</span> and the full forward map is <span class="arithmatex">\(\mathrm{F} = \mathrm{F}_{\succ}\)</span>.</p>
 <h2 id="yaml">YAML<a class="headerlink" href="#yaml" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">noport_stage</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>

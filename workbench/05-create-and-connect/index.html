@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1434,6 +1434,8 @@
       
         
       
+        
+      
     
     
     
@@ -1519,7 +1521,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1548,6 +1550,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2056,6 +2086,8 @@
       
         
       
+        
+      
     
     
     
@@ -2114,6 +2146,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2337,7 +2397,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2553,7 +2613,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2583,6 +2643,8 @@
   
     
     
+      
+        
       
         
       
@@ -2688,6 +2750,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3115,7 +3205,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3552,7 +3642,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6068,7 +6158,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7770,7 +7860,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8070,47 +8160,50 @@
 
 
 <h1 id="create-and-connect-stages">Create and connect stages<a class="headerlink" href="#create-and-connect-stages" title="Permanent link">&para;</a></h1>
-<p>A <strong>trellis</strong> is a diagram of periods joined by connections. A <strong>stage occurrence</strong> is one use of a stage in one period. To connect two occurrences, pair a continuation state field of the writing stage with an arrival state field of the reading stage. The <a href="../../Bellman-Sym/01-stage/">stage</a> defines the equations. The <a href="../../Bellman-Sym/06-period/#2-connectors">connector</a> identifies which state field supplies which.</p>
-<p>Repeated occurrences have separate stage objects. In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, occurrences of one declaration retain its operators and calibration sources. Quantities that differ with age are supplied as fields; numerical methods and settings may differ by occurrence. Recipe ranges also permit positional calibration without enforcing this condition.</p>
+<p>A <strong>trellis</strong> is a diagram of periods joined by connections. A <strong>stage occurrence</strong> is one use of a stage in one period. To connect two occurrences, pair a continuation state of the writing stage with an arrival state of the reading stage. The <a href="../../Bellman-Sym/01-stage/">stage</a> defines the equations. The <a href="../../Bellman-Sym/06-period/#2-connectors">connector</a> identifies which state supplies which.</p>
+<p>Repeated occurrences have separate stage objects. In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, occurrences of one declaration retain its operators and calibration sources. A variable that changes with age is computed in the stage from the age supplied through the continuation; numerical methods and settings may differ by occurrence. Recipe ranges also permit positional calibration without enforcing this condition.</p>
 <h2 id="1-create-the-model-folder">1 Create the model folder<a class="headerlink" href="#1-create-the-model-folder" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Save any unsaved work before switching folders. In <strong>Files</strong>, choose <strong>New trellis</strong>. Enter a <strong>Name</strong>, the number of <strong>Periods</strong>, and a <strong>Parent folder</strong> outside any existing model folder. The form shows the destination. <strong>Period label (optional)</strong> names the repeated period.</li>
 <li>Under <strong>Templates</strong>, choose the stages to start with. Each chosen stage has a key, the name used in the recipe and period lists. Keep <strong>Every period</strong> for a repeated stage or choose <strong>Terminal period</strong> for a stage such as a bequest. When using templates in a model with several periods, keep at least one stage on <strong>Every period</strong>. For an empty model folder, leave the templates unselected.</li>
-<li>Choose <strong>Write the folder</strong>. The Workbench opens <code>declaration/spec.yml</code> in the new folder. The recipe names the trellis and its stage files. The trellis lists its periods and starts with empty connector mappings for you to fill. If you chose templates, their files are copied into the folder.</li>
+<li>Choose <strong>Write the folder</strong>. Workbench opens <code>declaration/spec.yml</code> in the new folder. The recipe names the trellis and its stage files. The trellis lists its periods and starts with empty connector mappings for you to fill. If you chose templates, their files are copied into the folder.</li>
 </ol>
 <p>See <a href="../../Bellman-Sym/reference/model-directory-layout/">Model directory layout</a> for the files that make up a model.</p>
+<p>Workbench reads the templates from the <code>applications/</code> folder of the checkout from which it is installed with <code>-e</code>. The desktop app's built-in Workbench reads the templates that the app carries. At its top, the new folder also holds <code>answers.yml</code>, a <code>.gitignore</code> and a three-line <code>README.md</code>. In the browser version, reloading the page returns it to the folder that the command opened. To open the new folder itself, run <code>bellman-workbench &lt;new folder&gt;</code>.</p>
 <h2 id="2-write-or-reuse-a-stage">2 Write or reuse a stage<a class="headerlink" href="#2-write-or-reuse-a-stage" title="Permanent link">&para;</a></h2>
-<p><strong>Write a stage from scratch.</strong> With a recipe in the model folder, choose <strong>New stage</strong> in <strong>Files</strong>, enter a unique <strong>Stage key</strong>, and choose <strong>Write the stage</strong>. Save pending edits to the recipe or the checklist file <code>answers.yml</code> first if the form names them. The Workbench opens <code>declaration/stages/&lt;key&gt;/&lt;key&gt;.bl</code>, with starter block headers, and saves its row in the active recipe. Declare the fields and equations in the stage file. Add its key to the intended period's <code>stages</code> list to give it an occurrence. If the graph or the Recipe table is unavailable during this step, edit that list in the period or trellis file directly. A recipe and the periods it names must agree on the stage keys. <a href="../../Bellman-Sym/07-trellis/#4-periods-written-out-and-repeated">Periods written out and repeated</a>.</p>
+<p><strong>Write a stage from scratch.</strong> With a recipe in the model folder, choose <strong>New stage</strong> in <strong>Files</strong>, enter a unique <strong>Stage key</strong>, and choose <strong>Write the stage</strong>. Save pending edits to the recipe or the checklist file <code>answers.yml</code> first if the form names them. Workbench opens <code>declaration/stages/&lt;key&gt;/&lt;key&gt;.bl</code>, with starter block headers, and saves the stage's row in the active recipe. Declare the variables and equations in the stage file. Add its key to the intended period's <code>stages</code> list to give it an occurrence. If the graph or the Recipe table is unavailable during this step, edit that list in the period or trellis file directly. A recipe and the periods it names must agree on the stage keys. <a href="../../Bellman-Sym/07-trellis/#4-periods-written-out-and-repeated">Periods written out and repeated</a>.</p>
 <p><strong>Place an existing stage or copy a template.</strong></p>
 <ol>
 <li>Open <strong>Trellis</strong>, set <strong>Graph</strong> to <strong>Operator</strong>, and set <strong>Direction</strong> to <strong>Forward</strong>. Open the target period and choose <strong>+ Stage</strong>, then choose an item from the list. You can also open <strong>Stages</strong> above the graph and drag an item onto the period. With the recipe open, <strong>Stage</strong> under the Inspector's <strong>Recipe</strong> table offers the same choices, with <strong>Period file</strong> where there is more than one template.</li>
-<li>Choose a stage already in the folder to list it in the period, or choose a template to copy its declaration and companion files and add a recipe row. If the template's key is taken, enter another key in <strong>Add stage</strong> and choose <strong>Add the stage</strong>. The <strong>library</strong> section shows reusable stages from your configured library. Choose <strong>from a folder…</strong> to copy from a stage folder or a <code>.bl</code> file on disk. A trellis that lists its stages directly as records offers stages from the current folder.</li>
-<li>Check the status line for the affected periods. Several periods can share the same stage list, so adding a stage to that list can place it in all of them. Check the new card for unjoined fields and add the intended connections.</li>
+<li>Choose a stage already in the folder to list it in the period, or choose a template to copy its declaration and companion files and add a recipe row. If the template's key is taken, enter another key in <strong>Add stage</strong> and choose <strong>Add the stage</strong>. Choose <strong>From a folder…</strong> to copy from a stage folder or a <code>.bl</code> file on disk. A trellis that lists its stages directly as records offers stages from the current folder.</li>
+<li>Check the status line for the affected periods. Several periods can share the same stage list, so adding a stage to that list can place it in all of them. Check the new card for unjoined states and add the intended connections.</li>
 </ol>
-<p>The Workbench reads a stage library from <code>BELLMAN_STAGE_LIBRARY</code>, a list of local folder paths separated by the operating system's path separator, or from <code>~/.bellman/library/</code> by default. The copy in the model is a separate file from the library stage.</p>
+<p>The <strong>library</strong> section of the list shows reusable stages from your configured library. Workbench reads a stage library from <code>BELLMAN_STAGE_LIBRARY</code>, a list of local folder paths separated by the operating system's path separator, or from <code>~/.bellman/library/</code> by default. The copy in the model is a separate file from the library stage.</p>
 <h2 id="3-add-a-period">3 Add a period<a class="headerlink" href="#3-add-a-period" title="Permanent link">&para;</a></h2>
 <ol>
 <li>In <strong>Trellis → Operator → Forward</strong>, choose <strong>+ Period</strong> before the earliest period or between two periods. If the target period is outside the current range, select <strong>all</strong> in the period selector, then <strong>Fit</strong>. Open a collapsed period with its chevron. You can also drop a stage from <strong>Stages</strong> on that control to select it for the new period.</li>
-<li>In <strong>Add period</strong>, enter a <strong>Label</strong>, choose at least one stage, and select <strong>Add the period</strong>. The form writes <code>declaration/period.&lt;label&gt;.yml</code> immediately. It adds the reference to the trellis in the editor. Save that tab to keep the reference. In a trellis that lists stage records directly, the control inserts a period with the neighbouring period's stages.</li>
+<li>In <strong>Add period</strong>, enter a <strong>Label</strong>, choose at least one stage, and select <strong>Add the period</strong>. The form writes <code>declaration/period.&lt;label&gt;.yml</code> immediately. It adds the reference to the trellis in the editor. Save that tab to keep the reference. In a trellis that lists stage records directly, the control inserts a period with the neighboring period's stages.</li>
 <li>Inspect the new joins. Inserting between two periods increases the indices of periods on the earlier side and adjusts the recipe's corresponding ranges. Check positional calibration ranges and the terminal data you supply at realization. Where stages compute age backward, a changed horizon changes the ages reached by that recurrence; the position labels do not compute them. To add a period after the terminal period, edit the trellis file directly. <a href="../../Bellman-Sym/07-trellis/">Trellis syntax and period numbering</a>.</li>
 </ol>
 <h2 id="4-connect-two-stages">4 Connect two stages<a class="headerlink" href="#4-connect-two-stages" title="Permanent link">&para;</a></h2>
 <ol>
 <li>In <strong>Trellis → Operator → Forward</strong>, show both occurrences. To add a connection, drag an unused continuation plug of the writing stage to the arrival socket of a different stage in the same period or the next period in economic time. The terminal period is <code>periods[0]</code>, so a connection from <code>periods[1]</code> to <code>periods[0]</code> goes forward.</li>
-<li>In <strong>Join</strong>, check the proposed field pairs and their declared sets. Choose the missing pairs and tick the ones you want to write. The Workbench proposes equal-name matches where the model can infer them. <strong>Join</strong> writes the ticked pairs into the period's <code>connectors</code> or the trellis's <code>inter_connectors</code>. When working with individual field ports, a direct drag can write one pair.</li>
-<li>Select the resulting cable, the line connecting the occurrences, and read <strong>Details</strong>. It shows the field pairs, their declared sets, their origin, and the source of authored pairs. Check every period or pair of periods that uses the same mapping before saving it.</li>
+<li>In <strong>Join</strong>, check the proposed pairs of states and their declared sets. Choose the missing pairs and tick the ones you want to write. Workbench proposes equal-name matches where the model can infer them. <strong>Join</strong> writes the ticked pairs into the period's <code>connectors</code> or the trellis's <code>inter_connectors</code>. When working with individual state ports, a direct drag can write one pair.</li>
+<li>Select the resulting cable, the line connecting the occurrences, and read <strong>Details</strong>. It shows the pairs of states, their declared sets, their origin, and the source of authored pairs. Check every period or pair of periods that uses the same mapping before saving it.</li>
 </ol>
-<p>For a branch-specific example, work in a copy of <strong>Retirement Choice</strong>. Add an earlier period with <code>ret_choice</code> and <code>worker_cons</code> as in §3, then place the existing <code>retiree_cons</code> in that period as in §2. Drag the <code>retire</code> plug of <code>ret_choice</code> to <code>retiree_cons</code> in the new period. In the row for arrival field <code>a_ret</code>, choose continuation field <code>a_r</code>, then select <strong>Join</strong>. <strong>Details</strong> identifies the retire route and the written pair. Check the new retiree stage's inter-period connections separately.</p>
+<p>For a branch-specific example, work in a copy of the retirement model, <code>applications/retirement-choice</code>. Add an earlier period with <code>ret_choice</code> and <code>worker_cons</code> as in §3, then place the existing <code>retiree_cons</code> in that period as in §2. Drag the <code>retire</code> plug of <code>ret_choice</code> to <code>retiree_cons</code> in the new period. In the row for arrival state <code>a_ret</code>, choose continuation state <code>a_r</code>, then select <strong>Join</strong>. <strong>Details</strong> identifies the retire route and the written pair. Check the new retiree stage's inter-period connections separately.</p>
 <p>The gesture needs a <code>connectors</code> list for a join within a period or an <code>inter_connectors</code> mapping for a join between periods. If the relevant entry is missing, add a place for the pairs in the source first. The language reference shows how to write an empty mapping and how a single inter-period mapping applies to repeated period pairs. <a href="../../Bellman-Sym/06-period/#2-connectors">Connectors within a period</a> and <a href="../../Bellman-Sym/07-trellis/#2-inter-period-connectors">Inter-period connectors</a>.</p>
-<p>An incomplete pairing can write the ticked pairs as a draft. <strong>Problems</strong> identifies the route and the fields still needed for a complete connection. For a refused edit, follow the source link in <strong>Problems</strong>. If <strong>take the line out</strong> is offered, it restores the previous text while the file still holds the edit. When a refusal prevents the graph from being rebuilt, the previous graph stays dimmed.</p>
+<p>A connector in a shared period file changes every period that reads that entry. To change one occurrence alone, first give it its own connector source.</p>
+<p>An incomplete pairing can write the ticked pairs as a draft. <strong>Problems</strong> identifies the route and the states still needed for a complete connection. For a refused edit, follow the source link in <strong>Problems</strong>. If <strong>take the line out</strong> is offered, it restores the previous text while the file still holds the edit. When a refusal prevents the graph from being rebuilt, the previous graph stays dimmed.</p>
 <h2 id="5-change-remove-and-save-a-connection">5 Change, remove, and save a connection<a class="headerlink" href="#5-change-remove-and-save-a-connection" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Select a cable and drag a highlighted end to the new stage. If <strong>Join</strong> opens, check which pairs the move removes and which it writes. A move can replace an inferred match with an authored pair.</li>
-<li>To remove an authored connection, select its cable and choose <strong>Remove</strong> in <strong>Details</strong>, or press Backspace or Delete with focus on the forward graph. If <strong>Details</strong> says <strong>joined by the names</strong>, the connection has no authored entry. Use <strong>Rename</strong> there to change the arrival field's name, or move the join to write an explicit replacement.</li>
+<li>To remove an authored connection, select its cable and choose <strong>Remove</strong> in <strong>Details</strong>, or press Backspace or Delete with focus on the forward graph. If <strong>Details</strong> says <strong>joined by the names</strong>, the connection has no authored entry. Use <strong>Rename</strong> there to change the arrival state's name, or move the join to write an explicit replacement.</li>
 <li>Inspect the edited source line and the affected periods before saving. Command+Z on macOS or Ctrl+Z on Windows and Linux reverses the latest edit in the editor. For a graph gesture that changes several files, undo from one of the affected tabs while the files still hold the gesture's edits. <strong>Save</strong> writes the open file. Open and save each file marked <strong>unsaved</strong> to keep the whole change. New stage and period files created by placement are already on disk.</li>
 <li>After undo, let the graph finish updating before dragging the same connection again.</li>
 </ul>
 <p>A move is refused if it would leave an authored backward value pairing, such as an age pairing, without the state connection it belongs to. Edit the coupled state and value pairings in the connector source, then inspect the complete connection again. The graph gesture does not rewrite backward pairings for you.</p>
+<p>While a calibration that the recipe requests is refused, Workbench refuses a connection edit whose check depends on the calibration values kept from before, and writes nothing. An edit that does not depend on those values is checked and written as usual, and the calibration's diagnostic stays in <strong>Problems</strong>.</p>
 <h2 id="6-remove-a-stage-or-period">6 Remove a stage or period<a class="headerlink" href="#6-remove-a-stage-or-period" title="Permanent link">&para;</a></h2>
 <p>Select a stage card in the forward trellis. In <strong>Details</strong>, <strong>Remove from periods …</strong> removes the stage from the period list shown. A shared period file can affect several occurrences. <strong>Remove stage</strong> removes it from the active recipe and the periods that use it. To remove a period, select its frame and choose <strong>Remove period</strong> where offered. Check the affected files, mappings and period ranges in the status line.</p>
 <p>Workbench marks unused files <strong>deleted on save</strong> when a removal would leave them without a reference. Review those marks before saving. Use <strong>Keep</strong> to withdraw a file removal offered in <strong>Files</strong>, or undo the model edit before saving. A file that another recipe still uses stays in the project.</p>

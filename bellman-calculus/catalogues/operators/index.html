@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3441,7 +3531,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6103,7 +6193,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7805,7 +7895,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8163,12 +8253,12 @@
 <details class="info">
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../functions/">Functions</a> describes the model functions used by these operators.
-<strong>Used by</strong> — <a href="../../../Bellman-Sym/reference/operations/">Operations</a> and <a href="../../../Bellman-Sym/reference/laws/">Shock distributions</a>, the reference catalogues of the language, whose rows link to what they denote here; <a href="../../../Bellman-Sym/03-field-equations/">Field equations</a> and <a href="../../../Bellman-Sym/04-methodization/">Methodization</a> give the block forms and the places of methods, and Bellman-SYM's <a href="../../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a> defines the supported places that §8 names.
+<strong>Used by</strong> — <a href="../../../Bellman-Sym/reference/operations/">Operations</a> and <a href="../../../Bellman-Sym/reference/laws/">Shock distributions</a>, the reference catalogues of the language, whose rows link to what they denote here; <a href="../../../Bellman-Sym/03-field-equations/">Stage equations</a> and <a href="../../../Bellman-Sym/04-methodization/">Methodization</a> give the block forms and the places of methods, and Bellman-SYM's <a href="../../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a> defines the supported places that §8 names.
 <strong>Formal account</strong> — <a href="../../APPX-F-OPERATOR-ALGEBRA/">Operator algebra</a> qualifies composition, copying and numerical approximation.
 <strong>See also</strong> — <a href="../../06-Methods/">Methods</a> discusses numerical procedures.</p>
 </details>
 <p>An <strong>operator</strong> maps objects in a specified domain, such as a space of functions or of measures, to objects in a specified codomain. Its <strong>rank</strong> lists its input and output sorts (<a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §3). In a first-order signature, operators can be operation symbols without an additional carrier of operator-valued data; they nevertheless have ranks. Whether a builder is primitive or a named composite depends on the chosen signature.</p>
-<p>At perch <span class="arithmatex">\(p\)</span>, <span class="arithmatex">\(\mathsf X_p\)</span> is the state space, <span class="arithmatex">\(\mathsf B_p\)</span> the tuple carrier of the representing functions of all value-type fields, and <span class="arithmatex">\(\mathsf M_p\)</span> the finite measures on <span class="arithmatex">\(\mathsf X_p\)</span>, of which the probability measures are those of mass one. The scalar formulas below use the one-field specialization <span class="arithmatex">\(\mathsf V_p\)</span>. Let <span class="arithmatex">\(\mathsf L\)</span> be the declared set of that scalar value field, <span class="arithmatex">\(\Gamma(x)\)</span> the feasible actions, <span class="arithmatex">\(\mathsf Q_\Gamma\)</span> the choice-value functions on <span class="arithmatex">\(\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}\)</span>, and <span class="arithmatex">\(\Pi_\Gamma\)</span> the feasible measurable policies. Domains below are restricted so the operations are defined, integrable when required, and closed under the stated compositions.</p>
+<p>At perch <span class="arithmatex">\(p\)</span>, <span class="arithmatex">\(\mathsf X_p\)</span> is the state space, <span class="arithmatex">\(\mathsf B_p\)</span> the tuple carrier of the representing functions of all variables of value type, and <span class="arithmatex">\(\mathsf M_p\)</span> the finite measures on <span class="arithmatex">\(\mathsf X_p\)</span>, of which the probability measures are those of mass one. The scalar formulas below use the one-variable specialization <span class="arithmatex">\(\mathsf V_p\)</span>. Let <span class="arithmatex">\(\mathsf L\)</span> be the declared set of that scalar value variable, <span class="arithmatex">\(\Gamma(x)\)</span> the feasible actions, <span class="arithmatex">\(\mathsf Q_\Gamma\)</span> the choice-value functions on <span class="arithmatex">\(\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}\)</span>, and <span class="arithmatex">\(\Pi_\Gamma\)</span> the feasible measurable policies. Domains below are restricted so the operations are defined, integrable when required, and closed under the stated compositions.</p>
 <p><a id="structural-morphisms-category-plumbing"></a></p>
 <h2 id="1-structural-operations">1. Structural operations<a class="headerlink" href="#1-structural-operations" title="Permanent link">&para;</a></h2>
 <p>These operations describe composition of inputs and alternatives. The product interpretation here is for total deterministic functions; ordinary products of tuple coordinates assert no categorical-product property for arbitrary partial maps. They do not alone prove that a software graph has a categorical universal property. Here <span class="arithmatex">\(s,t\)</span> denote sorts, <span class="arithmatex">\(I\)</span> the one-point sort, <span class="arithmatex">\(\otimes\)</span> a product in the deterministic interpretation, and <span class="arithmatex">\(\bigsqcup\)</span> a labeled disjoint union.</p>
@@ -8213,13 +8303,13 @@
 </tr>
 <tr>
 <td>Connector</td>
-<td>boundary fields, each written on a set inside the set on which it is read (<a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5)</td>
-<td>identify or rename fields between stages</td>
+<td>the paired variables, each written on a set inside the set on which it is read (<a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5)</td>
+<td>identify or rename variables between stages</td>
 </tr>
 <tr>
 <td>Inter-period connector</td>
-<td>boundary fields, each written on a set inside the set on which it is read</td>
-<td>identify or rename fields between periods</td>
+<td>the paired variables, each written on a set inside the set on which it is read</td>
+<td>identify or rename variables between periods</td>
 </tr>
 </tbody>
 </table>
@@ -8238,17 +8328,17 @@
 <tr>
 <td><span class="arithmatex">\(\mathbb T_\succ\)</span></td>
 <td><span class="arithmatex">\(\mathsf B_\succ\to\mathsf B_\sim\)</span></td>
-<td>evaluate all fields at the selected measurable maximizer</td>
+<td>evaluate all variables at the selected measurable maximizer</td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span></td>
 <td><span class="arithmatex">\(\mathsf B_\succ\to\mathsf B_\sim\)</span></td>
-<td>evaluate every decision field under the supplied policy</td>
+<td>evaluate every variable at the decision perch under the supplied policy</td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(\mathbb T_\prec\)</span></td>
 <td><span class="arithmatex">\(\mathsf B_\sim\to\mathsf B_\prec\)</span></td>
-<td>evaluate the arrival field equations, with their authored expectations</td>
+<td>evaluate the equations at arrival, with their authored expectations</td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(\mathbb T=\mathbb T_\prec\circ\mathbb T_\succ\)</span></td>
@@ -8262,8 +8352,8 @@
 </tr>
 </tbody>
 </table>
-<p>Each backward operator reads and returns the complete tuple of value-type fields. Its partial domain requires every coordinate and operation to be defined. A supplied constant may select a law or a forward transition. The scalar formulas in §4 describe the maximized coordinate; the other coordinates follow their own equations at the same selected policy.</p>
-<p>These are mathematical names, not prescribed block identifiers. Stage equations are <code>.bl</code>; current block and method-place forms belong to Bellman-SYM's pages on field equations and methodization.</p>
+<p>Each backward operator reads and returns the complete tuple of variables of value type. Its partial domain requires every coordinate and operation to be defined. A supplied constant may select a law or a forward transition. The scalar formulas in §4 describe the maximized coordinate; the other coordinates follow their own equations at the same selected policy.</p>
+<p>These are mathematical names, not prescribed block identifiers. Stage equations are written in <code>.bl</code>; the forms of blocks and of method places belong to Bellman-SYM's pages on stage equations and methodization.</p>
 <p><a id="forward-builders-measure-side"></a></p>
 <h2 id="3-forward-builders-and-transition-expectations">3. Forward builders and transition expectations<a class="headerlink" href="#3-forward-builders-and-transition-expectations" title="Permanent link">&para;</a></h2>
 <table>
@@ -8298,16 +8388,16 @@
 \qquad
 \langle\mathbb M_{\succ,\pi}\mu,f\rangle=\langle\mu,P_{\succ,\pi}f\rangle.
 \]</div>
-<p>The equalities hold for bounded measurable test functions, or absolutely integrable evaluations. Reward-bearing <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span> is not <span class="arithmatex">\(P_{\succ,\pi}\)</span>: with constant discount <span class="arithmatex">\(\beta\)</span> and expected reward <span class="arithmatex">\(\bar r_\pi\)</span>, it equals <span class="arithmatex">\(\bar r_\pi+\beta P_{\succ,\pi}\)</span>. General arrival aggregation and optimization also remain outside this pairing.</p>
+<p>The equalities hold for every test function integrable under the image measure, <span class="arithmatex">\(\mathbb M_\prec\mu\)</span> or <span class="arithmatex">\(\mathbb M_{\succ,\pi}\mu\)</span>, in particular every bounded measurable one, and for every nonnegative measurable test function, with both sides in <span class="arithmatex">\([0,\infty]\)</span>. Reward-bearing <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span> is not <span class="arithmatex">\(P_{\succ,\pi}\)</span>: with constant discount <span class="arithmatex">\(\beta\)</span> and expected reward <span class="arithmatex">\(\bar r_\pi\)</span>, it is the map <span class="arithmatex">\(f\mapsto\bar r_\pi+\beta P_{\succ,\pi}f\)</span>. General arrival aggregation and optimization also remain outside this pairing.</p>
 <p><a id="primitive-operators"></a></p>
 <h2 id="4-constituent-operations">4. Constituent operations<a class="headerlink" href="#4-constituent-operations" title="Permanent link">&para;</a></h2>
-<p>The induced aggregator <span class="arithmatex">\(B_\succ\)</span> maps a continuation function to its choice-value function. It composes pullback along the law of motion, pointwise aggregation by the value aggregator and shock integration on every required feasible pair. The optimizing decision builder then takes two further steps, which the table keeps apart: <span class="arithmatex">\(\operatorname{argmax}\)</span> answers the set of maximizing policies and chooses none of them, and a selection chooses one member of that set.</p>
+<p>The induced aggregator <span class="arithmatex">\(B_\succ\)</span> maps a continuation function to its choice-value function. It composes pullback along the law of motion, pointwise aggregation by the value aggregator and shock integration on every required feasible pair. The optimizing decision builder then takes two further steps, which the table keeps apart: <span class="arithmatex">\(\operatorname{argmax}\)</span> returns the set of maximizing policies and chooses none of them, and a selection chooses one member of that set.</p>
 <p>For <span class="arithmatex">\(Q\in\mathsf Q_\Gamma\)</span> the <strong>maximizing set</strong> is</p>
 <div class="arithmatex">\[
 \operatorname{argmax}Q=\bigl\{\pi\in\Pi_\Gamma : Q(x,\pi(x))\ge Q(x,a)\ \text{for every } x\in\mathsf X_\sim \text{ and every } a\in\Gamma(x)\bigr\},
 \]</div>
 <p>the feasible measurable policies that attain the maximum of <span class="arithmatex">\(Q(x,\cdot)\)</span> over <span class="arithmatex">\(\Gamma(x)\)</span> at every state. It is empty when that maximum is not attained at some state, and also when no measurable policy attains it at every state. A <strong>selection</strong> is a partial map <span class="arithmatex">\(s:\mathsf Q_\Gamma\rightharpoonup\Pi_\Gamma\)</span> with <span class="arithmatex">\(s(Q)\in\operatorname{argmax}Q\)</span> for every <span class="arithmatex">\(Q\)</span> in its domain <span class="arithmatex">\(\operatorname{dom}s\)</span>, which is therefore contained in <span class="arithmatex">\(\{Q:\operatorname{argmax}Q\neq\varnothing\}\)</span>. The maximizing set supplies no selection; a composite that needs one policy names its selection. A policy builder returns the one policy defined by its rule. An implicit equation or an explicit formula can also define that rule, without claiming a maximizer.</p>
-<p>Every member <span class="arithmatex">\(\pi\)</span> of <span class="arithmatex">\(\operatorname{argmax}Q\)</span> gives <span class="arithmatex">\(Q(x,\pi(x))=\max_{a\in\Gamma(x)}Q(x,a)\)</span> at every state, so the scalar maximized coordinate takes the same value whichever selection it names. Other fields evaluated at the selected action need not agree across maximizing selections. The optimizing decision builder, <span class="arithmatex">\((\mathbb T_\succ v)(x)=\sup_{a\in\Gamma(x)}(B_\succ v)(x,a)\)</span> where that supremum lies in <span class="arithmatex">\(\mathsf L\)</span>, is an explicit selection from the maximizing set followed by the insertion of the selected policy into the choice-value function:</p>
+<p>Every member <span class="arithmatex">\(\pi\)</span> of <span class="arithmatex">\(\operatorname{argmax}Q\)</span> gives <span class="arithmatex">\(Q(x,\pi(x))=\max_{a\in\Gamma(x)}Q(x,a)\)</span> at every state, so the scalar maximized coordinate takes the same value whichever selection it names. Other variables evaluated at the selected action need not agree across maximizing selections. The optimizing decision builder, <span class="arithmatex">\((\mathbb T_\succ v)(x)=\sup_{a\in\Gamma(x)}(B_\succ v)(x,a)\)</span> where that supremum lies in <span class="arithmatex">\(\mathsf L\)</span>, is an explicit selection from the maximizing set followed by the insertion of the selected policy into the choice-value function:</p>
 <div class="arithmatex">\[
 \mathbb T_\succ=\iota^{*}\circ\langle B_\succ,s\circ B_\succ\rangle\ \text{on}\ \{v\in\mathsf V_\succ:B_\succ v\in\operatorname{dom}s\},
 \qquad
@@ -8391,20 +8481,20 @@
 <td><a href="../../../Bellman-Sym/reference/operations/#pushforward">realized by</a></td>
 </tr>
 <tr>
-<td><a id="distributionextension"></a><code>DistributionExtension</code></td>
+<td><a id="shockdraw"></a><code>ShockDraw</code></td>
 <td><span class="arithmatex">\(\lambda\mapsto\lambda\otimes\mu\)</span></td>
 <td>finite measures on retained arguments <span class="arithmatex">\(H\)</span> → finite measures on <span class="arithmatex">\(H\times\mathsf Z\)</span></td>
 <td>extend a measure by the conditional distribution of the shock, <span class="arithmatex">\((\lambda\otimes\mu)(B)=\int\mu(\{z:(h,z)\in B\}\mid h)\,\lambda(dh)\)</span>; followed by <span class="arithmatex">\(g_\#\)</span> it gives the Markov propagation of a transition with a shock</td>
-<td><a href="../../../Bellman-Sym/reference/operations/#distribution-extension">realized by</a></td>
+<td><a href="../../../Bellman-Sym/reference/operations/#shock-draw">realized by</a></td>
 </tr>
 </tbody>
 </table>
 <p>An operation whose result is a set, the maximizing set here or the solution set of §7, keeps that set until a selection is named. Placing a builder's result in the declared space of its output selects nothing: a function is carried as the same function, and a set of policies as the same set.</p>
 <p>At a policy <span class="arithmatex">\(\pi\)</span>, a law of motion <span class="arithmatex">\(g_\succ\)</span> on the feasible pairs is read at the policy, <span class="arithmatex">\(g_{\succ,\pi}=g_\succ\circ\iota_\pi\)</span>, a shock coordinate carried unchanged. Then <span class="arithmatex">\(K_{g_{\succ,\pi}}=K_{\iota_\pi}\circ K_{g_\succ}\)</span> and <span class="arithmatex">\((g_{\succ,\pi})_\#=(g_\succ)_\#\circ(\iota_\pi)_\#\)</span>, where <span class="arithmatex">\(K_{\iota_\pi}Q=\iota^{*}(Q,\pi)\)</span>: a builder at a policy composes the insertion of the policy with the pullback or the push-forward along <span class="arithmatex">\(g_\succ\)</span>.</p>
 <p><a id="shock-distribution"></a></p>
-<p>The <strong>conditional distribution</strong> <span class="arithmatex">\(\mu\)</span> of a shock with values in <span class="arithmatex">\(\mathsf Z\)</span>, given retained arguments with values in <span class="arithmatex">\(H\)</span>, is a probability kernel: <span class="arithmatex">\(\mu(\cdot\mid h)\)</span> is a probability measure on <span class="arithmatex">\(\mathsf Z\)</span> for each <span class="arithmatex">\(h\in H\)</span>, and <span class="arithmatex">\(h\mapsto\mu(B\mid h)\)</span> is measurable for each measurable <span class="arithmatex">\(B\subseteq\mathsf Z\)</span>. A distribution that reads no retained argument is constant in <span class="arithmatex">\(h\)</span>. The expectation integrates against it, the distribution extension extends a measure by it, and the shock discretization of §7 approximates it.</p>
+<p>The <strong>conditional distribution</strong> <span class="arithmatex">\(\mu\)</span> of a shock with values in <span class="arithmatex">\(\mathsf Z\)</span>, given retained arguments with values in <span class="arithmatex">\(H\)</span>, is a probability kernel: <span class="arithmatex">\(\mu(\cdot\mid h)\)</span> is a probability measure on <span class="arithmatex">\(\mathsf Z\)</span> for each <span class="arithmatex">\(h\in H\)</span>, and <span class="arithmatex">\(h\mapsto\mu(B\mid h)\)</span> is measurable for each measurable <span class="arithmatex">\(B\subseteq\mathsf Z\)</span>. A distribution that reads no retained argument is constant in <span class="arithmatex">\(h\)</span>. The expectation integrates against it, the shock draw extends a measure by it, and the shock discretization of §7 approximates it.</p>
 <p>The value of a function at a point and a numerical interpolation of that function are different descriptions: a numerical routine may interpolate internally, and representing a function on a grid adds no operation to this catalogue.</p>
-<p>For an invertible transformation <span class="arithmatex">\(\varphi\)</span> on the declared set of the value field, a certainty equivalent may take the form <span class="arithmatex">\(R_z^\varphi=\varphi^{-1}\circ\mathbb E_z\circ\varphi\)</span> when the integrals and inverse are defined. It reduces to expectation for <span class="arithmatex">\(\varphi=\mathrm{id}\)</span>. This formula does not make every recursive preference a single local integrand; that extension remains unfinished. #todo</p>
+<p>For an invertible transformation <span class="arithmatex">\(\varphi\)</span> on the declared set of the value variable, a certainty equivalent may take the form <span class="arithmatex">\(R_z^\varphi=\varphi^{-1}\circ\mathbb E_z\circ\varphi\)</span> when the integrals and inverse are defined. It reduces to expectation for <span class="arithmatex">\(\varphi=\mathrm{id}\)</span>. This formula does not make every recursive preference a single local integrand; that extension remains unfinished. #todo</p>
 <p>A vector shock can be integrated sequentially with its conditional laws, under the conditions for iterated integration. Replacing those laws by independent marginals requires independence; the tower property does not supply it. Intermediate numerical integrations do not introduce new information perches by themselves.</p>
 <p><a id="derived-named-operators"></a></p>
 <h2 id="5-named-composites">5. Named composites<a class="headerlink" href="#5-named-composites" title="Permanent link">&para;</a></h2>
@@ -8440,7 +8530,7 @@
 </tr>
 </tbody>
 </table>
-<p>The post-decision value function is <span class="arithmatex">\(\mathfrak w=Wf\)</span>. Its derivative <span class="arithmatex">\(\mathfrak w'\)</span> is the marginal value function where differentiability holds; in the language it is the derivative operator applied to the value field, the term <code>D_{a}V[&gt;]</code>, and is no field of its own. Additive expected utility with constant discount separates the choice value into reward plus <span class="arithmatex">\(\beta Wf\)</span> after the appropriate post-decision transition. A general nonlinear aggregator need not have that separation. <a href="../../05-Operators%20and%20builders/">Operators and builders</a> §10 fixes the timing convention.</p>
+<p>The post-decision value function is <span class="arithmatex">\(\mathfrak w=Wf\)</span>. Its derivative <span class="arithmatex">\(\mathfrak w'\)</span> is the marginal value function where differentiability holds; in the language the term <code>D_{a}V[&gt;]</code> reads this derivative without declaring a second variable. Additive expected utility with constant discount separates the choice value into reward plus <span class="arithmatex">\(\beta Wf\)</span> after the appropriate post-decision transition. A general nonlinear aggregator need not have that separation. <a href="../../05-Operators%20and%20builders/">Operators and builders</a> §10 fixes the timing convention.</p>
 <p><a id="branching-operators"></a></p>
 <h2 id="6-branch-values-and-envelopes">6. Branch values and envelopes<a class="headerlink" href="#6-branch-values-and-envelopes" title="Permanent link">&para;</a></h2>
 <p>For finite alternatives, a vector of branch values is the input to the maximum or weighted expectation. A single labeled value in a disjoint union is not that vector. Agent choice determines a policy; exogenous selection uses a declared conditional law. A persistent regime remains in the state where it affects future laws or payoffs. These economic choices are not interchangeable numerical methods.</p>
@@ -8501,7 +8591,7 @@
 </table>
 <div class="admonition note">
 <p class="admonition-title">Derivatives and names</p>
-<p>A derivative operation and a name given to a function are distinct. Differentiation of a declared function in one of its formal coordinates yields a function, and the derivative term on a value field, <code>D_{a}V[&gt;]</code>, yields the derivative of that value; naming a function defines nothing further, and no field stands for a derivative. <a href="../functions/">Functions</a> lists their domains and codomains.</p>
+<p>A derivative operation and a name given to a function are distinct. Differentiation of a declared function in one of its formal coordinates yields a function, and the term <code>D_{a}V[&gt;]</code> reads the derivative of the continuation value function with respect to savings. A function name alone imposes no derivative relation. <a href="../functions/">Functions</a> lists their domains and codomains.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Iterated transitions</p>

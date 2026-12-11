@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -6219,10 +6309,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-how-it-is-computed" class="md-nav__link">
+  <a href="#2-computation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 How it is computed
+        2 Computation
       
     </span>
   </a>
@@ -6230,10 +6320,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-what-the-table-is-for" class="md-nav__link">
+  <a href="#3-use-of-the-table" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 What the table is for
+        3 Use of the table
       
     </span>
   </a>
@@ -7763,7 +7853,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7940,10 +8030,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-how-it-is-computed" class="md-nav__link">
+  <a href="#2-computation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 How it is computed
+        2 Computation
       
     </span>
   </a>
@@ -7951,10 +8041,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-what-the-table-is-for" class="md-nav__link">
+  <a href="#3-use-of-the-table" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 What the table is for
+        3 Use of the table
       
     </span>
   </a>
@@ -8080,7 +8170,7 @@
 <h1 id="judge">Judge<a class="headerlink" href="#judge" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>The <strong>judge</strong> is the map <span class="arithmatex">\(J : (M, M') \to\)</span> a table of agreement, from two descriptions of a model in prose and displayed equations, each named BellmanStageProse, to a table that says, on ten items, whether the second states what the first states. A language model computes it in the <a href="../matsya_instructions/">role</a> <code>BellmanStageProse_judge</code>, under that role's instruction text; the map is not that text. Its table is recorded and is never the quantity a training revision is chosen to raise. It is not the comparator <code>ElaboratedSemanticObject_comparator</code>, <span class="arithmatex">\(\cong\)</span>, the program that compares the objects the elaboration of two declarations constructs, each named ElaboratedSemanticObject.</p>
+<p>The <strong>judge</strong> is the map <span class="arithmatex">\(J : (M, M') \to\)</span> a table of agreement, from two descriptions of a model in prose and displayed equations, each named BellmanStageProse, to a table that says, on ten items, whether the second states what the first states. A language model computes it in the <a href="../matsya_instructions/">role</a> <code>BellmanStageProse_judge</code>, under that role's instruction text; the map is not that text. Its table is recorded and is never the score a training revision is chosen to raise. It is not the comparator <code>ElaboratedSemanticObject_comparator</code>, <span class="arithmatex">\(\cong\)</span>, the program that compares the objects the elaboration of two declarations constructs, each named ElaboratedSemanticObject.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -8089,13 +8179,15 @@
 </details>
 <h2 id="1-the-map">1 The map<a class="headerlink" href="#1-the-map" title="Permanent link">&para;</a></h2>
 <p><span class="arithmatex">\(J\)</span> takes two descriptions: a <strong>write-up</strong> <span class="arithmatex">\(M\)</span>, the description from which the round trip started, prepared from the source material <span class="arithmatex">\(P\)</span> (SourceMaterial, the paper or the user's text that states the problem); and a <strong>description</strong> <span class="arithmatex">\(M'\)</span>, written by the <a href="../prose_writer/">prose writer</a> from <span class="arithmatex">\(E\)</span>, the object the elaboration of the declaration written from <span class="arithmatex">\(M\)</span> constructs. It returns a table over ten items: the state space; timing and information; the shocks; the transitions; the payoff and the aggregator; the constraints; the recursion; the optimality condition; the terminal or boundary condition; the parameters. On each item it counts three things separately: the omissions, statements of <span class="arithmatex">\(M\)</span> on the item that <span class="arithmatex">\(M'\)</span> does not make; the additions, statements of <span class="arithmatex">\(M'\)</span> that <span class="arithmatex">\(M\)</span> does not make; and the contradictions, statements of <span class="arithmatex">\(M'\)</span> that contradict <span class="arithmatex">\(M\)</span>. It quotes the passages behind every count. An item agrees when all three counts are zero. The table also says whether <span class="arithmatex">\(M'\)</span> has the form of a paper's model section and is not a transcription of a file.</p>
-<h2 id="2-how-it-is-computed">2 How it is computed<a class="headerlink" href="#2-how-it-is-computed" title="Permanent link">&para;</a></h2>
+<p><a id="2-how-it-is-computed"></a></p>
+<h2 id="2-computation">2 Computation<a class="headerlink" href="#2-computation" title="Permanent link">&para;</a></h2>
 <p>A language model computes the map under the <strong>instruction text</strong> of <code>BellmanStageProse_judge</code>, one of the <a href="../matsya_instructions/">Matsya instructions</a>, the file <code>texts/BellmanStageProse-judge.md</code> of the configuration folder Matsya runs under. The program sends the message twice, with the two texts in both orders, and an item agrees only when both answers say so, since a language model that compares two texts can favor one for its position (the <a href="../matsya_handler/">Matsya handler</a> <code>judge</code> of the configuration's module <code>matsya_handler.py</code>). In the measuring runs <span class="arithmatex">\(J\)</span> is run on a language model of a third family, never on the prose writer's, by the rule of independence those runs follow. The map is not its instruction text.</p>
-<h2 id="3-what-the-table-is-for">3 What the table is for<a class="headerlink" href="#3-what-the-table-is-for" title="Permanent link">&para;</a></h2>
-<p>The table of <span class="arithmatex">\(J\)</span> is an instrument of measurement, recorded beside the trial it concerns and read by a person. It is never the quantity a revision of an instruction text is chosen to raise: a training revision is accepted on the mechanical measures, whether the files elaborate, whether the round trip closes under the comparator, agreement with checked pairs of a description and a stage file, and numerical reproduction, and <span class="arithmatex">\(J\)</span> checks the prose writer on a sample of trials. Within one job of the Matsya service the agreement of <span class="arithmatex">\(J\)</span> is one of the two conditions under which the job stops, the other being that the comparator finds the two elaborations <span class="arithmatex">\(E\)</span> and <span class="arithmatex">\(E'\)</span> equal. When the service prepares the description <span class="arithmatex">\(M\)</span> from the source material <span class="arithmatex">\(P\)</span>, a paper's page text or a typed description, it also applies the judge to <span class="arithmatex">\(P\)</span> and the prepared <span class="arithmatex">\(M\)</span>.</p>
+<p><a id="3-what-the-table-is-for"></a></p>
+<h2 id="3-use-of-the-table">3 Use of the table<a class="headerlink" href="#3-use-of-the-table" title="Permanent link">&para;</a></h2>
+<p>The table of <span class="arithmatex">\(J\)</span> is an instrument of measurement, recorded beside the trial it concerns and read by a person. It is never the score a revision of an instruction text is chosen to raise: a training revision is accepted on the mechanical measures, whether the files elaborate, whether the round trip closes under the comparator, agreement with checked pairs of a description and a stage file, and numerical reproduction, and <span class="arithmatex">\(J\)</span> checks the prose writer on a sample of trials. Within one job of the Matsya service the agreement of <span class="arithmatex">\(J\)</span> is one of the two conditions under which the job stops, the other being that the comparator finds the two elaborations <span class="arithmatex">\(E\)</span> and <span class="arithmatex">\(E'\)</span> equal. When the service prepares the description <span class="arithmatex">\(M\)</span> from the source material <span class="arithmatex">\(P\)</span>, a paper's page text or a typed description, it also applies the judge to <span class="arithmatex">\(P\)</span> and the prepared <span class="arithmatex">\(M\)</span>.</p>
 <h2 id="4-comparing-texts-and-comparing-elaborated-semantic-objects">4 Comparing texts and comparing elaborated semantic objects<a class="headerlink" href="#4-comparing-texts-and-comparing-elaborated-semantic-objects" title="Permanent link">&para;</a></h2>
-<p>The <strong>comparator</strong>, <code>ElaboratedSemanticObject_comparator</code>, <span class="arithmatex">\(\cong : (E, E') \to\)</span> a comparison profile, is a program and not a role: no language model computes it and it has no instruction text. It compares <span class="arithmatex">\(E\)</span> and <span class="arithmatex">\(E'\)</span>, the elaborations of the declarations written from <span class="arithmatex">\(M\)</span> and from <span class="arithmatex">\(M'\)</span>, up to a renaming of their names, on every item the dossier prints: the fields with their perches and sets, the parameters, the functions with their definitions, the laws with their conditioning, the blocks with their typed inputs and outputs, and the kernel of every box. It answers a <strong>profile</strong> that reports, for each kind of item, agreement, difference or an undecided residue, with the renaming it used and the first item on which the two differ, and it calls no language model (<code>meaning_map_training/compare.py</code> of the package <code>packages/meaning-map-training/</code>, which the Matsya handler <code>compare</code> reaches through the job frame, the record a Matsya handler receives). Two elaborations are equal only when every compared stage is equal and the connections between the stages agree; equality is no proof that either states the source material <span class="arithmatex">\(P\)</span> faithfully. <span class="arithmatex">\(J\)</span> compares two texts; the comparator compares two elaborated semantic objects. The round trip, <span class="arithmatex">\(E' \cong E\)</span>, is decided by the comparator, and the comparison of <span class="arithmatex">\(M'\)</span> with <span class="arithmatex">\(M\)</span> by <span class="arithmatex">\(J\)</span> is a check on the prose writer. Two texts have no canonical form, which is why the second comparison needs a language model and the first does not.</p>
-<p>For a trellis, this program matches stage occurrences and their field names jointly with the selected connections within and between periods. For a recipe it also matches the effective parameter values after the same name correspondence. A value stated for one period is retained even when another period has an unbound <code>$fill</code> slot. Matching partial recipes can compare equal as declarations; the missing value remains unbound. A connection or route Bellman cannot certify yields a refusal before the program can report equality.</p>
+<p>The <strong>comparator</strong>, <code>ElaboratedSemanticObject_comparator</code>, <span class="arithmatex">\(\cong : (E, E') \to\)</span> a comparison profile, is a program and not a role: no language model computes it and it has no instruction text. It compares <span class="arithmatex">\(E\)</span> and <span class="arithmatex">\(E'\)</span>, the elaborations of the declarations written from <span class="arithmatex">\(M\)</span> and from <span class="arithmatex">\(M'\)</span>, up to a renaming of their names, on every item the dossier prints: the variables with their perches and sets, the parameters, the functions with their definitions, the laws with their conditioning, the blocks with their typed inputs and outputs, and the kernel of every box. It answers a <strong>profile</strong> that reports, for each kind of item, agreement, difference or an undecided residue, with the renaming it used and the first item on which the two differ, and it calls no language model (<code>meaning_map_training/compare.py</code> of the package <code>packages/meaning-map-training/</code>, which the Matsya handler <code>compare</code> reaches through the job frame, the record a Matsya handler receives). Two elaborations are equal only when every compared stage is equal and the connections between the stages agree; equality is no proof that either states the source material <span class="arithmatex">\(P\)</span> faithfully. <span class="arithmatex">\(J\)</span> compares two texts; the comparator compares two elaborated semantic objects. The round trip, <span class="arithmatex">\(E' \cong E\)</span>, is decided by the comparator, and the comparison of <span class="arithmatex">\(M'\)</span> with <span class="arithmatex">\(M\)</span> by <span class="arithmatex">\(J\)</span> is a check on the prose writer. Two texts have no canonical form, which is why the second comparison needs a language model and the first does not.</p>
+<p>For a trellis, this program matches stage occurrences and their variable names jointly with the selected connections within and between periods. For a recipe it also matches the effective parameter values after the same name correspondence. A value stated for one period is retained even when another period has an unbound <code>$fill</code> slot. Matching partial recipes can compare equal as declarations; the missing value remains unbound. A connection or route Bellman cannot certify yields a refusal before the program can report equality.</p>
 <h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>
 <p><a href="../prose_writer/">prose writer</a> · <a href="../bellman_sym_writer/">Bellman-SYM writer</a> · <a href="../elaborated_stage/">elaborated stage</a> · <a href="../upsilon/">Υ</a> · <a href="../semantics/">semantics</a></p>
 

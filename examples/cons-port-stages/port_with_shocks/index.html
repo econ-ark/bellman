@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6220,7 +6310,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7922,7 +8012,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8392,11 +8482,11 @@
 <h1 id="port-with-shocks-model">Port-with-Shocks Model<a class="headerlink" href="#port-with-shocks-model" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">Source</p>
-<p>The YAML stages of this page are the earlier form of the portfolio–consumption model, kept as recorded sources of its fixed reference under <a href="https://github.com/econ-ark/bellman/tree/main/applications/cons-port/reference/legacy/syntax"><code>applications/cons-port/reference/legacy/syntax/</code></a>. The model's current stage files are the <code>.bl</code> files under <code>applications/cons-port/declaration/stages/</code>, written with the maximization alone, and its recipes and trellis files stand beside them in <code>applications/cons-port/declaration/</code> (<a href="../../../Bellman-Sym/reference/model-directory-layout/">Model directory layout</a>).
+<p>The YAML files of this page are the earlier dolo-plus form of the portfolio–consumption model, the library <code>port-with-shocks/library/</code>, which was removed from the repository on 13 September 2026; the page quotes its three period files without their comments. Copies of the stage and period files, kept as recorded sources of the model's fixed reference, stand under <a href="https://github.com/econ-ark/bellman/tree/main/applications/cons-port/reference/legacy/syntax"><code>applications/cons-port/reference/legacy/syntax/</code></a> in a later form: their stage files write the equations in later blocks, all three period files write the connector <code>{a: k}</code>, and the comments of <code>cons_period.yaml</code> and <code>port_cons_period.yaml</code> read the list of stages as the backward solve order, with consumption first in forward time. This page reads each list in forward order, as the folder's README does and as the current trellis files of the model order the same stages. The model's current stage files are the <code>.bl</code> files under <code>applications/cons-port/declaration/stages/</code>, written with the maximization alone, and its recipes and trellis files stand beside them in <code>applications/cons-port/declaration/</code> (<a href="../../../Bellman-Sym/reference/model-directory-layout/">Model directory layout</a>).
 Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/solve_port_cons_ffp.ipynb</code></p>
 </div>
-<p><strong>A modular lifecycle model with portfolio choice and correlated shocks.</strong></p>
-<p>This example demonstrates how dolo-plus stages compose into different period configurations, showing the power of modular stage-based specification.</p>
+<p><strong>A modular lifecycle model with portfolio choice and shocks to income and to the risky return.</strong></p>
+<p>This example shows how the stages of the earlier dolo-plus form compose into three period configurations.</p>
 <h2 id="model-overview">Model Overview<a class="headerlink" href="#model-overview" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -8431,7 +8521,7 @@ Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/sol
 <li><strong>Portfolio allocation</strong> (<code>port_stage</code>): Allocates wealth before shocks resolve</li>
 <li><strong>Consumption choice</strong> (<code>cons_stage</code>): Optimizes consumption given cash-on-hand</li>
 </ol>
-<p>By combining these stages differently, we get distinct economic models from the same building blocks.</p>
+<p>Combining these stages in different orders gives different period configurations from the same building blocks.</p>
 <h2 id="stages">Stages<a class="headerlink" href="#stages" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -8439,7 +8529,7 @@ Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/sol
 <th>Stage</th>
 <th>Type</th>
 <th>Decision</th>
-<th>Prestate → Poststate</th>
+<th>Arrival → Continuation</th>
 </tr>
 </thead>
 <tbody>
@@ -8477,7 +8567,7 @@ Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/sol
 <tbody>
 <tr>
 <td><code>k</code></td>
-<td>Investable assets (prestate)</td>
+<td>Investable assets (arrival state)</td>
 </tr>
 <tr>
 <td><code>θ</code></td>
@@ -8485,7 +8575,7 @@ Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/sol
 </tr>
 <tr>
 <td><code>m</code></td>
-<td>Cash-on-hand (poststate)</td>
+<td>Cash on hand (continuation state)</td>
 </tr>
 </tbody>
 </table>
@@ -8503,7 +8593,7 @@ Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/sol
 <tbody>
 <tr>
 <td><code>k</code></td>
-<td>Investable assets (prestate)</td>
+<td>Investable assets (arrival state)</td>
 </tr>
 <tr>
 <td><code>ς</code></td>
@@ -8515,7 +8605,7 @@ Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/sol
 </tr>
 <tr>
 <td><code>m</code></td>
-<td>Cash-on-hand (poststate)</td>
+<td>Cash on hand (continuation state)</td>
 </tr>
 </tbody>
 </table>
@@ -8533,7 +8623,7 @@ Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/sol
 <tbody>
 <tr>
 <td><code>m</code></td>
-<td>Cash-on-hand (prestate)</td>
+<td>Cash on hand (arrival state)</td>
 </tr>
 <tr>
 <td><code>c</code></td>
@@ -8541,7 +8631,7 @@ Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/sol
 </tr>
 <tr>
 <td><code>a</code></td>
-<td>End-of-period assets (poststate)</td>
+<td>End-of-period assets (continuation state)</td>
 </tr>
 </tbody>
 </table>
@@ -8629,7 +8719,7 @@ Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/sol
 </tr>
 </tbody>
 </table>
-<p><strong>Key observation</strong>: When stage output names match the next stage's input (<code>m → m</code>), the connector is identity and is omitted. When they differ (<code>a → k</code>), an explicit connector provides the rename. This is the <strong>inter-period connector condition</strong> from the DDSL foundations.</p>
+<p><strong>Key observation</strong>: When stage output names match the next stage's input (<code>m → m</code>), the connector is identity and is omitted. When they differ (<code>a → k</code>), an explicit connector provides the rename. In the current language an equal name permits the inference of a connection only when the compatible connection is unique and introduces no cycle; see <a href="../../../Bellman-Sym/06-period/">Periods</a>.</p>
 <h2 id="trellis-construction">Trellis Construction<a class="headerlink" href="#trellis-construction" title="Permanent link">&para;</a></h2>
 <p>A trellis composes periods across time with <strong>inter-period connectors</strong>. For example, an infinite-horizon <code>cons_period</code> trellis:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">periods</span><span class="p">:</span>
@@ -8672,7 +8762,7 @@ Earlier reference notebook: <code>applications/cons-port/notebooks/port-cons/sol
 <li>No shocks within the stage (expectation handled by preceding stage)</li>
 </ul>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
-<p>The YAML files of this page stand, as recorded sources of the fixed reference, under <code>applications/cons-port/reference/legacy/syntax/</code>:</p>
+<p>The recorded copies of the YAML files of this page, the recorded sources of the fixed reference, stand under <code>applications/cons-port/reference/legacy/syntax/</code>, in the later form described at the head of this page; the folder also holds the discounting stage <code>disc_stage</code> and a README. The comments in the tree below give this page's reading of each period file:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>applications/cons-port/reference/legacy/syntax/
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>├── stages/
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>│   ├── noport/

@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1943,6 +1973,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +2033,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2224,7 +2284,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2440,7 +2500,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2472,6 +2532,8 @@
   
     
     
+      
+        
       
         
       
@@ -2577,6 +2639,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2769,10 +2859,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-what-a-type-is" class="md-nav__link">
+  <a href="#1-definition-of-a-type" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 What a type is
+        1 Definition of a type
       
     </span>
   </a>
@@ -3145,7 +3235,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3582,7 +3672,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6098,7 +6188,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7800,7 +7890,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7966,10 +8056,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-what-a-type-is" class="md-nav__link">
+  <a href="#1-definition-of-a-type" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 What a type is
+        1 Definition of a type
       
     </span>
   </a>
@@ -8153,18 +8243,18 @@
 <details class="info">
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../../01-stage/">Stages</a> §2: declarations and types, with a complete file; <a href="../symbols-conventions/">Symbol conventions</a> §9: the punctuation of a declaration, the domains and the type words.
-<strong>Formal account</strong> — <a href="../../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Appendix D</a> of the Bellman calculus: the classification of a field by its perch, its role and its value domain.
+<strong>Formal account</strong> — <a href="../../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Appendix D</a> of the Bellman calculus: the classification of a variable by its perch, its role and its value domain.
 <strong>See also</strong> — <a href="../refusals/">Refusals</a>: every refusal rule, with the smallest example that breaks it; <a href="../rules/">Rules and their code</a>: the rules of the language beside the functions that check them.</p>
 </details>
-<h2 id="1-what-a-type-is">1 What a type is<a class="headerlink" href="#1-what-a-type-is" title="Permanent link">&para;</a></h2>
+<h2 id="1-definition-of-a-type">1 Definition of a type<a class="headerlink" href="#1-definition-of-a-type" title="Permanent link">&para;</a></h2>
 <p>A <strong>declaration</strong> is a name, a colon and a type. In <code>c : ℝ₊₊ @ !ctrl</code> the name is <code>c</code> and the type is <code>ℝ₊₊ @ !ctrl</code>. A type has up to four kinds of component, written in any order with <code>@</code> between them.</p>
 <ul>
 <li>A <strong>set</strong> states the values that the name may take. Several sets in one type declare their intersection: <code>β : (0,1) @ (0, R^(ρ-1))</code> declares a discount factor that lies in both intervals.</li>
-<li>A <strong>role word</strong> states what the name is in the decision problem: a state, a control, a value or a shock.</li>
-<li>A <strong>perch word</strong> states the <a href="../../../wiki/perch/">perch</a> at which the name stands, one of the three information sets of a stage.</li>
-<li>The word <code>!cnst</code> states that a value-type field is a constant: its value and its declared set depend on no state, shock or control. It is written with the role word <code>!vlu</code>, as in <code>L : (-inf, 0] @ !vlu @ !cnst</code> (<a href="../../01-stage/#31-fields-sent-backward">Stages</a> §3.1).</li>
+<li>A <strong>role word</strong> states what the name is in the decision problem: a state, a control, a value or a shock. A multiplier and an auxiliary variable take no role word (§2.2).</li>
+<li>A <strong>perch word</strong> states the <a href="../../../wiki/perch/">perch</a> at which the name stands. Arrival, decision and continuation each have an associated information set.</li>
+<li>The word <code>!cnst</code> states that a value is a constant: its value and its declared set depend on no state, shock or control. It is written with the role word <code>!vlu</code>, as in <code>h_min[&gt;] : ℝ₊ @ !vlu @ !cnst</code>, the minimum human wealth that the buffer-stock stage takes in at its continuation perch (<a href="../../01-stage/#31-values-sent-backward">Stages</a> §3.1).</li>
 </ul>
-<p>A type holds at most one role word and at most one perch word. The components that a declaration writes depend on the object that it declares: a parameter is declared with sets alone, while a <a href="../../../wiki/field/">field</a> has a set, a role and a perch.</p>
+<p>A type holds at most one role word and at most one perch word. The components that a declaration writes depend on the object that it declares: a parameter is declared with sets alone, while a <a href="../../API/stage/01a-variables-and-functions/">variable</a> that a block header lists has a set, a role and a perch.</p>
 <h2 id="2-the-tables">2 The tables<a class="headerlink" href="#2-the-tables" title="Permanent link">&para;</a></h2>
 <p>§2.1 lists the objects of a stage. For each object it gives a line that declares it, taken from an application of the repository, the type which that line writes, the class of the record in which the package holds the object once the file is read, and the expression that reads the object from the <a href="../../API/stage/01-the-stage/">stage object</a>.</p>
 <p>§2.2 to §2.4 list the words of a type: the role words, the perch words with the mark that a name carries for each perch, and the sets that the grammar reserves.</p>
@@ -8174,7 +8264,7 @@
 <!-- reference-table -->
 
 <h3 id="21-objects-of-a-stage">2.1 Objects of a stage<a class="headerlink" href="#21-objects-of-a-stage" title="Permanent link">&para;</a></h3>
-<p>Each line stands in a file of the repository and is quoted without its annotation, the part of a line after <code>::</code>. The files are <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl</code>, <code>applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl</code> and <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/methods.egm.bl</code>. A record is named by its module, as a path under <code>packages/bellman/bellman/</code>, and its class. The expression in the last column is written for the stage that the file states; where the line stands in a methods file, the stage has that methods file read.</p>
+<p>Each line stands in a file of the repository and is quoted without its annotation, the part of a line after <code>::</code>. The files are <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl</code>, <code>applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl</code> and <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/methods.egm.bl</code>. A record is named by its module, as a path under <code>packages/bellman/bellman/</code>, and its class. The expression in the last column is written for the stage that the file states; where the line stands in a methods file, the expression is written for the methodized stage, the stage with that file bound as its methods.</p>
 <table>
 <thead>
 <tr>
@@ -8188,20 +8278,20 @@
 </thead>
 <tbody>
 <tr>
-<td><a id="field"></a>field</td>
-<td>A named quantity at a perch, with a declared set: a state, a control or a value.</td>
+<td><a id="variable"></a><a id="field"></a>variable</td>
+<td>A state, a control, a value, a multiplier or an auxiliary variable at a perch. A shock is a variable with a law.</td>
 <td><code>[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -&gt; (a : Xa) : !cntn] {</code><br>in <code>perfect_foresight.bl</code></td>
-<td><code>ℝ₊₊ @ !ctrl</code> for <code>c</code>: a set and a role word. The word <code>!dcsn</code> after the side gives the perch. A field listed with a set and no role word, <code>a : Xa</code>, is a state. For a value-type field, <code>!vlu @ !cnst</code> specifies independence from states, shocks and choices.</td>
+<td><code>ℝ₊₊ @ !ctrl</code> for <code>c</code>: a set and a role word. The word <code>!dcsn</code> after the side gives the perch. A variable listed with a set and no role word, <code>a : Xa</code>, is a state. For a value, <code>!vlu @ !cnst</code> specifies independence from states, shocks and choices.</td>
 <td><code>native/records.py</code>: <code>Sort</code></td>
-<td><code>stage.fields()["perfect_foresight:dcsn:c"]</code></td>
+<td><code>stage.dcsn["c"].sort</code></td>
 </tr>
 <tr>
 <td><a id="shock"></a>shock</td>
-<td>A random quantity whose law the file states on a line of its own, <code>ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)</code>; it belongs to no perch.</td>
+<td>A random variable whose law the file states on a line of its own, <code>ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)</code>; it belongs to no perch.</td>
 <td><code>ψ : ℝ₊₊</code><br>in <code>buffer_stock.bl</code></td>
 <td><code>ℝ₊₊</code>: a set. The law is no part of the type.</td>
 <td><code>native/records.py</code>: <code>Sort</code></td>
-<td><code>stage.fields()["buffer_stock:shck:ψ"]</code></td>
+<td><code>stage.variables()["buffer_stock:shck:ψ"]</code></td>
 </tr>
 <tr>
 <td><a id="parameter"></a>parameter</td>
@@ -8215,13 +8305,13 @@
 <td><a id="derived-parameter"></a>derived parameter</td>
 <td>A constant that the file defines from parameters, numbers and other derived parameters; the calibration supplies no value for it.</td>
 <td><code>q : (0,1) := (β*R)^(1/ρ)/R</code><br>in <code>perfect_foresight.bl</code></td>
-<td>A declared set goes before <code>:=</code>. Calibration checks the computed value in that set. With no declared set it checks membership in <code>ℝ</code>. A definition by cases that writes <code>inf</code> or <code>-inf</code> declares a set that can hold that infinity.</td>
+<td>A declared set goes before <code>:=</code>. Parameterization checks the computed value in that set. With no declared set it checks membership in <code>ℝ</code>. A definition by cases that writes <code>inf</code> or <code>-inf</code> declares a set that can hold that infinity.</td>
 <td><code>native/records.py</code>: <code>Definition</code></td>
 <td><code>stage.par["q"]</code></td>
 </tr>
 <tr>
 <td><a id="setting"></a>setting</td>
-<td>A value that a numerical method reads, such as the number of points of a grid; a methods file declares it, and <code>configure</code> binds its value.</td>
+<td>A value that a numerical method reads, such as the number of points of a grid; a methods file declares it, and the settings bound to the stage give its value.</td>
 <td><code>n_a : ℕ</code><br>in <code>methods.egm.bl</code></td>
 <td><code>ℕ</code>: a set.</td>
 <td><code>native/records.py</code>: <code>Definition</code></td>
@@ -8239,7 +8329,7 @@
 <td><a id="operator"></a>operator</td>
 <td>The operator that a block denotes, called a builder: it takes the functions, or the measures, at one perch to those at another.</td>
 <td><code>[id=cntn_to_dcsn, (V[&gt;] : ℝ @ !vlu, h[&gt;] : ℝ₊ @ !vlu @ !cnst, c) : !cntn -&gt; (V : ℝ @ !vlu, h : ℝ₊ @ !vlu @ !cnst) : !dcsn] {</code><br>in <code>perfect_foresight.bl</code></td>
-<td>The header lists the continuation fields <code>V[&gt;]</code> and <code>h[&gt;]</code> and the decision control <code>c</code> as inputs. Its outputs are the decision fields <code>V</code> and <code>h</code>.</td>
+<td>The header lists the continuation variables <code>V[&gt;]</code> and <code>h[&gt;]</code> and the decision control <code>c</code> as inputs. Its outputs are the decision variables <code>V</code> and <code>h</code>.</td>
 <td><code>native/hypergraphs.py</code>: <code>Builder</code></td>
 <td><code>stage.builder["cntn", "dcsn"]</code></td>
 </tr>
@@ -8269,16 +8359,16 @@
 </tr>
 <tr>
 <td><a id="perch"></a>perch</td>
-<td>One of the three information sets of a stage: arrival, decision and continuation.</td>
+<td>A named node of a stage. Arrival, decision and continuation each have an associated information set.</td>
 <td><code>[id=arvl_to_dcsn, (k : Xa) : !arvl -&gt; (m : Xm) : !dcsn] {</code><br>in <code>perfect_foresight.bl</code></td>
-<td><code>!arvl</code> and <code>!dcsn</code>: the perch word after each side of the header. A mark on a name states the perch of one field, as <code>V[&gt;]</code> does.</td>
+<td><code>!arvl</code> and <code>!dcsn</code>: the perch word after each side of the header. A mark on a name, as in <code>V[&gt;]</code>, is a convention of spelling from which the language reads the perch type of one variable.</td>
 <td><code>stage/pieces.py</code>: <code>PerchHandle</code></td>
 <td><code>stage.dcsn</code></td>
 </tr>
 </tbody>
 </table>
 <h3 id="22-role-words">2.2 Role words<a class="headerlink" href="#22-role-words" title="Permanent link">&para;</a></h3>
-<p>A role word follows <code>!</code> among the components of a type, as in <code>c : ℝ₊₊ @ !ctrl</code>. A field that carries no role word is a state, and the subject of a line that states a law with <code>~</code> is a shock. A multiplier takes no role word: a line inside a block declares it together with its clause, as <code>μ[&gt;] : ℝ₊ ⟂ a &gt;= 0</code> does (<a href="../../10-constraints/">Constraints</a> §4.2).</p>
+<p>A role word follows <code>!</code> among the components of a type, as in <code>c : ℝ₊₊ @ !ctrl</code>. In a block header the default role is state. A name with a law declared by <code>~</code> is a shock. A multiplier takes no role word: a line inside a block declares it together with its clause, as <code>μ[&gt;] : ℝ₊ ⟂ a &gt;= 0</code> does (<a href="../../10-constraints/">Constraints</a> §4.2). An auxiliary variable takes no role word either: a line of a block defines its name, as <code>c[&gt;]</code> in the lines of a method, no header lists the name and no declaration introduces it. The package prints the two roles as <code>!multiplier</code> and <code>!aux</code>.</p>
 <table>
 <thead>
 <tr>
@@ -8307,10 +8397,14 @@
 <td>multiplier</td>
 <td>—</td>
 </tr>
+<tr>
+<td>aux</td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
 <h3 id="23-perch-words-and-marks">2.3 Perch words and marks<a class="headerlink" href="#23-perch-words-and-marks" title="Permanent link">&para;</a></h3>
-<p>A perch word follows <code>!</code> after a side of a block header, as in <code>(k : Xa) : !arvl</code>. A mark is written directly after a name and states the perch of that one field. A name at the decision perch is written without a mark, and <code>V[~]</code> is read as <code>V</code>.</p>
+<p>A perch word follows <code>!</code> after a side of a block header, as in <code>(k : Xa) : !arvl</code>. A mark is written directly after a name. It is a convention of spelling: the language reads from it the perch type of that variable, and the perch type carries the meaning. A name at the decision perch is written without a mark, and <code>V[~]</code> names the same variable as <code>V</code>.</p>
 <table>
 <thead>
 <tr>
@@ -8406,7 +8500,7 @@
 </tbody>
 </table>
 <h3 id="25-forms-of-a-set-expression">2.5 Forms of a set expression<a class="headerlink" href="#25-forms-of-a-set-expression" title="Permanent link">&para;</a></h3>
-<p>The last column names the objects of §2.1 in whose type the package reads the form. A field is taken there as a block header lists it, and §2.6 states what a declaration on a line of its own reads.</p>
+<p>The last column names the objects of §2.1 in whose type the package reads the form. Each variable is read as its block header lists it, and §2.6 states what a declaration on a line of its own reads.</p>
 <table>
 <thead>
 <tr>
@@ -8433,13 +8527,13 @@
 <td><a id="finite-set"></a><code>FiniteSet</code></td>
 <td><code>d : {work, retire}</code></td>
 <td>The labels listed, which carry no arithmetic.</td>
-<td><a href="#field">field</a>, <a href="#shock">shock</a>, <a href="#parameter">parameter</a>, <a href="#setting">setting</a> and <a href="#function">function</a></td>
+<td><a href="#variable">variable</a>, <a href="#shock">shock</a>, <a href="#parameter">parameter</a>, <a href="#setting">setting</a> and <a href="#function">function</a></td>
 </tr>
 <tr>
 <td><a id="product"></a><code>Product</code></td>
 <td><code>x : ℝ × ℝ</code></td>
 <td>The ordered tuples that take one component from each factor.</td>
-<td><a href="#field">field</a>, <a href="#shock">shock</a>, <a href="#parameter">parameter</a>, <a href="#setting">setting</a> and <a href="#function">function</a></td>
+<td><a href="#variable">variable</a>, <a href="#shock">shock</a>, <a href="#parameter">parameter</a>, <a href="#setting">setting</a> and <a href="#function">function</a></td>
 </tr>
 <tr>
 <td><a id="comprehension"></a><code>Comprehension</code></td>
@@ -8463,7 +8557,7 @@
 <td><a id="functions"></a><code>Functions</code></td>
 <td><code>δ : {1, …, 5} → ℝ</code></td>
 <td>The collections that hold one entry of the second set for each member of the finite index set. A function-valued constant may also have a continuous domain.</td>
-<td><a href="#field">field</a>, <a href="#shock">shock</a>, <a href="#parameter">parameter</a>, <a href="#setting">setting</a> and <a href="#function">function</a></td>
+<td><a href="#variable">variable</a>, <a href="#shock">shock</a>, <a href="#parameter">parameter</a>, <a href="#setting">setting</a> and <a href="#function">function</a></td>
 </tr>
 <tr>
 <td><a id="set-union"></a><code>SetUnion</code></td>
@@ -8506,7 +8600,7 @@
 <td><a href="../refusals/#syntax"><code>syntax</code></a></td>
 </tr>
 <tr>
-<td>Several sets are read on a declaration that stands on a line of its own; a field listed on a block header and an argument of a function carry one set each.</td>
+<td>Several sets are read on a declaration that stands on a line of its own; a variable listed on a block header and an argument of a function carry one set each.</td>
 <td><code>𝑓(x : ℝ₊ @ (0, 1)) := x^2</code></td>
 <td><a href="../refusals/#readable-form"><code>readable-form</code></a></td>
 </tr>
@@ -8516,7 +8610,7 @@
 <td><a href="../refusals/#syntax"><code>syntax</code></a></td>
 </tr>
 <tr>
-<td>A union and a difference are read in the set of a parameter, of a derived parameter and of a setting; the set of a field, of a shock and of an argument of a function holds neither.</td>
+<td>A union and a difference are read in the set of a parameter, of a derived parameter and of a setting; the set of a variable, of a shock and of an argument of a function holds neither.</td>
 <td><code>c : ℝ₊₊ \ {1} @ !ctrl</code></td>
 <td><a href="../refusals/#readable-form"><code>readable-form</code></a></td>
 </tr>

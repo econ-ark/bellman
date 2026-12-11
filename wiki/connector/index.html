@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="An authored pairing of stage-local continuation and arrival fields.">
+        <meta name="description" content="An authored pairing of stage-local continuation and arrival states.">
       
       
       
@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5900,10 +5990,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#field-pairings" class="md-nav__link">
+  <a href="#state-pairings" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Field pairings
+        State pairings
       
     </span>
   </a>
@@ -6039,7 +6129,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7741,7 +7831,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7907,10 +7997,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#field-pairings" class="md-nav__link">
+  <a href="#state-pairings" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Field pairings
+        State pairings
       
     </span>
   </a>
@@ -8034,12 +8124,13 @@
 
 
 <h1 id="connector">Connector<a class="headerlink" href="#connector" title="Permanent link">&para;</a></h1>
-<p>A <strong>connector</strong> selects an outgoing continuation state <a href="../field/">field</a> of one <a href="../stage/">stage occurrence</a> and an incoming arrival state field of another for composition. It does not rename either field. Within a <a href="../period/">period</a> it joins stages; between periods it is an <strong>inter-period connector</strong>.</p>
+<p>A <strong>connector</strong> selects an outgoing continuation state <a href="../field/">variable</a> of one <a href="../stage/">stage occurrence</a> and an incoming arrival state of another for composition. It does not rename either variable. Within a <a href="../period/">period</a> it joins stages; between periods it is an <strong>inter-period connector</strong>.</p>
 <p><a id="what-a-pair-states"></a></p>
-<h2 id="field-pairings">Field pairings<a class="headerlink" href="#field-pairings" title="Permanent link">&para;</a></h2>
-<p>In the <a href="../../Bellman-Sym/06-period/">period example</a>, <code>{k_next: k}</code> pairs outgoing capital <code>k_next</code> with incoming capital <code>k</code>. The outgoing name is first. A bare name is admitted when exactly one eligible field of that name stands on its side of the connection; otherwise prefix that endpoint with its stage key, as in <code>{disc.k_next: port.k}</code>. The two endpoints must have compatible declared sets. The author remains responsible for their economic meaning, units, and information at the join; matching names or sets alone cannot establish those assumptions.</p>
+<p><a id="field-pairings"></a></p>
+<h2 id="state-pairings">State pairings<a class="headerlink" href="#state-pairings" title="Permanent link">&para;</a></h2>
+<p>In the <a href="../../Bellman-Sym/06-period/">period example</a>, <code>{k_next: k}</code> pairs outgoing capital <code>k_next</code> with incoming capital <code>k</code>. The outgoing name is first. A bare name is admitted when exactly one eligible state of that name stands on its side of the connection; otherwise prefix that endpoint with its stage key, as in <code>{disc.k_next: port.k}</code>. The two endpoints must have compatible declared sets. The author remains responsible for their economic meaning, units, and information at the join; matching names or sets alone cannot establish those assumptions.</p>
 <p>A connector performs no calculation. A change of units, return, depreciation, or other state transformation must be authored as an equation. An authored pair takes precedence over any automatic same-name matching of its endpoints. Automatic matching selects a pair only when it is uniquely compatible without conflicting with other pairs or forming a cycle. A connection report records unresolved candidates and incomplete state routes.</p>
-<p>A connection also pairs the value-type fields used in backward composition, including constants such as age or a bound. Equal base names, with perch marks removed, are the first candidates; pairing is not an assertion that the fields are identical. An authored value pairing can select different names. Every connection still joins the next stage's arrival perch, including where that perch coincides with its decision perch because neither intervening block is declared. <a href="../../Bellman-Sym/06-period/">Periods</a> states the selection rules.</p>
+<p>A connection also pairs the variables of value type used in backward composition, including constants such as age or a bound. Equal base names, with perch marks removed, are the first candidates; pairing is not an assertion that the variables are identical. An authored value pairing can select different names. Every connection still joins the next stage's arrival perch, including where that perch coincides with its decision perch because neither intervening block is declared. <a href="../../Bellman-Sym/06-period/">Periods</a> states the selection rules.</p>
 <p><a id="values-move-by-composition"></a></p>
 <h2 id="backward-composition">Backward composition<a class="headerlink" href="#backward-composition" title="Permanent link">&para;</a></h2>
 <p>More generally, for a measurable state map <span class="arithmatex">\(\tau:X\to Y\)</span> and a value function <span class="arithmatex">\(v:Y\to\mathbb R\)</span>, the induced <strong>pullback</strong> is <span class="arithmatex">\(K_\tau v=v\circ\tau\)</span>. It needs no inverse of <span class="arithmatex">\(\tau\)</span>. A complete connector route pairs the ordered state coordinates as a permutation; partial or crossed pairs must be assessed together with the stage's joint law and backward value components. Neither matching type labels nor separate marginal laws alone establish that route.</p>

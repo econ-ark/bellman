@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7730,7 +7820,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8027,7 +8117,7 @@ B(x,a,v)=r(x,a)+\beta\int v(g(x,a,z))\,\kappa(x,a,dz),
 <p>where <span class="arithmatex">\(r\)</span> is current reward, <span class="arithmatex">\(g\)</span> the <a href="../operator/#kernels">law of motion</a>, <span class="arithmatex">\(\kappa\)</span> the conditional distribution of the shock and <span class="arithmatex">\(\beta\)</span> a discount factor. The integral must be defined on every required feasible pair. More general recursive preferences specify their own order of expectation and aggregation; they need not have this form.</p>
 <h2 id="relation-to-bellman-sym">Relation to Bellman-SYM<a class="headerlink" href="#relation-to-bellman-sym" title="Permanent link">&para;</a></h2>
 <p>A model written in <a href="../sym/">Bellman-SYM</a> declares, <a href="../stage/">stage</a> by stage, feasible controls, transitions, <a href="../operator/#kernels">shock probability distributions</a> and value equations. Through the <a href="../backward_builder/">backward builders</a> of each stage these can determine an RDP-like aggregator under the required domains and closure conditions. This is a mathematical comparison, not a one-for-one correspondence with source keys: a stage's continuation and decision value spaces can differ. See <a href="../../bellman-calculus/05-Operators%20and%20builders/">Operators and builders</a>.</p>
-<p>The Coleman–Reffett <a href="../operator/">operator</a> updates consumption policies through an Euler equation, while the <a href="../bellman_operator/">Bellman operator</a> updates value functions. A correspondence between them requires specified value and policy classes, a valid transformation and its inverse, and the operator identity. EGM uses additional differentiability, feasibility and inversion conditions. It is not available merely because a problem is an RDP. See <a href="../semiconjugacy/">semiconjugacy (strong / order)</a> and <a href="../methodization/">methodization</a>.</p>
+<p>The Coleman–Reffett <a href="../operator/">operator</a> updates consumption policies through an Euler equation, while the <a href="../bellman_operator/">Bellman operator</a> updates value functions. A correspondence between them requires specified value and policy classes, a valid transformation and its inverse, and the operator identity. The endogenous grid method (EGM), which inverts the Euler equation on a grid of post-decision states such as savings, uses additional differentiability, feasibility and inversion conditions. It is not available merely because a problem is an RDP. See <a href="../semiconjugacy/">semiconjugacy (strong / order)</a> and <a href="../methodization/">methodization</a>.</p>
 <p><strong>Reference:</strong> Sargent and Stachurski, <em>Dynamic Programming, Volume II: General States</em>, recursive decision process definition and the construction of policy operators from an aggregator.</p>
 
 

@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6076,7 +6166,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7778,7 +7868,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8102,8 +8192,11 @@
 
 
 <h1 id="cons_stage">cons_stage<a class="headerlink" href="#cons_stage" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Source: the stage file <code>port-with-shocks/library/cons_stage.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>, abridged, with the file's word <code>mover</code> written as <code>builder</code>; the file is no longer in the repository. The recorded YAML of the fixed reference, <code>applications/cons-port/reference/legacy/syntax/stages/cons/cons_stage.yaml</code>, writes the stage in later blocks, with the steps of the endogenous grid method in a block <code>policy</code>, and the current stage file is <code>applications/cons-port/declaration/stages/cons/cons.bl</code>.</p>
+</blockquote>
 <p><strong>Deterministic consumption stage (EGM-compatible).</strong></p>
-<p>This stage models the consumption choice given cash-on-hand. It's designed to be compatible with the Endogenous Grid Method (EGM).</p>
+<p>This stage states the consumption choice given cash on hand, in a form suited to the endogenous grid method (EGM).</p>
 <h2 id="stage-structure">Stage Structure<a class="headerlink" href="#stage-structure" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>[ARRIVAL] ──g_ad──▶ [DECISION] ──g_de──▶ [CONTINUATION]
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    m                   m_d       c           a
@@ -8219,7 +8312,7 @@
 </tr>
 <tr>
 <td><code>InvEuler</code></td>
-<td>Inverse Euler equation: <code>c = (β * dV)^(-1/ρ)</code></td>
+<td>Inverse Euler equation, candidate consumption at each savings point <code>a</code>: <code>c[&gt;] = (β*dV[&gt;])^(-1/ρ)</code></td>
 </tr>
 <tr>
 <td><code>MarginalBellman</code></td>
@@ -8227,16 +8320,18 @@
 </tr>
 <tr>
 <td><code>cntn_to_dcsn_transition</code></td>
-<td>Reverse state: <code>m = a + c</code></td>
+<td>Reverse state, the cash on hand at which the candidate is chosen: <code>m_d[&gt;] = a + c[&gt;]</code></td>
 </tr>
 </tbody>
 </table>
+<p>The candidate <code>c[&gt;]</code> is a function of savings <code>a</code>, and the consumption policy is a function of cash on hand <code>m_d</code>: the pairs <code>(m_d[&gt;], c[&gt;])</code> give the policy at the cash on hand of each savings point.</p>
 <h3 id="marginal-values">Marginal Values<a class="headerlink" href="#marginal-values" title="Permanent link">&para;</a></h3>
-<p>The <code>values_marginal</code> group declares shadow values <code>dV</code> (with perch tags) used by EGM. These represent marginal utility of wealth at each perch.</p>
+<p>The <code>values_marginal</code> group declares the marginal values <code>dV[&lt;]</code>, <code>dV</code> and <code>dV[&gt;]</code>, the derivatives of the value functions at the three perches with respect to each perch's state, which EGM uses. By the envelope condition, the marginal value at decision equals the marginal utility of consumption.</p>
 <h3 id="slot-map">Slot Map<a class="headerlink" href="#slot-map" title="Permanent link">&para;</a></h3>
+<p>The <code>slot_map</code> of the <code>dolo_plus</code> block names the states by which this stage connects to others:</p>
 <ul>
-<li>Input: <code>m</code> (cash-on-hand)</li>
-<li>Output: <code>a</code> (post-consumption assets)</li>
+<li>Input: <code>m</code> (cash on hand, the arrival state)</li>
+<li>Output: <code>a</code> (post-consumption assets, the continuation state)</li>
 </ul>
 
 

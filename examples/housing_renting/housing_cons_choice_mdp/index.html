@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6070,7 +6160,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7772,7 +7862,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8091,7 +8181,7 @@
 
 <h1 id="formal-mdp-consumption-choice-stage-ownerconsumptionchoice">Formal MDP: Consumption Choice Stage (<code>OwnerConsumptionChoice</code>)<a class="headerlink" href="#formal-mdp-consumption-choice-stage-ownerconsumptionchoice" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Source: the stage file <code>housing_owner_only_doloplus/stages/consumption_choice.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>; the file is no longer in the repository.</p>
+<p>Source: the stage file <code>housing_owner_only_doloplus/stages/consumption_choice.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>; the file is no longer in the repository. The current stage file, <code>applications/housing-owner/declaration/stages/consumption_choice/consumption_choice.bl</code>, writes the same utility and budget, begins at the decision perch and has no arrival perch.</p>
 </blockquote>
 <h2 id="rosetta-stone">Rosetta Stone<a class="headerlink" href="#rosetta-stone" title="Permanent link">&para;</a></h2>
 <table>
@@ -8134,7 +8224,7 @@
 <div class="arithmatex">\[
 \Gamma(w) \coloneqq \{c \in \mathbb{R}_+ : 0 &lt; c \leq w\}.
 \]</div>
-<p><strong>No shocks.</strong>  There are no exogenous shocks in this stage; the arrival-to-decision transition is identity.</p>
+<p><strong>No shocks.</strong>  There are no exogenous shocks in this stage; the arrival-to-decision transition is the identity.</p>
 <p><strong>Transitions.</strong>  The decision-to-continuation transition is</p>
 <div class="arithmatex">\[
 a = w - c,
@@ -8144,13 +8234,13 @@ a = w - c,
 <div class="arithmatex">\[
 u(c, H') \coloneqq \frac{\bigl(c^\theta \, (\kappa\, H' + \iota)^{1-\theta}\bigr)^{1-\gamma}}{1-\gamma},
 \]</div>
-<p>where <span class="arithmatex">\(\theta \in (0,1)\)</span> is the consumption weight, <span class="arithmatex">\(\kappa &gt; 0\)</span> scales housing services, <span class="arithmatex">\(\iota &gt; 0\)</span> ensures positive housing services at <span class="arithmatex">\(H' = 0\)</span>, and <span class="arithmatex">\(\gamma &gt; 0\)</span> is the CRRA coefficient.  The discount factor is <span class="arithmatex">\(\beta \in (0,1)\)</span>.</p>
+<p>where <span class="arithmatex">\(\theta \in (0,1)\)</span> is the consumption weight, <span class="arithmatex">\(\kappa &gt; 0\)</span> scales housing services, <span class="arithmatex">\(\iota &gt; 0\)</span> ensures positive housing services at <span class="arithmatex">\(H' = 0\)</span>, and <span class="arithmatex">\(\gamma &gt; 0\)</span>, <span class="arithmatex">\(\gamma \neq 1\)</span>, is the CRRA coefficient.  The discount factor is <span class="arithmatex">\(\beta \in (0,1)\)</span>.</p>
 <h2 id="bellman-equation">Bellman Equation<a class="headerlink" href="#bellman-equation" title="Permanent link">&para;</a></h2>
-<p>Since the arrival-to-decision transition is identity and there are no shocks, the arrival and decision value functions coincide.  The Bellman equation is:</p>
+<p>Since the arrival-to-decision transition is the identity and there are no shocks, the arrival and decision value functions coincide.  The Bellman equation is:</p>
 <div class="arithmatex">\[
 v(w, H', y) = \max_{c \in \Gamma(w)} \left\{ \frac{\bigl(c^\theta\,(\kappa\,H' + \iota)^{1-\theta}\bigr)^{1-\gamma}}{1-\gamma} + \beta\, v_{\succ}(w - c,\, H',\, y) \right\},
 \]</div>
-<p>subject to <span class="arithmatex">\(0 &lt; c \leq w\)</span>.  The optimal policy is <span class="arithmatex">\(c^*(w, H', y) \coloneqq \operatorname*{arg\,max}_{c \in \Gamma(w)} \{ \cdots \}\)</span>.  The arrival value function is the identity:</p>
+<p>subject to <span class="arithmatex">\(0 &lt; c \leq w\)</span>.  The optimal policy is <span class="arithmatex">\(c^*(w, H', y) \coloneqq \operatorname*{arg\,max}_{c \in \Gamma(w)} \{ \cdots \}\)</span>.  The arrival value function equals the decision value function:</p>
 <div class="arithmatex">\[
 v_{\prec}(w, H', y) = v(w, H', y).
 \]</div>
@@ -8161,21 +8251,21 @@ v_{\prec}(w, H', y) = v(w, H', y).
 \]</div>
 <p>The EGM exploits this by working on the continuation grid.  Given <span class="arithmatex">\(v'_{\succ}(a, H', y)\)</span> for each grid point <span class="arithmatex">\(a\)</span> and each discrete pair <span class="arithmatex">\((H', y)\)</span>:</p>
 <ol>
-<li><strong>Inverse Euler.</strong>  Recover consumption on the continuation grid:</li>
+<li><strong>Inverse Euler.</strong>  Compute candidate consumption at each savings point <span class="arithmatex">\(a\)</span>:</li>
 </ol>
 <div class="arithmatex">\[
-\hat{c}(a, H', y) = \left(\frac{\beta\, v'_{\succ}(a, H', y)}{\theta\, (\kappa\, H' + \iota)^{(1-\theta)(1-\gamma)}}\right)^{-1/(\theta(1-\gamma) + \gamma - 1)}.
+\hat{c}(a, H', y) = \left(\frac{\beta\, v'_{\succ}(a, H', y)}{\theta\, (\kappa\, H' + \iota)^{(1-\theta)(1-\gamma)}}\right)^{1/(\theta(1-\gamma) - 1)}.
 \]</div>
 <ol>
-<li><strong>Reverse transition.</strong>  Recover the endogenous decision-grid point:</li>
+<li><strong>Reverse transition.</strong>  Compute the endogenous decision-grid point, the cash on hand at which saving <span class="arithmatex">\(a\)</span> is chosen:</li>
 </ol>
 <div class="arithmatex">\[
 \hat{w}(a, H', y) = a + \hat{c}(a, H', y).
 \]</div>
-<p>This produces pairs <span class="arithmatex">\((\hat{w}(a), \hat{c}(a))\)</span> for each <span class="arithmatex">\((H', y)\)</span> on an endogenous grid.  A FUES-style upper-envelope step is applied before interpolating onto a regular <span class="arithmatex">\(w\)</span>-grid.</p>
-<p><strong>Shadow value.</strong>  After obtaining the policy, the marginal value on the continuation grid is</p>
+<p>The candidate <span class="arithmatex">\(\hat{c}\)</span> is a function of savings, and the policy <span class="arithmatex">\(c^*\)</span> is a function of cash on hand. This produces pairs <span class="arithmatex">\((\hat{w}(a), \hat{c}(a))\)</span> for each <span class="arithmatex">\((H', y)\)</span> on an endogenous grid. Where the Euler equation has several solutions, a FUES-style upper-envelope step keeps the pairs that attain the maximum; the retained pairs give the policy values <span class="arithmatex">\(c^*(\hat{w}(a), H', y) = \hat{c}(a, H', y)\)</span> and are interpolated onto a regular <span class="arithmatex">\(w\)</span>-grid to obtain <span class="arithmatex">\(c^*\)</span>.</p>
+<p><strong>Shadow value.</strong>  By the envelope condition, the marginal value at decision at each endogenous grid point is</p>
 <div class="arithmatex">\[
-v'_{\succ}(a, H', y) = \theta\, \hat{c}(a, H', y)^{\,\theta(1-\gamma)-1}\, (\kappa\, H' + \iota)^{(1-\theta)(1-\gamma)}.
+v'\bigl(\hat{w}(a, H', y), H', y\bigr) = \theta\, \hat{c}(a, H', y)^{\,\theta(1-\gamma)-1}\, (\kappa\, H' + \iota)^{(1-\theta)(1-\gamma)}.
 \]</div>
 <h2 id="forward-operator-population-dynamics">Forward Operator (Population Dynamics)<a class="headerlink" href="#forward-operator-population-dynamics" title="Permanent link">&para;</a></h2>
 <p>Given a distribution <span class="arithmatex">\(\mu\)</span> over <span class="arithmatex">\((w, H', y)\)</span>, the stage is deterministic, so the forward operator is the push-forward through the optimal policy:</p>

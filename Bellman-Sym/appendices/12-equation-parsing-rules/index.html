@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1943,6 +1973,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +2033,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2224,7 +2284,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2555,7 +2615,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2585,6 +2645,8 @@
   
     
     
+      
+        
       
         
       
@@ -2690,6 +2752,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3117,7 +3207,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3554,7 +3644,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6070,7 +6160,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7772,7 +7862,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8096,7 +8186,7 @@
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../../01-stage/">Stages</a>: complete contexts for introductory fragments; <a href="../../03-field-equations/">Field equations</a>: a consumption stage.
+<p><strong>Builds on</strong> — <a href="../../01-stage/">Stages</a>: complete contexts for introductory fragments; <a href="../../03-field-equations/">Stage equations</a>: a consumption stage.
 <strong>Formal account</strong> — <a href="../14-appendix-c-syntax-to-semantics/">Appendix C</a>: the interpretation of equations; <a href="../15-appendix-d-node-tag-and-field-indexing/">Appendix D</a>: nodes and collection selection.
 <strong>See also</strong> — <a href="../../reference/symbols-conventions/">Symbol conventions</a>: notation; <a href="../../reference/operations/#argmax">Operations</a>: the kinds of the operations a builder holds, <code>Argmax</code> among them.</p>
 </details>
@@ -8109,7 +8199,7 @@
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    q = 4*y      :: [id=scale]
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>}
 </code></pre></div>
-<p>Each equation has a left and right expression separated by <code>=</code>. The optional <code>:: [...]</code> annotation gives an identifier, a documentation string, or a supported mark. A block's header supplies its identifier and the typed sides of its inputs and outputs. Newlines separate statements; parentheses group subexpressions. Use the braced block itself, without YAML quotes or a YAML <code>|</code> indicator.</p>
+<p>Each equation has a left and right expression separated by <code>=</code>. The optional <code>:: [...]</code> annotation gives an identifier, a documentation string, or a supported mark. A block's header supplies its identifier and the typed sides of its inputs and outputs. Two colons may stand between the header and the opening brace of the body, <code>[id=transform, …] :: {</code>, as <a href="https://github.com/EconForge/dyno.py">Dyno</a> writes a block, and the block is the same block with them and without them. Newlines separate statements, and blank lines may stand between them; a line that holds only spaces or tabs is a blank line. Parentheses group subexpressions. Use the braced block itself, without YAML quotes or a YAML <code>|</code> indicator.</p>
 <details class="ast">
 <summary>Abstract grammar: Equation and annotation</summary>
 <p>This projection uses <a href="../../../wiki/asdl/">ASDL</a> constructor notation. It shows the equation alternative and the annotation structure; other statement alternatives are omitted rather than redefined.</p>
@@ -8120,13 +8210,13 @@
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>      | Typer(typer t)
 </code></pre></div>
 <p><strong>Keys.</strong> <code>lhs</code> and <code>rhs</code> are expressions; <code>entries</code> preserves annotation order; <code>tag</code> is text; <code>key</code> and <code>value</code> record a named scalar; <code>t</code> is type material. <code>expr</code>, <code>scalar</code>, and <code>typer</code> are defined by the full grammar. <code>*</code> permits a list; it does not establish uniqueness or scope.</p>
-<p><strong>Head.</strong> <code>=</code> separates equation expressions; <code>::</code> introduces the statement annotation.</p>
-<p><strong>Denotes.</strong> An equation imposes equality in its declared context. Its explicit or implicit reading depends on its dependencies and unknowns, as <a href="../../03-field-equations/">Field equations</a> explains.</p>
+<p><strong>Head.</strong> <code>=</code> separates equation expressions; <code>::</code> introduces the statement annotation, and may stand between a block's header and its body.</p>
+<p><strong>Denotes.</strong> An equation imposes equality in its declared context. Its explicit or implicit reading depends on its dependencies and unknowns, as <a href="../../03-field-equations/">Stage equations</a> explains.</p>
 <p><strong>Status.</strong> Construction checks declarations, operator scope, domain agreement, and output definitions. A parsed equation is not evidence that those checks or its mathematical assumptions hold.</p>
 </details>
 <p>For example, substituting an undeclared name <code>missing</code> for <code>a</code> still has the grammatical shape of an equation. Construction must reject the unresolved reference and identify the statement and source span, the part of the source file where the error occurs. An empty body does not define an identity transition; write the identity equation explicitly.</p>
 <h2 id="2-types-and-definitions">2 Types and definitions<a class="headerlink" href="#2-types-and-definitions" title="Permanent link">&para;</a></h2>
-<p>The colon <code>:</code> introduces type information, whose components are written with <code>@</code> between them. <code>:=</code> supplies a definition. The following top-level fragment can precede the consumption blocks in <a href="../../03-field-equations/">Field equations</a>, replacing their corresponding declarations and utility functions:</p>
+<p>The colon <code>:</code> introduces type information, whose components are written with <code>@</code> between them. <code>:=</code> supplies a definition. The following top-level fragment can precede the consumption blocks in <a href="../../03-field-equations/">Stage equations</a>, replacing their corresponding declarations and utility functions:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Xm := ℝ₊₊
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Xa := ℝ₊
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>ρ : (1, inf)
@@ -8134,21 +8224,21 @@
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>𝑑𝑢 := D_{c}(𝑢)
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>𝑑𝑢𝑖𝑛𝑣 := Inv(𝑑𝑢)
 </code></pre></div>
-<p><code>D_{c}</code> differentiates the function with respect to its argument <code>c</code>. Applied to a value field with its perch mark, <code>D_{a}</code> forms the derivative term <code>D_{a}V[&gt;]</code>, which may also be written <code>D_{a}(V[&gt;])</code> with the same meaning: the derivative of the value in the state coordinate <code>a</code> of the perch at which the value is read, the coordinate written without its mark. A subscript that names no state coordinate of that perch, or names a discrete coordinate, is refused. <code>Inv</code> denotes an inverse function on an appropriate domain. Here marginal utility is strictly decreasing from positive consumption onto the positive reals, because <code>ρ &gt; 1</code>; its inverse exists on positive arguments. A chosen name such as <code>𝑑𝑢</code> has no derivative meaning by itself. Similarly, a derivative term names the derivative of a value but differentiates nothing automatically.</p>
-<p>Typed function arguments are local names with domains; do not give them field roles or perch marks. The name a comprehension binds is local in the same way: <code>H := {i : ℤ | i &gt;= 0, i &lt;= 1}</code> defines the named set of the integers <code>i</code> that satisfy both conditions and declares no field <code>i</code> (<a href="../../reference/symbols-conventions/">Symbol conventions</a> §9.2). Define functions at the top level. A function definition written inside a block, such as <code>𝑞(x : ℝ) := x^2</code>, is refused under the rule <a href="../../reference/refusals/#not-constructed"><code>not-constructed</code></a>, whether its body is a formula or a set. The refusal asks for the definition at the top level of the file. An equation inside a block whose left side is a call, such as <code>𝑞(a) = a^2</code>, defines no function <code>𝑞</code>. In a block that states a transition, such as <code>transform</code> in §3, the package reads this line as an equation that defines <code>a</code> from itself, and it refuses the block's law of motion under <a href="../../reference/refusals/#definition-order"><code>definition-order</code></a>.</p>
+<p><code>D_{c}(𝑢)</code> denotes the derivative of the function in its argument <code>c</code>; the package records the definition and computes no derivative. Applied to a value variable with its perch mark, <code>D_{a}</code> forms the derivative term <code>D_{a}V[&gt;]</code>, which may also be written <code>D_{a}(V[&gt;])</code> with the same meaning: the derivative of the value in the state coordinate <code>a</code> of the perch at which the value is read, the coordinate written without its mark. A subscript that names no state coordinate of that perch, or names a discrete coordinate, is refused. <code>Inv</code> denotes an inverse function on an appropriate domain. Here marginal utility is strictly decreasing from positive consumption onto the positive reals, because <code>ρ &gt; 1</code>; its inverse exists on positive arguments. A chosen name such as <code>𝑑𝑢</code> has no derivative meaning by itself. Similarly, a derivative term names the derivative of a value but differentiates nothing automatically.</p>
+<p>Typed function arguments are local names with domains; do not give them stage roles or perch marks. The name a comprehension binds is local in the same way: <code>H := {i : ℤ | i &gt;= 0, i &lt;= 1}</code> defines the named set of the integers <code>i</code> that satisfy both conditions and declares no variable <code>i</code> (<a href="../../reference/symbols-conventions/">Symbol conventions</a> §9.2). Define functions at the top level. A function definition written inside a block, such as <code>𝑞(x : ℝ) := x^2</code>, is refused under the rule <a href="../../reference/refusals/#not-constructed"><code>not-constructed</code></a>, whether its body is a formula or a set. The refusal asks for the definition at the top level of the file. An equation inside a block whose left side is a call, such as <code>𝑞(a) = a^2</code>, defines no function <code>𝑞</code>. In a block that states a transition, such as <code>transform</code> in §3, the package reads this line as an equation that defines <code>a</code> from itself, and it refuses the block's law of motion under <a href="../../reference/refusals/#definition-order"><code>definition-order</code></a>.</p>
 <p>A function definition whose body is a set defines a feasibility correspondence. A product body keeps its factor order, <code>Γ(z : ℝ₊) := [0, z] × ℝ₊</code>. A comprehension binds its member locally and may use equality as well as inequalities:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Γ(z : ℝ₊) := {q : ℝ₊ × ℝ₊ × ℝ₊ | q[1] + q[2] = z, q[3] &lt;= z}
 </code></pre></div>
-<p>Both conditions hold together on the whole triple; <code>q[1]</code> selects its first component and <code>z</code> is the correspondence's argument. Equality is written in a comprehension only. Several sets in one type, written with <code>@</code> between them as in <code>β : (0,1) @ (0, R^(ρ-1))</code>, declare their intersection, and at most one of them is written otherwise than as an interval with brackets. Several sets are read on a top-level declaration of one name only; on a field's listing in a block header they are refused under <code>readable-form</code> (<a href="../../reference/symbols-conventions/">Symbol conventions</a> §9.2). Parenthesized expression tuples remain distinct from product sets, so a body <code>(a, b)</code> still defines a numerical pair. <a href="../../10-constraints/#1-three-kinds-of-constraint-and-where-each-is-written">Constraints</a> §1 explains how a maximization statement uses the feasible set.</p>
-<p>A definition without arguments whose right side is arithmetic defines a <strong>derived parameter</strong>, a constant of the stage computed from its parameters. The perfect-foresight stage defines the return patience factor <code>q</code> from discounting, the return and risk aversion:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>β : (0,1)
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>R : ℝ₊₊
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>ρ : (1, inf)
+<p>Both conditions hold together on the whole triple; <code>q[1]</code> selects its first component and <code>z</code> is the correspondence's argument. Equality is written in a comprehension only. Several sets in one type, written with <code>@</code> between them as in <code>β : (0,1) @ (0, R^(ρ-1))</code>, declare their intersection, and at most one of them is written otherwise than as an interval with brackets. Several sets are read on a top-level declaration of one name only; on a variable's listing in a block header they are refused under <code>readable-form</code> (<a href="../../reference/symbols-conventions/">Symbol conventions</a> §9.2). Parenthesized expression tuples remain distinct from product sets, so a body <code>(a, b)</code> still defines a numerical pair. <a href="../../10-constraints/#1-three-kinds-of-constraint-and-where-each-is-written">Constraints</a> §1 explains how a maximization statement uses the feasible set.</p>
+<p>A definition without arguments whose right side is arithmetic defines a <strong>derived parameter</strong>, a constant of the stage computed from its parameters. The perfect-foresight stage, <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl</code>, defines the return patience factor <code>q</code> from discounting, the return and risk aversion; its declarations of the three, with their descriptions left out:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>β : ℝ₊₊ @ (0, R^(ρ-1))
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ρ : (1, inf)
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>R : ℝ₊₊
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>q : (0,1) := (β*R)^(1/ρ)/R
 </code></pre></div>
-<p>Its human wealth is a field sent backward. The closed-form methods supply a separate fixed-point formula, <code>h_lim</code>, where <code>Γ &lt; R</code>.</p>
-<p>The outermost form of the right side decides that a definition is a derived parameter: a number, a sign, a sum, a difference, a product, a quotient, a power, a call of <code>log</code>, <code>exp</code>, <code>min</code> or <code>max</code>, a conditional <code>if … then … else …</code>, or a name the stage defines as neither a set nor a function. Any other right side keeps its own reading. A set expression, such as <code>ℝ₊₊</code> or <code>Xm × Xa</code>, defines a named set, and <code>D_{c}(𝑢)</code>, <code>Inv(𝑑𝑢)</code> or the name of a function defines a function of the stage. No other right side is read as a definition. Elaboration refuses under the rule <a href="../../reference/refusals/#not-constructed"><code>not-constructed</code></a> a right side that is a call other than those of <code>log</code>, <code>exp</code>, <code>min</code>, <code>max</code>, <code>D</code> and <code>Inv</code>, such as <code>sqrt(R)</code>, <code>𝑢(R)</code> or the grid constructor <code>linspace(0, 1, 10)</code>; a tuple, such as <code>(R, Γ)</code>; an expectation, such as <code>E_{y}(y)</code>; or the bare name of a set the file defines, such as <code>Xm</code>. The definition of a derived parameter reads declared parameters, finite numbers and other derived parameters. It is formed by signs, sums, differences, products, quotients, powers, the calls <code>log</code> and <code>exp</code>, each of one argument, and the calls <code>min</code> and <code>max</code>, each of one argument or more, as in <code>min(R, Γ)</code>, or it is written by cases, as this section states below. Elaboration refuses, under the rule <code>derived-parameter</code> and at the definition, a derived parameter whose definition reads any other name, such as a setting, a shock, a field, a set or a function; writes <code>inf</code> elsewhere than as a whole branch of a definition by cases; calls any other function, such as <code>sqrt</code> in <code>h := 1/sqrt(1 - Γ/R)</code>; calls <code>log</code>, <code>exp</code>, <code>min</code> or <code>max</code> where the stage defines a function of that name, since in a derived parameter's definition the four are the functions of the language; writes any other form, such as an expectation; or writes a number that is not finite. A cycle among the definitions is refused under the rule <code>definition-order</code>.</p>
-<p>Calibration supplies no value for a derived parameter, and a calibration source that names one is refused under <code>derived-parameter</code>. The value of a derived parameter is its definition evaluated at the calibration values, after the derived parameters it reads, by the rules of real arithmetic. A divisor is not zero. The argument of <code>log</code> is positive. A power with an integer exponent is defined at every base except zero, where the exponent must be positive, and a power with a noninteger exponent requires a positive base. <code>min</code> and <code>max</code> are the least and the greatest of their arguments, and every argument is evaluated and must have a value. Every operation and every call gives a finite real number, and a number that floating-point arithmetic rounds to zero from a nonzero result does not count as positive. A calibration at which a definition has no value is refused under <code>derived-parameter</code>, at that definition, with the operation that fails and the numbers it reads.</p>
+<p>Its human wealth is an input to the backward calculation. The closed-form methods supply a separate fixed-point formula, <code>h_lim</code>, where <code>Γ &lt; R</code>.</p>
+<p>The outermost form of the right side decides that a definition is a derived parameter: a number, a sign, a sum, a difference, a product, a quotient, a power, a call of <code>log</code>, <code>exp</code>, <code>min</code> or <code>max</code>, a conditional <code>if … then … else …</code>, or a name the stage defines as neither a set nor a function. Any other right side keeps its own reading. A set expression, such as <code>ℝ₊₊</code> or <code>Xm × Xa</code>, defines a named set, and <code>D_{c}(𝑢)</code>, <code>Inv(𝑑𝑢)</code> or the name of a function defines a function of the stage. No other right side is read as a definition. Elaboration refuses under the rule <a href="../../reference/refusals/#not-constructed"><code>not-constructed</code></a> a right side that is a call other than those of <code>log</code>, <code>exp</code>, <code>min</code>, <code>max</code>, <code>D</code> and <code>Inv</code>, such as <code>sqrt(R)</code>, <code>𝑢(R)</code> or the grid constructor <code>linspace(0, 1, 10)</code>; a tuple, such as <code>(R, Γ)</code>; an expectation, such as <code>E_{y}(y)</code>; or the bare name of a set the file defines, such as <code>Xm</code>. The definition of a derived parameter reads declared parameters, finite numbers and other derived parameters. It is formed by signs, sums, differences, products, quotients, powers, the calls <code>log</code> and <code>exp</code>, each of one argument, and the calls <code>min</code> and <code>max</code>, each of one argument or more, as in <code>min(R, Γ)</code>, or it is written by cases, as this section states below. Elaboration refuses, under the rule <code>derived-parameter</code> and at the definition, a derived parameter whose definition reads any other name, such as a setting, a shock, a variable, a set or a function; writes <code>inf</code> elsewhere than as a whole branch of a definition by cases; calls any other function, such as <code>sqrt</code> in <code>h := 1/sqrt(1 - Γ/R)</code>; calls <code>log</code>, <code>exp</code>, <code>min</code> or <code>max</code> where the stage defines a function of that name, since in a derived parameter's definition the four are the functions of the language; writes any other form, such as an expectation; or writes a number that is not finite. A cycle among the definitions is refused under the rule <code>definition-order</code>.</p>
+<p>A calibration supplies no value for a derived parameter, and a calibration that names one is refused under <code>derived-parameter</code>. The value of a derived parameter is its definition evaluated at the calibration values, after the derived parameters it reads, by the rules of real arithmetic. A divisor is not zero. The argument of <code>log</code> is positive. A power with an integer exponent is defined at every base except zero, where the exponent must be positive, and a power with a noninteger exponent requires a positive base. <code>min</code> and <code>max</code> are the least and the greatest of their arguments, and every argument is evaluated and must have a value. Every operation and every call gives a finite real number, and a number that floating-point arithmetic rounds to zero from a nonzero result does not count as positive. A calibration at which a definition has no value is refused under <code>derived-parameter</code>, at that definition, with the operation that fails and the numbers it reads.</p>
 <p>A derived parameter may be defined by cases. The right side of its definition is then a conditional, <code>if test then a else b</code>, written on one line, with or without a declared set before <code>:=</code>. The test compares two formulas by one of the relations <code>&lt;</code>, <code>&lt;=</code>, <code>=</code>, <code>&gt;=</code> and <code>&gt;</code>, of which <code>≤</code> and <code>≥</code> are second spellings of <code>&lt;=</code> and <code>&gt;=</code>, and its formulas read what the definition of any derived parameter reads. The two branches <code>a</code> and <code>b</code> are both written, and each is a formula, a further conditional, <code>inf</code> or <code>-inf</code>. Human wealth <code>h</code>, which is infinite where income grows at least as fast as it is discounted, and the lowest income <code>ξ_min</code> of a consumer who is unemployed with probability <code>p_zero</code>, with the income <code>ξ_u</code> in unemployment and an income of at least <code>θ_min</code> in employment, are written so:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>R : ℝ₊₊
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>Γ : ℝ₊₊
@@ -8159,8 +8249,8 @@
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>ξ_min := if p_zero = 0 then θ_min else min(ξ_u, θ_min)
 </code></pre></div>
 <p>The value is the branch the test chooses, and the other branch is not evaluated, so that the division in the definition of <code>h</code> is not made at <code>Γ = R</code>. An equality compares the two computed numbers exactly, with no tolerance. A side of a test that floating-point arithmetic rounds to zero from a nonzero result decides no comparison, and the definition then has no value. Three cases are written by a conditional in the second branch, <code>if Γ &lt; R then 1 else if Γ = R then 0 else -1</code>.</p>
-<p>A branch written <code>inf</code> or <code>-inf</code> gives that infinity, the one value of a derived parameter that is no finite real number. Such a branch is admitted only where the definition declares a set that holds that infinity, such as a set of extended reals that holds that infinity, <code>ℝ_{+∞}</code> for <code>inf</code>, <code>ℝ_{-∞}</code> for <code>-inf</code> and <code>ℝ̄</code> for both (<a href="../../reference/symbols-conventions/">Symbol conventions</a> §9.2), or an interval closed at that infinite endpoint, <code>(0, inf]</code>. The declared set of a definition that writes none is <code>ℝ</code> (<a href="../../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §4), so <code>h := if Γ &lt; R then 1/(1 - Γ/R) else inf</code> is refused under <code>derived-parameter</code> when the file is read, and so is a definition whose declared set, by its form, cannot hold the infinity, such as <code>ℝ₊₊</code> or <code>(0, inf)</code>; the refusal gives a set to write. Where the closed endpoint of the declared set is the name of a parameter or of a derived parameter, as in <code>(0, T]</code>, the file is read and calibration judges. At a calibration the value, finite or infinite, is judged against the declared set as the value of any derived parameter is, which the last paragraph of this section describes.</p>
-<p>A declared set reads an infinite value where one of its endpoints, or a side of one of the conditions after the bar of a comprehension, as <code>x &lt; h</code> in <code>{x : ℝ | x &lt; h}</code>, is the bare name of the derived parameter, the name with no arithmetic. With <code>debt : ℝ₊ @ [0, h)</code>, the set of <code>debt</code> is <code>[0, ∞)</code> where <code>h</code> is <code>inf</code>, and calibration decides the membership of the value of <code>debt</code> there as it does where <code>h</code> is finite; a lower endpoint valued at <code>inf</code>, as in <code>(h, inf)</code>, leaves no number in the set. An endpoint that names a declared parameter valued at an infinity is read in the same way: with <code>T : ℝ̄</code> calibrated at <code>inf</code>, <code>debt : [0, T)</code> declares <code>debt</code> on <code>[0, ∞)</code>. In a derived parameter definition, evaluating a name valued at infinity, in a formula, in a test, in a call or as the bare name, has no value, and the calibration is refused at that definition under <code>derived-parameter</code>. A bound of a declared set that computes with such a name, such as <code>2*h</code> in <code>[0, 2*h)</code>, or <code>-h</code>, has no value either, and the calibration is refused at that bound. Inside a block, arithmetic with infinity is read where its result is determined. The rules for block equations appear in §5.</p>
+<p>A branch written <code>inf</code> or <code>-inf</code> gives that infinity, the one value of a derived parameter that is no finite real number. Such a branch is admitted only where the definition declares a set that holds that infinity, such as a set of extended reals that holds that infinity, <code>ℝ_{+∞}</code> for <code>inf</code>, <code>ℝ_{-∞}</code> for <code>-inf</code> and <code>ℝ̄</code> for both (<a href="../../reference/symbols-conventions/">Symbol conventions</a> §9.2), or an interval closed at that infinite endpoint, <code>(0, inf]</code>. The declared set of a definition that writes none is <code>ℝ</code> (<a href="../../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §4), so <code>h := if Γ &lt; R then 1/(1 - Γ/R) else inf</code> is refused under <code>derived-parameter</code> when the file is read, and so is a definition whose declared set, by its form, cannot hold the infinity, such as <code>ℝ₊₊</code> or <code>(0, inf)</code>; the refusal gives a set to write. Where the closed endpoint of the declared set is the name of a parameter or of a derived parameter, as in <code>(0, T]</code>, the file is read and parameterization judges. At a calibration the value, finite or infinite, is judged against the declared set as the value of any derived parameter is, which the last paragraph of this section describes.</p>
+<p>A declared set reads an infinite value where one of its endpoints, or a side of one of the conditions after the bar of a comprehension, as <code>x &lt; h</code> in <code>{x : ℝ | x &lt; h}</code>, is the bare name of the derived parameter, the name with no arithmetic. With <code>debt : ℝ₊ @ [0, h)</code>, the set of <code>debt</code> is <code>[0, ∞)</code> where <code>h</code> is <code>inf</code>, and parameterization decides the membership of the value of <code>debt</code> there as it does where <code>h</code> is finite; a lower endpoint valued at <code>inf</code>, as in <code>(h, inf)</code>, leaves no number in the set. An endpoint that names a declared parameter valued at an infinity is read in the same way: with <code>T : ℝ̄</code> calibrated at <code>inf</code>, <code>debt : [0, T)</code> declares <code>debt</code> on <code>[0, ∞)</code>. In a derived parameter definition, evaluating a name valued at infinity, in a formula, in a test, in a call or as the bare name, has no value, and the calibration is refused at that definition under <code>derived-parameter</code>. A bound of a declared set that computes with such a name, such as <code>2*h</code> in <code>[0, 2*h)</code>, or <code>-h</code>, has no value either, and the calibration is refused at that bound. Inside a block, arithmetic with infinity is read where its result is determined. The rules for block equations appear in §5.</p>
 <p>A conditional stands as the whole right side of a derived parameter definition or an equation, and as a branch of another conditional. The syntax refuses it inside arithmetic, in a function definition or in a bound of a declared set. <code>if</code>, <code>then</code> and <code>else</code> are reserved words of the language: a file that writes one of them as a name, in a declaration, a definition, a function's argument, a block's header or a formula, is refused under <code>syntax</code>, with a sentence that says the three are the words of a definition by cases and no names; a name that begins with one of them, such as <code>iffy</code>, is read. <a href="../../API/stage/06-par-and-settings/">Parameters and settings</a> §1.1 shows the derived parameters in <code>stage.par</code>, and <a href="../../reference/refusals/#derived-parameter">Refusals</a> states the rule.</p>
 <details class="ast">
 <summary>Abstract grammar: Conditional</summary>
@@ -8178,8 +8268,8 @@
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>R : ℝ₊₊
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>q : (0,1) := (β*R)^(1/ρ)/R
 </code></pre></div>
-<p>The line declares one name with sets alone and no type word (<a href="../../reference/symbols-conventions/">Symbol conventions</a> §9.3), and its right side is the definition of a derived parameter as above. <code>&lt;-</code> is a second spelling of <code>:=</code>, here as in every definition. Two forms close to this one are refused. A declaration whose right side reads no name, <code>ρ : ℝ := 2</code>, is refused under <code>readable-form</code>: it gives a parameter a value, which the calibration supplies. The set written on a line of its own beside the definition, <code>q : (0,1)</code> and <code>q := (β*R)^(1/ρ)/R</code>, gives one name two meanings and is refused under <code>one-name-one-meaning</code>. The declared set of a derived parameter reads no setting, since calibration judges the derived value before any setting has a value, and a set that reads one is refused under <code>derived-parameter</code>.</p>
-<p>Calibration first judges the value of each declared parameter against its declared set, where the declared values decide the membership. It then computes the derived values. Before it evaluates a definition, it judges each value the definition reads against that value's own declared set: a parameter whose set reads a derived parameter, as in <code>β : (0,1) @ (0, 1/q)</code>, once that derived parameter has its value, and a derived value against the set its definition declares. A value outside its set is therefore refused at its own name, and a definition that computes with it is not evaluated: with <code>ξ : ℝ₊ @ [0, b)</code>, <code>b := 1/p</code>, <code>s := 1 - p*ξ</code> and <code>μ := log(s)</code>, a value of <code>ξ</code> at or above <code>b</code> is refused at <code>ξ</code>, by the condition <code>ξ &lt; b</code>, and not at the logarithm. The values that such a set reads are judged with the value, a set written by name being read through its definition, so that a faulty value is refused at its own name and not at a name whose set reads it: with a second parameter <code>ζ : (ξ, b)</code> and a definition that reads <code>ζ</code> alone, a value of <code>ξ</code> at or above <code>b</code> is refused at <code>ξ</code>, and not at <code>ζ</code>, which lies outside <code>(ξ, b)</code> only at the faulty <code>ξ</code>. Last, calibration judges every membership still open, so the membership of a value in a set that reads a derived parameter is decided at calibration. A bound that holds an expectation over a shock is not decided, and <code>stage.obligations()</code> lists the membership as required. A calibration at which a derived value lies outside its declared set is refused, with a sentence that names the derived parameter, its definition, the set and the values read. At <code>β = 0.99</code>, <code>ρ = 2</code> and <code>R = 0.9</code>, for example, the value of <code>q</code> is about <code>1.049</code>, and the calibration is refused. <code>configure</code> judges a setting whose declared set reads a derived parameter at the derived value (<a href="../../API/stage/09-binding-verbs/">The binding verbs</a> §3).</p>
+<p>The line declares one name with sets alone and no type word (<a href="../../reference/symbols-conventions/">Symbol conventions</a> §9.3), and its right side is the definition of a derived parameter as above. <code>&lt;-</code> is a second spelling of <code>:=</code>, here as in every definition. Two forms close to this one are refused. A declaration whose right side reads no name, <code>ρ : ℝ := 2</code>, is refused under <code>readable-form</code>: it gives a parameter a value, which the calibration supplies. The set written on a line of its own beside the definition, <code>q : (0,1)</code> and <code>q := (β*R)^(1/ρ)/R</code>, gives one name two meanings and is refused under <code>one-name-one-meaning</code>. The declared set of a derived parameter reads no setting, since parameterization judges the derived value before any setting has a value, and a set that reads one is refused under <code>derived-parameter</code>.</p>
+<p>Parameterization first judges the value of each declared parameter against its declared set, where the declared values decide the membership. It then computes the derived values. Before it evaluates a definition, it judges each value the definition reads against that value's own declared set: a parameter whose set reads a derived parameter, as in <code>β : (0,1) @ (0, 1/q)</code>, once that derived parameter has its value, and a derived value against the set its definition declares. A value outside its set is therefore refused at its own name, and a definition that computes with it is not evaluated: with <code>ξ : ℝ₊ @ [0, b)</code>, <code>b := 1/p</code>, <code>s := 1 - p*ξ</code> and <code>μ := log(s)</code>, a value of <code>ξ</code> at or above <code>b</code> is refused at <code>ξ</code>, by the condition <code>ξ &lt; b</code>, and not at the logarithm. The values that such a set reads are judged with the value, a set written by name being read through its definition, so that a faulty value is refused at its own name and not at a name whose set reads it: with a second parameter <code>ζ : (ξ, b)</code> and a definition that reads <code>ζ</code> alone, a value of <code>ξ</code> at or above <code>b</code> is refused at <code>ξ</code>, and not at <code>ζ</code>, which lies outside <code>(ξ, b)</code> only at the faulty <code>ξ</code>. Last, parameterization judges every membership still open, so the membership of a value in a set that reads a derived parameter is decided at parameterization. A bound that holds an expectation over a shock is not decided, and <code>stage.obligations()</code> lists the membership as required. A calibration at which a derived value lies outside its declared set is refused, with a sentence that names the derived parameter, its definition, the set and the values read. At <code>β = 0.99</code>, <code>ρ = 2</code> and <code>R = 0.9</code>, for example, the value of <code>q</code> is about <code>1.049</code>, and the calibration is refused. Settingization judges a setting whose declared set reads a derived parameter at the derived value (<a href="../../API/stage/09-binding-verbs/">The layering steps</a> §3).</p>
 <h2 id="3-functions-and-collections">3 Functions and collections<a class="headerlink" href="#3-functions-and-collections" title="Permanent link">&para;</a></h2>
 <p>A function uses parentheses for application. This complete transition fragment defines <code>𝑞</code> and applies it:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>@stage: square
@@ -8190,7 +8280,8 @@
 <a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    y = 𝑞(a)
 <a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>}
 </code></pre></div>
-<p>The function argument <code>x</code> is bound by its definition, while <code>a</code> is a stage field. External functions require a declared type for each argument and a supplied interpretation; a parser accepting a name does not provide that function.</p>
+<p>The function argument <code>x</code> is bound by its definition, while <code>a</code> is a stage variable. External functions require a declared type for each argument and a supplied interpretation; a parser accepting a name does not provide that function.</p>
+<p>A call may give its arguments by name, after any it gives by position: <code>𝑞(x=a)</code> is <code>𝑞(a)</code>, and <code>TruncatedNormal(0, 1, l=-3, u=3)</code> is <code>TruncatedNormal(0, 1, -3, 3)</code>. The name is the one the callee gives the argument: the parameter's name in the function's definition, or, for a distribution family, the name in its written call in <a href="../../reference/laws/#2-the-families">Shock distributions</a> §2. A name changes only how the call is written; the stage holds the call by position. No argument has a default, so a call that leaves an argument out is refused, unless the family itself admits the shorter call, as a Markov chain without its previous state. A name the callee does not take, an argument given twice and an argument by position after one by name are refused as well. An argument takes a name only where its function or its family gives it one. <code>exp</code>, <code>log</code>, <code>min</code>, <code>max</code>, <code>Mixture</code>, <code>Categorical</code>, <code>Truncated</code>, <code>Scaled</code>, <code>Standardized</code> and <code>MeanOne</code> give none, so their arguments are written in order, without names.</p>
 <p>Ordinary square brackets select a member of a declared collection. They do not define a function's domain. This fragment instead has one product-valued input and two scalar outputs:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>@stage: coordinates
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
@@ -8200,8 +8291,8 @@
 <a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>}
 </code></pre></div>
 <p>The positions are one-based. Thus <code>x[1]</code> and <code>x[2]</code> select the first and second components. A position is a whole number, so <code>x[2.5]</code> is refused. On a collection declared on a set of functions, <code>δ : L_J → ℝ</code>, the key is a name declared on its finite integer or label set, <code>δ[j]</code>, never a position; <code>dist[j][i]</code> selects by the ordered pair, the first key on the first factor. The entries may be real-valued. <a href="../../reference/symbols-conventions/#92-domains">Symbols and conventions</a> gives the domain forms and the numerical compilation rules. In <code>q[a]</code>, <code>q</code> must be a declared collection and <code>a</code> an admissible selection key; the expression is not an alternative spelling of <code>q(a)</code>. For discrete choices, tuple entries are ordered by the declared branch labels; see <a href="../../05-branching/">Branching</a>.</p>
-<p>A tuple of two fields and one field with a product domain are distinct declarations. <code>(w, c) : S</code> declares two fields and is read where <code>S</code> is a product with one factor for each name, written out, <code>(w, c) : ℝ₊ × ℝ₊</code>, or named, <code>S := ℝ₊ × ℝ₊</code>; each field then lies in its own factor. Any other <code>S</code> is refused. A named set that couples the two fields, <code>S := {p : ℝ₊ × ℝ₊ | p[1] &lt;= p[2]}</code>, and a set that is not such a product, such as <code>ℝ₊</code>, are refused under <code>readable-form</code>. A comprehension is read only after <code>:=</code>, so the same comprehension written directly after the colon, <code>(w, c) : {p : ℝ₊ × ℝ₊ | p[1] &lt;= p[2]}</code>, is refused under <code>syntax</code>. A feasibility constraint that couples two controls is written in the feasible set of the maximization statement (<a href="../../10-constraints/#1-three-kinds-of-constraint-and-where-each-is-written">Constraints</a> §1). <code>x : ℝ × ℝ</code>, by contrast, declares one product-valued field. In <code>(w, c : ℝ₊₊)</code>, the domain after the colon applies to <code>c</code> alone.</p>
-<p>In <code>wage_fn[age[&gt;]][tau]</code>, <code>age[&gt;]</code> is a marked continuation field used as the first key. The forward header lists that input. A forward line can read the incoming age when a backward equation computes the same stage's output age.</p>
+<p>A tuple declaration of two variables, <code>(w, c) : S</code>, and a declaration of one variable with a product domain, <code>x : ℝ × ℝ</code>, are distinct declarations. <code>(w, c) : S</code> declares two variables and is read where <code>S</code> is a product with one factor for each name, written out, <code>(w, c) : ℝ₊ × ℝ₊</code>, or named, <code>S := ℝ₊ × ℝ₊</code>; each variable then lies in its own factor. Any other <code>S</code> is refused. A named set that couples the two variables, <code>S := {p : ℝ₊ × ℝ₊ | p[1] &lt;= p[2]}</code>, and a set that is not such a product, such as <code>ℝ₊</code>, are refused under <code>readable-form</code>. A comprehension is read only after <code>:=</code>, so the same comprehension written directly after the colon, <code>(w, c) : {p : ℝ₊ × ℝ₊ | p[1] &lt;= p[2]}</code>, is refused under <code>syntax</code>. A feasibility constraint that couples two controls is written in the feasible set of the maximization statement (<a href="../../10-constraints/#1-three-kinds-of-constraint-and-where-each-is-written">Constraints</a> §1). <code>x : ℝ × ℝ</code>, by contrast, declares one product-valued variable. In <code>(w, c : ℝ₊₊)</code>, the domain after the colon applies to <code>c</code> alone.</p>
+<p>In <code>wage_fn[age[&gt;]][tau]</code>, <code>age[&gt;]</code> is a marked continuation variable used as the first key. The forward header lists that input. A forward line can read the incoming age when a backward equation computes the same stage's output age.</p>
 <h2 id="4-shock-laws">4 Shock laws<a class="headerlink" href="#4-shock-laws" title="Permanent link">&para;</a></h2>
 <p>We declare a shock's domain separately from its law. This complete arrival-to-decision transition fragment uses nonnegative income, including a possible zero realization:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>@stage: income
@@ -8221,10 +8312,10 @@
 </code></pre></div>
 <p>The <code>~</code> line declares a mixture with probability <code>p_zero</code> at zero and the remaining probability on a lognormal income draw. Here <code>R</code> is the gross return on assets. In this example, <code>μ_y</code> and <code>σ_y</code> are the mean and standard deviation of the logarithm of the positive income component; the atom at zero is outside that component. Its support agrees with <code>Y</code>. The law, rather than the domain declaration alone, establishes <code>y</code> as a shock; use <code>y : !shck @ Y</code> when declaring a shock before supplying its law.</p>
 <p>For the IID reading, the displayed law is the conditional law of the draw given earlier information, and does not vary with that information. A marginal distribution with constant parameters alone would not establish independence from earlier information. Listing <code>y</code> beside arrival inputs does not say it is observed at arrival.</p>
-<p>A joint distribution such as <code>(ε, η) ~ N((0, 0), ((1, 0.5), (0.5, 1)))</code> writes its mean and its covariance in the order of the shocks in the tuple, so the first entry of the mean and the first row of the covariance belong to <code>ε</code>. Each shock's set is declared on its own line, <code>ε : ℝ</code> and <code>η : ℝ</code>, before or after the law. Elaboration does not refuse a joint law whose shocks no line declares, and such a shock has no declared set. The covariance of this example is positive definite, with eigenvalues <code>0.5</code> and <code>1.5</code>. A covariance must be symmetric and positive semidefinite, so a singular covariance is read; any other is refused under <code>distribution-domain</code>, at elaboration where its entries are numbers and at calibration where they read parameters (<a href="../../reference/laws/">Shock distributions</a> §3).</p>
-<p>Separate declarations define the joint distribution as the product of the declared conditional distributions, each given its named parent shocks and the source coordinates. Two shocks declared separately with no shock argument are conditionally independent given the source state and control. A declaration that names another shock, as <code>Ψ ~ LogNormal(ν, σ_Ψ)</code> names <code>ν</code>, is conditional on that shock. Elaboration records this factorization as an assumption beside the operators. Do not combine an ordinary normal distribution of positive variance with a strictly positive domain. The package does not yet check this (<a href="../14-appendix-c-syntax-to-semantics/">Appendix C</a> §5.3). Elaboration records the agreement of each law's support with the shock's declared set as the condition <code>law-support</code>, which <code>stage.obligations()</code> lists and which calibration decides for a truncated lognormal law alone (<a href="../../reference/laws/">Shock distributions</a> §3).</p>
+<p>A joint distribution such as <code>(ε, η) ~ N((0, 0), ((1, 0.5), (0.5, 1)))</code> writes its mean and its covariance in the order of the shocks in the tuple, so the first entry of the mean and the first row of the covariance belong to <code>ε</code>. Each shock's set is declared on its own line, <code>ε : ℝ</code> and <code>η : ℝ</code>, before or after the law. Elaboration does not refuse a joint law whose shocks no line declares, and such a shock has no declared set. The covariance of this example is positive definite, with eigenvalues <code>0.5</code> and <code>1.5</code>. A covariance must be symmetric and positive semidefinite, so a singular covariance is read; any other is refused under <code>distribution-domain</code>, at elaboration where its entries are numbers and at parameterization where they read parameters (<a href="../../reference/laws/">Shock distributions</a> §3).</p>
+<p>Separate declarations define the joint distribution as the product of the declared conditional distributions, each given its named parent shocks and the source coordinates. Two shocks declared separately with no shock argument are conditionally independent given the source state and control. A declaration that names another shock, as <code>Ψ ~ LogNormal(ν, σ_Ψ)</code> names <code>ν</code>, is conditional on that shock. Elaboration records this factorization as an assumption beside the operators. Do not combine an ordinary normal distribution of positive variance with a strictly positive domain. The package does not yet check this (<a href="../14-appendix-c-syntax-to-semantics/">Appendix C</a> §5.3). Elaboration records the agreement of each law's support with the shock's declared set as the condition <code>law-support</code>, which <code>stage.obligations()</code> lists and which parameterization decides for a truncated lognormal law alone (<a href="../../reference/laws/">Shock distributions</a> §3).</p>
 <p>A discretization is a method, not the model. The stage declares the process the paper states: a continuous law such as <code>z ~ N(μ, σ^2)</code>, whose second argument is the variance, or <code>z ~ LogNormal(μ, σ)</code> where the paper writes a continuous process, and a finite chain such as <code>(z, q) ~ MarkovChain(Π, (Z, Q), z_prev)</code>, with <code>Π</code> the transition probabilities, <code>Z</code> and <code>Q</code> the sets of <code>z</code> and <code>q</code>, and <code>z_prev</code> the previous state, where the paper's own process is a finite chain. Replacing a continuous first-order autoregression by a chain of a chosen number of states, by Tauchen's or Rouwenhorst's construction, approximates the distribution the stage declares; it is the choice of a numerical method, and it belongs in the methods file with the grids and the tolerances (see <a href="../../04-methodization/">Methodization</a>), not in the stage. The distinction matters because the stage is the statement of the model that every method must agree with: a reader of the stage should see the paper's process, and two methods that discretize it differently should still be methods of one model.</p>
-<p>A law can take an <a href="../../01-stage/#31-fields-sent-backward">incoming constant</a>, for example <code>y(_age) ~ LogNormal(μ_tab[_age], σ_y)</code>. The name <code>_age</code> is local to the law's right side. An equation on the forward edge reads the draw as <code>y(age)</code> or <code>y[age]</code>, and the forward header lists both <code>y</code> and <code>age</code>. See <a href="../../reference/laws/">Shock distributions</a> for the type and scope of these arguments.</p>
+<p>A law can take an <a href="../../01-stage/#31-values-sent-backward">incoming constant</a>, for example <code>y(_age) ~ LogNormal(μ_tab[_age], σ_y)</code>. The name <code>_age</code> is local to the law's right side. An equation on the forward edge reads the draw as <code>y(age)</code> or <code>y[age]</code>, and the forward header lists both <code>y</code> and <code>age</code>. See <a href="../../reference/laws/">Shock distributions</a> for the type and scope of these arguments.</p>
 <h2 id="5-operators-and-binding">5 Operators and binding<a class="headerlink" href="#5-operators-and-binding" title="Permanent link">&para;</a></h2>
 <p>An <strong>operator</strong> acts on an expression or function, with any subscript specifying the variable over which it acts. Its parentheses delimit the expression under that operation.</p>
 <table>
@@ -8249,11 +8340,11 @@
 </tr>
 <tr>
 <td><code>D_{c}(𝑢)</code></td>
-<td>Differentiate the named function in its declared argument.</td>
+<td>The derivative of the named function in its declared argument, which the definition states; the package computes no derivative.</td>
 </tr>
 <tr>
 <td><code>D_{a}V[&gt;]</code></td>
-<td>The derivative of the value field in the state coordinate <code>a</code> of its perch (§2).</td>
+<td>The derivative of the value variable in the state coordinate <code>a</code> of its perch (§2).</td>
 </tr>
 <tr>
 <td><code>Inv(𝑑𝑢)</code></td>
@@ -8262,7 +8353,7 @@
 </tbody>
 </table>
 <p>In expectation and maximization, the designated shock or control is <strong>bound</strong>, meaning local to the operator's expression; other dependencies remain free. In <code>D_{c}(𝑢)</code>, the subscript names a formal argument of the declared function: <code>c</code> identifies that argument, not an unrelated stage control with the same name. The package does not yet check this (<a href="../14-appendix-c-syntax-to-semantics/">Appendix C</a> §5.3). Substitution must retain both kinds. In particular, <code>E_{y}(V + y)</code> differs from <code>E_{y}(V) + y</code> when <code>y</code> is not observed in the output context.</p>
-<p>An implicit equation such as <code>c = c[&gt;]</code> identifies an unknown through the declared transitions; it is not a universal assignment shorthand or a claim that a numerical root is optimal. <a href="../../03-field-equations/#3-an-implicit-policy-relation">Field equations</a> gives its complete consumption context. Use that authored relation when it is the intended mathematical condition; selecting a solution method does not author missing conditions.</p>
+<p>An implicit equation such as <code>c = c[&gt;]</code> identifies an unknown through the declared transitions; it is not a universal assignment shorthand or a claim that a numerical root is optimal. <a href="../../03-field-equations/#3-an-implicit-policy-relation">Stage equations</a> gives its complete consumption context. Use that authored relation when it is the intended mathematical condition; selecting a solution method does not author missing conditions.</p>
 <p>A block equation admits <code>B = if m &gt; 0 then 1/m else 0</code>. The comparison selects the branch whose value is required. The dependence check includes the comparison and both branches.</p>
 <p>A block expression may use infinity where arithmetic determines the result. For a finite <code>x</code>, <code>x + inf</code> is <code>inf</code>. For positive <code>p</code>, <code>inf^(-p)</code> is zero. Expressions such as <code>inf - inf</code> and <code>0*inf</code> have no value. An endpoint of a declared set still follows the rules of that set.</p>
 <h2 id="6-expression-and-annotation-checks">6 Expression and annotation checks<a class="headerlink" href="#6-expression-and-annotation-checks" title="Permanent link">&para;</a></h2>
@@ -8272,7 +8363,7 @@
 <summary>Technical details</summary>
 <p>The abstract mark constructor is <code>Node</code>; the documentation annotation is represented as a text tag rather than a separate constructor.</p>
 </details>
-<p>The file inherits syntax from <strong>dynspec</strong>, an expression language. This ancestry does not make stage perch marks calendar dates or steady-state notation. Use <code>[&lt;]</code>, bare or <code>[~]</code>, and <code>[&gt;]</code> in their stage contexts, and consult <a href="../13-perch-tagging-rules/">Perch tagging rules</a> before moving a field between them. Parser acceptance establishes syntax; construction checks information and types; analytic assumptions establish the functional and optimality claims.</p>
+<p>The file inherits syntax from <strong>dynspec</strong>, an expression language. This ancestry does not make stage perch marks calendar dates or steady-state notation. Use <code>[&lt;]</code>, bare or <code>[~]</code>, and <code>[&gt;]</code> in their stage contexts, and consult <a href="../13-perch-tagging-rules/">Perch tagging rules</a> before moving a variable between them. Parser acceptance establishes syntax; construction checks information and types; analytic assumptions establish the functional and optimality claims.</p>
 
 
 

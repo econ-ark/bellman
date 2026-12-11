@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -6628,10 +6718,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-what-each-guide-contains" class="md-nav__link">
+  <a href="#1-contents-of-the-guides" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 What each guide contains
+        1 Contents of the guides
       
     </span>
   </a>
@@ -6650,10 +6740,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-when-the-guides-are-produced" class="md-nav__link">
+  <a href="#3-production-of-the-guides" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 When the guides are produced
+        3 Production of the guides
       
     </span>
   </a>
@@ -7752,7 +7842,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7918,10 +8008,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-what-each-guide-contains" class="md-nav__link">
+  <a href="#1-contents-of-the-guides" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 What each guide contains
+        1 Contents of the guides
       
     </span>
   </a>
@@ -7940,10 +8030,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-when-the-guides-are-produced" class="md-nav__link">
+  <a href="#3-production-of-the-guides" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 When the guides are produced
+        3 Production of the guides
       
     </span>
   </a>
@@ -8058,7 +8148,7 @@
 <h1 id="reference-guides-in-matsya">Reference guides in Matsya<a class="headerlink" href="#reference-guides-in-matsya" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>A <strong>reference guide</strong> in Matsya, one of the <code>matsya_guides</code> (in prose, the reference guides), is a saved file containing copies of published Bellman documentation pages, joined together: a fixed set of pages and the concept-wiki pages they link to or share a topic tag with. Matsya supplies selected pages to a language model as reference material alongside its role instructions and task material. The guides are produced by an operator running <code>matsya_guide_builder.py</code> with Python, when preparing or refreshing a configuration, and a record beside them lists each saved page's sections, links and tags. A language-model call reads the saved guides; rebuilding the retrieval index does not regenerate them.</p>
+<p>A <strong>reference guide</strong> in Matsya, one of the <code>matsya_guides</code> (in prose, the reference guides), is a saved file containing copies of published Bellman documentation pages, joined together: a fixed set of pages and the concept-wiki pages they link to or share a topic tag with. Matsya supplies selected pages to a language model as reference material alongside its role instructions and task material. The person who prepares or refreshes a configuration produces the guides by running <code>matsya_guide_builder.py</code> with Python, and a record beside them lists each saved page's sections, links and tags. A language-model call reads the saved guides; rebuilding the retrieval index does not regenerate them.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -8066,7 +8156,8 @@
 <strong>See also:</strong> <a href="../matsya_collection/">Matsya collection</a> describes the groups of sources searched for additional passages.
 <strong>Related concepts:</strong> <a href="../matsya_instructions/">Matsya instructions</a> specify the tasks; <a href="../matsya_handler/">Matsya handlers</a> select the material and coordinate the calls.</p>
 </details>
-<h2 id="1-what-each-guide-contains">1 What each guide contains<a class="headerlink" href="#1-what-each-guide-contains" title="Permanent link">&para;</a></h2>
+<p><a id="1-what-each-guide-contains"></a></p>
+<h2 id="1-contents-of-the-guides">1 Contents of the guides<a class="headerlink" href="#1-contents-of-the-guides" title="Permanent link">&para;</a></h2>
 <p>A <strong>configuration</strong> is the folder containing Matsya's role instructions, reference guides, settings and the functions that coordinate the roles. Its <code>guides/</code> subfolder contains three guide files:</p>
 <table>
 <thead>
@@ -8101,16 +8192,17 @@
 <h2 id="2-reference-material-and-instructions">2 Reference material and instructions<a class="headerlink" href="#2-reference-material-and-instructions" title="Permanent link">&para;</a></h2>
 <p>A <a href="../matsya_instructions/">role instruction text</a>, one of the <code>matsya_instructions</code>, tells the language model what task to perform, which constraints to follow and what answer to return. A reference guide supplies documentation needed to perform that task. The two are stored separately and included as separate parts of the language model's input by the <a href="../matsya_handler/">Matsya handlers</a>.</p>
 <p>For example, the Bellman-SYM writer receives instructions to produce a declaration, guide pages explaining the language's syntax and meaning, and the economic description to represent. The guide may state syntax rules, but it does not specify the particular economic model. Neither the instruction text nor the guide is a set of learned weights, the numerical parameters of the language model.</p>
-<h2 id="3-when-the-guides-are-produced">3 When the guides are produced<a class="headerlink" href="#3-when-the-guides-are-produced" title="Permanent link">&para;</a></h2>
+<p><a id="3-when-the-guides-are-produced"></a></p>
+<h2 id="3-production-of-the-guides">3 Production of the guides<a class="headerlink" href="#3-production-of-the-guides" title="Permanent link">&para;</a></h2>
 <p>Preparing or updating a configuration has three relevant steps:</p>
 <ol>
-<li>Run the operator's guide-construction script, <code>matsya_guide_builder.py</code>, with Python and <code>--output</code> naming the configuration's <code>guides/</code> folder. It reads the documentation pages its policy admits and writes the three guides and their page manifest, which records each saved page's source path, content hashes, sections, links and tags, and the policy the guides were built under. A build that cannot finish, because the policy is incomplete, a core page is missing or a page changed while the builder read it, leaves the earlier guides as they were.</li>
+<li>Run the guide-construction script, <code>matsya_guide_builder.py</code>, with Python and <code>--output</code> naming the configuration's <code>guides/</code> folder. It reads the documentation pages its policy admits and writes the three guides and their page manifest, which records each saved page's source path, content hashes, sections, links and tags, and the policy the guides were built under. A build that cannot finish, because the policy is incomplete, a core page is missing or a page changed while the builder read it, leaves the earlier guides as they were.</li>
 <li>Write the configuration's separate <code>manifest.json</code>, which records the version and hashes of the other configuration files, including the guides. The guide builder does not write this outer manifest.</li>
 <li>At the start of a job of architect mode, and of each turn of conversation mode in a configuration that enables the conversation role, Matsya loads the configuration and checks its files against that manifest, and it checks the recorded sections and links against the saved guides. Calls of the source preparer, of the two writers and of the conversation role use the selected pages from those saved guides, and the source preparer, the Bellman-SYM writer and the conversation role may request further saved pages within their allowances.</li>
 </ol>
 <p>Editing a documentation page does not change a saved guide, and loading the configuration does not check whether the original documentation has since changed. To make the language model receive the revised page, rebuild the guides and update the configuration manifest. Changing which already-saved pages a role receives changes the settings and configuration manifest; it does not require copying the documentation again.</p>
 <h2 id="4-relation-to-retrieval">4 Relation to retrieval<a class="headerlink" href="#4-relation-to-retrieval" title="Permanent link">&para;</a></h2>
-<p>A <strong>retrieval index</strong> stores passages in a form that can be searched for a question. The operator builds it separately with <code>build_retrieval_index.py</code>, which extracts passages from reviewed sources, computes numerical text representations for similarity search, and checks the resulting index before making it available. It also records the sections, links and tags of the Markdown sources it admits, read by the same parser as the guides' and resolved by the same rules, against the sources of the link's own collection rather than the pages a guide saves. Its retrieved passages can supplement the fixed guide pages.</p>
+<p>A <strong>retrieval index</strong> stores passages in a form that can be searched for a question. The person who maintains the configuration builds it separately with <code>build_retrieval_index.py</code>, which extracts passages from reviewed sources, computes numerical text representations for similarity search, and checks the resulting index before making it available. It also records the sections, links and tags of the Markdown sources it admits, read by the same parser as the guides' and resolved by the same rules, against the sources of the link's own collection rather than the pages a guide saves. Its retrieved passages can supplement the fixed guide pages.</p>
 <p>The guide builder reads documentation pages directly. It does not search the index, build an index or train a language model. Conversely, rebuilding the retrieval index does not refresh the guide files. When a documentation change should be reflected in both, update the saved guides and the index separately.</p>
 <div class="admonition tip">
 <p class="admonition-title">Important</p>

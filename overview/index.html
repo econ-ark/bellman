@@ -886,7 +886,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1943,6 +1973,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +2033,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2224,7 +2284,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2440,7 +2500,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2470,6 +2530,8 @@
   
     
     
+      
+        
       
         
       
@@ -2575,6 +2637,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3439,7 +3529,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5955,7 +6045,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7657,7 +7747,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7885,7 +7975,7 @@
 <h1 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>The overview pages give an informal account of the written Bellman-SYM language and its semantics. We start by reviewing Project Bellman's core concepts and terminology, including the stage, perches and fields, and the trellis, a diagram of periods joined by connections. We then turn to how a stage file (a <code>.bl</code> file) is written, and to the project workflow. We also describe what elaboration builds from a stage file, how parameter values, methods and settings are attached to a stage, and the functions that represent the fields a stage returns.</p>
+<p>The overview pages give an informal account of the written Bellman-SYM language and its semantics. We start by reviewing Project Bellman's core concepts and terminology, including the stage, its perches and its variables, and the trellis, a diagram of periods joined by connections. We then turn to how a stage file (a <code>.bl</code> file) is written, and to the project workflow. We also describe what elaboration builds from a stage file, how parameter values, methods and settings are attached to a stage, and the functions that represent the variables a stage defines.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -7903,15 +7993,15 @@
 <tbody>
 <tr>
 <td><a href="01-concepts/">Core concepts</a></td>
-<td>Introduces the necessary ideas and terminology to use Bellman-SYM. We cover how a model is written as stages, periods and a trellis, what the stage files mean, how a solver is built from that meaning through the Rosetta stone, and what follows for the workflow.</td>
+<td>Introduces the necessary ideas and terminology to use Bellman-SYM. We cover how a model is written as stages, periods and a trellis, what the stage files mean, how numerical code is built from that meaning, a step outside Bellman-SYM that the Rosetta stone supports, and what follows for the workflow.</td>
 </tr>
 <tr>
 <td><a href="02-stage/">The stage</a></td>
-<td>Using a running example, reviews the components of a stage: perches, fields and kernels.</td>
+<td>Using a running example, reviews the components of a stage: perches, variables and kernels.</td>
 </tr>
 <tr>
 <td><a href="03-language/">The Bellman-SYM language</a></td>
-<td>Shows how a stage is written in a stage file. We read the buffer-stock file and explain how its objects are typed and how its blocks are written.</td>
+<td>Shows how a stage is written in a stage file. We read the buffer-stock file and explain how its declarations, variables and functions are typed and how its blocks are written.</td>
 </tr>
 <tr>
 <td><a href="04-periods-and-trellis/">Periods and trellis</a></td>
@@ -7926,8 +8016,12 @@
 <td>Sets out the four steps of the workflow, and lists the files that make up a project and what each one states.</td>
 </tr>
 <tr>
-<td><a href="08-fields-evaluation-and-methods/">Fields, evaluation and methods</a></td>
-<td>Explains which fields a stage returns as functions, what the evaluation of a field does, and where a numerical method may stand.</td>
+<td><a href="07-workbench/">Bellman Workbench</a></td>
+<td>Describes the Workbench, the editor that shows a model file beside the semantic graph constructed from it, element by element.</td>
+</tr>
+<tr>
+<td><a href="08-fields-evaluation-and-methods/">Variables, functions and evaluation</a></td>
+<td>Explains which functions a block returns by name, how they can be evaluated and where a numerical method may be assigned.</td>
 </tr>
 </tbody>
 </table>
@@ -7947,11 +8041,15 @@
 </tr>
 <tr>
 <td><a href="../wiki/perch/">Perch</a></td>
-<td>One of the three information sets within a stage: arrival, decision and continuation (<a href="02-stage/">The stage</a> §1.1).</td>
+<td>A named node of a stage with associated information. The three perches are arrival, decision and continuation (<a href="02-stage/">The stage</a> §1.1).</td>
 </tr>
 <tr>
-<td><a href="../wiki/field/">Field</a></td>
-<td>A typed economic quantity of a stage, such as a state, a control, a shock or a value, known at one perch (<a href="02-stage/">The stage</a> §1.2).</td>
+<td><a href="../wiki/field/">Variable</a></td>
+<td>A name of the economic model with a role and a declared set: a state, a control, a value, a multiplier or an auxiliary variable at a perch, and a shock with its law, drawn on a transition. An auxiliary variable is a name that a line of a block writes and that no header and no declaration introduces, such as the candidate consumption of the endogenous grid method (<a href="02-stage/">The stage</a> §1.2).</td>
+</tr>
+<tr>
+<td>Policy</td>
+<td>A function of the decision state that gives the control chosen at each state, such as consumption as a function of resources; the policy builder of a stage computes it (<a href="08-fields-evaluation-and-methods/">Variables, functions and evaluation</a>).</td>
 </tr>
 <tr>
 <td>Block</td>
@@ -7959,7 +8057,7 @@
 </tr>
 <tr>
 <td><a href="../wiki/semgraph/">Semgraph (semantic graph)</a></td>
-<td>What elaboration builds from the stage files: a typed table of every declared object and graphs whose boxes are the model's operators (<a href="01-concepts/">Core concepts</a> §3).</td>
+<td>What elaboration builds from the stage files: a typed table of every declaration and four graphs, two initial diagrams of the blocks and two builders graphs of the operators the blocks denote (<a href="05-semantics/">Semantics</a> §1).</td>
 </tr>
 <tr>
 <td>Elaboration</td>
@@ -7967,11 +8065,11 @@
 </tr>
 <tr>
 <td>Specifying a stage</td>
-<td>The three bindings, <a href="../wiki/methodization/">methodization</a>, <a href="../wiki/calibration/">calibration</a> and configuration, which attach methods, parameter values and settings to a stage; the trellis factory retains calibration before methodization (<a href="01-concepts/">Core concepts</a> §3; <a href="../Bellman-Sym/API/stage/09-binding-verbs/">The binding verbs</a>).</td>
+<td>The three layering steps, <a href="../wiki/calibration/">parameterization</a>, <a href="../wiki/methodization/">methodization</a> and <a href="../wiki/settings/">settingization</a>, which attach parameter values, methods and settings to a stage, in that order (<a href="01-concepts/">Core concepts</a> §3; <a href="../Bellman-Sym/API/stage/09-binding-verbs/">The layering steps</a>).</td>
 </tr>
 <tr>
 <td>Initial diagram</td>
-<td>The blocks of one direction on the fields they read and write; one graph backward and one forward (<a href="../Bellman-Sym/API/stage/02-initial/">The initial diagrams</a>).</td>
+<td>The blocks of one direction with their declared inputs and outputs connected by wires of type <code>!object</code>; one diagram for each direction (<a href="../Bellman-Sym/API/stage/02-initial/">The initial diagrams</a>).</td>
 </tr>
 <tr>
 <td>Builders graph</td>
@@ -7987,7 +8085,7 @@
 </tr>
 <tr>
 <td><a href="../wiki/connector/">Connector</a></td>
-<td>A mapping that identifies a field of one stage with a differently named field of another (<a href="04-periods-and-trellis/">Periods and trellis</a>).</td>
+<td>A mapping that pairs a continuation output of one stage with an arrival input of another (<a href="04-periods-and-trellis/">Periods and trellis</a>).</td>
 </tr>
 <tr>
 <td><a href="../wiki/period/">Period</a>, <a href="../wiki/trellis/">trellis</a></td>
@@ -7995,7 +8093,7 @@
 </tr>
 <tr>
 <td><a href="../wiki/specified_stage/">Specified stage</a></td>
-<td>A stage that has been elaborated, calibrated, methodized and configured (<a href="01-concepts/">Core concepts</a> §3; <a href="../Bellman-Sym/API/stage/09-binding-verbs/">The binding verbs</a>).</td>
+<td>A stage that has been elaborated and holds its parameters, its methods and its settings (<a href="01-concepts/">Core concepts</a> §3; <a href="../Bellman-Sym/API/stage/09-binding-verbs/">The layering steps</a>).</td>
 </tr>
 </tbody>
 </table>

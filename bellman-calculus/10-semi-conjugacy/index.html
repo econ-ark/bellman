@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3295,10 +3385,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-order-semiconjugacy-sargentstachurski-vol-ii" class="md-nav__link">
+  <a href="#4-order-semi-conjugacy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Order-semiconjugacy (Sargent–Stachurski Vol II)
+        4. Order semi-conjugacy
       
     </span>
   </a>
@@ -3580,7 +3670,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6096,7 +6186,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7798,7 +7888,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8036,10 +8126,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-order-semiconjugacy-sargentstachurski-vol-ii" class="md-nav__link">
+  <a href="#4-order-semi-conjugacy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Order-semiconjugacy (Sargent–Stachurski Vol II)
+        4. Order semi-conjugacy
       
     </span>
   </a>
@@ -8128,7 +8218,7 @@
 <h1 id="semi-conjugacy">Semi-conjugacy<a class="headerlink" href="#semi-conjugacy" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>These unfinished notes describe maps relating two recursive operators. A semiconjugacy maps iterations in one direction; recovering solutions or transferring convergence requires additional assumptions.</p>
+<p>These unfinished notes describe maps relating two recursive operators. A semi-conjugacy maps iterations in one direction; recovering solutions or transferring convergence requires additional assumptions.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -8140,18 +8230,18 @@
 <p class="admonition-title">Not yet drafted — stub notes only</p>
 <p>Structural outline only; the semi-conjugacy chapter is not yet written. The intended reference is Sargent and Stachurski, <em>Dynamic Programming</em>, volume 2, §5.2 and §8.3.4; the specific domain and stability arguments remain to be completed.</p>
 </div>
-<p>Let <span class="arithmatex">\(\mathbb T_1:V_1\to V_1\)</span> and <span class="arithmatex">\(\mathbb T_2:V_2\to V_2\)</span> be recursive operators on specified function classes. A <strong>semiconjugacy</strong> is a map <span class="arithmatex">\(\varphi:V_1\to V_2\)</span> satisfying</p>
+<p>Let <span class="arithmatex">\(\mathbb T_1:V_1\to V_1\)</span> and <span class="arithmatex">\(\mathbb T_2:V_2\to V_2\)</span> be recursive operators on specified function classes. A <strong>semi-conjugacy</strong> is a map <span class="arithmatex">\(\varphi:V_1\to V_2\)</span> satisfying</p>
 <div class="arithmatex">\[
 \varphi\circ\mathbb T_1=\mathbb T_2\circ\varphi.
 \]</div>
-<p>This identity maps a sequence of exact iterates of <span class="arithmatex">\(\mathbb T_1\)</span> to one of <span class="arithmatex">\(\mathbb T_2\)</span>. It also maps a fixed point of the first operator to a fixed point of the second. It does not by itself recover the original point, reach every point in <span class="arithmatex">\(V_2\)</span>, or prove that the operators describe the same economic solution.</p>
+<p>Under this identity, <span class="arithmatex">\(\varphi\)</span> maps a sequence of exact iterates of <span class="arithmatex">\(\mathbb T_1\)</span> to a sequence of exact iterates of <span class="arithmatex">\(\mathbb T_2\)</span>, and a fixed point of <span class="arithmatex">\(\mathbb T_1\)</span> to a fixed point of <span class="arithmatex">\(\mathbb T_2\)</span>. The identity does not by itself recover the original point, reach every point in <span class="arithmatex">\(V_2\)</span>, or prove that the operators describe the same economic solution.</p>
 <h2 id="1-the-semi-conjugacy-square">1. The semi-conjugacy square<a class="headerlink" href="#1-the-semi-conjugacy-square" title="Permanent link">&para;</a></h2>
 <p><em>(Placeholder.)</em> Develop the identity above on the declared domains. If <span class="arithmatex">\(\varphi\)</span> is a bijection, its inverse gives a <strong>conjugacy</strong> and exact iterations and fixed points correspond in both directions. Convergence still depends on the chosen topology and continuity of the relevant maps.</p>
+<p>When a repeated operator also updates the values of state-independent variables such as a borrowing bound, its fixed-point problem is posed on the complete pair of those values and the remaining representing functions. A comparison of value functions alone omits this update unless those values are held fixed. <a href="../08-periods-and-trellis/">Periods and the trellis</a> states the corresponding partial map.</p>
 <p><a id="2-worked-examples-recognising-semi-conjugacy-in-everyday-dp"></a></p>
-<p>When a repeated operator also updates fields such as a borrowing bound, its fixed-point problem is posed on the complete pair of those fields and the remaining representing functions. A comparison of value functions alone omits this update unless it is held fixed. <a href="../08-periods-and-trellis/">Periods and the trellis</a> states the corresponding partial map.</p>
 <h2 id="2-candidate-reformulations">2. Candidate reformulations<a class="headerlink" href="#2-candidate-reformulations" title="Permanent link">&para;</a></h2>
 <h3 id="21-the-post-decision-reformulation-egm">2.1 The post-decision reformulation (EGM)<a class="headerlink" href="#21-the-post-decision-reformulation-egm" title="Permanent link">&para;</a></h3>
-<p><em>(Placeholder.)</em> For a post-decision continuation function <span class="arithmatex">\(\mathfrak w\)</span> that includes the relevant discounting, the candidate map to a decision value is <span class="arithmatex">\(\varphi(\mathfrak w)(m)=\sup_{c\in\Gamma(m)}\{u(c)+\mathfrak w(m-c)\}\)</span>. Here <span class="arithmatex">\(m\)</span> is resources, <span class="arithmatex">\(c\)</span> consumption, <span class="arithmatex">\(u\)</span> utility and <span class="arithmatex">\(\Gamma(m)\)</span> feasible consumption. The two recursive operators and function classes preserved by those operators must be specified, and the displayed operator identity must hold, before calling this a semiconjugacy. <a href="../05-Operators%20and%20builders/">Operators and builders</a> §10 supplies the post-decision factorization, not a general EGM equivalence theorem.</p>
+<p><em>(Placeholder.)</em> For a post-decision continuation function <span class="arithmatex">\(\mathfrak w\)</span> that includes the relevant discounting, the candidate map to a decision value is <span class="arithmatex">\(\varphi(\mathfrak w)(m)=\sup_{c\in\Gamma(m)}\{u(c)+\mathfrak w(m-c)\}\)</span>. Here <span class="arithmatex">\(m\)</span> is resources, <span class="arithmatex">\(c\)</span> consumption, <span class="arithmatex">\(u\)</span> utility and <span class="arithmatex">\(\Gamma(m)\)</span> feasible consumption. The two recursive operators and function classes preserved by those operators must be specified, and the displayed operator identity must hold, before calling this a semi-conjugacy. <a href="../05-Operators%20and%20builders/">Operators and builders</a> §10 supplies the post-decision factorization, not a general EGM equivalence theorem.</p>
 <h3 id="22-the-q-function-reformulation">2.2 The <span class="arithmatex">\(Q\)</span>-function reformulation<a class="headerlink" href="#22-the-q-function-reformulation" title="Permanent link">&para;</a></h3>
 <p><em>(Placeholder.)</em> A choice-value function <span class="arithmatex">\(Q\)</span> is defined on feasible state–action pairs. The candidate map <span class="arithmatex">\(\varphi(Q)(x)=\sup_{a\in\Gamma(x)}Q(x,a)\)</span> gives its optimizing value, where <span class="arithmatex">\(x\)</span> is the current state and <span class="arithmatex">\(a\)</span> the action. An operator on choice values and its relation to the value operator remain to be specified. Attainment and a measurable selector are additional requirements if a policy is to be recovered.</p>
 <h3 id="23-time-iteration-on-policies">2.3 Time-iteration on policies<a class="headerlink" href="#23-time-iteration-on-policies" title="Permanent link">&para;</a></h3>
@@ -8160,7 +8250,8 @@
 <p><a id="3-why-it-matters-for-bellman-calculus"></a></p>
 <h2 id="3-reformulation-and-numerical-methods">3. Reformulation and numerical methods<a class="headerlink" href="#3-reformulation-and-numerical-methods" title="Permanent link">&para;</a></h2>
 <p>Alternative value, choice-value and post-decision forms can provide different numerical opportunities when their mathematical relations are established. A method assignment does not itself establish those relations. <em>(Placeholder.)</em> Compare the forms under explicit solution-recovery and approximation conditions rather than treating every change of representation as answer-preserving.</p>
-<h2 id="4-order-semiconjugacy-sargentstachurski-vol-ii">4. Order-semiconjugacy (Sargent–Stachurski Vol II)<a class="headerlink" href="#4-order-semiconjugacy-sargentstachurski-vol-ii" title="Permanent link">&para;</a></h2>
+<p><a id="4-order-semiconjugacy-sargentstachurski-vol-ii"></a></p>
+<h2 id="4-order-semi-conjugacy">4. Order semi-conjugacy<a class="headerlink" href="#4-order-semi-conjugacy" title="Permanent link">&para;</a></h2>
 <p><em>(Placeholder.)</em> An order-preserving map respects the chosen pointwise order, but one such map satisfying the displayed identity does not transfer all fixed-point or stability results. Sargent and Stachurski's volume 2, §5.2, pp. 160–163, uses a stronger paired factorization and additional order/continuity assumptions for its correspondence and stability results. The required maps and hypotheses must be checked for each proposed reformulation; no general transfer theorem is asserted here.</p>
 <p><a id="see-also"></a></p>
 <h2 id="5-related-documents">5. Related documents<a class="headerlink" href="#5-related-documents" title="Permanent link">&para;</a></h2>

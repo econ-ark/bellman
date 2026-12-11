@@ -27,7 +27,7 @@
     
     
       
-        <title>Appendix E.1 — Field types - Project Bellman</title>
+        <title>Appendix E.1 — Variable types - Project Bellman</title>
       
     
     
@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#appendix-e1-field-types" class="md-skip">
+        <a href="#appendix-e1-variable-types" class="md-skip">
           Skip to content
         </a>
       
@@ -120,7 +120,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Appendix E.1 — Field types
+              Appendix E.1 — Variable types
             
           </span>
         </div>
@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3450,7 +3540,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -3468,7 +3558,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -3505,10 +3595,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-buffer-stock-fields" class="md-nav__link">
+  <a href="#2-buffer-stock-variables" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Buffer-stock fields
+        2. Buffer-stock variables
       
     </span>
   </a>
@@ -6026,7 +6116,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7728,7 +7818,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7905,10 +7995,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-buffer-stock-fields" class="md-nav__link">
+  <a href="#2-buffer-stock-variables" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Buffer-stock fields
+        2. Buffer-stock variables
       
     </span>
   </a>
@@ -8001,19 +8091,20 @@
   
 
 
-<h1 id="appendix-e1-field-types">Appendix E.1 — Field types<a class="headerlink" href="#appendix-e1-field-types" title="Permanent link">&para;</a></h1>
+<p><a id="appendix-e1-field-types"></a></p>
+<h1 id="appendix-e1-variable-types">Appendix E.1 — Variable types<a class="headerlink" href="#appendix-e1-variable-types" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>A field is a named random variable with a declared set, a role and, unless it is a shock, a perch. This catalogue lists the domains and fields in the buffer-stock example. The declared set is distinct from a space of random variables and from a representing function's domain.</p>
+<p>A stage declares each variable’s set and role, and places each variable other than a shock at a perch. This catalogue lists the domains and variables in the buffer-stock example. The declared set is distinct from a space of random variables and from a representing function's domain.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../../04-fields%2C%20functions%20and%20types/">Fields, functions and types</a> states the field-to-function representation conditions.
-<strong>Formal account</strong> — <a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5 classifies fields by role, perch and declared set.
-<strong>Used by</strong> — Bellman-SYM's <a href="../../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> gives the <code>.bl</code> rules that declare these fields.
+<p><strong>Builds on</strong> — <a href="../../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> states the conditions under which a function of the state represents a variable.
+<strong>Formal account</strong> — <a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5 classifies variables by role, perch and declared set.
+<strong>Used by</strong> — Bellman-SYM's <a href="../../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> gives the <code>.bl</code> rules that declare these variables.
 <strong>See also</strong> — <a href="../functions/">Function types</a> lists the representing functions.</p>
 </details>
-<p>A <strong>field</strong> at perch <span class="arithmatex">\(p\)</span> is a random variable measurable with respect to the information set <span class="arithmatex">\(\mathcal F_p\)</span>. A declaration states its role and its <strong>declared set</strong>, the set in which its realized values lie (<a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5); the headings of this page call that set a value domain. A file writes a field's type after a colon: a role word, a perch word, sets, or several of these with <code>@</code> between them. <a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §3 states the sort that such a type names, and §2 of Bellman-SYM's Appendix C gives the <code>.bl</code> rules. Shock declarations require their transition timing and law, rather than an inferred native perch.</p>
+<p>In a compatible realization (<a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6) a state coordinate, a control and, under the conditions of P12, a <strong>variable</strong> of value type at perch <span class="arithmatex">\(p\)</span> are measurable with respect to the information set <span class="arithmatex">\(\mathcal F_p\)</span>. A declaration states its role and its <strong>declared set</strong>, the set in which its realized values lie (<a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5); the headings of this page call that set a value domain. A file writes a variable's type after a colon: a role word, a perch word, sets, or several of these with <code>@</code> between them. <a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §3 states the sort that such a type names, and §2 of Bellman-SYM's Appendix C gives the <code>.bl</code> rules. A shock declaration states the transition on which the shock is drawn and its law; a shock has no perch classification (<a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5).</p>
 <p><a id="carriers-the-object-sorts-a-field-can-inhabit"></a></p>
 <h2 id="1-value-domains-and-state-spaces">1. Value domains and state spaces<a class="headerlink" href="#1-value-domains-and-state-spaces" title="Permanent link">&para;</a></h2>
 <table>
@@ -8043,18 +8134,19 @@
 <tr>
 <td><span class="arithmatex">\(\mathsf L\)</span></td>
 <td>values</td>
-<td>the declared set of a value field, such as <span class="arithmatex">\(\mathbb R\)</span> or extended reals where all operations are defined</td>
+<td>the declared set of a value variable, such as <span class="arithmatex">\(\mathbb R\)</span> or extended reals where all operations are defined</td>
 </tr>
 </tbody>
 </table>
-<p>These are domains for realized coordinates and vectors. The field itself belongs to a space of measurable random variables. A declared set of real numbers does not imply finite expectation or finite second moment; expectations and derivatives require their separate assumptions. Unbounded utility does not by itself require infinite values or determine a suitable value-function space.</p>
+<p>These are domains for realized coordinates and vectors. In a realization, the variable itself is a population variable: a measurable map from the population space into its declared set, taken up to almost-sure equality (<a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6). A declared set of real numbers does not imply finite expectation or finite second moment; expectations and derivatives require their separate assumptions. Unbounded utility does not by itself require infinite values or determine a suitable value-function space.</p>
 <p><a id="field-types-buffer-stock"></a></p>
-<h2 id="2-buffer-stock-fields">2. Buffer-stock fields<a class="headerlink" href="#2-buffer-stock-fields" title="Permanent link">&para;</a></h2>
+<p><a id="2-buffer-stock-fields"></a></p>
+<h2 id="2-buffer-stock-variables">2. Buffer-stock variables<a class="headerlink" href="#2-buffer-stock-variables" title="Permanent link">&para;</a></h2>
 <p>Here <span class="arithmatex">\(k\)</span> is arrival assets, <span class="arithmatex">\(y\)</span> is income, <span class="arithmatex">\(m\)</span> is resources, <span class="arithmatex">\(c\)</span> is consumption, and <span class="arithmatex">\(a\)</span> is assets after consumption.</p>
 <table>
 <thead>
 <tr>
-<th>Field</th>
+<th>Variable</th>
 <th>Perch or transition</th>
 <th>Role</th>
 <th>Declared set</th>
@@ -8083,7 +8175,7 @@
 <td><span class="arithmatex">\(c\)</span></td>
 <td>decision</td>
 <td>control</td>
-<td><span class="arithmatex">\(\mathbb R_{++}\)</span>, with <span class="arithmatex">\(c\leq m\)</span></td>
+<td><span class="arithmatex">\(\mathbb R_{++}\)</span>; the bound <span class="arithmatex">\(c\leq m\)</span> belongs to the feasibility correspondence <span class="arithmatex">\(\Gamma\)</span></td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(a\)</span></td>
@@ -8092,15 +8184,15 @@
 <td><span class="arithmatex">\(\mathbb R_+\)</span></td>
 </tr>
 <tr>
-<td><span class="arithmatex">\(V_\succ\)</span></td>
+<td><span class="arithmatex">\(\mathrm V_\succ\)</span></td>
 <td>continuation</td>
 <td>value</td>
 <td><span class="arithmatex">\(\mathsf L\)</span></td>
 </tr>
 </tbody>
 </table>
-<p>The derivative of a value is no field and has no role. It is read by the derivative term <code>D_{a}V[&gt;]</code>, the derivative operator applied to the declared continuation value in the continuation coordinate <code>a</code>, and a derivative line of the builder that writes a value states what that derivative equals. The derivative operator <code>D_{x}</code> and a chosen function name such as <code>𝑑𝑢</code> are different objects, and neither the term nor a derivative line proves differentiability or positivity.</p>
-<p>A perch's state space uses its declared <strong>state coordinates</strong>, not all fields known there. With no joint restriction it is their product; the buffer-stock example has one state coordinate at each perch. If the continuation field is measurable with respect to <span class="arithmatex">\(\sigma(X_\succ)\)</span>, the information generated by the continuation state, it has a measurable representative <span class="arithmatex">\(V_\succ=\mathrm v_\succ(X_\succ)\)</span> almost surely. Its realization is a value, and <span class="arithmatex">\(\mathrm v_\succ\)</span> is the function listed in <a href="../functions/">Function types</a>. Local utility functions and intermediate definitions also retain the sets of their arguments and results.</p>
+<p>The term <code>D_{a}V[&gt;]</code> reads the derivative of the continuation value function with respect to savings. A derivative line in the block producing that value states a formula for the derivative. Neither form introduces another variable declaration. The derivative operator <code>D_{x}</code> and a chosen function name such as <code>𝑑𝑢</code> are different objects, and neither the term nor a derivative line proves differentiability or positivity.</p>
+<p>A perch's state space uses its declared <strong>state coordinates</strong>, not all variables known there. With no joint restriction it is their product; the buffer-stock example has one state coordinate at each perch. If the continuation variable is measurable with respect to <span class="arithmatex">\(\sigma(\mathrm X_\succ)\)</span>, the information generated by the continuation state, it has a measurable representing function <span class="arithmatex">\(v_\succ\)</span> on its stated domain, with <span class="arithmatex">\(\mathrm V_\succ(\omega)=v_\succ(\mathrm X_\succ(\omega))\)</span> almost surely when the continuation state lies in that domain almost surely (<a href="../../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §7, P6). The value of the continuation variable at an outcome <span class="arithmatex">\(\omega\)</span> lies in <span class="arithmatex">\(\mathsf L\)</span>, and <span class="arithmatex">\(v_\succ\)</span> is the function listed in <a href="../functions/">Function types</a>. Local utility functions and intermediate definitions also retain the sets of their arguments and results.</p>
 
 
 

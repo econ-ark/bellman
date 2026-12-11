@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3519,7 +3609,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6035,7 +6125,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7737,7 +7827,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8006,7 +8096,7 @@
 <h1 id="ingredients">Ingredients<a class="headerlink" href="#ingredients" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>This reference card lists the principal symbols used in the calculus. It distinguishes fields from their representing functions, fixed-policy evaluation from optimization, and transition expectation from reward-bearing Bellman operators.</p>
+<p>This reference card lists the principal symbols used in the calculus. It distinguishes variables from their representing functions, fixed-policy evaluation from optimization, and transition expectation from reward-bearing Bellman operators.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -8020,7 +8110,7 @@
 </div>
 <p><a id="reading-guide"></a></p>
 <h2 id="1-reading-guide">1. Reading guide<a class="headerlink" href="#1-reading-guide" title="Permanent link">&para;</a></h2>
-<p>Follow the linked chapter for the domain restrictions and assumptions. At a perch <span class="arithmatex">\(p\in\{\prec,\sim,\succ\}\)</span>, <span class="arithmatex">\(\mathsf X_p\)</span> is a measurable state space, <span class="arithmatex">\(\mathsf V_p\)</span> a chosen function space and <span class="arithmatex">\(\mathsf L\)</span> the value domain. Let <span class="arithmatex">\(\mathsf A\)</span> be the action space, <span class="arithmatex">\(\Gamma(x)\subseteq\mathsf A\)</span> the feasible actions and <span class="arithmatex">\(\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}\)</span>. The letters <span class="arithmatex">\(x,a\)</span> denote a generic state and action; in the buffer-stock example <span class="arithmatex">\(m,c,a\)</span> instead denote resources, consumption and assets after consumption.</p>
+<p>Follow the linked chapter for the domain restrictions and assumptions. A <strong>perch</strong> <span class="arithmatex">\(p\in\{\prec,\sim,\succ\}\)</span> names an arrival, decision or continuation node. At that node, <span class="arithmatex">\(\mathsf X_p\)</span> is a measurable state space, <span class="arithmatex">\(\mathsf V_p\)</span> a chosen function space and <span class="arithmatex">\(\mathsf L\)</span> the value line, the declared set of the value variable. Let <span class="arithmatex">\(\mathsf A\)</span> be the action space, <span class="arithmatex">\(\Gamma(x)\subseteq\mathsf A\)</span> the feasible actions and <span class="arithmatex">\(\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}\)</span>. The letters <span class="arithmatex">\(x,a\)</span> denote a generic state and action; in the buffer-stock example <span class="arithmatex">\(m,c,a\)</span> instead denote resources, consumption and assets after consumption.</p>
 <p><a id="symbols"></a></p>
 <h2 id="2-symbols">2. Symbols<a class="headerlink" href="#2-symbols" title="Permanent link">&para;</a></h2>
 <table>
@@ -8035,32 +8125,32 @@
 <tbody>
 <tr>
 <td><span class="arithmatex">\(\mathcal F_\prec,\mathcal F_\sim,\mathcal F_\succ\)</span></td>
-<td>available information at arrival, decision and continuation</td>
-<td><span class="arithmatex">\(\mathcal F_\prec\subseteq\mathcal F_\sim\subseteq\mathcal F_\succ\)</span>; distinct from state sufficiency</td>
-<td><a href="../03-Stages%20and%20perches/">Stages</a> §1</td>
+<td>information of the three perches, the <span class="arithmatex">\(\sigma\)</span>-algebras of the observed histories</td>
+<td><span class="arithmatex">\(\mathcal F_\prec\subseteq\mathcal F_\sim\subseteq\mathcal F_\succ\)</span> in a realization (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6). The current state generates <span class="arithmatex">\(\sigma(\mathrm X_p)\subseteq\mathcal F_p\)</span>.</td>
+<td><a href="../03-Stages%20and%20perches/">Stages</a> §3</td>
 </tr>
 <tr>
-<td><span class="arithmatex">\(X_p,\mathsf X_p\)</span></td>
+<td><span class="arithmatex">\(\mathrm X_p,\mathsf X_p\)</span></td>
 <td>random state vector and its measurable state space</td>
-<td><span class="arithmatex">\(X_p:\Omega\to\mathsf X_p\)</span>, where <span class="arithmatex">\(\Omega\)</span> is the outcome space</td>
-<td><a href="../04-fields%2C%20functions%20and%20types/">Fields and functions</a> §1</td>
+<td><span class="arithmatex">\(\mathrm X_p:\Omega\to\mathsf X_p\)</span>, where <span class="arithmatex">\(\Omega\)</span> is the outcome space</td>
+<td><a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> §1</td>
 </tr>
 <tr>
-<td><span class="arithmatex">\(V_p,\mathrm v_p\)</span></td>
-<td>value field and representing function</td>
-<td><span class="arithmatex">\(V_p=\mathrm v_p(X_p)\)</span> almost surely when state-generated measurability and representative-domain conditions hold; <span class="arithmatex">\(\mathrm v_p\in\mathsf V_p\)</span></td>
-<td><a href="../04-fields%2C%20functions%20and%20types/">Fields and functions</a> §§1–2</td>
+<td><span class="arithmatex">\(\mathrm V_p,v_p\)</span></td>
+<td>value variable and representing function</td>
+<td><span class="arithmatex">\(\mathrm V_p=v_p(\mathrm X_p)\)</span> almost surely when state-generated measurability and the domain conditions on the representing function hold; <span class="arithmatex">\(v_p\in\mathsf V_p\)</span></td>
+<td><a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> §§1–2</td>
 </tr>
 <tr>
-<td><span class="arithmatex">\(\mathrm g_\prec\)</span></td>
+<td><span class="arithmatex">\(g_\prec\)</span></td>
 <td>arrival transition</td>
 <td><span class="arithmatex">\(\mathsf X_\prec\times\mathsf Z_\zeta\to\mathsf X_\sim\)</span></td>
 <td><a href="../03-Stages%20and%20perches/">Stages</a> §1</td>
 </tr>
 <tr>
-<td><span class="arithmatex">\(\mathrm g_\succ\)</span></td>
+<td><span class="arithmatex">\(g_\succ\)</span></td>
 <td>controlled continuation transition</td>
-<td><span class="arithmatex">\(\operatorname{Gr}(\Gamma)\times\mathsf Z_\eta\to\mathsf X_\succ\)</span></td>
+<td><span class="arithmatex">\(\operatorname{Gr}(\Gamma)\times\mathsf Z_\eta\rightharpoonup\mathsf X_\succ\)</span>, a partial map</td>
 <td><a href="../03-Stages%20and%20perches/">Stages</a> §1</td>
 </tr>
 <tr>
@@ -8082,13 +8172,13 @@
 <td><a href="../03-Stages%20and%20perches/">Stages</a> §1</td>
 </tr>
 <tr>
-<td><span class="arithmatex">\(\mathrm u,\beta\)</span></td>
+<td><span class="arithmatex">\(u,\beta\)</span></td>
 <td>utility and discount in the consumption example</td>
-<td><span class="arithmatex">\(\mathrm u:\mathbb R_{++}\to\mathbb R\)</span>, <span class="arithmatex">\(\beta\in(0,1)\)</span></td>
+<td><span class="arithmatex">\(u:\mathbb R_{++}\to\mathbb R\)</span>, <span class="arithmatex">\(\beta\in(0,1)\)</span></td>
 <td><a href="../02-Illustrative%20example/">Example</a></td>
 </tr>
 <tr>
-<td><span class="arithmatex">\(\mathrm G_\succ,\mathrm G_\prec\)</span></td>
+<td><span class="arithmatex">\(G_\succ,G_\prec\)</span></td>
 <td>pointwise reward/continuation aggregators</td>
 <td>scalar continuation value is first: <span class="arithmatex">\(G_\succ(v,x,a,\eta)\)</span> and <span class="arithmatex">\(G_\prec(v,x_\prec,\zeta)\)</span>; a statement may supply an inner map inside the shock integral and an outer map outside it (<a href="../03-Stages%20and%20perches/">Stages</a> §2.3a)</td>
 <td><a href="../catalogues/functions/">Functions</a> §1</td>
@@ -8125,15 +8215,21 @@
 </tr>
 <tr>
 <td><span class="arithmatex">\(\operatorname{argmax}\)</span></td>
-<td>specified measurable maximizing selection on its admissible domain</td>
-<td>maps suitable <span class="arithmatex">\(Q\)</span> to <span class="arithmatex">\(\Pi_\Gamma\)</span>, the feasible measurable policies; requires attainment/selection</td>
-<td><a href="../05-Operators%20and%20builders/">Operators</a> §7</td>
+<td>maximizing set of feasible measurable policies, possibly empty</td>
+<td><span class="arithmatex">\(\mathsf Q_\Gamma\to\mathcal P(\Pi_\Gamma)\)</span>; chooses no member</td>
+<td><a href="../catalogues/operators/#argmax">Operator catalogue</a></td>
 </tr>
 <tr>
-<td><span class="arithmatex">\(\operatorname{evaluate}\)</span></td>
-<td>evaluate a choice value under a policy</td>
-<td><span class="arithmatex">\(\operatorname{evaluate}(Q,\pi)(x)=Q(x,\pi(x))\)</span>; separate from ordinary function-at-state evaluation</td>
-<td><a href="../05-Operators%20and%20builders/">Operators</a> §7</td>
+<td><span class="arithmatex">\(s\)</span></td>
+<td>specified measurable selection on its domain</td>
+<td><span class="arithmatex">\(s:\mathsf Q_\Gamma\rightharpoonup\Pi_\Gamma\)</span>, <span class="arithmatex">\(s(Q)\in\operatorname{argmax}Q\)</span>; requires attainment</td>
+<td><a href="../05-Operators%20and%20builders/">Operators</a> §5</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\iota^{*}\)</span></td>
+<td>policy insertion: the choice value at a policy</td>
+<td><span class="arithmatex">\(\iota^{*}(Q,\pi)(x)=Q(x,\pi(x))\)</span>; distinct from Evaluation, the identity into the declared carrier</td>
+<td><a href="../catalogues/operators/#policyinsertion">Operator catalogue</a></td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(\operatorname{upper\_env}\)</span></td>
@@ -8150,7 +8246,7 @@
 <tr>
 <td><span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span></td>
 <td>fixed-policy continuation-to-decision evaluation</td>
-<td><span class="arithmatex">\(\mathbb T_{\succ,\pi}f=\operatorname{evaluate}(B_\succ f,\pi)\)</span></td>
+<td><span class="arithmatex">\(\mathbb T_{\succ,\pi}f=\iota^{*}(B_\succ f,\pi)\)</span></td>
 <td><a href="../05-Operators%20and%20builders/">Operators</a> §7</td>
 </tr>
 <tr>
@@ -8181,17 +8277,17 @@
 <td><span class="arithmatex">\(\mathbb M_\pi\)</span></td>
 <td>probability propagation under a fixed feasible policy</td>
 <td><span class="arithmatex">\(\langle\mathbb M_\pi\mu,f\rangle=\langle\mu,P_\pi f\rangle\)</span> for bounded measurable or absolutely integrable tests, with <span class="arithmatex">\(\langle\mu,f\rangle=\int f\,d\mu\)</span></td>
-<td><a href="../catalogues/operators/">Operators</a> §3</td>
+<td><a href="../catalogues/operators/">Operator catalogue</a> §3</td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(\mathbb T_{\mathrm{period}}\)</span></td>
-<td>composition across a period's compatible boundaries</td>
-<td>maps complete continuation tuples to arrival tuples on the domain of the composite; includes the field pairings</td>
+<td>composition across a period's compatible connections</td>
+<td>maps complete continuation tuples to arrival tuples on the domain of the composite; includes the state and value pairings</td>
 <td><a href="../07-stage-composition/">Stage composition</a> §2</td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(\tau\)</span></td>
-<td>backward update of state-independent fields</td>
+<td>backward update of state-independent variables</td>
 <td>maps their values using their equations and fixed parameters</td>
 <td><a href="../08-periods-and-trellis/">Periods</a> §3</td>
 </tr>
@@ -8202,9 +8298,9 @@
 <td><a href="../08-periods-and-trellis/">Periods</a> §3</td>
 </tr>
 <tr>
-<td><span class="arithmatex">\(v^\star\)</span></td>
+<td><span class="arithmatex">\((\varsigma^*,v^*)\)</span></td>
 <td>stationary infinite-horizon fixed point when established</td>
-<td><span class="arithmatex">\(\Phi(\varsigma^*,v^*)=(\varsigma^*,v^*)\)</span>; all fields sent backward are fixed; existence, uniqueness and optimality need hypotheses</td>
+<td><span class="arithmatex">\(\Phi(\varsigma^*,v^*)=(\varsigma^*,v^*)\)</span>; all backward inputs are fixed; existence, uniqueness and optimality need hypotheses</td>
 <td><a href="../08-periods-and-trellis/">Periods</a> §4</td>
 </tr>
 <tr>
@@ -8215,7 +8311,7 @@
 </tr>
 </tbody>
 </table>
-<p>The integral rows require joint measurability and pointwise integrability on their full declared domains. Independent shock laws are special cases of the conditional laws displayed here. A scalar field domain does not establish those analytic properties. The post-decision factorization is the alternative timing stated in its source section, not a redefinition of the running example's continuation boundary.</p>
+<p>The integral rows require joint measurability and pointwise integrability on their full declared domains. Independent shock laws are special cases of the conditional laws displayed here. A scalar variable domain does not establish those analytic properties. The post-decision factorization is the alternative timing stated in its source section, not a redefinition of the running example's continuation state.</p>
 <p><a id="cross-references"></a></p>
 <h2 id="3-cross-references">3. Cross-references<a class="headerlink" href="#3-cross-references" title="Permanent link">&para;</a></h2>
 <ul>

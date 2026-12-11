@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6028,7 +6118,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7730,7 +7820,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8014,12 +8104,12 @@
 <h1 id="expression">Expression<a class="headerlink" href="#expression" title="Permanent link">&para;</a></h1>
 <p>An <strong>expression</strong> combines names, literals and operations. In <a href="../sym/">Bellman-SYM</a>, expressions occur on both sides of equations and within the definitions of functions, <a href="../operator/#kernels">shock probability distributions</a> and sets. For example, <code>m_d - c</code> denotes savings in the context supplied by the complete consumption <a href="../stage/">stage</a>. Arithmetic is parsed and its interpreted structure is retained; it is not opaque formula text reserved for a solver.</p>
 <h2 id="names-application-and-binding">Names, application and binding<a class="headerlink" href="#names-application-and-binding" title="Permanent link">&para;</a></h2>
-<p>Declarations determine a <a href="../field/">field</a>'s domain, role and information context. Parentheses apply a function; ordinary brackets select a collection entry. <a href="../perch/">Perch</a> marks distinguish arrival, decision and continuation references. A function argument or an expectation or optimization binder governs local identities: the same printed name in another scope need not denote the same variable.</p>
-<p>The derivative term on a value field, <code>D_{a}V[&gt;]</code>, a named marginal-utility function such as <code>𝑑𝑢</code> and differentiation of a declared function such as <code>D_{c}(𝑢)</code> are distinct forms. The term alone does not establish that a supplied representation evaluates the derivative; how a derivative is evaluated is fixed where the value is built. Likewise, an implicit policy equation remains a relation until its selection and other mathematical conditions are established.</p>
-<p>A <strong>block</strong> is a complete authored typed group of equations, and the <a href="../operator/">operator</a> it denotes is its <a href="../builder/">builder</a>. An expression inside a block is not automatically another block, builder or authored node. Whole mathematical operations and <code>!node</code> boundaries can be inspected separately; addition and power remain inside their equation and function definitions. See <a href="../semgraph/">semgraph</a> and <a href="../methodization/">methodization</a>.</p>
+<p>Declarations determine a <a href="../field/">variable</a>'s domain, role and information context. Parentheses apply a function; ordinary brackets select a collection entry. A <a href="../perch/">perch</a> mark in the spelling of a name, <code>[&lt;]</code>, <code>[~]</code> or <code>[&gt;]</code>, gives the perch type of the reference, arrival, decision or continuation; names that differ in the marks <code>[&lt;]</code> and <code>[&gt;]</code> name different variables. A function argument or an expectation or optimization binder governs local identities: the same printed name in another scope need not denote the same variable.</p>
+<p>The derivative term on a value function, <code>D_{a}V[&gt;]</code>, a named marginal-utility function such as <code>𝑑𝑢</code> and differentiation of a declared function such as <code>D_{c}(𝑢)</code> are distinct forms. The term alone does not establish that a supplied representation evaluates the derivative; how a derivative is evaluated is fixed where the value is built. Likewise, an implicit policy equation remains a relation until its selection and other mathematical conditions are established.</p>
+<p>A <strong>block</strong> is a complete authored typed group of equations, and the <a href="../operator/">operator</a> it denotes is its <a href="../builder/">builder</a>. An expression inside a block is not automatically another block, builder or authored node. Whole mathematical operations and the computations marked <code>!node</code> can be inspected separately; addition and power remain inside their equation and function definitions. See <a href="../semgraph/">semgraph</a> and <a href="../methodization/">methodization</a>.</p>
 <h2 id="functional-expressions">Functional expressions<a class="headerlink" href="#functional-expressions" title="Permanent link">&para;</a></h2>
 <p>At the mathematical level, an expression can also represent a composition of functions. Backus (1978), <em>Can Programming Be Liberated from the von Neumann Style?</em>, §13.1 p. 631, represents functional forms by object sequences. The representation and meaning functions are part of the system's description (§13.3.1 p. 632). This comparison does not prescribe Bellman-SYM's parser or eliminate its temporary parsed AST (abstract syntax tree).</p>
-<p>Use <a href="../../Bellman-Sym/03-field-equations/">Field equations</a> and <a href="../../Bellman-Sym/appendices/12-equation-parsing-rules/">Equation parsing rules</a> for current source forms.</p>
+<p>Use <a href="../../Bellman-Sym/03-field-equations/">Stage equations</a> and <a href="../../Bellman-Sym/appendices/12-equation-parsing-rules/">Equation parsing rules</a> for current source forms.</p>
 
 
 
@@ -8075,13 +8165,13 @@
         
         
           
-          <a href="../field/" class="md-footer__link md-footer__link--next" aria-label="Next: Field">
+          <a href="../field/" class="md-footer__link md-footer__link--next" aria-label="Next: Variable">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Field
+                Variable
               </div>
             </div>
             <div class="md-footer__button md-icon">

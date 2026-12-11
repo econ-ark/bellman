@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1943,6 +1973,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +2033,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2224,7 +2284,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2440,7 +2500,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2470,6 +2530,8 @@
   
     
     
+      
+        
       
         
       
@@ -2575,6 +2637,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3439,7 +3529,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5955,7 +6045,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7657,7 +7747,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7937,16 +8027,16 @@
 <h1 id="bellman-sym">Bellman-SYM<a class="headerlink" href="#bellman-sym" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>Write a household's consumption problem in <code>.bl</code>, inspect its equations, then separate consumption, discounting, and investment into reusable stages. YAML supplies their connections, numerical choices, and parameter values. This guide covers authoring, assembly, inspection, and the Python interfaces; Bellman calculus develops the mathematical foundations.</p>
+<p>Write an individual’s consumption problem in <code>.bl</code>, inspect its equations, then separate consumption, discounting, and investment into reusable stages. YAML files supply their connections, numerical settings and parameter values, and a methods file, also written in <code>.bl</code>, supplies their numerical methods. This guide covers authoring, assembly, inspection, and the Python interfaces; Bellman calculus develops the mathematical foundations.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../overview/">Overview</a>: the stage, its perches and fields, and the joining of stages into periods and a trellis, in prose.
+<p><strong>Builds on</strong> — <a href="../overview/">Overview</a>: the stage, its perches and its variables, and the joining of stages into periods and a trellis, in prose.
 <strong>Used by</strong> — <a href="01-stage/">Stages</a>: the complete income-and-consumption tutorial.
 <strong>Formal account</strong> — <a href="../bellman-calculus/">Bellman calculus</a>: staged Bellman problems and their mathematical interpretation.</p>
 </details>
 <h2 id="1-reading-order">1 Reading order<a class="headerlink" href="#1-reading-order" title="Permanent link">&para;</a></h2>
-<p>Begin with the <a href="01-stage/">buffer-stock consumption tutorial</a>. The household observes income, consumes from its available resources, and saves without borrowing. A <strong><a href="../wiki/stage/">stage</a></strong> is a module of that decision problem with three information sets, its <strong><a href="../wiki/perch/">perches</a></strong>: arrival, decision and continuation. The later examples reuse consumption as a separate stage and join it to discounting and investment.</p>
+<p>Begin with the <a href="01-stage/">buffer-stock consumption tutorial</a>. The individual observes income, consumes from available resources and saves without borrowing. A <strong><a href="../wiki/stage/">stage</a></strong> has three named nodes, its <strong><a href="../wiki/perch/">perches</a></strong>. Arrival, decision and continuation each have an associated information set. The later examples reuse consumption as a separate stage and join it to discounting and investment.</p>
 <table>
 <thead>
 <tr>
@@ -7959,7 +8049,7 @@
 <tr>
 <td>Write a stage</td>
 <td><a href="01-stage/">Stages</a></td>
-<td>The household's information, admissible choices, resource transitions, and value equations.</td>
+<td>The individual’s information, admissible choices, resource transitions, and value equations.</td>
 </tr>
 <tr>
 <td>Inspect its meaning</td>
@@ -7968,18 +8058,18 @@
 </tr>
 <tr>
 <td>Reuse and compose</td>
-<td><a href="03-field-equations/">Field equations</a>, <a href="06-period/">Periods</a>, and <a href="07-trellis/">Trellises</a></td>
+<td><a href="03-field-equations/">Stage equations</a>, <a href="06-period/">Periods</a>, and <a href="07-trellis/">Trellises</a></td>
 <td>Separate consumption, discounting, and investment; choose the period boundary and terminal inputs.</td>
 </tr>
 <tr>
 <td>Choose methods and parameters</td>
-<td><a href="04-methodization/">Methodization</a> and <a href="08-bellman-factory/">The Bellman factory</a></td>
+<td><a href="04-methodization/">Methodization</a>, <a href="04a-handlers/">Handlers</a> and <a href="08-bellman-factory/">The Bellman factory</a></td>
 <td>Numerical choices and economic parameter values for each use of a stage.</td>
 </tr>
 <tr>
 <td>Keep numerical results</td>
 <td><a href="11-solutions-at-the-perches/">Solutions at the perches</a></td>
-<td>Where a solver keeps what it computes: one plain dictionary for each stage occurrence, keyed by perch and by field, filled by the stage's compiled kernels.</td>
+<td>The attachment of a solver's results to a stage occurrence, and their reading at the variable they describe.</td>
 </tr>
 <tr>
 <td>Examine a numerical application</td>
@@ -7988,7 +8078,7 @@
 </tr>
 </tbody>
 </table>
-<p>The lesson solves with the model's own numerical tool; parsing or constructing a stage solves nothing. A <strong>stage occurrence</strong> is one use of a stage file at one position of a period. A general recipe can bind calibration, methods and settings by period position. In a <a href="../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated occurrences use their declaration's recorded calibration sources, and quantities such as age can change as fields. Solving also requires numerical routines and supplied continuation data.</p>
+<p>The lesson solves with the model's own numerical tool; parsing or constructing a stage solves nothing. A <strong>stage occurrence</strong> is one use of a stage file at one position of a period. A general recipe can bind calibration, methods and settings by period position. In a <a href="../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated stage occurrences use their declaration's recorded calibration sources, and variables such as age can be passed between stage occurrences. Solving also requires numerical routines and supplied continuation data.</p>
 <p>For discrete alternatives, read <a href="05-branching/">Branching</a>, which uses the separate work-or-retire example. Choosing a continuous portfolio share is not a discrete branch.</p>
 <p>For data indexed by a parameter-defined number of cities or shock outcomes, see <a href="01-stage/#21-indexed-data">Indexed data</a>. For an integer state whose values mean, for example, newborn or old, see <a href="01-stage/#22-category-codes">Category codes</a>; <a href="06-period/#2-connectors">Periods</a> explains how connections preserve those meanings.</p>
 <h2 id="2-files-and-authoring-reference">2 Files and authoring reference<a class="headerlink" href="#2-files-and-authoring-reference" title="Permanent link">&para;</a></h2>
@@ -8004,28 +8094,28 @@
 <tr>
 <td><code>.bl</code></td>
 <td>Stage declarations, functions, shock laws, and equations.</td>
-<td><a href="01-stage/">Stages</a> and <a href="03-field-equations/">Field equations</a>.</td>
+<td><a href="01-stage/">Stages</a> and <a href="03-field-equations/">Stage equations</a>.</td>
 </tr>
 <tr>
 <td>Period and trellis YAML</td>
-<td>Stage occurrences and compatible field connections.</td>
+<td>Stage occurrences and connections between compatible inputs and outputs.</td>
 <td><a href="06-period/">Periods</a> and <a href="07-trellis/">Trellises</a>.</td>
 </tr>
 <tr>
 <td>Methods file (<code>.bl</code>), with the settings and calibration YAML</td>
-<td>The methods, grids and handlers typed at the places of a stage, the settings they read and the economic parameter values.</td>
+<td>The methods, grids and handlers typed at the places of a stage, the builders, lines and operators that a methods file names; the settings they read; and the economic parameter values.</td>
 <td><a href="04-methodization/">Methodization</a>.</td>
 </tr>
 <tr>
 <td>Specification-recipe YAML</td>
-<td>Which sources supply methods, settings and calibration, their precedence, and period-dependent assignments.</td>
+<td>Which sources supply calibration, methods and settings, their precedence, and period-dependent assignments.</td>
 <td><a href="08-bellman-factory/">The Bellman factory</a>.</td>
 </tr>
 </tbody>
 </table>
-<p>For individual spellings, use <a href="appendices/12-equation-parsing-rules/">Equation parsing rules</a>, <a href="appendices/13-perch-tagging-rules/">Perch tagging rules</a>, <a href="10-constraints/">Constraints</a> for bounds and the complementary-slackness clause, <a href="reference/forms/">Expression forms</a>, <a href="reference/laws/">Shock distributions</a>, <a href="reference/methods/">Method types</a>, and <a href="reference/symbols-conventions/">Symbol conventions</a>. <a href="reference/operations/">Operations</a> lists the kinds of operation of which a <a href="../wiki/builder/">builder</a>, the operator a block of a stage file defines, is composed, and <a href="reference/refusals/">Refusals</a> the rules under which a stage file, an entry of a methods file or a model's files are refused. The <a href="reference/model-directory-layout/">model directory layout</a> describes the files of a model and where each is kept.</p>
+<p>For individual spellings, use <a href="appendices/12-equation-parsing-rules/">Equation parsing rules</a>, <a href="appendices/13-perch-tagging-rules/">Perch tagging rules</a>, <a href="10-constraints/">Constraints</a> for bounds and the complementary-slackness clause, <a href="reference/forms/">Expression forms</a>, <a href="reference/laws/">Shock distributions</a>, <a href="reference/probability-distributions/">Probability distributions</a>, <a href="reference/methods/">Method types</a>, and <a href="reference/symbols-conventions/">Symbol conventions</a>. <a href="reference/operations/">Operations</a> lists the kinds of operation of which a <a href="../wiki/builder/">builder</a>, the operator a block of a stage file defines, is composed, and <a href="reference/refusals/">Refusals</a> the rules under which a stage file, an entry of a methods file or a model's files are refused. The <a href="reference/model-directory-layout/">model directory layout</a> describes the files of a model and where each is kept.</p>
 <h2 id="3-inspection-and-python-interfaces">3 Inspection and Python interfaces<a class="headerlink" href="#3-inspection-and-python-interfaces" title="Permanent link">&para;</a></h2>
-<p>Inspection is part of using Bellman-SYM. The <a href="API/">API</a> lists every function in three tables, one for each of <code>bellman.stage</code>, <code>bellman.period</code> and <code>bellman.trellis</code>, and every path of the stage object in a fourth, and its pages take the object one level at a time, from <a href="API/stage/01-the-stage/">the stage</a> to <a href="API/stage/09-binding-verbs/">the binding verbs</a>: the mathematical structure a constructed stage retains, its equations, its typed quantities and its numerical attachments. The factories load and specify those stages:</p>
+<p>Inspection is part of using Bellman-SYM. The <a href="API/">API</a> lists every function in three tables, one for each of <code>bellman.stage</code>, <code>bellman.period</code> and <code>bellman.trellis</code>, and every path of the stage object in a fourth, and its pages take the object one level at a time, from <a href="API/stage/01-the-stage/">the stage</a> to <a href="API/stage/09-binding-verbs/">the layering steps</a>: the mathematical structure a constructed stage retains, its equations, its declared variables and its numerical attachments. The factories load and specify those stages:</p>
 <table>
 <thead>
 <tr>
@@ -8036,7 +8126,7 @@
 <tbody>
 <tr>
 <td><a href="API/factory/">The factory API</a></td>
-<td>The fourteen functions of the Bellman factory and the page that states each.</td>
+<td>The fifteen functions of the Bellman factory, the two trellis functions that attach and release numerical results, and the page that states each.</td>
 </tr>
 <tr>
 <td><a href="API/factory/stage-factory/">Stage functions</a></td>
@@ -8048,7 +8138,7 @@
 </tr>
 <tr>
 <td><a href="API/factory/period-factory/">Period functions</a></td>
-<td>Append a period, derive the order of its stages from their fields, and make the drawing of the period.</td>
+<td>Append a period, derive the order of its stages from their connections, and make the drawing of the period.</td>
 </tr>
 <tr>
 <td><a href="API/factory/trellis-factory/">The trellis factory</a></td>
@@ -8056,9 +8146,9 @@
 </tr>
 </tbody>
 </table>
-<p>The trellis factory elaborates, calibrates, methodizes and configures, and this is the recommended order for one stage (<a href="04-methodization/">Methodization</a> §7). The stage API also permits calibration after methodization. Each binding returns the stage it binds; methodization must precede configuration, since the methods name the settings (<a href="04-methodization/">Methodization</a> §5). Inspecting the equations and attachments is separate from obtaining numerical policies.</p>
+<p>The trellis factory elaborates, calibrates, methodizes and configures, and its order of binding, the parameters, then the methods, then the settings, is also the order of the three <a href="API/stage/09-binding-verbs/">layering steps</a> of one stage: parameterization, methodization and settingization (<a href="04-methodization/">Methodization</a> §7). <code>MakeStage(load_stage(path))</code> holds one stage under one name through its four <a href="API/stage/09-binding-verbs/">levels</a>, declared, parameterized, methodized and settingized, and each step, one call of <code>stage.bind(source)</code>, keeps the next level and changes no level. Settingization follows methodization, since the methods file declares the settings that its methods read (<a href="04-methodization/">Methodization</a> §4). Inspecting the equations and attachments is separate from obtaining numerical policies.</p>
 <h2 id="4-mathematical-reference">4 Mathematical reference<a class="headerlink" href="#4-mathematical-reference" title="Permanent link">&para;</a></h2>
-<p>The <a href="../bellman-calculus/">Bellman calculus guide</a> explains the mathematical foundations. Within this language guide, <a href="appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> gives rules R1–R12 for interpreting equations, including the assumptions for representing fields as functions of states. <a href="appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a> explains computation boundaries, collection selection, and implicit policy relations.</p>
+<p>The <a href="../bellman-calculus/">Bellman calculus guide</a> explains the mathematical foundations. Within this language guide, <a href="appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> gives rules R1–R12 for interpreting equations, including the assumptions under which functions of the state represent economic variables. <a href="appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a> explains authored nodes, the statements marked <code>!node</code>; collection selection; and implicit policy relations.</p>
 <p>Folded abstract-grammar boxes use <a href="../wiki/asdl/">ASDL</a>, a notation describing syntax-tree structure. Their constructor listings do not prove the economic assumptions needed for an equation's interpretation. The <a href="../wiki/">concept wiki</a> defines recurring terms.</p>
 
 

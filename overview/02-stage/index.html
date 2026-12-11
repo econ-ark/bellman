@@ -794,10 +794,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#12-fields" class="md-nav__link">
+  <a href="#12-variables" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.2 Fields
+        1.2 Variables
       
     </span>
   </a>
@@ -983,7 +983,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1418,6 +1418,8 @@
       
         
       
+        
+      
     
     
     
@@ -1503,7 +1505,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1532,6 +1534,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2040,6 +2070,8 @@
       
         
       
+        
+      
     
     
     
@@ -2098,6 +2130,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2321,7 +2381,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2537,7 +2597,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2567,6 +2627,8 @@
   
     
     
+      
+        
       
         
       
@@ -2672,6 +2734,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3099,7 +3189,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3536,7 +3626,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6052,7 +6142,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7754,7 +7844,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7943,10 +8033,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#12-fields" class="md-nav__link">
+  <a href="#12-variables" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.2 Fields
+        1.2 Variables
       
     </span>
   </a>
@@ -8040,31 +8130,31 @@
 <h1 id="the-stage">The stage<a class="headerlink" href="#the-stage" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>We use a simple buffer-stock model to introduce the structure of a stage, a self-contained decision problem with three perches corresponding to the information sets at arrival, decision and continuation. Its economic quantities are fields, classified by role, by declared set and, except for shocks, by perch, and related across perches by two laws of motion and a value aggregator. The stage file states this theoretical model alone, as a <strong>symbolic stage</strong>.</p>
+<p>We use a simple buffer-stock model to introduce the structure of a stage, a self-contained decision problem with three named perches. Each has associated information. Two laws of motion relate the states at arrival, decision and continuation. A value aggregator combines current utility with continuation value. The stage file states this theoretical model alone, as a <strong>symbolic stage</strong>.</p>
 </div>
-<p>A <strong>stage</strong> is a self-contained decision problem whose description uses no information or notation from elsewhere in the model. It can be viewed as a description of a <strong>Bellman operator</strong>, expressed through objects typed according to the <strong>Bellman calculus</strong>, Project Bellman’s type system. These types are general enough to represent any Bellman operator of a recursive decision process.</p>
+<p>A <strong>stage</strong> is a self-contained decision problem whose description uses no information or notation from elsewhere in the model. It can be viewed as a description of a <strong>Bellman operator</strong>, expressed through declarations, variables and functions typed according to the <strong>Bellman calculus</strong>, Project Bellman’s type system. These types are general enough to represent any Bellman operator of a recursive decision process.</p>
 <h2 id="1-structure-of-a-stage">1 Structure of a stage<a class="headerlink" href="#1-structure-of-a-stage" title="Permanent link">&para;</a></h2>
 <p>To make this concrete, consider a consumption–saving problem with i.i.d. income and no borrowing, the simplest buffer-stock model. The normalized buffer-stock model adds permanent shocks and income growth; here, the sequence within the stage is:</p>
 <ol>
-<li>The household arrives with assets <code>b</code>.</li>
-<li>Income <code>y</code> is drawn from a lognormal distribution, giving the household market resources <code>m = R*b + y</code>, where <code>R</code> is the gross return.</li>
-<li>It chooses consumption <code>c</code>, subject to <code>0 &lt; c ≤ m</code>.</li>
-<li>It leaves with savings <code>a = m - c</code>, which it takes into the next stage.</li>
+<li>The individual arrives with assets <code>b</code>.</li>
+<li>Income <code>y</code> is drawn from a lognormal distribution, giving the individual market resources <code>m = R*b + y</code>, where <code>R</code> is the gross return.</li>
+<li>The individual chooses consumption <code>c</code>, subject to <code>0 &lt; c ≤ m</code>.</li>
+<li>The individual carries savings <code>a = m - c</code> into the next stage.</li>
 </ol>
-<p>Stage utility is <code>𝑢(c) = c^(1-ρ)/(1-ρ)</code>, with constant relative risk aversion <code>ρ &gt; 1</code>. Before introducing the value functions and Bellman equation, we place these economic quantities at their respective perches.</p>
+<p>Stage utility is <code>𝑢(c) = c^(1-ρ)/(1-ρ)</code>, with constant relative risk aversion <code>ρ &gt; 1</code>. The timing of the income draw determines what the individual knows at each perch.</p>
 <h3 id="11-perches">1.1 Perches<a class="headerlink" href="#11-perches" title="Permanent link">&para;</a></h3>
-<p>A <strong>perch</strong> identifies a point in the stage by the information available to the household there—its viewpoint, hence the name. The stage begins at the <strong>arrival</strong> perch, before any within-stage shock has been drawn or decision made. Once the observable shocks have been revealed, the household reaches the <strong>decision</strong> perch, where it makes its choice. The <strong>continuation</strong> perch follows that choice.</p>
-<p>In our example, step 1 is the arrival perch, where <code>b</code> is known. Steps 2 and 3 place the household at the decision perch, where it knows its resources <code>m</code> and chooses <code>c</code>, while step 4 is the continuation perch, where savings <code>a</code> are known.</p>
-<p>The perch indices are <code>&lt;</code> (<span class="arithmatex">\(\prec\)</span>) for arrival, <code>&gt;</code> (<span class="arithmatex">\(\succ\)</span>) for continuation and <code>~</code> (<span class="arithmatex">\(\sim\)</span>) for decision, with the decision mark usually omitted.</p>
-<h3 id="12-fields">1.2 Fields<a class="headerlink" href="#12-fields" title="Permanent link">&para;</a></h3>
-<p>The economic quantities of a stage—assets <code>b</code>, income <code>y</code>, resources <code>m</code>, consumption <code>c</code>, savings <code>a</code> and the value at each perch—are called <strong>fields</strong>. A field appears in stage equations much as a variable does in a paper, but the term makes its mathematical classification explicit. In conventional notation, a <em>variable</em> may be a number, a vector, a random variable, a realization or a function of the state, with the distinction left to context.<sup id="fnref:1"><a class="footnote-ref" href="#fn:1">1</a></sup></p>
-<p>For a stage file to determine a Bellman problem, each object must instead have a well-defined type. A field is classified by its <strong>role</strong>, which is state, control, shock, value or the multiplier of a constraint (<a href="../../Bellman-Sym/10-constraints/">Constraints</a> §4.2), by its <strong>declared set</strong>, the set in which its values lie, and, unless it is a shock, by its <strong>perch</strong>. Its type states this classification. Together with the stage’s equations, which state the kernels (§1.3), the types of the fields determine the stage’s <a href="../../wiki/semgraph/">semantic graph</a>.</p>
-<p>In the buffer-stock model, the value field is written <code>V[&lt;]</code> at arrival, <code>V</code> at decision and <code>V[&gt;]</code> at continuation. Parameters such as <code>β</code> and <code>R</code>, by contrast, are not fields: they are declared with their sets and receive values at <a href="../../wiki/calibration/">calibration</a>.</p>
-<p>The table summarizes the fields of the example.</p>
+<p>A <strong><a href="../../wiki/perch/">perch</a></strong> is a named node of the stage. At <strong>arrival</strong> the incoming state is given, before this stage’s shocks or actions. At <strong>decision</strong> the policy can depend only on what is known when the choice is made. At <strong>continuation</strong>, after the stage’s shocks and actions, the declared state is available to the next stage through its connection. Two perches can carry the same information.</p>
+<p>In our example, step 1 is the arrival perch, where <code>b</code> is known. Steps 2 and 3 give the individual resources <code>m</code> at the decision perch, where consumption <code>c</code> is chosen, while step 4 is the continuation perch, where savings <code>a</code> are known.</p>
+<p>The perch indices are <code>&lt;</code> (<span class="arithmatex">\(\prec\)</span>) for arrival, <code>&gt;</code> (<span class="arithmatex">\(\succ\)</span>) for continuation and <code>~</code> (<span class="arithmatex">\(\sim\)</span>) for decision. A stage file usually omits the decision mark, and the package prints the mark of every perch, <code>𝑉∼</code> and <code>𝑐∼</code> at decision.</p>
+<p><a id="12-fields"></a></p>
+<h3 id="12-variables">1.2 Variables<a class="headerlink" href="#12-variables" title="Permanent link">&para;</a></h3>
+<p>In this example assets, market resources and savings are the <strong>state variables</strong> at arrival, decision and continuation. Consumption is the control at decision. The same symbol can denote a variable across individuals or its value for one individual, depending on the context.<sup id="fnref:1"><a class="footnote-ref" href="#fn:1">1</a></sup></p>
+<p>A declaration gives a variable its <strong>role</strong> and <strong>declared set</strong>, the set in which its values lie. The roles are state, control, shock, value and <a href="../../Bellman-Sym/10-constraints/">constraint multiplier</a>. A sixth role, <strong>auxiliary</strong>, belongs to a name that a line of a block writes and that no header and no declaration introduces, such as the candidate consumption that the endogenous grid method defines in a methods file (<a href="../../Bellman-Sym/04-methodization/">Methodization</a> §5). Each variable has a perch except a shock, which belongs to a transition. Together with the stage equations, these types determine the <a href="../../wiki/semgraph/">semantic graph</a>.</p>
+<p>The file writes value as <code>V[&lt;]</code> at arrival, <code>V</code> at decision and <code>V[&gt;]</code> at continuation. The value function at each perch gives value as a function of its state. Parameters such as <code>β</code> and <code>R</code> have their own declared sets and receive values at <a href="../../wiki/calibration/">parameterization</a>.</p>
 <table>
 <thead>
 <tr>
-<th>Field</th>
+<th>Variable</th>
 <th>Perch</th>
 <th>Role</th>
 <th>Declared set</th>
@@ -8110,7 +8200,7 @@
 </tbody>
 </table>
 <h3 id="13-kernels">1.3 Kernels<a class="headerlink" href="#13-kernels" title="Permanent link">&para;</a></h3>
-<p>With the fields placed at their perches, we can write the stage’s Bellman equation in functional notation:</p>
+<p>The value functions at the three perches satisfy the Bellman equation</p>
 <div class="arithmatex">\[
 V(m) = \max_{0 &lt; c \le m}
 \bigl\{u(c) + \beta V_{\succ}(m-c)\bigr\},
@@ -8118,7 +8208,7 @@ V(m) = \max_{0 &lt; c \le m}
 V_{\prec}(b) = \mathbb E_y\bigl[V(Rb+y)\bigr],
 \]</div>
 <p>where <span class="arithmatex">\(V_{\succ}\)</span> is the continuation value function supplied to the stage. The conditions under which the maximum is attained and the expectation is finite are given in <a href="../../Bellman-Sym/01-stage/">Stages</a> §4.</p>
-<p>These equations combine maximization with four relations between fields at adjacent perches. Three are given by <strong>kernels</strong>, the pointwise functions used by the stage’s operations: two <strong>laws of motion</strong> and a <strong>value aggregator</strong>.</p>
+<p>These equations combine maximization with four relations between variables at adjacent perches. Three are given by <strong>kernels</strong>, the pointwise functions used by the stage’s operations: two <strong>laws of motion</strong> and a <strong>value aggregator</strong>.</p>
 <ul>
 <li>The arrival law of motion, <code>m = R*b + y</code>, gives the decision state from arrival assets and realized income.</li>
 <li>The decision law of motion, <code>a = m - c</code>, gives the continuation state from resources and the consumption choice.</li>
@@ -8126,13 +8216,13 @@ V_{\prec}(b) = \mathbb E_y\bigl[V(Rb+y)\bigr],
 </ul>
 <p>The fourth relation, <code>V[&lt;] = E_{y}(V)</code>, takes the expectation over income to obtain the arrival value from the decision value; its aggregator is the identity. The Bellman calculus denotes the two laws of motion by <span class="arithmatex">\(g_{\prec}\)</span> and <span class="arithmatex">\(g_{\succ}\)</span>, and the value aggregator by <span class="arithmatex">\(G\)</span>.</p>
 <p><strong>The elements of a stage</strong></p>
-<p>Together with the perches, fields and kernels described above, the buffer-stock stage declares its parameters, shock law and choice:</p>
+<p>Together with the perches, variables and kernels described above, the buffer-stock stage declares its parameters, shock law and choice:</p>
 <ul>
-<li>Its <strong>parameters</strong> are <code>β</code> (the discount factor), <code>ρ</code> (relative risk aversion), <code>R</code> (the gross return), and <code>μ_y</code> and <code>σ_y</code> (the mean and standard deviation of log income). Each is declared with its set and receives a value at calibration.</li>
+<li>Its <strong>parameters</strong> are <code>β</code> (the discount factor), <code>ρ</code> (relative risk aversion), <code>R</code> (the gross return), and <code>μ_y</code> and <code>σ_y</code> (the mean and standard deviation of log income). Each is declared with its set and receives a value at parameterization.</li>
 <li>Its <strong>shock</strong> is income <code>y</code>, declared with its lognormal distribution.</li>
 <li>Its <strong>choice</strong> is stated in the policy block as <code>c = argmax_{c}(𝑢(c) + β*V[&gt;])</code>, with maximization over feasible consumption, <code>0 &lt; c ≤ m</code>.</li>
 </ul>
-<p>The stage file brings these objects together and declares how the kernels combine with operations such as maximization and expectation. It states only the theoretical model, which elaborates as a <strong><a href="../../wiki/symbolic_stage/">symbolic stage</a></strong>. Parameter values, methods and settings are attached afterwards to produce a <strong><a href="../../wiki/specified_stage/">specified stage</a></strong> (<a href="../01-concepts/">Core concepts</a> §3).</p>
+<p>The stage file brings these declarations, variables and functions together and declares how the kernels combine with operations such as maximization and expectation. It states only the theoretical model, which elaborates as a <strong><a href="../../wiki/symbolic_stage/">symbolic stage</a></strong>. Parameter values, methods and settings are attached afterwards to produce a <strong><a href="../../wiki/specified_stage/">specified stage</a></strong> (<a href="../01-concepts/">Core concepts</a> §3).</p>
 <div class="footnote">
 <hr />
 <ol>

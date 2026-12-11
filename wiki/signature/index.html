@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -6796,10 +6886,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#builder-signatures-and-mathematical-signatures" class="md-nav__link">
+  <a href="#builder-signatures" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Builder signatures and mathematical signatures
+        Builder signatures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#signatures-of-a-stage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signatures of a stage
       
     </span>
   </a>
@@ -7719,7 +7820,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7885,10 +7986,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#builder-signatures-and-mathematical-signatures" class="md-nav__link">
+  <a href="#builder-signatures" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Builder signatures and mathematical signatures
+        Builder signatures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#signatures-of-a-stage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signatures of a stage
       
     </span>
   </a>
@@ -7990,12 +8102,18 @@
 
 
 <h1 id="signature">Signature<a class="headerlink" href="#signature" title="Permanent link">&para;</a></h1>
-<p>A <strong>signature</strong> has a set of <a href="../sort/">sorts</a> and a set of operation symbols, each with a <a href="../rank/">rank</a>: its ordered input sorts and its output sort (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §3). An interpretation supplies the actual operations on the carriers of those sorts; listing a symbol is not yet giving its mathematical behavior.</p>
-<p>In a many-sorted algebra, sorts form an index set and each sort has a carrier set of objects. For each input word of sorts and output sort, the signature provides operation symbols of that rank. Their interpretations map products of the corresponding input carriers to the output carrier. Goguen, Thatcher, Wagner and Wright (1977), <em>Initial Algebra Semantics and Continuous Algebras</em>, §2 p. 70, gives this definition. That source uses <strong>rank</strong> for the length of the input word and calls the pair of the input word and the output sort the symbol's type; the entry <a href="../rank/">rank</a> states the usage followed here.</p>
-<h2 id="builder-signatures-and-mathematical-signatures">Builder signatures and mathematical signatures<a class="headerlink" href="#builder-signatures-and-mathematical-signatures" title="Permanent link">&para;</a></h2>
-<p>A <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">block</a> header declares the input and output <a href="../field/">fields</a> of authored text, with their sets, roles and <a href="../perch/">perches</a>. A <a href="../sym/">Bellman-SYM</a> <a href="../builder/">builder</a> signature instead gives the actual function or measure <a href="../semgraph/">wires</a> of the <a href="../operator/">operator</a> constructed from that block; <code>signature()</code> answers it as one record with two parts, <code>inputs</code> and <code>outputs</code>. On a controlled backward edge, the control is a coordinate of the functions carried by the wires and is not itself an input wire. A state of the perch at which a <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">backward block</a>'s output stands is likewise a coordinate of the output function and is listed on no backward header (<a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/#r1-blocks-and-their-headers">Appendix C</a> R1). The policy is an index on the <a href="../builder/">builder at a policy</a> and is not an argument of the <a href="../builder/">decision value function</a>. A block identifier names the authored block; its <a href="../statement/">statements</a> and dependencies determine the constructed operator.</p>
-<p>A <a href="../stage/">stage</a> has two mathematical signatures (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6). The sorts of its <strong>state signature</strong> name the state spaces of its perches, and its symbols are the stage's transitions, each a <a href="../operator/#kernels">law of motion</a> with its shock law. Its <strong>operator signature</strong> has two sorts for each perch, which name a space of value functions and a space of measures on the state space of the perch, and a sort of policies, and its symbols are the builders; a builder signature gives the rank of one of them. Composition is no operation of either signature. A term is a path of symbols, an arrow of the free category of the signature, whose objects are the sorts, and two builders compose by the concatenation of their paths. The terms of a signature, their interpretations and the <code>.bl</code> constructor grammar are distinct objects. <a href="../../bellman-calculus/APPX-C-STAGE-TERM/">The stage term</a> and <a href="../../bellman-calculus/11-abstract-grammar/">Abstract grammar</a> give the mathematical account.</p>
-<p>Neither a signature nor matching <strong>inputs and outputs</strong> prove integrability, an attained maximum or admissibility of a numerical method. <a href="../methodization/">Methodization</a> requires a supported existing computation and the method's contract. See <a href="../sort/">sort</a>, <a href="../syntax/">syntax</a> and <a href="../expression/">expression</a>.</p>
+<p>A <strong>signature</strong> names <a href="../sort/">sorts</a> and operations. Each operation symbol has a <a href="../rank/">rank</a>, its ordered input sorts and its output sort. An interpretation assigns a set to each sort and a map from the product of the input sets to the output set for each operation. See <a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §3.</p>
+<p>Goguen, Thatcher, Wagner and Wright (1977), <em>Initial Algebra Semantics and Continuous Algebras</em>, §2, p. 70, call the pair of the input sorts and the output sort the symbol's <em>type</em>. They reserve <em>rank</em> for the number of inputs. The entry <a href="../rank/">rank</a> gives the convention used here.</p>
+<p><a id="builder-signatures-and-mathematical-signatures"></a></p>
+<h2 id="builder-signatures">Builder signatures<a class="headerlink" href="#builder-signatures" title="Permanent link">&para;</a></h2>
+<p>A <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">block header</a> names the inputs and outputs of the written equations and assigns them sets, roles and <a href="../perch/">perch</a> types. The <a href="../builder/">builder</a> constructed from those equations acts on functions or measures. Its signature gives the types of its input and output <a href="../semgraph/">wires</a>. The record returned by <code>signature()</code> has <code>inputs</code> and <code>outputs</code>. After a method is bound, <code>components</code> also records any methods or grids attached to the builder itself. See <a href="../../Bellman-Sym/API/stage/04-builder/">A builder</a>.</p>
+<p>In the <a href="../../examples/buffer-stock/buffer_stock/">buffer-stock model</a>, <code>stage.builder["cntn_to_dcsn"].signature()</code> lists two functions at continuation and two at decision. At each perch one represents value and the other minimum human wealth, a constant. The block header also lists consumption. A supplied consumption policy fixes consumption at each decision state, so the builder needs no separate control or policy wire. Market resources are the argument of the decision value function and are omitted from the backward header. See <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/#r1-blocks-and-their-headers">Appendix C, rule R1</a>.</p>
+<p>The <strong>mathematical signature</strong> of the continuation value function names its state coordinate and the declared sets for its argument and result. With <code>value = stage.cntn["V"]</code>, <code>value.func.math</code> displays <code>𝑉≻ : (a : Xa) → ℝ</code>, the continuation value function from savings <code>a</code> to the real line; the signature names each argument in its declared set. The model requires a finite continuation value at feasible savings, strictly above the borrowing limit <span class="arithmatex">\(-h_{\min}^{\succ}\)</span>. The <strong>numerical signature</strong> of a supplied implementation describes the argument types and shapes it accepts and the results it returns. For instance, an implementation may also accept an array of savings levels and return an array with one value per entry. See <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/">Variables and functions</a>.</p>
+<h2 id="signatures-of-a-stage">Signatures of a stage<a class="headerlink" href="#signatures-of-a-stage" title="Permanent link">&para;</a></h2>
+<p>The <strong>state signature</strong> of a <a href="../stage/">stage</a> names the state spaces of its perches and the transitions between them. Each transition has a <a href="../operator/#kernels">law of motion</a> and a shock law. The decision transition has an index <span class="arithmatex">\((E,\pi)\)</span>, a measurable set of decision states and a measurable rule on it which takes the transition into the continuation state space almost surely. For a supplied continuation tuple, such an index is a stage policy when its domain is the admissible decision set and its choice value exceeds <span class="arithmatex">\(-\infty\)</span> throughout that set. See <a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/#6-the-operators-of-a-stage">Kinds and sorts</a> §6.</p>
+<p>The <strong>operator signature</strong> names two sorts at each perch, one for tuples of representing functions and one for measures on the state space, and a sort for policies. Its operations comprise the backward and forward builders on each transition, the policy builder and evaluation at the selected policy. A builder's typed inputs and outputs give the rank of its operation symbol.</p>
+<p>A <strong>term</strong> in the indexed transition graph is a path, possibly empty, whose successive edges have matching state sorts. In the free category on this graph the sorts are objects, the paths are arrows and composition joins matching paths. Their interpretations compose on the domains where the successive operations are defined. <a href="../../bellman-calculus/APPX-C-STAGE-TERM/">The stage term</a> gives the formal account. The syntax of stage files is specified in <a href="../../bellman-calculus/11-abstract-grammar/">Abstract grammar</a>.</p>
+<p>Matching inputs and outputs permits composition at the level of types. Evaluating an expectation requires integrability, and selecting an optimal policy requires an attained maximum and a measurable selection. A numerical method has its own conditions of applicability, described under <a href="../methodization/">methodization</a>. See <a href="../sort/">sort</a>, <a href="../syntax/">syntax</a> and <a href="../expression/">expression</a>.</p>
 
 
 
@@ -8103,6 +8221,9 @@
         <script src="../../_javascripts/figure_sequences.js"></script>
       
     
+  
+    <script src="../../_javascripts/mathjax.js"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
   
 
   </body>

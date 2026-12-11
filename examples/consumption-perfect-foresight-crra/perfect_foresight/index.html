@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6212,7 +6302,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7914,7 +8004,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8412,7 +8502,7 @@ m' &amp;= \frac{R}{\Gamma}\, a + 1
 \end{aligned}
 \]</div>
 <p>where the feasible set <span class="arithmatex">\(\Gamma_c(m) = \{c &gt; 0 : c &lt; m - L\}\)</span> is the natural borrowing constraint.</p>
-<p>Variables (all normalized by permanent income <span class="arithmatex">\(P_t\)</span>):</p>
+<p>Variables and parameters. Market resources, consumption, end-of-period assets, human wealth and the borrowing limit are ratios to permanent income <span class="arithmatex">\(P_t\)</span>:</p>
 <ul>
 <li><span class="arithmatex">\(m\)</span> = market resources</li>
 <li><span class="arithmatex">\(c\)</span> = consumption</li>
@@ -8458,7 +8548,7 @@ V^{&lt;}(k) = \Gamma^{1-\rho}\, v(Rk/\Gamma + 1) = R^{1-\rho}\,\kappa^{-\rho}\,\
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>@stage: perfect_foresight
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a># Perfect foresight consumption with human wealth sent backward.
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a># The decision field h includes this period's income; h[&gt;] is the present
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a># Human wealth h at decision includes this period's income; h[&gt;] is the present
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a># value of the next period's human wealth. The stage sends h*Γ/R backward.
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a># The last period takes in zero. Feasibility reads h[&gt;], with bound -h[&gt;].
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
@@ -8501,8 +8591,8 @@ V^{&lt;}(k) = \Gamma^{1-\rho}\, v(Rk/\Gamma + 1) = R^{1-\rho}\,\kappa^{-\rho}\,\
 <h3 id="61-arrival-transition">6.1 Arrival transition<a class="headerlink" href="#61-arrival-transition" title="Permanent link">&para;</a></h3>
 <p>The arrival block <code>arvl_to_dcsn</code> writes <span class="arithmatex">\(m = Rk/\Gamma + 1\)</span>: the return <span class="arithmatex">\(R\)</span> on the saving <span class="arithmatex">\(k\)</span>, divided by the growth factor <span class="arithmatex">\(\Gamma\)</span> to normalize by this period's permanent income, plus this period's income, which is one. The decision block <code>dcsn_to_cntn</code> is the saving, <span class="arithmatex">\(a = m - c\)</span>. Neither line has a shock.</p>
 <h3 id="62-derived-parameters">6.2 Derived parameters<a class="headerlink" href="#62-derived-parameters" title="Permanent link">&para;</a></h3>
-<p>The stage defines one derived parameter, <code>q : (0,1) := (β*R)^(1/ρ)/R</code>. Its declared set imposes return impatience. Calibration supplies the four underlying parameters, and refuses a supplied value for <code>q</code>.</p>
-<p>Human wealth is a constant field: <code>!cnst</code> states that it does not depend on state. The stage takes in <code>h[&gt;]</code>, computes <code>h = 1 + h[&gt;]</code>, and sends <code>h[&lt;] = h*Γ/R</code>. Feasibility reads the supplied continuation wealth. The stationary constants <code>h_lim</code> and <code>L_lim</code> belong to the closed-form methods (§7.1).</p>
+<p>The stage defines one derived parameter, <code>q : (0,1) := (β*R)^(1/ρ)/R</code>. Its declared set imposes return impatience. The calibration supplies the four underlying parameters, and parameterization refuses a supplied value for <code>q</code>.</p>
+<p>Within each perch, human wealth is constant across states, as its declaration <code>!cnst</code> specifies. The stage takes in <code>h[&gt;]</code>, computes <code>h = 1 + h[&gt;]</code>, and sends <code>h[&lt;] = h*Γ/R</code>. Feasibility reads the supplied continuation wealth. The stationary constants <code>h_lim</code> and <code>L_lim</code> belong to the closed-form methods (§7.1).</p>
 <h3 id="63-builders">6.3 Builders<a class="headerlink" href="#63-builders" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>cntn_to_dcsn</code>, the decision value builder: <span class="arithmatex">\(V = u(c) + \beta V^{&gt;}\)</span> at the chosen consumption, and <code>h = 1 + h[&gt;]</code>.</li>
@@ -8511,12 +8601,12 @@ V^{&lt;}(k) = \Gamma^{1-\rho}\, v(Rk/\Gamma + 1) = R^{1-\rho}\,\kappa^{-\rho}\,\
 </ul>
 <p>The stage file states no derivative and no numerical method: the two methods files beside it state the solutions, as the next section shows.</p>
 <h2 id="7-methods-and-settings">7 Methods and settings<a class="headerlink" href="#7-methods-and-settings" title="Permanent link">&para;</a></h2>
-<p>Two methods files stand beside the stage. Each uses the same grammar and names the stage's blocks by their ids (<a href="../../../Bellman-Sym/04-methodization/">Methodization</a>). The stage binds one selection at a time: <code>methods.egm.bl</code> replaces <code>methods.bl</code>.</p>
+<p>Two methods files stand beside the stage. Each uses the same grammar and names the stage's blocks by their ids (<a href="../../../Bellman-Sym/04-methodization/">Methodization</a>). A stage binds one of the two files: <code>methods.egm.bl</code> is bound in place of <code>methods.bl</code> on a new <code>MakeStage</code> (§7.3).</p>
 <h3 id="71-closed-form">7.1 Closed form<a class="headerlink" href="#71-closed-form" title="Permanent link">&para;</a></h3>
 <p>The addition <code>methods.bl</code> defines <code>κ = 1 - q</code>, <code>h_lim</code>, and <code>L_lim</code> as derived parameters. Its positive <code>h_lim</code> requires <code>Γ &lt; R</code>. It types <a href="../../../Bellman-Sym/reference/methods/#explicit"><code>!explicit</code></a> on the policy builder and both value builders.</p>
 <p>Each block writes its outputs as functions of its own perch's state and the parameters. The policy block gives consumption. The value blocks give decision and arrival values, their marginals, and stationary human wealth. The arrival formula includes the law of motion and the normalization <span class="arithmatex">\(\Gamma^{1-\rho}\)</span>.</p>
-<p>The operative equations replace the declared equations for computation. <code>stage.declared</code> retains the maximization and original value equations (<a href="../../../Bellman-Sym/04-methodization/">Methodization</a> §5). Each builder's <a href="../../../Bellman-Sym/reference/operations/#evaluation">Evaluation</a> uses <a href="../../../Bellman-Sym/reference/methods/#closed-form"><code>!closed_form</code></a>. Derivatives are available only where the file supplies their equations.</p>
-<p>The power <code>κ^(-ρ)</code> requires <code>κ &gt; 0</code>. Calibration therefore enforces return impatience, <code>q &lt; 1</code>. The closed form reads no setting.</p>
+<p>In the methodized stage, the <a href="../../../Bellman-Sym/API/stage/09-binding-verbs/">level</a> of the stage that the <a href="../../../Bellman-Sym/API/stage/09-binding-verbs/">step</a> of methodization keeps, the explicit lines are the operative equations of their blocks, and each builder is computed by them. The maximization and the equations of the two value blocks of the stage file stay in their blocks as documentation lines, marked <code>!doc</code>, which no operation reads (<a href="../../../Bellman-Sym/04-methodization/">Methodization</a> §5). The stage as declared, the level before methodization, keeps the maximization and those equations as the equations of its builders. Each builder's <a href="../../../Bellman-Sym/reference/operations/#evaluation">Evaluation</a> uses <a href="../../../Bellman-Sym/reference/methods/#closed-form"><code>!closed_form</code></a>. Derivatives are available only where the file supplies their equations.</p>
+<p>The power <code>κ^(-ρ)</code> requires <code>κ &gt; 0</code>. Parameterization therefore enforces return impatience, <code>q &lt; 1</code>. The closed form reads no setting.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>@methods: perfect_foresight
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a># The stationary closed form. The stage defines human wealth recursively;
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a># these methods state its fixed point. The declared set of h_lim requires Γ &lt; R.
@@ -8582,16 +8672,15 @@ V^{&lt;}(k) = \Gamma^{1-\rho}\, v(Rk/\Gamma + 1) = R^{1-\rho}\,\kappa^{-\rho}\,\
 <a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a>}
 </code></pre></div>
 <h3 id="73-binding-the-closed-form">7.3 Binding the closed form<a class="headerlink" href="#73-binding-the-closed-form" title="Permanent link">&para;</a></h3>
-<p>The application binds the four steps separately. The methods file supplies the stationary constants as well as the explicit expressions:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">elaborate_stage</span><span class="p">,</span> <span class="n">load_stage</span>
+<p>The listing makes the stage by <code>MakeStage</code> and takes its three layering steps in their order: the calibration, the closed-form methods and an empty settings source. Each step keeps a new level of the stage under the one name <code>stage</code>, and the declared level, <code>stage.declared</code>, stays unchanged. The methods file supplies the stationary constants as well as the explicit expressions:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">MakeStage</span><span class="p">,</span> <span class="n">load_stage</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">declaration</span> <span class="o">=</span> <span class="s2">"applications/consumption-perfect-foresight-crra/declaration"</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">declaration</span><span class="si">}</span><span class="s2">/stages/perfect_foresight/perfect_foresight.bl"</span><span class="p">))</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">stage</span><span class="o">.</span><span class="n">methodize</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">declaration</span><span class="si">}</span><span class="s2">/stages/perfect_foresight/methods.bl"</span><span class="p">)</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">stage</span><span class="o">.</span><span class="n">calibrate</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">declaration</span><span class="si">}</span><span class="s2">/calibration/perfect_foresight.yml"</span><span class="p">)</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">stage</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s2">"settings"</span><span class="p">:</span> <span class="p">{}})</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">par</span><span class="p">)</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">MakeStage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">declaration</span><span class="si">}</span><span class="s2">/stages/perfect_foresight/perfect_foresight.bl"</span><span class="p">))</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">declaration</span><span class="si">}</span><span class="s2">/calibration/perfect_foresight.yml"</span><span class="p">)</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">declaration</span><span class="si">}</span><span class="s2">/stages/perfect_foresight/methods.bl"</span><span class="p">)</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">({</span><span class="s2">"settings"</span><span class="p">:</span> <span class="p">{}})</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">par</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>name   set                      value                describes
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>β      ℝ₊₊ @ (0, R^(ρ - 1))     0.9615384615384616   discount factor; its upper bound R^(ρ-1) is the return impatience condition, q &lt; 1
@@ -8603,7 +8692,7 @@ V^{&lt;}(k) = \Gamma^{1-\rho}\, v(Rk/\Gamma + 1) = R^{1-\rho}\,\kappa^{-\rho}\,\
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>h_lim  ℝ₊₊ := 1/(1 - Γ/R)       51.999999999999886   human wealth at the infinite horizon, the value that h = 1 + h*Γ/R maps to itself; positive exactly where Γ &lt; R, the finite human wealth condition
 <a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>L_lim  1 - h_lim                -50.999999999999886  the natural borrowing limit on market resources at the infinite horizon
 </code></pre></div>
-<p>The stage defines <code>q</code>; the methods define <code>κ</code>, <code>h_lim</code>, and <code>L_lim</code>. Human wealth <code>h</code> is a field, so <code>stage.par["h"]</code> is no longer a parameter query. <code>stage.methods</code> lists the three builders typed <code>!explicit</code> and the closed form of each builder's Evaluation, generated from the builder's method entry:</p>
+<p>The stage defines <code>q</code>; the methods define <code>κ</code>, <code>h_lim</code>, and <code>L_lim</code>. The stage computes human wealth <code>h</code> from the continuation input <code>h[&gt;]</code>. <code>stage.methods</code> lists the three builders typed <code>!explicit</code> and the closed form of each builder's Evaluation, generated from the builder's method entry:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">methods</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>cntn_to_dcsn            !explicit
@@ -8613,25 +8702,25 @@ V^{&lt;}(k) = \Gamma^{1-\rho}\, v(Rk/\Gamma + 1) = R^{1-\rho}\,\kappa^{-\rho}\,\
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>policy                  !explicit
 <a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>policy.evaluate         !closed_form   generated from policy.method
 </code></pre></div>
-<p>The endogenous grid method is bound in the same way from <code>methods.egm.bl</code>, with the three settings of the grid of savings given to <code>configure</code> as <code>{"settings": {"n_a": ..., "a_min": ..., "a_max": ...}}</code>.</p>
+<p>The endogenous grid method is bound in the same way, on a new <code>MakeStage</code>, from <code>methods.egm.bl</code>, with the three settings of the grid of savings given to settingization as <code>{"settings": {"n_a": ..., "a_min": ..., "a_max": ...}}</code>.</p>
 <h2 id="8-period-and-trellis">8 Period and trellis<a class="headerlink" href="#8-period-and-trellis" title="Permanent link">&para;</a></h2>
-<p>The stationary solution repeats one stage declaration with the same calibration sources and requires every backward field at its fixed point, including human wealth and the value field. Savings from one period become arrival assets in the next. The application holds no recipe or trellis file; <a href="../../../Bellman-Sym/07-trellis/">Trellises</a> describes that declaration.</p>
+<p>The stationary solution repeats one stage declaration with the same calibration sources and requires a fixed point for the backward recursion in both human wealth and the value function. Savings from one period become arrival assets in the next. The application holds no recipe. Its trellis file, <code>declaration/trellis.yml</code>, holds one period of the stage with its calibration and the closed-form methods, and records the join of the savings <code>a</code> to the next period's capital <code>k</code> as its inter-period mapping, which a trellis of one period does not apply; <a href="../../../Bellman-Sym/07-trellis/">Trellises</a> describes that declaration.</p>
 <p>Human wealth also has a finite backward recursion. With zero supplied continuation wealth, the stage computes <code>h = 1</code>. Each preceding period adds current income to discounted future wealth. At the stationary calibration, the recursion is <code>51 → 52 → 51</code>.</p>
 <p>The strict feasibility inequality excludes consuming all resources in the last period. With increasing utility and zero continuation value, that problem has no maximizer. The stationary coefficient <code>κ</code> also differs from its finite-horizon counterpart. The human-wealth check alone does not solve finite-horizon consumption.</p>
 <h2 id="9-solution-methods">9 Solution methods<a class="headerlink" href="#9-solution-methods" title="Permanent link">&para;</a></h2>
-<p>Every route checks the complete continuation mapping before constructing kernels or grids, including under <code>!explicit</code>. The mapping supplies <code>V[&gt;]</code> and <code>h[&gt;]</code>. The returned <code>input_conditions</code> retain callable conditions that the package cannot decide.</p>
+<p>Every route checks the complete continuation mapping before constructing kernels or grids, including under <code>!explicit</code>. The mapping supplies the continuation value <code>V[&gt;]</code> and human wealth <code>h[&gt;]</code>, each keyed by the reading of its representing function, <code>stage.cntn["V"].func</code> and <code>stage.cntn["h"].func</code>. The returned <code>input_conditions</code> retain callable conditions that the package cannot decide.</p>
 <p><strong>Closed form.</strong> The module <code>code/closed_form_check.py</code> binds all four construction steps. It evaluates consumption, decision value, and arrival value through compiled kernels (<a href="../../../Bellman-Sym/API/stage/04-builder/">A builder</a> §5).</p>
 <p>The module compares the solution with the declared Bellman equation and arrival normalization. It also checks the relative Euler residual, feasibility, and present-value budget. The value functions require positive total wealth, <span class="arithmatex">\(m &gt; L\)</span> at decision and <span class="arithmatex">\(k &gt; L\)</span> at arrival. The module refuses evaluations elsewhere.</p>
 <p><strong>Endogenous grid method.</strong> The module binds <code>methods.egm.bl</code> with the three settings of the grid of savings and iterates the method to its fixed point on the compiled kernels of its lines, from a first iterate that consumes half of total wealth. One iteration applies the lines in the stage's backward order:</p>
 <ol>
 <li><strong>Start</strong> with the continuation marginal value <span class="arithmatex">\(dV^{&gt;}(a)\)</span> on the exogenous grid of savings <span class="arithmatex">\(\{a_1, \dots, a_n\}\)</span>, whose first point lies above <span class="arithmatex">\(L\)</span>.</li>
-<li><strong>InvEuler</strong>: <span class="arithmatex">\(c_i = (\beta\, dV^{&gt;}(a_i))^{-1/\rho}\)</span>.</li>
-<li><strong>Endogenous grid</strong> (<code>g_cntn_to_dcsn</code>): <span class="arithmatex">\(m_i = a_i + c_i\)</span>.</li>
+<li><strong>InvEuler</strong>: candidate consumption at the savings point <span class="arithmatex">\(a_i\)</span>, <span class="arithmatex">\(c_i = (\beta\, dV^{&gt;}(a_i))^{-1/\rho}\)</span>.</li>
+<li><strong>Endogenous grid</strong> (<code>g_cntn_to_dcsn</code>): <span class="arithmatex">\(m_i = a_i + c_i\)</span>, the resources at which saving <span class="arithmatex">\(a_i\)</span> is chosen; the identification <code>c[~] = c[&gt;]</code> gives the policy value <span class="arithmatex">\(c(m_i) = c_i\)</span>.</li>
 <li><strong>Envelope</strong> (the derivative line of <code>cntn_to_dcsn</code>): <span class="arithmatex">\(dV_i = c_i^{-\rho}\)</span>.</li>
 <li><strong>Arrival marginal</strong> (the derivative line of <code>dcsn_to_arvl</code>): <span class="arithmatex">\(dV^{&lt;}(k) = R\,\Gamma^{-\rho}\, dV(Rk/\Gamma + 1)\)</span>, which is the next iteration's continuation marginal value at <span class="arithmatex">\(k = a\)</span>.</li>
-<li><strong>Iterate</strong> until convergence.</li>
+<li><strong>Iterate</strong> until convergence. Human wealth is iterated with the policy: each step takes in the <code>h[&gt;]</code> that the step after it hands back, <code>h = 1 + h[&gt;]</code> and <code>h[&lt;] = h*Γ/R</code>, starting from <code>h[&gt;] = 0</code>, and uses the savings above its own limit <code>-h[&gt;]</code>.</li>
 </ol>
-<p>Calibration refuses a calibration at which <span class="arithmatex">\(q \ge 1\)</span>, by the declared set of the discount factor and by the set that the definition of <span class="arithmatex">\(q\)</span> declares. The module refuses savings grids that start at or below <span class="arithmatex">\(L\)</span> and intermediate values that are not finite. It also refuses infeasible extrapolation and iterations that exhaust their limit without convergence. The consumption function is linear in <span class="arithmatex">\(m\)</span>, and the linear interpolant of a linear function is exact, so the gridded route reaches the closed form on a grid of five points as on one of five hundred. The test of interpolation accuracy is therefore the comparison of the value function's interpolation by the module's linear and PCHIP (piecewise cubic Hermite) evaluators on 5, 50 and 500 nodes. The notebook <code>code/closed-form-and-grid.ipynb</code> shows each step and each comparison.</p>
+<p>Parameterization refuses a calibration at which <span class="arithmatex">\(q \ge 1\)</span>, by the declared set of the discount factor and by the set that the definition of <span class="arithmatex">\(q\)</span> declares. The module refuses savings grids that start at or below <span class="arithmatex">\(L\)</span> and intermediate values that are not finite. It also refuses infeasible extrapolation and iterations that exhaust their limit without convergence. The consumption function is linear in <span class="arithmatex">\(m\)</span>, and the linear interpolant of a linear function is exact, so the gridded route reaches the closed form on a grid of five points as on one of five hundred. The test of interpolation accuracy is therefore the comparison of the value function's interpolation by the module's linear and PCHIP (piecewise cubic Hermite) evaluators on 5, 50 and 500 nodes. The notebook <code>code/closed-form-and-grid.ipynb</code> shows each step and each comparison.</p>
 <p>The function <code>gridded_step</code> computes one backward step for supplied continuation value, human wealth, and marginal value. It admits finite inputs when <code>Γ &gt;= R</code>. The stationary function <code>gridded_route</code> and the closed-form methods require <code>Γ &lt; R</code>.</p>
 <h2 id="10-calibration">10 Calibration<a class="headerlink" href="#10-calibration" title="Permanent link">&para;</a></h2>
 <p>The calibration file, <code>declaration/calibration/perfect_foresight.yml</code>, holds the example of the chapter's section 4.1, an interest rate <span class="arithmatex">\(r = 0.04\)</span>, a time preference rate <span class="arithmatex">\(\vartheta = 0.04\)</span>, income growth <span class="arithmatex">\(g = 0.02\)</span> and <span class="arithmatex">\(\rho = 2\)</span>, written as the factors the stage declares: <span class="arithmatex">\(R = 1 + r\)</span>, <span class="arithmatex">\(\beta = 1/(1 + \vartheta)\)</span> and <span class="arithmatex">\(\Gamma = 1 + g\)</span>.</p>
@@ -8653,7 +8742,7 @@ V^{&lt;}(k) = \Gamma^{1-\rho}\, v(Rk/\Gamma + 1) = R^{1-\rho}\,\kappa^{-\rho}\,\
 <table>
 <thead>
 <tr>
-<th>Quantity</th>
+<th>Expression</th>
 <th>Value</th>
 </tr>
 </thead>
@@ -8700,22 +8789,22 @@ V^{&lt;}(k) = \Gamma^{1-\rho}\, v(Rk/\Gamma + 1) = R^{1-\rho}\,\kappa^{-\rho}\,\
 <tr>
 <td><span class="arithmatex">\(\Gamma &lt; R\)</span></td>
 <td><code>h_lim : ℝ₊₊ := 1/(1 - Γ/R)</code> in the closed-form methods</td>
-<td><code>calibrate</code> with those methods; the stationary grid route also requires this condition</td>
+<td>methodization with those methods, at the bound parameter values; the stationary grid route also requires this condition</td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(q &lt; 1\)</span></td>
 <td>the declared set of the discount factor, <code>β : ℝ₊₊ @ (0, R^(ρ-1))</code>, whose upper bound <span class="arithmatex">\(R^{\rho-1}\)</span> is the condition written for <span class="arithmatex">\(\beta\)</span>, and the set that the definition of the return patience factor declares, <code>q : (0,1) := (β*R)^(1/ρ)/R</code></td>
-<td><code>calibrate</code>, under each methods file</td>
+<td>parameterization, under each methods file</td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(\rho &gt; 1\)</span></td>
 <td>the declared set <code>ρ : (1, inf)</code></td>
-<td><code>calibrate</code></td>
+<td>parameterization</td>
 </tr>
 <tr>
 <td>finite parameters</td>
 <td>the declared sets of the four parameters</td>
-<td><code>calibrate</code></td>
+<td>parameterization</td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(m &gt; L\)</span>, and <span class="arithmatex">\(k &gt; L\)</span> at the arrival perch</td>

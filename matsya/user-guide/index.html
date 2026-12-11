@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5950,7 +6040,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7659,7 +7749,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7847,10 +7937,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-how-a-piece-of-work-moves-between-the-parts" class="md-nav__link">
+  <a href="#3-the-path-of-a-piece-of-work" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 How a piece of work moves between the parts
+        3 The path of a piece of work
       
     </span>
   </a>
@@ -8001,8 +8091,9 @@
 <p>A job is one run of matsya-architect, from one version of the text, and it names its <strong>target</strong>, the level of the declaration it is to return: a <strong>stage</strong>, one decision problem, written as one stage file; a <strong>period</strong>, the stages of one model period and the connections between them, written as the stage files and the period file <code>period.yml</code>; a <strong>trellis</strong>, the model's periods in time up to the terminal period, written as the stage files, the period files and the trellis file <code>trellis.yml</code>; or a <strong>recipe</strong>, the files of a trellis with a methods file for each stage whose solution method the source states, the calibration and settings files and the recipe file <code>spec.yml</code>, which Bellman Workbench loads and solves. The model prose states the model's structure, its stages, its periods and how the periods repeat; a target that holds that structure is admitted, a wider one included, and a narrower one ends the job with one question before any stage file is written (<a href="01-the-roles-and-the-work-of-a-job/">The roles and the work of a job</a> §1). The wiki pages <a href="../../wiki/stage/">stage</a>, <a href="../../wiki/period/">period</a>, <a href="../../wiki/trellis/">trellis</a> and <a href="../../wiki/spec_factory/">specification factory</a> define the four objects in the language.</p>
 <p>Within its session a job has a number, its rank among the session's jobs, and a <strong>label</strong> that names the model, the target, the version of the text the job read, its number and its state, for instance "Household with firms · trellis · version 2 · job 7 · running". A job that was still running when you wrote an entry, a question to matsya-master included, is marked <code>text changed since</code> while it runs and <code>built from an earlier version</code> once it has ended converged, not converged or with questions; its questions are not added to the session (§1), and matsya-master discusses it only when you select it (§3). Several jobs may belong to one session; each keeps its own record, and submitting again never overwrites an earlier job.</p>
 <p>A <strong>turn</strong> is one question answered by matsya-master in a session: the question, the passages read, the answer with its citations, and the record of what was read. A turn makes a few calls of a language model, where a job makes several in preparation, initial writing and its iterations, so a turn usually takes less time and costs less than a job.</p>
-<p>Once a job has run, the service keeps its <strong>record</strong>: the initial declaration, what each numbered iteration produced and found, and an account of every call it made; a job that failed, that a restart of the service interrupted, or that was cancelled before it started holds none. What the service returns by default is the available declaration files and the prose from which they were written, even when a later iteration produced no files or the job ended <code>not_converged</code>; the questions, when it stopped for input; the prose judges' findings; the latest completed comparison of adjacent elaborated semantic objects and whether a later iteration stopped before comparison; and the language-model tokens charged. Files from a <code>not_converged</code> job are proposals for review; the status and reason remain with them. The full record, including each iteration's prose and files, is returned when requested for examination or training.</p>
-<h2 id="3-how-a-piece-of-work-moves-between-the-parts">3 How a piece of work moves between the parts<a class="headerlink" href="#3-how-a-piece-of-work-moves-between-the-parts" title="Permanent link">&para;</a></h2>
+<p>Once a job has run, the service keeps its <strong>record</strong>: the initial declaration, what each numbered iteration produced and found, and an account of every call it made; a job that failed before its work started, that a restart of the service interrupted, or that was cancelled before it started holds none, and a job that failed after its work started keeps the record of the work done before the failure. What the service returns by default is the available declaration files and the prose from which they were written, even when a later iteration produced no files or the job ended <code>not_converged</code>; the questions, when it stopped for input; the prose judges' findings; the latest completed comparison of adjacent elaborated semantic objects and whether a later iteration stopped before comparison; and the language-model tokens charged. Files from a <code>not_converged</code> or a <code>failed</code> job are proposals for review; the status and reason remain with them. The full record, including each iteration's prose and files, is returned when requested for examination or training.</p>
+<p><a id="3-how-a-piece-of-work-moves-between-the-parts"></a></p>
+<h2 id="3-the-path-of-a-piece-of-work">3 The path of a piece of work<a class="headerlink" href="#3-the-path-of-a-piece-of-work" title="Permanent link">&para;</a></h2>
 <p>You write the model's description in a Markdown file and submit it. matsya-client creates a session named after the file, appends the text to it, and asks the server to start a job from that session. matsya-architect runs the job; matsya-client, asked to wait with <code>bellman-matsya job wait</code>, prints each step and cycle, and, asked with <code>bellman-matsya job files</code> once the job has ended, writes the stage files, the model prose and the report into a folder.</p>
 <p>If the job ends with a question, the question is an entry of the session. You reply with a file, naming the question's entry; the first reply starts the next job, which reads the text with your reply in it. The question's entry names the job that asked it, and the command that adds the reply prints the job it started.</p>
 <p>You ask about the result in the same session: what the declaration assumes, how a constraint is written, why a judge disagreed. matsya-master answers each question from the index, the session's text and the job's outputs, and names the job it read. The job it reads is the session's <strong>selected job</strong>, the job of the session that you chose with <code>bellman-matsya session select</code>; when none is selected, it reads the latest job of the session that holds a record, was not cancelled and ran while you added no entry to the session. If you say "submit this as a job", matsya-master starts one from the session's text as it then stands, your request included, and its answer gives the job's label; matsya-client can stay attached to that job until it ends and then write the folder.</p>

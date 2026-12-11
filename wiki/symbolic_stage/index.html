@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7671,7 +7761,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7923,11 +8013,11 @@
 
 
 <h1 id="symbolic-stage">Symbolic stage<a class="headerlink" href="#symbolic-stage" title="Permanent link">&para;</a></h1>
-<p>A <strong>symbolic stage</strong> is the constructed <a href="../stage/">stage</a> before numerical methods, <a href="../settings/">settings</a> and <a href="../calibration/">calibration</a> values are attached, the version that <a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6 calls the stage as constructed. It is what <code>elaborate_stage(load_stage(path))</code> returns for one stage file, and what <code>elaborate_trellis</code> places at every position of a <a href="../trellis/">trellis</a>. It does not mean that the stage retains a parser tree or has no interpreted mathematical equations.</p>
-<p><code>load_stage(path)</code> reads a <code>.bl</code> stage file into a source record, and <code>elaborate_stage(record)</code> parses and checks it and returns a stage containing its <a href="../semgraph/">semgraph</a> (semantic graph). On the symbolic stage <code>stage.methods</code> and <code>stage.settings</code> are empty, <code>stage.par</code> lists every <a href="../parameters/">parameter</a> as <code>unbound</code>, and <code>repr(stage)</code> prints <code>ElaboratedStage('cons', symbolic)</code> for the consumption stage. Typed <a href="../field/">fields</a>, equations and definitions describe the problem, with parameter names still symbolic. Further functional interpretation requires its stated assumptions; construction is not a numerical solution.</p>
-<p>A <strong>stage file</strong> is reusable <code>.bl</code> source; at the elaborator boundary it is also called a stage module. A <strong>stage occurrence</strong> is that file elaborated at one position of a <a href="../period/">period</a>, with its own three bindings; several stage occurrences of one file may sit in one period or across periods, each a separate constructed object that prints the file's declared name and records its position in its provenance. Each binding adds to the stage occurrence in place and returns it, and a text derived from the file is elaborated as its own stage occurrence with its origin recorded. Period and trellis assembly uses outer records; it elaborates the stage file at each position as its own stage occurrence and retains no whole-model syntax tree.</p>
-<p>In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated declarations share their operators and calibration sources. Their supplied fields may differ, and methods and settings remain separate numerical choices. A stage occurrence's position is an address in the trellis, not an input to its equations.</p>
-<p>The entry <a href="../specified_stage/">specified stage</a> describes the bindings that follow, with the stage examples applying <a href="../methodization/">methodization</a>, calibration and configuration after elaboration. The trellis factory retains its order calibration, methodization and configuration. Methodization supplies numerical choices without replacing missing mathematics.</p>
+<p>A <strong>symbolic stage</strong> is the constructed <a href="../stage/">stage</a> before <a href="../calibration/">calibration</a> values, numerical methods and <a href="../settings/">settings</a> are attached, the version that <a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6 calls the stage as constructed. It is what <code>elaborate_stage(load_stage(path))</code> returns for one stage file, and what <code>elaborate_trellis</code> places at every position of a <a href="../trellis/">trellis</a> whose record names no methods file; where a record names methods files, <code>elaborate_trellis</code> elaborates the stage file with them, and the stage at that position is methodized. It does not mean that the stage retains a parser tree or has no interpreted mathematical equations.</p>
+<p><code>load_stage(path)</code> reads a <code>.bl</code> stage file into a source record, and <code>elaborate_stage(record)</code> parses and checks it and returns a stage containing its <a href="../semgraph/">semgraph</a> (semantic graph). On the symbolic stage <code>stage.methods</code> and <code>stage.settings</code> are empty, <code>stage.par</code> lists every <a href="../parameters/">parameter</a> as <code>unbound</code>, and <code>repr(stage)</code> prints <code>ElaboratedStage('cons', symbolic)</code> for the consumption stage. Typed <a href="../field/">variables</a>, equations and definitions describe the problem, with parameter names still symbolic. Further functional interpretation requires its stated assumptions; construction is not a numerical solution.</p>
+<p>A <strong>stage file</strong> is reusable <code>.bl</code> source; the calculus chapters also call it a stage module. A <strong>stage occurrence</strong> is that file elaborated at one position of a <a href="../period/">period</a>, with its own three bindings; several stage occurrences of one file may sit in one period or across periods, each a separate constructed object that prints the file's declared name and records its position in its provenance. Each <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">layering step</a> of a <code>MakeStage</code> keeps a new stage version as the next <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">level</a> and changes no level, so that the declared level, the symbolic stage, stays symbolic, and a text derived from the file is elaborated as its own stage occurrence with its origin recorded. Period and trellis assembly uses outer records; it elaborates the stage file at each position as its own stage occurrence and retains no whole-model syntax tree.</p>
+<p>In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated declarations share their operators and calibration sources. Their supplied inputs may differ, and methods and settings remain separate numerical choices. A stage occurrence's position is an address in the trellis, not an input to its equations.</p>
+<p>The entry <a href="../specified_stage/">specified stage</a> describes the bindings that follow, which the stage examples and the trellis factory apply after elaboration in one order: parameterization, <a href="../methodization/">methodization</a> and settingization. Methodization supplies numerical choices without replacing missing mathematics.</p>
 <p>See <a href="../../Bellman-Sym/API/factory/stage-factory/">Stage functions</a> and <a href="../../Bellman-Sym/API/stage/01-the-stage/">The stage</a>.</p>
 
 

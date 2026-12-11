@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1408,7 +1410,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1437,6 +1439,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2092,6 +2122,8 @@
       
         
       
+        
+      
     
     
     
@@ -2150,6 +2182,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2373,7 +2433,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2589,7 +2649,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2619,6 +2679,8 @@
   
     
     
+      
+        
       
         
       
@@ -2724,6 +2786,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3151,7 +3241,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3588,7 +3678,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6104,7 +6194,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7806,7 +7896,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8162,16 +8252,16 @@
 
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>A <strong>period</strong> is a collection of stage occurrences and the connections between their fields. We keep this outer description in YAML and write the stage files in <code>.bl</code>. Field dependencies determine the order of computation; the order of names in the stage list does not. The period file is a template that a trellis file repeats: written as a list of stage keys it binds nothing, and a recipe supplies each stage's file and values; written as a mapping from each key to a record, it carries them itself (<a href="../07-trellis/">Trellises</a> §3).</p>
+<p>A <strong>period</strong> is a collection of stage occurrences and the connections between their outputs and inputs. We keep this outer description in YAML and write the stage files in <code>.bl</code>. The stage connections determine the order of computation; the order of names in the stage list does not. The period file is a template that a trellis file repeats: written as a list of stage keys it binds nothing, and a recipe supplies each stage's file and values; written as a mapping from each key to a record, it carries them itself (<a href="../07-trellis/">Trellises</a> §3).</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../01-stage/">Stages</a>: typed fields and stage files; <a href="../05-branching/">Branching</a>: separate continuation alternatives.
+<p><strong>Builds on</strong> — <a href="../01-stage/">Stages</a>: typed variables and stage files; <a href="../05-branching/">Branching</a>: separate continuation alternatives.
 <strong>Used by</strong> — <a href="../07-trellis/">Trellises</a>: ordering periods; <a href="../08-bellman-factory/">The Bellman factory</a>: loading, elaborating and binding every stage occurrence of a trellis.
-<strong>Formal account</strong> — <a href="../../bellman-calculus/08-periods-and-trellis/">Periods and the trellis</a>: composition through compatible fields.</p>
+<strong>Formal account</strong> — <a href="../../bellman-calculus/08-periods-and-trellis/">Periods and the trellis</a>: composition through compatible stage inputs and outputs.</p>
 </details>
 <h2 id="1-period-yaml">1 Period YAML<a class="headerlink" href="#1-period-yaml" title="Permanent link">&para;</a></h2>
-<p>The household observes resources, consumes, and invests its remaining assets before next period's income and return are drawn. We express this sequence with the beta-free <code>cons.bl</code> from <a href="../03-field-equations/#1-consumption-and-savings">Field equations</a> and the <code>disc.bl</code> and <code>port.bl</code> sources below. The discount stage multiplies value by beta, while its asset transition is an identity. It adds no economic decision.</p>
+<p>The individual observes resources, consumes, and invests the remaining assets before next period's income and return are drawn. We express this sequence with the beta-free <code>cons.bl</code> from <a href="../03-field-equations/#1-consumption-and-savings">Stage equations</a> and the <code>disc.bl</code> and <code>port.bl</code> sources below. The discount stage multiplies value by beta, while its asset transition is an identity. It adds no economic decision.</p>
 <p>Save this period template as <code>period.yml</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kt">!period</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">consumption_investment</span>
@@ -8182,7 +8272,7 @@
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nt">connectors</span><span class="p">:</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">k_next</span><span class="p">:</span><span class="w"> </span><span class="nv">k</span><span class="p p-Indicator">}</span>
 </code></pre></div>
-<p>The recipe beside the template associates each key with its stage file, <code>stage: cons.bl</code>, and with the files of its parameter values, settings and methods (<a href="../07-trellis/">Trellises</a> §§1, 5); the template itself binds nothing. Consumption's outgoing <code>a</code> and discounting's incoming <code>a</code> are different fields; their compatible, uniquely selected same-name pair connects them. The authored connector pairs discounting's outgoing <code>k_next</code> with investment's incoming <code>k</code>. The period begins with observed resources <code>m</code> and ends with next resources <code>m_next</code>; their join across periods is kept outside this file.</p>
+<p>The recipe beside the template associates each key with its stage file, <code>stage: cons.bl</code>, and with the files of its parameter values, settings and methods (<a href="../07-trellis/">Trellises</a> §§1, 5); the template itself binds nothing. Consumption's outgoing <code>a</code> and discounting's incoming <code>a</code> are different variables; their compatible, uniquely selected same-name pair connects them. The authored connector pairs discounting's outgoing <code>k_next</code> with investment's incoming <code>k</code>. The period begins with observed resources <code>m</code> and ends with next resources <code>m_next</code>; their join across periods is kept outside this file.</p>
 <table>
 <thead>
 <tr>
@@ -8201,14 +8291,14 @@
 </tr>
 <tr>
 <td><code>connectors</code></td>
-<td>A list of authored pairs from continuation state fields to arrival state fields; paired names may agree or differ.</td>
+<td>A list of authored pairs from continuation states to arrival states; paired names may agree or differ.</td>
 </tr>
 </tbody>
 </table>
-<p>A <strong>stage occurrence</strong> is one use of a stage file in a period: the file elaborated at that position, with its own field names, methods and settings. A parameter name declared by two stages of one period denotes one shared period parameter; it need not have the same value in another period. A stage key identifies that use; the file's declared name remains its <code>.name</code>, the same for every stage occurrence of the file, and may differ from an application-supplied key, and the position is recorded in the occurrence's provenance. Missing or duplicate keys are errors. Repeating a stage file requires distinct stage-occurrence keys, not repeated list entries with the same key.</p>
+<p>A <strong>stage occurrence</strong> is one use of a stage file in a period: the file elaborated at that position, with its own variable names, methods and settings. A parameter name declared by two stages of one period denotes one shared period parameter; it need not have the same value in another period. A stage key identifies that use; the file's declared name remains its <code>.name</code>, the same for every stage occurrence of the file, and may differ from an application-supplied key, and the position is recorded in the occurrence's provenance. Missing or duplicate keys are errors. Repeating a stage file requires distinct stage-occurrence keys, not repeated list entries with the same key.</p>
 <p>A stage's source is a <code>.bl</code> file, named by the recipe under <code>stage:</code> or by a record under the same key, or in-memory text with an explicit origin (<a href="../07-trellis/">Trellises</a> §6). No stage is written inline in the template, which remains YAML and describes the outer composition only, separately from the grammar of the statements inside a <code>.bl</code> stage.</p>
 <h3 id="11-discounting">1.1 Discounting<a class="headerlink" href="#11-discounting" title="Permanent link">&para;</a></h3>
-<p>Save the following value-only stage as <code>disc.bl</code>. Both asset boundaries are nonnegative and measured in the same units. This example calls its outgoing assets <code>k_next</code> to distinguish the next investment input. A distinct name is not required to avoid automatic matching: selection considers eligible fields, their stage addresses, compatibility and the whole period's dependencies. The position of investment relative to the period boundary is stated by its connector.</p>
+<p>Save the following value-only stage as <code>disc.bl</code>. Both asset boundaries are nonnegative and measured in the same units. This example calls its outgoing assets <code>k_next</code> to distinguish the next investment input. A distinct name is not required to avoid automatic matching: selection considers eligible outputs and inputs, their stage addresses, compatibility and the whole period's dependencies. The position of investment relative to the period boundary is stated by its connector.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>@stage: disc
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>β : (0,1)
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>[id=arvl_to_dcsn, (a : ℝ₊) : !arvl -&gt; (a_d : ℝ₊) : !dcsn] {
@@ -8224,9 +8314,9 @@
 <a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    V[&lt;] = V
 <a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>}
 </code></pre></div>
-<p>The backward equation discounts the supplied continuation value once. Consumption itself contains no beta. This variant omits the marginal-value output in <code>applications/portfolio-choice/declaration/stages/disc/disc.bl</code> and gives outgoing assets a distinct name; it is the source used on this page.</p>
+<p>The backward equation discounts the supplied continuation value once. Consumption itself contains no beta. This variant of <code>applications/portfolio-choice/declaration/stages/disc/disc.bl</code> writes the asset set <code>ℝ₊</code> in place of the application's named set <code>Xa := ℝ₊</code>, names the outgoing assets <code>k_next</code> where the application writes <code>a[&gt;]</code>, and leaves out the line identifiers; it is the source used on this page.</p>
 <h3 id="12-investment">1.2 Investment<a class="headerlink" href="#12-investment" title="Permanent link">&para;</a></h3>
-<p>Save this stage as <code>port.bl</code>. The household chooses its risky share <code>ς</code> in <code>[0,1]</code> before observing either the risky gross return <code>Ψ</code> or next income <code>θ</code>. The safe gross return is <code>R</code>. Both shocks are positive, so next resources are positive even when capital is zero.</p>
+<p>Save this stage as <code>port.bl</code>. The individual chooses the risky share <code>ς</code> in <code>[0,1]</code> before observing either the risky gross return <code>Ψ</code> or next income <code>θ</code>. The safe gross return is <code>R</code>. Both shocks are positive, so next resources are positive even when capital is zero.</p>
 <p>For each shock, log values are normal with the displayed mean and standard deviation. In addition, we specify the ordered joint conditional law</p>
 <div class="arithmatex">\[
 K(d\psi,d\theta)=\nu_\Psi(d\psi)\nu_\theta(d\theta),
@@ -8259,13 +8349,13 @@ K(d\psi,d\theta)=\nu_\Psi(d\psi)\nu_\theta(d\theta),
 <a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>}
 </code></pre></div>
 <p>For capital <span class="arithmatex">\(k\geq0\)</span> and share <span class="arithmatex">\(s\in[0,1]\)</span>, next resources are <span class="arithmatex">\(M(k,s,\Psi,\theta)=k(s\Psi+(1-s)R)+\theta\)</span>. Given a continuation function <span class="arithmatex">\(v:(0,\infty)\to\mathbb R\)</span> of next resources, the portfolio objective is <span class="arithmatex">\(E[v(M(k,s,\Psi,\theta))]\)</span>. Assume it is finite, jointly measurable in capital and share, and continuous in the share; select a measurable maximizer. Continuity on the compact share interval then gives attainment. Continuous <span class="arithmatex">\(v\)</span> with a suitable integrable bound can justify the required expectation continuity; finite pointwise expectations alone do not.</p>
-<p>At zero capital every share gives resources <code>θ</code>; choose share zero there. The operative <code>argmax</code> includes both share endpoints, unlike an interior first-order equation. This documented variant also admits zero capital and uses positive shocks with the joint law above. The repository's <code>applications/portfolio-choice/declaration/stages/port/port.bl</code> declares the joint law as one lognormal declaration with correlation ρ_ζ and continues to <code>m_next</code>, as here. A no-risky-asset variant fixes the share to zero and removes its policy and unused return-shock declarations; it still uses the same nonnegative-capital and positive-resource boundaries.</p>
+<p>At zero capital every share gives resources <code>θ</code>; choose share zero there. The <code>argmax</code> of this variant includes both share endpoints, unlike an interior first-order equation. This documented variant also admits zero capital and uses positive shocks with the joint law above. The repository's <code>applications/portfolio-choice/declaration/stages/port/port.bl</code> declares the joint law as one lognormal declaration with correlation <code>ρ_ζ</code> and continues to <code>m_next</code>, as here. Its policy block keeps the maximization over the feasible set <code>Γ_ς(k) := [0,1]</code> as a documentation line marked <code>!doc</code> and computes the share from the first-order condition <code>ς = solve_{ς}(E_{Ψ,θ}(D_{m_next}V[&gt;]*(Ψ - R)))</code>, and its value block adds the derivative line of the decision value in capital. A no-risky-asset variant fixes the share to zero and removes its policy and unused return-shock declarations; it still uses the same nonnegative-capital and positive-resource boundaries.</p>
 <h2 id="2-connectors">2 Connectors<a class="headerlink" href="#2-connectors" title="Permanent link">&para;</a></h2>
-<p>A <strong>connector</strong> selects eligible continuation and arrival fields for a stage join. For a state pair, the outgoing field is written first and the incoming field second:</p>
+<p>A <strong>connector</strong> selects eligible continuation outputs and arrival inputs for a stage join. For a state pair, the output is written first and the input second:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">connectors</span><span class="p">:</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">k_next</span><span class="p">:</span><span class="w"> </span><span class="nv">k</span><span class="p p-Indicator">}</span>
 </code></pre></div>
-<p>The declared boundaries explain which connections are within the period and which are left for its successor. A stage's local field name does not identify a field in another stage:</p>
+<p>The declared boundaries explain which connections are within the period and which are left for its successor. A stage's local variable name does not identify a variable in another stage:</p>
 <table>
 <thead>
 <tr>
@@ -8293,23 +8383,23 @@ K(d\psi,d\theta)=\nu_\Psi(d\psi)\nu_\theta(d\theta),
 </tbody>
 </table>
 <p>The stage declarations establish direction. Reversing the pair is not another spelling of the same join. The second authored pair belongs in the <a href="../07-trellis/#2-inter-period-connectors">inter-period connector</a>, not alongside the first: placing both in this period would close a cycle.</p>
-<p>A connection also pairs the value-type fields sent backward. A connector writes such a pair as <code>{earlier.input: later.output}</code>, using stage keys when an endpoint is ambiguous. When no pair is written, the package first matches names after removing perch marks. A single remaining pair can be inferred unless the incoming name is kept by the earlier stage. That field needs an equal name or an authored pair. The package compares the supplied set and dependence with those of the required field. It applies the same checks to constants, which have no state coordinates.</p>
-<p>The pair performs no calculation. Interest, income, depreciation, discounting, and unit conversion must appear in a stage equation. Equal domain labels alone do not establish compatibility: the fields must denote compatible quantities with matching economic roles and information at the join. Their continuation and arrival tags refer to different stages, but describe the same boundary information after identification. <a href="../appendices/13-perch-tagging-rules/">Perch tagging rules</a> explains why tags within a stage do not by themselves identify quantities across stages.</p>
-<p>Declared sets are <strong>compatible</strong> when the set of the outgoing field is contained in the set of the incoming field, so that every value the preceding stage can write is one the receiving stage accepts. The two sets need not be equal: a declared set states where a field's values may lie and does not claim that every member is reached. A field on <code>ℝ₊₊</code> can therefore be copied into one on <code>ℝ₊</code>, and the reverse is marked incompatible, because <code>ℝ₊</code> contains zero. Two sets written alike in one period are one set. Otherwise, where a bound names a parameter, the sets are compared at the parameters' values, and the connection is not established until a calibration supplies them.</p>
-<p>For a field with <a href="../01-stage/#22-category-codes">category codes</a>, a connection checks both the admissible integers and their recorded meanings. Every code the preceding stage can write must be accepted by the receiving stage with the same meaning. This applies to authored pairs, inferred pairs and connections between periods, and to each coordinate of a product. A domain with category meanings is incompatible with an ordinary integer domain that records none.</p>
-<p>For example, two stages using the identifier <code>household_status</code> with <code>newborn=0, old=1</code> can copy their status fields. If the receiving stage instead declares <code>newborn=1, old=0</code>, copying 0 would change its meaning, so the connection is marked incompatible. A stage equation such as <code>n_next = 1 - n</code> can express the required conversion into that reversed coding; a connector performs no conversion, and the package does not prove that an arbitrary transition preserves category meanings. The identifier and its scope are described in <a href="../reference/symbols-conventions/#922-category-codes">Symbol conventions §9.2.2</a>.</p>
-<p>A restriction of a coded set retains the meanings of its admitted codes. For example, <code>Old := {j : HouseholdStatus | j = 1}</code> admits only old households under the preceding coding. A field on <code>Old</code> can be copied into one on <code>HouseholdStatus</code>, but the reverse is marked incompatible because <code>HouseholdStatus</code> also admits newborn households.</p>
+<p>A connection also pairs the value-type variables sent backward. A connector writes such a pair as <code>{earlier.input: later.output}</code>, using stage keys when an endpoint is ambiguous. When no pair is written, the package first matches names after removing perch marks. A single remaining pair can be inferred unless the incoming name is kept by the earlier stage. That variable needs an equal name or an authored pair. The package compares the supplied set and dependence with those of the required input. It applies the same checks to constants, which have no state coordinates.</p>
+<p>The pair performs no calculation. Interest, income, depreciation, discounting, and unit conversion must appear in a stage equation. Equal domain labels alone do not establish compatibility: the two declarations must describe compatible economic variables, with matching economic roles and information at the join. Their continuation and arrival tags refer to different stages, but describe the same boundary information after identification. <a href="../appendices/13-perch-tagging-rules/">Perch tagging rules</a> explains why tags within a stage do not by themselves identify variables across stages.</p>
+<p>Declared sets are <strong>compatible</strong> when the set of the output is contained in the set of the input, so that every value the preceding stage can write is one the receiving stage accepts. The two sets need not be equal: a declared set states where a variable's values may lie and does not claim that every member is reached. A variable on <code>ℝ₊₊</code> can therefore be copied into one on <code>ℝ₊</code>, and the reverse is marked incompatible, because <code>ℝ₊</code> contains zero. Two sets written alike in one period are one set. Otherwise, where a bound names a parameter, the sets are compared at the parameters' values, and the connection is not established until a calibration supplies them.</p>
+<p>For a variable with <a href="../01-stage/#22-category-codes">category codes</a>, a connection checks both the admissible integers and their recorded meanings. Every code the preceding stage can write must be accepted by the receiving stage with the same meaning. This applies to authored pairs, inferred pairs and connections between periods, and to each coordinate of a product. A domain with category meanings is incompatible with an ordinary integer domain that records none.</p>
+<p>For example, two stages using the identifier <code>household_status</code> with <code>newborn=0, old=1</code> can copy their status variables. If the receiving stage instead declares <code>newborn=1, old=0</code>, copying 0 would change its meaning, so the connection is marked incompatible. A stage equation such as <code>n_next = 1 - n</code> can express the required conversion into that reversed coding; a connector performs no conversion, and the package does not prove that an arbitrary transition preserves category meanings. The identifier and its scope are described in <a href="../reference/symbols-conventions/#922-category-codes">Symbol conventions §9.2.2</a>.</p>
+<p>A restriction of a coded set retains the meanings of its admitted codes. For example, <code>Old := {j : HouseholdStatus | j = 1}</code> admits only old households under the preceding coding. A variable on <code>Old</code> can be copied into one on <code>HouseholdStatus</code>, but the reverse is marked incompatible because <code>HouseholdStatus</code> also admits newborn households.</p>
 <details class="note">
 <summary>Technical details</summary>
 <p>Literal conditions such as <code>j &gt;= 1</code> or <code>j = 1</code> determine which codes a restriction admits. If another condition, such as one naming a parameter, leaves its members undetermined, a connection whose answer depends on those members is not established. This includes a connection into that restriction, and a connection out of it into a set with disagreeing meanings, since the restriction may be empty. Within one period the same restriction on both sides is one set when its conditions use numbers and parameters; a condition that calls a function leaves even that connection unestablished.</p>
 </details>
 <p>For <a href="../01-stage/#21-indexed-data">indexed collections</a>, a connection requires matching keys in the same order as well as compatible entry domains. Thus collections on <code>{0, θ} ⊂ ℤ</code> and <code>{θ, 0} ⊂ ℤ</code> cannot be copied directly, even at the same value of <code>θ</code>. A stage equation must express any reordering of their entries.</p>
-<p>An authored connector selects one eligible continuation use and one eligible arrival use. Write <code>{k_next: k}</code> when each endpoint name is unique on its side of the period; if either name occurs at more than one eligible stage, prefix that endpoint with its stage key, as in <code>{disc.k_next: port.k}</code>. The prefix is an address, not a change to the stage's equation. Authored pairs are considered before automatic same-name inference and claim their endpoints. Automatic inference selects only a uniquely compatible, globally consistent pair; an unresolved candidate is not a connection. The package checks declared sets, while the author must establish economic meaning, units and information. Reused value names inside different stages remain local; they are not an instruction to identify all value fields in the period. On branches, preserve the branch-specific field names and route each declared continuation to the intended successor. The <a href="../05-branching/#1-work-or-retire">retirement stage</a>, for example, distinguishes <code>a_w</code> from <code>a_r</code>.</p>
-<p>Selecting field pairs does not yet establish a complete stage connection. A <strong>route</strong> is the selected pairing of one complete ordered continuation state with one complete ordered arrival state. The package checks every coordinate, the declared treatment of branches and any required joint law, and the value and derivative components passed backwards. Separate marginal laws do not establish an unspecified joint law. A coordinate exchange reorders the supplied derivative components; it neither differentiates an equation nor changes the stage order.</p>
+<p>An authored connector selects one eligible continuation use and one eligible arrival use. Write <code>{k_next: k}</code> when each endpoint name is unique on its side of the period; if either name occurs at more than one eligible stage, prefix that endpoint with its stage key, as in <code>{disc.k_next: port.k}</code>. The prefix is an address, not a change to the stage's equation. Authored pairs are considered before automatic same-name inference and claim their endpoints. Automatic inference selects only a uniquely compatible, globally consistent pair; an unresolved candidate is not a connection. The package checks declared sets, while the author must establish economic meaning, units and information. Reused value names inside different stages remain local; they are not an instruction to identify all values in the period. On branches, preserve the branch-specific variable names and route each declared continuation to the intended successor. The <a href="../05-branching/#1-work-or-retire">retirement stage</a>, for example, distinguishes <code>a_w</code> from <code>a_r</code>.</p>
+<p>Selecting pairs of outputs and inputs does not yet establish a complete stage connection. A <strong>route</strong> is the selected pairing of one complete ordered continuation state with one complete ordered arrival state. The package checks every coordinate, the declared treatment of branches and any required joint law, and the value and derivative components passed backwards. Separate marginal laws do not establish an unspecified joint law. A coordinate exchange reorders the supplied derivative components; it neither differentiates an equation nor changes the stage order.</p>
 <p>The <a href="../API/factory/trellis-factory/">connection report</a> distinguishes selected pairs from certified routes and records the parameter bindings used in their checks. A route is certified only when its required conditions are established. An incomplete route, an incompatible component or a condition left undecided remains visible with its reason; none is confirmation of a complete connection. In Workbench, an unresolved authored entry remains in the source with its diagnostic while the model is being edited.</p>
 <h2 id="3-stage-order">3 Stage order<a class="headerlink" href="#3-stage-order" title="Permanent link">&para;</a></h2>
-<p>The <strong>stage-dependency graph</strong> records which stage supplies fields needed by another. Its directed edges follow the economic direction from continuation to arrival. For the example in §1, consumption precedes discounting and investment in forward time; computing value works backwards through investment, discounting, and consumption.</p>
-<p>The list <code>[cons, disc, port]</code> does not define this order. Reordering it leaves the intended connections unchanged. Where independent branches exist, several stages can be ready for computation at once. A within-period cycle has no such backward order and must be rejected for this construction. Boundary fields are those not supplied or consumed by a within-period connection; inter-period joins are described on the next page.</p>
+<p>The <strong>stage-dependency graph</strong> records which stage supplies inputs to another. Its directed edges follow the economic direction from continuation to arrival. For the example in §1, consumption precedes discounting and investment in forward time; computing value works backwards through investment, discounting, and consumption.</p>
+<p>The list <code>[cons, disc, port]</code> does not define this order. Reordering it leaves the intended connections unchanged. Where independent branches exist, several stages can be ready for computation at once. A within-period cycle has no such backward order and must be rejected for this construction. The period’s inputs and outputs are the variables not supplied or used by a within-period connection; inter-period joins are described on the next page.</p>
 <p>There are three different objects to keep separate:</p>
 <table>
 <thead>
@@ -8321,7 +8411,7 @@ K(d\psi,d\theta)=\nu_\Psi(d\psi)\nu_\theta(d\theta),
 <tbody>
 <tr>
 <td>A stage's <a href="../../wiki/semgraph/">semgraph</a></td>
-<td>The typed equations and dependencies within one stage, held in four graphs, each a DisCoPy Hypergraph: two initial diagrams on the fields, and two builders graphs, the backward one on value functions and the forward one on distributions.</td>
+<td>The typed equations and dependencies within one stage, held in four graphs, each a DisCoPy Hypergraph: two initial diagrams on the declared variables, and two builders graphs, the backward one on value functions and the forward one on probability measures over the states, the distributions of the population.</td>
 </tr>
 <tr>
 <td>The stage-dependency graph</td>
@@ -8329,7 +8419,7 @@ K(d\psi,d\theta)=\nu_\Psi(d\psi)\nu_\theta(d\theta),
 </tr>
 <tr>
 <td>The <a href="../../wiki/trellis/">syntactic trellis</a></td>
-<td>The model as written: the methods, settings, and calibration of each stage occurrence, by period index and stage key, held as data.</td>
+<td>The model as written: the calibration, methods and settings of each stage occurrence, by period index and stage key, held as data.</td>
 </tr>
 </tbody>
 </table>
@@ -8367,7 +8457,7 @@ I_J(k)=\max_{s\in[0,1]}E\!\left[
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># {"stage": {"text": ..., "origin": "cons.bl"}, "calibration": {}, "settings": {},</span>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1">#  "methods": [], "provenance": {...}}</span>
 </code></pre></div>
-<p>The application completes the three mappings and places the period in a trellis, since no call elaborates a period on its own. Either it appends the period with <code>bellman.trellis.accrete(trellis, period, inter_connector=None)</code>, the terminal period first and each earlier period after it with the mapping that joins them, starting from <code>{"periods": [], "inter_connectors": []}</code>; or it writes the period into the <code>periods</code> list of a trellis dictionary, <code>{"periods": [period], "inter_connectors": []}</code>. <a href="../07-trellis/#6-a-trellis-built-in-python">Elaboration</a> then constructs each distinct stage text once and returns the same dictionary with a constructed stage occurrence at each key, deriving the joins of the period from the fields as §3 describes, and the three trellis verbs, <code>bellman.trellis.calibrate_trellis</code>, <code>bellman.trellis.methodize_trellis</code> and <code>bellman.trellis.configure_trellis</code>, each given the elaborated trellis and the dictionary of records it came from, bind the three mappings in that order. The four stopping points, the symbolic trellis and the trellis after each verb, are the results of those four calls. A period may equally be built from stages already elaborated and bound one by one, <code>bellman.stage.elaborate_stage(bellman.stage.load_stage(path))</code> followed by the stage's own <code>calibrate</code>, <code>methodize</code> and <code>configure</code>, and appended by <code>accrete</code>; a trellis verb later copies such a stage occurrence as it stands. The period is a dictionary of records before elaboration and a dictionary of constructed occurrences after it; nothing before the elaborator parses or rewrites a stage file.</p>
+<p>The application completes the three mappings and places the period in a trellis, since no call elaborates a period on its own. Either it appends the period with <code>bellman.trellis.accrete(trellis, period, inter_connector=None)</code>, the terminal period first and each earlier period after it with the mapping that joins them, starting from <code>{"periods": [], "inter_connectors": []}</code>; or it writes the period into the <code>periods</code> list of a trellis dictionary, <code>{"periods": [period], "inter_connectors": []}</code>. <a href="../07-trellis/#6-a-trellis-built-in-python">Elaboration</a> then constructs each distinct stage text once, with the methods files its record names, and returns the same dictionary with a constructed stage occurrence at each key, deriving the joins of the period from the stage connections as §3 describes. The three trellis verbs, <code>bellman.trellis.calibrate_trellis</code>, <code>bellman.trellis.methodize_trellis</code> and <code>bellman.trellis.configure_trellis</code>, are then applied in that order, each given the elaborated trellis and the dictionary of records it came from, and each returns a new trellis: the first binds the calibrations, the second copies each stage occurrence whose record names the methods files with which the occurrence was constructed and refuses one whose record names others, and the third binds the settings. The four stopping points, the elaborated trellis and the trellis after each verb, are the results of those four calls. A period may equally be built from stages already bound one by one and appended by <code>accrete</code>. Each such stage is made by <code>bellman.stage.MakeStage(bellman.stage.load_stage(path))</code> with its three <a href="../API/stage/09-binding-verbs/">layering steps</a>, each one call of <code>stage.bind</code>, and <code>accrete</code> places the <a href="../API/stage/09-binding-verbs/">level</a> made last in the period, since a period holds records or <code>ElaboratedStage</code> objects; a trellis verb later copies such a stage occurrence as it stands. The period is a dictionary of records before elaboration and a dictionary of constructed occurrences after it; nothing before the elaborator parses or rewrites a stage file.</p>
 <p>The records of every period of a model are written at once by <code>bellman.trellis.load_trellis(file)</code>, from a trellis file whose periods write their stages as records, or by <code>bellman.trellis.load_recipe(directory, recipe)</code>, from a registry and its recipe; <a href="../08-bellman-factory/">The Bellman factory</a> is the route through those calls, and <a href="../API/factory/period-factory/">Period functions</a> states <code>accrete</code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Elaboration takes a trellis, not a period</p>
@@ -8383,7 +8473,7 @@ to inspect unresolved or incompatible connections.</p>
 <p>None of these calls solves the model.</p>
 <h2 id="5-independent-stage-occurrences">5 Independent stage occurrences<a class="headerlink" href="#5-independent-stage-occurrences" title="Permanent link">&para;</a></h2>
 <p>Two uses of <code>cons.bl</code> may share source text, but each constructed stage occurrence is a separate object with its own graphs and its own specification, and the two share no object. What the stages of one period do share is the parameters they declare under one name: <code>β</code> declared in two stages of a period is one parameter of the period, whose declared sets must agree and which the period's calibration sources supply once, each declaring stage then binding that value (<a href="../API/factory/trellis-factory/">The trellis factory</a> §4). A calibration change in one period does not alter another, since the same spelling in another period is another parameter, and no stage occurrence is adjusted in place. Reusing a stage file or caching its parse therefore does not justify sharing mutable stage annotations.</p>
-<p>If a stage file occurs twice inside one period, give the two uses distinct keys and supply a source entry for each. Distinct keys identify the occurrences; their field interfaces must still make every join unambiguous. Across periods, the same local key may recur because the period index distinguishes its uses. A recipe may attach calibration, methods or settings to an index. A <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a> takes its calibration from the declaration's sources. Data that vary over repeated uses of the same declaration can pass through fields.</p>
+<p>If a stage file occurs twice inside one period, give the two uses distinct keys and supply a source entry for each. Distinct keys identify the occurrences; their inputs and outputs must still make every join unambiguous. Across periods, the same local key may recur because the period index distinguishes its uses. A recipe may attach calibration, methods or settings to an index. A <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a> takes its calibration from the declaration's sources. Data that vary over repeated uses of the same declaration can pass through stage connections.</p>
 
 
 

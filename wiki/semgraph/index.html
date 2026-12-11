@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="The constructed semantic graph, with the two initial diagrams on fields and the two builders graphs on functions and on finite measures; builder, primitive, node and combined inspection; and the value bundles a box acts on.">
+        <meta name="description" content="The constructed semantic graph, with the two initial diagrams on initial wires and the two builders graphs on functions and on finite measures; builder, primitive, node and combined inspection; and the value bundles a box acts on.">
       
       
       
@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -6724,10 +6814,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fields-values-functions-and-builders" class="md-nav__link">
+  <a href="#variables-values-functions-and-builders" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Fields, values, functions and builders
+        Variables, values, functions and builders
       
     </span>
   </a>
@@ -7863,7 +7953,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8041,10 +8131,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fields-values-functions-and-builders" class="md-nav__link">
+  <a href="#variables-values-functions-and-builders" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Fields, values, functions and builders
+        Variables, values, functions and builders
       
     </span>
   </a>
@@ -8294,10 +8384,10 @@ input/output positions, and the <strong>wires</strong> connect compatible ports.
 states what kind of object it carries. The stage reaches them as
 <code>stage.initial.backward</code> and <code>stage.initial.forward</code>, the two initial
 diagrams, and <code>stage.builder.bwd</code> and <code>stage.builder.fwd</code>, the two builders
-graphs. A <a href="../builder/">builder</a> is reached by the ordered pair of <a href="../perch/">perches</a> it
-joins, <code>stage.builder["cntn", "dcsn"]</code> for the decision builder, or from
+graphs. A <a href="../builder/">builder</a> is reached by its written block name,
+<code>stage.builder["cntn_to_dcsn"]</code> for the decision builder, or from
 the perch its edge leaves, the edge being the step from that perch to the
-next, <code>stage.dcsn.builder.bwd</code>, a path defined as that one pair; the policy
+next, <code>stage.dcsn.builder.bwd</code>, which selects that same builder; the policy
 builder is read by its own key, <code>policy</code>
 (<a href="../../Bellman-Sym/API/stage/03-build/">The builders graphs</a> §2).</p>
 <table>
@@ -8310,7 +8400,7 @@ builder is read by its own key, <code>policy</code>
 <tbody>
 <tr>
 <td><strong>Backward initial diagram</strong></td>
-<td>The authored <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">blocks</a> that compute values and the policy, on the fields they read and write.</td>
+<td>The authored <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">blocks</a> that compute values and the policy, with an initial wire of type <code>!object</code> for each declared name that a block reads or writes.</td>
 </tr>
 <tr>
 <td><strong>Forward initial diagram</strong></td>
@@ -8322,24 +8412,18 @@ builder is read by its own key, <code>policy</code>
 </tr>
 <tr>
 <td><strong>Forward builders graph</strong></td>
-<td>Operators receiving finite measures over states and producing the measures induced by transitions, conditional distributions and a supplied policy.</td>
+<td>Operators on finite measures over the joint state. Each forward builder also reads as the update of each individual's state (<code>!var → !var</code>); the graph draws the measure wires (<code>!measure → !measure</code>).</td>
 </tr>
 </tbody>
 </table>
-<p>A <a href="../field/">field</a> is a named quantity of a stage with a declared set, at its perch
-unless it is a shock, which belongs to no perch. Once
-shocks are declared, fields may be interpreted as random variables at the
-corresponding information sets. Representing fields as functions requires
-specified representing functions and sufficient state information. <strong>Sufficient</strong> means that
-the state contains the information needed for the relevant payoff arguments
-and conditional distributions. The required domains and integration conditions remain
-explicit; a field equation does not supply them automatically.</p>
-<h3 id="fields-values-functions-and-builders">Fields, values, functions and builders<a class="headerlink" href="#fields-values-functions-and-builders" title="Permanent link">&para;</a></h3>
-<p>A <a href="../field/">field</a> is a quantity defined over possible outcomes with an information context. Evaluating it at an outcome gives a value. Representing it by a function of a chosen state requires that state to retain the relevant information; measurability with respect to the full information set alone does not prove this. A <a href="../backward_builder/">backward builder</a> acts on such functions, whereas a <a href="../forward_builder/">forward builder</a> acts on measures describing state distributions; both are <a href="../builder/">builders</a>, the <a href="../operator/">operators</a> the blocks of a <a href="../stage/">stage file</a> denote.</p>
+<p>Each wire of the two initial diagrams is the <strong>initial wire</strong> of a declared name, of type <code>!object</code>: the name taken with its role, its declared set and its location, which is its perch or, for a shock, its edge (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 1). The perch of a variable specifies the information available there. A shock is drawn on a transition.</p>
+<p><a id="fields-values-functions-and-builders"></a></p>
+<h3 id="variables-values-functions-and-builders">Variables, values, functions and builders<a class="headerlink" href="#variables-values-functions-and-builders" title="Permanent link">&para;</a></h3>
+<p>In a compatible realization the <a href="../field/">population variable</a> of an initial wire, the variable evaluated at each individual, has type <code>!var</code>. If the value at perch <span class="arithmatex">\(p\)</span> has representing function <span class="arithmatex">\(v_p\)</span>, its population variable is <span class="arithmatex">\(V_p(\omega)=v_p(X_p(\omega))\)</span> almost surely, the value of the individual whose history is the outcome <span class="arithmatex">\(\omega\)</span>. Representing the variable by a function of a chosen state requires that state to retain the relevant information; measurability with respect to the full information set alone does not prove this. A <a href="../backward_builder/">backward builder</a> acts on representing functions (<code>!function</code>). A <a href="../forward_builder/">forward builder</a> acts on finite measures (<code>!measure</code>) on the ordered state coordinates jointly; both are <a href="../builder/">builders</a>, the <a href="../operator/">operators</a> the blocks of a <a href="../stage/">stage file</a> denote.</p>
 <p>For consumption, the authored reward and continuation equations together with <code>a = m_d - c</code> give the choice value <code>utility(c) + continuation(m_d-c)</code> under the required state representation; discounting follows the authored equations. Consumption remains a free choice until a policy is supplied or selected. Evaluating the choice value at a feasible policy gives its one-step value update for the supplied continuation. The optimizing value is the supremum over feasible choices where defined; representing it by a policy additionally requires attainment and a measurable maximizing selection.</p>
-<p>These distinctions resolve a common ambiguity in compact Bellman notation: a field, its scalar value, its state-function representative and an operator on functions are different mathematical objects. A transition alone does not supply utility, discounting, expectations or a policy. Conditional distributions and integrability must be stated; a fixed independent <a href="../operator/#kernels">shock probability distribution</a> is a special assumption, not a consequence of diagram wiring.</p>
+<p>These distinctions resolve a common ambiguity in compact Bellman notation: a variable, its scalar value, its state-function representative and an operator on functions are different mathematical objects. A transition alone does not supply utility, discounting, expectations or a policy. Conditional distributions and integrability must be stated; a fixed independent <a href="../operator/#kernels">shock probability distribution</a> is a special assumption, not a consequence of diagram wiring.</p>
 <h3 id="representation-and-interpretation">Representation and interpretation<a class="headerlink" href="#representation-and-interpretation" title="Permanent link">&para;</a></h3>
-<p>This entry owns the account of the four graphs of a stage, their grains and their value bundles. The two initial diagrams are the backward and the forward graphs on fields; the two builders graphs act on functions, backward, and on measures, forward. Whole builders, <a href="../operator/">primitive operators</a> and the <a href="../sub_builder/">sub-builders</a> that authored nodes denote provide different inspection grains. Their boundaries need not nest, and arithmetic remains within the retained equation and function definitions.</p>
+<p>This entry owns the account of the four graphs of a stage, their grains and their value bundles. The two initial diagrams are the backward and the forward graphs on initial wires; the two builders graphs act on functions, backward, and on measures, forward. Whole builders, <a href="../operator/">primitive operators</a> and the <a href="../sub_builder/">sub-builders</a> that authored nodes denote provide different inspection grains. The boxes of these grains need not nest, and arithmetic remains within the retained equation and function definitions.</p>
 <p>The origins of a box and the analytic conditions of the stage are answers of queries, not parts of the native graph. A missing interpretation rule is reported while the initial diagrams remain inspectable; display text is not parsed again to recover meaning.</p>
 <p>See <a href="../../Bellman-Sym/API/stage/02-initial/">The initial diagrams</a>, <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> and <a href="../methodization/">methodization</a>.</p>
 <p>The backward initial diagram preserves the authored policy block separately.
@@ -8349,8 +8433,8 @@ builder is the push-forward through the policy-indexed transition
 <span class="arithmatex">\(g_{\succ,c}\)</span>, with any policy-dependent conditional distribution in its
 kernel data. Exact Evaluation reads no policy. The insertion of the policy is
 a factor of the pullback and of the push-forward at the policy, which their
-cards write out, <code>𝑉≻(𝑔≻(m_d, 𝑐(m_d)))</code> and
-<code>μ({m_d ∈ Xm | 𝑔≻(m_d, 𝑐(m_d)) ∈ B})</code>, and no stage of the applications forms a
+cards write out, <code>𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))</code> and
+<code>μ∼({m_d ∈ Xm | 𝑔≻(m_d, 𝑐∼(m_d)) ∈ B})</code>, and no stage of the applications forms a
 separate <code>PolicyInsertion</code> row. The policy is typed once, on the policy builder's
 output, and no wire joins that output to the policy-indexed builders; how the
 backward builders and the policy builder are joined is stated at
@@ -8386,7 +8470,7 @@ factored grains are answered by <code>semgraph.record</code>, below.</p>
 </tr>
 <tr>
 <td><strong>Sub-builder</strong> (<code>node</code> in code)</td>
-<td>The <a href="../sub_builder/">sub-builders</a>, the operators the statements marked <code>!node</code> denote, closed, with their definitions and actual dependencies. Unmarked equations remain wherever the composition needs them. A sub-builder's output is a function wire of its own, which a method can represent exactly or by an admitted approximation. The result of an operator occurrence inside an unmarked line (an <code>E</code>, an <code>argmax</code>, or a <code>solve</code>) is a wire the construction makes, not an authored one: it is present in the builders graphs below the builder grain, absent from the initial diagrams, and admits only the operation's own method. Attaching that method does not make the occurrence a node; <code>!node</code> alone creates the authored boundary.</td>
+<td>The <a href="../sub_builder/">sub-builders</a>, the operators the statements marked <code>!node</code> denote, closed, with their definitions and actual dependencies. Unmarked equations remain wherever the composition needs them. A sub-builder's output is a function wire of its own, which a method can represent exactly or by an admitted approximation. The result of an operator occurrence inside an unmarked line (an <code>E</code>, an <code>argmax</code>, or a <code>solve</code>) is a wire the construction makes, not an authored one: it is present in the builders graphs below the builder grain, absent from the initial diagrams, and admits only the operation's own method. Attaching that method does not make the occurrence a node; only the mark <code>!node</code> makes an authored sub-builder.</td>
 </tr>
 <tr>
 <td><strong>Factored</strong></td>
@@ -8428,7 +8512,7 @@ writes the aggregation inside the expectation denotes the canonical form
 with the aggregator inside the integral. Whether
 an aggregation's map is affine in its value inputs is never a condition of
 construction. A sub-term that carries no value input,
-a named function of fields, a parameter, an expression in fields and
+a named function of variables, a parameter, an expression in variables and
 shocks, is part of the aggregation's map, never a box. The stored form of
 every equation is the retained term; the printed string and the compiled
 function are queries. A <code>!node</code> statement denotes a
@@ -8500,13 +8584,13 @@ of the tensor carried on; no box unbundles it.</p>
 space that is a disjoint union of the branches' state spaces, and functions on
 a disjoint union are a tuple of functions, one per label, so a branch also
 shows as several value wires side by side. The two differ in what is put side
-by side: a bundle is indexed by the value fields the perch declares and its
+by side: a bundle is indexed by the value variables the perch declares and its
 components are functions on one state space, across which a kernel acts; a
 branch tuple is indexed by labels and its components are functions on different
 state spaces, across which the operator is a case analysis. A drawing shows a
 bundle as one thick wire labeled with its components and a branch tuple as one
 labeled wire per alternative meeting the aggregation of the selection line,
-and never the other way round. The thick wire says what the graph does, not what a header declares: at a graph's own boundary the graph stands for the box on its own side and one box is still required on the other, so the input <code>V[&gt;]</code> of <code>cons.bl</code>'s backward graph stands at the boundary, the decision builder and the policy builder each reading it, the policy builder by the derivative term <code>D_{a}V[&gt;]</code>. In type notation the wire the arrival pullback of <code>cons.bl</code> writes is
+and never the other way round. The thick wire says what the graph does, not what a header declares: at the inputs and outputs of a graph the graph stands for the box on its own side and one box is still required on the other, so the input <code>V[&gt;]</code> of the backward graph of <code>cons.bl</code>, the consumption stage of the portfolio-choice application, stands among the graph's inputs, the decision builder and the policy builder each reading it, the policy builder by the derivative term <code>D_{a}V[&gt;]</code>. In type notation the wire the arrival pullback of <code>cons.bl</code> writes is
 <code>V∘g : m → ℝ</code>; the drawing writes the same wire in the calculus
 spelling it uses for every other wire, <code>V(g(m))</code>.</p>
 <p>A graph — an initial diagram or a builders graph — fixes the mathematical
@@ -8589,15 +8673,15 @@ and outputs. It adds no alternative graph language or second set of edges.</p>
 </tr>
 <tr>
 <td><code>.calibration</code></td>
-<td>Supplied parameter values, or <code>None</code> before <a href="../calibration/">calibration</a>.</td>
+<td>Supplied parameter values, or <code>None</code> before <a href="../calibration/">parameterization</a>.</td>
 </tr>
 </tbody>
 </table>
 <p>The record holds no copy of the origins or the methods: the origins of a box
-are its data, read with the box's <code>kernel().origins</code>, and the methods attached
+are its data, read with the <code>origins</code> of the box's <code>kernel</code>, and the methods attached
 inside a graph are read with that graph's <code>methods</code>.</p>
 <p>An initial diagram includes any supplied functions still required through its
-retained definitions after its declared field inputs. Model parameters
+retained definitions after its declared inputs. Model parameters
 remain named inside those definitions, with their declarations and values
 available separately. Function arguments remain distinct from model
 parameters, captures and locally bound variables.
@@ -8615,7 +8699,7 @@ rule. Conditions on formula domains remain explicit.</p>
 builders graph, or a refusal where one cannot be constructed. A query derives
 the requested grain from those retained objects and caches it for the stage
 version. <code>ElaboratedStage</code> has seven attributes: <code>name</code>, <code>metadata</code>,
-<code>definitions</code>, <code>initial</code>, <code>_builders</code>, <code>bindings</code> and <code>provenance</code>, the fifth the stored record of the two builders graphs, which <code>stage.builder</code> reads. The object is a <a href="../stage/">stage occurrence</a>, one stage file elaborated at one position of a <a href="../period/">period</a>; a binding adds to it in place and returns it, and a different text is elaborated again as its own stage occurrence. Definitions retain
+<code>definitions</code>, <code>initial</code>, <code>_builders</code>, <code>bindings</code> and <code>provenance</code>, the fifth the stored record of the two builders graphs, which <code>stage.builder</code> reads. The object is a <a href="../stage/">stage occurrence</a>, one stage file elaborated at one position of a <a href="../period/">period</a>; each <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">layering step</a> returns a new stage version and leaves the stage it is applied to unchanged, and a different text is elaborated again as its own stage occurrence. Definitions retain
 source equations; queries derive their mathematical and display information.</p>
 <!-- /synth -->
 
@@ -8631,7 +8715,7 @@ printed preview does not replace them.</p>
 <p><code>stage.builder.bwd.primitives</code> and <code>stage.builder.fwd.primitives</code> read the
 operations of the two builders graphs, one box per primitive operator, and
 <code>stage.dcsn.builder.bwd.list()</code> lists the operations of one builder in the
-order of application. <code>stage.definitions.denote("cons:g:dcsn_to_cntn")</code>
+order of application. <code>stage.definitions["cons:g:dcsn_to_cntn"].math</code>
 answers the complete law of motion of a forward block, and the records of
 kind <code>G</code> the value aggregators of the backward blocks. A builder's inputs
 and outputs are <code>stage.dcsn.builder.bwd.signature()</code>, and the inputs and
@@ -8640,24 +8724,26 @@ parts, <code>inputs</code> and <code>outputs</code>.</p>
 <!-- /synth -->
 
 <!-- synth: class=working, source=packages/bellman/bellman/stage/inventory.py, date=2026-09-07 -->
-<p><code>denote()</code> is the one verb below the stage, and <code>view()</code> is the stage's
+<p>Every piece of a stage answers <code>.math</code>, and <code>view()</code> is the stage's
 own: <code>stage.view()</code> prints the inventory of the occurrence, while
-<code>stage.definitions.denote("&lt;identity&gt;")</code> for a definition and
-<code>stage.dcsn.builder.bwd["pullback"].denote()</code> for a box each answer a
+<code>stage.definitions["&lt;identity&gt;"].math</code> for a definition and
+<code>stage.dcsn.builder.bwd["pullback"].math</code> for a box each answer a
 record whose printed form is that piece's card. A card carries the typed
 inputs and outputs under <code>Signature</code>, the rule the piece applies, the
 operations of a builder in the order of application, the conditions and, on
-a methodized version, the method bound within the piece, and under a light
+a methodized stage, the method bound within the piece, and under a light
 line the lines of the stage file it comes from (<a href="../semantics/">semantics</a>).
-<code>print(piece)</code> prints the same card. <code>kernel()</code> on a box
-prints the pointwise map the operator applies. Kernel arguments are
+<code>print(piece)</code> prints the same card. The read <code>kernel</code> of a box
+answers the record <code>Kernel</code> of the pointwise map the operator applies, whose
+<code>math</code> prints that map. Kernel arguments are
 pointwise values; the coordinates of a function on a wire describe where
 that function is evaluated. The two lists need not coincide.</p>
-<p><code>compile_kernel()</code> on a box answers one plain Python function of a supported
-kernel, on a symbolic version as on a calibrated one, taking the kernel's
-arguments and then the values of the parameters it reads, which
-<code>kernel().parameter_values</code> holds in that order; <code>kernel().python</code> is its
-text. It is refused under the rule <code>kernel-target</code> for a box whose
+<p>The <code>func</code> of a kernel evaluates a supported kernel at the calibration of the
+stage, and <code>func.compiled</code> is one plain Python function, on a symbolic version
+as on a calibrated one, taking the kernel's arguments and then the values of
+the parameters it reads, which the kernel's <code>parameter_values</code> holds in that
+order; the kernel's <code>python</code> is its text. The <code>func</code> is refused under the
+rule <code>kernel-target</code> for a box whose
 kernel is neither a law of motion nor a value aggregator, as an expectation's
 or an evaluation's is, and for a row whose rule has no side that is an
 explicit function of its inputs, as the identification of a policy block has
@@ -8674,8 +8760,9 @@ wires include
 a value function such as <code>V[&gt;](·)</code>, its composition with the transition
 <code>V[&gt;](g(·))</code>, an expectation's result, an objective function of state and
 control <code>V(·, ·)</code>, the declared
-policy of a maximization <code>π(·)</code>, the functions the policy lines define on the
-continuation states (<code>c[&gt;](·)</code>, <code>m_d[&gt;](·)</code>) and a policy function <code>c(·)</code>.
+policy of a maximization <code>π(·)</code>, the representing functions of the auxiliary
+variables that the policy lines define on the continuation states (<code>c[&gt;](·)</code>,
+<code>m_d[&gt;](·)</code>) and a policy function <code>c(·)</code>.
 States, controls and shocks are coordinates of the functions on backward wires, not separate wires. A kernel's arguments are the pointwise values used to define those functions, and the aggregation's results are the
 functions themselves. An <strong>evaluation</strong> operation (<code>Evaluation</code>) is the
 identity from a derived carrier into a declared carrier. Its object may be a
@@ -8686,15 +8773,14 @@ builder at a policy, the policy instead indexes the pullback, aggregation or
 conditional distribution in which it occurs.</p>
 <p><strong>Pullback of the function along the law of motion g</strong> composes a supplied function with g, V ↦ V∘g; its forward partner is the <strong>push-forward through the law of motion g</strong>, μ ↦ g_#μ. <strong>Value
 aggregation G</strong> applies the complete value calculations defined by G and
-yields the value functions or, when a control is bound, the objective functions, using the pulled-back function or an expectation's result as its input (see <a href="../aggregation/">aggregation</a>). The policy builder uses the same kinds: its objective or residual is aggregated on the decision coordinates after the pullback along g. On the continuation grid, the inverse-Euler candidate line <code>c[&gt;]</code> forms one <code>Aggregation</code> whose rule is the line's relation, an inequality or a complementarity included, and the coordinate line <code>m_d[&gt;]</code> another, each reading the derivative of the continuation value at the saving by the term <code>D_{a}V[&gt;]</code>, with the author's derivative lines and inverse marginal utility and no automatic differentiation. Where the candidate line carries the clause <code>⟂ a &gt;= 0</code>, as in <code>methods.bl</code>, the methods file beside <code>cons.bl</code>, the candidate at each saving is a set: the interior value alone where the saving is positive, and every value up to it at zero saving. The candidate and the coordinate are then correspondences, printed <code>𝑐≻ : Xa ⇉ ℝ₊₊</code> and <code>𝑚_d≻ : Xa ⇉ Xm</code>. The identification line <code>c = c[&gt;]</code> forms the <code>Pullback</code> of the policy along the coordinate map <code>m_d[&gt;]</code>, equated to the candidate; its rule holds at every value admitted at each saving, the corner, consumption equal to cash on hand, among them (<a href="../../Bellman-Sym/10-constraints/">Constraints</a> §4.3). The grid line is checked against the law of motion solved for the decision coordinate, and a line that disagrees is refused under the rule <code>grid-line-consistency</code>. An operative <code>argmax</code> line forms an <code>Argmax</code> row, whose output is the set of maximizing policies; and a <code>solve</code> line forms one <code>Aggregation</code> of its residuals. Expectation
+yields the value functions or, when a control is bound, the objective functions, using the pulled-back function or an expectation's result as its input (see <a href="../aggregation/">aggregation</a>). The policy builder uses the same kinds: its objective or residual is aggregated on the decision coordinates after the pullback along g. On the continuation states, the inverse-Euler candidate line forms one <code>Aggregation</code> whose rule is the line's relation, an inequality or a complementarity included, and the coordinate line <code>m_d[&gt;]</code> another, each reading the derivative of the continuation value at the saving by the term <code>D_{a}V[&gt;]</code>, with the author's derivative lines and inverse marginal utility and no automatic differentiation. The candidate <code>c[&gt;]</code> and the coordinate <code>m_d[&gt;]</code> are auxiliary variables, which an equation defines and no header lists, and the candidate is not the control. Where the candidate line carries the clause <code>⟂ a &gt;= 0</code>, as in <code>methods.bl</code>, the methods file beside <code>cons.bl</code>, the candidate at each saving is a set: the interior value alone where the saving is positive, and every value up to it at zero saving. The candidate and the coordinate are then correspondences, printed <code>𝑐≻ : (a : Xa) ⇉ ℝ₊₊</code> and <code>𝑚_d≻ : (a : Xa) ⇉ Xm</code>. The identification line <code>c = c[&gt;]</code> forms the <code>Pullback</code> of the policy along the coordinate map <code>m_d[&gt;]</code>, equated to the candidate; its rule holds at every value admitted at each saving, the corner, consumption equal to cash on hand, among them (<a href="../../Bellman-Sym/10-constraints/">Constraints</a> §4.3). The grid line is checked against the law of motion solved for the decision coordinate, and a line that disagrees is refused under the rule <code>grid-line-consistency</code>. An operative <code>argmax</code> line forms an <code>Argmax</code> row, whose output is the set of maximizing policies; and a <code>solve</code> line forms one <code>Aggregation</code> of its residuals. Expectation
 remains a separate operation. The kinds of the rows are <code>Pullback</code>, <code>Aggregation</code>, <code>Expectation</code>, <code>Evaluation</code> and <code>Argmax</code> (<a href="../../Bellman-Sym/reference/operations/">operations</a>): a relation is the rule of a row whose output is among its own unknowns, and no kind of its own. A line attached to an operative line by a dotted id, as the first-order condition <code>optimality.euler</code> is attached to the argmax line <code>optimality</code>, is that row's property: it forms no row, no address and no method place, and it prints under the row.</p>
-<p>A value-type field sent backward, including a constant such as age or a bound, is a wire of the initial backward diagram. The corresponding builders graph carries its representing function. A constant field's empty state dependence does not make it a calibrated parameter.</p>
-<p>In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated declarations share their operators and calibration sources. Their supplied fields may differ, and methods and settings remain separate numerical choices. A stage occurrence's position is an address in the trellis, not an input to its equations.</p>
+<p>In the backward initial diagram an initial wire of type <code>!object</code> can identify a declared variable of value type, including a constant such as age or a bound. The corresponding builders graph carries its representing function. A constant variable's empty state dependence does not make it a calibrated parameter.</p>
+<p>In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated declarations share their operators and calibration sources. Their supplied inputs may differ, and methods and settings remain separate numerical choices. A stage occurrence's position is an address in the trellis, not an input to its equations.</p>
 <p>Parameters belong with definitions and calibration. They are held fixed
 when the functions act on states, controls or supplied functions, and are
 not drawn as separate semgraph wires. Their identities, domains and any
-supplied values remain inspectable. An uncalibrated parameter remains a
-symbolic quantity; its restrictions still apply. A parameter's absence
+supplied values remain inspectable. An uncalibrated parameter retains its declared name and restrictions. A parameter's absence
 from the displayed inputs does not remove it from the mathematical model.</p>
 <!-- synth: class=canonical, source=docs/bellman-calculus/03-Stages and perches.md, date=2026-09-07 -->
 <h2 id="sources-and-related-concepts">Sources and related concepts<a class="headerlink" href="#sources-and-related-concepts" title="Permanent link">&para;</a></h2>

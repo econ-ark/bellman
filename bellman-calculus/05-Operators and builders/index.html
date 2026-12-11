@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3199,10 +3289,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#8-the-defined-field-function-with-a-handler" class="md-nav__link">
+  <a href="#8-the-representing-function-and-its-handler" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8. The defined field function with a handler
+        8. The representing function and its handler
       
     </span>
   </a>
@@ -3707,7 +3797,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6223,7 +6313,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7925,7 +8015,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8207,10 +8297,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#8-the-defined-field-function-with-a-handler" class="md-nav__link">
+  <a href="#8-the-representing-function-and-its-handler" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8. The defined field function with a handler
+        8. The representing function and its handler
       
     </span>
   </a>
@@ -8387,30 +8477,30 @@
 <details class="info">
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../03-Stages%20and%20perches/">Stages and perches</a> defines the stage operators and their information requirements.
-<strong>Builds on</strong> — <a href="../04-fields%2C%20functions%20and%20types/">Fields, functions and types</a> states the field and function distinction.
-<strong>Used by</strong> — Bellman-SYM's <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a>, whose rules R7–R10 distinguish evaluation, selection, and implicit relations, and its <a href="../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a>, whose §7 distinguishes an implicit policy relation from a selection and which defines the source marks; <a href="../../Bellman-Sym/03-field-equations/">Field equations</a> and <a href="../../Bellman-Sym/04-methodization/">Methodization</a>, the source forms and attachment forms of the operators defined here.</p>
+<strong>Builds on</strong> — <a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> states the variable and function distinction.
+<strong>Used by</strong> — Bellman-SYM's <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a>, whose rules R7–R10 distinguish evaluation, selection, and implicit relations, and its <a href="../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a>, whose §7 distinguishes an implicit policy relation from a selection and which defines the source marks; <a href="../../Bellman-Sym/03-field-equations/">Stage equations</a> and <a href="../../Bellman-Sym/04-methodization/">Methodization</a>, the source forms and attachment forms of the operators defined here.</p>
 </details>
 <div class="admonition note">
 <p class="admonition-title">Not yet drafted — stub notes only</p>
 <p>Structural outline and placeholders only; not yet a finished chapter.</p>
 </div>
 <p>An <strong>operator</strong> maps objects in a specified domain to objects in a specified codomain. A <strong>builder</strong> composes simpler operators into the operator of one edge of the stage, or into the policy builder or the optimizing decision builder, which are the image of no edge: a backward builder is a value-recursion step, and a forward builder maps a distribution at one perch to a distribution at the next. We use <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span> for decision evaluation under a fixed policy, <span class="arithmatex">\(\mathbb T_\succ\)</span> for optimization, and <span class="arithmatex">\(\mathbb T_\prec\)</span> for arrival evaluation. The corresponding stage compositions are <span class="arithmatex">\(\mathbb T_\pi=\mathbb T_\prec\circ\mathbb T_{\succ,\pi}\)</span> and <span class="arithmatex">\(\mathbb T=\mathbb T_\prec\circ\mathbb T_\succ\)</span>. <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6 derives the builders <span class="arithmatex">\(\mathbb T_\prec\)</span> and <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span>, and the forward builders of §9 below, as the images of the transitions of a stage under its models, where a transition is a law of motion with its shock law.</p>
-<p>A <strong>handler</strong> is a numerical routine attached to an operator. The scalar ranks below specialize the tuple ranks of <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6. With several fields, the policy rule defines one policy, and every decision field is evaluated at it.</p>
-<p>Here <span class="arithmatex">\(\mathsf L\)</span> is the value line (the declared set of a value field), <span class="arithmatex">\(\eta\)</span> and <span class="arithmatex">\(\zeta\)</span> are the post-decision and pre-decision shocks on spaces <span class="arithmatex">\(\mathsf Z_\eta\)</span> and <span class="arithmatex">\(\mathsf Z_\zeta\)</span>, and <span class="arithmatex">\(\Upsilon\)</span> interprets the declared equations as mathematical operations. At perch <span class="arithmatex">\(p\)</span>, <span class="arithmatex">\(\mathsf V_p\)</span> is a chosen space of value functions on state space <span class="arithmatex">\(\mathsf X_p\)</span>. The feasible state–action pairs form <span class="arithmatex">\(\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}\)</span>, and <span class="arithmatex">\(\mathsf Q_\Gamma\)</span> is a chosen space of choice-value functions on those pairs. Policies in <span class="arithmatex">\(\Pi_\Gamma\)</span> are measurable and feasible. These domains must make each displayed operation defined and closed under the required compositions. Every expectation below requires absolute integrability on its stated domain; fixed shock laws in the displays are conditional laws independent of the source information. State-dependent laws retain their conditioning arguments.</p>
+<p>A <strong>handler</strong> is a numerical routine attached to an operator. The scalar ranks below specialize the tuple ranks of <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6. With several variables, the policy rule defines one policy, and every variable at the decision perch is evaluated at it.</p>
+<p>Here <span class="arithmatex">\(\mathsf L\)</span> is the value line (the declared set of a value variable), <span class="arithmatex">\(\eta\)</span> and <span class="arithmatex">\(\zeta\)</span> are the post-decision and pre-decision shocks on spaces <span class="arithmatex">\(\mathsf Z_\eta\)</span> and <span class="arithmatex">\(\mathsf Z_\zeta\)</span>, and <span class="arithmatex">\(\Upsilon\)</span> interprets the declared equations as mathematical operations. At perch <span class="arithmatex">\(p\)</span>, <span class="arithmatex">\(\mathsf V_p\)</span> is a chosen space of value functions on state space <span class="arithmatex">\(\mathsf X_p\)</span>. The feasible state–action pairs form <span class="arithmatex">\(\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}\)</span>, and <span class="arithmatex">\(\mathsf Q_\Gamma\)</span> is a chosen space of choice-value functions on those pairs. Policies in <span class="arithmatex">\(\Pi_\Gamma\)</span> are measurable and feasible. These domains must make each displayed operation defined and closed under the required compositions. Every expectation below requires absolute integrability on its stated domain; fixed shock laws in the displays are conditional laws independent of the source information. State-dependent laws retain their conditioning arguments.</p>
 <h2 id="1-the-forward-reading">1. The forward reading<a class="headerlink" href="#1-the-forward-reading" title="Permanent link">&para;</a></h2>
-<p>Forward operators act on <strong>distributions</strong> over state vectors; measurable transitions with specified shock laws induce <strong>pushforwards</strong>, the resulting distributions. <em>(Placeholder.)</em> Defines the push-forward (transfer / Perron–Frobenius operator); states the running example forward (the buffer-stock population transition).</p>
+<p>Forward operators act on <strong>distributions</strong> over state vectors; measurable transitions with specified shock laws induce <strong>push-forwards</strong>, the resulting distributions. <em>(Placeholder.)</em> Defines the push-forward (transfer / Perron–Frobenius operator); states the running example forward (the buffer-stock population transition).</p>
 <h2 id="2-the-backward-reading">2. The backward reading<a class="headerlink" href="#2-the-backward-reading" title="Permanent link">&para;</a></h2>
-<p>The field reading starts from a random continuation field <span class="arithmatex">\(\mathrm V_\succ\)</span>, a decision state <span class="arithmatex">\(\mathrm X\)</span>, and a feasible decision action <span class="arithmatex">\(\mathrm A\)</span>, with the latter two measurable at decision information <span class="arithmatex">\(\mathcal F_\sim\)</span>. For integrable local payoff,</p>
+<p>The population interpretation starts from a random continuation variable <span class="arithmatex">\(\mathrm V_\succ\)</span>, a decision state <span class="arithmatex">\(\mathrm X\)</span>, and a feasible decision action <span class="arithmatex">\(\mathrm A\)</span>, with the latter two measurable at decision information <span class="arithmatex">\(\mathcal F_\sim\)</span>. For integrable local payoff,</p>
 <div class="arithmatex">\[
 \mathrm Q=\mathbb E[G_\succ(\mathrm V_\succ,\mathrm X,\mathrm A,\eta)\mid\mathcal F_\sim].
 \]</div>
-<p>This is a field identity along the chosen trajectory. To compare every feasible action, specify a continuation representative <span class="arithmatex">\(v_\succ\)</span>, the transition, and the conditional shock law on all required states and actions. Then the pointwise choice value is</p>
+<p>This is an identity along the chosen trajectory. To compare every feasible action, specify a representing function <span class="arithmatex">\(v_\succ\)</span> of the continuation value, the transition, and the conditional shock law on all required states and actions. Then the pointwise choice value is</p>
 <div class="arithmatex">\[
 B_\succ(x,a,v_\succ)
 =\int_{\mathsf Z_\eta}G_\succ\bigl(v_\succ(g_\succ(x,a,\eta)),x,a,\eta\bigr)\,\mu_\eta(\mathrm d\eta).
 \]</div>
 <p>This is the form with the aggregation inside the integral. A statement may also apply a map outside it, <span class="arithmatex">\(B_\succ=G^{\mathrm{out}}_\succ(\int\cdots)\)</span>, the two-map form of <a href="../03-Stages%20and%20perches/">Stages and perches</a> §2.3a.</p>
-<p>The corresponding almost-sure representation requires <span class="arithmatex">\(\mathrm V_\succ=v_\succ(\mathrm X_\succ)\)</span> and state-generated measurability, as in <a href="../03-Stages%20and%20perches/">Stages and perches</a> §2.2. The declared set of a value field alone supplies no square-integrability claim. Selection chooses a policy; the transition, conditional shock law and aggregator indexed by that policy define the builder at the policy.</p>
+<p>The corresponding almost-sure representation requires <span class="arithmatex">\(\mathrm V_\succ(\omega)=v_\succ(\mathrm X_\succ(\omega))\)</span> and state-generated measurability, as in <a href="../03-Stages%20and%20perches/">Stages and perches</a> §2.2. The declared set of a value variable alone supplies no square-integrability claim. Selection chooses a policy; the transition, conditional shock law and aggregator indexed by that policy define the builder at the policy.</p>
 <table>
 <thead>
 <tr>
@@ -8421,8 +8511,8 @@ B_\succ(x,a,v_\succ)
 </thead>
 <tbody>
 <tr>
-<td>Field</td>
-<td>random continuation field and random state/action</td>
+<td>Variable</td>
+<td>random continuation variable and random state/action</td>
 <td>conditional expectation of the integrable local payoff</td>
 </tr>
 <tr>
@@ -8447,16 +8537,16 @@ B_\succ(x,a,v_\succ)
 \qquad
 \langle\mathbb M_{\succ,\pi}\mu,f\rangle=\langle\mu,P_{\succ,\pi}f\rangle.
 \]</div>
-<p><em>(Placeholder.)</em> Develop the pairing from integration against the transition laws. The formulas extend to absolutely integrable evaluations. They do not pair probability propagation with reward-bearing Bellman evaluation: in constant-discount expected utility, <span class="arithmatex">\(\mathbb T_{\succ,\pi}f=\bar r_\pi+\beta P_{\succ,\pi}f\)</span>, where <span class="arithmatex">\(\bar r_\pi\)</span> is expected reward under <span class="arithmatex">\(\pi\)</span>. Optimization and nonlinear aggregation remain separate operations.</p>
+<p><em>(Placeholder.)</em> Develop the pairing from integration against the transition laws. The formulas hold for every measurable <span class="arithmatex">\(f\)</span> integrable under the image measure, and for every nonnegative measurable <span class="arithmatex">\(f\)</span> (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6). They do not pair probability propagation with reward-bearing Bellman evaluation: in constant-discount expected utility, <span class="arithmatex">\(\mathbb T_{\succ,\pi}f=\bar r_\pi+\beta P_{\succ,\pi}f\)</span>, where <span class="arithmatex">\(\bar r_\pi\)</span> is expected reward under <span class="arithmatex">\(\pi\)</span>. Optimization and nonlinear aggregation remain separate operations.</p>
 <p><a id="4-why-the-field-graph-supports-both"></a></p>
 <h2 id="4-forward-and-backward-interpretations">4. Forward and backward interpretations<a class="headerlink" href="#4-forward-and-backward-interpretations" title="Permanent link">&para;</a></h2>
-<p>The same authored <code>.bl</code> equations specify transitions, laws, and value evaluation. <em>(Placeholder.)</em> Explain how forward propagation uses the transitions and a supplied policy, while backward evaluation additionally uses the reward and policy rule. The field and function diagrams are representations of that model under their stated assumptions; a bare transition graph does not determine preferences.</p>
+<p>The same authored <code>.bl</code> equations specify transitions, laws, and value evaluation. <em>(Placeholder.)</em> Explain how forward propagation uses the transitions and a supplied policy, while backward evaluation additionally uses the reward and policy rule. The initial diagrams and the functional diagram of <a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> §4 are representations of that model under their stated assumptions; a bare transition graph does not determine preferences.</p>
 <p><a id="5-operators-point-kernels-induced-aggregators-selection-and-evaluation"></a></p>
 <h2 id="5-evaluating-and-selecting-actions">5. Evaluating and selecting actions<a class="headerlink" href="#5-evaluating-and-selecting-actions" title="Permanent link">&para;</a></h2>
-<p><strong>A builder as a term.</strong> A builder equation is not a single operation but a composition of operations, each with stated inputs and outputs, inserted by the meaning map. The continuation-to-decision builder <span class="arithmatex">\(\mathbb{T}_{\succ}\)</span> factors through:</p>
+<p><strong>A builder as a term.</strong> A builder equation is not a single operation but a composition of operations, each with stated inputs and outputs, inserted by the interpretation <span class="arithmatex">\(\Upsilon\)</span>. The continuation-to-decision builder <span class="arithmatex">\(\mathbb{T}_{\succ}\)</span> factors through:</p>
 <ol>
 <li>
-<p>the <strong>point backward kernel</strong></p>
+<p>the <strong>pointwise aggregator</strong></p>
 <div class="arithmatex">\[
 G_\succ:\mathsf L\times\operatorname{Gr}(\Gamma)\times\mathsf Z_\eta\to\mathsf L,
 \]</div>
@@ -8491,7 +8581,7 @@ s:\mathsf Q_\Gamma\rightharpoonup\Pi_\Gamma,
 G_{\succ,\pi}\bigl(v_\succ(g_{\succ,\pi}(x,\eta)),x,\eta\bigr)\,
 \mu_{\eta,\pi}(d\eta\mid x).
 \]</div>
-<p>Here the policy is part of the indexed law of motion, aggregator and conditional distribution. Exact Evaluation is an identity on a function or a set of feasible policies; it neither supplies nor applies <span class="arithmatex">\(\pi\)</span>. In the endogenous grid method (EGM) and non-concave refinements a numerical method may also apply <span class="arithmatex">\(\operatorname{upper\_env}\)</span> to its candidate representation.</p>
+<p>Here <span class="arithmatex">\(g_{\succ,\pi}(x,\eta)=g_\succ(x,\pi(x),\eta)\)</span>, <span class="arithmatex">\(G_{\succ,\pi}(w,x,\eta)=G_\succ(w,x,\pi(x),\eta)\)</span> and <span class="arithmatex">\(\mu_{\eta,\pi}(\cdot\mid x)=\mu_\eta(\cdot\mid x,\pi(x))\)</span>, so the policy is part of the indexed law of motion, aggregator and conditional distribution. Exact <a href="../catalogues/operators/#evaluation">Evaluation</a> is an identity on a function or a set of feasible policies; it neither supplies nor applies <span class="arithmatex">\(\pi\)</span>. In the endogenous grid method (EGM) and non-concave refinements a numerical method may also apply <span class="arithmatex">\(\operatorname{upper\_env}\)</span>, an upper-envelope step that discards each candidate point whose value lies below that of another candidate at the same decision state, to its candidate representation.</p>
 </li>
 </ol>
 <p>Thus</p>
@@ -8501,9 +8591,9 @@ G_{\succ,\pi}\bigl(v_\succ(g_{\succ,\pi}(x,\eta)),x,\eta\bigr)\,
 \qquad
 (\max Q)(x)=Q(x,s(Q)(x)).
 \]</div>
-<p>The maximum is recovered on this attained-selection domain. Without attainment the optimizing value is a supremum and this selection formula need not be defined. For additive expected utility with constant discount, <span class="arithmatex">\(B_\succ\)</span> can be decomposed internally into pullback along <span class="arithmatex">\(g_\succ\)</span>, Markov expectation over <span class="arithmatex">\(\eta\)</span>, and reward aggregation. In the nonlinear-kernel case, that separation is not generally valid: <span class="arithmatex">\(B_\succ\)</span> is the displayed integral of the pointwise aggregator.</p>
+<p>The maximum is recovered on this attained-selection domain. Without attainment the optimizing value is a supremum and this selection formula need not be defined. For additive expected utility with constant discount, <span class="arithmatex">\(B_\succ\)</span> can be decomposed internally into pullback along <span class="arithmatex">\(g_\succ\)</span>, Markov expectation over <span class="arithmatex">\(\eta\)</span>, and reward aggregation. For a nonlinear aggregator, that separation is not generally valid: <span class="arithmatex">\(B_\succ\)</span> is the displayed integral of the pointwise aggregator.</p>
 <p>Numerical methods may approximate expectations by quadrature, simulation, or finite summation. A first-order inversion approximates the same optimum as direct maximization only under its feasibility, optimality, selection, and domain-coverage conditions. Interpolation and candidate-envelope comparisons may be internal steps of a numerical method; choosing that method does not add an authored envelope equation or change exact Evaluation. An authored envelope operation has its own mathematical meaning and assumptions. Supported attachment forms are specified by Bellman-SYM's rules for <a href="../../wiki/methodization/">methodization</a>.</p>
-<p>The transition maps, shock laws, feasibility graph, and aggregator kernels are model data. They generate operators under <span class="arithmatex">\(\Upsilon\)</span>, but the family of operators is fixed by the stage file and its calibration. Supplied value-type fields are its arguments; a constant read by a shock law selects that law at its supplied value. A handler may fuse neighboring operators in the realized computation, but the model-side term remains the same. Which operators become separate code and which are lumped is a methodization choice — a <em>cut</em> through the operator hierarchy — not something the calculus fixes.</p>
+<p>The transition maps, shock laws, feasibility graph, and aggregators are model data. They generate operators under <span class="arithmatex">\(\Upsilon\)</span>, but the family of operators is fixed by the stage file and its calibration. Supplied variables of value type are its arguments; a constant read by a shock law selects that law at its supplied value. A handler may fuse neighboring operators in the realized computation, but the model-side term remains the same. Which operators become separate code and which are combined is a methodization choice — a <em>cut</em> through the operator hierarchy — not something the calculus fixes.</p>
 <p>The decision-to-arrival builder <span class="arithmatex">\(\mathbb{T}_\prec\)</span> is the policy-free induced aggregator</p>
 <div class="arithmatex">\[
 \mathbb{T}_\prec=B_\prec:\mathsf V_\sim\to\mathsf V_\prec,
@@ -8513,8 +8603,8 @@ G_{\succ,\pi}\bigl(v_\succ(g_{\succ,\pi}(x,\eta)),x,\eta\bigr)\,
 \int_{\mathsf Z_\zeta}
 G_\prec\bigl(v(g_\prec(x_\prec,\zeta)),x_\prec,\zeta\bigr)\,\mu_\zeta(d\zeta).
 \]</div>
-<p>With the identity arrival aggregator, <span class="arithmatex">\(G_\prec(w,x_\prec,\zeta)=w\)</span>, so <span class="arithmatex">\(\mathbb{T}_\prec\)</span> is the pure Markov expectation over the pre-decision shock. The difference between the two backward edges is not "max versus no max"; it is that the decision edge has a policy selection and an indexed-builder layer while the arrival edge does not.</p>
-<p>There is a useful spectrum of how much of this composition to expose. A modeler may write a generated Bellman line such as
+<p>With the identity arrival aggregator, <span class="arithmatex">\(G_\prec(w,x_\prec,\zeta)=w\)</span>, so <span class="arithmatex">\(\mathbb{T}_\prec\)</span> is the pure Markov expectation over the pre-decision shock. The difference between the two backward edges is not the presence or absence of a maximum: the decision edge has a policy selection and an indexed-builder layer, and the arrival edge has neither.</p>
+<p>A modeler may expose more or less of this composition. A modeler may write a generated Bellman line such as
 <span class="arithmatex">\(v(x)=\sup_{a\in\Gamma(x)}B_\succ(x,a,v_\succ)\)</span>,
 or may expose the induced aggregator and policy separately:
 <span class="arithmatex">\(Q=B_\succ(v_\succ)\)</span>, <span class="arithmatex">\(\pi=s(Q)\in\operatorname{argmax} Q\)</span>, and
@@ -8536,12 +8626,12 @@ or may expose the induced aggregator and policy separately:
 <div class="arithmatex">\[
 \mathbb T_{\succ,\pi}v_\succ=B_{\succ,\pi}v_\succ.
 \]</div>
-<p>At the supplied continuation function, the fixed-policy builder equals the optimizing value whenever the policy selects a maximizer at every decision state. This need not be the particular selection supplied by <span class="arithmatex">\(s\)</span>, and does not identify the two operators on all continuation functions. The selection and indexed-builder layer of a controlled-field builder is the subject of §7.</p>
+<p>At the supplied continuation function, the fixed-policy builder equals the optimizing value whenever the policy selects a maximizer at every decision state. This need not be the particular selection supplied by <span class="arithmatex">\(s\)</span>, and does not identify the two operators on all continuation functions. The selection and indexed-builder layer of a decision builder is the subject of §7.</p>
 <p><strong>The builder at a policy and the policy layer.</strong> The builder at a policy is <span class="arithmatex">\(\mathbb T_{\succ,\pi} \colon \mathsf V_\succ \to \mathsf V_\sim\)</span>, one operator for each <span class="arithmatex">\(\pi \in \Pi_\Gamma\)</span>; <span class="arithmatex">\(\mathbb T_\succ\)</span> keeps its meaning above, the optimizing builder. The policy layer is a second operator, whose inputs and outputs depend on its route. On the selection route, <span class="arithmatex">\(s \circ B_\succ \colon \mathsf V_\succ \rightharpoonup \Pi_\Gamma\)</span>, where <span class="arithmatex">\(s(B_\succ v_\succ)\in\operatorname{argmax}(B_\succ v_\succ)\)</span> under the measurable-maximizer condition of §7.3. On the relation route, the method supplies a selection into <span class="arithmatex">\(\Pi_\Gamma\)</span> from the solution of an authored relation.</p>
-<p>The semantic graph constructs the builder at a policy and the policy layer and does not compose them. In this construction, the decision builder is the operator at a policy, its signature the inputs and outputs of <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span>. The policy is a free name used by its indexed pullback, aggregation or conditional distribution, typed on the output of the policy builder and carried on no input wire. The policy builder stands in the same graph as its own part, inputs and output. Where a policy block reads a value the backward builders produce, that wire joins the two parts; no wire runs from the policy builder into a backward builder.</p>
+<p>The semantic graph constructs the builder at a policy and the policy layer and does not compose them. In this construction, the decision builder is the operator at a policy, its signature the inputs and outputs of <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span>. The policy is a free name used by its indexed pullback, aggregation or conditional distribution, typed on the output of the policy builder and carried on no input wire. The policy builder stands in the same graph as a part of its own, with its own inputs and output. Where a policy block reads a value the backward builders produce, that wire joins the two parts; no wire runs from the policy builder into a backward builder.</p>
 <p>A method states how the two parts are combined: the optimizing rule <span class="arithmatex">\(v_\succ\mapsto B_{\succ,s(B_\succ v_\succ)}v_\succ\)</span> of value-function iteration, the alternation of policy evaluation and policy improvement of Howard, or a route through a first-order condition such as the endogenous grid.</p>
-<p>The abstract dynamic programs of Sargent and Stachurski have the same two-part form: a value poset with a family of policy operators <span class="arithmatex">\(\{T_\sigma\}_{\sigma \in \Sigma}\)</span> and a selection made outside the family. Their Bellman operator is <span class="arithmatex">\(Tv = \bigvee_\sigma T_\sigma v\)</span> whenever the supremum exists, and it equals the optimizing rule under the attainment and measurable-selection conditions of §7.3. In their recursive decision process <span class="arithmatex">\((\Gamma, V, B)\)</span>, the policy operator is <span class="arithmatex">\(T_\sigma v = B(\cdot, \sigma(\cdot), v)\)</span> and a greedy selector satisfies <span class="arithmatex">\(\sigma(x) \in \arg\max_{a \in \Gamma(x)} B(x, a, v)\)</span>. Their operators are self-maps of one value space, so the counterpart of <span class="arithmatex">\(T_\sigma\)</span> is the stage composite <span class="arithmatex">\(\mathbb T_\prec \circ \mathbb T_{\succ,\pi}\)</span> under the period identification (Sargent and Stachurski 2025, <em>Dynamic Programming</em>, vol. 2, chapters "Abstract Decision Processes", sections "ADPs on Posets" and "The Bellman Equation", and "Recursive Decision Processes", sections "Definition" and "Existence of Greedy Policies").</p>
-<p>A fixed-policy calculation uses the operator at a policy supplied from outside. With further fields sent backward, the repeated operation acts on pairs of their state-independent values and the remaining representing functions (<a href="../08-periods-and-trellis/">Periods and the trellis</a> §3). A stationary problem requires both components to be fixed.</p>
+<p>The abstract dynamic programs of Sargent and Stachurski have the same two-part form: a value poset with a family of policy operators <span class="arithmatex">\(\{T_\sigma\}_{\sigma \in \Sigma}\)</span> and a selection made outside the family. Their Bellman operator is <span class="arithmatex">\(Tv = \bigvee_\sigma T_\sigma v\)</span> whenever the supremum exists, and it equals the optimizing rule under the attainment and measurable-selection conditions of §7.3. In their recursive decision process <span class="arithmatex">\((\Gamma, V, B)\)</span>, the policy operator is <span class="arithmatex">\(T_\sigma v = B(\cdot, \sigma(\cdot), v)\)</span> and a greedy selector satisfies <span class="arithmatex">\(\sigma(x) \in \arg\max_{a \in \Gamma(x)} B(x, a, v)\)</span>. Their operators are self-maps of one value space, so the counterpart of <span class="arithmatex">\(T_\sigma\)</span> is the stage composite <span class="arithmatex">\(\mathbb T_\prec \circ \mathbb T_{\succ,\pi}\)</span> under the period identification (Sargent and Stachurski 2026, <em>Dynamic Programming, Volume II: General States</em>, chapters "Abstract Decision Processes", sections "ADPs on Posets" and "The Bellman Equation", and "Recursive Decision Processes", sections "Definition" and "Existence of Greedy Policies").</p>
+<p>A fixed-policy calculation uses the operator at a policy supplied from outside. With further backward inputs, the repeated operation acts on pairs of their state-independent values and the remaining representing functions (<a href="../08-periods-and-trellis/">Periods and the trellis</a> §3). A stationary problem requires both components to be fixed.</p>
 <h2 id="7-policy-selection-and-the-builder-at-a-policy">7. Policy selection and the builder at a policy<a class="headerlink" href="#7-policy-selection-and-the-builder-at-a-policy" title="Permanent link">&para;</a></h2>
 <p>A controlled backward step separates the induced aggregator <span class="arithmatex">\(Q=B_\succ(v_\succ)\in\mathsf Q_\Gamma\)</span>, the maximizing set <span class="arithmatex">\(\operatorname{argmax}Q\subseteq\Pi_\Gamma\)</span>, a selected policy <span class="arithmatex">\(\pi=s(Q)\in\operatorname{argmax}Q\)</span>, and the decision value <span class="arithmatex">\(v_\sim=B_{\succ,\pi}v_\succ\)</span>. The surface may expose these as separate blocks or lines, but each part of the semantic split has its own inputs and outputs: <span class="arithmatex">\(B_\succ\)</span> constructs the objective, <span class="arithmatex">\(\operatorname{argmax}\)</span> gives its maximizing policies, <span class="arithmatex">\(s\)</span> selects one when the required selection exists, and <span class="arithmatex">\(B_{\succ,\pi}\)</span> contains the policy in its indexed transition, aggregator and conditional distribution.</p>
 <p><a id="71-the-objective-qb_succmathrm-v_succ"></a></p>
@@ -8568,7 +8658,7 @@ v_\sim(x)=Q(x,\pi(x)).
 <li><strong>EGM / first-order inversion:</strong> realize the same selection by solving the first-order or Euler relation, usually at an interior marginal node of <span class="arithmatex">\(B_\succ\)</span>; if the endogenous-grid candidate needs envelope correction, apply <span class="arithmatex">\(\operatorname{upper\_env}\)</span> to the method's candidate representation before using the selected policy in the indexed builder.</li>
 </ul>
 <p>The recipes are extensionally equivalent only under the usual optimality, monotonicity/concavity or envelope, and measurable-selection assumptions. The recipe specifies a numerical method for the stated mathematical operator.</p>
-<p>The source can specify maximization or an implicit policy relation. After a continuation candidate has been defined, <code>c = c[&gt;]</code> may identify the decision control implicitly through the saving transition. That equation remains a relation until a unique solution or a specified measurable selection determines a policy. The endogenous grid method approximates the relation by candidate pairs and interpolation; its numerical steps are not automatically authored operations. Bellman-SYM's Appendix D, §7, states the distinction.</p>
+<p>The source can specify maximization or an implicit policy relation. After a continuation candidate <code>c[&gt;]</code> has been defined, <code>c = c[&gt;]</code> may identify the decision control implicitly through the saving transition. The candidate is an auxiliary variable, which an equation of the block defines, no header lists and no declaration introduces; it is not the control (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2). That equation remains a relation until a unique solution or a specified measurable selection determines a policy. The endogenous grid method approximates the relation by candidate pairs and interpolation; its numerical steps are not automatically authored operations. Bellman-SYM's Appendix D, §7, states the distinction.</p>
 <p><a id="73-why-split-selection-from-the-indexed-builder"></a></p>
 <h3 id="73-selection-and-policy-evaluation">7.3 Selection and policy evaluation<a class="headerlink" href="#73-selection-and-policy-evaluation" title="Permanent link">&para;</a></h3>
 <p>The traditional Bellman equation <span class="arithmatex">\(v(x)=\sup_a B_\succ(x,a,v_\succ)\)</span> gives the optimal value. Policy selection and the indexed builder provide its displayed decomposition under the stated attainment assumptions. The split keeps their inputs and outputs distinct. Direct search and first-order inversion can approximate the same selection target under the conditions stated above; their policies then index the law of motion, aggregator and conditional distribution. The bundled max form is recovered as</p>
@@ -8577,7 +8667,8 @@ v_\sim(x)=Q(x,\pi(x)).
 =Q(x,s(Q)(x)),
 \qquad s(Q)\in\operatorname{argmax}Q.
 \]</div>
-<h2 id="8-the-defined-field-function-with-a-handler">8. The defined field function with a handler<a class="headerlink" href="#8-the-defined-field-function-with-a-handler" title="Permanent link">&para;</a></h2>
+<p><a id="8-the-defined-field-function-with-a-handler"></a></p>
+<h2 id="8-the-representing-function-and-its-handler">8. The representing function and its handler<a class="headerlink" href="#8-the-representing-function-and-its-handler" title="Permanent link">&para;</a></h2>
 <p>An explicit equation defines a function once its inputs, dependencies, and domains are established. A fresh name on the left does not suffice if substitution reveals dependence on an undetermined output. A residual equation states a relation; uniqueness or a specified measurable selection is needed for a function, and optimality is a separate condition.</p>
 <p>Examples retained for this outline:</p>
 <ul>
@@ -8595,7 +8686,7 @@ v_\sim(x)=Q(x,\pi(x)).
 <p>When the decision-to-continuation transition <span class="arithmatex">\(g_\succ\)</span> factors through an intermediate state, its induced aggregator <span class="arithmatex">\(B_\succ\)</span> can contain a named intermediate operation. What the EGM literature calls the post-decision value or marginal value is one such inner node, exposed so a policy handler can attach to it.</p>
 <p>Some decision-to-continuation transitions factor through an <strong>intermediate post-decision state</strong> — the savings level <span class="arithmatex">\(a = m - c\)</span> in consumption-savings, the post-adjustment housing <span class="arithmatex">\(h'\)</span> in housing models. The factorization matters because the <strong>post-decision value function</strong> <span class="arithmatex">\(v_{\mathrm{pd}}\)</span> can be represented as an intermediate function on the endogenous grid.</p>
 <h3 id="101-the-factorization">10.1 The factorization<a class="headerlink" href="#101-the-factorization" title="Permanent link">&para;</a></h3>
-<p>For the alternative consumption–savings timing whose continuation state is next-period resources, let <span class="arithmatex">\(g_1(m,c)=a=m-c\)</span> and <span class="arithmatex">\(g_2(a,y')=Ra+y'\)</span>. This differs from the earlier stage boundary, where continuation is saving and the next arrival stage contains income integration:</p>
+<p>For the alternative consumption–savings timing whose continuation state is next-period resources, let <span class="arithmatex">\(g_1(m,c)=a=m-c\)</span> and <span class="arithmatex">\(g_2(a,y')=Ra+y'\)</span>. This differs from the stage of the running example, whose continuation state is savings and whose next arrival edge integrates over income:</p>
 <div class="arithmatex">\[
 m \;\xrightarrow{\,g_1:\, a = m - c\,}\; a \;\xrightarrow{\,g_2:\, m' = R a + y'\,}\; m'.
 \]</div>
@@ -8608,7 +8699,7 @@ v_{\mathrm{pd}}(a)
 \int v_\succ(g_2(a,\eta))\,\mu_\eta(d\eta),
 \]</div>
 <p>and the induced aggregator is then <span class="arithmatex">\(B_\succ(m,c,v_\succ)=u(c)+\beta\,v_{\mathrm{pd}}(m-c)\)</span> when the reward is decision-measurable. Its marginal <span class="arithmatex">\(v_{\mathrm{pd}}'(a)\)</span> is used in the EGM first-order inversion where that marginal exists.</p>
-<p>For a nonlinear aggregator kernel, do not assume this separation: the induced aggregator is the integral of <span class="arithmatex">\(G_\succ(v_\succ(g_\succ(x,a,\eta)),x,a,\eta)\)</span> as a whole. A map written outside the integral stays outside it (<a href="../03-Stages%20and%20perches/">Stages and perches</a> §2.3a).</p>
+<p>For a nonlinear aggregator, do not assume this separation: the induced aggregator is the integral of <span class="arithmatex">\(G_\succ(v_\succ(g_\succ(x,a,\eta)),x,a,\eta)\)</span> as a whole. A map written outside the integral stays outside it (<a href="../03-Stages%20and%20perches/">Stages and perches</a> §2.3a).</p>
 <h3 id="103-the-factored-induced-aggregator">10.3 The factored induced aggregator<a class="headerlink" href="#103-the-factored-induced-aggregator" title="Permanent link">&para;</a></h3>
 <p>Returning to generic state <span class="arithmatex">\(x\)</span> and action <span class="arithmatex">\(a\)</span> (rather than the savings variable of §10.1), the sub-transition factorization records where the post-decision shock enters:</p>
 <div class="arithmatex">\[
@@ -8625,19 +8716,19 @@ G_\succ\bigl(v_\succ(g_2(g_1(x,a),\eta)),x,a,\eta\bigr)\,\mu_\eta(d\eta).
 <p>This is the operator-level reading of EGM: the handler may expose the post-decision expectation or marginal node, solve for a candidate policy, optionally apply <span class="arithmatex">\(\operatorname{upper\_env}\)</span> to the candidate representation, and then use that policy in the indexed builder.</p>
 <p><a id="11-granularity--option-b-lite"></a></p>
 <h2 id="11-numerical-decomposition">11. Numerical decomposition<a class="headerlink" href="#11-numerical-decomposition" title="Permanent link">&para;</a></h2>
-<p>An EGM recipe needs the relevant transition and marginal information. It may obtain these from a builder or from supported named intermediate places, and may perform interpolation, envelope comparisons, and evaluation internally. <em>(Placeholder.)</em> This is the case of partial decomposition: the builder may remain opaque except for the named intermediate nodes a handler needs. The explanation of supported intermediate places remains unfinished; Bellman-SYM's Appendix D defines current source marks and numerical attachment boundaries.</p>
+<p>An EGM recipe needs the relevant transition and marginal information. It may obtain these from a builder or from supported named intermediate places, and may perform interpolation, envelope comparisons, and evaluation internally. <em>(Placeholder.)</em> This is the case of partial decomposition: the builder may remain opaque except for the named intermediate nodes a handler needs. The explanation of supported intermediate places remains unfinished; Bellman-SYM's Appendix D defines the current source marks and the places at which a numerical method may attach.</p>
 <h2 id="12-correspondence-with-sargentstachurski">12. Correspondence with Sargent–Stachurski<a class="headerlink" href="#12-correspondence-with-sargentstachurski" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>This folder</th>
+<th>This chapter</th>
 <th>Recursive dynamic programming reading</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><span class="arithmatex">\(G_\succ(w,x,a,\eta)\)</span></td>
-<td>value aggregator, the aggregator kernel acting on a value variable</td>
+<td>pointwise value aggregator, acting on a value variable</td>
 </tr>
 <tr>
 <td><span class="arithmatex">\(B_\succ(x,a,v)\)</span></td>
@@ -8681,7 +8772,7 @@ G_\succ\bigl(v_\succ(g_2(g_1(x,a),\eta)),x,a,\eta\bigr)\,\mu_\eta(d\eta).
 <p><a id="see-also"></a></p>
 <h2 id="13-related-documents">13. Related documents<a class="headerlink" href="#13-related-documents" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Across:</strong> <a href="../03-Stages%20and%20perches/">Stages and perches</a>, <a href="../04-fields%2C%20functions%20and%20types/">Fields, functions and types</a>, <a href="../06-Methods/">Methods</a>, <a href="../APPX-F-OPERATOR-ALGEBRA/">Appendix F — Operator algebra</a>, <a href="../ingredients/">Ingredients</a></li>
+<li><strong>Across:</strong> <a href="../03-Stages%20and%20perches/">Stages and perches</a>, <a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a>, <a href="../06-Methods/">Methods</a>, <a href="../APPX-F-OPERATOR-ALGEBRA/">Appendix F — Operator algebra</a>, <a href="../ingredients/">Ingredients</a></li>
 </ul>
 <p><a href="../06-Methods/">Next → 06. Methods</a></p>
 
@@ -8722,7 +8813,7 @@ G_\succ\bigl(v_\succ(g_2(g_1(x,a),\eta)),x,a,\eta\bigr)\,\mu_\eta(d\eta).
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../04-fields%2C%20functions%20and%20types/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 04. Fields, functions and types">
+          <a href="../04-fields%2C%20functions%20and%20types/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 04. Variables, functions and types">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -8732,7 +8823,7 @@ G_\succ\bigl(v_\succ(g_2(g_1(x,a),\eta)),x,a,\eta\bigr)\,\mu_\eta(d\eta).
                 Previous
               </span>
               <div class="md-ellipsis">
-                04. Fields, functions and types
+                04. Variables, functions and types
               </div>
             </div>
           </a>

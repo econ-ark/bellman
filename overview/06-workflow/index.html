@@ -955,7 +955,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1390,6 +1390,8 @@
       
         
       
+        
+      
     
     
     
@@ -1475,7 +1477,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1504,6 +1506,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2012,6 +2042,8 @@
       
         
       
+        
+      
     
     
     
@@ -2070,6 +2102,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2293,7 +2353,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2509,7 +2569,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2539,6 +2599,8 @@
   
     
     
+      
+        
       
         
       
@@ -2644,6 +2706,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3071,7 +3161,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3508,7 +3598,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6024,7 +6114,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7726,7 +7816,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7984,7 +8074,7 @@
 <h1 id="workflow">Workflow<a class="headerlink" href="#workflow" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>Project Bellman's workflow has four steps, from writing the stages to realizing them as code. We set out each step and the call that performs it, and then list the files that make up a project and what each one states. A numerical grid belongs to the settings, because it approximates a function on the domain that the stage file declares. The loaders read each file at the path written for it, and the repository's model folders keep their files in one layout.</p>
+<p>Project Bellman's workflow has four steps, from writing the stages to realizing them as code. We set out each step and the call that performs it, and then list the files that make up a project and what each one states. A numerical grid belongs to the methods file and its settings, not to the stage file, because it approximates a function on the domain that the stage file declares. The loaders read each file at the path written for it, and the repository's model folders keep their files in one layout.</p>
 </div>
 <h2 id="1-the-four-steps">1 The four steps<a class="headerlink" href="#1-the-four-steps" title="Permanent link">&para;</a></h2>
 <table>
@@ -8003,13 +8093,13 @@
 </tr>
 <tr>
 <td><strong>Elaboration</strong></td>
-<td>Bellman-SYM reads the stage files and constructs a semantic graph for every stage the dictionary names (<a href="../../Bellman-Sym/API/stage/01-the-stage/">The stage</a>).</td>
+<td>Bellman-SYM reads the stage files and constructs a semantic graph for one stage file, or for every stage occurrence of the trellis (<a href="../../Bellman-Sym/API/stage/01-the-stage/">The stage</a>).</td>
 <td><code>bellman.stage.load_stage</code> and <code>bellman.stage.elaborate_stage</code> for one stage file; <code>bellman.trellis.load_trellis</code> or <code>bellman.trellis.load_recipe</code>, then <code>bellman.trellis.elaborate_trellis</code>, for a trellis</td>
 </tr>
 <tr>
 <td><strong>Specifying the stages</strong></td>
-<td>For one stage, attach <a href="../../wiki/methodization/">numerical methods</a>, <a href="../../wiki/calibration/">parameter values</a> and <a href="../../wiki/settings/">settings</a>. The trellis factory retains calibration before methodization (<a href="../../Bellman-Sym/API/stage/09-binding-verbs/">The binding verbs</a>).</td>
-<td><code>stage.methodize</code>, <code>stage.calibrate</code> and <code>stage.configure</code> for one stage; <code>bellman.trellis.calibrate_trellis</code>, <code>bellman.trellis.methodize_trellis</code> and <code>bellman.trellis.configure_trellis</code> for a trellis, each given the dictionary of records it binds with; or the single call <code>bellman.trellis.assemble_trellis(directory, recipe)</code> for a registry and its recipe</td>
+<td>For one stage, supply <a href="../../wiki/calibration/">parameter values</a>, attach <a href="../../wiki/methodization/">numerical methods</a> and supply the <a href="../../wiki/settings/">settings</a> of those methods, in that order, which the trellis factory also follows (<a href="../../Bellman-Sym/API/stage/09-binding-verbs/">The layering steps</a>).</td>
+<td><code>bellman.stage.MakeStage</code> and its three <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">layering steps</a>, each one call <code>stage.bind(source)</code>, for one stage; <code>bellman.trellis.calibrate_trellis</code>, <code>bellman.trellis.methodize_trellis</code> and <code>bellman.trellis.configure_trellis</code> for a trellis, each given the dictionary of records it binds with; or the single call <code>bellman.trellis.assemble_trellis(directory, recipe)</code> for a registry and its recipe</td>
 </tr>
 <tr>
 <td><strong>Realization</strong></td>
@@ -8018,7 +8108,7 @@
 </tr>
 </tbody>
 </table>
-<p>Each attachment adds its binding to the stage it is called on and returns that stage; nothing is copied, and a later binding replaces the earlier one of its kind. Realization lies outside Bellman-SYM.</p>
+<p>For one stage, <code>MakeStage(load_stage(path))</code> holds the stage under one name through its four <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">levels</a>, declared, parameterized, methodized and settingized, and each of its three layering steps keeps the next level and changes no level; each trellis verb returns a new trellis and leaves the trellis it is given unchanged. Realization lies outside Bellman-SYM.</p>
 <h2 id="2-structuring-a-project">2 Structuring a project<a class="headerlink" href="#2-structuring-a-project" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -8038,7 +8128,7 @@
 </tr>
 <tr>
 <td>Trellis YAML, or a trellis assembled in Python as in <a href="../04-periods-and-trellis/">Periods and trellis</a></td>
-<td>Which periods the model has, each written out or a period template repeated, and which fields join adjacent periods.</td>
+<td>Which periods the model has, each written out or a period template repeated, and which outputs supply the next period’s inputs.</td>
 </tr>
 <tr>
 <td>Methods file (<code>methods.bl</code> beside the stage file)</td>
@@ -8046,7 +8136,7 @@
 </tr>
 <tr>
 <td>Settings YAML</td>
-<td>Numerical options and approximation grids.</td>
+<td>Numerical options, among them the bounds and numbers of points of the approximation grids.</td>
 </tr>
 <tr>
 <td>Calibration YAML</td>
@@ -8058,12 +8148,12 @@
 </tr>
 </tbody>
 </table>
-<p>Recipe ranges select calibration, methods and settings by position, and <code>periods: [lo, hi]</code> restricts a stage's occurrences. These operations remain available. A <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a> instead keeps each repeated declaration's calibration sources fixed and supplies age-dependent quantities through fields. Methods and settings may differ between occurrences.</p>
+<p>Recipe ranges select calibration, methods and settings by position, and <code>periods: [lo, hi]</code> restricts a stage's occurrences. A <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a> does not select calibration by position: it keeps the calibration sources of each repeated declaration fixed, receives age through the connections between stages, and reads a fixed age profile at that age. Methods and settings may differ between occurrences.</p>
 <p>A finite grid approximates a function on its mathematical domain; it does not replace the domain declared in the stage file.</p>
-<p>The files above, kept in a registry, which in a model folder is its subfolder <code>declaration/</code>, are read in one call: <code>load_recipe(directory, recipe)</code> of <code>bellman.trellis</code> reads the registry through its recipe and returns the <a href="../../wiki/trellis/">syntactic trellis</a>, the model as written, a dictionary of records in which every adjustment is made, a value that differs by period among them; <code>elaborate_trellis</code> and the three trellis verbs, which <code>bellman.trellis</code> also holds, then construct and bind it, and its <code>assemble_trellis(directory, recipe)</code> returns in one call the trellis those calls make. A fill, a dictionary bound by keyword to a slot of the recipe, changes parameter values or settings without editing a file, and only the stages whose mapping changed are bound again. <a href="../../Bellman-Sym/08-bellman-factory/">The Bellman factory</a> is the route through these calls on the durables model, and the <a href="../../Bellman-Sym/API/factory/">factory API</a> lists them. #spec_factory</p>
+<p>The files above are kept in a registry, which in a model folder is its subfolder <code>declaration/</code>, and one call reads them. <code>load_recipe(directory, recipe)</code> of <code>bellman.trellis</code> reads the registry through its recipe and returns the <a href="../../wiki/trellis/">syntactic trellis</a>, the model as written: a dictionary of records, in which every adjustment is made, a value that differs by period among them. <code>elaborate_trellis</code> and the three trellis verbs, which <code>bellman.trellis</code> also holds, then construct the trellis and bind it, and <code>assemble_trellis(directory, recipe)</code> of the same module returns in one call the trellis those calls make. A fill, a dictionary passed by keyword to a slot of the recipe, changes parameter values or settings without editing a file, and only the stages whose mapping changed are bound again. <a href="../../Bellman-Sym/08-bellman-factory/">The Bellman factory</a> is the route through these calls on the durables model, and the <a href="../../Bellman-Sym/API/factory/">factory API</a> lists them. #spec_factory</p>
 <div class="admonition tip">
 <p class="admonition-title">The layout of a model folder</p>
-<p>A model folder keeps every file the language reads in its subfolder <code>declaration/</code>, the registry from which its recipe's paths are read, and gives each stage a folder there that holds the stage file, its methods file and its note; Bellman Workbench reads the model from <code>declaration/</code>. The loaders themselves require no layout, since they read the paths a recipe or a trellis file writes, and placing the files in one folder does not choose a horizon, connect fields or solve a model. <a href="../../Bellman-Sym/reference/model-directory-layout/">Model directory layout</a> states the layout and its rules.</p>
+<p>A model folder keeps every file the language reads in its subfolder <code>declaration/</code>, the registry from which its recipe's paths are read, and gives each stage a folder there that holds the stage file, its methods file and its note; Bellman Workbench reads the model from <code>declaration/</code>. The loaders themselves require no layout, since they read the paths a recipe or a trellis file writes, and placing the files in one folder does not choose a horizon, connect stages or solve a model. <a href="../../Bellman-Sym/reference/model-directory-layout/">Model directory layout</a> states the layout and its rules.</p>
 </div>
 
 

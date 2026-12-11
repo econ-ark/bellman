@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3222,10 +3312,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-field-identification" class="md-nav__link">
+  <a href="#6-variable-identification" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6 Field identification
+        6 Variable identification
       
     </span>
   </a>
@@ -3563,7 +3653,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6079,7 +6169,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7781,7 +7871,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8002,10 +8092,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#6-field-identification" class="md-nav__link">
+  <a href="#6-variable-identification" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6 Field identification
+        6 Variable identification
       
     </span>
   </a>
@@ -8094,7 +8184,7 @@
 <h1 id="periods-and-the-trellis">Periods and the trellis<a class="headerlink" href="#periods-and-the-trellis" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>A trellis is a diagram of periods joined by connections. Each period takes a tuple of continuation fields and returns a tuple for the preceding period. Repeated modular declarations share one family of operators; their supplied fields may differ. Finite-horizon recursion starts from terminal data, while a stationary problem requires a fixed point of all the fields sent backward.</p>
+<p>A trellis is a diagram of periods joined by connections. Each period takes the tuple of representing functions of its continuation variables and returns the tuple for the preceding period. Repeated modular declarations share one family of operators; their supplied inputs may differ. Finite-horizon recursion starts from terminal data, while a stationary problem requires a fixed point of all the backward inputs.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -8104,16 +8194,16 @@
 </details>
 <p><a id="1-period-as-a-local-namespace"></a></p>
 <h2 id="1-period-declarations">1 Period declarations<a class="headerlink" href="#1-period-declarations" title="Permanent link">&para;</a></h2>
-<p>A <strong>period</strong> contains stages and their connections. A <strong>stage occurrence</strong> is one use of a stage declaration. Its fields keep their stage-local names. Within one period, stages that declare the same parameter name share that parameter coordinate and must state compatible declared sets.</p>
+<p>A <strong>period</strong> contains stages and their connections. A <strong>stage occurrence</strong> is one use of a stage declaration. Its variables keep their stage-local names. Within one period, stages that declare the same parameter name share that parameter coordinate and must state compatible declared sets.</p>
 <p>In a general trellis, parameter coordinates may differ between periods. A <strong>modular model</strong> has the stricter meaning of <a href="../APPX-H-MODULARITY/">Modularity</a>: every occurrence takes calibration from the sources recorded by its declaration, with no rule addressed to its position. Methods and settings lie outside this condition. Distinct occurrence objects may therefore share one declared family of mathematical operators without sharing mutable data.</p>
-<p>A fixed declaration has no date argument. A quantity such as age is supplied as a field. A fixed wage table or function read at that age can consequently give different wages at different uses of one operator.</p>
+<p>A fixed declaration has no date argument. A stage can take age as a continuation input. A fixed wage table or function read at that age can consequently give different wages at different uses of one operator.</p>
 <p><a id="2-inter-period-connectors"></a></p>
 <h2 id="2-inter-period-connections">2 Inter-period connections<a class="headerlink" href="#2-inter-period-connections" title="Permanent link">&para;</a></h2>
-<p>An <strong>inter-period connection</strong> joins one period's continuation state to the following period's arrival state. It also pairs the value-type fields sent backward by the following period with the fields required by the earlier one. The pairing preserves each local name and computes no economic transformation. A transformation belongs in a stage equation.</p>
-<p>For a state-coordinate map <span class="arithmatex">\(\varphi\)</span>, a backward representing function <span class="arithmatex">\(f\)</span> becomes <span class="arithmatex">\(f\circ\varphi\)</span> on the preimage of its domain. A constant remains a constant. The supplied declared set and dependence must satisfy the recipient's requirements. A complete route also requires the joint forward law; marginal laws alone do not determine it.</p>
+<p>An <strong>inter-period connection</strong> joins one period's continuation state to the following period's arrival state. It also pairs the variables of value type sent backward by the following period with the variables required by the earlier one. The pairing preserves each local name and computes no economic transformation. A transformation belongs in a stage equation.</p>
+<p>For a state-coordinate map <span class="arithmatex">\(\varphi\)</span>, a backward representing function <span class="arithmatex">\(f\)</span> becomes <span class="arithmatex">\(f\circ\varphi\)</span> on the preimage of its domain. A constant remains a constant. The supplied declared set and dependence must satisfy the recipient's requirements. A complete route, the map from one ordered continuation state to the next ordered arrival state (<a href="../07-stage-composition/">Stage composition</a>), also requires the joint forward law; marginal laws alone do not determine that law.</p>
 <p><a id="3-the-trellis"></a></p>
 <h2 id="3-the-map-on-pairs">3 The map on pairs<a class="headerlink" href="#3-the-map-on-pairs" title="Permanent link">&para;</a></h2>
-<p>Let <span class="arithmatex">\(\varsigma\in\mathsf P\)</span> collect the state-independent fields whose backward equations read only those fields and parameters. Their period update is a partial map <span class="arithmatex">\(\tau\)</span>. Let <span class="arithmatex">\(v\in\mathsf B_\varsigma\)</span> collect the other representing functions. Include the connection to the earlier period in <span class="arithmatex">\(\mathbb T_\varsigma\)</span>. The <strong>map on pairs</strong> is</p>
+<p>Let <span class="arithmatex">\(\varsigma\in\mathsf P\)</span> collect the values of the state-independent variables whose backward equations read only those variables and parameters. Their period update is a partial map <span class="arithmatex">\(\tau\)</span>. Let <span class="arithmatex">\(v\in\mathsf B_\varsigma\)</span> collect the other representing functions. Include the connection to the earlier period in <span class="arithmatex">\(\mathbb T_\varsigma\)</span>. The <strong>map on pairs</strong> is</p>
 <div class="arithmatex">\[
 \Phi(\varsigma,v)=(\tau\varsigma,\mathbb T_\varsigma v).
 \]</div>
@@ -8130,17 +8220,18 @@
 \tau\varsigma^*=\varsigma^*,\qquad
 \mathbb T_{\varsigma^*}v^*=v^*.
 \]</div>
-<p>Thus every field sent backward must be fixed. An age update that subtracts one has no fixed point. Existence, uniqueness and convergence require separate assumptions.</p>
+<p>Thus every input sent backward must be fixed: the values <span class="arithmatex">\(\varsigma^*\)</span> and the representing functions <span class="arithmatex">\(v^*\)</span>. An age update that subtracts one has no fixed point. Existence, uniqueness and convergence require separate assumptions.</p>
 <p>For seasonal declarations, list their maps in backward order as <span class="arithmatex">\(\Phi_1,\ldots,\Phi_m\)</span>. A fixed point of <span class="arithmatex">\(\Phi_m\circ\cdots\circ\Phi_1\)</span> gives the cycle, provided every application is defined. When the seasonal maps all equal <span class="arithmatex">\(\Phi\)</span>, the composite is <span class="arithmatex">\(\Phi^m\)</span>.</p>
 <p><a id="5-why-this-matters-for-the-calculus-framing"></a></p>
 <h2 id="5-information-and-composition">5 Information and composition<a class="headerlink" href="#5-information-and-composition" title="Permanent link">&para;</a></h2>
 <p>A staged description records the information available for each choice and the dependence of its equations. Composition preserves this order. Associativity allows regrouping a fixed sequence of compatible partial maps; it neither changes that sequence nor proves convergence.</p>
 <p>A supplied constant can select a shock law or a forward transition. Repeated modular declarations then share the family of kernels, although different supplied ages may select different kernels. A forward map on pairs needs an authored update of those constants. A backward update is not assumed invertible.</p>
 <p><a id="6-composition-as-identification-of-fields"></a></p>
-<h2 id="6-field-identification">6 Field identification<a class="headerlink" href="#6-field-identification" title="Permanent link">&para;</a></h2>
-<p>A <strong>field</strong> is a declared random quantity, and its <strong>representing function</strong> gives its value at a state on a specified domain. Neither a declared set nor a pairing establishes square integrability. <a href="../04-fields%2C%20functions%20and%20types/">Fields, functions and types</a> states these distinctions.</p>
+<p><a id="6-field-identification"></a></p>
+<h2 id="6-variable-identification">6 Variable identification<a class="headerlink" href="#6-variable-identification" title="Permanent link">&para;</a></h2>
+<p>In a compatible realization, each state coordinate and each control, and under the conditions of P12 each <strong>variable</strong> of value type, is measurable with respect to the information of its perch (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §§5 to 7). When the variable has a version measurable in the information generated by the state of its perch, its <strong>representing function</strong> gives the value at each state in its domain (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6). Neither a declared set nor a pairing establishes square integrability. <a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> states these distinctions.</p>
 <p>Equal names and compatible sets do not by themselves establish the intended economic identification. Assets and age may both be nonnegative while having different meanings. A connection records the chosen pairing; the model must justify its units and information. Under that interpretation, the paired state coordinates agree almost surely. A nonidentity transformation instead requires an authored measurable equation.</p>
-<p>The initial joint arrival law must assign probability one to the first period's admissible arrival set. Terminal data must meet the last period's input requirements. These are separate conditions on the two ends of the trellis, not fields of its declaration.</p>
+<p>The initial joint arrival law must assign probability one to the first period's admissible arrival set. Terminal data must meet the last period's input requirements. These are separate conditions on the two ends of the trellis, not variables of its declaration.</p>
 <p><a id="see-also"></a></p>
 <h2 id="7-related-documents">7 Related documents<a class="headerlink" href="#7-related-documents" title="Permanent link">&para;</a></h2>
 <ul>

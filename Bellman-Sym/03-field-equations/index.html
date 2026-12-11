@@ -27,7 +27,7 @@
     
     
       
-        <title>Field equations - Project Bellman</title>
+        <title>Stage equations - Project Bellman</title>
       
     
     
@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#field-equations" class="md-skip">
+        <a href="#stage-equations" class="md-skip">
           Skip to content
         </a>
       
@@ -120,7 +120,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Field equations
+              Stage equations
             
           </span>
         </div>
@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1417,7 +1419,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,7 +1437,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1539,6 +1541,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2047,6 +2077,8 @@
       
         
       
+        
+      
     
     
     
@@ -2105,6 +2137,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2328,7 +2388,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2544,7 +2604,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2574,6 +2634,8 @@
   
     
     
+      
+        
       
         
       
@@ -2679,6 +2741,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3106,7 +3196,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3543,7 +3633,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6059,7 +6149,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7761,7 +7851,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8067,19 +8157,20 @@
   
 
 
-<h1 id="field-equations">Field equations<a class="headerlink" href="#field-equations" title="Permanent link">&para;</a></h1>
+<p><a id="field-equations"></a></p>
+<h1 id="stage-equations">Stage equations<a class="headerlink" href="#stage-equations" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>Separate consumption from income and investment so that the same consumption module can be reused. Its equations state the borrowing constraint and the optimal choice. A later variant derives interior candidates from the derivative of the continuation value and explains the additional conditions needed by the endogenous grid method.</p>
+<p>Separate consumption from income and investment so that the same consumption stage can be reused. Its equations state the borrowing constraint and the optimal choice. A later variant derives interior candidates from the derivative of the continuation value and explains the additional conditions needed by the endogenous grid method.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../01-stage/">Stages</a>: consumption after income is observed, declarations, and information sets.
 <strong>Used by</strong> — <a href="../04-methodization/">Methodization</a>: numerical methods for authored computations; <a href="../06-period/">Periods</a>: joining consumption, discounting, and investment.
-<strong>Formal account</strong> — <a href="../appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a>: field and functional interpretation; <a href="../appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a>: computation boundaries and indexing.</p>
+<strong>Formal account</strong> — <a href="../appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a>: variables and their representing functions; <a href="../appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a>: computation boundaries and indexing.</p>
 </details>
 <h2 id="1-consumption-and-savings">1 Consumption and savings<a class="headerlink" href="#1-consumption-and-savings" title="Permanent link">&para;</a></h2>
-<p>The household now enters the consumption stage with observed positive resources <code>m</code>. Resources do not change before its consumption decision, so the decision state is <code>m_d = m</code>. Consumption <code>c</code> leaves savings <code>a = m_d-c</code>, subject to <span class="arithmatex">\(0&lt;c\leq m_d\)</span>. A <strong>field</strong> is a quantity interpreted in its declared information set; the signatures place resources at arrival and decision, the control at decision, and savings at continuation.</p>
+<p>The individual enters the consumption stage with observed positive resources <code>m</code>. Resources do not change before the consumption decision, so the decision state is <code>m_d = m</code>. Consumption <code>c</code> leaves savings <code>a = m_d-c</code>, subject to <span class="arithmatex">\(0&lt;c\leq m_d\)</span>. The block headers place resources at arrival and decision, the control at decision, and savings at continuation. The consumption policy takes resources as its argument and uses the information available at the decision perch.</p>
 <p>Save the following complete source as <code>cons.bl</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>@stage: cons
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ρ : (1, inf)
@@ -8100,23 +8191,24 @@
 <a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    c = argmax_{c}(𝑢(c) + V[&gt;])
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>}
 </code></pre></div>
-<p><code>V[&gt;]</code> denotes the continuation-value field, which a supplied function <span class="arithmatex">\(H:[0,\infty)\to\mathbb R\)</span> of savings represents. Holding consumption fixed, the backward block denotes the <strong>choice value</strong>, the objective before a policy is substituted:</p>
+<p><code>V[&gt;]</code> denotes continuation value, which a supplied function <span class="arithmatex">\(H:[0,\infty)\to\mathbb R\)</span> of savings represents. Holding consumption fixed, the backward block denotes the <strong>choice value</strong>, the objective before a policy is substituted:</p>
 <div class="arithmatex">\[
 Q(m_d,c)=u(c)+H(m_d-c).
 \]</div>
 <p>The policy block selects <span class="arithmatex">\(\pi(m_d)\in\arg\max_{0&lt;c\leq m_d}Q(m_d,c)\)</span>, giving optimized value <span class="arithmatex">\(v(m_d)=Q(m_d,\pi(m_d))\)</span>. Because arrival resources already contain the information needed for this decision, arrival value equals <span class="arithmatex">\(v(m)\)</span>.</p>
 <p>Assume <span class="arithmatex">\(H\)</span> is finite and continuous on every compact savings interval and select a measurable maximizer. As in <a href="../01-stage/#4-a-complete-stage-file">Stages</a>, utility's limit at zero consumption gives attainment; concavity of <span class="arithmatex">\(H\)</span> makes the maximizer unique. This value-only source includes zero savings and requires no positive continuation derivative. A constant terminal continuation is admissible and leads to consuming all resources.</p>
-<p>There is no discount factor in this module. When it is joined to the separate discount stage, <span class="arithmatex">\(H\)</span> already includes that stage's discounting. <a href="../06-period/">Periods</a> supplies the discount and investment sources and explains their order. The earlier <code>buffer_stock.bl</code> combines income, consumption, and discounting in one stage; adding its discount factor again here would count it twice.</p>
-<p>This source is a documentation variant of <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>: it excludes zero consumption and unit risk aversion and uses the constrained maximization as its operative line, the line the block computes with (<a href="../10-constraints/">Constraints</a> §3), in place of the application's candidate line with its complementary-slackness clause, which §3 reads. A numerical solution also requires <a href="../04-methodization/">method choices, settings, and calibration</a>, together with <a href="../07-trellis/">continuation and terminal inputs</a>. The source does not choose those inputs.</p>
+<p>There is no discount factor in this stage. When it is joined to the separate discount stage, <span class="arithmatex">\(H\)</span> already includes that stage's discounting. <a href="../06-period/">Periods</a> supplies the discount and investment sources and explains their order. The <code>buffer_stock.bl</code> of <a href="../01-stage/#4-a-complete-stage-file">Stages</a> combines income, consumption, and discounting in one stage; adding its discount factor again here would count it twice.</p>
+<p>This source is a documentation variant of <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>. The variant excludes unit risk aversion, writing <code>ρ : (1, inf)</code> where the application writes <code>ρ : [1, inf)</code>, and it leaves out the application's second arrival state <code>l</code>, its named sets <code>Xm</code> and <code>Xa</code>, its derivative line and its feasible set <code>Γ(x) := (0, x]</code>; the variant also declares the continuation and decision values on <code>ℝ</code>, where the application declares them on <code>[-inf, inf)</code>. Like the application's stage file, the variant states the policy by the constrained maximization as its operative line, the line the block computes with (<a href="../10-constraints/">Constraints</a> §3). The application's methods file, <code>methods.bl</code> beside <code>cons.bl</code>, supplies the candidate line with its complementary-slackness clause, which §3 reads. In the <strong>methodized stage</strong>, the stage of the union of the stage file and its methods file, the lines of that method are the lines of the policy block, and the maximization stays in the block as a documentation line marked <code>!doc</code> (<a href="../../bellman-calculus/06-Methods/">Methods</a> §9). A numerical solution also requires <a href="../04-methodization/">calibration, method choices, and settings</a>, together with <a href="../07-trellis/">continuation and terminal inputs</a>. The source does not choose those inputs.</p>
 <h2 id="2-equations-definitions-and-dependence">2 Equations, definitions, and dependence<a class="headerlink" href="#2-equations-definitions-and-dependence" title="Permanent link">&para;</a></h2>
-<p>The <code>:=</code> line defines utility as a function of its explicit argument. By contrast, <code>a = m_d - c</code> relates stage fields. When continuation value is represented as <span class="arithmatex">\(H(a)\)</span>, substituting the transition gives <span class="arithmatex">\(H(m_d-c)\)</span>, with consumption still free until the policy block selects it. This substitution uses the state-sufficiency assumptions in <a href="../appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> R5–R7.</p>
+<p>The <code>:=</code> line defines utility as a function of consumption. The budget equation <code>a = m_d - c</code> gives savings after the individual consumes <code>c</code> from resources <code>m_d</code>. For each feasible choice of consumption, the continuation value function <span class="arithmatex">\(H\)</span> is therefore evaluated at <span class="arithmatex">\(m_d-c\)</span>. The policy block selects consumption. This substitution uses the state-sufficiency assumptions in <a href="../appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> R5–R7.</p>
 <p>An <strong>alias</strong> is an explicit intermediate definition that can be substituted at its uses. Substitution preserves every declared output, the domains, and every free or bound dependency. The savings equation must continue to determine the output <code>a</code> even if its right side is substituted into a value calculation. The <a href="../appendices/15-appendix-d-node-tag-and-field-indexing/#4-composition-and-substitution">two-output example in Appendix D</a> shows the same rule when a block promises two outputs: substituting one into the other does not delete either output.</p>
-<p>The package checks each output after substituting the forward transition and taking account of the policy and the shocks bound by expectations. A decision field may use the control in its equation. The <a href="../01-stage/#31-fields-sent-backward">representing function</a> that the backward block computes uses the control at the policy and depends on its own state coordinates. A shock still unbound at the output's perch is refused on either side of a relation.</p>
+<p>The package checks each output after substituting the forward transition and taking account of the policy and the shocks bound by expectations. The equation for decision value may use consumption. The <a href="../01-stage/#31-values-sent-backward">representing function</a> that the backward block computes uses the control at the policy and depends on its own state coordinates. A shock still unbound at the output's perch is refused on either side of a relation.</p>
 <p>An equation may use a formula by cases, such as <code>B = if m &gt; 0 then 1/m else 0</code>. The comparison and both branches contribute dependencies. At a particular point the package requires only the comparison and the branch it selects. For example, the line gives 0 at <code>m = 0</code>.</p>
 <p>The utility definition binds its argument <code>c</code>, a name local to the definition; <a href="../reference/forms/#argmax"><code>argmax_{c}</code></a> binds the control in its objective. A substitution must distinguish these scopes rather than identify variables solely by spelling. An implicit equation supplies a relation between unknowns and cannot be substituted as though it were an explicit alias.</p>
-<p>For a maximization, the objective must match the right side of exactly one decision field after the package aligns the bound candidate with the control. Thus <code>𝑢(cp) + V[&gt;]</code> with candidate <code>cp</code> matches <code>V = 𝑢(c) + V[&gt;]</code> with control <code>c</code>. An absent or ambiguous match is refused under <a href="../reference/refusals/#policy-objective"><code>policy-objective</code></a>. The block <code>cntn_to_dcsn</code> evaluates every other decision field at that same policy. The policy block can also state an explicit formula or an implicit relation.</p>
+<p>For a maximization, the objective must match the right side of exactly one equation defining a value at decision after the package aligns the variable that <code>argmax</code> binds with the control. Thus <code>𝑢(cp) + V[&gt;]</code> with bound variable <code>cp</code> matches <code>V = 𝑢(c) + V[&gt;]</code> with control <code>c</code>. An absent or ambiguous match is refused under <a href="../reference/refusals/#policy-objective"><code>policy-objective</code></a>. The block <code>cntn_to_dcsn</code> evaluates the other decision values at that same policy. The policy block can also state an explicit formula or an implicit relation.</p>
 <p>A block identifier supplies an address, not a formula. The labels in §1 are descriptive conventions: typed signatures, economic roles, and equations identify what each block defines. Naming a block <code>policy</code> does not make an arbitrary equation an optimality condition.</p>
-<p>A <strong>marginal value</strong> is the derivative of a value in a state coordinate of its perch. It is no field: a header lists value fields and controls alone, and a line reads the derivative where it needs it by the <strong>derivative term</strong> <code>D_{a}V[&gt;]</code>, the operator <code>D</code> applied to the value field written with its perch mark, the subscript naming a state coordinate of the perch at which the value is read, written without its mark; <code>D_{a}D_{a}V[&gt;]</code> is the second derivative. The term has this one spelling. It denotes a function of the value and no second object, so a block that reads it declares nothing about how the derivative is evaluated: that is a property of the value, fixed by the methods file of the stage that writes it (<a href="../04-methodization/">Methodization</a> §5). A <strong>derivative line</strong> is a line of a value builder's block whose left side is a derivative term of the value the builder writes, <code>D_{m_d}V = 𝑑𝑢(c)</code> in §3. It states the author's assertion that the derivative equals the right side, which holds under the envelope conditions, and it defines no new field. Such a line stands in the stage file, as in §3, or in the methods file beside it, in a block that names the value builder's block by its id (<a href="../04-methodization/">Methodization</a> §1). The package never computes a derivative: it differentiates no value function, and a derivative that no line states and no representation evaluates is not part of the stage.</p>
+<p>A <strong>marginal value</strong> is the derivative of a value function with respect to a state coordinate at its perch. A marginal value is not listed in a block header. The backward header lists values and any control at which its equations are read. A <strong>derivative term</strong> in an equation specifies which derivative is needed. Its subscript names a state coordinate of the perch at which the value is read, written without its mark. In <code>D_{a}V[&gt;]</code>, the perch mark belongs to continuation value <code>V[&gt;]</code>, and the subscript <code>a</code> names its savings coordinate. A second application, <code>D_{a}D_{a}V[&gt;]</code>, reads the second derivative.</p>
+<p>A <strong>derivative line</strong>, such as <code>D_{m_d}V = 𝑑𝑢(c)</code> in §3, states the author's assertion that the derivative of a value the block produces equals the right side. The package does not check the assertion. Here the assertion holds under the envelope conditions. The stage producing the value can state the derivative in its own block or in the corresponding block of its methods file. A stage that reads the derivative of its continuation value leaves the numerical evaluation of that derivative to the stage supplying the value. <a href="../04-methodization/">Methodization</a> §5 explains the supported representations. The package never computes a derivative: it differentiates no value function, and a derivative that no line states and no representation evaluates is not part of the stage.</p>
 <h2 id="3-an-implicit-policy-relation">3 An implicit policy relation<a class="headerlink" href="#3-an-implicit-policy-relation" title="Permanent link">&para;</a></h2>
 <p>The <strong>endogenous grid method</strong> calculates candidate consumption at given savings and then recovers the associated resources. To derive its interior equation from §1, assume <span class="arithmatex">\(H\)</span> is differentiable at positive savings with finite strictly positive derivative. Differentiating the choice value with respect to consumption gives <span class="arithmatex">\(u'(c)-H'(m_d-c)\)</span>, so an interior optimum satisfies</p>
 <div class="arithmatex">\[
@@ -8124,7 +8216,7 @@ u'(c)=H'(m_d-c),\qquad
 f(a)=H'(a)^{-1/\rho},\qquad h(a)=a+f(a).
 \]</div>
 <p>Here <span class="arithmatex">\(f(a)\)</span> is candidate consumption and <span class="arithmatex">\(h(a)\)</span> its resource coordinate. The source below includes zero savings, so also assume a finite strictly positive right derivative <span class="arithmatex">\(H'_+(0)\)</span> and use it in <span class="arithmatex">\(f(0)\)</span>.</p>
-<p>For this separate interior example, copy §1's source to <code>cons_interior.bl</code> and change its metadata to <code>@stage: cons_interior</code>. Keep the utility definition and both forward-transition blocks. Replace the three blocks <code>cntn_to_dcsn</code>, <code>dcsn_to_arvl</code>, and <code>policy</code> by the following function definitions and blocks; the <code>argmax</code> policy from §1 is removed, not retained as a second policy:</p>
+<p>For this separate interior example, copy §1's source to <code>cons_interior.bl</code> and change its first line to <code>@stage: cons_interior</code>. Keep the utility definition and both forward-transition blocks. Replace the three blocks <code>cntn_to_dcsn</code>, <code>dcsn_to_arvl</code>, and <code>policy</code> by the following function definitions and blocks; the <code>argmax</code> policy from §1 is removed, not retained as a second policy:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>𝑑𝑢(c : ℝ₊₊) := c^(-ρ)             :: [id=marg_util]
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/ρ)        :: [id=inv_marg_util]
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
@@ -8141,29 +8233,29 @@ f(a)=H'(a)^{-1/\rho},\qquad h(a)=a+f(a).
 <a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    c      = c[&gt;]                    :: [id=cons_choice]
 <a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>}
 </code></pre></div>
-<p>The term <code>D_{a}V[&gt;]</code> reads the derivative of the same continuation function <span class="arithmatex">\(H\)</span> supplied through <code>V[&gt;]</code>; how that derivative is evaluated was fixed where <span class="arithmatex">\(H\)</span> was built, and this block declares nothing about it. The derivative line <code>D_{m_d}V = 𝑑𝑢(c)</code> states the derivative of the optimized value in cash on hand. Interpreting it so requires an optimal policy and the envelope conditions in <a href="../appendices/14-appendix-c-syntax-to-semantics/#r8-evaluation-and-policy">Appendix C, R8</a>, applied to consumption in §4.2 of that appendix; the stage lists the reading under <code>marginal-reading</code> and checks it against nothing. The arrival block writes no derivative line: its law between the perches is the identity, so the derivative of <code>V</code> passes through it to <code>V[&lt;]</code>. If discounting is applied in another stage, both continuation value and its derivative must include it once.</p>
+<p>The term <code>D_{a}V[&gt;]</code> reads the derivative of the same continuation function <span class="arithmatex">\(H\)</span> supplied through <code>V[&gt;]</code>; how that derivative is evaluated was fixed where <span class="arithmatex">\(H\)</span> was built, and this block declares nothing about it. The derivative line <code>D_{m_d}V = 𝑑𝑢(c)</code> states the derivative of the optimized value in resources. Interpreting it so requires an optimal policy and the envelope conditions in <a href="../appendices/14-appendix-c-syntax-to-semantics/#r8-evaluation-and-policy">Appendix C, R8</a>, applied to consumption in §4.2 of that appendix; the stage lists the reading under <code>marginal-reading</code> and checks it against nothing. The arrival block writes no derivative line: its law between the perches is the identity, so the derivative of <code>V</code> passes through it to <code>V[&lt;]</code>. If discounting is applied in another stage, both continuation value and its derivative must include it once.</p>
 <p>At <code>ρ = 2</code>, marginal utility is <span class="arithmatex">\(1/c^2\)</span> and its inverse on positive arguments is <span class="arithmatex">\(1/\sqrt{x}\)</span>. Their composition returns <span class="arithmatex">\(c\)</span> for every positive <span class="arithmatex">\(c\)</span>. A constant continuation has derivative zero and is therefore outside this inverse-marginal example, although it is valid in §1.</p>
-<p>The candidate fields <code>c[&gt;]</code> and <code>m_d[&gt;]</code> are represented by <span class="arithmatex">\(f(a)\)</span> and <span class="arithmatex">\(h(a)\)</span>. Through the budget equation, the final line <code>c = c[&gt;]</code> states the feasible relation</p>
+<p>The policy block defines two <strong>auxiliary variables</strong> at the continuation perch, <code>c[&gt;]</code> and <code>m_d[&gt;]</code>: a line of the block defines each of them, no block header lists either, and no declaration introduces them (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/#5-variables-and-the-objects-of-a-stage">Kinds and sorts</a> §5, Step 2). Their representing functions are functions of savings. The first gives candidate consumption <span class="arithmatex">\(f(a)\)</span>, and the second gives the implied decision resources <span class="arithmatex">\(h(a) = a + f(a)\)</span>. The candidate <code>c[&gt;]</code> is not the control <code>c</code>. Through the budget equation, the final line <code>c = c[&gt;]</code> states the feasible relation</p>
 <div class="arithmatex">\[
 \{(m_d,c):c=f(m_d-c),\ 0&lt;c\leq m_d\}.
 \]</div>
 <p>A <strong>relation</strong> is a set of state–control pairs. This relation defines a policy only where it determines one admissible control per resource state, or a suitable measurable selection is supplied. The equation neither instructs the program to copy an array nor establishes that an arbitrary root is optimal.</p>
-<p>Elaboration keeps this division. The two explicit lines form one operation of the policy builder, an <a href="../reference/operations/#aggregation">Aggregation</a> keyed <code>endoggrid:Aggregation</code>, whose kernel, the map it applies at each saving, is <span class="arithmatex">\(G(w, a) = (w^{-1/\rho},\ a + w^{-1/\rho})\)</span>, with <span class="arithmatex">\(w\)</span> the derivative of the continuation value at <span class="arithmatex">\(a\)</span>, which the term <code>D_{a}V[&gt;]</code> reads. <code>stage.dcsn.builder.policy['policy.endoggrid:Aggregation'].kernel()</code> answers that map, and <code>compile_kernel()</code> compiles it, since <code>𝑑𝑢𝑖𝑛𝑣</code> is defined in closed form: the derivative term is one of the function's arguments (<a href="../reference/forms/">Expression forms</a> §3). The policy builder is realized by a handler (<a href="../04-methodization/">Methodization</a> §3.3). The last line forms the <strong>identification</strong>, a <a href="../reference/operations/#pullback">Pullback</a>: the policy composed with the resource coordinate and equated to the candidate, <span class="arithmatex">\(\pi(h(a)) = f(a)\)</span>, which the policy builder's card prints as <code>𝑐(𝑚_d≻(a)) = 𝑐≻(a)</code>, <code>𝑐</code> being the card's italic name for the policy. Its output is its own unknown, so it states a relation, which no query solves, and <code>compile_kernel()</code> refuses it. In <code>applications/portfolio-choice/declaration/stages/cons/methods.bl</code>, the methods file beside <code>cons.bl</code>, the first line of the block <code>policy</code> is the inequality <code>c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;])</code> with the clause <code>⟂ a &gt;= 0</code>; it forms an operation of its own, <code>InvEuler:Aggregation</code>, whose rule is the relation with its clause and whose kernel is its bound <span class="arithmatex">\(w^{-1/\rho}\)</span>, and the values the clause admits at zero saving give the policy's corner (<a href="../10-constraints/">Constraints</a> §4.3). Neither form differentiates <span class="arithmatex">\(H\)</span> or inverts marginal utility: the derivative is read by the term <code>D_{a}V[&gt;]</code> and evaluated as the stage that built <span class="arithmatex">\(H\)</span> fixed it, and the inverse is the definition <code>𝑑𝑢𝑖𝑛𝑣</code>.</p>
+<p>Elaboration keeps this division. The two explicit lines form one operation of the policy builder, an <a href="../reference/operations/#aggregation">Aggregation</a> keyed <code>endoggrid:Aggregation</code>, whose kernel, the map it applies at each saving, is <span class="arithmatex">\(G(w, a) = (w^{-1/\rho},\ a + w^{-1/\rho})\)</span>, with <span class="arithmatex">\(w\)</span> the derivative of the continuation value at <span class="arithmatex">\(a\)</span>, which the term <code>D_{a}V[&gt;]</code> reads. <code>stage.dcsn.builder.policy["endoggrid:Aggregation"].kernel</code> answers that map, and its <code>.func</code> evaluates it, since <code>𝑑𝑢𝑖𝑛𝑣</code> is defined in closed form: the derivative term is one of the function's arguments (<a href="../reference/forms/">Expression forms</a> §3). The policy builder is realized by a handler (<a href="../04-methodization/">Methodization</a> §3.3). The last line forms the <strong>identification</strong>, a <a href="../reference/operations/#pullback">Pullback</a>: the policy composed with the resource coordinate and equated to the candidate, <span class="arithmatex">\(\pi(h(a)) = f(a)\)</span>, which the policy builder's card prints as <code>𝑐∼(m_d) = 𝑐≻(a)  at m_d = 𝑚_d≻(a), a ∈ ℝ₊</code>, <code>𝑐∼</code> being the card's italic name for the policy at the decision perch. Its output is its own unknown, so it states a relation, which no query solves, and the <code>.func</code> of its kernel is refused. In <code>applications/portfolio-choice/declaration/stages/cons/methods.bl</code>, the methods file beside <code>cons.bl</code>, the first line of the block <code>policy</code> is the inequality <code>c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;])</code> with the clause <code>⟂ a &gt;= 0</code>; it forms an operation of its own, <code>InvEuler:Aggregation</code>, whose rule is the relation with its clause and whose kernel is its bound <span class="arithmatex">\(w^{-1/\rho}\)</span>, and the values the clause admits at zero saving give the policy's corner (<a href="../10-constraints/">Constraints</a> §4.3). Neither form differentiates <span class="arithmatex">\(H\)</span> or inverts marginal utility: the derivative is read by the term <code>D_{a}V[&gt;]</code> and evaluated as the stage that built <span class="arithmatex">\(H\)</span> fixed it, and the inverse is the definition <code>𝑑𝑢𝑖𝑛𝑣</code>.</p>
 <p>For a global optimality interpretation, assume concavity of <span class="arithmatex">\(H\)</span> as well as the attainment conditions in §1. At the borrowing boundary <span class="arithmatex">\(a=0\)</span>, assume the finite right derivative <span class="arithmatex">\(H'_+(0)\)</span> exists. Consuming all resources is optimal when</p>
 <div class="arithmatex">\[
 u'(m_d)\geq H'_+(0).
 \]</div>
-<p>The sign follows by differentiating with respect to savings: the derivative is <span class="arithmatex">\(-u'(m_d-a)+H'(a)\)</span> and must be nonpositive at the left endpoint. Interior equality alone omits the cases with strict inequality. Thus <code>cons_interior.bl</code> states a candidate relation. A declaration of the full constrained policy writes the Kuhn–Tucker condition in one of its three spellings: the clause <code>⟂ m_d - c &gt;= 0</code> on the decision-perch first-order condition, using the forward law <code>a = m_d - c</code>, a multiplier declared in the policy block, or the clause <code>⟂ a &gt;= 0</code> on the continuation-marked candidate line written as the inequality <code>c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;])</code>, as <code>applications/portfolio-choice/declaration/stages/cons/methods.bl</code>, the methods file beside <code>cons.bl</code>, writes it (<a href="../10-constraints/">Constraints</a> §4). The loading software reads that clause as the corner: at zero saving the candidate takes every value up to the interior value <span class="arithmatex">\(f(0)\)</span>, and the final line then gives consumption equal to cash on hand at every cash on hand up to <span class="arithmatex">\(f(0)\)</span>. A declaration may instead restrict the equality to its interior domain and separately state the borrowing-boundary branch, or retain the constrained maximization in §1. If a numerical method adds a boundary segment to the interior candidates, it must report that segment as an extension outside the authored equality. Attaching <a href="../reference/methods/#egm"><code>!egm</code></a> does not declare the missing branch or establish global optimality; see <a href="../appendices/14-appendix-c-syntax-to-semantics/#45-an-implicit-statement-with-a-constrained-policy">Appendix C</a> §4.5. The resulting policy must also cover the requested resource domain.</p>
+<p>The sign follows by differentiating with respect to savings: the derivative is <span class="arithmatex">\(-u'(m_d-a)+H'(a)\)</span> and must be nonpositive at the left endpoint. Interior equality alone omits the cases with strict inequality. Thus <code>cons_interior.bl</code> states a candidate relation. A declaration of the full constrained policy writes the Kuhn–Tucker condition in one of its three spellings: the clause <code>⟂ m_d - c &gt;= 0</code> on the decision-perch first-order condition, using the forward law <code>a = m_d - c</code>, a multiplier declared in the policy block, or the clause <code>⟂ a &gt;= 0</code> on the continuation-marked candidate line written as the inequality <code>c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;])</code>, as <code>applications/portfolio-choice/declaration/stages/cons/methods.bl</code>, the methods file beside <code>cons.bl</code>, writes it (<a href="../10-constraints/">Constraints</a> §4). The loading software reads that clause as the corner: at zero saving the candidate takes every value up to the interior value <span class="arithmatex">\(f(0)\)</span>, and the final line then gives consumption equal to resources at all resources up to <span class="arithmatex">\(f(0)\)</span>. A declaration may instead restrict the equality to its interior domain and separately state the borrowing-boundary branch, or retain the constrained maximization in §1. If a numerical method adds a boundary segment to the interior candidates, it must report that segment as an extension outside the authored equality. Attaching <a href="../reference/methods/#egm"><code>!egm</code></a> does not declare the missing branch or establish global optimality; see <a href="../appendices/14-appendix-c-syntax-to-semantics/#45-an-implicit-statement-with-a-constrained-policy">Appendix C</a> §4.5. The resulting policy must also cover the requested resource domain.</p>
 <p>More generally, candidate controls <span class="arithmatex">\(U:S\to C\)</span> and coordinates <span class="arithmatex">\(K:S\to X\)</span> define pairs <span class="arithmatex">\((K(s),U(s))\)</span>, where <span class="arithmatex">\(S\)</span> is the set that indexes the candidates, <span class="arithmatex">\(C\)</span> the control domain, and <span class="arithmatex">\(X\)</span> the state domain. They define one control on <span class="arithmatex">\(K(S)\)</span> exactly when candidates with equal coordinates have equal controls. Measurability and coverage of the desired state domain are additional conditions. <a href="../appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> R10 and R12 and <a href="../appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a> state these conditions without assuming every implicit relation is a function.</p>
 <p>Interpolation may approximate candidate pairs on a numerical grid, with its interpolation and extrapolation assumptions stated. It does not add an equation to the model. An authored <code>evaluate(knots, values, x)</code> is a separate optional operation with declared arguments; choosing an endogenous-grid method creates neither that statement nor an automatic upper-envelope computation, which would compare competing candidates.</p>
 <h2 id="4-statements-and-computation-boundaries">4 Statements and computation boundaries<a class="headerlink" href="#4-statements-and-computation-boundaries" title="Permanent link">&para;</a></h2>
 <p>In §1's <code>dcsn_to_cntn</code> block, replace the savings equation by:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>a = m_d - c    :: [id=savings, !node]
 </code></pre></div>
-<p>The <code>!node</code> requests a <strong>computation boundary</strong>, a statement to inspect or realize as a unit. It preserves the budget equation and its output <code>a</code>. The marked statement's result is a function of its own in the constructed stage, one that the statements after it consume and that a numerical method can represent, by interpolation for instance; an unmarked intermediate quantity is substituted into the statements that use it and has no separate existence to which a method could attach. The block itself is authored, while subtraction or maximization inside an equation is a mathematical operation; nesting alone does not make it another authored <code>!node</code> place. <a href="../04-methodization/">Methodization</a> describes which operations and boundaries support numerical methods.</p>
-<p>A statement marked <code>!doc</code> contributes documentation and no defining equation. Removing an equation this way can change the model or leave an output undefined. Use the two marks separately: their combined meaning is not specified. An <code>id</code> without either mark supplies an address and changes neither the equation nor its mathematical status.</p>
+<p>The <code>!node</code> requests a <strong>computation boundary</strong>, a statement to inspect or realize as a unit. The mark names the savings computation <code>dcsn_to_cntn.savings</code>. The stage lists that node and its evaluation in <code>stage.places()</code>. An unmarked intermediate expression is substituted into the statements that use it and has no separate existence to which a method could attach. Savings remains the output of the budget equation. The forward builder pushes the measure through the law of motion, with the subtraction retained in that law. <a href="../04-methodization/">Methodization</a> describes the methods a place accepts.</p>
+<p>A statement marked <code>!doc</code> contributes documentation and no defining equation: no operation reads it. Removing an equation this way can change the model or leave an output undefined. In the methodized stage of §1, each line of the stage file that a solution method's lines replace stays in its block as such a documentation line (<a href="../../bellman-calculus/06-Methods/">Methods</a> §9). Use the two marks separately: their combined meaning is not specified. An <code>id</code> without either mark supplies an address and changes neither the equation nor its mathematical status.</p>
 <h2 id="5-expectations">5 Expectations<a class="headerlink" href="#5-expectations" title="Permanent link">&para;</a></h2>
-<p>The separate consumption module has no shock because resources are already observed. In <a href="../01-stage/#4-a-complete-stage-file">the income-and-consumption stage</a>, the backward equation <code>V[&lt;] = E_{y}(V)</code> instead integrates decision value over income, conditional on arrival information. The income law is explicitly conditional and constant given earlier information; the expected value must be integrable. Income affects value through resources, so that dependence remains after the transition is substituted.</p>
+<p>The separate consumption stage has no shock because resources are already observed. In <a href="../01-stage/#4-a-complete-stage-file">the income-and-consumption stage</a>, the backward equation <code>V[&lt;] = E_{y}(V)</code> instead integrates decision value over income, conditional on arrival information. The income law is explicitly conditional and constant given earlier information; the expected value must be integrable. Income affects value through resources, so that dependence remains after the transition is substituted.</p>
 <p>The scope of the expectation matters. <code>E_{y}(V + y)</code> integrates both terms; <code>E_{y}(V) + y</code> leaves the final shock outside the expectation. When income is unobserved at arrival, the latter cannot define arrival value. <a href="../appendices/12-equation-parsing-rules/">Equation parsing rules</a> gives the function, law, and operator spellings; <a href="../appendices/13-perch-tagging-rules/">Perch tagging rules</a> gives the information checks.</p>
 
 

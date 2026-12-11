@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2049,6 +2079,8 @@
       
         
       
+        
+      
     
     
     
@@ -2107,6 +2139,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2330,7 +2390,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2546,7 +2606,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2576,6 +2636,8 @@
   
     
     
+      
+        
       
         
       
@@ -2681,6 +2743,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3108,7 +3198,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3545,7 +3635,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6061,7 +6151,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7763,7 +7853,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8090,7 +8180,7 @@
 <h1 id="period-functions">Period functions<a class="headerlink" href="#period-functions" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>A <a href="../../../../wiki/period/">period</a> is a dictionary, <code>{"stages": {key: record or stage}, "connectors": [...]}</code>. <code>accrete(trellis, period, inter_connector=None)</code> of <code>bellman.trellis</code> appends one to a <a href="../../../../wiki/trellis/">trellis</a>, <code>diagram_period(trellis, h)</code> of <code>bellman.period</code> draws one, and <code>period_joins(period)</code> with three further functions of <code>bellman.period</code> and <code>inter_period_joins</code> of <code>bellman.trellis</code> read its joins and the order of its stages. No call constructs one period on its own: <code>elaborate_trellis</code> of <code>bellman.trellis</code> constructs the stages of every period of a trellis, and the order of a period's stages is derived from their fields, never from the template's list.</p>
+<p>A <a href="../../../../wiki/period/">period</a> is a dictionary, <code>{"stages": {key: record or stage}, "connectors": [...]}</code>. <code>accrete(trellis, period, inter_connector=None)</code> of <code>bellman.trellis</code> appends one to a <a href="../../../../wiki/trellis/">trellis</a>, <code>diagram_period(trellis, h)</code> of <code>bellman.period</code> draws one, and <code>period_joins(period)</code> with three further functions of <code>bellman.period</code> and <code>inter_period_joins</code> of <code>bellman.trellis</code> read its joins and the order of its stages. No call constructs one period on its own: <code>elaborate_trellis</code> of <code>bellman.trellis</code> constructs the stages of every period of a trellis, and the order of a period's stages is derived from their variables, never from the template's list.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -8098,7 +8188,7 @@
 <strong>See also</strong> — <a href="../trellis-factory/">The trellis factory</a>: elaborating and binding every period of a trellis; <a href="../../../07-trellis/">Trellis Syntax</a> §6: a trellis built by accretion on the durables model; <a href="../../../08-bellman-factory/">The Bellman factory</a> §7: the order of a period.</p>
 </details>
 <h2 id="1-a-period-with-one-stage">1 A period with one stage<a class="headerlink" href="#1-a-period-with-one-stage" title="Permanent link">&para;</a></h2>
-<p>A period holds one record for each <a href="../../stage/01-the-stage/">stage occurrence</a>, under its key, and the <strong>within-period connectors</strong>, which select matching continuation and arrival fields and can name pairs of value-type fields sent backward. This period holds the discounting stage alone and needs no connector. From the repository root, the period's one record is written from the stage file, the period is appended to an empty trellis as its terminal period, and the trellis is elaborated and bound:</p>
+<p>A period holds one record for each <a href="../../stage/01-the-stage/">stage occurrence</a>, under its key, and the <strong>within-period connectors</strong>, which select matching continuation and arrival variables and can name pairs of values sent backward. This period holds the discounting stage alone and needs no connector. From the repository root, the period's one record is written from the stage file, the period is appended to an empty trellis as its terminal period, and the trellis is elaborated and bound:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_stage</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.trellis</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">accrete</span><span class="p">,</span> <span class="n">calibrate_trellis</span><span class="p">,</span> <span class="n">configure_trellis</span><span class="p">,</span> <span class="n">elaborate_trellis</span><span class="p">,</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>                             <span class="n">methodize_trellis</span><span class="p">)</span>
@@ -8128,25 +8218,25 @@
 </code></pre></div>
 <p>No call reads a template on its own: a trellis file names it, <code>{template: period.yml, repeat: n}</code> for a run of <code>n</code> equal periods, and the call that reads the trellis file reads the template with it. <code>load_recipe(directory, recipe)</code> of <code>bellman.trellis</code> reads a template that lists stage keys, as this one does, and the recipe supplies each key's record; <a href="../spec-factory/">Recipe functions</a> §1 builds the smallest <a href="../../../../wiki/spec_factory/">registry</a> around this template. <code>load_trellis(file)</code>, also of <code>bellman.trellis</code>, reads a template whose <code>stages</code> maps each key to a record, which names its stage file and gives its three mappings (<a href="../trellis-factory/">The trellis factory</a> §1). Either call returns a trellis whose periods have the form of §1. A key identifies a record and need not be the stage file's declared name; two uses of one stage file in a period take distinct keys.</p>
 <h2 id="3-accrete">3 accrete<a class="headerlink" href="#3-accrete" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">bellman</span><span class="o">.</span><span class="n">trellis</span><span class="o">.</span><span class="n">accrete</span><span class="p">(</span><span class="n">trellis</span><span class="p">,</span> <span class="n">period</span><span class="p">,</span> <span class="n">inter_connector</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">bellman</span><span class="o">.</span><span class="n">trellis</span><span class="o">.</span><span class="n">accrete</span><span class="p">(</span><span class="n">trellis</span><span class="p">,</span> <span class="n">period</span><span class="p">,</span> <span class="n">inter_connector</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<p>The call returns a new trellis with <code>period</code> appended at the end of <code>periods</code>, the period earlier in time, and <code>inter_connector</code>, the mapping from the continuation fields that leave it to the arrival fields of the period appended before it, written at <code>inter_connectors[len(periods) - 2]</code>; <code>{}</code> is written when none is given. The terminal period, appended first, takes no mapping, so <code>len(inter_connectors)</code> is <code>len(periods) - 1</code>, and no entry is reserved for the boundary: the terminal value is the continuation value a stage of the terminal period reads. No existing record is rewritten. The period may hold records, stage objects or both; the appended period is copied, its stages by a full copy, so that no object of the caller's stands inside the trellis, and a stage object placed by hand receives its position in its provenance on the copy. A stage object placed by hand is later copied by a verb as it stands, bound or not, since the syntactic trellis holds no mapping to bind it with.</p>
+<p>The call returns a new trellis with <code>period</code> appended at the end of <code>periods</code>, the period earlier in time, and <code>inter_connector</code>, the mapping from the continuation variables that leave it to the arrival variables of the period appended before it, written at <code>inter_connectors[len(periods) - 2]</code>; <code>{}</code> is written when none is given. <code>file</code>, a keyword argument alone, is the trellis file the period comes from, which a refusal names. The terminal period, appended first, takes no mapping, so <code>len(inter_connectors)</code> is <code>len(periods) - 1</code>, and no entry is reserved for the boundary: the terminal value is the continuation value a stage of the terminal period reads. No existing record is rewritten. The period may hold records, stage objects or both; the appended period is copied, its stages by a full copy, so that no object of the caller's stands inside the trellis, and a stage object placed by hand receives its position in its provenance on the copy. A stage object placed by hand is later copied by a verb as it stands, bound or not, since the syntactic trellis holds no mapping to bind it with.</p>
 <p>Where every stage of the appended period is an <code>ElaboratedStage</code>, the package selects the period's connections and checks the inter-period mapping. Unresolved names, incompatible pairs, repeated endpoint claims and cycles remain inspectable through the <a href="../trellis-factory/#9-inspect-the-selected-connections">connection report</a>. Construction preserves those authored entries without certifying them for computation. Invalid source structure still raises an error. A period holding records is checked when the trellis is elaborated. The trellis passed in may itself be <code>{"periods": [], "inter_connectors": []}</code>: a trellis is built backwards from an empty dictionary, and <code>elaborate_trellis</code> and the three trellis verbs are loops of this call (<a href="../../../08-bellman-factory/">The Bellman factory</a> §3).</p>
 <h2 id="4-stage-order">4 Stage order<a class="headerlink" href="#4-stage-order" title="Permanent link">&para;</a></h2>
-<p>Field dependencies determine the order of a period's stages, and the list order of the template carries no meaning. The joins are selected from authored connectors and the fields of the placed stages. An authored endpoint resolves to one continuation or arrival use, with a stage prefix where its bare name is ambiguous, and takes precedence over inference. Equal-name fields are inferred only where the package establishes a unique admissible connection; competing or cyclic inferred candidates remain unresolved. Several explicitly authored sources may reach one arrival field, with a separate complete-state route for each source branch. A continuation field that no selected join reads is an output of the period. The forward order, the backward order and the stages computable together follow from the joins; no graph is stored, and <code>diagram_period</code> of <code>bellman.period</code> draws the order on request (§5).</p>
+<p>Connections between stages determine the order of a period's stages, and the list order of the template carries no meaning. The joins are selected from authored connectors and the variables of the placed stages. An authored endpoint resolves to one continuation or arrival use, with a stage prefix where its bare name is ambiguous, and takes precedence over inference. Connections between variables of the same name are inferred only where the package establishes a unique admissible connection; competing or cyclic inferred candidates remain unresolved. Several explicitly authored sources may reach one arrival variable, with a separate complete-state route for each source branch. A continuation variable that no selected join reads is an output of the period. The forward order, the backward order and the stages computable together follow from the joins; no graph is stored, and <code>diagram_period</code> of <code>bellman.period</code> draws the order on request (§5).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">bellman</span><span class="o">.</span><span class="n">period</span><span class="o">.</span><span class="n">period_joins</span><span class="p">(</span><span class="n">period</span><span class="p">)</span>                          <span class="c1"># {"joins": [...], "outputs": [...]}</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">bellman</span><span class="o">.</span><span class="n">period</span><span class="o">.</span><span class="n">computable_together</span><span class="p">(</span><span class="n">period</span><span class="p">)</span>                   <span class="c1"># the stage keys in layers</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">bellman</span><span class="o">.</span><span class="n">period</span><span class="o">.</span><span class="n">forward_order</span><span class="p">(</span><span class="n">period</span><span class="p">)</span>                         <span class="c1"># the stage keys in the order of computation</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">bellman</span><span class="o">.</span><span class="n">period</span><span class="o">.</span><span class="n">backward_order</span><span class="p">(</span><span class="n">period</span><span class="p">)</span>                        <span class="c1"># the stage keys in the reverse order</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">bellman</span><span class="o">.</span><span class="n">trellis</span><span class="o">.</span><span class="n">inter_period_joins</span><span class="p">(</span><span class="n">mapping</span><span class="p">,</span> <span class="n">later</span><span class="p">,</span> <span class="n">earlier</span><span class="p">)</span>  <span class="c1"># the joins an inter-period connector makes</span>
 </code></pre></div>
-<p>Each function reads a period whose stages are elaborated, <code>specified["periods"][h]</code> for instance; a period that holds a record is refused under <code>record-shape</code>, since a record has no fields. <code>period_joins</code> returns the joins, each written <code>{"from": (key, field), "to": (key, field)}</code>, and the outputs, the continuation fields that no join reads. <code>computable_together</code> returns the stage keys in layers according to the selected dependencies; this is an ordering query, not a certificate that every connection and numerical method is valid; <code>forward_order</code> returns the keys layer by layer and <code>backward_order</code> the reverse, the order in which the backward operators are applied. <code>inter_period_joins(mapping, later, earlier)</code> returns the joins an inter-period connector makes from <code>later</code>, the period appended later and so earlier in time, to <code>earlier</code>, the period it joins.</p>
-<p>The order queries refuse a cycle among authored joins under <code>period-join-cycle</code>, with the involved pairs named. The construction and connection report retain that cycle for inspection. Remove or redirect an authored arrow to establish an acyclic order. Local fields may retain the same spelling in different stages. The <a href="../trellis-factory/#9-inspect-the-selected-connections">connection report</a> identifies unresolved endpoints and incompatible or incomplete routes; an unresolved arrow does not certify a complete composition.</p>
-<p>Connections must join compatible fields with an unambiguous source and destination. Matching spellings alone do not establish compatible state domains or backward function components; <a href="../../../06-period/#2-connectors">Periods</a> states these requirements. The order is separate from the <a href="../../../../wiki/semgraph/">semgraph</a>, the semantic graph, inside each stage and from the syntactic trellis, which holds the mappings as data; ordering stage occurrences does not reinterpret their equations or prove that their numerical methods are compatible.</p>
+<p>Each function reads a period whose stages are elaborated, <code>specified["periods"][h]</code> for instance; a period that holds a record is refused under <code>record-shape</code>, since a source record lacks the elaborated stage’s variables. Each also takes <code>address</code>, the address of the period, <code>periods[h]</code>, or for <code>inter_period_joins</code> that of the mapping, <code>inter_connectors[h]</code>, which numbers its pairs, <code>file</code>, the trellis file a refusal names, and <code>selection</code>, the connection selection of the trellis where the caller holds one, from which the joins are then read. <code>period_joins</code> returns the joins, each written <code>{"from": (key, name), "to": (key, name)}</code> with the stage key and the variable's name, and the outputs, the continuation variables that no join reads, <code>[("disc", "a")]</code> for the period of §1. <code>computable_together</code> returns the stage keys in layers according to the selected dependencies; this is an ordering query, not a certificate that every connection and numerical method is valid; <code>forward_order</code> returns the keys layer by layer and <code>backward_order</code> the reverse, the order in which the backward operators are applied. <code>inter_period_joins(mapping, later, earlier)</code> returns the joins an inter-period connector makes from <code>later</code>, the period appended later and so earlier in time, to <code>earlier</code>, the period it joins.</p>
+<p>The order queries refuse a cycle among authored joins under <code>period-join-cycle</code>, with the involved pairs named. The construction and connection report retain that cycle for inspection. Remove or redirect an authored arrow to establish an acyclic order. Local variables may retain the same spelling in different stages. The <a href="../trellis-factory/#9-inspect-the-selected-connections">connection report</a> identifies unresolved endpoints and incompatible or incomplete routes; an unresolved arrow does not certify a complete composition.</p>
+<p>Connections must join compatible variables with an unambiguous source and destination. Matching spellings alone do not establish compatible state domains or backward function components; <a href="../../../06-period/#2-connectors">Periods</a> states these requirements. The order is separate from the <a href="../../../../wiki/semgraph/">semgraph</a>, the semantic graph, inside each stage and from the syntactic trellis, which holds the mappings as data; ordering stage occurrences does not reinterpret their equations or prove that their numerical methods are compatible.</p>
 <h2 id="5-diagram_period">5 diagram_period<a class="headerlink" href="#5-diagram_period" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">bellman</span><span class="o">.</span><span class="n">period</span><span class="o">.</span><span class="n">diagram_period</span><span class="p">(</span><span class="n">trellis</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">bellman</span><span class="o">.</span><span class="n">period</span><span class="o">.</span><span class="n">diagram_period</span><span class="p">(</span><span class="n">trellis</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">selection</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
-<p>The call returns a drawing of <code>trellis["periods"][h]</code>, of the kind a graph's <code>diagram()</code> returns, which a notebook displays: one box per stage, labeled by its key, with the stage's declared name in parentheses beneath where the two differ, standing in the forward order from left to right; one arrow per join, labeled by the field it carries, <code>field → arrival</code> for an authored connection; and one unlabeled arrow to a plain label for each continuation field that no stage of the period takes. <code>h</code> counts periods before the terminal one, <code>0</code> the terminal period. The period's stages must be elaborated, since the joins are read from their fields; the drawing is built from the dictionary when it is asked for and stored nowhere.</p>
+<p>The call returns a drawing of <code>trellis["periods"][h]</code>, of the kind a graph's <code>diagram()</code> returns, which a notebook displays: one box per stage, labeled by its key, with the stage's declared name in parentheses beneath where the two differ, standing in the forward order from left to right; one arrow per join, labeled by the variable it carries, <code>continuation → arrival</code> for an authored connection; and one unlabeled arrow to a plain label for each continuation variable that no stage of the period takes. <code>h</code> counts periods before the terminal one, <code>0</code> the terminal period. The period's stages must be elaborated, since the joins are read from their variables; the joins drawn are those of <code>selection</code>, the trellis's connection selection where the caller holds one, and are otherwise selected once for the drawing. The drawing is built from the dictionary when it is asked for and stored nowhere.</p>
 
 
 

@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -4591,10 +4681,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#perch-value-bellman-factorization" class="md-nav__link">
+  <a href="#bellman-equation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Perch-Value Bellman Factorization
+        Bellman Equation
       
     </span>
   </a>
@@ -6109,7 +6199,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7811,7 +7901,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7988,10 +8078,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#perch-value-bellman-factorization" class="md-nav__link">
+  <a href="#bellman-equation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Perch-Value Bellman Factorization
+        Bellman Equation
       
     </span>
   </a>
@@ -8193,35 +8283,36 @@ a = m - c,
 <div class="arithmatex">\[
 \tau : a \mapsto k.
 \]</div>
-<p>That is, the current continuation field <code>a</code> is renamed to the next-period arrival field <code>k</code>; this is a wiring map, not a new economic transition equation.</p>
+<p>The connector pairs current savings <code>a</code> with investable assets <code>k</code> at arrival next period. Each stage keeps its own name.</p>
 <p>Preferences are CRRA:</p>
 <div class="arithmatex">\[
 u(c) = \frac{c^{1-\rho}}{1-\rho},
 \]</div>
 <p>with discount factor <span class="arithmatex">\(\beta \in (0,1)\)</span> and risk-aversion parameter <span class="arithmatex">\(\rho &gt; 0\)</span>.</p>
-<h2 id="perch-value-bellman-factorization">Perch-Value Bellman Factorization<a class="headerlink" href="#perch-value-bellman-factorization" title="Permanent link">&para;</a></h2>
-<p>Let <span class="arithmatex">\(\mathrm{v}_{\prec}^{+}(k)\)</span> denote the next-period arrival value function. Under the inter-period connector <span class="arithmatex">\(\tau : a \mapsto k\)</span>, the continuation value entering the current consumption stage is</p>
+<p><a id="perch-value-bellman-factorization"></a></p>
+<h2 id="bellman-equation">Bellman Equation<a class="headerlink" href="#bellman-equation" title="Permanent link">&para;</a></h2>
+<p>Let <span class="arithmatex">\(v_{\prec}^{+}(k)\)</span> denote the next-period arrival value function. Under the inter-period connector <span class="arithmatex">\(\tau : a \mapsto k\)</span>, the continuation value entering the current consumption stage is</p>
 <div class="arithmatex">\[
-\mathrm{v}_{\succ}(a) \coloneqq (\tau^{*}\mathrm{v}_{\prec}^{+})(a) = \mathrm{v}_{\prec}^{+}(\tau(a)).
+v_{\succ}(a) \coloneqq (\tau^{*}v_{\prec}^{+})(a) = v_{\prec}^{+}(\tau(a)).
 \]</div>
-<p>This is the canonical pullback rule from the syntax-semantic composition pages: the predecessor stage consumes a continuation value <span class="arithmatex">\(\mathrm{v}_{\succ}\)</span>, while the successor period provides the arrival value <span class="arithmatex">\(\mathrm{v}_{\prec}^{+}\)</span>.</p>
-<p>Let <span class="arithmatex">\(\mathrm{v}_{\mathrm{cons}}\)</span>, <span class="arithmatex">\(\mathrm{v}_{\mathrm{worker}}\)</span>, and <span class="arithmatex">\(\mathrm{v}_{\mathrm{unemployed}}\)</span> denote the decision-perch values of the three non-trivial stages. Then:</p>
+<p>This is the pullback of the next period's arrival value along the connector: the current consumption stage reads a continuation value <span class="arithmatex">\(v_{\succ}\)</span>, and the next period supplies the arrival value <span class="arithmatex">\(v_{\prec}^{+}\)</span>.</p>
+<p>Let <span class="arithmatex">\(v_{\mathrm{cons}}\)</span>, <span class="arithmatex">\(v_{\mathrm{worker}}\)</span>, and <span class="arithmatex">\(v_{\mathrm{unemployed}}\)</span> denote the decision value functions of the three non-trivial stages. Then:</p>
 <div class="arithmatex">\[
-\mathrm{v}_{\mathrm{cons}}(m)
-= \max_{0 &lt; c \le m} \left\{ \frac{c^{1-\rho}}{1-\rho} + \beta \mathrm{v}_{\succ}(a) \right\},
+v_{\mathrm{cons}}(m)
+= \max_{0 &lt; c \le m} \left\{ \frac{c^{1-\rho}}{1-\rho} + \beta v_{\succ}(a) \right\},
 \qquad a = m-c.
 \]</div>
 <div class="arithmatex">\[
-\mathrm{v}_{\mathrm{worker}}(k)
-= \max_{\varsigma \in [0,1]} \mathbb{E}_{\Psi_w,\theta_w}\left[\mathrm{v}_{\mathrm{cons}}\!\left(k(\varsigma \Psi_w + (1-\varsigma)R) + \theta_w\right)\right].
+v_{\mathrm{worker}}(k)
+= \max_{\varsigma \in [0,1]} \mathbb{E}_{\Psi_w,\theta_w}\left[v_{\mathrm{cons}}\!\left(k(\varsigma \Psi_w + (1-\varsigma)R) + \theta_w\right)\right].
 \]</div>
 <div class="arithmatex">\[
-\mathrm{v}_{\mathrm{unemployed}}(k)
-= \max_{\varsigma \in [0,1]} \mathbb{E}_{\Psi_u}\left[\mathrm{v}_{\mathrm{cons}}\!\left(k(\varsigma \Psi_u + (1-\varsigma)R)\right)\right].
+v_{\mathrm{unemployed}}(k)
+= \max_{\varsigma \in [0,1]} \mathbb{E}_{\Psi_u}\left[v_{\mathrm{cons}}\!\left(k(\varsigma \Psi_u + (1-\varsigma)R)\right)\right].
 \]</div>
 <div class="arithmatex">\[
-\mathrm{v}(k)
-= p_e\, \mathrm{v}_{\mathrm{worker}}(k) + (1-p_e)\, \mathrm{v}_{\mathrm{unemployed}}(k).
+v(k)
+= p_e\, v_{\mathrm{worker}}(k) + (1-p_e)\, v_{\mathrm{unemployed}}(k).
 \]</div>
 <h2 id="stage-decomposition">Stage Decomposition<a class="headerlink" href="#stage-decomposition" title="Permanent link">&para;</a></h2>
 <h3 id="employment-status">Employment status<a class="headerlink" href="#employment-status" title="Permanent link">&para;</a></h3>
@@ -8229,103 +8320,104 @@ u(c) = \frac{c^{1-\rho}}{1-\rho},
 <div class="arithmatex">\[
 x_{\succ,\mathrm{worker}} = \{k_w\}, \qquad x_{\succ,\mathrm{unemployed}} = \{k_u\}.
 \]</div>
-<p>In the syntax-semantic reading, the equality blocks implicitly define</p>
+<p>In the reading of the stage file, the equations of its forward blocks implicitly define</p>
 <div class="arithmatex">\[
-\mathrm{g}_{\prec\sim}^{\mathrm{empl}}(k_{\prec}) = k_{\prec}, \qquad
-\mathrm{g}_{\sim\succ,\mathrm{worker}}^{\mathrm{empl}}(k) = k, \qquad
-\mathrm{g}_{\sim\succ,\mathrm{unemployed}}^{\mathrm{empl}}(k) = k.
+g_{\prec\sim}^{\mathrm{empl}}(k_{\prec}) = k_{\prec}, \qquad
+g_{\sim\succ,\mathrm{worker}}^{\mathrm{empl}}(k) = k, \qquad
+g_{\sim\succ,\mathrm{unemployed}}^{\mathrm{empl}}(k) = k.
 \]</div>
-<p>Equivalently, in SYM surface syntax,</p>
+<p>Equivalently, written with perch marks as in a stage file,</p>
 <div class="arithmatex">\[
 k = k[&lt;], \qquad
 k_w[&gt;] = k, \qquad
 k_u[&gt;] = k.
 \]</div>
 <p>The branch-specific continuation-value family is
-<span class="arithmatex">\(\left(\mathrm{v}_{\succ,\mathrm{worker}}, \mathrm{v}_{\succ,\mathrm{unemployed}}\right)\)</span>, so the backward builder is the probability-weighted aggregation</p>
-<p>In YAML surface syntax, this is the branch family declared by <code>values.V[&gt;] = {worker: V_worker, unemployed: V_unemployed}</code>, so the builder reads as <code>V = p_e*V[&gt;][worker] + (1-p_e)*V[&gt;][unemployed]</code>.</p>
+<span class="arithmatex">\(\left(v_{\succ,\mathrm{worker}}, v_{\succ,\mathrm{unemployed}}\right)\)</span>, so the backward builder is the probability-weighted aggregation</p>
 <div class="arithmatex">\[
-\mathrm{v}(k)
-= p_e\, \mathrm{v}_{\succ,\mathrm{worker}}(k)
-+ (1-p_e)\, \mathrm{v}_{\succ,\mathrm{unemployed}}(k),
+v(k)
+= p_e\, v_{\succ,\mathrm{worker}}(k)
++ (1-p_e)\, v_{\succ,\mathrm{unemployed}}(k),
 \qquad
-\mathrm{v}_{\prec}(k) = \mathrm{v}(k).
+v_{\prec}(k) = v(k).
 \]</div>
+<p>In YAML surface syntax, this is the branch family declared by <code>values.V[&gt;] = {worker: V_worker, unemployed: V_unemployed}</code>, so the builder reads as <code>V = p_e*V[&gt;][worker] + (1-p_e)*V[&gt;][unemployed]</code>.</p>
 <h3 id="worker-portfolio">Worker portfolio<a class="headerlink" href="#worker-portfolio" title="Permanent link">&para;</a></h3>
 <p>This stage has arrival state <span class="arithmatex">\(\{k_w\}\)</span>, control <span class="arithmatex">\(\varsigma\)</span>, post-decision shocks <span class="arithmatex">\((\Psi_w,\theta_w)\)</span>, and continuation state <span class="arithmatex">\(\{m\}\)</span>.</p>
 <p>Its transition equalities define the implicit maps</p>
 <div class="arithmatex">\[
-\mathrm{g}_{\prec\sim}^{\mathrm{worker}}(k_w) = k_w,
+g_{\prec\sim}^{\mathrm{worker}}(k_w) = k_w,
 \]</div>
 <div class="arithmatex">\[
-\mathrm{g}_{\sim\succ}^{\mathrm{worker}}(k_d,\varsigma,\Psi_w,\theta_w)
+g_{\sim\succ}^{\mathrm{worker}}(k_d,\varsigma,\Psi_w,\theta_w)
 = k_d(\varsigma \Psi_w + (1-\varsigma)R) + \theta_w.
 \]</div>
-<p>Equivalently, the SYM equations are <span class="arithmatex">\(k_d = k_w\)</span> and <span class="arithmatex">\(m = k_d(\varsigma \Psi_w + (1-\varsigma)R) + \theta_w\)</span>.</p>
-<p>Because the shocks are realized after the portfolio decision, the expectation sits inside <code>cntn_to_dcsn_builder</code>, not in <code>dcsn_to_arvl_builder</code>. The backward recursion is</p>
+<p>Equivalently, the stage equations are <span class="arithmatex">\(k_d = k_w\)</span> and <span class="arithmatex">\(m = k_d(\varsigma \Psi_w + (1-\varsigma)R) + \theta_w\)</span>.</p>
+<p>Because the shocks are realized after the portfolio decision, the expectation is in the backward builder <code>cntn_to_dcsn</code>, not in <code>dcsn_to_arvl</code>. The backward recursion is</p>
 <div class="arithmatex">\[
-\mathrm{v}_{\mathrm{worker}}(k_d)
+v_{\mathrm{worker}}(k_d)
 = \max_{\varsigma \in [0,1]}
 \mathbb{E}_{\Psi_w,\theta_w}\left[
-\mathrm{v}_{\succ}\!\left(\mathrm{g}_{\sim\succ}^{\mathrm{worker}}(k_d,\varsigma,\Psi_w,\theta_w)\right)
+v_{\succ}\!\left(g_{\sim\succ}^{\mathrm{worker}}(k_d,\varsigma,\Psi_w,\theta_w)\right)
 \right],
 \qquad
-\mathrm{v}_{\prec,\mathrm{worker}}(k_w) = \mathrm{v}_{\mathrm{worker}}(k_w).
+v_{\prec,\mathrm{worker}}(k_w) = v_{\mathrm{worker}}(k_w).
 \]</div>
 <h3 id="unemployed-portfolio">Unemployed portfolio<a class="headerlink" href="#unemployed-portfolio" title="Permanent link">&para;</a></h3>
 <p>This stage has arrival state <span class="arithmatex">\(\{k_u\}\)</span>, control <span class="arithmatex">\(\varsigma\)</span>, shock <span class="arithmatex">\(\Psi_u\)</span>, and continuation state <span class="arithmatex">\(\{m\}\)</span>.</p>
 <p>Its transition equalities define</p>
 <div class="arithmatex">\[
-\mathrm{g}_{\prec\sim}^{\mathrm{unemployed}}(k_u) = k_u,
+g_{\prec\sim}^{\mathrm{unemployed}}(k_u) = k_u,
 \]</div>
 <div class="arithmatex">\[
-\mathrm{g}_{\sim\succ}^{\mathrm{unemployed}}(k_d,\varsigma,\Psi_u)
+g_{\sim\succ}^{\mathrm{unemployed}}(k_d,\varsigma,\Psi_u)
 = k_d(\varsigma \Psi_u + (1-\varsigma)R).
 \]</div>
-<p>Equivalently, the SYM equations are <span class="arithmatex">\(k_d = k_u\)</span> and <span class="arithmatex">\(m = k_d(\varsigma \Psi_u + (1-\varsigma)R)\)</span>.</p>
+<p>Equivalently, the stage equations are <span class="arithmatex">\(k_d = k_u\)</span> and <span class="arithmatex">\(m = k_d(\varsigma \Psi_u + (1-\varsigma)R)\)</span>.</p>
 <p>Its backward recursion is</p>
 <div class="arithmatex">\[
-\mathrm{v}_{\mathrm{unemployed}}(k_d)
+v_{\mathrm{unemployed}}(k_d)
 = \max_{\varsigma \in [0,1]}
 \mathbb{E}_{\Psi_u}\left[
-\mathrm{v}_{\succ}\!\left(\mathrm{g}_{\sim\succ}^{\mathrm{unemployed}}(k_d,\varsigma,\Psi_u)\right)
+v_{\succ}\!\left(g_{\sim\succ}^{\mathrm{unemployed}}(k_d,\varsigma,\Psi_u)\right)
 \right],
 \qquad
-\mathrm{v}_{\prec,\mathrm{unemployed}}(k_u) = \mathrm{v}_{\mathrm{unemployed}}(k_u).
+v_{\prec,\mathrm{unemployed}}(k_u) = v_{\mathrm{unemployed}}(k_u).
 \]</div>
 <h3 id="consumption">Consumption<a class="headerlink" href="#consumption" title="Permanent link">&para;</a></h3>
 <p>This stage has arrival state <span class="arithmatex">\(\{m\}\)</span>, control <span class="arithmatex">\(c\)</span>, and continuation state <span class="arithmatex">\(\{a\}\)</span>.</p>
 <p>Its transition equalities define</p>
 <div class="arithmatex">\[
-\mathrm{g}_{\prec\sim}^{\mathrm{cons}}(m) = m, \qquad
-\mathrm{g}_{\sim\succ}^{\mathrm{cons}}(m_d,c) = m_d - c.
+g_{\prec\sim}^{\mathrm{cons}}(m) = m, \qquad
+g_{\sim\succ}^{\mathrm{cons}}(m_d,c) = m_d - c.
 \]</div>
-<p>Equivalently, the SYM equations are <span class="arithmatex">\(m_d = m\)</span> and <span class="arithmatex">\(a = m_d - c\)</span>.</p>
+<p>Equivalently, the stage equations are <span class="arithmatex">\(m_d = m\)</span> and <span class="arithmatex">\(a = m_d - c\)</span>.</p>
 <p>Its backward builder is</p>
 <div class="arithmatex">\[
-\mathrm{v}_{\mathrm{cons}}(m_d)
-= \max_{0 &lt; c \le m_d} \left\{ \frac{c^{1-\rho}}{1-\rho} + \beta \mathrm{v}_{\succ}(a) \right\},
+v_{\mathrm{cons}}(m_d)
+= \max_{0 &lt; c \le m_d} \left\{ \frac{c^{1-\rho}}{1-\rho} + \beta v_{\succ}(a) \right\},
 \qquad
-\mathrm{v}_{\prec,\mathrm{cons}}(m) = \mathrm{v}_{\mathrm{cons}}(m).
+v_{\prec,\mathrm{cons}}(m) = v_{\mathrm{cons}}(m).
 \]</div>
-<p>The EGM representation uses the marginal continuation value <span class="arithmatex">\(\partial_a \mathrm{v}_{\succ}(a)\)</span> and the inverse map associated with <span class="arithmatex">\(\mathrm{g}_{\sim\succ}^{\mathrm{cons}}\)</span>:</p>
+<p>The EGM representation uses the marginal continuation value <span class="arithmatex">\(\partial_a v_{\succ}(a)\)</span> and the inverse map associated with <span class="arithmatex">\(g_{\sim\succ}^{\mathrm{cons}}\)</span>. Candidate consumption at savings <span class="arithmatex">\(a\)</span> is</p>
 <div class="arithmatex">\[
-c(a) = \left(\beta\,\partial_a \mathrm{v}_{\succ}(a)\right)^{-1/\rho},
+\hat{c}(a) = \left(\beta\,\partial_a v_{\succ}(a)\right)^{-1/\rho},
 \]</div>
-<p>and</p>
+<p>and the resources at which saving <span class="arithmatex">\(a\)</span> is chosen are</p>
 <div class="arithmatex">\[
-\left(\mathrm{g}_{\sim\succ}^{\mathrm{cons}}\right)^{-1}(a,c) = a + c.
+\left(g_{\sim\succ}^{\mathrm{cons}}\right)^{-1}(a,\hat{c}(a)) = a + \hat{c}(a).
 \]</div>
+<p>The candidate <span class="arithmatex">\(\hat{c}\)</span> is a function of savings, and the consumption policy is a function of resources <span class="arithmatex">\(m_d\)</span>; at each savings point where the Euler equation holds, the policy at <span class="arithmatex">\(m_d = a + \hat{c}(a)\)</span> is <span class="arithmatex">\(\hat{c}(a)\)</span>.</p>
 <h2 id="composition-and-wiring">Composition and Wiring<a class="headerlink" href="#composition-and-wiring" title="Permanent link">&para;</a></h2>
 <p>The period wiring is</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>employment_status -&gt; worker_port      -&gt; cons_stage
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>employment_status -&gt; unemployed_port  -&gt; cons_stage
 </code></pre></div>
-<p>The branching stage fans out via the disjoint continuation fields <code>k_w</code> and <code>k_u</code>. The two portfolio stages then fan in to the shared arrival field <code>m</code> of <code>cons_stage</code>. In the syntax-semantic composition rules, this is an identity composition on a common arrival space: both upstream stages expose the same continuation field <code>m</code>, so no intra-period connector is needed.</p>
-<p>The inter-period connector is the standard rename</p>
+<p>The branching stage fans out via the distinct continuation states <code>k_w</code> and <code>k_u</code>. The two portfolio stages then fan in to the shared arrival state <code>m</code> of <code>cons_stage</code>. Under the rules of <a href="../../../bellman-calculus/07-stage-composition/">stage composition</a>, this is an identity composition on a common arrival space: both upstream stages expose the same continuation name <code>m</code>, so no intra-period connector is needed.</p>
+<p>The inter-period connector is the pairing</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p p-Indicator">{</span><span class="nt">a</span><span class="p">:</span><span class="w"> </span><span class="nv">k</span><span class="p p-Indicator">}</span>
 </code></pre></div>
-<p>so the next period starts again from investable assets <code>k</code>. This inter-period connector induces the pullback <span class="arithmatex">\(\mathrm{v}_{\succ} = \tau^{*}\mathrm{v}_{\prec}^{+}\)</span> used in the Bellman factorization above.</p>
+<p>so the next period starts again from investable assets <code>k</code>. This inter-period connector induces the pullback <span class="arithmatex">\(v_{\succ} = \tau^{*}v_{\prec}^{+}\)</span> used in the Bellman equation above.</p>
 <h2 id="calibration">Calibration<a class="headerlink" href="#calibration" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

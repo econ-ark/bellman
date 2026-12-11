@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#modularity" class="md-skip">
+        <a href="#appendix-h-modularity" class="md-skip">
           Skip to content
         </a>
       
@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3002,7 +3092,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3439,7 +3529,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6046,7 +6136,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7748,7 +7838,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8025,10 +8115,11 @@
   
 
 
-<h1 id="modularity">Modularity<a class="headerlink" href="#modularity" title="Permanent link">&para;</a></h1>
+<p><a id="modularity"></a></p>
+<h1 id="appendix-h-modularity">Appendix H — Modularity<a class="headerlink" href="#appendix-h-modularity" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>In a modular model, repeated uses of a declaration share its operators and calibration rule. Fields remain arguments of those operators.</p>
+<p>In a modular model, repeated uses of a declaration share its operators and calibration rule. Variables remain arguments of those operators.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -8054,17 +8145,17 @@ A_\theta=D_\theta\circ q_\theta
 <h2 id="2-calibration-and-repetition">2 Calibration and repetition<a class="headerlink" href="#2-calibration-and-repetition" title="Permanent link">&para;</a></h2>
 <p><strong>Proposition.</strong> Equation (1), as an equality of indexed families, holds if and only if <span class="arithmatex">\(A_c=D_c\circ q_c\)</span> at every <span class="arithmatex">\(c\in\Theta\)</span>.</p>
 <p><strong>Proof.</strong> Evaluation selects one component and preserves composition. Conversely, equality at every component is equality of the families. ∎</p>
-<p>Let <span class="arithmatex">\(P\)</span> be the positions and <span class="arithmatex">\(t:P\to K\)</span> their declaration assignment. Positions in the <strong>fibre</strong> <span class="arithmatex">\(t^{-1}(s)\)</span> share the operator family of <span class="arithmatex">\(s\)</span>. Equation (1) also constrains constituent operations, which need not be determined by their composite.</p>
-<p>For example, let a period update a field <span class="arithmatex">\(z\in Z\)</span> by <span class="arithmatex">\(\tau:Z\to Z\)</span>. For each <span class="arithmatex">\(z\)</span>, let <span class="arithmatex">\(\mathcal V_z\)</span> be its continuation-value space and <span class="arithmatex">\(T_z:\mathcal V_z\rightharpoonup\mathcal V_{\tau(z)}\)</span> its Bellman operator. Define</p>
+<p>Let <span class="arithmatex">\(P\)</span> be the positions and <span class="arithmatex">\(t:P\to K\)</span> their declaration assignment. Positions in the <strong>fiber</strong> <span class="arithmatex">\(t^{-1}(s)\)</span> share the operator family of <span class="arithmatex">\(s\)</span>. Equation (1) also constrains constituent operations, which need not be determined by their composite.</p>
+<p>For example, let a period update a variable <span class="arithmatex">\(z\in Z\)</span> by <span class="arithmatex">\(\tau:Z\to Z\)</span>. For each <span class="arithmatex">\(z\)</span>, let <span class="arithmatex">\(\mathcal V_z\)</span> be its continuation-value space and <span class="arithmatex">\(T_z:\mathcal V_z\rightharpoonup\mathcal V_{\tau(z)}\)</span> its Bellman operator. Define</p>
 <div class="arithmatex">\[
 X=\{(z,v):z\in Z,\ v\in\mathcal V_z\},
 \qquad \Phi(z,v)=(\tau(z),T_zv).
 \]</div>
-<p>The partial map <span class="arithmatex">\(\Phi:X\rightharpoonup X\)</span> is defined where <span class="arithmatex">\(v\in\operatorname{dom}T_z\)</span> and remains fixed as <span class="arithmatex">\(z\)</span> changes. For <span class="arithmatex">\(\Phi_M,\Phi_N:X\rightharpoonup X\)</span> and positive integers <span class="arithmatex">\(m,n\)</span>, the composite <span class="arithmatex">\(\Phi_M^m\circ\Phi_N^n\)</span> applies <span class="arithmatex">\(N\)</span> first, wherever successive applications are defined.</p>
+<p>The partial map <span class="arithmatex">\(\Phi:X\rightharpoonup X\)</span> is defined where <span class="arithmatex">\(v\in\operatorname{dom}T_z\)</span>, and the same map <span class="arithmatex">\(\Phi\)</span> applies at every value of <span class="arithmatex">\(z\)</span>. For <span class="arithmatex">\(\Phi_M,\Phi_N:X\rightharpoonup X\)</span> and positive integers <span class="arithmatex">\(m,n\)</span>, the composite <span class="arithmatex">\(\Phi_M^m\circ\Phi_N^n\)</span> applies <span class="arithmatex">\(\Phi_N\)</span> first, <span class="arithmatex">\(n\)</span> times, and then <span class="arithmatex">\(\Phi_M\)</span>, <span class="arithmatex">\(m\)</span> times, wherever successive applications are defined.</p>
 <h2 id="3-natural-isomorphisms">3 Natural isomorphisms<a class="headerlink" href="#3-natural-isomorphisms" title="Permanent link">&para;</a></h2>
-<p>A natural isomorphism <span class="arithmatex">\(\alpha_\theta:D_\theta\Rightarrow D'_\theta\)</span>, with <span class="arithmatex">\(D'_\theta:\mathcal S_\theta\to\mathcal C\)</span>, consists of bijections commuting with every declared operation. Precomposition gives <span class="arithmatex">\(\alpha_\theta q_\theta:A_\theta\Rightarrow A'_\theta\)</span> when <span class="arithmatex">\(A_\theta=D_\theta q_\theta\)</span> and <span class="arithmatex">\(A'_\theta=D'_\theta q_\theta\)</span>. Each component belongs to one declared sort and is used at every occurrence of that sort. Evaluation at <span class="arithmatex">\(c\)</span> selects <span class="arithmatex">\(\alpha_c q_c\)</span>; this comparison does not replace (1).</p>
+<p>A natural isomorphism <span class="arithmatex">\(\alpha_\theta:D_\theta\Rightarrow D'_\theta\)</span>, with <span class="arithmatex">\(D'_\theta:\mathcal S_\theta\to\mathcal C\)</span>, consists of bijections commuting with every declared operation. In <span class="arithmatex">\(\mathcal C\)</span> an isomorphism is a bijection: a partial function with a two-sided partial inverse is total, and so is its inverse. The components are bijections <span class="arithmatex">\(\alpha_{\theta,X}:D_\theta(X)\to D'_\theta(X)\)</span>, one for each sort <span class="arithmatex">\(X\)</span> of <span class="arithmatex">\(\mathcal S_\theta\)</span>, with <span class="arithmatex">\(\alpha_{\theta,Y}\circ D_\theta(f)=D'_\theta(f)\circ\alpha_{\theta,X}\)</span> as partial functions for every arrow <span class="arithmatex">\(f:X\to Y\)</span>; the equality requires <span class="arithmatex">\(\alpha_{\theta,X}\)</span> to map <span class="arithmatex">\(\operatorname{dom}D_\theta(f)\)</span> onto <span class="arithmatex">\(\operatorname{dom}D'_\theta(f)\)</span>. Because <span class="arithmatex">\(\mathcal S_\theta\)</span> is generated by the declared symbols, the equality for each symbol implies it for every arrow. Precomposition gives <span class="arithmatex">\(\alpha_\theta q_\theta:A_\theta\Rightarrow A'_\theta\)</span> when <span class="arithmatex">\(A_\theta=D_\theta q_\theta\)</span> and <span class="arithmatex">\(A'_\theta=D'_\theta q_\theta\)</span>. Each component belongs to one declared sort and is used at every occurrence of that sort. Evaluation at <span class="arithmatex">\(c\)</span> selects <span class="arithmatex">\(\alpha_c q_c\)</span>; this comparison does not replace (1).</p>
 <h2 id="4-references">4 References<a class="headerlink" href="#4-references" title="Permanent link">&para;</a></h2>
-<p>Jacobs, B. (1999). <em>Categorical Logic and Type Theory</em>, §1.1, pp. 20–24: fibres and substitution.</p>
+<p>Jacobs, B. (1999). <em>Categorical Logic and Type Theory</em>, §1.1, pp. 20–24: fibers and substitution.</p>
 <p>Riehl, E. (2016). <em>Category Theory in Context</em>, §§1.4 and 1.7, pp. 25 and 47–49: natural transformations and composition with functors.</p>
 
 

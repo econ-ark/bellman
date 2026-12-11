@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5939,10 +6029,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-is-declared-and-what-is-supplied-separately" class="md-nav__link">
+  <a href="#declaration-and-separate-realization" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What is declared, and what is supplied separately
+        Declaration and separate realization
       
     </span>
   </a>
@@ -5983,10 +6073,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-declaring-does-not-settle" class="md-nav__link">
+  <a href="#limits-of-a-declaration" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What declaring does not settle
+        Limits of a declaration
       
     </span>
   </a>
@@ -6005,10 +6095,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#where-the-design-looks-procedural" class="md-nav__link">
+  <a href="#procedural-features-of-the-design" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where the design looks procedural
+        Procedural features of the design
       
     </span>
   </a>
@@ -6116,7 +6206,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7818,7 +7908,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7995,10 +8085,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-is-declared-and-what-is-supplied-separately" class="md-nav__link">
+  <a href="#declaration-and-separate-realization" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What is declared, and what is supplied separately
+        Declaration and separate realization
       
     </span>
   </a>
@@ -8039,10 +8129,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-declaring-does-not-settle" class="md-nav__link">
+  <a href="#limits-of-a-declaration" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What declaring does not settle
+        Limits of a declaration
       
     </span>
   </a>
@@ -8061,10 +8151,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#where-the-design-looks-procedural" class="md-nav__link">
+  <a href="#procedural-features-of-the-design" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where the design looks procedural
+        Procedural features of the design
       
     </span>
   </a>
@@ -8231,7 +8321,8 @@ and "have a formal mathematical and logical foundation". The thesis's
 subjects are software specification languages (TLA+, Alloy, Event-B); the
 characterization applies equally to a model file whose equations are
 constraints on functions.</p>
-<h2 id="what-is-declared-and-what-is-supplied-separately">What is declared, and what is supplied separately<a class="headerlink" href="#what-is-declared-and-what-is-supplied-separately" title="Permanent link">&para;</a></h2>
+<p><a id="what-is-declared-and-what-is-supplied-separately"></a></p>
+<h2 id="declaration-and-separate-realization">Declaration and separate realization<a class="headerlink" href="#declaration-and-separate-realization" title="Permanent link">&para;</a></h2>
 <p>Stan is the published case closest to the separation of a semgraph from its
 numerical realization. The Stan Reference Manual (Stan Development Team 2025,
 Overview, p. 1) states that "The language is responsible for defining a log
@@ -8315,16 +8406,17 @@ economists have used.</p>
 <h2 id="the-declarative-statement-and-its-realization">The declarative statement and its realization<a class="headerlink" href="#the-declarative-statement-and-its-realization" title="Permanent link">&para;</a></h2>
 <p>A stage file may contain both a declaration and the lines of a method that
 realize it, and the mark <strong><code>!doc</code></strong> tells the two apart. The policy block of the
-consumption stage <code>cons.bl</code> states the choice as a maximization over the
-feasible set,</p>
+consumption stage <code>cons_obs.bl</code> of the portfolio-choice application states the
+choice as a maximization over the feasible set,</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>c = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[&gt;])   :: [id=optimality, !doc]
 </code></pre></div>
 <p>The mark <code>!doc</code> identifies the declarative statement of what the control is, the
 mathematical definition of the object; it is neither documentation to be
 skipped nor an implementation detail. The other lines of the block, the
-inverse Euler inequality with its clause, the endogenous-grid line and the
-identification <code>c = c[&gt;]</code>, are one realization of that statement by a
-method, the endogenous grid method. The file thus reads as the economist
+multiplier line <code>μ[&gt;] : ℝ₊ ⟂ a &gt;= 0</code> with its complementary-slackness clause,
+the inverse Euler line, the endogenous-grid line and the identification
+<code>c = c[&gt;]</code>, are one realization of that statement by a method, the
+endogenous grid method. The file thus reads as the economist
 writes the problem, a maximization subject to a feasibility constraint, with
 the numerical method's lines recognizable as a realization of it. The card
 of the policy <a href="../builder/">builder</a> prints the <code>!doc</code> line under <code>Declared</code> and the
@@ -8340,7 +8432,8 @@ written without <code>!doc</code> is itself operative: it forms a row of kind <a
 whose output is the set of maximizing policies, and a numerical method bound
 to the row makes the selection
 (<a href="../../Bellman-Sym/reference/operations/#argmax">operations</a>).</p>
-<h2 id="what-declaring-does-not-settle">What declaring does not settle<a class="headerlink" href="#what-declaring-does-not-settle" title="Permanent link">&para;</a></h2>
+<p><a id="what-declaring-does-not-settle"></a></p>
+<h2 id="limits-of-a-declaration">Limits of a declaration<a class="headerlink" href="#limits-of-a-declaration" title="Permanent link">&para;</a></h2>
 <p>Declaring a meaning leaves the behavior of a computation open, in two
 directions. First, two texts with one <a href="../semantics/">denotation</a> can compute differently. The
 Stan Reference Manual (§6.12, pp. 70–71), on derivatives taken statement by
@@ -8378,19 +8471,23 @@ toolkit comparison records in the same spirit that QuantEcon "is a LIBRARY of
 numerical primitives, not a model-specification language". A stage file kept
 as abstract syntax can be read by more than one interpretation, of which the
 semgraph is the first.</p>
-<h2 id="where-the-design-looks-procedural">Where the design looks procedural<a class="headerlink" href="#where-the-design-looks-procedural" title="Permanent link">&para;</a></h2>
+<p><a id="where-the-design-looks-procedural"></a></p>
+<h2 id="procedural-features-of-the-design">Procedural features of the design<a class="headerlink" href="#procedural-features-of-the-design" title="Permanent link">&para;</a></h2>
 <p>Three features of the design look procedural; the documents state the
 following about each.</p>
 <ol>
 <li><strong>The order of the bindings.</strong> A <a href="../stage/">stage version</a> is the <a href="../stage/">stage occurrence</a>
    as it stands after elaboration or after one of its three bindings, the
-   <a href="../calibration/">calibration</a>, the methods and the settings. Methodization precedes
-   configuration, because the methods name the settings, and calibration
-   may come at any point; each binding adds to the stage occurrence it is
-   called on and returns that stage
-   (<a href="../../Bellman-Sym/API/stage/09-binding-verbs/">The binding verbs</a> §§1 and 3;
+   <a href="../calibration/">calibration</a>, the methods and the settings. The three layering steps
+   are taken in one order: parameterization, methodization and
+   settingization. Parameterization comes first, because the parameter
+   values complete the economic problem before the numerical choices are
+   made, and settingization follows methodization, because the methods name
+   the settings. Each layering step returns a new stage version and leaves
+   the stage it is applied to unchanged
+   (<a href="../../Bellman-Sym/API/stage/09-binding-verbs/">The layering steps</a> §§1 and 3;
    <a href="../specified_stage/">specified stage</a>).</li>
-<li><strong>Statement order within a block.</strong> The boxes of a builder are emitted in
+<li><strong>Statement order within a block.</strong> The boxes of a builder are constructed in
    the order the terms nest them, and a builder's card lists its operations
    in the order of application, each after every operation whose output it
    reads (<a href="../../Bellman-Sym/reference/operations/">operations</a> §1).</li>
@@ -8409,7 +8506,7 @@ following about each.</p>
 <li><a href="../syntax/">syntax</a> and <a href="../statement/">statement</a>: the concrete and abstract forms of what is declared, and the <code>!doc</code> mark.</li>
 <li><a href="../referential_transparency/">Referential transparency</a> and <a href="../ffp/">Functional programming and FFP</a>: substitution of equals, and Backus's functional style.</li>
 <li><a href="../initial_algebra/">Initial algebra</a>: the algebraic form of compositional meaning.</li>
-<li><a href="../specified_stage/">Specified stage</a>: the stage after methods, settings and parameter values are attached.</li>
+<li><a href="../specified_stage/">Specified stage</a>: the stage after parameter values, methods and settings are attached.</li>
 <li><a href="../../overview/06-workflow/">Workflow</a> §1: the workflow in which the declaration is the first step.</li>
 </ul>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>

@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6070,7 +6160,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7772,7 +7862,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8091,7 +8181,7 @@
 
 <h1 id="formal-mdp-portfolio-stage-port_stage">Formal MDP: Portfolio Stage (<code>port_stage</code>)<a class="headerlink" href="#formal-mdp-portfolio-stage-port_stage" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Source: the stage file <code>port-with-shocks/library/port_stage.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>; the file is no longer in the repository.</p>
+<p>Source: the stage file <code>port-with-shocks/library/port_stage.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>; the file is no longer in the repository. The current stage file, <code>applications/cons-port/declaration/stages/port/port.bl</code>, begins at the decision perch with capital <span class="arithmatex">\(k\)</span>, has no arrival perch, names the continuation resources <span class="arithmatex">\(w\)</span>, and draws <span class="arithmatex">\((\Psi, \theta)\)</span> from a joint lognormal law whose covariance contains <span class="arithmatex">\(\rho_\zeta\)</span>.</p>
 </blockquote>
 <h2 id="rosetta-stone">Rosetta Stone<a class="headerlink" href="#rosetta-stone" title="Permanent link">&para;</a></h2>
 <table>
@@ -8112,7 +8202,7 @@
 </tr>
 <tr>
 <td>Decision state <span class="arithmatex">\(x\)</span></td>
-<td><span class="arithmatex">\(k\)</span></td>
+<td><span class="arithmatex">\(k_d\)</span> (equal to <span class="arithmatex">\(k\)</span>)</td>
 </tr>
 <tr>
 <td>Continuation state <span class="arithmatex">\(x_{\succ}\)</span></td>
@@ -8136,7 +8226,7 @@
 \Psi \sim \text{LogNormal}(\mu_\Psi, \sigma_\Psi), \qquad
 \theta \sim \text{LogNormal}(\mu_\theta, \sigma_\theta).
 \]</div>
-<p>A correlation parameter <span class="arithmatex">\(\rho_\zeta\)</span> is declared but not yet wired.</p>
+<p>The stage file writes the correlation parameter <span class="arithmatex">\(\rho_\zeta\)</span> in the covariance of the normal vector <span class="arithmatex">\(\zeta\)</span> underlying the two shocks. The calibration sets <span class="arithmatex">\(\rho_\zeta = 0\)</span>, so that <span class="arithmatex">\(\Psi\)</span> and <span class="arithmatex">\(\theta\)</span> are independent.</p>
 <p><strong>Transitions.</strong>  The arrival-to-decision transition is the identity <span class="arithmatex">\(k_d = k\)</span>.  After the decision and shock realization, cash-on-hand is</p>
 <div class="arithmatex">\[
 m = k \bigl(\varsigma \, \Psi + (1-\varsigma)\, R\bigr) + \theta,
@@ -8151,7 +8241,7 @@ v(k) = \max_{\varsigma \in [0,1]} \; \mathbb{E}_{\Psi,\theta} \Bigl[ v_{\succ}\!
 <div class="arithmatex">\[
 \varsigma^*(k) \coloneqq \operatorname*{arg\,max}_{\varsigma \in [0,1]} \; \mathbb{E}_{\Psi,\theta} \Bigl[ v_{\succ}\!\bigl(k(\varsigma \Psi + (1-\varsigma)R) + \theta\bigr) \Bigr].
 \]</div>
-<p>The arrival value function is the identity: <span class="arithmatex">\(v_{\prec}(k) = v(k)\)</span>.</p>
+<p>The arrival value function equals the decision value function: <span class="arithmatex">\(v_{\prec}(k) = v(k)\)</span>.</p>
 <h2 id="first-order-conditions">First-Order Conditions<a class="headerlink" href="#first-order-conditions" title="Permanent link">&para;</a></h2>
 <p>At an interior solution <span class="arithmatex">\(\varsigma^* \in (0,1)\)</span>, the first-order condition is</p>
 <div class="arithmatex">\[
@@ -8162,7 +8252,7 @@ v(k) = \max_{\varsigma \in [0,1]} \; \mathbb{E}_{\Psi,\theta} \Bigl[ v_{\succ}\!
 <p>Given a distribution <span class="arithmatex">\(\mu\)</span> over arrival states <span class="arithmatex">\(k\)</span>, the forward operator pushes <span class="arithmatex">\(\mu\)</span> through the optimal policy and shock realization:</p>
 <div class="arithmatex">\[
 m = k\bigl(\varsigma^*(k)\,\Psi + (1-\varsigma^*(k))\,R\bigr) + \theta,
-\qquad k \sim \mu, \quad (\Psi,\theta) \text{ drawn independently}.
+\qquad k \sim \mu, \quad (\Psi,\theta) \text{ drawn independently of } k.
 \]</div>
 <p>The continuation-state distribution is</p>
 <div class="arithmatex">\[

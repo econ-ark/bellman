@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="One equation line of a block as written; a value statement defines a value or marginal-value field; a statement is a box in an initial diagram, a `line` record in the definitions table, and is folded into operators in the builders graphs.">
+        <meta name="description" content="One equation line of a block as written; a value statement defines a value or states its derivative; a statement is a box in an initial diagram, a `line` record in the definitions table, and is folded into operators in the builders graphs.">
       
       
       
@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7008,10 +7098,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#an-occurrence-is-not-a-statement" class="md-nav__link">
+  <a href="#occurrences-of-an-operator" class="md-nav__link">
     <span class="md-ellipsis">
       
-        An occurrence is not a statement
+        Occurrences of an operator
       
     </span>
   </a>
@@ -7774,7 +7864,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7984,10 +8074,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#an-occurrence-is-not-a-statement" class="md-nav__link">
+  <a href="#occurrences-of-an-operator" class="md-nav__link">
     <span class="md-ellipsis">
       
-        An occurrence is not a statement
+        Occurrences of an operator
       
     </span>
   </a>
@@ -8101,20 +8191,21 @@
 
 <h1 id="statement">statement<a class="headerlink" href="#statement" title="Permanent link">&para;</a></h1>
 <p>A <strong>statement</strong> is one equation line of a <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">block</a> of a <a href="../stage/">stage file</a>, as written:
-<code>V = u(c) + β*V[&gt;] :: [id=value]</code>. A <strong>value statement</strong> is one whose
-left-hand side is a value or marginal-value <a href="../field/">field</a>; the phrase "value line"
+<code>V = u(c) + β*V[&gt;] :: [id=value]</code>. A <strong>value statement</strong> defines a value
+<a href="../field/">variable</a> or states its derivative; the phrase "value line"
 is not used for it, because the calculus's value line <span class="arithmatex">\(\mathsf L\)</span> is the
 set in which values lie. A statement's annotation <code>:: [...]</code> carries its
 identifier and its marks, among them <code>!node</code>, which makes the statement a
 node and its result a named <a href="../semgraph/">wire</a> (see <a href="../sub_builder/">sub-builder</a>), and <a href="../declarative_language/"><code>!doc</code></a>, which
 marks a declarative statement.</p>
 <h2 id="three-readings">Three readings<a class="headerlink" href="#three-readings" title="Permanent link">&para;</a></h2>
-<p>In an <strong>initial diagram</strong>, a graph of the stage on its fields
-(<a href="../semgraph/">semgraph</a>), a statement is a box inside its block's box unless it is
-marked <code>!doc</code>: its input wires are the fields it reads and its output wire
-the field it defines, so a name a statement introduces, an intermediate
-field <code>y = l + h + x</code> or the candidate <code>c[&gt;]</code> of a policy block, appears as
-a wire. The initial diagrams are the only graphs in which such names are
+<p>In an <strong>initial diagram</strong>, a graph whose wires are the initial wires of the
+declared names, of type <code>!object</code> (<a href="../semgraph/">semgraph</a>), a statement is a box inside
+its block's box unless it is marked <code>!doc</code>: its input wires identify the names
+it reads and its output wire identifies the name it defines, so a name that a
+statement introduces, an intermediate variable such as <code>y</code> in <code>y = l + h + x</code>
+or the candidate <code>c[&gt;]</code> of a policy block, an auxiliary variable and not the
+control, appears as a wire. The initial diagrams are the only graphs in which such names are
 recorded. In the <strong>definitions table</strong> every statement is a record of kind
 <code>line</code>, keyed by its address and holding its tags and retained term; its
 role, ordinal and operator occurrences are queries. In the <strong>builders
@@ -8125,12 +8216,12 @@ statement is substituted at its uses
 (<a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> R2).</p>
 <h2 id="two-kinds-of-statement-in-a-backward-block">Two kinds of statement in a backward block<a class="headerlink" href="#two-kinds-of-statement-in-a-backward-block" title="Permanent link">&para;</a></h2>
 <p>A statement whose right-hand side carries no <a href="../sub_builder/">value input</a>, <code>y = l + h + x</code>,
-is a field equation: it extends the typing context with a derived field and
-belongs to the field reading. A statement whose right-hand side carries a
+is an equation without a value input: it extends the typing context with a derived variable and
+belongs to the population interpretation. A statement whose right-hand side carries a
 value input, a continuation function, an expectation's result or a
 sub-builder's output, is folded into operators, and only such a statement
 may carry <code>!node</code> in a backward block. In a forward block every statement
-is a field equation and a <code>!node</code> marks a <a href="../sub_builder/">sub-transition</a>.</p>
+is such an equation and a <code>!node</code> marks a <a href="../sub_builder/">sub-transition</a>.</p>
 <h2 id="a-property-of-a-line">A property of a line<a class="headerlink" href="#a-property-of-a-line" title="Permanent link">&para;</a></h2>
 <p>A statement attached to an operative line by a dotted id, as the
 first-order condition <code>optimality.euler</code> is attached to the maximization
@@ -8140,13 +8231,15 @@ read at the point, with its id. A dotted id whose first part names no line
 of its block is refused.</p>
 <h2 id="a-clause-after-a-statement">A clause after a statement<a class="headerlink" href="#a-clause-after-a-statement" title="Permanent link">&para;</a></h2>
 <p>A statement may carry a clause <code>⟂</code> after it, the <a href="../../Bellman-Sym/10-constraints/#3-the-complementary-slackness-clause">complementary slackness</a>
-between the statement's residual and a bound, as the candidate line of the
-consumption stage does, <code>c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(dV[&gt;]) ⟂ a &gt;= 0</code>. The Kuhn–Tucker
+between the statement's residual and a bound, as the candidate line in the
+methods file of the consumption stage of the portfolio-choice application does,
+<code>c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;]) ⟂ a &gt;= 0</code>. The Kuhn–Tucker
 condition of a policy block has three spellings, the clause on the
 first-order condition, a declared multiplier and the clause on the
 candidate line, and the three denote one relation
 (<a href="../../Bellman-Sym/10-constraints/">Constraints</a> §§3 and 4).</p>
-<h2 id="an-occurrence-is-not-a-statement">An occurrence is not a statement<a class="headerlink" href="#an-occurrence-is-not-a-statement" title="Permanent link">&para;</a></h2>
+<p><a id="an-occurrence-is-not-a-statement"></a></p>
+<h2 id="occurrences-of-an-operator">Occurrences of an operator<a class="headerlink" href="#occurrences-of-an-operator" title="Permanent link">&para;</a></h2>
 <p>An <strong>occurrence</strong> is an operator written inside a statement, <code>E_η(·)</code>,
 <code>argmax</code>, <code>solve</code>; its result is a wire the construction makes, free in the
 remaining coordinates, and only the operation's own method attaches to it.

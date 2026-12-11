@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6242,7 +6332,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7944,7 +8034,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8441,7 +8531,7 @@
 <p><strong>Sequential composition and branching in a housing tenure-choice model.</strong></p>
 <p>This example demonstrates two compositions:</p>
 <ol>
-<li><strong>Owner-only period</strong> (sequential): a discrete housing adjustment followed by continuous consumption, with connections between their stage-local fields.</li>
+<li><strong>Owner-only period</strong> (sequential): a discrete housing adjustment followed by continuous consumption, with connections between their outputs and inputs.</li>
 <li><strong>Tenure-choice period</strong> (branching): a branching stage fans out to owner and renter paths, each with its own housing and consumption stages.</li>
 </ol>
 <h2 id="1-model-overview">1 Model overview<a class="headerlink" href="#1-model-overview" title="Permanent link">&para;</a></h2>
@@ -8467,28 +8557,30 @@
 </tr>
 <tr>
 <td><strong>Solution</strong></td>
-<td>Discrete choice + EGM with upper envelope (FUES-style)</td>
+<td>Discrete choice + EGM (the earlier dolo-plus form added a FUES upper envelope, §8.4)</td>
 </tr>
 </tbody>
 </table>
 <h2 id="2-economic-problem">2 Economic problem<a class="headerlink" href="#2-economic-problem" title="Permanent link">&para;</a></h2>
-<p>The agent solves a two-stage problem each period:</p>
+<p>The agent solves a two-stage problem each period. The stage files state</p>
 <p><strong>Stage 1 (Housing Choice):</strong>
 $$
-V^H(a, H, y) = \mathbb{E}<em H_>{y'|y} \left[ \max</em> V^C(w, H', y') \right]
+V^H(b, H, y_\text{pre}) = \mathbb{E}<em>{y|y</em>\text{pre}} \left[ \max_{H'} V^C(w_c, H', y) \right]
 $$</p>
 <p><strong>Stage 2 (Consumption Choice):</strong>
 $$
-V^C(w, H', y) = \max_c \left{ u(c, H') + \beta V^H(a', H', y) \right}
+V^C(w_c, H', y) = \max_{0 &lt; c \le w_c} \left{ u(c, H') + \beta V^H(a', H', y) \right}
 $$</p>
 <p>where:
-- <code>a</code> = beginning-of-period assets
+- <code>b</code> = beginning-of-period assets
 - <code>H</code> = current housing stock
-- <code>y</code> = income state (Markov)
+- <code>y_pre</code> = last period's income state, and <code>y</code> = this period's income state, drawn from a Markov chain given <code>y_pre</code>
 - <code>H'</code> = chosen housing (discrete)
-- <code>w</code> = cash-on-hand after housing adjustment
+- <code>w = R*b + z_vals[y]</code> = cash on hand after the income draw, with <code>R</code> the gross return
+- <code>w_c = w + H - (1 + φ*1[H' ≠ H])*H'</code> = cash on hand after housing adjustment, with <code>φ</code> the proportional transaction cost
 - <code>c</code> = consumption
-- <code>a'</code> = end-of-period assets</p>
+- <code>a' = w_c - c</code> = end-of-period assets
+- <span class="arithmatex">\(u(c, H) = \bigl(c^{\theta}(\kappa H + \iota)^{1-\theta}\bigr)^{1-\gamma}/(1-\gamma)\)</span>, with <span class="arithmatex">\(\gamma \neq 1\)</span>: utility of consumption and housing services</p>
 <h2 id="3-period-structure">3 Period structure<a class="headerlink" href="#3-period-structure" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>┌──────────────── PERIOD ────────────────┐
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>│                                        │
@@ -8504,7 +8596,7 @@ $$</p>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>        housing_choice                    consumption_choice
 </code></pre></div>
 <ul>
-<li><span class="arithmatex">\((b, H, y_\text{pre}) \xrightarrow{y} (w, H, y)\)</span>: income shock realized, <span class="arithmatex">\(w = (1+r)b + z[y]\)</span></li>
+<li><span class="arithmatex">\((b, H, y_\text{pre}) \xrightarrow{y} (w, H, y)\)</span>: income shock realized, <span class="arithmatex">\(w = Rb + z[y]\)</span>, with <span class="arithmatex">\(R\)</span> the gross return (the earlier YAML of §6 writes <span class="arithmatex">\(1 + r\)</span>)</li>
 <li><span class="arithmatex">\((w, H, y) \xrightarrow{H'} (w, H_\text{nxt}, y)\)</span>: housing adjustment, <span class="arithmatex">\(w \mapsto w + H - (1+\phi\cdot\mathbb{1})H'\)</span></li>
 <li><span class="arithmatex">\((w, H_\text{nxt}, y) \xrightarrow{c} (a_\text{nxt}, H_\text{nxt}, y)\)</span>: consumption, <span class="arithmatex">\(a_\text{nxt} = w - c\)</span></li>
 </ul>
@@ -8674,7 +8766,7 @@ $$</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="l l-Scalar l-Scalar-Plain">V[&lt;] = E_{y|y_pre}(V)</span>
 </code></pre></div></p>
 <h3 id="84-fues-upper-envelope">8.4 FUES upper envelope<a class="headerlink" href="#84-fues-upper-envelope" title="Permanent link">&para;</a></h3>
-<p>Stage 2 uses FUES-style upper envelope to handle non-convexities from the discrete housing choice. The <code>ue_kwargs</code> setting configures the envelope algorithm.</p>
+<p>In the earlier dolo-plus form, Stage 2 used a FUES-style upper envelope, configured by the setting <code>ue_kwargs</code>, because the discrete housing choice of the next period makes the continuation value non-concave. The current methods file of the consumption stage, <code>declaration/stages/consumption_choice/methods.bl</code>, types the endogenous grid method and writes no upper envelope.</p>
 <h2 id="9-a-period-with-tenure-choice">9 A period with tenure choice<a class="headerlink" href="#9-a-period-with-tenure-choice" title="Permanent link">&para;</a></h2>
 <p>The owner-only model above assumes the agent always owns. A more general model introduces a <strong>tenure choice</strong>: each period the agent decides whether to <strong>own</strong> or <strong>rent</strong> housing. This is a branching composition — the two paths have different state spaces and different downstream stages.</p>
 <div class="admonition note">
@@ -8706,9 +8798,13 @@ valued.</p>
 <li><span class="arithmatex">\((w_\text{rent}, y) \xrightarrow{h'} (w_\text{rc}, h, y)\)</span>: rent housing, <span class="arithmatex">\(w_\text{rc} = w_\text{rent} - p \cdot h'\)</span></li>
 <li><span class="arithmatex">\((w_\text{rc}, h, y) \xrightarrow{c} (a_\text{nxt}, y)\)</span>: consumption</li>
 </ul>
-<p>The intermediate cash-on-hand fields have distinct names (<code>w_own</code>, <code>w_oc</code>, <code>w_rent</code>, <code>w_rc</code>) in this historical example. Current stage files may reuse a local name across stages; a connection selects the particular writing and reading occurrences.</p>
+<div class="admonition warning">
+<p class="admonition-title">Resources counted twice</p>
+<p>As written, this historical sketch counts two resources twice. On the own branch, <code>w_own = a + H</code> already includes the house, and the owner housing stage of §9.4 adds <code>H</code> again in <code>w_oc = w_own + H - (1 + phi*(H_choice != H))*H_choice</code>. On the rent branch, <code>a = (1+r)*b + z_vals[y]</code> already includes the return and income, and <code>w_rent = (1+r)*a + H</code> applies the return a second time. The <a href="../../../bellman-calculus/catalogues/">tenure-choice model</a> adds each once: its own branch passes the assets to the owner housing stage, which adds the return, income and the house, and its rent branch forms <span class="arithmatex">\((1+r)a + z[y] + H\)</span> once.</p>
+</div>
+<p>The intermediate cash-on-hand variables have distinct names (<code>w_own</code>, <code>w_oc</code>, <code>w_rent</code>, <code>w_rc</code>) in this historical example. Current stage files may reuse a local name across stages; a connection selects the particular writing and reading occurrences.</p>
 <h3 id="93-tenure-choice">9.3 Tenure choice<a class="headerlink" href="#93-tenure-choice" title="Permanent link">&para;</a></h3>
-<p>The tenure-choice stage declares two continuation branches (<code>own</code> and <code>rent</code>) with different state spaces. The backward builder combines the two branch values via <code>max_d{…}</code>. Both branches belong to the same stage, so different quantities need different local names, such as <code>w_own</code> and <code>w_rent</code>. This is a stage rule; it does not make field names unique throughout the period.</p>
+<p>The tenure-choice stage declares two continuation branches (<code>own</code> and <code>rent</code>) with different state spaces. The backward builder combines the two branch values via <code>max_d{…}</code>. Both branches belong to the same stage, so different variables need different local names, such as <code>w_own</code> and <code>w_rent</code>. This is a stage rule; it does not make variable names unique throughout the period.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TenureChoice</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nt">symbols</span><span class="p">:</span>
@@ -8771,7 +8867,7 @@ valued.</p>
 </code></pre></div>
 <p>Key points:</p>
 <ul>
-<li><code>poststates</code> is <strong>branch-keyed</strong> in this historical YAML: <code>own</code> has fields <code>(w_own, H, y)</code>, <code>rent</code> has fields <code>(w_rent, y)</code>. In current stage files, branch-specific quantities have distinct names within the stage; equal spelling in another stage identifies a separate field.</li>
+<li><code>poststates</code> is <strong>branch-keyed</strong> in this historical YAML: <code>own</code> has states <code>(w_own, H, y)</code>, <code>rent</code> has states <code>(w_rent, y)</code>. In current stage files, branch-specific variables have distinct names within the stage; equal spelling in another stage identifies a separate declaration.</li>
 <li><code>dcsn_to_cntn_transition</code> is also branch-keyed: the <code>own</code> branch computes owner cash-on-hand <code>w_own = a + H</code>; the <code>rent</code> branch liquidates housing <code>w_rent = (1+r)*a + H</code>.</li>
 <li><code>V_cntn</code> is declared as a <strong>branch-indexed family</strong> with keys matching the <code>poststates</code> keys.</li>
 <li>The Bellman equation uses <code>max_d{…}</code> over the branch continuation values.</li>
@@ -8968,7 +9064,7 @@ valued.</p>
 <a id="__codelineno-15-41" name="__codelineno-15-41" href="#__codelineno-15-41"></a><span class="w">      </span><span class="no">V[&lt;] = V</span>
 </code></pre></div>
 <h3 id="96-period-template">9.6 Period template<a class="headerlink" href="#96-period-template" title="Permanent link">&para;</a></h3>
-<p>This historical period sketch intends the connections listed below. The current rules check stage-local fields and complete routes; equal names alone do not establish that these connections can all be inferred.</p>
+<p>This historical period sketch intends the connections listed below. The current rules check the declarations in each stage and the complete routes; equal names alone do not establish that these connections can all be inferred.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HousingTenurePeriod</span>
 <a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
 <a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="nt">stages</span><span class="p">:</span>
@@ -8983,7 +9079,7 @@ valued.</p>
 <thead>
 <tr>
 <th>Connection</th>
-<th>Namespace fields</th>
+<th>Connected names</th>
 </tr>
 </thead>
 <tbody>
@@ -9005,7 +9101,7 @@ valued.</p>
 </tr>
 </tbody>
 </table>
-<p>The distinct cash-on-hand names (<code>w_own</code>, <code>w_oc</code>, <code>w_rent</code>, <code>w_rc</code>) make the intended paths readable. If a bare connector endpoint has several eligible stages, write its stage key, for example <code>owner_housing.w_oc</code>; this selects an occurrence and leaves the field's local name unchanged.</p>
+<p>The distinct cash-on-hand names (<code>w_own</code>, <code>w_oc</code>, <code>w_rent</code>, <code>w_rc</code>) make the intended paths readable. If a bare connector endpoint has several eligible stages, write its stage key, for example <code>owner_housing.w_oc</code>; this selects an occurrence and leaves the variable's local name unchanged.</p>
 
 
 

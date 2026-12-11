@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -3928,10 +4018,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#adc-stage-structure" class="md-nav__link">
+  <a href="#stage-structure" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ADC Stage Structure
+        Stage Structure
       
     </span>
   </a>
@@ -6109,7 +6199,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7811,7 +7901,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7999,10 +8089,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#adc-stage-structure" class="md-nav__link">
+  <a href="#stage-structure" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ADC Stage Structure
+        Stage Structure
       
     </span>
   </a>
@@ -8172,8 +8262,8 @@
 <p class="admonition-title">Source</p>
 <p>Application folder: <a href="https://github.com/econ-ark/bellman/tree/main/applications/consumption-savings-iid"><code>applications/consumption-savings-iid/</code></a>, which holds the model's stage file, <code>declaration/stages/cons_savings_iid/cons_savings_iid.bl</code>, beside it its methods file, <code>methods.bl</code>, an addition to the stage file, and its settings file, <code>declaration/settings/cons_savings_iid.yml</code>, in the layout of <a href="../../../Bellman-Sym/reference/model-directory-layout/">Model directory layout</a>. The YAML files shown on this page are the model's earlier dolo-plus form, which is no longer in the repository.</p>
 </div>
-<p><strong>A single-stage lifecycle model solved via EGM.</strong></p>
-<p>This example demonstrates the simplest complete dolo-plus model: a single stage containing both expectation and maximization, designed for solution via the Endogenous Grid Method (EGM).</p>
+<p><strong>A single-stage consumption–savings model solved by EGM.</strong></p>
+<p>This example is a complete model in a single stage, which contains both the expectation over income and the maximization over consumption; its methods file selects the endogenous grid method (EGM) for the solution.</p>
 <h2 id="model-overview">Model Overview<a class="headerlink" href="#model-overview" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -8189,7 +8279,7 @@
 </tr>
 <tr>
 <td><strong>Shocks</strong></td>
-<td>IID log-normal income shock</td>
+<td>IID income: zero with probability <code>p_zero</code>, otherwise lognormal</td>
 </tr>
 <tr>
 <td><strong>Solution</strong></td>
@@ -8197,28 +8287,31 @@
 </tr>
 <tr>
 <td><strong>State</strong></td>
-<td>Wealth <code>w</code> (cash-on-hand)</td>
+<td>Cash on hand <code>w</code> at decision; assets <code>b</code> at arrival</td>
 </tr>
 </tbody>
 </table>
 <h2 id="economic-problem">Economic Problem<a class="headerlink" href="#economic-problem" title="Permanent link">&para;</a></h2>
-<p>The agent solves:
-$$
-V(b) = \mathbb{E}_y \left[ \max_c \left{ u(c) + \beta V(a) \right} \right]
-$$</p>
+<p>The stage file states the problem</p>
+<div class="arithmatex">\[
+V_\prec(b) = \mathbb{E}_y \left[ \max_{0 &lt; c \le w} \left\{ u(c) + \beta V_\succ(w - c) \right\} \right], \qquad w = y + bR,
+\]</div>
 <p>where:
-- <code>b</code> = beginning-of-period assets (prestate)
-- <code>y</code> = income shock (exogenous)
-- <code>w = exp(y) + b*r</code> = cash-on-hand (state after shock)
-- <code>c</code> = consumption (control)
-- <code>a = w - c</code> = end-of-period assets (poststate)</p>
-<h2 id="adc-stage-structure">ADC Stage Structure<a class="headerlink" href="#adc-stage-structure" title="Permanent link">&para;</a></h2>
+- <code>b</code> = assets at arrival (the arrival state)
+- <code>y</code> = income, drawn independently each period: zero with probability <code>p_zero</code>, and otherwise lognormal, with log-mean <code>μ_y</code> and log standard deviation <code>σ_y</code>
+- <code>w = y + b*R</code> = cash on hand at decision (the decision state), with <code>R</code> the gross return
+- <code>c</code> = consumption (the control), with <span class="arithmatex">\(0 &lt; c \le w\)</span>
+- <code>a = w - c</code> = end-of-period assets (the continuation state)
+- <span class="arithmatex">\(u(c) = c^{1-\gamma}/(1-\gamma)\)</span>, with <span class="arithmatex">\(\gamma &gt; 1\)</span>, and <span class="arithmatex">\(V_\succ\)</span> is the value function of the continuation state <span class="arithmatex">\(a\)</span></p>
+<p>The earlier dolo-plus form listed below wrote income as <code>exp(y)</code> with <code>y</code> normal, had no zero-income draw, and wrote the gross return as <code>r</code>.</p>
+<p><a id="adc-stage-structure"></a></p>
+<h2 id="stage-structure">Stage Structure<a class="headerlink" href="#stage-structure" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>[ARRIVAL] ───g_ad───▶ [DECISION] ───g_de───▶ [CONTINUATION]
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    b          y           w        c            a
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>              shock       choice
 </code></pre></div>
 <ul>
-<li><strong>Arrival → Decision</strong>: Income shock realized, <code>w = exp(y) + b*r</code></li>
+<li><strong>Arrival → Decision</strong>: Income realized, <code>w = y + b*R</code></li>
 <li><strong>Decision → Continuation</strong>: Consumption choice, <code>a = w - c</code></li>
 </ul>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
@@ -8241,7 +8334,7 @@ $$</p>
 </tr>
 <tr>
 <td><code>declaration/stages/cons_savings_iid/methods.bl</code></td>
-<td>The methods file, an addition to the stage file: the endogenous grid method on the policy builder with its grid of savings and the method's three lines, the inverse Euler line, the endogenous grid and the identification of the policy, the derivative lines of the two value builders, and, after the blocks, the linear reading of the consumption function, the closed-form inverse of the marginal utility, Gauss–Hermite quadrature at the two expectations over income, and the representations of the arrival value and of its derivative on the grid of the arrival assets</td>
+<td>The methods file, an addition to the stage file: the endogenous grid method on the policy builder with its grid of savings and the method's three lines, the inverse Euler line giving candidate consumption at each savings point, the endogenous grid of cash on hand and the identification of consumption at decision with the candidate, the derivative lines of the two value builders, and, after the blocks, the linear reading of the consumption function, the closed-form inverse of the marginal utility, Gauss–Hermite quadrature at the two expectations over income, and the representations of the arrival value and of its derivative on the grid of the arrival assets</td>
 </tr>
 <tr>
 <td><code>declaration/settings/cons_savings_iid.yml</code></td>
@@ -8350,15 +8443,15 @@ $$</p>
 - <code>dcsn_to_arvl_opr</code>: Expectation over income shock
 - <code>cntn_to_dcsn_opr</code>: Maximization via EGM</p>
 <h3 id="egm-sub-equations">EGM Sub-Equations<a class="headerlink" href="#egm-sub-equations" title="Permanent link">&para;</a></h3>
-<p>The <code>cntn_to_dcsn_opr</code> block contains:
-1. <code>InvEuler</code>: Compute consumption from marginal value
-2. <code>MarginalBellman</code>: Envelope condition for marginal value
-3. <code>cntn_to_dcsn_transition</code>: Reverse mapping <code>w = a + c</code></p>
+<p>The <code>cntn_to_dcsn_opr</code> block contains two sub-equations, and the reverse mapping stands beside the block among the equations:
+1. <code>InvEuler</code>: candidate consumption at each savings point <code>a</code>, computed from the marginal continuation value
+2. <code>MarginalBellman</code>: the envelope condition for the marginal value at decision
+3. <code>cntn_to_dcsn_transition</code>: the reverse mapping <code>w = a + c</code>, which gives the cash on hand at which the candidate is chosen</p>
 <h3 id="marginal-value-propagation">Marginal Value Propagation<a class="headerlink" href="#marginal-value-propagation" title="Permanent link">&para;</a></h3>
 <p>The <code>MarginalBellman</code> in <code>dcsn_to_arvl_opr</code>:
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="l l-Scalar l-Scalar-Plain">dV[&lt;] = r * E_{y}(dV)</span>
 </code></pre></div>
-propagates the expected marginal value, accounting for the return <code>r</code>.</p>
+gives the marginal value at arrival as the expected marginal value at decision times the return <code>r</code>, the derivative of cash on hand with respect to <code>b</code>. The current methods file writes the same line as <code>D_{b}V[&lt;] = E_{y}(R * D_{w}V)</code>.</p>
 
 
 
@@ -8466,6 +8559,9 @@ propagates the expected marginal value, accounting for the return <code>r</code>
         <script src="../../../_javascripts/figure_sequences.js"></script>
       
     
+  
+    <script src="../../../_javascripts/mathjax.js"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
   
 
   </body>

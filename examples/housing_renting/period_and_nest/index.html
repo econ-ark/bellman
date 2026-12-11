@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6048,7 +6138,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7750,7 +7840,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8047,13 +8137,18 @@
 
 <h1 id="periods-and-calibration">Periods and calibration<a class="headerlink" href="#periods-and-calibration" title="Permanent link">&para;</a></h1>
 <h2 id="1-connections-within-a-period">1 Connections within a period<a class="headerlink" href="#1-connections-within-a-period" title="Permanent link">&para;</a></h2>
-<p>The five stages have local field names. The intended connections pair each
-branch's continuation fields with the arrival fields of its successor.
-Equal names permit inference only when the compatible connection is unique
-and creates no cycle; they do not identify variables throughout the period.
-The two branches of <code>tenure_choice</code> share that stage's local names, so their
-distinct outputs keep distinct names. See <a href="../../../Bellman-Sym/06-period/">Periods</a>.</p>
-<p>The current declaration lists the stages by key:</p>
+<p>The five stages have local variable names. The two housing stages and the
+two consumption stages have no arrival perch: each is entered at its decision
+perch, and several of them name their decision states alike. Each join is
+therefore written as a connector from the continuation states of one stage to
+the decision states of the next. Equal names permit inference only when the
+compatible connection is unique and creates no cycle; they do not identify
+variables throughout the period. The two branches of <code>tenure_choice</code> share
+that stage's local names, so their distinct outputs keep distinct names. See
+<a href="../../../Bellman-Sym/06-period/">Periods</a>.</p>
+<p>The current declaration, <code>applications/housing-renting/declaration/period.yml</code>,
+lists the stages by key and writes the four connectors (the file's comments
+are omitted here):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kt">!period</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">housing_tenure</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nt">stages</span><span class="p">:</span>
@@ -8062,43 +8157,48 @@ distinct outputs keep distinct names. See <a href="../../../Bellman-Sym/06-perio
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">owner_cons</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">renter_housing</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">renter_cons</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nt">connectors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nt">connectors</span><span class="p">:</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="nv">tenure_choice</span><span class="p p-Indicator">,</span><span class="nt"> to</span><span class="p">:</span><span class="w"> </span><span class="nv">owner_housing</span><span class="p p-Indicator">,</span><span class="nt"> fields</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">a_o</span><span class="p">:</span><span class="w"> </span><span class="nv">a_d</span><span class="p p-Indicator">,</span><span class="nt"> H_o</span><span class="p">:</span><span class="w"> </span><span class="nv">H_d</span><span class="p p-Indicator">,</span><span class="nt"> y_o</span><span class="p">:</span><span class="w"> </span><span class="nv">y_d</span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="nv">tenure_choice</span><span class="p p-Indicator">,</span><span class="nt"> to</span><span class="p">:</span><span class="w"> </span><span class="nv">renter_housing</span><span class="p p-Indicator">,</span><span class="nt"> fields</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">w_r</span><span class="p">:</span><span class="w"> </span><span class="nv">w_d</span><span class="p p-Indicator">,</span><span class="nt"> y_r</span><span class="p">:</span><span class="w"> </span><span class="nv">y_d</span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="nv">owner_housing</span><span class="p p-Indicator">,</span><span class="nt"> to</span><span class="p">:</span><span class="w"> </span><span class="nv">owner_cons</span><span class="p p-Indicator">,</span><span class="nt"> fields</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">w_own</span><span class="p">:</span><span class="w"> </span><span class="nv">w_d</span><span class="p p-Indicator">,</span><span class="nt"> H_own</span><span class="p">:</span><span class="w"> </span><span class="nv">H_d</span><span class="p p-Indicator">,</span><span class="nt"> y_own</span><span class="p">:</span><span class="w"> </span><span class="nv">y_d</span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="nv">renter_housing</span><span class="p p-Indicator">,</span><span class="nt"> to</span><span class="p">:</span><span class="w"> </span><span class="nv">renter_cons</span><span class="p p-Indicator">,</span><span class="nt"> fields</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">w_rent</span><span class="p">:</span><span class="w"> </span><span class="nv">w_d</span><span class="p p-Indicator">,</span><span class="nt"> S_rent</span><span class="p">:</span><span class="w"> </span><span class="nv">S_d</span><span class="p p-Indicator">,</span><span class="nt"> y_rent</span><span class="p">:</span><span class="w"> </span><span class="nv">y_d</span><span class="p p-Indicator">}}</span>
 </code></pre></div>
 <table>
 <thead>
 <tr>
-<th>Intended connection</th>
-<th>Continuation and arrival fields</th>
+<th>Connection</th>
+<th>Continuation names → decision names</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>tenure_choice.own</code> → <code>owner_housing</code></td>
-<td><code>(a_o, H_o, y_o)</code> match by name</td>
+<td><code>(a_o, H_o, y_o)</code> → <code>(a_d, H_d, y_d)</code></td>
 </tr>
 <tr>
 <td><code>tenure_choice.rent</code> → <code>renter_housing</code></td>
-<td><code>(w_r, y_r)</code> match by name</td>
+<td><code>(w_r, y_r)</code> → <code>(w_d, y_d)</code></td>
 </tr>
 <tr>
 <td><code>owner_housing</code> → <code>owner_cons</code></td>
-<td><code>(w_own, H_own, y_own)</code> match by name</td>
+<td><code>(w_own, H_own, y_own)</code> → <code>(w_d, H_d, y_d)</code></td>
 </tr>
 <tr>
 <td><code>renter_housing</code> → <code>renter_cons</code></td>
-<td><code>(w_rent, S_rent, y_rent)</code> match by name</td>
+<td><code>(w_rent, S_rent, y_rent)</code> → <code>(w_d, S_d, y_d)</code></td>
 </tr>
 </tbody>
 </table>
 <p>The application has no recipe supplying the stage records for these keys,
-and its standalone stage files have unresolved construction refusals. This
-page describes the intended composition; it is not a successfully loaded
-trellis example. The calibration listing below is retained from the earlier
-YAML model.</p>
+and two of its stage files, <code>owner_housing.bl</code> and <code>renter_housing.bl</code>, are
+refused by the elaborator at their definitions of the discrete sets <code>XH</code> and
+<code>XS</code>. This page describes the intended composition; the package does not load
+these files as a trellis. The calibration listing below is retained from the
+earlier YAML model.</p>
 <h2 id="2-connections-between-periods">2 Connections between periods<a class="headerlink" href="#2-connections-between-periods" title="Permanent link">&para;</a></h2>
-<p>Both consumption stages produce poststates that map to the next period's
+<p>Both consumption stages produce continuation states that map to the next period's
 arrival <span class="arithmatex">\((a, H, y_{\text{pre}})\)</span>. The renter stage writes zero housing itself;
-the connector contains only pairs of fields. The period list counts back
+the connector contains only pairs of names. The period list counts back
 from the terminal date: <code>periods[0]</code> is terminal, and <code>inter_connectors[h]</code>
 connects <code>periods[h + 1]</code> to <code>periods[h]</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>periods[T-1] ──▶ ... ──▶ periods[1] ──▶ periods[0] (terminal)
@@ -8113,12 +8213,15 @@ It therefore does not yet encode a sequence of adjacent dates. The intended
 mapping selects two separate routes into <code>tenure_choice</code>: the complete owner
 tuple and the complete renter tuple, without combining coordinates from the
 two alternatives. A bare endpoint is sufficient only when it names one eligible
-field on its side of the adjacent period pair. If a stage is added with the
+variable on its side of the adjacent period pair. If a stage is added with the
 same eligible name, qualify the endpoint, for example <code>owner_cons.a_nxt_o</code>.
 Once a complete period sequence is authored, a shared mapping is checked
 separately for every adjacent pair; it does not bypass terminal differences.</p>
 <h2 id="3-calibration">3 Calibration<a class="headerlink" href="#3-calibration" title="Permanent link">&para;</a></h2>
-<p>Following Fella (2014):</p>
+<p>The listing below is the calibration of the earlier YAML model, following
+Fella (2014); the application's calibration file,
+<code>applications/housing-renting/declaration/calibration/housing-renting.yml</code>,
+holds the values of the related model.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">calibration</span><span class="p">:</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="c1"># Preferences</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">beta</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.93</span><span class="w">           </span><span class="c1"># discount factor</span>
@@ -8159,9 +8262,10 @@ separately for every adjacent pair; it does not bypass terminal differences.</p>
 <a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="w">  </span><span class="nt">m_bar_rent</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span><span class="w">      </span><span class="c1"># jump detection threshold (renter)</span>
 </code></pre></div>
 <h2 id="4-economic-operations">4 Economic operations<a class="headerlink" href="#4-economic-operations" title="Permanent link">&para;</a></h2>
+<p>The points below describe the earlier YAML model.</p>
 <ul>
 <li><strong>Five stages, two branches, CES utility.</strong>  The branching stage (<code>tenure_choice</code>) fans out to owner and renter paths, each comprising a discrete housing choice followed by continuous consumption.</li>
-<li><strong>FUES on both consumption stages.</strong>  The discrete housing/rental grid creates non-concavities in the value function; FUES cleans the upper envelope on both paths.  The CES inverse Euler requires numerical inversion.</li>
+<li><strong>FUES on both consumption stages.</strong>  The discrete tenure, housing and rental choices make the continuation values non-concave; FUES computes the upper envelope of the candidate points on both paths.  The CES inverse Euler requires numerical inversion.</li>
 <li><strong>Inter-period connections.</strong> The renter consumption stage writes zero housing explicitly. Each complete continuation tuple is connected to the next period's arrival <span class="arithmatex">\((a, H, y_{\text{pre}})\)</span>; the connector makes no constant assignment.</li>
 </ul>
 

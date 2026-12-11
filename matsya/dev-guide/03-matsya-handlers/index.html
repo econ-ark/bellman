@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5950,7 +6040,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7659,7 +7749,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7740,10 +7830,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-where-the-matsya-handlers-are-and-what-they-may-use" class="md-nav__link">
+  <a href="#1-the-matsya-handler-module" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 Where the Matsya handlers are and what they may use
+        1 The Matsya handler module
       
     </span>
   </a>
@@ -7784,10 +7874,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-how-the-program-loads-and-checks-the-module" class="md-nav__link">
+  <a href="#5-loading-and-checking-the-module" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5 How the program loads and checks the module
+        5 Loading and checking the module
       
     </span>
   </a>
@@ -7949,10 +8039,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-where-the-matsya-handlers-are-and-what-they-may-use" class="md-nav__link">
+  <a href="#1-the-matsya-handler-module" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 Where the Matsya handlers are and what they may use
+        1 The Matsya handler module
       
     </span>
   </a>
@@ -7993,10 +8083,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-how-the-program-loads-and-checks-the-module" class="md-nav__link">
+  <a href="#5-loading-and-checking-the-module" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5 How the program loads and checks the module
+        5 Loading and checking the module
       
     </span>
   </a>
@@ -8118,12 +8208,13 @@
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../../../wiki/">the guide's first page</a> §§1–2: the program and the configuration folder, the frame and the job frame, the training pass, the slots and the roles, the dossier; <a href="../02-what-matsya-reads/">What Matsya reads</a>: the texts, pages and settings the Matsya handlers assemble into messages.
+<p><strong>Builds on</strong> — <a href="../../../bellman-calculus/catalogues/">the guide's first page</a> §§1–2: the program and the configuration folder, the frame and the job frame, the training pass, the slots and the roles, the dossier; <a href="../02-what-matsya-reads/">Messages to the language models</a>: the texts, pages and settings the Matsya handlers assemble into messages.
 <strong>Function signatures</strong> — §2 lists the names and ordered parameters that the program checks. A training pass can revise the Matsya handlers’ code within those fixed signatures.
-<strong>See also</strong> — <a href="../../user-guide/07-collections-and-weights/">Collections and weights</a> §6, for the searches a job and a turn make; <a href="../02-what-matsya-reads/">What Matsya reads</a> §§5 and 8, for reading requests and the message of a turn. The job’s record and its two views are described in §3.</p>
+<strong>See also</strong> — <a href="../../user-guide/07-collections-and-weights/">Collections and weights</a> §6, for the searches a job and a turn make; <a href="../02-what-matsya-reads/">Messages to the language models</a> §§5 and 8, for reading requests and the message of a turn. The job’s record and its two views are described in §3.</p>
 </details>
-<h2 id="1-where-the-matsya-handlers-are-and-what-they-may-use">1 Where the Matsya handlers are and what they may use<a class="headerlink" href="#1-where-the-matsya-handlers-are-and-what-they-may-use" title="Permanent link">&para;</a></h2>
-<p>The module's file name is fixed by the program: <code>HANDLERS_FILE = "matsya_handler.py"</code> in <code>configuration.py</code>, which <code>check_files</code> requires; the qualifier distinguishes these functions from the Rosetta-stone handler. The module has 2,210 lines: the thirteen Matsya handlers, one for each <strong>slot</strong> (a slot is a Matsya handler name with its ordered parameter names, as <code>SLOTS</code> in <code>configuration.py</code> fixes them), and the optional fourteenth, <code>conversation_reply</code>, the slot of <code>OPTIONAL_SLOTS</code>; two public functions besides, <code>structure_of</code>, which reads the structure a description states under its heading Structure, and <code>target_question</code>, the fixed question of a job whose target cannot hold that structure; 47 helper functions whose names begin with an underscore; one helper class <code>_Calls</code>; eighteen public constants, among them the two lists of concepts from which an initial search is built (<code>LANGUAGE_TERMS</code> and <code>ECONOMIC_CONCEPTS</code>), the conversation role's key, guides and named fields (<code>CONVERSATION_ROLE</code>, <code>CONVERSATION_GUIDES</code> and <code>CONVERSATION_FIELDS</code>) the fixed headings <code>STRUCTURE_HEADING</code> of the description and <code>FILL_HEADING</code> of a recipe's note, <code>ROUND_TRIP_RULES</code>, what the files of a target cannot state, and <code>SOURCE_KIND_LABEL</code>, the label under which the Model-prose-writer's message names the kind of the source material; twelve private compiled regular expressions, two of them the headings of a paper in Markdown and in LaTeX, the tuple <code>_LATEX_LEVELS</code> of LaTeX's sectioning commands by rank, the two tuples of patterns compiled from those lists and the sets <code>_ANSWER_FIELDS</code> and <code>_SUBMIT_FIELDS</code> of the fields of the conversation role's answer and of its <code>submit_job</code>. Its docstring states the rules it is written under: a Matsya handler receives the job frame and uses the <code>bellman</code> package, the comparator, the form check and the exception classes through it; a Matsya handler calls a language model only through the Matsya handler <code>call</code>; and the module imports only the standard library, plus, for <code>normalize_source</code> and <code>select_pages</code>, two of the four Matsya handlers whose parameter lists have no <code>frame</code> parameter, the package modules <code>matsya_service.guide_pages</code> and <code>matsya_service.source</code>. Nothing enforces the import rule: the loader only imports the module.</p>
+<p><a id="1-where-the-matsya-handlers-are-and-what-they-may-use"></a></p>
+<h2 id="1-the-matsya-handler-module">1 The Matsya handler module<a class="headerlink" href="#1-the-matsya-handler-module" title="Permanent link">&para;</a></h2>
+<p>The module's file name is fixed by the program: <code>HANDLERS_FILE = "matsya_handler.py"</code> in <code>configuration.py</code>, which <code>check_files</code> requires; the qualifier distinguishes these functions from the Rosetta-stone handler. The module has 2,204 lines: the thirteen Matsya handlers, one for each <strong>slot</strong> (a slot is a Matsya handler name with its ordered parameter names, as <code>SLOTS</code> in <code>configuration.py</code> fixes them), and the optional fourteenth, <code>conversation_reply</code>, the slot of <code>OPTIONAL_SLOTS</code>; two public functions besides, <code>structure_of</code>, which reads the structure a description states under its heading Structure, and <code>target_question</code>, the fixed question of a job whose target cannot hold that structure; 47 helper functions whose names begin with an underscore; one helper class <code>_Calls</code>; eighteen public constants, among them the two lists of concepts from which an initial search is built (<code>LANGUAGE_TERMS</code> and <code>ECONOMIC_CONCEPTS</code>), the conversation role's key, guides and named fields (<code>CONVERSATION_ROLE</code>, <code>CONVERSATION_GUIDES</code> and <code>CONVERSATION_FIELDS</code>), the fixed headings <code>STRUCTURE_HEADING</code> of the description and <code>FILL_HEADING</code> of a recipe's note, <code>ROUND_TRIP_RULES</code>, what the files of a target cannot state, and <code>SOURCE_KIND_LABEL</code>, the label under which the Model-prose-writer's message names the kind of the source material; twelve private compiled regular expressions, two of them the headings of a paper in Markdown and in LaTeX, the tuple <code>_LATEX_LEVELS</code> of LaTeX's sectioning commands by rank, the two tuples of patterns compiled from those lists and the sets <code>_ANSWER_FIELDS</code> and <code>_SUBMIT_FIELDS</code> of the fields of the conversation role's answer and of its <code>submit_job</code>. Its docstring states the rules it is written under: a Matsya handler receives the job frame and uses the <code>bellman</code> package, the comparator, the form check and the exception classes through it; a Matsya handler calls a language model only through the Matsya handler <code>call</code>; and the module imports only the standard library, plus, for <code>normalize_source</code> and <code>select_pages</code>, two of the four Matsya handlers whose parameter lists have no <code>frame</code> parameter, the package modules <code>matsya_service.guide_pages</code> and <code>matsya_service.source</code>. Nothing enforces the import rule: the loader only imports the module.</p>
 <p>The program calls two Matsya handlers by name, <code>normalize_source</code> to turn the request's source into a <code>Source</code> record and <code>cycle</code> to run the job. The other eleven run only when <code>cycle</code> or another Matsya handler calls them. The turn runner calls <code>conversation_reply</code> by name for each turn (§7).</p>
 <h2 id="2-the-thirteen-matsya-handlers">2 The thirteen Matsya handlers<a class="headerlink" href="#2-the-thirteen-matsya-handlers" title="Permanent link">&para;</a></h2>
 <table>
@@ -8182,7 +8273,7 @@
 </tr>
 <tr>
 <td><code>call(frame, role, parts, calls, instructions)</code></td>
-<td>puts the role's text, or <code>instructions</code> when a text is given in its place (every Matsya handler passes <code>None</code>), first under the label <code>the instructions</code>, passes the number of leading guide parts as the cached prefix, sends the message through the job frame's <code>call</code>, records a <code>role_call_started</code> event and then a completed, stopped, refused or failed event, appends the call's record to <code>calls</code>, and returns the answer text; a call the program refuses at a language-model token ceiling (<a href="../02-what-matsya-reads/">What Matsya reads</a> §4) raises <code>CeilingReached</code> and leaves no event after <code>role_call_started</code></td>
+<td>puts the role's text, or <code>instructions</code> when a text is given in its place (every Matsya handler passes <code>None</code>), first under the label <code>the instructions</code>, passes the number of leading guide parts as the cached prefix, sends the message through the job frame's <code>call</code>, records a <code>role_call_started</code> event and then a completed, stopped, refused or failed event, appends the call's record to <code>calls</code>, and returns the answer text; a call the program refuses at a language-model token ceiling (<a href="../02-what-matsya-reads/">Messages to the language models</a> §4) raises <code>CeilingReached</code> and leaves no event after <code>role_call_started</code></td>
 <td>the named role</td>
 </tr>
 <tr>
@@ -8216,7 +8307,7 @@
 <p>The writer returns the files of the job's target and no other, which the job frame's <code>elaborate_files(files, target)</code> checks: for a stage, one stage file <code>&lt;key&gt;.bl</code> and the note <code>note.md</code>, elaborated as one text; for a period, the stage files and <code>period.yml</code>, elaborated as a trellis of that period repeated twice and then held, printed and compared as its one period; for a trellis, the stage files, a period file for each period template, <code>period.yml</code> or <code>period.&lt;name&gt;.yml</code>, and <code>trellis.yml</code>, elaborated as a trellis; and for a recipe, the files of a trellis, the recipe <code>spec.yml</code>, a methods file <code>stages/&lt;key&gt;/methods.yml</code> for each stage the description says how to solve, <code>calibration/&lt;model&gt;.yml</code> and <code>settings/&lt;model&gt;.yml</code>, written into a temporary folder in the model folder's layout and read by the Bellman factory's <code>load_recipe</code> with no fill, then elaborated and bound by <code>specify_trellis</code> with the kinds of binding the recipe holds, so that a calibration whose slot <code>$fill</code> stands unbound, or a stage without a methods file, is checked for what it holds. A recipe is held, printed and compared as the trellis of its elaborated stages, since its methods, calibration and settings are read from files and not written back into prose. A converged job's <code>artifacts</code> place each stage file under <code>declaration/stages/&lt;key&gt;/</code> and every other file but the note under <code>declaration/</code> at the path its name writes, which puts a recipe's methods files in their stages' folders.</p>
 <p>The <code>initial_writing</code> record holds the first declaration's rounds, files, citations and digest. Each numbered cycle holds its prose writing, judging, one declaration writing, comparison, citation check and writer's-note check. The job runner reports <code>preparation</code>, <code>writing</code>, <code>prose_writing</code> and <code>judging</code>; initial writing uses cycle 0. Every language-model call is recorded with its role, message digest and length, answer digest, token counts and any provider failure. The job runner's progress callback raises <code>JobCancelled</code> before the next call when cancellation was requested, so a call already sent finishes and no further one starts. The processor records under <code>reading</code> the identities of the guide pages and index passages each call received, the searches it made and the outcome of requests; the record holds no message text.</p>
 <p>The job store keeps this record whole, and <code>GET /v1/model-iterations/{job_id}</code> returns one of two views. The default products view holds the schema, target, structure, status, reason, prepared prose (<code>description</code>), questions, paper checks and <code>cycles_run</code>, the count of numbered iterations. <code>available_writing</code> holds the latest nonempty parsed files, their cycle number (0 for the initial declaration), and the prose from which they were written; <code>last_cycle</code> holds the final numbered iteration's files, judging and adjacent comparison, which may be absent if that iteration stopped early. <code>last_completed_comparison</code> identifies the latest pair actually compared by left and right cycle numbers, even when the final iteration stopped before comparison. <code>reading</code> is reduced to index and guide digests, and <code>usage</code> to calls and tokens charged. The full view, <code>view=full</code>, holds <code>initial_writing</code> and all numbered cycles for examination or training. <code>products_view</code> in <code>processor.py</code> derives the default view from that record.</p>
-<p>For a period, trellis or recipe, the elaboration bridge reads Bellman's selected connections once from the stage occurrences already constructed. The dossier names the resolved stage and field at each selected connection, including connections between periods. Its digest records the ordered stage occurrences, those connections and the effective parameter values in each period. The deterministic comparison checks the connections and effective values under one matching of the stage occurrences and their names. A connection or route that Bellman cannot certify, including a backward value type that does not match, is returned as a refusal before the two declarations can compare equal. A complete recipe uses the trellis returned after its requested bindings have been applied. If <code>$fill</code> still leaves a parameter without a value in a period, the digest and dossier distinguish known source values from bound values and name the unresolved period. Matching partial recipes can compare equal as declarations; the missing value remains unbound.</p>
+<p>For a period, trellis or recipe, the elaboration bridge reads Bellman's selected connections once from the stage occurrences already constructed. The dossier names the resolved stage and state name at each selected connection, including connections between periods. Its digest records the ordered stage occurrences, those connections and the effective parameter values in each period. The deterministic comparison checks the connections and effective values under one matching of the stage occurrences and their names. A connection or route that Bellman cannot certify, including a backward value type that does not match, is returned as a refusal before the two declarations can compare equal. A complete recipe uses the trellis returned after its requested bindings have been applied. If <code>$fill</code> still leaves a parameter without a value in a period, the digest and dossier distinguish known source values from bound values and name the unresolved period. Matching partial recipes can compare equal as declarations; the missing value remains unbound.</p>
 <h2 id="4-the-job-frame-a-matsya-handler-receives">4 The job frame a Matsya handler receives<a class="headerlink" href="#4-the-job-frame-a-matsya-handler-receives" title="Permanent link">&para;</a></h2>
 <p>The job frame is one record, the dataclass <code>Frame</code> of <code>frame.py</code>, built by the processor for each job; the word frame alone names the package. A Matsya handler uses the <code>bellman</code> package and the <code>meaning-map-training</code> package only through the job frame and imports neither.</p>
 <table>
@@ -8249,7 +8340,7 @@
 </tr>
 <tr>
 <td><code>index</code>, <code>source</code>, <code>references</code>, <code>earlier</code></td>
-<td>the reading controller <code>ReadingController</code> of <code>retrieval/context.py</code>, which the processor builds over the snapshot of the retrieval index the job holds and which is a Matsya handler's only access to the index and to the guides' records: <code>bind</code> binds it to the role of an invocation of <code>prepare</code> or <code>write</code>, <code>search</code> makes the invocation's initial search, <code>reuse</code> places passages an earlier invocation retrieved, <code>request_of</code> and <code>resolve</code> examine an answer for the request form and answer a request through the snapshot's <code>related</code> and <code>read</code> (<a href="../01-the-retrieval-index/">The retrieval index</a> §9) or the guides' records, <code>parts</code> gives the parts it writes into the next message, and <code>called</code>, <code>ordinary</code> and <code>end</code> record the calls, the ordinary answers and why the invocation stopped (<a href="../02-what-matsya-reads/">What Matsya reads</a> §5); the job's <code>Source</code> record; the passages of preparation's initial search; and <code>earlier</code>, the job of the same session that this job continues, with its identity, status, source digest, description, questions, formulation and concepts, or <code>None</code></td>
+<td>the reading controller <code>ReadingController</code> of <code>retrieval/context.py</code>, which the processor builds over the snapshot of the retrieval index the job holds and which is a Matsya handler's only access to the index and to the guides' records: <code>bind</code> binds it to the role of an invocation of <code>prepare</code> or <code>write</code>, <code>search</code> makes the invocation's initial search, <code>reuse</code> places passages an earlier invocation retrieved, <code>request_of</code> and <code>resolve</code> examine an answer for the request form and answer a request through the snapshot's <code>related</code> and <code>read</code> (<a href="../01-the-retrieval-index/">The retrieval index</a> §9) or the guides' records, <code>parts</code> gives the parts it writes into the next message, and <code>called</code>, <code>ordinary</code> and <code>end</code> record the calls, the ordinary answers and why the invocation stopped (<a href="../02-what-matsya-reads/">Messages to the language models</a> §5); the job's <code>Source</code> record; the passages of preparation's initial search; and <code>earlier</code>, the job of the same session that this job continues, with its identity, status, source digest, description, questions, formulation and concepts, or <code>None</code></td>
 </tr>
 <tr>
 <td><code>join_parts</code>, <code>sha256</code></td>
@@ -8274,8 +8365,9 @@
 </tbody>
 </table>
 <p>For a turn of conversation mode the turn runner fills the same record: <code>index</code> is the reading controller bound to the turn (§7), <code>source</code> is <code>None</code>, <code>record</code> holds the turn's identifiers, and <code>call</code> is the fixed caller's, wrapped so that the turn runner records each call and its events itself; the call list a Matsya handler receives for a turn is its own and no record reads it.</p>
-<p>A Matsya handler raises <code>ModelAnswerError</code> when a language model's answer lacks the required structure or evidence, with one of the 27 validation codes the program fixes, such as <code>json_decode</code>, <code>judge_quotes</code> or <code>writer_input_quote</code>; the job runner records such an error as <code>invalid_model_response</code>.</p>
-<h2 id="5-how-the-program-loads-and-checks-the-module">5 How the program loads and checks the module<a class="headerlink" href="#5-how-the-program-loads-and-checks-the-module" title="Permanent link">&para;</a></h2>
+<p>A Matsya handler raises <code>ModelAnswerError</code> when a language model's answer lacks the required structure or evidence, with one of the 28 validation codes the program fixes, such as <code>json_decode</code>, <code>judge_quotes</code> or <code>writer_input_quote</code>; the job runner records such an error as <code>invalid_model_response</code>.</p>
+<p><a id="5-how-the-program-loads-and-checks-the-module"></a></p>
+<h2 id="5-loading-and-checking-the-module">5 Loading and checking the module<a class="headerlink" href="#5-loading-and-checking-the-module" title="Permanent link">&para;</a></h2>
 <p><code>configuration.load</code> runs its checks in a fixed order and stops at the first failure: the files against <code>manifest.json</code>; the three guides against their page manifest, the page markers and, for a manifest of the form <code>matsya-guides/3</code>, each page's saved digest, its sections' spans and the targets of its available links; <code>settings.json</code>; the import of the Matsya handler module under the module name <code>matsya_configuration_handlers</code>; and the thirteen signatures, with <code>conversation_reply</code> when the settings name the conversation role, each name present and callable with exactly the slot's parameter names in the slot's order, read with <code>inspect.signature</code>. Type annotations, default values and return types are not compared, and no other function is checked, so helpers may be added, renamed or removed freely, and a configuration that does not name the conversation role may hold a function named <code>conversation_reply</code>, which is then not checked. Before the signatures the loader reads the conversation role's parts together, after the settings' types and before the readers of <code>roles</code>, <code>ceilings</code> and <code>reading</code>: the role's <code>reading</code> entry, its entry in <code>ceilings.roles</code>, <code>ceilings.turn</code>, <code>conversation_rounds</code> and <code>conversation_pages</code>, then the text <code>texts/conversation-answer.md</code>; a part missing with the role, or present without it, refuses the folder naming that part. A failed check raises <code>ConfigurationRefused</code>, whose detail names the file or the Matsya handler: when a check fails at the start of a job, the job fails with the code <code>configuration_refused</code> and no language model is called; when it fails before the server starts, <code>matsya-serve</code> refuses to start. The folder is checked on three occasions on a server: by <code>matsya-serve</code> before the server starts, by the application's start-up, and at the start of every job, so an edit to the folder takes effect at the next job. Two commands act on the folder: <code>python -m matsya_service.configuration manifest &lt;folder&gt; --version &lt;version&gt;</code> rewrites <code>manifest.json</code> from the files present, and <code>python -m matsya_service.configuration check &lt;folder&gt;</code> loads the folder as a job would and prints its version and digest, then a line that names the form of the guides' page manifest and says whether its relationship records were checked, or <code>configuration_refused</code> with the detail.</p>
 <h2 id="6-changing-a-matsya-handler-adding-a-helper-adding-a-slot">6 Changing a Matsya handler, adding a helper, adding a slot<a class="headerlink" href="#6-changing-a-matsya-handler-adding-a-helper-adding-a-slot" title="Permanent link">&para;</a></h2>
 <p>To change what a Matsya handler does while keeping its name and parameter names, edit the module, rewrite the manifest with the <code>manifest</code> command, and run the <code>check</code> command. The package's tests do not load the configuration folder that the service uses: they copy a second configuration kept for the tests under <code>packages/matsya/tests/fixtures/configuration/</code>, whose Matsya handler module and eight texts, the conversation role's among them, are byte-identical with the service's folder on 9 October 2026, so a change to the service's module is tested only when the same change is made to the test copy. The test copy's guides are written by the guide builder from the small documentation tree of <code>packages/matsya/tests/fixtures/documentation/</code>, which holds a stand-in for each core page and the pages that test the links and tags, under that tree's own construction policy.</p>
@@ -8283,7 +8375,7 @@
 <p>Adding a slot, renaming one, changing a slot’s parameter names, adding a role or adding a setting changes the program. Each requires coordinated changes to the program and configuration. An optional slot, such as <code>conversation_reply</code>, stands in <code>OPTIONAL_SLOTS</code> with the role that requires it in <code>ROLE_SLOTS</code>, an optional role in <code>OPTIONAL_ROLES</code> of <code>roles.py</code> and its settings in <code>OPTIONAL_SETTINGS</code>, and the loader checks them only in a configuration that names the role. A new slot needs its entry with ordered parameter names in <code>SLOTS</code> of <code>configuration.py</code>, a call to it from the program or from another Matsya handler, the function in every configuration's module including the test copy, rewritten manifests, and a corresponding row in the handler table in §2. A new role needs its key in <code>ROLES</code> of <code>roles.py</code>, a text <code>texts/&lt;role key with hyphens for underscores&gt;.md</code>, an entry in the <code>roles</code> object of <code>settings.json</code>, and a Matsya handler that calls <code>call(frame, "&lt;role key&gt;", parts, calls, None)</code>. A new setting needs its key and type in <code>SETTINGS</code> of <code>configuration.py</code>, the key in <code>settings.json</code>, and a Matsya handler that reads <code>frame.settings["&lt;key&gt;"]</code>, because the loader refuses a key present in only one of the two.</p>
 <p>A trained candidate is a new configuration folder with its own manifest and version, and a candidate whose Matsya handler module differs from its parent's is recorded as a commit together with the run that accepted it.</p>
 <h2 id="7-one-turn-of-conversation-mode">7 One turn of conversation mode<a class="headerlink" href="#7-one-turn-of-conversation-mode" title="Permanent link">&para;</a></h2>
-<p>A configuration that enables the conversation role, <code>conversation_answer</code>, answers a question asked in a session in a <strong>turn</strong>, which the route <code>POST /v1/sessions/{session_id}/turns</code> appends to the session as an entry of the user and records as <code>queued</code>. The turn runner, <code>TurnRunner</code> of <code>conversation.py</code>, which the program holds and a training pass does not change, then loads the configuration, fixes the turn's snapshot of the index, builds the turn's language-model token ledger, binds the reading controller (<a href="../02-what-matsya-reads/">What Matsya reads</a> §8), reads again the passages the previous turn cited, elaborates a stage file the request names, and calls <code>conversation_reply(frame, turn, calls)</code>. <code>turn</code> is the record <code>Turn</code> of <code>conversation.py</code>: the turn's identifier and session, the question and its entry number, the named fields, the elaborated stage file or its refusal, never the file's text, the session's entries up to the question, the previous turn's decision list, the retained passages and the snapshot's digest.</p>
+<p>A configuration that enables the conversation role, <code>conversation_answer</code>, answers a question asked in a session in a <strong>turn</strong>, which the route <code>POST /v1/sessions/{session_id}/turns</code> appends to the session as an entry of the user and records as <code>queued</code>. The turn runner, <code>TurnRunner</code> of <code>conversation.py</code>, which the program holds and a training pass does not change, then loads the configuration, fixes the turn's snapshot of the index, builds the turn's language-model token ledger, binds the reading controller (<a href="../02-what-matsya-reads/">Messages to the language models</a> §8), reads again the passages the previous turn cited, elaborates a stage file the request names, and calls <code>conversation_reply(frame, turn, calls)</code>. <code>turn</code> is the record <code>Turn</code> of <code>conversation.py</code>: the turn's identifier and session, the question and its entry number, the named fields, the elaborated stage file or its refusal, never the file's text, the session's entries up to the question, the previous turn's decision list, the retained passages and the snapshot's digest.</p>
 <p>The starting <code>conversation_reply</code> places the guide pages <code>conversation_pages</code> names, which the controller reports as <code>frame.index.pages</code>, after the instruction text as the cached prefix; makes one search from the question through <code>frame.index.search</code>; has the controller supply, with <code>frame.index.supply_job</code>, the outputs of the job the conversation discusses, which the turn runner names: the session's selected job or else its latest job that holds a record and was current at its end, never a job that was not current unless the selection names it; the label of each output of a job that was not current states the version of the session's text the job was built from and the version the text is at now, the turn's result names the job under <code>job</code>, and the job's stage files are never supplied this way; and, for a stage file that elaborated, calls <code>prose_write</code> on the elaborated semantic object, so that the role receives the dossier and the prose writer's description of it. It then calls the role through <code>_requests</code>, as <code>prepare</code> and <code>write</code> call theirs, so that every answer is examined for the request form before any other parser and a request is resolved by the controller within the role's request rounds. An ordinary answer is read as one JSON object with <code>_json_answer</code> and checked: its status and fields, each citation with <code>frame.index.check_citation</code>, the check the turn runner makes again, and the form of each item of the decision list. A failed answer is sent back with <code>your previous answer</code> and <code>the faults of your previous answer</code> until <code>conversation_rounds</code> answers have been given. The Matsya handler returns <code>answered</code> with the answer, and with <code>submit_job</code> when the role starts a job at the user's request, checked against <code>cycle_maximum</code>, or <code>needs_input</code> with the role's questions, each with its citations and decision list, or <code>incomplete</code> with <code>request_rounds_exhausted</code> or <code>conversation_rounds_exhausted</code>, no citation and the previous decision list, and records why the invocation stopped with <code>frame.index.end</code>.</p>
 <p>The turn runner checks the return: a return of another form ends the turn <code>failed</code> with <code>processing_failed</code>; a citation of material not supplied in the turn, or with a quote absent from it, ends the turn <code>incomplete</code> with <code>unsupported_citation</code>; an <code>incomplete</code> status must agree with the turn's record of allowances, ceilings and calls; and a call refused at a ceiling, or one the provider could not complete, ends the turn <code>incomplete</code> whatever <code>conversation_reply</code> returns or raises. It decides whether the turn is current, appends the answer, or the questions, as entries whose origin is the turn and which reply to the question, and stores the record. The turn's states, statuses, reasons, fixed sentences and record are the program's, so that a Matsya handler can change what the role reads and how its answers are repaired, but not the permissions, the snapshot, the limits or the acceptance of an answer.</p>
 
@@ -8324,7 +8416,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../02-what-matsya-reads/" class="md-footer__link md-footer__link--prev" aria-label="Previous: What Matsya reads">
+          <a href="../02-what-matsya-reads/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Messages to the language models">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -8334,7 +8426,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                What Matsya reads
+                Messages to the language models
               </div>
             </div>
           </a>

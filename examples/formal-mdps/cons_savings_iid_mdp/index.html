@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#formal-mdp-consumption-savings-with-iid-income-consumption_savings_iid_egm_doloplus" class="md-skip">
+        <a href="#formal-mdp-consumptionsavings-with-iid-income-consumption_savings_iid_egm_doloplus" class="md-skip">
           Skip to content
         </a>
       
@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6070,7 +6160,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7772,7 +7862,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8089,9 +8179,9 @@
   
 
 
-<h1 id="formal-mdp-consumption-savings-with-iid-income-consumption_savings_iid_egm_doloplus">Formal MDP: Consumption--Savings with IID Income (<code>consumption_savings_iid_egm_doloplus</code>)<a class="headerlink" href="#formal-mdp-consumption-savings-with-iid-income-consumption_savings_iid_egm_doloplus" title="Permanent link">&para;</a></h1>
+<h1 id="formal-mdp-consumptionsavings-with-iid-income-consumption_savings_iid_egm_doloplus">Formal MDP: Consumption–Savings with IID Income (<code>consumption_savings_iid_egm_doloplus</code>)<a class="headerlink" href="#formal-mdp-consumptionsavings-with-iid-income-consumption_savings_iid_egm_doloplus" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Source: the stage file <code>consumption_savings_iid_egm_doloplus/stage.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>; the file is no longer in the repository.</p>
+<p>Source: the stage file <code>consumption_savings_iid_egm_doloplus/stage.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>; the file is no longer in the repository. The current stage file of this model, <code>applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl</code>, described on the <a href="../../cons-iid/consumption_savings_iid/">example page</a>, differs from this page in its income: income <span class="arithmatex">\(y\)</span> enters in levels, zero with probability <span class="arithmatex">\(p_{\text{zero}}\)</span> and otherwise lognormal, so that cash on hand is <span class="arithmatex">\(w = y + bR\)</span>, with <span class="arithmatex">\(R\)</span> the gross return.</p>
 </blockquote>
 <h2 id="rosetta-stone">Rosetta Stone<a class="headerlink" href="#rosetta-stone" title="Permanent link">&para;</a></h2>
 <table>
@@ -8136,7 +8226,7 @@
 \]</div>
 <p><strong>Shock process.</strong>  An IID log-income shock <span class="arithmatex">\(y\)</span> is drawn between arrival and decision:</p>
 <div class="arithmatex">\[
-y \sim \mathcal{N}(\mu_y, \sigma_y).
+y \sim \mathcal{N}(\mu_y, \sigma_y^2).
 \]</div>
 <p>At the arrival perch the agent knows only <span class="arithmatex">\(b\)</span>; at the decision perch the agent knows <span class="arithmatex">\((b, y)\)</span> and hence <span class="arithmatex">\(w\)</span>.  This is the canonical "expectation-outside-the-max" timing.</p>
 <p><strong>Transitions.</strong>  The arrival-to-decision transition maps the pre-decision state and shock to cash-on-hand:</p>
@@ -8149,7 +8239,7 @@ a = w - c.
 \]</div>
 <p><strong>Preferences.</strong>  The per-period reward is CRRA utility <span class="arithmatex">\(u(c) \coloneqq \frac{c^{1-\gamma}}{1-\gamma}\)</span> with <span class="arithmatex">\(\gamma &gt; 0\)</span>, and the discount factor is <span class="arithmatex">\(\beta \in (0,1)\)</span>.</p>
 <h2 id="bellman-equation">Bellman Equation<a class="headerlink" href="#bellman-equation" title="Permanent link">&para;</a></h2>
-<p>The Bellman equation decomposes into two sub-problems, one at each builder.</p>
+<p>The Bellman equation decomposes into two sub-problems, one at each <a href="../../../wiki/backward_builder/">backward builder</a>, the operator that constructs the value function at one perch from the value function at the next.</p>
 <p><strong>Decision value.</strong>  Conditional on having observed <span class="arithmatex">\((b,y)\)</span> and hence knowing <span class="arithmatex">\(w = e^y + b\,r\)</span>, the agent solves</p>
 <div class="arithmatex">\[
 v(w) = \max_{c \in \Gamma(w)} \left\{ \frac{c^{1-\gamma}}{1-\gamma} + \beta \, v_{\succ}(w - c) \right\},
@@ -8159,7 +8249,7 @@ v(w) = \max_{c \in \Gamma(w)} \left\{ \frac{c^{1-\gamma}}{1-\gamma} + \beta \, v
 <div class="arithmatex">\[
 v_{\prec}(b) = \mathbb{E}_y \bigl[ v(e^y + b\,r) \bigr] = \int v(e^y + b\,r)\,\phi(y)\,\mathrm{d}y,
 \]</div>
-<p>where <span class="arithmatex">\(\phi\)</span> is the density of <span class="arithmatex">\(\mathcal{N}(\mu_y, \sigma_y)\)</span>.</p>
+<p>where <span class="arithmatex">\(\phi\)</span> is the density of <span class="arithmatex">\(\mathcal{N}(\mu_y, \sigma_y^2)\)</span>.</p>
 <p><strong>Marginal values.</strong>  By the envelope theorem,</p>
 <div class="arithmatex">\[
 v'(w) = \bigl(c^*(w)\bigr)^{-\gamma}.
@@ -8172,22 +8262,22 @@ c^{-\gamma} = \beta \, v'_{\succ}(a).
 \]</div>
 <p>The EGM exploits this by working on the continuation grid.  Given <span class="arithmatex">\(v'_{\succ}(a)\)</span> for each grid point <span class="arithmatex">\(a\)</span>:</p>
 <ol>
-<li><strong>Inverse Euler.</strong>  Recover consumption on the continuation grid:</li>
+<li><strong>Inverse Euler.</strong>  Compute candidate consumption at each savings point <span class="arithmatex">\(a\)</span>:</li>
 </ol>
 <div class="arithmatex">\[
 \hat{c}(a) = \bigl(\beta \, v'_{\succ}(a)\bigr)^{-1/\gamma}.
 \]</div>
 <ol>
-<li><strong>Reverse transition.</strong>  Recover the endogenous decision-grid point:</li>
+<li><strong>Reverse transition.</strong>  Compute the endogenous decision-grid point, the cash on hand at which saving <span class="arithmatex">\(a\)</span> is chosen:</li>
 </ol>
 <div class="arithmatex">\[
 \hat{w}(a) = a + \hat{c}(a).
 \]</div>
-<p>This produces pairs <span class="arithmatex">\((\hat{w}(a), \hat{c}(a))\)</span> on an endogenous grid, which are interpolated onto a regular <span class="arithmatex">\(w\)</span>-grid.</p>
+<p>The candidate <span class="arithmatex">\(\hat{c}\)</span> is a function of savings, and the policy <span class="arithmatex">\(c^*\)</span> is a function of cash on hand. At each savings point where the Euler equation holds, the pair <span class="arithmatex">\((\hat{w}(a), \hat{c}(a))\)</span> gives the policy value <span class="arithmatex">\(c^*(\hat{w}(a)) = \hat{c}(a)\)</span>; these pairs on the endogenous grid are interpolated onto a regular <span class="arithmatex">\(w\)</span>-grid.</p>
 <h2 id="forward-operator-population-dynamics">Forward Operator (Population Dynamics)<a class="headerlink" href="#forward-operator-population-dynamics" title="Permanent link">&para;</a></h2>
 <p>Given a distribution <span class="arithmatex">\(\mu_{\prec}\)</span> over arrival states <span class="arithmatex">\(b\)</span>, the forward operator acts in two steps.</p>
 <ol>
-<li><strong>Shock realization.</strong> Draw <span class="arithmatex">\(y \sim \mathcal{N}(\mu_y, \sigma_y)\)</span> and form <span class="arithmatex">\(w = e^y + b\,r\)</span>.  The decision-state distribution is</li>
+<li><strong>Shock realization.</strong> With <span class="arithmatex">\(b \sim \mu_{\prec}\)</span> and <span class="arithmatex">\(y \sim \mathcal{N}(\mu_y, \sigma_y^2)\)</span> independent, the decision-state distribution is the law of <span class="arithmatex">\(w = e^y + b\,r\)</span>:</li>
 </ol>
 <div class="arithmatex">\[
 \mu(A) = \int \Pr(e^y + b\,r \in A)\,\mathrm{d}\mu_{\prec}(b).

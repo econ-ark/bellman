@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5955,7 +6045,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7657,7 +7747,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7941,12 +8031,12 @@
 
 
 <h1 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h1>
-<p>The examples below include individual stages and applications that compose several stages into periods. A stage is one decision episode, with its arrival state, shocks, transitions, constraints and preferences. An application specifies one or more stage occurrences, each a stage file placed at one position of a <a href="../wiki/period/">period</a>, and the <a href="../wiki/connector/">connectors</a> that pair their fields without renaming them. A <a href="../wiki/trellis/">trellis</a> is a diagram of periods joined by these connections.</p>
-<p>Each stage is structured around three <strong>perches</strong> — information sets at which the agent's state is observed:</p>
+<p>The examples below include individual stages and applications that compose several stages into periods. A stage is one decision episode, with its arrival state, shocks, transitions, constraints and preferences. An application specifies one or more stage occurrences, each a stage file placed at one position of a <a href="../wiki/period/">period</a>, and the <a href="../wiki/connector/">connectors</a> that pair a continuation output with an arrival input while preserving their local names. A <a href="../wiki/trellis/">trellis</a> is a diagram of periods joined by these connections.</p>
+<p>Each stage has three named <a href="../wiki/perch/">perches</a>. The information available at each determines what can be used there.</p>
 <ul>
-<li><strong>Arrival</strong> — the agent enters with the states of the arrival perch (e.g., beginning-of-period assets before shocks resolve).</li>
-<li><strong>Decision</strong> — shocks have resolved; the agent observes states and chooses controls.</li>
-<li><strong>Continuation</strong> — the decision has been made; the states of the continuation perch (e.g., end-of-period savings) carry forward.</li>
+<li><strong>Arrival</strong> — the incoming state is given before this stage’s shocks or actions. In a saving problem this may be beginning assets.</li>
+<li><strong>Decision</strong> — the agent chooses controls using the information available at decision. Later shocks may still affect the outcome.</li>
+<li><strong>Continuation</strong> — after the stage’s shocks and actions, the declared continuation state, such as end-of-period savings, is available to the next stage.</li>
 </ul>
 <p>Current stages are authored in <code>.bl</code> stage files. Application files place those stages in periods and supply their calibration, settings and methods. Several pages in this directory record the earlier dolo-plus YAML design; they remain as historical examples and do not state the current source format.</p>
 <p>The table therefore distinguishes three kinds of source page:</p>
@@ -7991,7 +8081,7 @@
 <td style="text-align: left;">Consumption-savings without uncertainty, normalized by permanent income: the buffer stock stage without its income shocks, solved in closed form and by the endogenous grid method, and the two solutions compared</td>
 <td style="text-align: left;">1</td>
 <td style="text-align: left;"><a href="consumption-perfect-foresight-crra/perfect_foresight/">Stage</a></td>
-<td style="text-align: left;">none</td>
+<td style="text-align: left;">—</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Housing adjustment</strong></td>
@@ -8038,7 +8128,7 @@
 </tbody>
 </table>
 <h3 id="portfolio-consumption-stages">Portfolio-consumption stages<a class="headerlink" href="#portfolio-consumption-stages" title="Permanent link">&para;</a></h3>
-<p>The portfolio-consumption family illustrates the core idea of Bellman calculus: the same stage building blocks compose into <a href="cons-port-stages/port_with_shocks/">four period configurations</a>, each a valid economic model. Only the wiring changes.</p>
+<p>The portfolio-consumption family illustrates the core idea of Bellman calculus: the same stage building blocks compose into <a href="cons-port-stages/port_with_shocks/">three period configurations</a>, each a valid economic model. Only the wiring changes.</p>
 <table>
 <thead>
 <tr>
@@ -8069,7 +8159,7 @@
 </tr>
 </tbody>
 </table>
-<p>See also: <a href="cons-port-stages/solving-conjugates/">Solving via conjugation</a> — how semi-conjugacy relates the four period configurations.</p>
+<p>See also: <a href="cons-port-stages/solving-conjugates/">Solving via conjugation</a> — how semiconjugacy relates the two orders of the portfolio and consumption stages.</p>
 <h2 id="notebooks">Notebooks<a class="headerlink" href="#notebooks" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

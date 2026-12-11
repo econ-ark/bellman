@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -6096,10 +6186,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-ffp-adds" class="md-nav__link">
+  <a href="#formal-systems-for-functional-programming" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What FFP adds
+        Formal systems for functional programming
       
     </span>
   </a>
@@ -7741,7 +7831,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7907,10 +7997,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-ffp-adds" class="md-nav__link">
+  <a href="#formal-systems-for-functional-programming" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What FFP adds
+        Formal systems for functional programming
       
     </span>
   </a>
@@ -8035,11 +8125,12 @@
 
 <h1 id="functional-programming-and-ffp">Functional programming and FFP<a class="headerlink" href="#functional-programming-and-ffp" title="Permanent link">&para;</a></h1>
 <p>Backus's <strong>FP systems</strong> distinguish objects, functions, application, functional forms, and definitions. A <a href="../functional_form/">functional form</a> combines functions, or functions and objects, to form a function. Composition and construction are examples. An algebra of such forms supports reasoning about complete functions rather than an instruction sequence.</p>
-<h2 id="what-ffp-adds">What FFP adds<a class="headerlink" href="#what-ffp-adds" title="Permanent link">&para;</a></h2>
+<p><a id="what-ffp-adds"></a></p>
+<h2 id="formal-systems-for-functional-programming">Formal systems for functional programming<a class="headerlink" href="#formal-systems-for-functional-programming" title="Permanent link">&para;</a></h2>
 <p>In Backus's <strong>formal systems for functional programming (FFP)</strong>, objects systematically represent functions, and object sequences can represent functional forms. The first element determines the form; the remaining elements supply its arguments. Backus distinguishes the meaning of an expression from the function represented by an object.</p>
 <p>This is a source for the project's emphasis on explicit composition of meaningful operations. It does not require that a compiler avoid a parsed AST, that all expressions be opaque strings, or that a staged economic language contain no bound variables. Those are separate design questions. Backus's later abbreviation AST means <em>applicative state transition</em>, not abstract syntax tree.</p>
 <h2 id="in-the-bellman-calculus">In the Bellman calculus<a class="headerlink" href="#in-the-bellman-calculus" title="Permanent link">&para;</a></h2>
-<p>The useful connection to the <a href="../bellman_calculus/">Bellman calculus</a> is composition of whole mathematical operations with known types and stated laws. The <a href="../semgraph/">semgraph (semantic graph)</a> retains <a href="../builder/">builders</a> and their named operations or authored computations. Internal scalar expressions still have representations, but scalar arithmetic is not an additional advertised level of that graph.</p>
+<p>The useful connection to the <a href="../bellman_calculus/">Bellman calculus</a> is composition of whole mathematical operations with known types and stated laws. The <a href="../semgraph/">semgraph (semantic graph)</a> retains <a href="../builder/">builders</a> and their named operations or authored computations. Internal scalar expressions still have representations, but scalar arithmetic is not a further <a href="../semgraph/">grain</a> of that graph.</p>
 <p>An algebraic identity applies only under its mathematical interpretation and domain assumptions. A numerical replacement also needs an <a href="../adequacy/">accuracy or correctness argument</a>; functional style alone provides no such guarantee.</p>
 <h2 id="reference">Reference<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
 <p>Backus, John (1978). “Can Programming Be Liberated from the von Neumann Style? A Functional Style and Its Algebra of Programs.” <em>Communications of the ACM</em> 21(8), 613–641. §§11.2–11.2.4, 12, 13.1–13.3.2; §14 for applicative state transition systems.</p>

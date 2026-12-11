@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1947,6 +1977,8 @@
       
         
       
+        
+      
     
     
     
@@ -2005,6 +2037,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2234,6 +2294,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#7-handlers-of-an-operation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7 Handlers of an operation
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2341,7 +2412,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2557,7 +2628,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2587,6 +2658,8 @@
   
     
     
+      
+        
       
         
       
@@ -2692,6 +2765,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3119,7 +3220,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3556,7 +3657,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6072,7 +6173,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7774,7 +7875,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8005,6 +8106,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#7-handlers-of-an-operation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7 Handlers of an operation
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8112,7 +8224,7 @@
 <h1 id="a-piece">A piece<a class="headerlink" href="#a-piece" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>A piece with no interior is either an operation inside a builder, one <a href="../../../../wiki/operator/">primitive operator</a>, or an authored line inside a <a href="../../../01-stage/#3-builder-blocks">block</a>. Each is read by its name from the piece that holds it and answers its printed record, its inputs and outputs, its conditions and its methods; an operation also answers the kernel it applies and that kernel as a Python function. §5 states the conventions by which every card is read, and §6 the types a <a href="../02-initial/">wire</a> and an operation answer. Every listing is printed by the package from <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>.</p>
+<p>A piece with no interior is either an operation inside a builder, one <a href="../../../../wiki/operator/">primitive operator</a>, or an authored line inside a <a href="../../../01-stage/#3-builder-blocks">block</a>. Each is read by its name from the piece that holds it and answers its printed record, its inputs and outputs, its conditions and its methods; an operation also answers the kernel it applies, a record of class <code>Kernel</code> that evaluates the kernel and holds it as a Python function. §5 states the conventions by which every card is read, and §6 the types a <a href="../02-initial/">wire</a> and an operation answer. Every listing is printed by the package from <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>, and those of §2 from the buffer-stock stage.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -8120,27 +8232,29 @@
 <strong>Formal account</strong> — <a href="../../../../bellman-calculus/05-Operators%20and%20builders/">Operators and builders</a>: the operators a kind of operation realizes.
 <strong>See also</strong> — <a href="../../../reference/operations/">Operations</a>: the kinds an operation can be; <a href="../../">API</a> §2.4: every path of the stage object in one table.</p>
 </details>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">elaborate_stage</span><span class="p">,</span> <span class="n">load_stage</span>
+<p>The listings hold the consumption stage under one name, <code>stage</code>, by <code>MakeStage</code>. Its reads answer the declared <strong>level</strong>, the stage of the stage file alone (<a href="../09-binding-verbs/">The layering steps</a>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">MakeStage</span><span class="p">,</span> <span class="n">load_stage</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">elaborate_stage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">))</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">MakeStage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="s2">"applications/portfolio-choice/declaration/stages/cons/cons.bl"</span><span class="p">))</span>
 </code></pre></div>
+<p>A variable's address gives access to its representing function and derivatives. For example, <code>stage.dcsn["V"].d["m_d"]</code> reads the decision value's derivative in resources, whose rule belongs to the evaluation. <a href="../01a-variables-and-functions/">Variables and functions</a></p>
 <h2 id="1-an-operation">1 An operation<a class="headerlink" href="#1-an-operation" title="Permanent link">&para;</a></h2>
-<p>An operation is read from its builder by its name after the builder's own, <code>stage.dcsn.builder.bwd["pullback"]</code>, or from a graph at the primitive grain by its whole name, <code>stage.builder.bwd.primitives["cntn_to_dcsn:Pullback"]</code>. Its <code>denote()</code> answers its card: the functions it reads and writes with their types, the law of motion at the policy where the operation reads one, the rule it applies, the conditions the construction has not established, the line of the file it realizes and the records of the definitions table the card names. <code>print(pullback)</code> prints the same card.</p>
+<p>An operation is read from its builder by its name after the builder's own, <code>stage.dcsn.builder.bwd["pullback"]</code>, or from a graph at the primitive grain by its whole name, <code>stage.builder.bwd.primitives["cntn_to_dcsn:Pullback"]</code>. Its <code>.math</code> answers its card: the functions it reads and writes with their types, the law of motion at the policy where the operation reads one, the rule it applies, the conditions the construction has not established, the line of the file it realizes and the records of the definitions table the card names. <code>print(pullback)</code> prints the same card.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">pullback</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="p">[</span><span class="s2">"pullback"</span><span class="p">]</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">pullback</span><span class="p">))</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">pullback</span><span class="o">.</span><span class="n">denote</span><span class="p">())</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">pullback</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Operator('cons', 'cntn_to_dcsn:Pullback')
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>STAGE cons / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Pullback
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>Signature
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  in   𝑉≻  : Xa → [−∞, ∞)
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>       ──────────────────
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>  out  𝑉≻ ∘ 𝑔≻(·, 𝑐)
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>           : Xm → [−∞, ∞)
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  in   𝑉≻  : (a : Xa) → [−∞, ∞)
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>       ──────────────────────────
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>  out  𝑉≻ ∘ 𝑔≻(·, 𝑐∼)
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>           : (m_d : Xm) → [−∞, ∞)
 <a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>Rule
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>  (𝑉≻ ∘ 𝑔≻(·, 𝑐))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>  (𝑉≻ ∘ 𝑔≻(·, 𝑐∼))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
 <a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>──────────────────────────────────────────────────────────────────────────────
 <a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>Source  cons.bl
 <a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>  17  a = m_d - c
@@ -8151,116 +8265,188 @@
 <a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>  𝑔≻    cons:g:dcsn_to_cntn
 <a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
-<p>A card has its title over a heavy line; then its sections, each opening with its heading at the left margin, its content two columns in and a blank line between two sections; then a light line, the sections <code>Source</code> and <code>Definitions referenced</code>, and a heavy line that closes it. No line passes column 78, and a section with nothing to print is not printed. An operation's card has, in this order: <code>Signature</code>, its input wires under <code>in</code> and its output wires under <code>out</code>, each with its type, and a short line between the two; <code>Where</code>, the local names its rules use, each stated once: the law of motion at the policy where the operation reads one, with its type and its rule at a point, the law of motion read at one label of a branching block, the outputs of a law named by their fields, and the set of admitted pairs of a block that declares a multiplier (<a href="../../../10-constraints/">Constraints</a> §4.2); <code>Rule</code>, the rule the operation applies; <code>Conditions</code>, the memberships the rule needs that the construction has not established; on a methodized version, <code>Method</code>, the method bound within the piece with its handler and, at the right margin, the place it is bound at, and <code>Options</code>, the method's options with the values of the settings they name, both left out on the card of a block, of a line and of a piece read through <code>stage.declared</code>, whose <code>methods</code> answers them; <code>Source</code>, which names the file once and gives each line the operation realizes, as the author wrote it, after its line number, with a section for each file where the lines stand in the stage file and its methods file; and <code>Definitions referenced</code>, the key of each declared name the card writes, followed by the file and the line where the methods file defines the name. A line of the file stands once on a card, under <code>Source</code>, and what it denotes stands in the sections above; the identity of a wire is on the record and in no column of the card.</p>
-<p>Read along the wires of the decision builder: the continuation value 𝑉≻ is a function of savings <code>a</code>; the pullback composes it with the law of motion, so that 𝑉≻ ∘ 𝑔≻ is a function of <code>(m_d, c)</code>; the aggregation applies 𝐺; the policy indexes the pullback, the aggregation or the conditional distribution in which it occurs; and the evaluation returns 𝑉 under its field name as a function of <code>m_d</code> alone, with the derivative that the line <code>cntn_to_dcsn.marginal</code> states, <code>D_{m_d}𝑉(m_d) = 𝑑𝑢(𝑐(m_d))</code>, recorded beside it.</p>
-<p><code>denote()</code> is the one verb below the stage that answers a piece's record: an operation, a builder, a sub-builder, a builders graph at any grain, an initial diagram, a block and a line each answer it, and the definitions table answers it for one of its records, <code>stage.definitions.denote(identity)</code> (<a href="../08-definitions/">The definitions table</a> §3). The record holds the mathematical structure of what the piece denotes: the typed wires, the image, the kernel with the statements it denotes and the objects they denote, the hypotheses, the conditions and, on a methodized version, the method bound within the piece, except on a block, a line and a piece read through <code>stage.declared</code>, whose records hold no binding; an aggregation's record also states, under <code>affine</code>, in which of its value inputs the map is affine, <code>V in V≻</code> on the decision builder. It displays itself, so <code>print(piece)</code> and <code>print(piece.denote())</code> write the same card, and the card is that record printed, never made by taking a printed line apart.</p>
+<p>A card has its title over a heavy line; then its sections, each opening with its heading at the left margin, its content two columns in and a blank line between two sections; then a light line, the sections <code>Source</code> and <code>Definitions referenced</code>, and a heavy line that closes it. No line passes column 78, and a section with nothing to print is not printed. An operation's card has, in this order: <code>Signature</code>, its input wires under <code>in</code> and its output wires under <code>out</code>, each with its type, and a short line between the two; <code>Where</code>, the local names its rules use, each stated once: the law of motion at the policy where the operation reads one, with its type and its rule at a point, the law of motion read at one label of a branching block, the outputs of a law named by their coordinates, and the set of admitted pairs of a block that declares a multiplier (<a href="../../../10-constraints/">Constraints</a> §4.2); <code>Rule</code>, the rule the operation applies; <code>Conditions</code>, the memberships the rule needs that the construction has not established; on the methodized stage, <code>Method</code>, the method bound within the piece with its handler and, at the right margin, the place it is bound at, and <code>Options</code>, the method's options with the values of the settings they name; <code>Source</code>, which names the file once and gives each line the operation realizes, as the author wrote it, after its line number, with a section for each file where the lines stand in the stage file and its methods file; and <code>Definitions referenced</code>, the key of each declared name the card writes, followed by the file and the line where the methods file defines the name. A line of the file stands once on a card, under <code>Source</code>, and what it denotes stands in the sections above; the identity of a wire is on the record and in no column of the card.</p>
+<p>Read along the wires of the decision builder: the continuation value 𝑉≻ is a function of savings <code>a</code>; the pullback composes it with the law of motion, so that 𝑉≻ ∘ 𝑔≻ is a function of <code>(m_d, c)</code>; the aggregation applies 𝐺; the policy indexes the pullback, the aggregation or the conditional distribution in which it occurs; and the evaluation returns 𝑉∼ under its variable name as a function of <code>m_d</code> alone, with the derivative that the line <code>cntn_to_dcsn.marginal</code> states, <code>D_{m_d}𝑉∼(m_d) = 𝑑𝑢(𝑐∼(m_d))</code>, recorded beside it.</p>
+<p><code>.math</code> is the one attribute below the stage that answers a piece's record, whose printed form is the piece's card and which states the piece's <strong>denotation</strong>, the mathematical object that the piece denotes: an operation, a builder, a sub-builder, a builders graph at any grain, an initial diagram, a block and a line each answer it. The stage itself answers it (<a href="../01-the-stage/">The stage</a> §4), and so do the address of a variable and its readings (<a href="../01a-variables-and-functions/">Variables and functions</a> §2); the definitions table answers it for one of its records, <code>stage.definitions[identity].math</code> (<a href="../08-definitions/">The definitions table</a> §3). The record holds the mathematical structure of what the piece denotes: the typed wires, the image, the kernel with the statements it denotes and the objects they denote, the hypotheses, the conditions and, on the methodized stage, the method bound within the piece; an aggregation's record also states, under <code>affine</code>, in which of its value inputs the map is affine, <code>V in V≻</code> on the decision builder. It displays itself, so <code>print(piece)</code> and <code>print(piece.math)</code> write the same card, and the card is that record printed, never made by taking a printed line apart. The method <code>denote()</code> still answers the same record on every piece; these pages use <code>.math</code>.</p>
 <p><code>signature()</code> answers the operation's inputs and outputs, the same wires with their types that the card's <code>Signature</code> section names; the identity of each wire stands on the record it answers, under <code>.inputs</code> and <code>.outputs</code>, and in no printed column. <code>list()</code> answers an empty listing, since an operation has no interior, and <code>box</code> answers the DisCoPy box, an object of the diagram library the package keeps its graphs in (<a href="../02-initial/">The initial diagrams</a> §2).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">pullback</span><span class="o">.</span><span class="n">signature</span><span class="p">())</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">pullback</span><span class="o">.</span><span class="n">list</span><span class="p">())</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>in         𝑉≻ : Xa → [−∞, ∞)
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>out        𝑉≻∘𝑔(·, 𝑐) : Xm → [−∞, ∞)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>in         𝑉≻ : (a : Xa) → [−∞, ∞)
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>out        𝑉≻ ∘ 𝑔≻(·, 𝑐∼) : (m_d : Xm) → [−∞, ∞)
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>none
 </code></pre></div>
-<p>Two kinds of operation are the two actions of one law of motion 𝑔. A <strong>pullback</strong> composes a function with 𝑔, <span class="arithmatex">\(V \mapsto V \circ g\)</span>; a <strong>push-forward</strong> carries a measure through the same 𝑔, <span class="arithmatex">\(\mu \mapsto g_\# \mu\)</span>, the measure that gives a set <span class="arithmatex">\(B\)</span> the value <span class="arithmatex">\(\mu(g^{-1}(B))\)</span>. With the pairing <span class="arithmatex">\(\langle \mu, V \rangle = \int V \, \mathrm d\mu\)</span> the two satisfy <span class="arithmatex">\(\langle g_\# \mu, V \rangle = \langle \mu, V \circ g \rangle\)</span>: the average of 𝑉 under the measure the law of motion produces is the average, under the original measure, of 𝑉 at the law of motion's output. That change-of-variables identity holds for bounded measurable 𝑉 and wherever the two integrals are absolutely finite (<a href="../../../../bellman-calculus/05-Operators%20and%20builders/">Operators and builders</a> §3), and it is why one word is used backward and the other forward. It is the deterministic statement: where a block reads a shock, the integral over that shock is a separate box on each side, an expectation in the backward graph and a box that extends the measure by the declared distribution in the forward graph. The consumption stage declares no shock, so neither box appears in its graphs. The push-forward's card:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">fwd</span><span class="p">[</span><span class="s2">"pushforward"</span><span class="p">]</span><span class="o">.</span><span class="n">denote</span><span class="p">())</span>
+<p>Two kinds of operation are the two actions of one law of motion 𝑔. A <strong>pullback</strong> composes a function with 𝑔, <span class="arithmatex">\(V \mapsto V \circ g\)</span>; a <strong>push-forward</strong> carries a measure through the same 𝑔, <span class="arithmatex">\(\mu \mapsto g_\# \mu\)</span>, the measure that gives a set <span class="arithmatex">\(B\)</span> the value <span class="arithmatex">\(\mu(g^{-1}(B))\)</span>. With the pairing <span class="arithmatex">\(\langle \mu, V \rangle = \int V \, \mathrm d\mu\)</span> the two satisfy <span class="arithmatex">\(\langle g_\# \mu, V \rangle = \langle \mu, V \circ g \rangle\)</span>: the average of 𝑉 under the measure the law of motion produces is the average, under the original measure, of 𝑉 at the law of motion's output. That change-of-variables identity holds for bounded measurable 𝑉 and wherever the two integrals are absolutely finite (<a href="../../../../bellman-calculus/05-Operators%20and%20builders/">Operators and builders</a> §3), and it is why one word is used backward and the other forward. It is the deterministic statement: where a block reads a shock, the integral over that shock is a separate box on each side, an expectation in the backward graph and a <strong>shock draw</strong> in the forward graph, the box that extends the measure by the law of the shock. The consumption stage declares no shock, so neither box appears in its graphs. The push-forward's card:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">fwd</span><span class="p">[</span><span class="s2">"pushforward"</span><span class="p">]</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>STAGE cons / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn) / Pushforward
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>Signature
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>  in   μ   : finite measure on Xm
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>  in   μ∼  : finite measure on Xm
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>       ──────────────────────────
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>  out  μ≻  : finite measure on Xa
 <a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>Rule
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>  μ≻(B) = μ({m_d ∈ Xm | 𝑔≻(m_d, 𝑐(m_d)) ∈ B})
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>──────────────────────────────────────────────────────────────────────────────
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>Source  cons.bl
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>  17  a = m_d - c
-<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
-<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>Definitions referenced
-<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>  Xm    cons:set:Xm
-<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>  Xa    cons:set:Xa
-<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>  𝑔≻    cons:g:dcsn_to_cntn
-<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>Forward interpretations
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>  !var → !var
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    map  Apply the law of motion to each realized input.
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    in   m_d∼
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    out  a≻
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>  !measure → !measure
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    map  Push the joint law forward.
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    in   μ∼ on m_d∼
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>    out  μ≻ on a≻
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>Rule
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>  μ≻(B) = μ∼({m_d ∈ Xm | 𝑔≻(m_d, 𝑐∼(m_d)) ∈ B})
+<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>──────────────────────────────────────────────────────────────────────────────
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>Source  cons.bl
+<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>  17  a = m_d - c
+<a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>
+<a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>Definitions referenced
+<a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>  Xm    cons:set:Xm
+<a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>  Xa    cons:set:Xa
+<a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>  𝑔≻    cons:g:dcsn_to_cntn
+<a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
 <h2 id="2-the-kernel">2 The kernel<a class="headerlink" href="#2-the-kernel" title="Permanent link">&para;</a></h2>
-<p><code>kernel()</code> answers the <strong>kernel</strong> an operation applies, the pointwise function it reads from the definitions table and from which the card's <code>Where</code> and <code>Rule</code> sections are written: the law of motion 𝑔 for a pullback or a push-forward, the aggregator 𝐺 for an aggregation. Its attribute <code>origins</code> holds the records of the definitions table it is read from.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">aggregation</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="p">[</span><span class="s2">"aggregation"</span><span class="p">]</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">aggregation</span><span class="o">.</span><span class="n">kernel</span><span class="p">())</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">print</span><span class="p">([</span><span class="n">record</span><span class="o">.</span><span class="n">identity</span> <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">aggregation</span><span class="o">.</span><span class="n">kernel</span><span class="p">()</span><span class="o">.</span><span class="n">origins</span><span class="p">])</span>
+<p>A <strong>kernel</strong> is the pointwise function that one operation applies: the law of motion 𝑔 of a pullback or a push-forward, the aggregator 𝐺 of an aggregation, and the stated derivative of a derivative line (<a href="../../../../bellman-calculus/05-Operators%20and%20builders/">Operators and builders</a> §3). The card's <code>Where</code> and <code>Rule</code> sections are written from it. A kernel is one record of class <code>Kernel</code>, plain data that refers to no stage, and every read of a kernel answers that record:</p>
+<table>
+<thead>
+<tr>
+<th>Read</th>
+<th>Kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stage.builder["dcsn_to_cntn"].g</code></td>
+<td>the law of motion of a forward builder, the kernel of its push-forward</td>
+</tr>
+<tr>
+<td><code>stage.builder["cntn_to_dcsn"].G</code></td>
+<td>the aggregator of a backward builder, or of a node, <code>stage.builder["cntn_to_dcsn"]["risk_ce"].G</code> (§4 of <a href="../04-builder/">A builder</a>)</td>
+</tr>
+<tr>
+<td><code>stage.builder["dcsn_to_arvl"]["value:Aggregation:1"].kernel</code></td>
+<td>the kernel of one operation</td>
+</tr>
+<tr>
+<td><code>stage.dcsn["V"].d["m"].kernel</code></td>
+<td>the kernel of the derivative line that states this derivative</td>
+</tr>
+<tr>
+<td><code>stage.builder["cntn_to_dcsn"].kernels()["Aggregation"]</code></td>
+<td>the kernel of one operation, read from the record of the kernels of its builder (<a href="../04-builder/">A builder</a> §5)</td>
+</tr>
+</tbody>
+</table>
+<p>A forward builder has no <code>.G</code>, a backward builder no <code>.g</code>, and each refusal names the read to write. The policy builder applies several kernels and has no aggregation of its own, so its <code>.G</code> is refused with the keys of its kernels. The listings of this section read the buffer-stock stage, <code>applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl</code>, under the name <code>bs</code>, parameterized and methodized: its decision builder writes two outputs, the value and minimum human wealth, and its methods file adds a derivative line.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">folder</span> <span class="o">=</span> <span class="s2">"applications/buffer-stock/declaration/"</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">bs</span> <span class="o">=</span> <span class="n">MakeStage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="s2">"stages/buffer_stock/buffer_stock.bl"</span><span class="p">))</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">bs</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="s2">"calibration/buffer_stock.yml"</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">bs</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="s2">"stages/buffer_stock/methods.bl"</span><span class="p">)</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">G</span> <span class="o">=</span> <span class="n">bs</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"cntn_to_dcsn"</span><span class="p">]</span><span class="o">.</span><span class="n">G</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">arguments</span><span class="p">,</span> <span class="n">G</span><span class="o">.</span><span class="n">outputs</span><span class="p">)</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">parameters</span><span class="p">,</span> <span class="n">G</span><span class="o">.</span><span class="n">parameter_values</span><span class="p">)</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="nb">print</span><span class="p">([</span><span class="n">record</span><span class="o">.</span><span class="n">identity</span> <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">G</span><span class="o">.</span><span class="n">origins</span><span class="p">])</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span> <span class="o">==</span> <span class="n">bs</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="p">[</span><span class="s2">"aggregation"</span><span class="p">]</span><span class="o">.</span><span class="n">kernel</span> <span class="o">==</span> <span class="n">bs</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"cntn_to_dcsn"</span><span class="p">]</span><span class="o">.</span><span class="n">kernels</span><span class="p">()[</span><span class="s2">"Aggregation"</span><span class="p">])</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>𝐺 of cntn_to_dcsn: 𝐺(V≻, m_d, c) = 𝑢(c) + V≻
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>output V; unused m_d
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>['cons:G:cntn_to_dcsn']
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>𝐺≻
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>𝐺≻ : (V≻ : ℝ, h_min≻ : ℝ₊, m : Xm, c : ℝ₊₊) → ℝ × ℝ₊,  c ∈ Γ_c(m)
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>(V∼, h_min∼) = 𝐺≻(V≻, h_min≻, m, c) = (𝑢(c) + β · V≻, h_min≻)
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>('V≻', 'h_min≻', 'm', 'c') ('V∼', 'h_min∼')
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>('β', 'ρ') (0.96, 2.0)
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>['buffer_stock:G:cntn_to_dcsn', 'cntn_to_dcsn.value', 'cntn_to_dcsn.minimum_human_wealth']
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>True
 </code></pre></div>
-<p>The first argument of 𝐺, <code>V≻</code>, is its value input: the scalar continuation value the aggregator receives once the continuation value function has been composed with the law of motion, the continuation value at the saving <code>a = m_d - c</code>. The line <code>outputs (V); unused m_d; V reads V≻, c</code> records that <code>m_d</code> does not enter the output and then names the arguments the output reads: 𝑉 reads the value input and consumption. An aggregator with several outputs answers this way whenever they read different arguments, so that what one component depends on is read and not inferred from the list of unused arguments.</p>
-<p>In a <a href="../../../05-branching/">branching</a> block, a pullback of one branch applies the complete law of motion, so its <code>kernel()</code> prints the components of every branch, with the coordinate whose value selects the branch, the label coordinate, among the unused arguments. The record's attribute <code>section</code> holds the kernel of that law read at the branch's label, the map the card's <code>Where</code> section defines, <code>𝑔_keep≻</code> for the branch <code>keep</code> of the durables model's <code>tenure.bl</code>: the same title, the law's arguments without the label coordinate, and the components of the fields the branch writes with their outputs and what each reads, printed by the same rules. <code>section</code> holds no Python text, since <code>compile_kernel()</code> compiles the complete law, and it is <code>None</code> on every other operation.</p>
-<p>On a symbolic version as on a calibrated one, <code>compile_kernel()</code> answers the kernel as a Python function, whose arguments are those of the printed kernel in the same order, followed by the parameters the kernel reads. It evaluates the kernel at points; it neither integrates, nor chooses, nor solves.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">calibrated</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">calibrate</span><span class="p">({</span><span class="s2">"ρ"</span><span class="p">:</span> <span class="mf">2.0</span><span class="p">})</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">aggregator</span> <span class="o">=</span> <span class="n">calibrated</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="p">[</span><span class="s2">"aggregation"</span><span class="p">]</span><span class="o">.</span><span class="n">compile_kernel</span><span class="p">()</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">aggregator</span><span class="p">))</span>
+<p><code>.name</code> is the printed name of the kernel: the letter of its family, <code>𝑔</code> or <code>𝐺</code>, and the mark of its edge, <code>≻</code> for the edge between decision and continuation. The aggregation of a value builder itself takes no subscript, and every other kernel takes as its subscript the place of its operation below the value builder of its edge: the integrand of the line <code>value</code> of the arrival builder is <code>𝐺_value:1≺</code>, the aggregation of a node <code>risk_ce</code> is <code>𝐺_risk_ce≻</code>, and a kernel of the policy builder is <code>𝐺_policy.InvEuler≻</code>. The operations that apply one law of motion share its name, and no two other kernels of one stage print under one name. Where every output has a declared set, <code>.math</code> prints two lines: the signature, which names each argument in its declared set and gives the constraint of the control, and the rule, which writes the outputs on its left. Where an output has no declared set, <code>.math</code> prints one line, the rule followed by the sets of the arguments, <code>D_{m}V∼ = 𝐺_marginal≻(c) = 𝑑𝑢(c),  c ∈ ℝ₊₊</code>. An output that the stage names nowhere, the result of an integrand or the objective of a policy, is named by its printed expression, and the rule then has no left side: <code>𝐺_value:1≺(V∼, k, ψ, ξ) = (Γ · ψ)^(1 − ρ) · V∼</code>. A coordinate, a state, a control or a shock, is written bare, <code>m</code> and <code>c</code>; a value carries the mark of its perch, <code>V≻</code> for the continuation value the aggregator reads and <code>V∼</code> for the decision value it writes, and so does a kept constant, <code>age≻</code> for <code>age[&gt;]</code>, in the law of motion as in the aggregator. <code>.arguments</code> and <code>.outputs</code> hold these names in order, <code>.sort</code> holds the same arguments and outputs each with the term of its declared set, <code>.parameters</code> the parameters the kernel reads with their values under <code>.parameter_values</code>, and <code>.origins</code> the records of the definitions table the kernel is read from, with the record of each line for an aggregation of several lines (<a href="../08-definitions/">The definitions table</a>). The last line of the listing compares three reads of the aggregator, and they answer one record.</p>
+<p><code>.func</code> evaluates the kernel at the calibration of the stage. It takes the arguments in the order of <code>.arguments</code>, or by name, and takes the value of each parameter from the calibration; a keyword named for a parameter gives that parameter another value. Given numbers it answers a number, or a tuple of numbers where the kernel has several outputs, and given NumPy arrays it answers arrays. <code>K["V"]</code> is the <strong>component</strong> of one output, the kernel of that output alone, which lists only the arguments its output reads:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">g</span> <span class="o">=</span> <span class="n">bs</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"dcsn_to_cntn"</span><span class="p">]</span><span class="o">.</span><span class="n">g</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">func</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">))</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">func</span><span class="p">(</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">))</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">func</span><span class="p">(</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">β</span><span class="o">=</span><span class="mf">0.9</span><span class="p">))</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="p">[</span><span class="s2">"V"</span><span class="p">]</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="p">[</span><span class="s2">"V"</span><span class="p">]</span><span class="o">.</span><span class="n">func</span><span class="p">(</span><span class="n">V</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="mf">0.5</span><span class="p">))</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>(V_cntn, m_d, c, ρ)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>𝑔≻ : (m : Xm, c : ℝ₊₊) → Xa,  c ∈ Γ_c(m)
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>a = 𝑔≻(m, c) = m − c
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>1.5
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>(7.6, 0.0)
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>(7.0, 0.0)
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>𝐺≻ : (V≻ : ℝ, c : ℝ₊₊) → ℝ
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>V∼ = 𝐺≻(V≻, c) = 𝑢(c) + β · V≻
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>7.6
 </code></pre></div>
-<p>The record <code>kernel()</code> answers holds under <code>python</code> the source text of one plain Python function, and <code>compile_kernel()</code> executes that text in a namespace holding NumPy alone and answers the function, which is attached to no stage. Its arguments are the kernel's own, in the printed order, followed by each parameter the kernel reads, in the order of the declarations, whose names <code>parameters</code> holds; a <a href="../../../../wiki/parameters/">derived parameter</a> is no argument, since the function assigns it from its definition, and the declared parameters that definition reads are arguments in its place; <code>parameter_values</code> holds the values the version's calibration binds to them, <code>None</code> on a symbolic version, where the caller supplies them. The values are passed at each call, so that a new calibration needs no new function. Given numbers the function answers a number, or a tuple of numbers where the kernel has several outputs, and given NumPy arrays it answers arrays:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">aggregation</span> <span class="o">=</span> <span class="n">calibrated</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="p">[</span><span class="s2">"aggregation"</span><span class="p">]</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">g</span> <span class="o">=</span> <span class="n">calibrated</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="p">[</span><span class="s2">"pullback"</span><span class="p">]</span><span class="o">.</span><span class="n">compile_kernel</span><span class="p">()</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">G</span> <span class="o">=</span> <span class="n">aggregation</span><span class="o">.</span><span class="n">compile_kernel</span><span class="p">()</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">g</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">))</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="p">(</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="o">*</span><span class="n">aggregation</span><span class="o">.</span><span class="n">kernel</span><span class="p">()</span><span class="o">.</span><span class="n">parameter_values</span><span class="p">))</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">aggregation</span><span class="o">.</span><span class="n">kernel</span><span class="p">()</span><span class="o">.</span><span class="n">python</span><span class="p">)</span>
+<p><code>g.func(2.0, 0.5)</code> evaluates the law of motion at <code>m = 2</code> and <code>c = 0.5</code> and returns the saving. <code>G.func(10.0, 0.0, 2.0, 0.5)</code> evaluates the aggregator at the continuation value 10, minimum human wealth 0, <code>m = 2</code> and <code>c = 0.5</code>, with <code>β = 0.96</code> and <code>ρ = 2</code> from the calibration: the decision value is <code>𝑢(0.5) + 0.96 · 10 = −2 + 9.6 = 7.6</code>, and minimum human wealth passes through unchanged; with <code>β = 0.9</code> the decision value is <code>7.0</code>. A name in a call is matched as a key at a perch is matched: the printed name <code>V≻</code>, the written name <code>V[&gt;]</code>, and the bare name <code>V</code> where one argument alone carries that name. A call by name may leave out an argument that no output reads. A call is refused where a name matches no argument and no parameter, and where a parameter has no value and the call gives none, as on a stage without a calibration, whose <code>.parameter_values</code> is <code>None</code>.</p>
+<p><code>.func.compiled</code> is the plain Python function behind <code>.func</code>, attached to no stage, whose arguments are the kernel's own, in the printed order, followed by each parameter the kernel reads, in the order of the declarations. A <a href="../../../../wiki/parameters/">derived parameter</a> is no argument, since the function assigns it from its definition, and the declared parameters that definition reads are arguments in its place. <code>.python</code> holds the source text of that function, which the package executes in a namespace holding NumPy alone:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">func</span><span class="o">.</span><span class="n">compiled</span><span class="p">))</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">G</span><span class="o">.</span><span class="n">python</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>1.5
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>2.0
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a># bellman kernel of cons, cntn_to_dcsn:Aggregation; cons.bl sha256 e60110b0b964ce482812c558922bc7aa6eaaf14421e2e162b9f87cc7b120a667; bellman 0.1.7
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a># 𝐺 of cntn_to_dcsn: 𝐺(V≻, m_d, c) = 𝑢(c) + V≻
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a># output V; unused m_d
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a># parameters: ρ ∈ [1, inf)
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a># names: V_cntn is V≻; u is 𝑢
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>import numpy as np
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>def G_cntn_to_dcsn(V_cntn, m_d, c, ρ):
-<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>    def u(c):
-<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>        return c**(1 - ρ)/(1 - ρ)
-<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>    V = u(c) + V_cntn
-<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>    return V
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>(V_cntn, h_min_cntn, m, c, β, ρ)
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a># bellman kernel of buffer_stock, cntn_to_dcsn:Aggregation; buffer_stock.bl sha256 ddbdef784b4e6101cf7040917310e7714273cc1e975e6a903a0d72011f4fcb2e; bellman 0.1.7
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a># 𝐺 of cntn_to_dcsn: 𝐺≻(V≻, h_min≻, m, c) = (𝑢(c) + β*V≻, h_min≻)
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a># outputs (V∼, h_min∼); unused m; V∼ reads V≻, c; h_min∼ reads h_min≻
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a># parameters: β ∈ (0, 1); ρ ∈ (1, inf)
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a># names: V_cntn is V≻; h_min_cntn is h_min≻; u is 𝑢; V_dcsn is the output V∼; h_min_dcsn is the output h_min∼
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>import numpy as np
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>def G_cntn(V_cntn, h_min_cntn, m, c, β, ρ):
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>    def u(c):
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>        return c**(1 - ρ)/(1 - ρ)
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>    V_dcsn = u(c) + β*V_cntn
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>    h_min_dcsn = h_min_cntn
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>    return V_dcsn, h_min_dcsn
 </code></pre></div>
-<p><code>g(2.0, 0.5)</code> evaluates the law of motion at <code>m_d = 2</code> and <code>c = 0.5</code> and returns the saving; <code>G(4.0, 2.0, 0.5, 2.0)</code> evaluates the aggregator at the continuation value 4, <code>m_d = 2</code> and <code>c = 0.5</code>, with <code>ρ = 2</code> passed last, and returns 𝑉, the one output that the line <code>outputs (V)</code> of the printed kernel names. The comment lines of the text name the stage, the operation, the stage file with the digest of its text, the package's version, the printed rule, the Python name given to each name of the file and the declared set of each parameter; they hold no date and no value, so the text of an unchanged model does not change. The function 𝑢 that the rule calls is written inside the function, so <code>numba.njit(G)</code> compiles it in one call, <code>inspect.getsource(G)</code> prints its definition and cloudpickle saves it. The standard <code>pickle</code> and Numba's cache refuse a function made in memory; for them, write the text to a file of your choosing and import the function from that file. A builder answers the kernels of all its operations as one record, <code>kernels()</code> (<a href="../04-builder/">A builder</a> §5).</p>
-<p><code>compile_kernel()</code> is refused with a <code>ConstructionError</code> under the rule <code>kernel-target</code> on an operation that applies no explicit function, an evaluation among them, whose <code>kernel()</code> states the identity it applies, and on a row that states a relation with no explicit side, the identification <code>c = c[&gt;]</code>; an authored line refuses both verbs (§4). It is refused under the rule <code>kernel-form</code> on an operation whose kernel calls a function the stage file defines by a derivative or an inverse, <code>𝑑𝑢 := D_{c}(𝑢)</code> or <code>𝑑𝑢𝑖𝑛𝑣 := Inv(𝑑𝑢)</code>, and the refusal names the call. A row that reads a derivative term compiles, the term among the function's arguments: the candidate line <code>InvEuler</code> of the policy builder reads <code>D_{a}V[&gt;]</code>, its <code>kernel()</code> prints the map with the term, <code>(D_{a}𝑉≻, a) ↦ 𝑑𝑢𝑖𝑛𝑣(D_{a}𝑉≻)</code>, and its <code>compile_kernel()</code> answers the function <code>G_policy_InvEuler(V_cntn, a, argument, ρ)</code>, whose third argument takes the value of the term, since <code>𝑑𝑢𝑖𝑛𝑣</code> is defined in closed form (<a href="../../../reference/forms/">Expression forms</a> §3).</p>
+<p>The comment lines of the text name the stage, the operation, the stage file with the digest of its text, the package's version, the printed rule, the outputs and the arguments each output reads, the declared set of each parameter and the Python name given to each name of the file. They hold no date and no value, so the text of an unchanged model does not change. A value takes the word of its perch in Python, <code>V_cntn</code> and <code>V_dcsn</code>, and a derivative <code>D_{a}V≻</code> becomes <code>D_a_V_cntn</code>. The function is named from <code>.name</code> by the same rule, the mark as the word of the perch and every other sign as <code>_</code>, so that <code>𝐺≻</code> is <code>G_cntn</code> and <code>𝐺_value:1≺</code> is <code>G_value_1_arvl</code>, and no two kernels of a stage share a Python name. The function 𝑢 that the rule calls is written inside the function, so <code>numba.njit(G.func.compiled)</code> compiles it in one call, <code>inspect.getsource</code> prints its definition and cloudpickle saves it. The standard <code>pickle</code> and Numba's cache refuse a function made in memory; for them, write the text to a file of your choosing and import the function from that file.</p>
+<p>The kernel of a derivative line is read at the derivative that the line states, and its arguments are those that the right side of the line reads, <code>c</code> alone for the line <code>D_{m}V = 𝑑𝑢(c)</code> of the methods file. Its output is the derivative it states, <code>D_{m}V∼</code>, and its address names the builder of the line:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">marginal</span> <span class="o">=</span> <span class="n">bs</span><span class="o">.</span><span class="n">dcsn</span><span class="p">[</span><span class="s2">"V"</span><span class="p">]</span><span class="o">.</span><span class="n">d</span><span class="p">[</span><span class="s2">"m"</span><span class="p">]</span><span class="o">.</span><span class="n">kernel</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">marginal</span><span class="o">.</span><span class="n">address</span><span class="p">)</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">marginal</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">marginal</span><span class="o">.</span><span class="n">func</span><span class="p">(</span><span class="mf">0.5</span><span class="p">))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>cntn_to_dcsn.marginal:Derivative:1
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>D_{m}V∼ = 𝐺_marginal≻(c) = 𝑑𝑢(c),  c ∈ ℝ₊₊
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>4.0
+</code></pre></div>
+<p>An operation that applies no function, such as a shock draw, an expectation, an evaluation, a choice or a relation with no explicit side, answers a record of the same class at <code>.kernel</code>. Its <code>.math</code> prints the law, the identity or the relation that the operation applies, its <code>.name</code> is <code>None</code>, and its <code>.func</code> is refused with a <code>ConstructionError</code> under the rule <code>kernel-target</code>. The identification <code>c = c[&gt;]</code> of a policy block is such a relation. An authored line refuses <code>.kernel</code> (§4). <code>.func</code> is refused under the rule <code>kernel-form</code> where the kernel calls a function that the stage file defines by a derivative or an inverse, <code>𝑑𝑢 := D_{c}(𝑢)</code> or <code>𝑑𝑢𝑖𝑛𝑣 := Inv(𝑑𝑢)</code>, and the refusal names the call. A row that reads a derivative term has a function, the term standing among its arguments: the candidate line <code>InvEuler</code> of the consumption stage's methods file reads <code>D_{a}V[&gt;]</code>, and its kernel <code>𝐺_policy.InvEuler≻</code> takes the arguments <code>(V≻, a, D_{a}V≻)</code>, since <code>𝑑𝑢𝑖𝑛𝑣</code> is defined in closed form (<a href="../../../reference/forms/">Expression forms</a> §3).</p>
+<p>In a <a href="../../../05-branching/">branching</a> block, a pullback of one branch applies the complete law of motion, so its kernel prints the components of every branch, the coordinate whose value selects the branch, the label coordinate, among its arguments. The record's attribute <code>section</code> holds the kernel of that law read at the branch's label, the map that the card's <code>Where</code> section defines, <code>𝑔_keep≻</code> for the branch <code>keep</code> of the durables model's <code>tenure.bl</code>: a <code>Kernel</code> with a function of its own, whose arguments are those that the branch reads, without the label coordinate. <code>section</code> is <code>None</code> on every other operation.</p>
+<p>A builder answers the kernels of all its operations as one record, <code>kernels()</code>, from which a numerical operator is built with no stage in hand (<a href="../04-builder/">A builder</a> §5).</p>
 <h2 id="3-conditions-and-methods">3 Conditions and methods<a class="headerlink" href="#3-conditions-and-methods" title="Permanent link">&para;</a></h2>
 <p><code>obligations()</code> answers every condition the operation owns, each with its status; a condition that the declarations or the calibration settle is marked <code>[established]</code>, as the one below is. <code>methods</code> answers the method bound at the operation, empty before <a href="../07-methods/">methodization</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">pushforward</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">fwd</span><span class="p">[</span><span class="s2">"pushforward"</span><span class="p">]</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">pushforward</span><span class="p">))</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">pushforward</span><span class="o">.</span><span class="n">obligations</span><span class="p">())</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">pushforward</span><span class="o">.</span><span class="n">methods</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">pushforward</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">fwd</span><span class="p">[</span><span class="s2">"pushforward"</span><span class="p">]</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">pushforward</span><span class="p">))</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">pushforward</span><span class="o">.</span><span class="n">obligations</span><span class="p">())</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">pushforward</span><span class="o">.</span><span class="n">methods</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>Operator('cons', 'dcsn_to_cntn:Pushforward')
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>range-compatibility   m_d − c(m_d) ∈ Xa   [established]
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>continuation-input    The representing function for V[&gt;] must be measurable on its declared domain, depend only on (a) in that order, and take values in [-inf, inf).
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>none
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>Operator('cons', 'dcsn_to_cntn:Pushforward')
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>range-compatibility   m_d − c∼(m_d) ∈ Xa   [established]
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>continuation-input    The representing function for V[&gt;] must be measurable on its declared domain, depend only on (a) in that order, and take values in [-inf, inf).
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>none
 </code></pre></div>
 <p>The one condition here is established: the declared sets decide that the law of motion at the policy takes its values in <code>Xa</code>, and the declaration is its evidence.</p>
 <h2 id="4-an-authored-line">4 An authored line<a class="headerlink" href="#4-an-authored-line" title="Permanent link">&para;</a></h2>
-<p>A line of a block is read from its block by its id, <code>stage.initial.backward["cntn_to_dcsn", "value"]</code>, and answers <code>denote()</code>, <code>signature()</code>, <code>obligations()</code> and <code>methods</code>; <a href="../02-initial/">The initial diagrams</a> §3 prints one. A line states a relation and applies no rule, so it refuses <code>kernel()</code> and <code>compile_kernel()</code>: the operation that realizes it is the piece that applies a rule. A line marked <code>!doc</code> has no box and answers <code>denote()</code> and <code>methods</code> alone; the consumption stage marks none, and its maximization <code>optimality</code> is a line with a box, whose card prints the line as the file writes it.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">optimality</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="p">[</span><span class="s2">"policy"</span><span class="p">,</span> <span class="s2">"optimality"</span><span class="p">]</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">optimality</span><span class="p">))</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">optimality</span><span class="o">.</span><span class="n">denote</span><span class="p">())</span>
+<p>A line of a block is read from its block by its id, <code>stage.initial.backward["cntn_to_dcsn", "value"]</code>, and answers <code>.math</code>, <code>signature()</code>, <code>obligations()</code> and <code>methods</code>; <a href="../02-initial/">The initial diagrams</a> §3 prints one. A line states a relation and applies no rule, so its <code>.kernel</code> is refused: the operation that realizes it is the piece that applies a rule. A line marked <code>!doc</code> has no box and answers <code>.math</code> and <code>methods</code> alone. The consumption stage file marks none, and its maximization <code>optimality</code> is a line with a box, whose card prints the line as the file writes it; in the methodized stage the same line is a documentation line, which states the rule that the lines of the endogenous grid method compute (<a href="../02-initial/">The initial diagrams</a> §3).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">optimality</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">initial</span><span class="o">.</span><span class="n">backward</span><span class="p">[</span><span class="s2">"policy"</span><span class="p">,</span> <span class="s2">"optimality"</span><span class="p">]</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">optimality</span><span class="p">))</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">optimality</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>Line('cons', 'policy.optimality')
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>STAGE cons / POLICY BLOCK policy / optimality
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>Conditions
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[&gt;] ∈ [−∞, −∞])
-<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>──────────────────────────────────────────────────────────────────────────────
-<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>Source  cons.bl
-<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>  30  c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[&gt;])  :: [id=optimality]
-<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>
-<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>Definitions referenced
-<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>  𝑢     cons:function:𝑢
-<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>Line('cons', 'policy.optimality')
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>STAGE cons / POLICY BLOCK policy / optimality
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>Conditions
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>──────────────────────────────────────────────────────────────────────────────
+<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>Source  cons.bl
+<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>  30  c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[&gt;])  :: [id=optimality]
+<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>
+<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>Definitions referenced
+<a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>  𝑢     cons:function:𝑢
+<a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
 <h2 id="5-reading-a-card">5 Reading a card<a class="headerlink" href="#5-reading-a-card" title="Permanent link">&para;</a></h2>
 <p>These conventions are read across every card and every printed signature, and written on none of them.</p>
@@ -8272,26 +8458,29 @@
 <li>Under <code>Operations</code> the pieces stand in the order of application, each after every piece that writes a wire it reads, and <code>∘</code> applies its right factor first.</li>
 <li>A card's <code>Conditions</code> section carries no status word: the words <code>required</code>, <code>assumed</code> and <code>established</code>, and the evidence of a condition the declarations settle, stand on <code>obligations()</code> (§3).</li>
 <li>A set written <code>{f ∈ … | ∀ a ∈ Xa, x ∈ 𝑐≻(a): …}</code>, as the identification's <code>signature()</code> prints it (<a href="../04-builder/">A builder</a> §2), is the set of the functions that satisfy the rule at every admitted pair, possibly empty, with no selection made.</li>
-<li>A push-forward's rule gives the image measure at a set <code>B</code>, <code>μ≻(B) = μ({m_d ∈ Xm | 𝑔≻(m_d, 𝑐(m_d)) ∈ B})</code>, the measure of the points the law of motion at the policy sends into <code>B</code>; and <code>λ⊗P</code> is the extension of a measure <code>λ</code> by the declared distribution <code>P</code> of a shock, whose rule integrates <code>P</code> against <code>λ</code>.</li>
+<li>A push-forward's rule gives the image measure at a set <code>B</code>, <code>μ≻(B) = μ∼({m_d ∈ Xm | 𝑔≻(m_d, 𝑐∼(m_d)) ∈ B})</code>, the measure of the points the law of motion at the policy sends into <code>B</code>; and <code>λ⊗P</code> is the measure after the draw of a shock, the extension of a measure <code>λ</code> by the declared distribution <code>P</code> of the shock, whose rule integrates <code>P</code> against <code>λ</code>.</li>
 <li>A mark at the right margin of a line is the region note <code>on …</code> of a rule, the set on which the rule holds, or the address at which a method is bound; <code>undeclared</code> in a type is a set the file does not declare; and <code>⇉</code> marks a correspondence.</li>
-<li><code>Method</code> names the numerical method bound within the piece, which is part of what the piece denotes on the version asked; a block, a line and a piece read through <code>stage.declared</code> print none, and their <code>methods</code> answers the methods bound within them.</li>
+<li><code>Method</code> names the numerical method bound within the piece, which is part of what the piece denotes on the stage asked; the cards of the stage before methodization print none.</li>
 </ul>
 <h2 id="6-types-and-defining-expressions">6 Types and defining expressions<a class="headerlink" href="#6-types-and-defining-expressions" title="Permanent link">&para;</a></h2>
 <p>A wire's type is derived from the declarations when it is asked for and stored nowhere. The continuation input of the decision builder goes through seven steps from the file to the printed type:</p>
 <ol>
 <li>The file declares <code>V[&gt;] : [-inf, inf) @ !vlu</code>.</li>
-<li>The declaration introduces a field, a named quantity at the continuation perch with the declared value set <code>[-inf, inf)</code>.</li>
-<li>The builders graph has a wire for that input, whose <code>Sort</code> keeps the wire's identity and its field classification.</li>
+<li>The declaration introduces continuation value, a variable at the continuation perch with declared set <code>[-inf, inf)</code>.</li>
+<li>The builders graph has a wire for that input, whose <code>Sort</code> keeps the wire's identity and the declared role, perch and set.</li>
 <li>The wire's mathematical type is derived from the declared sets of its ordered coordinates and its declared value set; where a control is among the coordinates, its feasibility correspondence also restricts the domain of the arguments. Here the type is the set of measurable functions from the savings set <code>Xa</code>, declared <code>ℝ₊</code>, to <code>[-inf, inf)</code>.</li>
 <li>The query answers a structured carrier expression, which denotes that set of functions.</li>
 <li>The set itself is the carrier, and no object of the package is that set.</li>
-<li>The printed type, <code>Xa → [−∞, ∞)</code>, is the printed form of the carrier expression.</li>
+<li>The printed type, <code>(a : Xa) → [−∞, ∞)</code>, the wire's <code>type</code>, is the printed form of the carrier expression, the argument named by its coordinate.</li>
 </ol>
-<p>The wire <code>stage.dcsn.builder.bwd.signature().inputs[0]</code> answers the derived type through <code>.mathematical_type</code>, a <code>WireType</code> with two attributes: <code>.sort</code>, the representation, the field classification where there is one, the ordered identities of the coordinates, the domain of the arguments and the result set; and <code>.carrier</code>, the structured carrier expression. The wire's <code>.identity</code> names the continuation input; neither the type nor the carrier identifies that particular input. A wire of an initial diagram is typed by the field it carries, printed <code>{V≻}</code>, and a wire of the forward graph by the finite measures on the states of its perch.</p>
-<p>An operation's record answers its typed defining expression, <code>stage.dcsn.builder.bwd["Pullback"].denote().expression</code>, the composition with the stage's law of motion, whose <code>.bindings</code> and <code>.body</code> are expression objects and not fragments of the printed card; <code>denote().kernel.denoted[0]</code> answers the <code>.mathematical_type</code> and the <code>.expression</code> of the law of motion itself. The definitions of a utility or an aggregator answer the same queries where their data determine them, and a component the package cannot resolve names the mathematical data it lacks rather than being assumed real-valued. <code>Denoted.type</code> and <code>Denoted.rule</code> are the printed forms of the carrier and of the defining expression, each computed from the object beside it, <code>mathematical_type</code> and <code>expression</code>, so that the card, the structured answer and the encoding present one object and never two readings of it. A set marked <code>!categories</code> (<a href="../../../reference/symbols-conventions/">Symbol conventions</a> §9.3) denotes a second object, its category map, and its card, <code>stage.definitions.denote(identity)</code>, holds a second <code>Denoted</code>, whose <code>expression</code> is the set's <code>CategoryCodes</code> record, <code>Definition.categories</code> (<a href="../08-definitions/">The definitions table</a> §2), and whose <code>rule</code> is the map as <code>bellman.typing.category_codes.describe</code> writes it, <code>0 ↦ newborn, 1 ↦ old (categories household_status)</code>, or <code>(categories local to HouseholdStatus)</code> where the marker names no identifier. Every answer of <code>denote()</code> whose definitions include the set holds both objects. A declaration of one real shock by <code>N</code>, <code>LogNormal</code>, <code>Uniform</code>, <code>TruncatedNormal</code> or <code>TypeIExtremeValue</code> likewise denotes a second object, its measure at the written arguments under the symbol <code>P_y</code> (<a href="../../../reference/laws/">Shock distributions</a> §1); the answers of <code>denote()</code> of the other records that read the declaration list it by its law alone, the measure standing on the declaration's own card, and the cards of the expectations and distribution extensions that read it print the law as written alone; the forward builder's card also names the measure <code>P_y</code> that its extension rule reads, as before.</p>
+<p>The wire <code>stage.dcsn.builder.bwd.signature().inputs[0]</code> answers the derived type through <code>.mathematical_type</code>, a <code>WireType</code> with two attributes: <code>.sort</code>, the representation, the classification of the declared variable where there is one, the ordered identities of the coordinates, the domain of the arguments and the result set; and <code>.carrier</code>, the structured carrier expression. The wire's <code>.identity</code> names the continuation input; neither the type nor the carrier identifies that particular input. An initial wire has type <code>!object</code> and identifies one declared variable, printed as its declaration, <code>V≻ : [−∞, ∞) @ !vlu @ !cntn</code>; a wire of the forward graph is typed by the finite measures on the states of its perch.</p>
+<p>An operation's record answers its typed defining expression, <code>stage.dcsn.builder.bwd["Pullback"].math.expression</code>, the composition with the stage's law of motion, whose <code>.bindings</code> and <code>.body</code> are expression objects and not fragments of the printed card; <code>.math.kernel.denoted[0]</code> answers the <code>.mathematical_type</code> and the <code>.expression</code> of the law of motion itself. The definitions of a utility or an aggregator answer the same queries where their data determine them, and a component the package cannot resolve names the mathematical data it lacks rather than being assumed real-valued. <code>Denoted.type</code> and <code>Denoted.rule</code> are the printed forms of the carrier and of the defining expression, each computed from the object beside it, <code>mathematical_type</code> and <code>expression</code>, so that the card, the structured answer and the encoding present one object and never two readings of it. A set marked <code>!categories</code> (<a href="../../../reference/symbols-conventions/">Symbol conventions</a> §9.3) denotes a second object, its category map, and its card, <code>stage.definitions[identity].math</code>, holds a second <code>Denoted</code>, whose <code>expression</code> is the set's <code>CategoryCodes</code> record, <code>Definition.categories</code> (<a href="../08-definitions/">The definitions table</a> §2), and whose <code>rule</code> is the map as <code>bellman.typing.category_codes.describe</code> writes it, <code>0 ↦ newborn, 1 ↦ old (categories household_status)</code>, or <code>(categories local to HouseholdStatus)</code> where the marker names no identifier. Every record of <code>.math</code> whose definitions include the set holds both objects. A declaration of one real shock by <code>N</code>, <code>LogNormal</code>, <code>Uniform</code>, <code>TruncatedNormal</code> or <code>TypeIExtremeValue</code> likewise denotes a second object, its measure at the written arguments under the symbol <code>P_y</code> (<a href="../../../reference/laws/">Shock distributions</a> §1); the records of <code>.math</code> of the other pieces that read the declaration list it by its law alone, the measure standing on the declaration's own card, and the cards of the expectations and shock draws that read it print the law as written alone; the forward builder's card also names the measure <code>P_y</code> that the rule of its shock draw reads.</p>
 <p>A printed carrier, a function belonging to the set it denotes and a numerical representation of that function are three different objects. Methodization leaves the carriers unchanged, and a declared carrier says where an object must lie: it proves no measurability, finiteness or feasibility, and no numerical method's correctness. The restricted domains of the defining expressions state those requirements.</p>
 <p>A wire that is the output of a joint choice answers two more attributes. <code>Wire.controls</code> names the declared controls of the policy, in the order the block writes them, and is empty on every other wire. <code>Wire.component(name)</code> answers the set-valued type of one of them, the set of functions of the decision state that agree, coordinate by coordinate, with some member of the joint set; it creates no wire, selects no policy, and raises <code>KeyError</code> for a name that is no control of the wire. A wire holds the carrier its query derived and no reference to its stage, which is how a card or an encoding is written away from the version it came from.</p>
-<p>On a <a href="../../../05-branching/">branching stage</a> the continuation state space is the disjoint union of the branches' state spaces, <span class="arithmatex">\(\mathsf X_\succ = \bigsqcup_j \mathsf X_{\succ,j}\)</span>, one set for each label, named by the fields its branch writes. A function on it is the tuple <span class="arithmatex">\((Q_j)_j\)</span> of functions, one on each branch's set, and a finite measure on it the tuple of measures, <span class="arithmatex">\(\operatorname{Meas}(\bigsqcup_j \mathsf X_{\succ,j}) \cong \prod_j \operatorname{Meas}(\mathsf X_{\succ,j})\)</span>, writing <span class="arithmatex">\(\operatorname{Meas}(\mathsf X)\)</span> for the finite measures on <span class="arithmatex">\(\mathsf X\)</span>. Each branch value is therefore typed on its own branch's set, <code>V_w[&gt;]</code> of the retirement choice on the set of <code>a_w</code>, and the forward builder writes one measure for each branch.</p>
+<p>On a <a href="../../../05-branching/">branching stage</a> the continuation state space is the disjoint union of the branches' state spaces, <span class="arithmatex">\(\mathsf X_\succ = \bigsqcup_j \mathsf X_{\succ,j}\)</span>, one set for each label, named by the variables its branch writes. A function on it is the tuple <span class="arithmatex">\((Q_j)_j\)</span> of functions, one on each branch's set, and a finite measure on it the tuple of measures, <span class="arithmatex">\(\operatorname{Meas}(\bigsqcup_j \mathsf X_{\succ,j}) \cong \prod_j \operatorname{Meas}(\mathsf X_{\succ,j})\)</span>, writing <span class="arithmatex">\(\operatorname{Meas}(\mathsf X)\)</span> for the finite measures on <span class="arithmatex">\(\mathsf X\)</span>. Each branch value is therefore typed on its own branch's set, <code>V_w[&gt;]</code> of the retirement choice on the set of <code>a_w</code>, and the forward builder writes one measure for each branch.</p>
+<h2 id="7-handlers-of-an-operation">7 Handlers of an operation<a class="headerlink" href="#7-handlers-of-an-operation" title="Permanent link">&para;</a></h2>
+<p>An operation's <code>handlers()</code> answers the handler entry at its place, or the entry at the line or builder around it. A <strong>handler</strong> computes its whole operator, including the operations inside it (<a href="../../../04a-handlers/">Handlers</a>). For the portfolio stage of cons-port, the expectation <code>stage.builder["policy"]["euler:Expectation:1"].handlers()</code> therefore answers the entry at <code>policy</code>, whose program is <code>cons-port:share_search</code>.</p>
+<p>The answer is a <code>Rows</code> listing with columns <code>place</code> and <code>handler</code>, and an empty listing prints <code>none</code>. One operation may realize two authored lines with different handlers; its answer then holds both entries. An Evaluation storing several objects may likewise answer several entries, one for each separately named object. The listing preserves the place where each handler was written. <code>methods</code> continues to answer only the components typed at the operation, so an inherited handler appears in <code>handlers()</code> without changing those components.</p>
 
 
 

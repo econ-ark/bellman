@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1423,6 +1423,8 @@
       
         
       
+        
+      
     
     
     
@@ -1508,7 +1510,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1537,6 +1539,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -2045,6 +2075,8 @@
       
         
       
+        
+      
     
     
     
@@ -2103,6 +2135,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2326,7 +2386,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2542,7 +2602,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2572,6 +2632,8 @@
   
     
     
+      
+        
       
         
       
@@ -2677,6 +2739,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3104,7 +3194,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3541,7 +3631,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6057,7 +6147,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7759,7 +7849,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8050,7 +8140,8 @@
 <h1 id="build-a-model-with-matsya">Build a model with Matsya<a class="headerlink" href="#build-a-model-with-matsya" title="Permanent link">&para;</a></h1>
 <p>Start with an empty project folder and a description of a model. You’ll review what Workbench sends to Matsya, inspect the returned <a href="../../wiki/sym/">Bellman-SYM</a> files, and choose whether to keep them.</p>
 <p>Before you start, <a href="../../overview/00-install/">install Workbench</a> and <a href="../../matsya/user-guide/02-working-from-the-command-line/">set up the Matsya client</a> §1 in the Python environment Workbench uses.</p>
-<p>This walkthrough uses the Workbench build that offers <strong>Prepare build</strong> after you select <strong>Build declaration</strong> in the composer. If the composer button itself says <strong>Build declaration</strong>, first open a recipe or trellis. In that interface, the composer sends your text to the session and then shows the files for review. Use the review card's <strong>Build declaration</strong> button to start the job. To start from prose alone on that installation, use <a href="../../matsya/user-guide/02-working-from-the-command-line/">the Matsya command line</a> §2.</p>
+<p>Workbench runs the client command <code>bellman-matsya</code> from the folder of the Python interpreter that runs Workbench, or else the one on the command search path. If the command is in neither place, set <code>BELLMAN_WORKBENCH_MATSYA</code> to its full path before starting Workbench. The desktop app's built-in Workbench holds no Matsya client, and the search path of an app opened from Finder or the Dock seldom holds the command. To use a client installed in a Python environment of your own, choose that environment's <code>bellman-workbench</code> under <strong>Settings → External Workbench…</strong>. Without the command, the Matsya column reads <code>Bellman Matsya's client bellman-matsya was not found</code>. When the service does not answer, the column reads <code>Bellman Matsya did not answer</code>.</p>
+<p>This walkthrough uses a Workbench installation whose composer offers <strong>Prepare build</strong> once you select <strong>Build declaration</strong>. In an earlier installation, the composer button itself says <strong>Build declaration</strong>. There, first open a recipe or trellis: the composer sends your text to the session and then shows the files for review, and the review card's <strong>Build declaration</strong> button starts the job. That installation does not list external terminal inputs on the job card or show a job started from the chat. To start from prose alone on that installation, use <a href="../../matsya/user-guide/02-working-from-the-command-line/">the Matsya command line</a> §2.</p>
 <h2 id="1-connect-a-project">1 Connect a project<a class="headerlink" href="#1-connect-a-project" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Open your project folder in Workbench.</li>
@@ -8084,7 +8175,7 @@
 <ol>
 <li>On the job card, read <strong>Comments on the prose</strong> and <strong>Unresolved assumptions</strong>. <strong>Semantic convergence</strong> means successive declarations agree under Matsya’s comparison. Check that the files also match your description. If Matsya stops with a question, see <a href="../../matsya/user-guide/02-working-from-the-command-line/">Replying to a job’s questions</a> §3.</li>
 <li>
-<p>Select <strong>Download returned files</strong>. Check <strong>Construction and binding</strong> for problems reading the model or supplying its inputs. The build with <strong>Prepare build</strong> lists external terminal value functions on the card. In the other interface, <a href="../03-inspect-a-model/#4-check-what-the-model-still-needs">inspect the terminal period</a>. Solving the model is a separate step.</p>
+<p>Select <strong>Download returned files</strong>. Check <strong>Construction and binding</strong> for problems reading the model or supplying its inputs. That part of the card lists, as <strong>External terminal input</strong>, each continuation value that the terminal period takes as data; <a href="../03-inspect-a-model/#4-check-what-the-model-still-needs">inspect the terminal period</a> to see these inputs in the graph. Solving the model is a separate step.</p>
 <p><img alt="Job card after download showing convergence and an external terminal value still needed." src="../../_assets/workbench/matsya-job-result.png" width="440" /></p>
 <p><em>Example result after download. The model still requires a continuation value after the bequest stage.</em></p>
 </li>
@@ -8127,7 +8218,9 @@
 </tbody>
 </table>
 <p>Select a citation to read the passage or open the source location when Workbench has the file. In source search, <strong>Discuss</strong> beside a passage puts the quotation in the composer so you can add your question. If you work in a local-only environment, start Workbench with <code>BELLMAN_WORKBENCH_MATSYA=off</code> to hide the Matsya column.</p>
-<p>If you explicitly ask Matsya to build in chat, it can start a job from the session. In the Workbench build with <strong>Prepare build</strong>, the chat-started job appears in the panel. Use the reviewed build flow when Matsya should also read your selected local declaration files.</p>
+<p>The composer's input box is a text area. <strong>Enter</strong> sends the text, and <strong>Shift+Enter</strong> begins a new line. Pasted text keeps its line breaks. The box grows with its text to eight lines and then scrolls. Drag the top edge of the composer to set the box's height, and double-click that edge to return the box to the height of its text. <strong>Escape</strong> in the box moves the focus to the conversation.</p>
+<p>The questions and answers stay in the column while the page is open. Opening another folder, as <strong>New trellis</strong> does, empties the conversation. In a folder not connected to Matsya, <strong>Ask</strong> puts the question in a conversation named by the first twelve characters of the SHA-256 digest of the folder's path, so that no question sends the folder's name. Workbench names no language model for that question; the client's own settings choose it.</p>
+<p>If you explicitly ask Matsya to build in chat, Matsya can start a job from the session, and that job appears in the panel. Use the reviewed build flow when Matsya should also read your selected local declaration files.</p>
 <p>Use <a href="../../matsya/user-guide/01-the-roles-and-the-work-of-a-job/">the cited material and the model files</a> to check the answer before relying on it.</p>
 
 

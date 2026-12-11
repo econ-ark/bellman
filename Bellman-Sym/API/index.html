@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1945,6 +1975,8 @@
       
         
       
+        
+      
     
     
     
@@ -2003,6 +2035,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2226,7 +2286,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2442,7 +2502,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2472,6 +2532,8 @@
   
     
     
+      
+        
       
         
       
@@ -2577,6 +2639,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3004,7 +3094,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3441,7 +3531,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5957,7 +6047,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7659,7 +7749,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8009,11 +8099,11 @@
 </tr>
 <tr>
 <td><a href="../../wiki/perch/">Perch</a></td>
-<td>One of the three information sets of a stage: arrival <code>arvl</code>, decision <code>dcsn</code> and continuation <code>cntn</code>.</td>
+<td>A named node of a stage with an associated information set. The three perches are arrival <code>arvl</code>, decision <code>dcsn</code> and continuation <code>cntn</code>.</td>
 </tr>
 <tr>
-<td><a href="../../wiki/field/">Field</a></td>
-<td>A named quantity at a perch, with a declared set: a state, a control, a shock or a value.</td>
+<td><a href="stage/01a-variables-and-functions/">Variable</a></td>
+<td>A state, a control, a value, a multiplier or an auxiliary variable at a perch, or a shock with its law on a transition.</td>
 </tr>
 <tr>
 <td>Block</td>
@@ -8021,7 +8111,7 @@
 </tr>
 <tr>
 <td>Initial diagram</td>
-<td>The blocks of one direction of a stage on the fields they read and write, one graph backward and one forward.</td>
+<td>The blocks of one direction of a stage on the variables they read and write, one graph backward and one forward.</td>
 </tr>
 <tr>
 <td><a href="../../wiki/builder/">Builder</a></td>
@@ -8041,7 +8131,7 @@
 </tr>
 <tr>
 <td>Line</td>
-<td>One equation of a block, read by its id; a line marked <code>!doc</code> states what the control is, is not computed and has no box (<a href="stage/02-initial/">The initial diagrams</a> §3).</td>
+<td>One equation of a block, read by its id; a line marked <code>!doc</code> is a documentation line: it states a rule, such as the maximization that the lines of a solution method compute, is not computed and has no box (<a href="stage/02-initial/">The initial diagrams</a> §3).</td>
 </tr>
 <tr>
 <td>Grain</td>
@@ -8049,7 +8139,7 @@
 </tr>
 <tr>
 <td>Wire</td>
-<td>A typed connection of a graph, carrying one object: a field in an initial diagram, a function or a measure in a builders graph.</td>
+<td>A typed connection. In an initial diagram its type is <code>!object</code>. In a builders graph it carries a representing function or a measure.</td>
 </tr>
 <tr>
 <td>Coordinate</td>
@@ -8061,7 +8151,7 @@
 </tr>
 <tr>
 <td>Denotation</td>
-<td>The mathematical object a piece denotes under the declarations of its file and the calibration of its version: a set, a map between sets, a measure, a relation or an operator; <code>denote()</code> states it, and the package computes none.</td>
+<td>The mathematical object a piece denotes under the declarations of its file and the calibration of its version: a set, a map between sets, a measure, a relation or an operator; the piece's <code>math</code> states it, and the package computes none.</td>
 </tr>
 <tr>
 <td>Builder at a policy</td>
@@ -8071,7 +8161,8 @@
 </table>
 </details>
 <h2 id="1-the-way-in">1 The way in<a class="headerlink" href="#1-the-way-in" title="Permanent link">&para;</a></h2>
-<p>Every piece of a stage is reached from the piece that contains it, and each answers for itself, a verb meaning the same at every level that answers it. A builder is identified by the ordered pair of <a href="../../wiki/perch/">perches</a> it joins and read by that pair as a key of <code>stage.builder</code>: <code>stage.builder["cntn", "dcsn"]</code> is the backward builder from continuation to decision, and the policy builder is read by its own key, <code>stage.builder["policy"]</code>. Each perch reaches the builders of the edge that leaves it, <code>stage.dcsn.builder.bwd</code>, a path defined as that one pair, and the pages below write a builder by its perch path (<a href="stage/03-build/">The builders graphs</a> §§1 and 2). Every other piece is read by its name as a key, <code>stage.dcsn.builder.bwd["pullback"]</code>; one parameter, one setting and one bound method by the name their file writes, <code>stage.par["ρ"]</code>, <code>stage.settings["n_a"]</code> and <code>stage.methods["policy"]</code>; and the value alone of a parameter or a setting by the same name as an attribute, <code>stage.par.ρ</code> and <code>stage.settings.n_a</code>. A graph, a builder and a sub-builder open to a finer grain by an attribute, <code>primitives</code> or <code>sub_builders</code>. The verbs are <code>view()</code> for the stage's printed view, <code>list()</code> for the pieces inside, <code>denote()</code> for the piece's printed record, <code>signature()</code> for its inputs and outputs, <code>diagram()</code> for its drawing, <code>kernel()</code> and <code>compile_kernel()</code> for the rule an operation applies, <code>kernels()</code> for the kernels of every operation of a builder or a sub-builder, as one record that refers to no stage, and <code>methods</code> for the methods bound within it. The stage answers no <code>signature()</code> or <code>diagram()</code>; <code>stage.initial</code> answers <code>list()</code> and <code>methods</code> alone, and <code>stage.builder</code> these two and <code>view()</code>; a perch answers no verb, and the builders of a perch, <code>stage.dcsn.builder</code>, answer <code>list()</code> alone; only the stage, <code>stage.builder</code>, <code>stage.par</code> and <code>stage.settings</code> answer <code>view()</code>; an operation answers no <code>diagram()</code>; a block answers no <code>kernels()</code>, which the builder of the same name answers; and a line marked <code>!doc</code> answers <code>denote()</code> and <code>methods</code> alone.</p>
+<p>Every piece of a stage is reached from the piece that contains it, and each answers for itself, a verb meaning the same at every level that answers it. Use a builder’s block name, as in <code>stage.builder["cntn_to_dcsn"]</code> for the backward builder from continuation to decision or <code>stage.builder["policy"]</code> for the policy builder. An ordered pair of <a href="../../wiki/perch/">perches</a> still selects their unique builder. The perch path <code>stage.dcsn.builder.bwd</code> selects the backward builder leaving decision (<a href="stage/03-build/">The builders graphs</a>). Every other piece is read by its name as a key, <code>stage.dcsn.builder.bwd["pullback"]</code>; one parameter, one setting and one bound method by the name their file writes, <code>stage.par["ρ"]</code>, <code>stage.settings["n_a"]</code> and <code>stage.methods["policy"]</code>; and the value alone of a parameter or a setting by the same name as an attribute, <code>stage.par.ρ</code> and <code>stage.settings.n_a</code>. A graph, a builder and a sub-builder open to a finer grain by an attribute, <code>primitives</code> or <code>sub_builders</code>. The verbs are <code>view()</code> for the stage's printed view, <code>list()</code> for the pieces inside, <code>math</code>, read without a call, for the piece's printed record, <code>signature()</code> for its inputs and outputs, <code>diagram()</code> for its drawing, <code>kernel</code>, read without a call, for the record of the kernel an operation applies, <code>g</code> and <code>G</code> for the kernel a builder owns, <code>kernels()</code> for the kernels of every operation of a builder or a sub-builder, as one record that refers to no stage, and <code>methods</code> for the methods bound within it. A forward builder also answers <code>shocks</code>, the shocks drawn on its edge. The stage answers no <code>signature()</code> or <code>diagram()</code>; <code>stage.initial</code> answers <code>list()</code> and <code>methods</code> alone, and <code>stage.builder</code> these two and <code>view()</code>; a perch lists its variables and answers the joint law of its states, <code>dist</code>, and the builders of a perch, <code>stage.dcsn.builder</code>, answer <code>list()</code> alone; only the stage, <code>stage.builder</code>, <code>stage.par</code> and <code>stage.settings</code> answer <code>view()</code>; an operation answers no <code>diagram()</code>; a block answers no <code>kernels()</code>, which the builder of the same name answers; and a line marked <code>!doc</code> answers <code>math</code>, <code>methods</code> and <code>definition</code>, its record of the definitions table, alone.</p>
+<p>Read a variable at its perch, for example <code>stage.cntn["V"]</code>. The stage reads the same variable by the name its file writes, <code>stage["V[&gt;]"]</code>, and answers the same address. The address gives access to the population variable, its representing function and the numerical results supplied at that occurrence. <a href="stage/01a-variables-and-functions/">Variables and functions</a></p>
 <p>The pages take the two groups of the API in turn.</p>
 <table>
 <thead>
@@ -8087,7 +8178,7 @@
 </tr>
 <tr>
 <td>The stage object</td>
-<td><a href="stage/01-the-stage/">The stage</a>, <a href="stage/02-initial/">The initial diagrams</a>, <a href="stage/03-build/">The builders graphs</a>, <a href="stage/04-builder/">A builder</a>, <a href="stage/05-piece/">A piece</a>, <a href="stage/06-par-and-settings/">Parameters and settings</a>, <a href="stage/07-methods/">Methods and places</a>, <a href="stage/08-definitions/">The definitions table</a>, <a href="stage/09-binding-verbs/">The binding verbs</a>: one page per level of the object.</td>
+<td><a href="stage/01-the-stage/">The stage</a>, <a href="stage/01a-variables-and-functions/">Variables and functions</a>, <a href="stage/02-initial/">The initial diagrams</a>, <a href="stage/03-build/">The builders graphs</a>, <a href="stage/04-builder/">A builder</a>, <a href="stage/05-piece/">A piece</a>, <a href="stage/06-par-and-settings/">Parameters and settings</a>, <a href="stage/07-methods/">Methods and places</a>, <a href="stage/08-definitions/">The definitions table</a>, <a href="stage/09-binding-verbs/">The layering steps</a>: one page per level of the object.</td>
 </tr>
 </tbody>
 </table>
@@ -8102,7 +8193,7 @@
 <li><strong>example</strong> is the call, where the path takes an argument or a key, and the answer as the package prints it, on one line: the first line it prints, each run of white space written as one space and a function's memory address left out, cut to its first 75 characters where it runs past 76. The mark … stands for what the cell leaves out, the rest of a cut line or the later lines of an answer that prints several. Where the package refuses the path, the type is a dash and the example names the object that refuses it, with the refusal's class and message.</li>
 <li><strong>defined in</strong> is the module, by its path in the package, and the name of the function, the class, the attribute or the verb that the row describes.</li>
 </ul>
-<p>The row of the stage itself and every row of an object reached from it, the rows of §2.4, are printed on the specified version of the stage file <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>, calibrated by <code>applications/portfolio-choice/declaration/calibration/portfolio.yml</code>, methodized by <code>applications/portfolio-choice/declaration/stages/cons/methods.bl</code>, the methods file beside the stage file, and configured by <code>applications/portfolio-choice/declaration/settings/cons.yml</code>; the example of <code>calibrate</code> is applied to the symbolic stage, that of <code>methodize</code> to the calibrated version and that of <code>configure</code> to the methodized one. An object has the attributes and verbs of its class, so the rows of one object name what every object of its kind answers, and each kind has its rows at the paths named here: those of a graph stand at <code>stage.initial.backward</code>, <code>stage.builder.bwd</code> and <code>stage.builder.fwd</code>; those of a builder at <code>stage.builder["cntn", "dcsn"]</code>, except <code>state_choice_measure()</code>, the forward decision builder's joint measure of state and choice, at <code>stage.builder["dcsn", "cntn"]</code>; those of an operation at <code>stage.builder["cntn", "dcsn"]["pullback"]</code>; those of a line with a box at <code>stage.initial.backward["cntn_to_dcsn"]["value"]</code>, the line read from its block by its id; and those of a line marked <code>!doc</code>, which the consumption stage does not write, at <code>stage.initial.backward["policy", "objective"]</code> of the portfolio stage <code>applications/portfolio-choice/declaration/stages/port/port.bl</code>, whose maximization is so marked. The mapping <code>stage.builder</code> has one row for each pair it reads on <code>cons.bl</code>, and the builders of a perch have their rows at each of the three perches, <code>stage.arvl.builder</code>, <code>stage.dcsn.builder</code> and <code>stage.cntn.builder</code>, since each perch answers or refuses its paths for reasons of its own. A block shares its class with a builder, so only its reading by a key has a row, at <code>stage.initial.backward["cntn_to_dcsn"]</code>. The functions of <code>bellman.stage</code> are printed on <code>cons.bl</code>: in their calls, <code>text</code> is the text of the file, <code>record</code> the record <code>load_stage</code> reads from it, and <code>stage</code> the symbolic stage <code>elaborate_stage(record)</code>, not the specified version of §2.4. The functions of <code>bellman.period</code> and <code>bellman.trellis</code> are printed on the trellis file <code>applications/cons-port/declaration/trellis.cons-port.yml</code>, where in a call <code>syntactic</code> is the trellis the file writes, <code>elaborated</code> its elaborated trellis and <code>periods</code> that trellis's periods, or on the durables <a href="../../wiki/spec_factory/">registry</a> <code>applications/durables/declaration</code> with the <a href="../../wiki/spec_factory/">recipe</a> <code>spec.two-stages.yml</code>. The functions of a period are printed on <code>periods[0]</code>, and <code>inter_period_joins</code> on the file's inter-period mapping, <code>mapping</code>, with <code>periods[1]</code>, the period appended later and so earlier in time, and <code>periods[0]</code>. The functions of the view in Model Explorer are printed in <code>bellman.stage</code> on the symbolic stage of <code>cons.bl</code> and in <code>bellman.trellis</code> on <code>elaborated</code>; <code>explore</code> and <code>write_model_explorer</code> each write their two files into a folder <code>model-explorer</code> inside a temporary folder, which is removed afterwards, and answer their paths relative to the temporary folder. A trellis is a plain Python dictionary, whose printed form is Python's own.</p>
+<p>The row of the stage itself and every row of an object reached from it, the rows of §2.4, are printed on the specified version of the stage file <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>, with the parameter values of <code>applications/portfolio-choice/declaration/calibration/portfolio.yml</code>, the methods of <code>applications/portfolio-choice/declaration/stages/cons/methods.bl</code>, the methods file beside the stage file, and the settings of <code>applications/portfolio-choice/declaration/settings/cons.yml</code>; the example of <code>bind</code> is applied to the symbolic stage. A row that reads a supplied object is printed after the Python function <code>abs</code> was supplied at the reading the row names, so <code>stage.cntn["V"].func(1.7)</code> answers <code>1.7</code>. An object has the attributes and verbs of its class, so the rows of one object name what every object of its kind answers, and each kind has its rows at the paths named here: those of a graph stand at <code>stage.initial.backward</code>, <code>stage.builder.bwd</code> and <code>stage.builder.fwd</code>; those of a builder at <code>stage.builder["cntn_to_dcsn"]</code>, except <code>state_choice_measure()</code>, the forward decision builder's joint measure of state and choice, at <code>stage.builder["dcsn_to_cntn"]</code>; those of an operation at <code>stage.builder["cntn_to_dcsn"]["pullback"]</code>; those of a line with a box at <code>stage.initial.backward["cntn_to_dcsn"]["value"]</code>, the line read from its block by its id; and those of a line marked <code>!doc</code> at <code>stage.initial.backward["policy", "objective"]</code> of the symbolic stage of the portfolio stage file <code>applications/portfolio-choice/declaration/stages/port/port.bl</code>, which marks its maximization so. The mapping <code>stage.builder</code> has one row for each builder it names on <code>cons.bl</code>, and the builders of a perch have their rows at each of the three perches, <code>stage.arvl.builder</code>, <code>stage.dcsn.builder</code> and <code>stage.cntn.builder</code>, since each perch answers or refuses its paths for reasons of its own. A block shares its class with a builder, so only its reading by a key has a row, at <code>stage.initial.backward["cntn_to_dcsn"]</code>. The functions of <code>bellman.stage</code> are printed on <code>cons.bl</code>: in their calls, <code>text</code> is the text of the file, <code>record</code> the record <code>load_stage</code> reads from it, and <code>stage</code> the symbolic stage <code>elaborate_stage(record)</code>, not the specified version of §2.4. The functions of <code>bellman.period</code> and <code>bellman.trellis</code> are printed on the trellis file <code>applications/cons-port/declaration/trellis.cons-port.yml</code>, where in a call <code>syntactic</code> is the trellis the file writes, <code>elaborated</code> its elaborated trellis and <code>periods</code> that trellis's periods, or on the durables <a href="../../wiki/spec_factory/">registry</a> <code>applications/durables/declaration</code> with the <a href="../../wiki/spec_factory/">recipe</a> <code>spec.two-stages.yml</code>. The functions of a period are printed on <code>periods[0]</code>, and <code>inter_period_joins</code> on the file's inter-period mapping, <code>mapping</code>, with <code>periods[1]</code>, the period appended later and so earlier in time, and <code>periods[0]</code>. The functions of the view in Model Explorer are printed in <code>bellman.stage</code> on the symbolic stage of <code>cons.bl</code> and in <code>bellman.trellis</code> on <code>elaborated</code>; <code>explore</code> and <code>write_model_explorer</code> each write their two files into a folder <code>model-explorer</code> inside a temporary folder, which is removed afterwards, and answer their paths relative to the temporary folder. A trellis is a plain Python dictionary, whose printed form is Python's own.</p>
 <!-- The four tables between the two markers below, with their headings, are written by docs/_hooks/reference_pages.py from the package: the public names of the three namespaces and the handle classes of `bellman/stage/elaborated.py` and `bellman/stage/pieces.py`, each row's sentence read from a docstring or a comment; change the package and run the script, never the tables by hand. -->
 <!-- reference-table -->
 
@@ -8127,7 +8218,7 @@
 </tr>
 <tr>
 <td><a id="bellman-stage-elaborate-stage"></a><code>bellman.stage.elaborate_stage(record)</code></td>
-<td>The stage of one source record, the mapping <code>load_stage</code> returns: its text parsed and constructed at its origin and, where <code>bind</code> is true, as it is by default, every source the record supplies bound, in the order calibrate, methodize, configure.</td>
+<td>The stage of one source record, the mapping <code>load_stage</code> returns: its text parsed and constructed at its origin and, where <code>bind</code> is true, as it is by default, every source the record supplies bound: its methods with the text, then its parameters, then its settings.</td>
 <td><code>ElaboratedStage</code></td>
 <td><code>elaborate_stage(record)</code>: <code>ElaboratedStage('cons', symbolic)</code></td>
 <td><code>factory/elaboration.py</code>, <code>elaborate_stage</code></td>
@@ -8140,11 +8231,11 @@
 <td><code>factory/elaboration.py</code>, <code>elaborate_text</code></td>
 </tr>
 <tr>
-<td><a id="bellman-stage-make-stage"></a><code>bellman.stage.make_stage(term, spans)</code></td>
-<td>The <code>ElaboratedStage</code> of the stage that <code>term</code>, the parsed AST of a stage file or of its union with its additions, describes, with the span table <code>spans</code> of its parse, or None for a decoded term: the stage of the fields <code>construction.stage_fields</code> constructs, which states the pipeline and its refusals, read at its two levels by <code>levels.construct</code>, with every typing entry resolved to its place (<code>places.typings</code>) and the components checked against the catalogue's rows (<code>components.check_components</code>), so that an entry that names no place, types a component twice, omits a keyword its row requires or writes a grid the place does not admit is refused where the stage is made.</td>
+<td><a id="bellman-stage-make-sem-ontology"></a><code>bellman.stage.make_sem_ontology(term, spans)</code></td>
+<td>The <code>ElaboratedStage</code> of the stage that <code>term</code>, the parsed AST of a stage file or of its union with its additions, describes, with the span table <code>spans</code> of its parse, or None for a decoded term: the stage with the attributes <code>construction.stage_fields</code> constructs, which states the pipeline and its refusals, read by <code>levels.construct</code>, with every typing entry resolved to its place (<code>places.typings</code>) and the components checked against the catalogue's rows (<code>components.check_components</code>), so that an entry that names no place, types a component twice, omits a keyword its row requires or writes a grid the place does not admit is refused where the stage is made.</td>
 <td><code>ElaboratedStage</code></td>
-<td><code>make_stage(*parse_with_spans(text))</code>: <code>ElaboratedStage('cons', symbolic)</code></td>
-<td><code>stage/elaborated.py</code>, <code>make_stage</code></td>
+<td><code>make_sem_ontology(*parse_with_spans(text))</code>: <code>ElaboratedStage('cons', symbolic)</code></td>
+<td><code>stage/elaborated.py</code>, <code>make_sem_ontology</code></td>
 </tr>
 <tr>
 <td><a id="bellman-stage-source-spans"></a><code>bellman.stage.source_spans(text, origin)</code></td>
@@ -8152,13 +8243,6 @@
 <td><code>mappingproxy</code></td>
 <td><code>source_spans(text, "applications/portfolio-choice/declaration/stages/cons/cons.bl")</code>: <code>mappingproxy({'1': SourceSpan(file='applications/portfolio-choice/declarati…</code></td>
 <td><code>factory/elaboration.py</code>, <code>source_spans</code></td>
-</tr>
-<tr>
-<td><a id="bellman-stage-bind-stage"></a><code>bellman.stage.bind_stage(stage, record)</code></td>
-<td>The <code>Binding</code> of <code>stage</code> from the three sources of <code>record</code>, the <code>calibration</code>, <code>methods</code> and <code>settings</code> of a record <code>load_stage</code> or <code>load_recipe</code> returns, a calibration or a settings source a mapping or the path of a YAML file and a methods source the additions it holds, which <code>methodize</code> reads into the stage.</td>
-<td><code>Binding</code></td>
-<td><code>bind_stage(elaborate_stage(record), {"calibration": "applications/portfolio-choice/declaration/calibration/portfolio.yml", "methods": {}, "settings": {}})</code>: <code>Binding(stage=ElaboratedStage('cons', calibrated), bound=('calibrate',), sk…</code></td>
-<td><code>factory/elaboration.py</code>, <code>bind_stage</code></td>
 </tr>
 <tr>
 <td><a id="bellman-stage-arvl"></a><code>bellman.stage.arvl</code></td>
@@ -8190,7 +8274,7 @@
 </tr>
 <tr>
 <td><a id="bellman-stage-admitted-methods"></a><code>bellman.stage.admitted_methods(stage, address)</code></td>
-<td>The method words of the catalogue, in its order, that a typing entry may name at the place <code>address</code>, each spelled as a <code>.bl</code> entry writes it, <code>!gauss_hermite</code> for the catalogue's <code>gauss-hermite</code>: each method whose row admits the kind of the place; none at the derivative operator.</td>
+<td>The method words of the catalogue, in its order, that a typing entry may name at the place <code>address</code>, each spelled as a <code>.bl</code> entry writes it, <code>!gauss_hermite</code> for the catalogue's <code>gauss-hermite</code>: each method whose row admits the kind of the place, save a function representation at a line not marked <code>!node</code> or at a correspondence; none at the derivative operator.</td>
 <td><code>tuple</code></td>
 <td><code>admitted_methods(elaborate_stage(record), "arvl_to_dcsn")</code>: <code>('!egm', '!vfi', '!time_iteration', '!explicit', '!deterministic', '!histog…</code></td>
 <td><code>stage/places.py</code>, <code>admitted_methods</code></td>
@@ -8220,21 +8304,21 @@
 <td><a id="bellman-stage-header-line"></a><code>bellman.stage.header_line(record)</code></td>
 <td>The line of a block's header as a <code>SourceLine</code>, read from the position the block's record holds beside the header's text (<code>AuthoredCard.header</code>, <code>cons.bl:21</code>); None for a record that holds no header or a header at no position.</td>
 <td><code>SourceLine</code></td>
-<td><code>header_line(stage.initial.backward["cntn_to_dcsn"].denote())</code>: <code>SourceLine(file='cons.bl', number=20)</code></td>
+<td><code>header_line(stage.initial.backward["cntn_to_dcsn"].math)</code>: <code>SourceLine(file='cons.bl', number=20)</code></td>
 <td><code>display/cards.py</code>, <code>header_line</code></td>
 </tr>
 <tr>
 <td><a id="bellman-stage-source-lines"></a><code>bellman.stage.source_lines(record)</code></td>
 <td>The authored lines the <code>Source</code> section of a titled record's card quotes, in the order it quotes them (<code>_quoted</code>), each a <code>SourceLine</code>: the file and the line number the section prints for it.</td>
 <td><code>tuple</code></td>
-<td><code>source_lines(stage.definitions.denote("cons:g:dcsn_to_cntn"))</code>: <code>(SourceLine(file='cons.bl', number=17),)</code></td>
+<td><code>source_lines(stage.definitions["cons:g:dcsn_to_cntn"].math)</code>: <code>(SourceLine(file='cons.bl', number=17),)</code></td>
 <td><code>display/cards.py</code>, <code>source_lines</code></td>
 </tr>
 <tr>
 <td><a id="bellman-stage-card-sections"></a><code>bellman.stage.card_sections(record)</code></td>
 <td>The sections of the card of a titled denotation answer, in the order the card prints them, each a <code>CardSection</code>: the key of its heading, its heading line and its rows, each row the lines it prints on with their indentation.</td>
 <td><code>tuple</code></td>
-<td><code>card_sections(stage.builder["cntn", "dcsn"].denote())</code>: <code>(CardSection(label='signature', heading='Signature', rows=((' in 𝑉≻ : Xa → …</code></td>
+<td><code>card_sections(stage.builder["cntn_to_dcsn"].math)</code>: <code>(CardSection(label='signature', heading='Signature', rows=((' in 𝑉≻ : (a : …</code></td>
 <td><code>display/cards.py</code>, <code>card_sections</code></td>
 </tr>
 <tr>
@@ -8253,9 +8337,9 @@
 </tr>
 <tr>
 <td><a id="bellman-stage-box-attributes"></a><code>bellman.stage.box_attributes(stage, direction, box)</code></td>
-<td>The attributes a primitive's node shows in the side panel, each one line, by key: <code>kind</code>, the kind of its operator; <code>policy</code>, the policies its row is held at, where it is held at any; <code>kernel</code>, the lines its <code>kernel()</code> prints, from which the card's <code>Where</code> and <code>Rule</code> sections are written; <code>rule</code>, the rules of the card's <code>Rule</code> section, each on one line with the region it holds on after it (<code>cards.rule_rows</code>); <code>lines</code>, the file and the numbers of the lines the card's <code>Source</code> section quotes (<code>_line_numbers</code>), <code>benhabib_bellman.bl 27–28</code>, where it quotes one; and the attributes of the method bound within the box (<code>_method_attributes</code>).</td>
+<td>The attributes a primitive's node shows in the side panel, each one line, by key: <code>kind</code>, the kind of its operator; <code>policy</code>, the policies its row is held at, where it is held at any; <code>kernel</code>, the lines of the <code>math</code> of its kernel, from which the card's <code>Where</code> and <code>Rule</code> sections are written; <code>rule</code>, the rules of the card's <code>Rule</code> section, each on one line with the region it holds on after it (<code>cards.rule_rows</code>); <code>lines</code>, the file and the numbers of the lines the card's <code>Source</code> section quotes (<code>_line_numbers</code>), <code>benhabib_bellman.bl 26–27</code>, where it quotes one; and the attributes of the method bound within the box (<code>_method_attributes</code>).</td>
 <td><code>dict</code></td>
-<td><code>box_attributes(stage, "backward", stage.builder.bwd.primitives["cntn_to_dcsn:Pullback"].box)</code>: <code>{'kind': 'Pullback', 'policy': '𝑐', 'rule': '(𝑉≻ ∘ 𝑔≻(·, 𝑐))(m_d) = 𝑉≻(𝑔≻(m…</code></td>
+<td><code>box_attributes(stage, "backward", stage.builder.bwd.primitives["cntn_to_dcsn:Pullback"].box)</code>: <code>{'kind': 'Pullback', 'policy': '𝑐∼', 'rule': '(𝑉≻ ∘ 𝑔≻(·, 𝑐∼))(m_d) = 𝑉≻(𝑔≻…</code></td>
 <td><code>factory/model_explorer.py</code>, <code>box_attributes</code></td>
 </tr>
 <tr>
@@ -8309,14 +8393,14 @@
 </tr>
 <tr>
 <td><a id="bellman-stage-node-style"></a><code>bellman.stage.NODE_STYLE</code></td>
-<td>The style of a node as the viewer's page reads it: the three fields of the viewer's <code>GraphNodeStyle</code> and <code>textColor</code>, the color of the node's label, which the page reads (its <code>types.ts</code>) and that class does not declare.</td>
+<td>The style of a node as the viewer's page reads it: the three attributes of the viewer's <code>GraphNodeStyle</code> and <code>textColor</code>, the color of the node's label, which the page reads (its <code>types.ts</code>) and that class does not declare.</td>
 <td><code>object</code></td>
 <td><code>_NodeStyle(backgroundColor='#FFFFFF', borderColor='#172A52', hoveredBorderC…</code></td>
 <td><code>factory/model_explorer.py</code>, <code>NODE_STYLE</code></td>
 </tr>
 <tr>
 <td><a id="bellman-stage-output-style"></a><code>bellman.stage.OUTPUT_STYLE</code></td>
-<td>The style of a node as the viewer's page reads it: the three fields of the viewer's <code>GraphNodeStyle</code> and <code>textColor</code>, the color of the node's label, which the page reads (its <code>types.ts</code>) and that class does not declare.</td>
+<td>The style of a node as the viewer's page reads it: the three attributes of the viewer's <code>GraphNodeStyle</code> and <code>textColor</code>, the color of the node's label, which the page reads (its <code>types.ts</code>) and that class does not declare.</td>
 <td><code>object</code></td>
 <td><code>_NodeStyle(backgroundColor='#FFFFFF', borderColor='#214EDA', hoveredBorderC…</code></td>
 <td><code>factory/model_explorer.py</code>, <code>OUTPUT_STYLE</code></td>
@@ -8351,14 +8435,14 @@
 </tr>
 <tr>
 <td><a id="bellman-stage-header-fields"></a><code>bellman.stage.header_fields(text, origin)</code></td>
-<td>The field each listing of the block headers of a stage text names: a read-only mapping from the address the span table gives the listing, <code>&lt;block&gt;.in.&lt;field&gt;</code> or <code>&lt;block&gt;.&lt;label&gt;.out.&lt;field&gt;</code> (<code>source_spans</code>), to its <code>HeaderField</code>, in the order of the text.</td>
+<td>The variable each listing of the block headers of a stage text names: a read-only mapping from the address the span table gives the listing, <code>&lt;block&gt;.in.&lt;field&gt;</code> or <code>&lt;block&gt;.&lt;label&gt;.out.&lt;field&gt;</code> (<code>source_spans</code>), to its <code>HeaderField</code>, in the order of the text.</td>
 <td><code>mappingproxy</code></td>
 <td><code>header_fields(text, "applications/portfolio-choice/declaration/stages/cons/cons.bl")</code>: <code>mappingproxy({'arvl_to_dcsn.in.m': HeaderField(identity='cons:arvl:m', role…</code></td>
 <td><code>factory/elaboration.py</code>, <code>header_fields</code></td>
 </tr>
 <tr>
 <td><a id="bellman-stage-branches"></a><code>bellman.stage.branches(stage)</code></td>
-<td>The branches of a branching stage, each label to the continuation fields its nested block writes; empty for a stage without branches.</td>
+<td>The branches of a branching stage, each label to the continuation variables its nested block writes; empty for a stage without branches.</td>
 <td><code>mappingproxy</code></td>
 <td><code>branches(elaborate_stage(record))</code>: <code>mappingproxy({})</code></td>
 <td><code>stage/stage_answers.py</code>, <code>branches</code></td>
@@ -8367,7 +8451,7 @@
 <td><a id="bellman-stage-to-source"></a><code>bellman.stage.to_source(term)</code></td>
 <td>The normalized <code>.bl</code> text of an expression, a set expression, or a block statement term.</td>
 <td><code>str</code></td>
-<td><code>to_source(stage.fields()["cons:dcsn:c"].domain)</code>: <code>'ℝ₊₊'</code></td>
+<td><code>to_source(stage.variables()["cons:dcsn:c"].domain)</code>: <code>'ℝ₊₊'</code></td>
 <td><code>syntax/source.py</code>, <code>to_source</code></td>
 </tr>
 <tr>
@@ -8386,9 +8470,9 @@
 </tr>
 <tr>
 <td><a id="bellman-stage-perch-mark"></a><code>bellman.stage.PERCH_MARK</code></td>
-<td>The mark a name carries for each perch, printed directly after its letters: <code>V≻</code>, <code>μ≺</code>, <code>c</code>.</td>
+<td>The mark a name carries for each perch, printed directly after its letters, <code>V≻</code>, <code>μ≺</code>, <code>c∼</code>; a sheet also prints it before the fields of the perch, and on the arrow of the edge that draws a shock, <code>≺→∼</code>.</td>
 <td><code>dict</code></td>
-<td><code>{'arvl': '≺', 'dcsn': '', 'cntn': '≻'}</code></td>
+<td><code>{'arvl': '≺', 'dcsn': '∼', 'cntn': '≻'}</code></td>
 <td><code>syntax/vocabulary.py</code>, <code>PERCH_MARK</code></td>
 </tr>
 </tbody>
@@ -8407,14 +8491,14 @@
 <tbody>
 <tr>
 <td><a id="bellman-period-period-joins"></a><code>bellman.period.period_joins(period)</code></td>
-<td>The joins of one period, <code>{"joins": [{"from": (key, field), "to": (key, field)}], "outputs": [(key, field)]}</code>, both lists sorted: one join per pair the selection holds between two stages of the period, a continuation state field of one stage and an arrival state field of another, authored by a connector of the period or inferred where the two names are equal and the pair is the unique admissible one; the outputs are the continuation state fields no join within the period reads, those that leave it.</td>
+<td>The joins of one period, <code>{"joins": [{"from": (key, field), "to": (key, field)}], "outputs": [(key, field)]}</code>, both lists sorted: one join per pair the selection holds between two stages of the period, a continuation state of one stage and an arrival state of another, authored by a connector of the period or inferred where the two names are equal and the pair is the unique admissible one; the outputs are the continuation states no join within the period reads.</td>
 <td><code>dict</code></td>
 <td><code>period_joins(periods[0])</code>: <code>{'joins': [{'from': ('cons', 'a'), 'to': ('disc', 'a')}, {'from': ('port', …</code></td>
 <td><code>factory/joins.py</code>, <code>period_joins</code></td>
 </tr>
 <tr>
 <td><a id="bellman-period-forward-order"></a><code>bellman.period.forward_order(period)</code></td>
-<td>The keys of the period's stages in dependency order: a stage after every stage whose continuation fields it takes; the list order of the period carries no meaning.</td>
+<td>The keys of the period's stages in dependency order: a stage after every stage whose continuation variables it takes; the list order of the period carries no meaning.</td>
 <td><code>list</code></td>
 <td><code>forward_order(periods[0])</code>: <code>['port', 'cons', 'disc']</code></td>
 <td><code>factory/joins.py</code>, <code>forward_order</code></td>
@@ -8435,7 +8519,7 @@
 </tr>
 <tr>
 <td><a id="bellman-period-diagram-period"></a><code>bellman.period.diagram_period(trellis, h)</code></td>
-<td>A <code>Drawing</code> of <code>trellis["periods"][h]</code>, in the format of a graph's <code>diagram()</code> (<code>drawing.dot_head</code>): one box per stage, labeled by its key, with its stage name in parentheses beneath where the two differ, standing in the forward order, left to right; one arrow per join, labeled by the field it carries, <code>field → arrival</code> where a connector renames it; one unlabeled arrow to a plain label per continuation field that no stage of the period takes.</td>
+<td>A <code>Drawing</code> of <code>trellis["periods"][h]</code>, in the format of a graph's <code>diagram()</code> (<code>drawing.dot_head</code>): one box per stage, labeled by its key, with its stage name in parentheses beneath where the two differ, standing in the forward order, left to right; one arrow per join, labeled by the variable it carries, <code>continuation → arrival</code> where a connector renames it; one unlabeled arrow to a plain label per continuation variable that no stage of the period takes.</td>
 <td><code>Drawing</code></td>
 <td><code>diagram_period(elaborated, 0)</code>: <code>Drawing of 3 boxes</code></td>
 <td><code>factory/trellis_drawings.py</code>, <code>diagram_period</code></td>
@@ -8491,7 +8575,7 @@
 </tr>
 <tr>
 <td><a id="bellman-trellis-accrete"></a><code>bellman.trellis.accrete(trellis, period)</code></td>
-<td>The trellis with <code>period</code> appended at the end of <code>periods</code>, the period earlier in time, and <code>inter_connector</code>, the mapping from its continuation fields to the arrival fields of the period appended before it, written at <code>inter_connectors[len(periods) - 2]</code>, the entry that joins the appended period to the one before it, <code>{}</code> when none is given.</td>
+<td>The trellis with <code>period</code> appended at the end of <code>periods</code>, the period earlier in time, and <code>inter_connector</code>, the mapping from its continuation variables to the arrival variables of the period appended before it, written at <code>inter_connectors[len(periods) - 2]</code>, the entry that joins the appended period to the one before it, <code>{}</code> when none is given.</td>
 <td><code>dict</code></td>
 <td><code>accrete({"periods": [], "inter_connectors": []}, periods[0])</code>: <code>{'periods': [{'connectors': [{'w': 'm'}], 'stages': {'port': ElaboratedStag…</code></td>
 <td><code>factory/trellis.py</code>, <code>accrete</code></td>
@@ -8514,14 +8598,14 @@
 <td><a id="bellman-trellis-methodize-trellis"></a><code>bellman.trellis.methodize_trellis(elaborated, syntactic)</code></td>
 <td>A new elaborated trellis, each stage occurrence holding the additions its record names under <code>methods</code>, which were read with its text when it was constructed (<code>elaborate_trellis</code>), so that the verb binds nothing and copies each position once; a record whose additions differ from those the occurrence holds is refused under <code>record-shape</code>, since a changed selection is constructed again by <code>elaborate_trellis(syntactic, elaborated)</code> before it is bound.</td>
 <td><code>dict</code></td>
-<td><code>methodize_trellis(elaborated, syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
+<td><code>methodize_trellis(calibrate_trellis(elaborated, syntactic), syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
 <td><code>factory/trellis.py</code>, <code>methodize_trellis</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-configure-trellis"></a><code>bellman.trellis.configure_trellis(elaborated, syntactic)</code></td>
 <td>A new elaborated trellis, each stage occurrence configured with the <code>settings</code> mapping at its key, the one value its period supplies standing for each setting its stage shares with another stage of the period (<code>period_settings</code>), where that mapping differs from the settings it holds, and copied otherwise.</td>
 <td><code>dict</code></td>
-<td><code>configure_trellis(methodize_trellis(elaborated, syntactic), syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
+<td><code>configure_trellis(methodize_trellis(calibrate_trellis(elaborated, syntactic), syntactic), syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
 <td><code>factory/trellis.py</code>, <code>configure_trellis</code></td>
 </tr>
 <tr>
@@ -8530,6 +8614,20 @@
 <td><code>dict</code></td>
 <td><code>specify_trellis(syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
 <td><code>factory/trellis.py</code>, <code>specify_trellis</code></td>
+</tr>
+<tr>
+<td><a id="bellman-trellis-supply-trellis"></a><code>bellman.trellis.supply_trellis(trellis)</code></td>
+<td>The trellis with the objects of the mapping <code>objects</code> attached to private occurrences.</td>
+<td><code>dict</code></td>
+<td><code>supply_trellis(model, {(0, "cons", cons.cntn["V"].func): abs})</code>: <code>{'registry': {}, 'provenance': {'recipe': {'path': 'applications/cons-port/…</code></td>
+<td><code>factory/trellis.py</code>, <code>supply_trellis</code></td>
+</tr>
+<tr>
+<td><a id="bellman-trellis-discard-trellis"></a><code>bellman.trellis.discard_trellis(trellis)</code></td>
+<td>The trellis with the objects that <code>keys</code> name discarded on private occurrences, each key <code>(period, stage key, reading)</code> as <code>supply_trellis</code> takes it.</td>
+<td><code>dict</code></td>
+<td><code>discard_trellis(with_results, (0, "cons", cons.cntn["V"].func))</code>: <code>{'registry': {}, 'provenance': {'recipe': {'path': 'applications/cons-port/…</code></td>
+<td><code>factory/trellis.py</code>, <code>discard_trellis</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-respecify-trellis"></a><code>bellman.trellis.respecify_trellis(specified, before, syntactic)</code></td>
@@ -8547,14 +8645,14 @@
 </tr>
 <tr>
 <td><a id="bellman-trellis-inter-period-joins"></a><code>bellman.trellis.inter_period_joins(mapping, later, earlier)</code></td>
-<td>The joins an inter-period mapping makes, <code>[{"from": (key, field), "to": (key, field)}]</code>, in the mapping's order: each key a continuation state field that leaves <code>later</code>, the period appended later and earlier in time, each value an arrival state field of <code>earlier</code>, the period appended before it, which it joins; a key may name the stage before the field, <code>cons.a</code>, where the bare name is shared.</td>
+<td>The joins an inter-period mapping makes, <code>[{"from": (key, field), "to": (key, field)}]</code>, in the mapping's order: each key a continuation state that leaves <code>later</code>, the period appended later and earlier in time, and each value an arrival state of <code>earlier</code>, the period appended before it, which it joins; a key may name the stage before the variable, <code>cons.a</code>, where the bare name is shared.</td>
 <td><code>list</code></td>
 <td><code>inter_period_joins(mapping, periods[1], periods[0])</code>: <code>[{'from': ('disc', 'a'), 'to': ('port', 'k')}]</code></td>
 <td><code>factory/joins.py</code>, <code>inter_period_joins</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-unjoined-fields"></a><code>bellman.trellis.unjoined_fields(trellis)</code></td>
-<td>The state fields of an elaborated trellis that no join reaches, <code>{"writing": [(h, key, field)], "reading": [(h, key, field)], "sources": {(h, key, field): (address, …)}}</code>, the two lists sorted.</td>
+<td>The states of an elaborated trellis that no join reaches, <code>{"writing": [(h, key, field)], "reading": [(h, key, field)], "sources": {(h, key, field): (address, …)}}</code>, the two lists sorted.</td>
 <td><code>dict</code></td>
 <td><code>unjoined_fields(elaborated)</code>: <code>{'writing': [(0, 'disc', 'a')], 'reading': [(5, 'port', 'k')], 'sources': {…</code></td>
 <td><code>factory/joins.py</code>, <code>unjoined_fields</code></td>
@@ -8680,14 +8778,14 @@
 </tr>
 <tr>
 <td><a id="bellman-trellis-node-style"></a><code>bellman.trellis.NODE_STYLE</code></td>
-<td>The style of a node as the viewer's page reads it: the three fields of the viewer's <code>GraphNodeStyle</code> and <code>textColor</code>, the color of the node's label, which the page reads (its <code>types.ts</code>) and that class does not declare.</td>
+<td>The style of a node as the viewer's page reads it: the three attributes of the viewer's <code>GraphNodeStyle</code> and <code>textColor</code>, the color of the node's label, which the page reads (its <code>types.ts</code>) and that class does not declare.</td>
 <td><code>object</code></td>
 <td><code>_NodeStyle(backgroundColor='#FFFFFF', borderColor='#172A52', hoveredBorderC…</code></td>
 <td><code>factory/model_explorer.py</code>, <code>NODE_STYLE</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-output-style"></a><code>bellman.trellis.OUTPUT_STYLE</code></td>
-<td>The style of a node as the viewer's page reads it: the three fields of the viewer's <code>GraphNodeStyle</code> and <code>textColor</code>, the color of the node's label, which the page reads (its <code>types.ts</code>) and that class does not declare.</td>
+<td>The style of a node as the viewer's page reads it: the three attributes of the viewer's <code>GraphNodeStyle</code> and <code>textColor</code>, the color of the node's label, which the page reads (its <code>types.ts</code>) and that class does not declare.</td>
 <td><code>object</code></td>
 <td><code>_NodeStyle(backgroundColor='#FFFFFF', borderColor='#214EDA', hoveredBorderC…</code></td>
 <td><code>factory/model_explorer.py</code>, <code>OUTPUT_STYLE</code></td>
@@ -8806,7 +8904,7 @@
 </tr>
 <tr>
 <td><a id="bellman-trellis-connector-entry"></a><code>bellman.trellis.connector_entry(trellis, writing, reading)</code></td>
-<td>The <code>ConnectorEntry</code> of a drag from the writing port <code>writing</code>, a continuation state field, to the reading port <code>reading</code>, an arrival state field, of the forward trellis graph of <code>trellis</code>, an elaborated trellis whose provenance names its trellis file; each port is <code>(h, key, field)</code>, the period's index, the stage occurrence's key and the field's name.</td>
+<td>The <code>ConnectorEntry</code> of a drag from the writing port <code>writing</code>, a continuation state, to the reading port <code>reading</code>, an arrival state, of the forward trellis graph of <code>trellis</code>, an elaborated trellis whose provenance names its trellis file; each port is <code>(h, key, field)</code>, the period's index, the stage occurrence's key and the variable's name.</td>
 <td><code>ConnectorEntry</code></td>
 <td><code>connector_entry(elaborated, (0, "disc", "a"), (5, "port", "k"))</code>: <code>ConnectorEntry(file=None, address=None, periods=(), text=None, reason='not-…</code></td>
 <td><code>factory/file_entries.py</code>, <code>connector_entry</code></td>
@@ -8848,7 +8946,7 @@
 </tr>
 <tr>
 <td><a id="stage-definitions"></a><code>stage.definitions</code></td>
-<td>The version's read-only definitions table, from each identity to its record in file order.</td>
+<td>The version's read-only definitions table, from each identity to the handle of its record, in file order.</td>
 <td><code>Definitions</code></td>
 <td><code>Definitions('cons', 35 records)</code></td>
 <td><code>stage/elaborated.py</code>, <code>ElaboratedStage.definitions</code></td>
@@ -8862,7 +8960,7 @@
 </tr>
 <tr>
 <td><a id="stage-bindings"></a><code>stage.bindings</code></td>
-<td>This version's <code>calibration</code> and <code>settings</code> mappings, each None until bound and read-only afterwards, <code>blocks</code>, the rows a solution method's lines add at the operative level, by the builder each opens, and <code>families</code>, the record of each representation family the version's typing entries name, by its word, as the record stood when the version was made, so that a later registration or unregistration leaves the meaning of the version as it was.</td>
+<td>This version's <code>calibration</code> and <code>settings</code> mappings, each None until bound and read-only afterwards, and <code>families</code>, the record of each representation family the version's typing entries name, by its word, as the record stood when the version was made, so that a later registration or unregistration leaves the meaning of the version as it was.</td>
 <td><code>Bindings</code></td>
 <td><code>calibration ρ = 6.0 …</code></td>
 <td><code>stage/elaborated.py</code>, <code>ElaboratedStage.bindings</code></td>
@@ -8875,8 +8973,15 @@
 <td><code>stage/elaborated.py</code>, <code>ElaboratedStage.provenance</code></td>
 </tr>
 <tr>
+<td><a id="stage-key"></a><code>stage[key]</code></td>
+<td>The address of the variable that <code>key</code> names, <code>stage["V[&lt;]"]</code>: its name as the stage file writes it, or its name with the mark of its perch, <code>stage["c[~]"]</code>.</td>
+<td><code>ObjectHandle</code></td>
+<td><code>["V[&gt;]"]</code>: <code>ObjectHandle(version=ElaboratedStage('cons', specified), identity='cons:cnt…</code></td>
+<td><code>stage/elaborated.py</code>, <code>ElaboratedStage.__getitem__</code></td>
+</tr>
+<tr>
 <td><a id="stage-view"></a><code>stage.view()</code></td>
-<td>The stage inventory as a printed sheet: its perches, fields, blocks, definitions, graphs, bindings and directions.</td>
+<td>The stage inventory as a printed sheet: its perches, variables, blocks, definitions, graphs, bindings and directions.</td>
 <td><code>Sheet</code></td>
 <td><code>BELLMAN-SYM / STAGE cons [VERSION = SPECIFIED] …</code></td>
 <td><code>stage/elaborated.py</code>, <code>ElaboratedStage.view</code></td>
@@ -8904,24 +9009,17 @@
 </tr>
 <tr>
 <td><a id="stage-settings"></a><code>stage.settings</code></td>
-<td>The settings bound to this version, a read-only mapping from each setting's name to its record, <code>settings["n_a"]</code>, with its configured value and the methods that read it; empty before <code>configure</code>.</td>
+<td>The settings bound to this version, a read-only mapping from each setting's name to its record, <code>settings["n_a"]</code>, with its bound value and the methods that read it; empty before the settings are bound.</td>
 <td><code>Settings</code></td>
 <td><code>name set value read at by grid …</code></td>
 <td><code>stage/elaborated.py</code>, <code>ElaboratedStage.settings</code></td>
 </tr>
 <tr>
 <td><a id="stage-builder"></a><code>stage.builder</code></td>
-<td>The builders by the pair of perches each joins, <code>stage.builder["cntn", "dcsn"]</code>, with the two builders graphs at <code>bwd</code> and <code>fwd</code> and the policy builder at <code>policy</code>.</td>
+<td>The builders by written block name or ordered pair of perches.</td>
 <td><code>BuilderPairs</code></td>
 <td><code>Builders('cons', 5 by their perches)</code></td>
 <td><code>stage/elaborated.py</code>, <code>ElaboratedStage.builder</code></td>
-</tr>
-<tr>
-<td><a id="stage-declared"></a><code>stage.declared</code></td>
-<td>The declared builders, the operators the blocks of the stage file denote as elaboration builds them, with the interface of <code>stage.builder</code>: <code>stage.declared.policy</code>, <code>stage.declared["cntn", "dcsn"]</code>, <code>stage.declared.bwd</code>.</td>
-<td><code>BuilderPairs</code></td>
-<td><code>Builders('cons', 5 by their perches)</code></td>
-<td><code>stage/elaborated.py</code>, <code>ElaboratedStage.declared</code></td>
 </tr>
 <tr>
 <td><a id="stage-arvl"></a><code>stage.arvl</code></td>
@@ -8945,11 +9043,11 @@
 <td><code>stage/elaborated.py</code>, <code>ElaboratedStage.cntn</code></td>
 </tr>
 <tr>
-<td><a id="stage-fields"></a><code>stage.fields()</code></td>
-<td>The sort of every field wire by identity, in first-listing order, followed by declared shocks not listed in a header, then the multipliers the block bodies declare, which no header lists either.</td>
-<td><code>Fields</code></td>
+<td><a id="stage-variables"></a><code>stage.variables()</code></td>
+<td>The sort of each initial wire by identity, in first-listing order, followed by declared shocks not listed in a header, then the multipliers the block bodies declare, which no header lists either.</td>
+<td><code>Variables</code></td>
 <td><code>cons:arvl:m ≺ arvl state in Xm …</code></td>
-<td><code>stage/stage_answers.py</code>, <code>fields</code></td>
+<td><code>stage/stage_answers.py</code>, <code>variables</code></td>
 </tr>
 <tr>
 <td><a id="stage-obligations"></a><code>stage.obligations()</code></td>
@@ -8969,15 +9067,15 @@
 <td><a id="stage-check-inputs-values"></a><code>stage.check_inputs(values)</code></td>
 <td>Check complete continuation data and return the undecided conditions.</td>
 <td><code>tuple</code></td>
-<td><code>check_inputs({"V[&gt;]": abs})</code>: <code>(Condition(condition='continuation-input', entries=(Identity(kind='field', …</code></td>
+<td><code>check_inputs({stage.cntn["V"].func: abs})</code>: <code>(Condition(condition='continuation-input', entries=(Identity(kind='field', …</code></td>
 <td><code>stage/input_requirements.py</code>, <code>check_inputs</code></td>
 </tr>
 <tr>
-<td><a id="stage-denote"></a><code>stage.denote()</code></td>
-<td>The stage's backward and forward builders-graph denotations, under those two direction names.</td>
+<td><a id="stage-math"></a><code>stage.math</code></td>
+<td>The stage's backward and forward builders-graph denotations, under those two direction names, which <code>stage.math</code> answers.</td>
 <td><code>StageDenotation</code></td>
 <td><code>STAGE cons …</code></td>
-<td><code>stage/denotations.py</code>, <code>denote</code></td>
+<td><code>stage/denotations.py</code>, <code>denotation_of_stage</code></td>
 </tr>
 <tr>
 <td><a id="stage-encoding"></a><code>stage.encoding()</code></td>
@@ -8994,31 +9092,255 @@
 <td><code>stage/places.py</code>, <code>places</code></td>
 </tr>
 <tr>
-<td><a id="stage-methodize-additions"></a><code>stage.methodize(additions)</code></td>
-<td>The stage itself with the additions read into it: the stage file's tree with each addition attached, in the order given, elaborated anew and held by the stage, so that the components of its signatures, the rows a solution method's lines add at the operative level and the lines an addition appends are those the union of the files gives.</td>
+<td><a id="stage-bind-source"></a><code>stage.bind(source)</code></td>
+<td>A new stage: <code>stage</code> with one more layer bound, and no supplied object.</td>
 <td><code>ElaboratedStage</code></td>
-<td><code>methodize("applications/portfolio-choice/declaration/stages/cons/methods.bl")</code>: <code>ElaboratedStage('cons', specified)</code></td>
-<td><code>stage/binding_verbs.py</code>, <code>methodize</code></td>
+<td><code>bind("applications/portfolio-choice/declaration/calibration/portfolio.yml")</code>: <code>ElaboratedStage('cons', calibrated)</code></td>
+<td><code>stage/binding_verbs.py</code>, <code>bind</code></td>
 </tr>
 <tr>
-<td><a id="stage-calibrate-calibration-source"></a><code>stage.calibrate(calibration_source)</code></td>
-<td>The stage itself, with values for all declared parameters.</td>
+<td><a id="stage-supply"></a><code>stage.supply()</code></td>
+<td>Attach the objects of the mapping <code>objects</code> to this stage, which must hold its parameters, its methods and its settings, and return this stage.</td>
 <td><code>ElaboratedStage</code></td>
-<td><code>calibrate("applications/portfolio-choice/declaration/calibration/portfolio.yml")</code>: <code>ElaboratedStage('cons', specified)</code></td>
-<td><code>stage/binding_verbs.py</code>, <code>calibrate</code></td>
+<td><code>supply({stage.cntn["V"].func: abs})</code>: <code>ElaboratedStage('cons', specified)</code></td>
+<td><code>stage/results.py</code>, <code>supply</code></td>
 </tr>
 <tr>
-<td><a id="stage-configure-settings-source"></a><code>stage.configure(settings_source)</code></td>
-<td>The stage itself, with settings bound.</td>
+<td><a id="stage-discard"></a><code>stage.discard()</code></td>
+<td>Release the supplied objects that <code>keys</code>, readings as <code>supply</code> takes them, name from this stage, and return this stage.</td>
 <td><code>ElaboratedStage</code></td>
-<td><code>configure("applications/portfolio-choice/declaration/settings/cons.yml")</code>: <code>ElaboratedStage('cons', specified)</code></td>
-<td><code>stage/binding_verbs.py</code>, <code>configure</code></td>
+<td><code>discard(stage.cntn["V"].func)</code>: <code>ElaboratedStage('cons', specified)</code></td>
+<td><code>stage/results.py</code>, <code>discard</code></td>
+</tr>
+<tr>
+<td><a id="stage-result-record"></a><code>stage.result_record</code></td>
+<td>The effective bindings and declared dependencies of the attached run.</td>
+<td><code>NoneType</code></td>
+<td><code>None</code></td>
+<td><code>stage/results.py</code>, <code>result_record</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-sort"></a><code>stage.cntn["V"].sort</code></td>
+<td>The sort of the initial wire.</td>
+<td><code>Sort</code></td>
+<td><code>Sort('cons:cntn:V', 'field', perch='cntn', role='value', domain='[-inf, inf…</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.sort</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-name"></a><code>stage.cntn["V"].name</code></td>
+<td>The mathematical name of the variable.</td>
+<td><code>str</code></td>
+<td><code>'V≻'</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.name</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-math"></a><code>stage.cntn["V"].math</code></td>
+<td>The initial wire with its definitions.</td>
+<td><code>Wire</code></td>
+<td><code>V≻ : [−∞, ∞) @ !vlu @ !cntn</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.math</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-val"></a><code>stage.cntn["V"].val</code></td>
+<td>This address, whose <code>num</code> reads the supplied population sample.</td>
+<td><code>ObjectHandle</code></td>
+<td><code>ObjectHandle(version=ElaboratedStage('cons', specified), identity='cons:cnt…</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.val</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-var"></a><code>stage.cntn["V"].var</code></td>
+<td>The population variable at this address, defined before sampling.</td>
+<td><code>PopulationVariable</code></td>
+<td><code>V≻ (!var)</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.var</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-func"></a><code>stage.cntn["V"].func</code></td>
+<td>The representing function or the joint policy wire; a shock has none.</td>
+<td><code>FunctionReading</code></td>
+<td><code>FunctionReading(version=ElaboratedStage('cons', specified), identity='cons:…</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.func</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-args"></a><code>stage.cntn["V"].args</code></td>
+<td>The addresses of the coordinates of the representing function, in declared order.</td>
+<td><code>tuple</code></td>
+<td><code>(ObjectHandle(version=ElaboratedStage('cons', specified), identity='cons:cn…</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.args</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-d"></a><code>stage.cntn["V"].d</code></td>
+<td>The derivatives of the value function, by the name of each of its coordinates, as <code>V.d["m"]</code> for a value function of <code>m</code>.</td>
+<td><code>mappingproxy</code></td>
+<td><code>mappingproxy({'a': DerivativeAddress(version=ElaboratedStage('cons', specif…</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.d</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-list"></a><code>stage.cntn["V"].list()</code></td>
+<td>The available readings and their requirements.</td>
+<td><code>dict</code></td>
+<td><code>{'var': 'Population variable', 'func': 'never supplied', 'args': 'Ordered c…</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.list</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-var-sort"></a><code>stage.cntn["V"].var.sort</code></td>
+<td>The sort of kind <code>var</code> of the variable, with the perch, the role and the declared set of its initial wire.</td>
+<td><code>Sort</code></td>
+<td><code>Sort('cons:var:cntn:V', 'var', perch='cntn', role='value', domain='[-inf, i…</code></td>
+<td><code>stage/objects.py</code>, <code>PopulationVariable.sort</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-var-name"></a><code>stage.cntn["V"].var.name</code></td>
+<td>The mathematical name of the variable, in roman.</td>
+<td><code>str</code></td>
+<td><code>'V≻'</code></td>
+<td><code>stage/objects.py</code>, <code>PopulationVariable.name</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-var-math"></a><code>stage.cntn["V"].var.math</code></td>
+<td>The variable's record: its map from Ω into the declared set and the perch it is known at.</td>
+<td><code>Wire</code></td>
+<td><code>V≻ : Ω → [−∞, ∞), known at the continuation perch</code></td>
+<td><code>stage/objects.py</code>, <code>PopulationVariable.math</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-var-disp"></a><code>stage.cntn["V"].var.disp</code></td>
+<td>The roman symbol of the variable in LaTeX and in SymPy.</td>
+<td><code>DisplaySymbol</code></td>
+<td><code>\mathrm{V}_{\succ}</code></td>
+<td><code>stage/objects.py</code>, <code>PopulationVariable.disp</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-val-num"></a><code>stage.cntn["V"].val.num</code></td>
+<td>The population sample supplied at this address.</td>
+<td>—</td>
+<td>refused on <code>stage.cntn["V"].val</code>: <code>ConstructionError: applications/portfolio-choice/declaration/stages/cons/co…</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.num</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-func-sort"></a><code>stage.cntn["V"].func.sort</code></td>
+<td>The stored sort of the function wire.</td>
+<td><code>Sort</code></td>
+<td><code>Sort('cons:function:cntn:V', 'function', perch='cntn', role='value', domain…</code></td>
+<td><code>stage/objects.py</code>, <code>FunctionReading.sort</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-func-name"></a><code>stage.cntn["V"].func.name</code></td>
+<td>The mathematical name of the function.</td>
+<td><code>str</code></td>
+<td><code>'𝑉≻'</code></td>
+<td><code>stage/objects.py</code>, <code>FunctionReading.name</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-func-math"></a><code>stage.cntn["V"].func.math</code></td>
+<td>The function wire's record with its definitions, a policy for a control.</td>
+<td><code>Wire</code></td>
+<td><code>𝑉≻ : (a : Xa) → [−∞, ∞)</code></td>
+<td><code>stage/objects.py</code>, <code>FunctionReading.math</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-func-disp"></a><code>stage.cntn["V"].func.disp</code></td>
+<td>The italic symbol of the function in LaTeX and in SymPy.</td>
+<td><code>DisplaySymbol</code></td>
+<td><code>V_{\succ}</code></td>
+<td><code>stage/objects.py</code>, <code>FunctionReading.disp</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-v-func-1-7"></a><code>stage.cntn["V"].func(1.7)</code></td>
+<td>Evaluate the supplied function, or answer a supplied constant.</td>
+<td><code>float</code></td>
+<td><code>1.7</code></td>
+<td><code>stage/objects.py</code>, <code>FunctionReading.__call__</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-v-d-m-d-name"></a><code>stage.dcsn["V"].d["m_d"].name</code></td>
+<td>The mathematical name of the derivative, as <code>D_{m}𝑉∼</code> for the derivative of the decision value in <code>m</code>.</td>
+<td><code>str</code></td>
+<td><code>'D_{m_d}𝑉∼'</code></td>
+<td><code>stage/objects.py</code>, <code>DerivativeAddress.name</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-v-d-m-d-math"></a><code>stage.dcsn["V"].d["m_d"].math</code></td>
+<td>The authored derivative rule, or the requirement of a derivative that a backward line reads and no line states.</td>
+<td><code>Rule</code></td>
+<td><code>D_{m_d}𝑉∼(m_d) = 𝑑𝑢(𝑐∼(m_d))</code></td>
+<td><code>stage/objects.py</code>, <code>DerivativeAddress.math</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-v-d-m-d-disp"></a><code>stage.dcsn["V"].d["m_d"].disp</code></td>
+<td>The symbol of the derivative in LaTeX and in SymPy, as <code>D_{a}V_{\succ}</code> and <code>Derivative(V_succ(a), a)</code> for the derivative of a continuation value in <code>a</code>.</td>
+<td><code>DisplaySymbol</code></td>
+<td><code>D_{m_{d}}V_{\sim}</code></td>
+<td><code>stage/objects.py</code>, <code>DerivativeAddress.disp</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-v-d-m-d-func"></a><code>stage.dcsn["V"].d["m_d"].func</code></td>
+<td>The supplied derivative.</td>
+<td><code>DerivativeFunction</code></td>
+<td><code>DerivativeFunction(version=ElaboratedStage('cons', specified), identity='co…</code></td>
+<td><code>stage/objects.py</code>, <code>DerivativeAddress.func</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-v-d-m-d-kernel"></a><code>stage.dcsn["V"].d["m_d"].kernel</code></td>
+<td>The kernel of the derivative line that states this derivative, <code>stage.dcsn["V"].d["m"].kernel</code>: the <code>Kernel</code> whose arguments are those the right side of the line reads, <code>(c)</code> for <code>D_{m}V = 𝑑𝑢(c)</code>.</td>
+<td><code>Kernel</code></td>
+<td><code>marginal:Derivative:1 …</code></td>
+<td><code>stage/objects.py</code>, <code>DerivativeAddress.kernel</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-v-d-m-d-d"></a><code>stage.dcsn["V"].d["m_d"].d</code></td>
+<td>The next derivative, by the name of a coordinate of the value function.</td>
+<td><code>mappingproxy</code></td>
+<td><code>mappingproxy({'m_d': DerivativeAddress(version=ElaboratedStage('cons', spec…</code></td>
+<td><code>stage/objects.py</code>, <code>DerivativeAddress.d</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-v-d-m-d-func-name"></a><code>stage.dcsn["V"].d["m_d"].func.name</code></td>
+<td>The mathematical name of the derivative.</td>
+<td><code>str</code></td>
+<td><code>'D_{m_d}𝑉∼'</code></td>
+<td><code>stage/objects.py</code>, <code>DerivativeFunction.name</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-v-d-m-d-func-math"></a><code>stage.dcsn["V"].d["m_d"].func.math</code></td>
+<td>The derivative rule or requirement.</td>
+<td><code>Rule</code></td>
+<td><code>D_{m_d}𝑉∼(m_d) = 𝑑𝑢(𝑐∼(m_d))</code></td>
+<td><code>stage/objects.py</code>, <code>DerivativeFunction.math</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-v-d-m-d-func-1-7"></a><code>stage.dcsn["V"].d["m_d"].func(1.7)</code></td>
+<td>Evaluate the supplied derivative.</td>
+<td><code>float</code></td>
+<td><code>1.7</code></td>
+<td><code>stage/objects.py</code>, <code>DerivativeFunction.__call__</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-a-dist"></a><code>stage.cntn["a"].dist</code></td>
+<td>The law of a state or a shock: the marginal on this coordinate of the measure of its perch, or for a shock of the measure after the draws of its edge.</td>
+<td><code>MeasureReading</code></td>
+<td><code>MeasureReading(version=ElaboratedStage('cons', specified), identity='cons:m…</code></td>
+<td><code>stage/objects.py</code>, <code>ObjectHandle.dist</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-a-dist-sort"></a><code>stage.cntn["a"].dist.sort</code></td>
+<td>The sort of the law: the stored sort of the measure wire for the whole measure, and otherwise a sort of kind <code>measure</code> on the coordinates of the marginal, which no graph holds.</td>
+<td><code>Sort</code></td>
+<td><code>Sort('cons:measure:cntn', 'measure', perch='cntn', role='measure', domain=N…</code></td>
+<td><code>stage/objects.py</code>, <code>MeasureReading.sort</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-a-dist-math"></a><code>stage.cntn["a"].dist.math</code></td>
+<td>The record of the law: the measure wire's record with its definitions where the law is the whole measure, <code>stage.cntn.dist</code>; the record of the declaration where one declaration states the law alone; the law of every coordinate of the measure, as of the one state of a perch, under its own name with the one rule that it is the measure, <code>μ_a≻ = μ≻</code>; and otherwise the marginal, typed on its coordinates, with the rule that gives it from the measure.</td>
+<td><code>Wire</code></td>
+<td><code>μ_a≻ : finite measure on Xa …</code></td>
+<td><code>stage/objects.py</code>, <code>MeasureReading.math</code></td>
 </tr>
 <tr>
 <td><a id="stage-definitions-identity"></a><code>stage.definitions[identity]</code></td>
-<td>One entry of the definitions table: a name the stage file declares, once, in file order.</td>
-<td><code>Definition</code></td>
-<td><code>["cons:g:dcsn_to_cntn"]</code>: <code>Definition('cons:g:dcsn_to_cntn', law of motion)</code></td>
+<td>The handle of the record <code>identity</code>: its card is <code>math</code>, and the stored <code>Definition</code> is <code>record</code>.</td>
+<td><code>DefinitionHandle</code></td>
+<td><code>["cons:g:dcsn_to_cntn"]</code>: <code>Definition('cons', 'cons:g:dcsn_to_cntn')</code></td>
 <td><code>stage/pieces.py</code>, <code>Definitions.__getitem__</code></td>
 </tr>
 <tr>
@@ -9029,11 +9351,39 @@
 <td><code>stage/pieces.py</code>, <code>Definitions.list</code></td>
 </tr>
 <tr>
-<td><a id="stage-definitions-denote-identity"></a><code>stage.definitions.denote(identity)</code></td>
-<td>One definition's denotation: its positioned declaration, denoted objects and cited rules, descriptions, conditions and bindings.</td>
+<td><a id="stage-definitions-cons-function-record"></a><code>stage.definitions["cons:function:𝑢"].record</code></td>
+<td>One entry of the definitions table: a name the stage file declares, once, in file order.</td>
+<td><code>Definition</code></td>
+<td><code>Definition('cons:function:𝑢', function)</code></td>
+<td><code>stage/pieces.py</code>, <code>DefinitionHandle.record</code></td>
+</tr>
+<tr>
+<td><a id="stage-definitions-cons-function-identity"></a><code>stage.definitions["cons:function:𝑢"].identity</code></td>
+<td>The identity of the record, its key in the definitions table.</td>
+<td><code>Identity</code></td>
+<td><code>'cons:function:𝑢'</code></td>
+<td><code>stage/pieces.py</code>, <code>DefinitionHandle.identity</code></td>
+</tr>
+<tr>
+<td><a id="stage-definitions-cons-function-kind"></a><code>stage.definitions["cons:function:𝑢"].kind</code></td>
+<td>The definition kind of the record, such as <code>set</code> or <code>line</code>.</td>
+<td><code>str</code></td>
+<td><code>'function'</code></td>
+<td><code>stage/pieces.py</code>, <code>DefinitionHandle.kind</code></td>
+</tr>
+<tr>
+<td><a id="stage-definitions-cons-function-sympy"></a><code>stage.definitions["cons:function:𝑢"].sympy</code></td>
+<td>The supported equations of the record in declaration order, as SymPy expressions.</td>
+<td><code>tuple</code></td>
+<td><code>(Lambda(c, c**(1 - ρ)/(1 - ρ)),)</code></td>
+<td><code>stage/pieces.py</code>, <code>DefinitionHandle.sympy</code></td>
+</tr>
+<tr>
+<td><a id="stage-definitions-cons-function-math"></a><code>stage.definitions["cons:function:𝑢"].math</code></td>
+<td>The definition's denotation: its positioned declaration, denoted objects and cited rules, descriptions, conditions and bindings.</td>
 <td><code>DefinitionCard</code></td>
-<td><code>denote("cons:g:dcsn_to_cntn")</code>: <code>STAGE cons / LAW OF MOTION dcsn_to_cntn …</code></td>
-<td><code>stage/pieces.py</code>, <code>Definitions.denote</code></td>
+<td><code>STAGE cons / FUNCTION 𝑢 …</code></td>
+<td><code>stage/pieces.py</code>, <code>DefinitionHandle.math</code></td>
 </tr>
 <tr>
 <td><a id="stage-initial-backward"></a><code>stage.initial.backward</code></td>
@@ -9102,7 +9452,7 @@
 <td><a id="stage-initial-backward-list"></a><code>stage.initial.backward.list()</code></td>
 <td>The graph's pieces in order of application, each under its whole name, with the kind column, what it produces and its number: a builder its position among the builders, a primitive its position among the primitives of its own builder.</td>
 <td><code>Listing</code></td>
-<td><code>cntn_to_dcsn block → V …</code></td>
+<td><code>cntn_to_dcsn block → V∼ …</code></td>
 <td><code>stage/pieces.py</code>, <code>GraphHandle.list</code></td>
 </tr>
 <tr>
@@ -9123,22 +9473,22 @@
 <td><a id="stage-initial-backward-diagram"></a><code>stage.initial.backward.diagram()</code></td>
 <td>The drawing of this graph, separately for each direction.</td>
 <td><code>Drawing</code></td>
-<td><code>Drawing of 7 boxes</code></td>
+<td><code>Drawing of 9 boxes</code></td>
 <td><code>stage/pieces.py</code>, <code>GraphHandle.diagram</code></td>
 </tr>
 <tr>
 <td><a id="stage-initial-backward-signature"></a><code>stage.initial.backward.signature()</code></td>
 <td>The typed inputs and outputs of this graph.</td>
 <td><code>Signature</code></td>
-<td><code>in V≻ : {V≻} …</code></td>
+<td><code>in V≻ : [−∞, ∞) @ !vlu @ !cntn …</code></td>
 <td><code>stage/pieces.py</code>, <code>GraphHandle.signature</code></td>
 </tr>
 <tr>
-<td><a id="stage-initial-backward-denote"></a><code>stage.initial.backward.denote()</code></td>
+<td><a id="stage-initial-backward-math"></a><code>stage.initial.backward.math</code></td>
 <td>The graph's mathematical record.</td>
 <td><code>AuthoredCard</code></td>
 <td><code>STAGE cons / BACKWARD INITIAL DIAGRAM …</code></td>
-<td><code>stage/pieces.py</code>, <code>GraphHandle.denote</code></td>
+<td><code>stage/pieces.py</code>, <code>GraphHandle.math</code></td>
 </tr>
 <tr>
 <td><a id="stage-initial-backward-obligations"></a><code>stage.initial.backward.obligations()</code></td>
@@ -9155,6 +9505,13 @@
 <td><code>stage/pieces.py</code>, <code>GraphHandle.methods</code></td>
 </tr>
 <tr>
+<td><a id="stage-initial-backward-handlers"></a><code>stage.initial.backward.handlers()</code></td>
+<td>The handler entries within this graph.</td>
+<td><code>Rows</code></td>
+<td><code>place handler …</code></td>
+<td><code>stage/pieces.py</code>, <code>GraphHandle.handlers</code></td>
+</tr>
+<tr>
 <td><a id="stage-initial-backward-key"></a><code>stage.initial.backward[key]</code></td>
 <td>One box of this graph by its whole name, <code>stage.builder.bwd.primitives["cntn_to_dcsn:Aggregation"]</code>.</td>
 <td><code>BubbleHandle</code></td>
@@ -9162,29 +9519,29 @@
 <td><code>stage/pieces.py</code>, <code>GraphHandle.__getitem__</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-arvl-dcsn"></a><code>stage.builder["arvl", "dcsn"]</code></td>
-<td>The builder that joins the ordered pair of perches <code>(source, target)</code>.</td>
+<td><a id="stage-builder-arvl-to-dcsn"></a><code>stage.builder["arvl_to_dcsn"]</code></td>
+<td>The builder with the written block name or ordered perch pair.</td>
 <td><code>BubbleHandle</code></td>
 <td><code>Builder('cons', 'arvl_to_dcsn')</code></td>
 <td><code>stage/pieces.py</code>, <code>BuilderPairs.__getitem__</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-dcsn-cntn"></a><code>stage.builder["dcsn", "cntn"]</code></td>
-<td>The builder that joins the ordered pair of perches <code>(source, target)</code>.</td>
+<td><a id="stage-builder-dcsn-to-cntn"></a><code>stage.builder["dcsn_to_cntn"]</code></td>
+<td>The builder with the written block name or ordered perch pair.</td>
 <td><code>BubbleHandle</code></td>
 <td><code>Builder('cons', 'dcsn_to_cntn')</code></td>
 <td><code>stage/pieces.py</code>, <code>BuilderPairs.__getitem__</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn"></a><code>stage.builder["cntn", "dcsn"]</code></td>
-<td>The builder that joins the ordered pair of perches <code>(source, target)</code>.</td>
+<td><a id="stage-builder-cntn-to-dcsn"></a><code>stage.builder["cntn_to_dcsn"]</code></td>
+<td>The builder with the written block name or ordered perch pair.</td>
 <td><code>BubbleHandle</code></td>
 <td><code>Builder('cons', 'cntn_to_dcsn')</code></td>
 <td><code>stage/pieces.py</code>, <code>BuilderPairs.__getitem__</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-dcsn-arvl"></a><code>stage.builder["dcsn", "arvl"]</code></td>
-<td>The builder that joins the ordered pair of perches <code>(source, target)</code>.</td>
+<td><a id="stage-builder-dcsn-to-arvl"></a><code>stage.builder["dcsn_to_arvl"]</code></td>
+<td>The builder with the written block name or ordered perch pair.</td>
 <td><code>BubbleHandle</code></td>
 <td><code>Builder('cons', 'dcsn_to_arvl')</code></td>
 <td><code>stage/pieces.py</code>, <code>BuilderPairs.__getitem__</code></td>
@@ -9232,6 +9589,34 @@
 <td><code>stage/pieces.py</code>, <code>BuilderPairs.methods</code></td>
 </tr>
 <tr>
+<td><a id="stage-builder-handlers"></a><code>stage.builder.handlers()</code></td>
+<td>The handler entries of both builders graphs.</td>
+<td><code>Rows</code></td>
+<td><code>place handler …</code></td>
+<td><code>stage/pieces.py</code>, <code>BuilderPairs.handlers</code></td>
+</tr>
+<tr>
+<td><a id="stage-arvl-name"></a><code>stage.arvl[name]</code></td>
+<td>The address of the variable <code>name</code> at this perch, <code>stage.cntn["V"]</code>: a name, written with or without the mark of this perch.</td>
+<td><code>ObjectHandle</code></td>
+<td><code>["V"]</code>: <code>ObjectHandle(version=ElaboratedStage('cons', specified), identity='cons:arv…</code></td>
+<td><code>stage/pieces.py</code>, <code>PerchHandle.__getitem__</code></td>
+</tr>
+<tr>
+<td><a id="stage-arvl-list"></a><code>stage.arvl.list()</code></td>
+<td>The variables of this perch, the states first, each with its role and the attachment status of its function, and the shocks drawn before this perch.</td>
+<td><code>PerchListing</code></td>
+<td><code>m state …</code></td>
+<td><code>stage/pieces.py</code>, <code>PerchHandle.list</code></td>
+</tr>
+<tr>
+<td><a id="stage-arvl-dist"></a><code>stage.arvl.dist</code></td>
+<td>The joint law of the states of this perch, the measure that the forward builders write there, with the rule that gives it; <code>stage.cntn["a"].dist</code> is its marginal on one state.</td>
+<td><code>MeasureReading</code></td>
+<td><code>MeasureReading(version=ElaboratedStage('cons', specified), identity='cons:m…</code></td>
+<td><code>stage/pieces.py</code>, <code>PerchHandle.dist</code></td>
+</tr>
+<tr>
 <td><a id="stage-arvl-builder"></a><code>stage.arvl.builder</code></td>
 <td>The builders of the edge that leaves this perch, <code>fwd</code> and <code>bwd</code>, and at decision <code>policy</code>.</td>
 <td><code>PerchBuilders</code></td>
@@ -9267,6 +9652,27 @@
 <td><code>stage/pieces.py</code>, <code>PerchBuilders.list</code></td>
 </tr>
 <tr>
+<td><a id="stage-dcsn-name"></a><code>stage.dcsn[name]</code></td>
+<td>The address of the variable <code>name</code> at this perch, <code>stage.cntn["V"]</code>: a name, written with or without the mark of this perch.</td>
+<td><code>ObjectHandle</code></td>
+<td><code>["V"]</code>: <code>ObjectHandle(version=ElaboratedStage('cons', specified), identity='cons:dcs…</code></td>
+<td><code>stage/pieces.py</code>, <code>PerchHandle.__getitem__</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-list"></a><code>stage.dcsn.list()</code></td>
+<td>The variables of this perch, the states first, each with its role and the attachment status of its function, and the shocks drawn before this perch.</td>
+<td><code>PerchListing</code></td>
+<td><code>m_d state …</code></td>
+<td><code>stage/pieces.py</code>, <code>PerchHandle.list</code></td>
+</tr>
+<tr>
+<td><a id="stage-dcsn-dist"></a><code>stage.dcsn.dist</code></td>
+<td>The joint law of the states of this perch, the measure that the forward builders write there, with the rule that gives it; <code>stage.cntn["a"].dist</code> is its marginal on one state.</td>
+<td><code>MeasureReading</code></td>
+<td><code>MeasureReading(version=ElaboratedStage('cons', specified), identity='cons:m…</code></td>
+<td><code>stage/pieces.py</code>, <code>PerchHandle.dist</code></td>
+</tr>
+<tr>
 <td><a id="stage-dcsn-builder"></a><code>stage.dcsn.builder</code></td>
 <td>The builders of the edge that leaves this perch, <code>fwd</code> and <code>bwd</code>, and at decision <code>policy</code>.</td>
 <td><code>PerchBuilders</code></td>
@@ -9300,6 +9706,27 @@
 <td><code>NamedListing</code></td>
 <td><code>stage.dcsn.builder.fwd dcsn → cntn …</code></td>
 <td><code>stage/pieces.py</code>, <code>PerchBuilders.list</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-name"></a><code>stage.cntn[name]</code></td>
+<td>The address of the variable <code>name</code> at this perch, <code>stage.cntn["V"]</code>: a name, written with or without the mark of this perch.</td>
+<td><code>ObjectHandle</code></td>
+<td><code>["V"]</code>: <code>ObjectHandle(version=ElaboratedStage('cons', specified), identity='cons:cnt…</code></td>
+<td><code>stage/pieces.py</code>, <code>PerchHandle.__getitem__</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-list"></a><code>stage.cntn.list()</code></td>
+<td>The variables of this perch, the states first, each with its role and the attachment status of its function, and the shocks drawn before this perch.</td>
+<td><code>PerchListing</code></td>
+<td><code>a state …</code></td>
+<td><code>stage/pieces.py</code>, <code>PerchHandle.list</code></td>
+</tr>
+<tr>
+<td><a id="stage-cntn-dist"></a><code>stage.cntn.dist</code></td>
+<td>The joint law of the states of this perch, the measure that the forward builders write there, with the rule that gives it; <code>stage.cntn["a"].dist</code> is its marginal on one state.</td>
+<td><code>MeasureReading</code></td>
+<td><code>MeasureReading(version=ElaboratedStage('cons', specified), identity='cons:m…</code></td>
+<td><code>stage/pieces.py</code>, <code>PerchHandle.dist</code></td>
 </tr>
 <tr>
 <td><a id="stage-cntn-builder"></a><code>stage.cntn.builder</code></td>
@@ -9368,7 +9795,7 @@
 <td><a id="stage-builder-bwd-list"></a><code>stage.builder.bwd.list()</code></td>
 <td>The graph's pieces in order of application, each under its whole name, with the kind column, what it produces and its number: a builder its position among the builders, a primitive its position among the primitives of its own builder.</td>
 <td><code>Listing</code></td>
-<td><code>1 cntn_to_dcsn builder → 𝑉 …</code></td>
+<td><code>1 cntn_to_dcsn builder → 𝑉∼ …</code></td>
 <td><code>stage/pieces.py</code>, <code>GraphHandle.list</code></td>
 </tr>
 <tr>
@@ -9396,15 +9823,15 @@
 <td><a id="stage-builder-bwd-signature"></a><code>stage.builder.bwd.signature()</code></td>
 <td>The typed inputs and outputs of this graph.</td>
 <td><code>Signature</code></td>
-<td><code>in 𝑉≻ : Xa → [−∞, ∞) …</code></td>
+<td><code>in 𝑉≻ : (a : Xa) → [−∞, ∞) …</code></td>
 <td><code>stage/pieces.py</code>, <code>GraphHandle.signature</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-bwd-denote"></a><code>stage.builder.bwd.denote()</code></td>
+<td><a id="stage-builder-bwd-math"></a><code>stage.builder.bwd.math</code></td>
 <td>The graph's mathematical record.</td>
 <td><code>Composite</code></td>
 <td><code>STAGE cons / BACKWARD BUILDERS …</code></td>
-<td><code>stage/pieces.py</code>, <code>GraphHandle.denote</code></td>
+<td><code>stage/pieces.py</code>, <code>GraphHandle.math</code></td>
 </tr>
 <tr>
 <td><a id="stage-builder-bwd-obligations"></a><code>stage.builder.bwd.obligations()</code></td>
@@ -9419,6 +9846,13 @@
 <td><code>BoundMethods</code></td>
 <td><code>cntn_to_dcsn.evaluate !Linear !Cartesian(m_d=(m_min, m_max, n_m)) "cons-por…</code></td>
 <td><code>stage/pieces.py</code>, <code>GraphHandle.methods</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-bwd-handlers"></a><code>stage.builder.bwd.handlers()</code></td>
+<td>The handler entries within this graph.</td>
+<td><code>Rows</code></td>
+<td><code>place handler …</code></td>
+<td><code>stage/pieces.py</code>, <code>GraphHandle.handlers</code></td>
 </tr>
 <tr>
 <td><a id="stage-builder-bwd-key"></a><code>stage.builder.bwd[key]</code></td>
@@ -9459,7 +9893,7 @@
 <td><a id="stage-builder-fwd-list"></a><code>stage.builder.fwd.list()</code></td>
 <td>The graph's pieces in order of application, each under its whole name, with the kind column, what it produces and its number: a builder its position among the builders, a primitive its position among the primitives of its own builder.</td>
 <td><code>Listing</code></td>
-<td><code>1 arvl_to_dcsn builder → μ …</code></td>
+<td><code>1 arvl_to_dcsn builder → μ∼ …</code></td>
 <td><code>stage/pieces.py</code>, <code>GraphHandle.list</code></td>
 </tr>
 <tr>
@@ -9491,11 +9925,11 @@
 <td><code>stage/pieces.py</code>, <code>GraphHandle.signature</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-fwd-denote"></a><code>stage.builder.fwd.denote()</code></td>
+<td><a id="stage-builder-fwd-math"></a><code>stage.builder.fwd.math</code></td>
 <td>The graph's mathematical record.</td>
 <td><code>Composite</code></td>
 <td><code>STAGE cons / FORWARD BUILDERS …</code></td>
-<td><code>stage/pieces.py</code>, <code>GraphHandle.denote</code></td>
+<td><code>stage/pieces.py</code>, <code>GraphHandle.math</code></td>
 </tr>
 <tr>
 <td><a id="stage-builder-fwd-obligations"></a><code>stage.builder.fwd.obligations()</code></td>
@@ -9512,6 +9946,13 @@
 <td><code>stage/pieces.py</code>, <code>GraphHandle.methods</code></td>
 </tr>
 <tr>
+<td><a id="stage-builder-fwd-handlers"></a><code>stage.builder.fwd.handlers()</code></td>
+<td>The handler entries within this graph.</td>
+<td><code>Rows</code></td>
+<td><code>place handler …</code></td>
+<td><code>stage/pieces.py</code>, <code>GraphHandle.handlers</code></td>
+</tr>
+<tr>
 <td><a id="stage-builder-fwd-key"></a><code>stage.builder.fwd[key]</code></td>
 <td>One box of this graph by its whole name, <code>stage.builder.bwd.primitives["cntn_to_dcsn:Aggregation"]</code>.</td>
 <td><code>BubbleHandle</code></td>
@@ -9519,144 +9960,242 @@
 <td><code>stage/pieces.py</code>, <code>GraphHandle.__getitem__</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-box"></a><code>stage.builder["cntn", "dcsn"].box</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-box"></a><code>stage.builder["cntn_to_dcsn"].box</code></td>
 <td><code>version</code> is its stage version; <code>box</code> is the DisCoPy bubble.</td>
 <td><code>Builder</code></td>
 <td><code>bellman.native.hypergraphs.Builder(frobenius.Diagram(inside=(rigid.Layer(fr…</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.box</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-list"></a><code>stage.builder["cntn", "dcsn"].list()</code></td>
-<td>The tree of the interior's pieces in order of application, each under the key that reaches it from this handle, with the kind column and what it produces: a builder's or a sub-builder's primitives numbered as the <code>operations</code> block of its card numbers them, a sub-builder's row unnumbered with its primitives under it; <code>primitives.list()</code> opens the sub-builders and lists the primitives alone with the same numbers; a block's lines, the <code>!doc</code> line among them, unnumbered.</td>
+<td><a id="stage-builder-cntn-to-dcsn-list"></a><code>stage.builder["cntn_to_dcsn"].list()</code></td>
+<td>The tree of the interior's pieces in order of application, each under the key that reaches it from this handle, with the kind column and what it produces: a builder's or a sub-builder's primitives numbered as the <code>operations</code> block of its card numbers them, a sub-builder's row unnumbered with its primitives under it; <code>primitives.list()</code> opens the sub-builders and lists the primitives alone with the same numbers; a block's lines, the <code>!doc</code> line among them, unnumbered: the stage file's lines and the lines an addition appends.</td>
 <td><code>Listing</code></td>
 <td><code>1 Pullback primitive …</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.list</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-denote"></a><code>stage.builder["cntn", "dcsn"].denote()</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-math"></a><code>stage.builder["cntn_to_dcsn"].math</code></td>
 <td>This piece's mathematical record, with typed wires and contained pieces.</td>
 <td><code>Composite</code></td>
 <td><code>STAGE cons / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) …</code></td>
-<td><code>stage/pieces.py</code>, <code>BubbleHandle.denote</code></td>
+<td><code>stage/pieces.py</code>, <code>BubbleHandle.math</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-primitives"></a><code>stage.builder["cntn", "dcsn"].primitives</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-primitives"></a><code>stage.builder["cntn_to_dcsn"].primitives</code></td>
 <td>This piece with every sub-builder opened and compatible primitive operations merged.</td>
 <td><code>BubbleHandle</code></td>
 <td><code>Builder('cons', 'cntn_to_dcsn', primitives)</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.primitives</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-sub-builders"></a><code>stage.builder["cntn", "dcsn"].sub_builders</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-sub-builders"></a><code>stage.builder["cntn_to_dcsn"].sub_builders</code></td>
 <td>This piece at its authored sub-builder decomposition.</td>
 <td><code>BubbleHandle</code></td>
 <td><code>Builder('cons', 'cntn_to_dcsn', sub_builders)</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.sub_builders</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-diagram"></a><code>stage.builder["cntn", "dcsn"].diagram()</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-diagram"></a><code>stage.builder["cntn_to_dcsn"].diagram()</code></td>
 <td>The drawing of this piece's interior.</td>
 <td><code>Drawing</code></td>
 <td><code>Drawing of 3 boxes</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.diagram</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-signature"></a><code>stage.builder["cntn", "dcsn"].signature()</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-signature"></a><code>stage.builder["cntn_to_dcsn"].signature()</code></td>
 <td>The typed inputs and outputs of this piece.</td>
 <td><code>Signature</code></td>
-<td><code>in 𝑉≻ : Xa → [−∞, ∞) …</code></td>
+<td><code>in 𝑉≻ : (a : Xa) → [−∞, ∞) …</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.signature</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-kernels"></a><code>stage.builder["cntn", "dcsn"].kernels()</code></td>
-<td>The kernels of this builder as one <code>BuilderKernels</code> record, from which a numerical operator is constructed with no stage in hand: for each primitive operator in order of application, the function its <code>compile_kernel()</code> answers with the names of its arguments and its outputs, the parameters it reads with the values the calibration binds, the wires it reads and writes and its printed kernel, and for a row with no explicit function its printed relation in place of a function; then the builder's parameters with their values and the sets its pieces are read on.</td>
+<td><a id="stage-builder-cntn-to-dcsn-kernels"></a><code>stage.builder["cntn_to_dcsn"].kernels()</code></td>
+<td>The kernels of this builder as one <code>BuilderKernels</code> record, from which a numerical operator is constructed with no stage in hand: the <code>Kernel</code> of each primitive operator in order of application, then of each derivative line, with the builder's parameters and their values and the sets its kernels are read on; <code>kernels()[key]</code> answers the kernel whose key is <code>key</code>, <code>kernels()["marginal:Derivative:1"]</code> among them.</td>
 <td><code>BuilderKernels</code></td>
-<td><code>kernels of cntn_to_dcsn: 𝑉≻ → 𝑉 …</code></td>
+<td><code>kernels of cntn_to_dcsn: 𝑉≻ → 𝑉∼ …</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.kernels</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-dcsn-cntn-state-choice-measure"></a><code>stage.builder["dcsn", "cntn"].state_choice_measure()</code></td>
+<td><a id="stage-builder-dcsn-to-cntn-g"></a><code>stage.builder["dcsn_to_cntn"].g</code></td>
+<td>The kernel of the law of motion of this forward builder, the <code>Kernel</code> of its push-forward, which holds the one complete law of motion of its edge, <code>stage.builder["dcsn_to_cntn"].g</code>.</td>
+<td><code>Kernel</code></td>
+<td><code>Pushforward …</code></td>
+<td><code>stage/pieces.py</code>, <code>BubbleHandle.g</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-cntn-to-dcsn-g"></a><code>stage.builder["cntn_to_dcsn"].G</code></td>
+<td>The kernel of the value aggregator of this backward value builder or node, the <code>Kernel</code> of its own aggregation, <code>stage.builder["cntn_to_dcsn"].G</code> and <code>stage.builder["cntn_to_dcsn"]["risk_ce"].G</code>.</td>
+<td><code>Kernel</code></td>
+<td><code>Aggregation …</code></td>
+<td><code>stage/pieces.py</code>, <code>BubbleHandle.G</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-dcsn-to-cntn-shocks"></a><code>stage.builder["dcsn_to_cntn"].shocks</code></td>
+<td>The shocks drawn on the edge of this forward builder, a read-only mapping from the name of each shock, in the order of the draws, to its address, with <code>dist</code>, their joint law, and <code>list()</code>, each shock with its declared set; a forward builder that draws no shock answers an empty mapping.</td>
+<td><code>Shocks</code></td>
+<td><code>Ψ ℝ₊₊ …</code></td>
+<td><code>stage/pieces.py</code>, <code>BubbleHandle.shocks</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-dcsn-to-cntn-tmat"></a><code>stage.builder["dcsn_to_cntn"].tmat</code></td>
+<td>The numerical transition matrix supplied at this forward builder.</td>
+<td>—</td>
+<td>refused on <code>stage.builder["dcsn_to_cntn"]</code>: <code>ConstructionError: applications/portfolio-choice/declaration/stages/cons/co…</code></td>
+<td><code>stage/pieces.py</code>, <code>BubbleHandle.tmat</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-dcsn-to-cntn-state-choice-measure"></a><code>stage.builder["dcsn_to_cntn"].state_choice_measure()</code></td>
 <td>The joint measure of state and choice for a forward decision builder.</td>
 <td><code>Lambda</code></td>
 <td><code>mu …</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.state_choice_measure</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-obligations"></a><code>stage.builder["cntn", "dcsn"].obligations()</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-obligations"></a><code>stage.builder["cntn_to_dcsn"].obligations()</code></td>
 <td>The stage's authored conditions and type checks concerning this piece.</td>
 <td><code>Obligations</code></td>
-<td><code>aggregation-admissibility V(m_d) ∈ [−∞, ∞) …</code></td>
+<td><code>aggregation-admissibility V∼(m_d) ∈ [−∞, ∞) …</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.obligations</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-methods"></a><code>stage.builder["cntn", "dcsn"].methods</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-methods"></a><code>stage.builder["cntn_to_dcsn"].methods</code></td>
 <td>Bindings at this piece, inside it, and at the authored lines of the block it is built from.</td>
 <td><code>BoundMethods</code></td>
 <td><code>cntn_to_dcsn.evaluate !Linear !Cartesian(m_d=(m_min, m_max, n_m)) "cons-por…</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.methods</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-key"></a><code>stage.builder["cntn", "dcsn"][key]</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-handlers"></a><code>stage.builder["cntn_to_dcsn"].handlers()</code></td>
+<td>The handlers within this builder or covering this sub-builder.</td>
+<td><code>Rows</code></td>
+<td><code>place handler …</code></td>
+<td><code>stage/pieces.py</code>, <code>BubbleHandle.handlers</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-cntn-to-dcsn-key"></a><code>stage.builder["cntn_to_dcsn"][key]</code></td>
 <td>One box inside it by name, the kind compared without regard to case; a tuple of keys walks one level down per element.</td>
 <td><code>BoxHandle</code></td>
 <td><code>["pullback"]</code>: <code>Operator('cons', 'cntn_to_dcsn:Pullback')</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.__getitem__</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-pullback-box"></a><code>stage.builder["cntn", "dcsn"]["pullback"].box</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-pullback-box"></a><code>stage.builder["cntn_to_dcsn"]["pullback"].box</code></td>
 <td><code>version</code> is its stage version and <code>box</code> the retained DisCoPy box.</td>
 <td><code>Box</code></td>
 <td><code>frobenius.Box('cntn_to_dcsn:Pullback', frobenius.Ty(Sort('cons:function:cnt…</code></td>
 <td><code>stage/pieces.py</code>, <code>BoxHandle.box</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-pullback-list"></a><code>stage.builder["cntn", "dcsn"]["pullback"].list()</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-pullback-list"></a><code>stage.builder["cntn_to_dcsn"]["pullback"].list()</code></td>
 <td>The pieces below this box: none, since a primitive operator or an authored line has no interior, so the listing prints <code>none</code>; the same verb at every level.</td>
 <td><code>Listing</code></td>
 <td><code>none</code></td>
 <td><code>stage/pieces.py</code>, <code>BoxHandle.list</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-pullback-denote"></a><code>stage.builder["cntn", "dcsn"]["pullback"].denote()</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-pullback-math"></a><code>stage.builder["cntn_to_dcsn"]["pullback"].math</code></td>
 <td>This box's mathematical record and card: an operator's mapping, typed wires, kernel and conditions, or an authored line's positioned statement, tags, control and methods.</td>
 <td><code>OperatorCard</code></td>
 <td><code>STAGE cons / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Pullback …</code></td>
-<td><code>stage/pieces.py</code>, <code>BoxHandle.denote</code></td>
+<td><code>stage/pieces.py</code>, <code>BoxHandle.math</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-pullback-kernel"></a><code>stage.builder["cntn", "dcsn"]["pullback"].kernel()</code></td>
-<td>The kernel applied by this operator, with its defining records in <code>origins</code>.</td>
+<td><a id="stage-builder-cntn-to-dcsn-pullback-kernel"></a><code>stage.builder["cntn_to_dcsn"]["pullback"].kernel</code></td>
+<td>The kernel this operation applies, as its <code>Kernel</code> record, with its printed text <code>math</code>, its declared sets <code>sort</code>, its function <code>func</code> and its definition records <code>origins</code>.</td>
 <td><code>Kernel</code></td>
-<td><code>𝑔 of dcsn_to_cntn: 𝑔(m_d, c) = m_d - c</code></td>
+<td><code>Pullback …</code></td>
 <td><code>stage/pieces.py</code>, <code>BoxHandle.kernel</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-pullback-compile-kernel"></a><code>stage.builder["cntn", "dcsn"]["pullback"].compile_kernel()</code></td>
-<td>The kernel as one plain Python function, the text <code>kernel().python</code> executed, on a symbolic or a calibrated version: its arguments are the kernel's own and then the parameters it reads, whose values <code>kernel().parameter_values</code> holds.</td>
-<td><code>function</code></td>
-<td><code>&lt;function g_dcsn_to_cntn&gt;</code></td>
-<td><code>stage/pieces.py</code>, <code>BoxHandle.compile_kernel</code></td>
-</tr>
-<tr>
-<td><a id="stage-builder-cntn-dcsn-pullback-signature"></a><code>stage.builder["cntn", "dcsn"]["pullback"].signature()</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-pullback-signature"></a><code>stage.builder["cntn_to_dcsn"]["pullback"].signature()</code></td>
 <td>The typed inputs and outputs of this box.</td>
 <td><code>Signature</code></td>
-<td><code>in 𝑉≻ : Xa → [−∞, ∞) …</code></td>
+<td><code>in 𝑉≻ : (a : Xa) → [−∞, ∞) …</code></td>
 <td><code>stage/pieces.py</code>, <code>BoxHandle.signature</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-pullback-obligations"></a><code>stage.builder["cntn", "dcsn"]["pullback"].obligations()</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-pullback-obligations"></a><code>stage.builder["cntn_to_dcsn"]["pullback"].obligations()</code></td>
 <td>The conditions this box owns.</td>
 <td><code>Obligations</code></td>
 <td><code>none</code></td>
 <td><code>stage/pieces.py</code>, <code>BoxHandle.obligations</code></td>
 </tr>
 <tr>
-<td><a id="stage-builder-cntn-dcsn-pullback-methods"></a><code>stage.builder["cntn", "dcsn"]["pullback"].methods</code></td>
+<td><a id="stage-builder-cntn-to-dcsn-pullback-methods"></a><code>stage.builder["cntn_to_dcsn"]["pullback"].methods</code></td>
 <td>The read-only bindings at this box and the authored lines it represents.</td>
 <td><code>BoundMethods</code></td>
 <td><code>none</code></td>
 <td><code>stage/pieces.py</code>, <code>BoxHandle.methods</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-cntn-to-dcsn-pullback-handlers"></a><code>stage.builder["cntn_to_dcsn"]["pullback"].handlers()</code></td>
+<td>The handler entries computing this operation.</td>
+<td><code>Rows</code></td>
+<td><code>none</code></td>
+<td><code>stage/pieces.py</code>, <code>BoxHandle.handlers</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-cntn-to-dcsn-g-name"></a><code>stage.builder["cntn_to_dcsn"].G.name</code></td>
+<td><code>name</code> is the printed name of the kernel, <code>𝐺≻</code> or <code>𝑔≺</code>, which the operations applying one law of motion share, and None for an operation that applies no function: a shock draw, an expectation, an evaluation, a choice and a relation with no explicit side.</td>
+<td><code>str</code></td>
+<td><code>'𝐺≻'</code></td>
+<td><code>display/printed_records.py</code>, <code>Kernel.name</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-cntn-to-dcsn-g-math"></a><code>stage.builder["cntn_to_dcsn"].G.math</code></td>
+<td><code>math</code> is the printed text of the kernel.</td>
+<td><code>str</code></td>
+<td><code>𝐺≻ : (V≻ : [−∞, ∞), m_d : Xm, c : ℝ₊₊) → [−∞, ∞), c ∈ Γ(m_d) …</code></td>
+<td><code>display/printed_records.py</code>, <code>Kernel.math</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-cntn-to-dcsn-g-sort"></a><code>stage.builder["cntn_to_dcsn"].G.sort</code></td>
+<td>The declared sets of the kernel, a <code>DeclaredSides</code> record: each argument and each output as the pair of its name and the term of its declared set, None where none is declared.</td>
+<td><code>DeclaredSides</code></td>
+<td><code>DeclaredSides(inputs=(('V≻', Interval(bounds=Range(left=Closed(), lower=Neg…</code></td>
+<td><code>display/printed_records.py</code>, <code>Kernel.sort</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-cntn-to-dcsn-g-func"></a><code>stage.builder["cntn_to_dcsn"].G.func</code></td>
+<td>The kernel evaluated at the calibration of the stage, its arguments given by position or by name, with the plain function behind it at <code>func.compiled</code>; refused under <code>kernel-target</code> or <code>kernel-form</code> where the operation applies no function that its text can write.</td>
+<td><code>function</code></td>
+<td><code>&lt;function G_cntn&gt;</code></td>
+<td><code>display/printed_records.py</code>, <code>Kernel.func</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-cntn-to-dcsn-g-key-name"></a><code>stage.builder["cntn_to_dcsn"].G[name]</code></td>
+<td>The kernel of the one output <code>name</code>, the name matched as in a call, with the arguments that this output reads and no other.</td>
+<td><code>Kernel</code></td>
+<td><code>["V"]</code>: <code>Aggregation …</code></td>
+<td><code>display/printed_records.py</code>, <code>Kernel.__getitem__</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-dcsn-to-cntn-shocks-name"></a><code>stage.builder["dcsn_to_cntn"].shocks[name]</code></td>
+<td>The address of the shock <code>name</code> of this edge, with the readings <code>var</code>, its population variable, and <code>dist</code>, its law; a name that is no shock of the edge is refused with the shocks of the edge.</td>
+<td><code>ObjectHandle</code></td>
+<td><code>["Ψ"]</code>: <code>ObjectHandle(version=ElaboratedStage('port', symbolic), identity='port:shck…</code></td>
+<td><code>stage/objects.py</code>, <code>Shocks.__getitem__</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-dcsn-to-cntn-shocks-dist"></a><code>stage.builder["dcsn_to_cntn"].shocks.dist</code></td>
+<td>The joint law of the shocks of the edge: the marginal on the shocks of the measure after the last draw.</td>
+<td><code>MeasureReading</code></td>
+<td><code>MeasureReading(version=ElaboratedStage('port', symbolic), identity='port:me…</code></td>
+<td><code>stage/objects.py</code>, <code>Shocks.dist</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-dcsn-to-cntn-shocks-list"></a><code>stage.builder["dcsn_to_cntn"].shocks.list()</code></td>
+<td>Each shock of the edge with its declared set, in the order of the draws.</td>
+<td><code>NamedListing</code></td>
+<td><code>Ψ ℝ₊₊ …</code></td>
+<td><code>stage/objects.py</code>, <code>Shocks.list</code></td>
+</tr>
+<tr>
+<td><a id="stage-builder-arvl-to-dcsn-shocks-dist-tree"></a><code>stage.builder["arvl_to_dcsn"].shocks["ψ"].dist.tree</code></td>
+<td>The tree of a law that one declaration states alone, the law whose record <code>math</code> is the record of that declaration: the right side of the line as nested nodes, each the triple of a name (a family, an operation, <code>exp</code> or <code>Mixture</code>), its arguments as the package prints them, and their numbers at the values of the parameters that the stage holds.</td>
+<td><code>tuple</code></td>
+<td><code>('LogNormal', ('-σ_ψ^2/2', 'σ_ψ'), (None, None))</code></td>
+<td><code>stage/objects.py</code>, <code>MeasureReading.tree</code></td>
 </tr>
 <tr>
 <td><a id="stage-initial-backward-cntn-to-dcsn-key"></a><code>stage.initial.backward["cntn_to_dcsn"][key]</code></td>
@@ -9680,31 +10219,24 @@
 <td><code>stage/pieces.py</code>, <code>BoxHandle.list</code></td>
 </tr>
 <tr>
-<td><a id="stage-initial-backward-cntn-to-dcsn-value-denote"></a><code>stage.initial.backward["cntn_to_dcsn"]["value"].denote()</code></td>
+<td><a id="stage-initial-backward-cntn-to-dcsn-value-math"></a><code>stage.initial.backward["cntn_to_dcsn"]["value"].math</code></td>
 <td>This box's mathematical record and card: an operator's mapping, typed wires, kernel and conditions, or an authored line's positioned statement, tags, control and methods.</td>
 <td><code>AuthoredCard</code></td>
 <td><code>STAGE cons / BACKWARD BLOCK cntn_to_dcsn / value …</code></td>
-<td><code>stage/pieces.py</code>, <code>BoxHandle.denote</code></td>
+<td><code>stage/pieces.py</code>, <code>BoxHandle.math</code></td>
 </tr>
 <tr>
-<td><a id="stage-initial-backward-cntn-to-dcsn-value-kernel"></a><code>stage.initial.backward["cntn_to_dcsn"]["value"].kernel()</code></td>
-<td>The kernel applied by this operator, with its defining records in <code>origins</code>.</td>
+<td><a id="stage-initial-backward-cntn-to-dcsn-value-kernel"></a><code>stage.initial.backward["cntn_to_dcsn"]["value"].kernel</code></td>
+<td>The kernel this operation applies, as its <code>Kernel</code> record, with its printed text <code>math</code>, its declared sets <code>sort</code>, its function <code>func</code> and its definition records <code>origins</code>.</td>
 <td>—</td>
 <td>refused on <code>stage.initial.backward["cntn_to_dcsn"]["value"]</code>: <code>ConstructionError: applications/portfolio-choice/declaration/stages/cons/co…</code></td>
 <td><code>stage/pieces.py</code>, <code>BoxHandle.kernel</code></td>
 </tr>
 <tr>
-<td><a id="stage-initial-backward-cntn-to-dcsn-value-compile-kernel"></a><code>stage.initial.backward["cntn_to_dcsn"]["value"].compile_kernel()</code></td>
-<td>The kernel as one plain Python function, the text <code>kernel().python</code> executed, on a symbolic or a calibrated version: its arguments are the kernel's own and then the parameters it reads, whose values <code>kernel().parameter_values</code> holds.</td>
-<td>—</td>
-<td>refused on <code>stage.initial.backward["cntn_to_dcsn"]["value"]</code>: <code>ConstructionError: applications/portfolio-choice/declaration/stages/cons/co…</code></td>
-<td><code>stage/pieces.py</code>, <code>BoxHandle.compile_kernel</code></td>
-</tr>
-<tr>
 <td><a id="stage-initial-backward-cntn-to-dcsn-value-signature"></a><code>stage.initial.backward["cntn_to_dcsn"]["value"].signature()</code></td>
 <td>The typed inputs and outputs of this box.</td>
 <td><code>Signature</code></td>
-<td><code>in V≻ : {V≻} …</code></td>
+<td><code>in V≻ : [−∞, ∞) @ !vlu @ !cntn …</code></td>
 <td><code>stage/pieces.py</code>, <code>BoxHandle.signature</code></td>
 </tr>
 <tr>
@@ -9722,6 +10254,13 @@
 <td><code>stage/pieces.py</code>, <code>BoxHandle.methods</code></td>
 </tr>
 <tr>
+<td><a id="stage-initial-backward-cntn-to-dcsn-value-handlers"></a><code>stage.initial.backward["cntn_to_dcsn"]["value"].handlers()</code></td>
+<td>The handler entries computing this operation.</td>
+<td><code>Rows</code></td>
+<td><code>none</code></td>
+<td><code>stage/pieces.py</code>, <code>BoxHandle.handlers</code></td>
+</tr>
+<tr>
 <td><a id="stage-initial-backward-policy-objective-definition"></a><code>stage.initial.backward["policy", "objective"].definition</code></td>
 <td>One entry of the definitions table: a name the stage file declares, once, in file order.</td>
 <td><code>Definition</code></td>
@@ -9729,11 +10268,11 @@
 <td><code>stage/pieces.py</code>, <code>LineHandle.definition</code></td>
 </tr>
 <tr>
-<td><a id="stage-initial-backward-policy-objective-denote"></a><code>stage.initial.backward["policy", "objective"].denote()</code></td>
+<td><a id="stage-initial-backward-policy-objective-math"></a><code>stage.initial.backward["policy", "objective"].math</code></td>
 <td>The authored relation, positioned statement and annotations of this line, as the same record a line with a box answers.</td>
 <td><code>AuthoredCard</code></td>
 <td><code>STAGE port / POLICY BLOCK policy / objective …</code></td>
-<td><code>stage/pieces.py</code>, <code>LineHandle.denote</code></td>
+<td><code>stage/pieces.py</code>, <code>LineHandle.math</code></td>
 </tr>
 <tr>
 <td><a id="stage-initial-backward-policy-objective-methods"></a><code>stage.initial.backward["policy", "objective"].methods</code></td>
@@ -9772,14 +10311,14 @@
 </tr>
 <tr>
 <td><a id="stage-settings-name"></a><code>stage.settings[name]</code></td>
-<td>One setting of a version, <code>stage.settings["n_a"]</code>: its <code>name</code>; its <code>domain</code>, the set its declaration in the methods file names, None for a setting no file declares; its configured <code>value</code>, or <code>unbound</code> where no configuration has valued it; and <code>readers</code>, the triples of the place that reads it, the method word there and the outer word of the grid typed at that place where the grid reads the setting, as a bound or a count of one of its factors or as its declared points, <code>("policy", "!egm", "!Cartesian")</code>, the word empty otherwise, <code>("dcsn_to_arvl.E_ψ_ξ", "!gauss_hermite", "")</code>; <code>readers</code> is empty for a setting no component names.</td>
+<td>One setting of a version, <code>stage.settings["n_a"]</code>: its <code>name</code>; its <code>domain</code>, the set its declaration in the methods file names, None for a setting no file declares; its bound <code>value</code>, or <code>unbound</code> where no settings source has valued it; and <code>readers</code>, the triples of the place that reads it, the method word there and the outer word of the grid typed at that place where the grid reads the setting, as a bound or a count of one of its factors or as its declared points, <code>("policy", "!egm", "!Cartesian")</code>, the word empty otherwise, <code>("dcsn_to_arvl.E_ψ_ξ", "!gauss_hermite", "")</code>; <code>readers</code> is empty for a setting no component names.</td>
 <td><code>Setting</code></td>
 <td><code>["n_a"]</code>: <code>n_a = 800 : ℕ, read at policy by !egm for its grid !Cartesian</code></td>
 <td><code>stage/pieces.py</code>, <code>Settings.__getitem__</code></td>
 </tr>
 <tr>
 <td><a id="stage-settings-attribute-name"></a><code>stage.settings.&lt;name&gt;</code></td>
-<td>The value alone of one setting, read by its name as an attribute, <code>stage.settings.n_a</code>: the <code>value</code> of the record <code>stage.settings["n_a"]</code>, the configured value.</td>
+<td>The value alone of one setting, read by its name as an attribute, <code>stage.settings.n_a</code>: the <code>value</code> of the record <code>stage.settings["n_a"]</code>, the bound value.</td>
 <td><code>int</code></td>
 <td><code>.n_a</code>: <code>800</code></td>
 <td><code>stage/pieces.py</code>, <code>Settings.__getattr__</code></td>

@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -3831,10 +3921,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-inspect-the-declaration" class="md-nav__link">
+  <a href="#2-declaration-files" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 Inspect the declaration
+        2 Declaration files
       
     </span>
   </a>
@@ -6024,7 +6114,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7726,7 +7816,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7903,10 +7993,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-inspect-the-declaration" class="md-nav__link">
+  <a href="#2-declaration-files" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 Inspect the declaration
+        2 Declaration files
       
     </span>
   </a>
@@ -7984,11 +8074,12 @@
 <h1 id="pensions-and-retirement">Pensions and retirement<a class="headerlink" href="#pensions-and-retirement" title="Permanent link">&para;</a></h1>
 <p>A worker holds financial and pension assets and receives uncertain earnings. The worker chooses consumption and pension contributions before deciding whether to work or retire next period. Retirement is irreversible. On retirement, the pension balance is paid out once, while a benefit continues each period.</p>
 <h2 id="1-the-decision-sequence">1 The decision sequence<a class="headerlink" href="#1-the-decision-sequence" title="Permanent link">&para;</a></h2>
-<p>The declaration separates three <a href="../../wiki/stage/">stages</a>, each stating one decision problem. <code>worker_saving</code> writes consumption and contributions; <code>retire_choice</code> writes the choice of next period's employment status; <code>retiree_saving</code> writes consumption and saving after retirement. A terminal stage specifies the final decision or bequest calculation. The user still supplies every terminal backward field it reads when realizing the model; the trellis file supplies none.</p>
+<p>The declaration separates three <a href="../../wiki/stage/">stages</a>, each stating one decision problem. <code>worker_saving</code> writes consumption and contributions; <code>retire_choice</code> writes the choice of next period's employment status; <code>retiree_saving</code> writes consumption and saving after retirement. A terminal stage stands last in the final period and passes on the terminal value, boundary data equal to zero, whose derivatives its methods file writes as zero. The user still supplies each continuation input required by its backward builders when realizing the model; the trellis file supplies none.</p>
 <p>The retirement-choice stage passes financial and pension balances to the work or retire branch. The connections between periods determine which saving stage follows. This makes the order of saving and retirement decisions available for inspection separately from any numerical method.</p>
-<h2 id="2-inspect-the-declaration">2 Inspect the declaration<a class="headerlink" href="#2-inspect-the-declaration" title="Permanent link">&para;</a></h2>
-<p>Read <a href="https://github.com/econ-ark/bellman/blob/main/applications/pension-retirement/declaration/stages/retire_choice/retire_choice.bl">the retirement-choice stage</a> and the <a href="https://github.com/econ-ark/bellman/blob/main/applications/pension-retirement/economics.md">model's source notes</a>. The files are in <code>applications/pension-retirement/</code>; <a href="../../overview/07-workbench/">Bellman Workbench</a> displays their equations, quantities and diagrams.</p>
-<p>Calibration and numerical settings are not supplied. The contribution incentive and terminal value still require confirmation against the model's source. Inspect the declaration as an illustrative model; this page reports no numerical solution.</p>
+<p><a id="2-inspect-the-declaration"></a></p>
+<h2 id="2-declaration-files">2 Declaration files<a class="headerlink" href="#2-declaration-files" title="Permanent link">&para;</a></h2>
+<p>Read <a href="https://github.com/econ-ark/bellman/blob/main/applications/pension-retirement/declaration/stages/retire_choice/retire_choice.bl">the retirement-choice stage</a> and the <a href="https://github.com/econ-ark/bellman/blob/main/applications/pension-retirement/economics.md">model's source notes</a>. The files are in <code>applications/pension-retirement/</code>; <a href="../../overview/07-workbench/">Bellman Workbench</a> displays their equations, variables and diagrams.</p>
+<p>No calibration is supplied, and the numerical settings are placeholder values written so that the settings of each stage can be bound. The contribution incentive and terminal value still require confirmation against the model's source. Inspect the declaration as an illustrative model; this page reports no numerical solution.</p>
 
 
 

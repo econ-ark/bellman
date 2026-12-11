@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7199,10 +7289,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-what-is-interpreted" class="md-nav__link">
+  <a href="#2-interpreted-parts-of-a-stage-file" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 What is interpreted
+        2 Interpreted parts of a stage file
       
     </span>
   </a>
@@ -7741,7 +7831,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7918,10 +8008,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-what-is-interpreted" class="md-nav__link">
+  <a href="#2-interpreted-parts-of-a-stage-file" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 What is interpreted
+        2 Interpreted parts of a stage file
       
     </span>
   </a>
@@ -8050,7 +8140,8 @@
 <p>Nothing reads <span class="arithmatex">\(D\)</span> as text. A declaration is elaborated before anything reads it, and what is then inspected, compared with the result of another declaration, or described in words is <span class="arithmatex">\(E\)</span>: files that differ in spelling or in the order of their blocks elaborate to one stage, and the meaning of a file is read from its elaborated stage. The interpretation of <span class="arithmatex">\(E\)</span>, the second step of Υ, is stated by the <a href="../bellman_calculus/">Bellman calculus</a> and <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> and computed by no function.</p>
 <p>The word is the one of programming-language theory, where elaboration translates a surface syntax into a fully explicit, typed core form and fails where the source does not type-check. Pfenning (2021, §1, p. L11.1) introduces it as "a translation mediating between specific forms of concrete syntax and internal representation in abstract syntax", whose result is a signature of typed definitions and which produces none when an expression does not type-check (§4, p. L11.6); Ferreira and Pientka (2014, abstract) elaborate a source language in which arguments may be omitted "to a fully explicit core language" and prove that what elaborates type-checks there. The elaborator of the package is such a translation: it makes every type and every structure the stage file leaves to be inferred explicit in <span class="arithmatex">\(E\)</span>, or refuses the file (<a href="../elaborated_stage/">Elaborated stage</a> §1).</p>
 <p>Two maps that a language model computes stand around the elaborator. The <a href="../bellman_sym_writer/">Bellman-SYM writer</a> <span class="arithmatex">\(\Upsilon_0 : M \to D\)</span> writes a declaration from a description <span class="arithmatex">\(M\)</span> of the model in prose and displayed equations, named BellmanStageProse, and the <a href="../prose_writer/">prose writer</a> <span class="arithmatex">\(\Upsilon_1 : E \to M'\)</span> writes a description from the elaborated stage's printed form. Each is a map and not the instruction text under which the model computes it, and the elaborator followed by the prose writer, <span class="arithmatex">\(\Upsilon_1 \circ S\)</span>, is a reading of Υ in words. The Bellman-SYM writer works against Υ: many files have one meaning, and it must find one of them.</p>
-<h2 id="2-what-is-interpreted">2 What is interpreted<a class="headerlink" href="#2-what-is-interpreted" title="Permanent link">&para;</a></h2>
+<p><a id="2-what-is-interpreted"></a></p>
+<h2 id="2-interpreted-parts-of-a-stage-file">2 Interpreted parts of a stage file<a class="headerlink" href="#2-interpreted-parts-of-a-stage-file" title="Permanent link">&para;</a></h2>
 <p>An equation supplies its mathematical relationship. The header of a <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">block</a> supplies its declared inputs, outputs, domains, and information contexts; the <a href="../signature/">builder signature</a> is derived from the <a href="../operator/">operator</a> the block denotes. Scope determines which occurrences a definition or expectation binds. A block name identifies the block; its spelling does not manufacture a transition or objective.</p>
 <p>The resulting stage can still have free <a href="../parameters/">parameters</a> and continuation inputs. Construction does not solve the stage or supply values for those free inputs. <a href="../calibration/">Calibration</a> supplies parameter values; <a href="../methodization/">methodization</a> attaches numerical methods to supported operations.</p>
 <h2 id="3-the-mathematical-contract">3 The mathematical contract<a class="headerlink" href="#3-the-mathematical-contract" title="Permanent link">&para;</a></h2>
@@ -8060,7 +8151,7 @@
  = \omega^{\mathcal B}\bigl(\Upsilon(t_1),\ldots,\Upsilon(t_n)\bigr).
 \]</div>
 <p>Here the <span class="arithmatex">\(t_i\)</span> are well-sorted syntactic arguments, <span class="arithmatex">\(\omega\)</span> is a constructor, and <span class="arithmatex">\(\omega^{\mathcal B}\)</span> is its declared interpretation. <a href="../initial_algebra/">Initial-algebra semantics</a> states the setting in which this extension is unique. Binding and equations imposed on syntax require their own treatment; the display alone does not provide it.</p>
-<p>Reading the stage's <a href="../field/">fields</a> as functions of its states additionally needs conditions such as state sufficiency, integrability, and a measurable feasible policy. These obligations are distinct from grammar checks and from the correctness of a software implementation. <a href="../../bellman-calculus/APPX-A-SEMANTICS/">Semantics</a> and the <a href="../../Bellman-Sym/API/stage/01-the-stage/">construction account</a> distinguish these responsibilities.</p>
+<p>Representing the stage's <a href="../field/">variables</a> by functions of the states of their perches additionally needs conditions such as state sufficiency, integrability, and a measurable feasible policy. These obligations are distinct from grammar checks and from the correctness of a software implementation. <a href="../../bellman-calculus/APPX-A-SEMANTICS/">Semantics</a> and the <a href="../../Bellman-Sym/API/stage/01-the-stage/">construction account</a> distinguish these responsibilities.</p>
 
 
 

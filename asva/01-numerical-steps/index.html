@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6079,7 +6169,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7781,7 +7871,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8103,9 +8193,9 @@
 <strong>See also</strong> — <a href="../../Bellman-Sym/10-constraints/">Constraints</a> §4: the inverse Euler statement of a stage file, which the endogenous grid method reads.</p>
 </details>
 <h2 id="1-the-names-of-the-arguments">1 The names of the arguments<a class="headerlink" href="#1-the-names-of-the-arguments" title="Permanent link">&para;</a></h2>
-<p>The suffix of an argument's name gives the perch at which its quantity stands: <code>_arvl</code> the arrival perch, <code>_dcsn</code> the decision perch and <code>_cntn</code> the continuation perch (<a href="../../wiki/perch/">perch</a>). <code>v</code> is a value, <code>dv</code> a marginal value, <code>ddv</code> the second derivative of the value, <code>c</code> a control and <code>x</code> the state coordinate of a grid; the suffix <code>_i</code> marks the entry at one grid point. The suffix <code>_hat</code> marks a result of the endogenous grid step before an upper envelope: where the continuation value is not concave, the Euler equation has several solutions at some decision states, and the upper envelope keeps, at each such state, the solution with the highest value. <code>fixed_state</code> is a state held constant during the step, such as the housing stock of a household that keeps its house, and is <code>0.0</code> when there is none.</p>
+<p>An argument's suffix names the perch to which the numerical input belongs: <code>_arvl</code> the arrival perch, <code>_dcsn</code> the decision perch and <code>_cntn</code> the continuation perch (<a href="../../wiki/perch/">perch</a>). <code>v</code> is a value, <code>dv</code> a marginal value, <code>ddv</code> the second derivative of the value, <code>c</code> a control and <code>x</code> the state coordinate of a grid; the suffix <code>_i</code> marks the entry at one grid point. The suffix <code>_hat</code> marks a result of the endogenous grid step before an upper envelope: where the continuation value is not concave, the Euler equation has several solutions at some decision states, and the upper envelope keeps, at each such state, the solution with the highest value. <code>fixed_state</code> is a state held constant during the step, such as the housing stock of a household that keeps its house, and is <code>0.0</code> when there is none.</p>
 <h2 id="2-the-one-dimensional-step">2 The one-dimensional step<a class="headerlink" href="#2-the-one-dimensional-step" title="Permanent link">&para;</a></h2>
-<p>The endogenous grid method (Carroll 2006) computes, at each point of a grid of the continuation state, the control from the marginal continuation value there, and then the decision state from which that control leads to the point. <code>make_egm_1d</code> builds this step from four functions:</p>
+<p>The endogenous grid method (Carroll 2006) computes, at each point of a grid of the continuation state, a candidate control from the marginal continuation value there, and then the decision state from which that control leads to the point. <code>make_egm_1d</code> builds this step from four functions:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">make_egm_1d</span><span class="p">(</span><span class="n">fn_inv_euler</span><span class="p">,</span> <span class="n">fn_bellman_rhs</span><span class="p">,</span> <span class="n">fn_cntn_to_dcsn</span><span class="p">,</span> <span class="n">fn_concavity</span><span class="p">)</span>
 </code></pre></div>
 <p>The four arguments are functions of numbers compiled with <code>numba.njit</code>, the decorator of the Numba package that compiles a Python function to machine code. Each holds the model's parameters as constants: Numba reads their values when it compiles the function, at the step's first call, so a model with other parameter values needs its own four functions and its own step.</p>
@@ -8143,7 +8233,7 @@
 <p>The call returns the step, a function that Numba compiles at its first call:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">egm_step</span><span class="p">(</span><span class="n">dv_cntn</span><span class="p">,</span> <span class="n">ddv_cntn</span><span class="p">,</span> <span class="n">v_cntn</span><span class="p">,</span> <span class="n">x_cntn</span><span class="p">,</span> <span class="n">fixed_state</span><span class="p">)</span>
 </code></pre></div>
-<p>Its first four arguments are one-dimensional arrays of one length: the marginal continuation value, its derivative and the continuation value at the points of the continuation grid <code>x_cntn</code>, and the grid itself. At each point the step calls the four functions in the order of the table, and it returns four arrays of the same length: the controls <code>c_hat</code>, the values <code>v_hat</code>, the endogenous grid <code>x_dcsn_hat</code> and the results of <code>fn_concavity</code>, <code>del_a</code>. The grid is an argument of the step, so one step computes on grids of every length without being compiled again. A function that Numba has not compiled is refused at the step's first call, with Numba's <code>TypingError</code>.</p>
+<p>Its first four arguments are one-dimensional arrays of one length: the marginal continuation value, its derivative and the continuation value at the points of the continuation grid <code>x_cntn</code>, and the grid itself. At each point the step calls the four functions in the order of the table, and it returns four arrays of the same length: the candidate controls <code>c_hat</code>, their values <code>v_hat</code>, the endogenous grid <code>x_dcsn_hat</code> and the results of <code>fn_concavity</code>, <code>del_a</code>. The grid is an argument of the step, so one step computes on grids of every length without being compiled again. A function that Numba has not compiled is refused at the step's first call, with Numba's <code>TypingError</code>.</p>
 <p>The example is one step of a consumption–savings problem at the decision perch: cash on hand <span class="arithmatex">\(m\)</span>, consumption <span class="arithmatex">\(c\)</span> and savings <span class="arithmatex">\(a = m - c\)</span>, the utility <span class="arithmatex">\(u(c) = c^{1-\rho}/(1-\rho)\)</span> with <span class="arithmatex">\(\rho = 2\)</span>, and the continuation value <span class="arithmatex">\(V_\succ(a) = -1/(1+a)\)</span> on a grid of savings. The first-order condition <span class="arithmatex">\(u'(c) = V_\succ'(a)\)</span> gives <span class="arithmatex">\(c = V_\succ'(a)^{-1/\rho} = 1 + a\)</span>; the point of the endogenous grid is <span class="arithmatex">\(m = a + c = 1 + 2a\)</span>; the value is <span class="arithmatex">\(u(c) + V_\succ(a) = -2/(1 + a)\)</span>; and the derivative of savings with respect to cash on hand, <span class="arithmatex">\(u''(c)/(u''(c) + V_\succ''(a))\)</span>, is one half at every point. The listing passes <span class="arithmatex">\(V_\succ'\)</span>, <span class="arithmatex">\(V_\succ''\)</span> and <span class="arithmatex">\(V_\succ\)</span> at the savings grid as the step's arguments <code>dv_cntn</code>, <code>ddv_cntn</code> and <code>v_cntn</code>, and names the endogenous grid, which is in cash on hand, <code>m_hat</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">njit</span>
@@ -8249,7 +8339,7 @@
 <p><code>g_transition(x_arvl, params)</code> returns the decision states <span class="arithmatex">\(g(x)\)</span> of an array of arrival states <span class="arithmatex">\(x\)</span>, <code>params</code> being an array of the model's parameters. <code>interp_fn(xp, y_1, …, y_k, x)</code> interpolates k arrays given at the points <code>xp</code> at the points <code>x</code>, both sorted in increasing order, and returns the k results as a tuple. The call returns the function</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">compose</span><span class="p">(</span><span class="n">x_dcsn_src</span><span class="p">,</span> <span class="n">y_1</span><span class="p">,</span> <span class="o">...</span><span class="p">,</span> <span class="n">y_k</span><span class="p">,</span> <span class="n">x_arvl</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </code></pre></div>
-<p>which computes the targets <code>g_transition(x_arvl, params)</code> and returns <code>interp_fn(x_dcsn_src, y_1, …, y_k, targets)</code>: the arrays <code>y_1</code> to <code>y_k</code>, given at the decision states <code>x_dcsn_src</code>, evaluated at the decision states <span class="arithmatex">\(g(x)\)</span> of the points <span class="arithmatex">\(x\)</span> of the arrival grid. For a transition <span class="arithmatex">\(g\)</span> without a shock this is the pullback of each decision-perch function <span class="arithmatex">\(f\)</span> along the transition, the composition <span class="arithmatex">\(f \circ g\)</span>, which is what the backward builder from the decision perch to the arrival perch computes. The step computes no expectation: with a shock in the transition, the reader integrates over it. The first argument is the grid of decision states, the last two are the arrival grid and the parameter array, and every argument between them is an array to interpolate. <code>compose</code> is a Python function, and the two functions given to <code>make_compose_interp</code>, <code>g_transition</code> and <code>interp_fn</code>, may be Python functions or functions compiled by Numba. Asva supplies no interpolation function; linear interpolation by <code>numpy.interp</code> is one the reader may pass.</p>
+<p>which computes the targets <code>g_transition(x_arvl, params)</code> and returns <code>interp_fn(x_dcsn_src, y_1, …, y_k, targets)</code>: the arrays <code>y_1</code> to <code>y_k</code>, given at the decision states <code>x_dcsn_src</code>, evaluated at the decision states <span class="arithmatex">\(g(x)\)</span> of the points <span class="arithmatex">\(x\)</span> of the arrival grid. For a transition <span class="arithmatex">\(g\)</span> without a shock, the returned arrays approximate, at the points of the arrival grid, the pullback of each decision-perch function <span class="arithmatex">\(f\)</span> along the transition, the composition <span class="arithmatex">\(f \circ g\)</span>, which the backward builder from the decision perch to the arrival perch defines; the arrays <code>y_1</code> to <code>y_k</code> hold values of <span class="arithmatex">\(f\)</span> at grid points only, and <code>interp_fn</code> supplies <span class="arithmatex">\(f\)</span> between them. The step computes no expectation: with a shock in the transition, the reader integrates over it. The first argument is the grid of decision states, the last two are the arrival grid and the parameter array, and every argument between them is an array to interpolate. <code>compose</code> is a Python function, and the two functions given to <code>make_compose_interp</code>, <code>g_transition</code> and <code>interp_fn</code>, may be Python functions or functions compiled by Numba. Asva supplies no interpolation function; linear interpolation by <code>numpy.interp</code> is one the reader may pass.</p>
 <p>The example continues §2. The arrival state is the assets <span class="arithmatex">\(k\)</span> held before an income <span class="arithmatex">\(y\)</span>, so that cash on hand is <span class="arithmatex">\(m = Rk + y\)</span>, here with <span class="arithmatex">\(R = 1\)</span> and <span class="arithmatex">\(y = 1\)</span>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">asva.compose_interp</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_compose_interp</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
@@ -8304,7 +8394,7 @@
 <p><code>egm</code> builds the one-dimensional step of §2 from the records that the package <code>bellman</code> answers for a consumption stage, with no stage in hand:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">step</span> <span class="o">=</span> <span class="n">egm</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">decision</span><span class="p">,</span> <span class="n">savings</span><span class="p">,</span> <span class="n">evaluation</span><span class="p">)</span>
 </code></pre></div>
-<p><code>policy</code> and <code>decision</code> are the records <code>stage.dcsn.builder.policy.kernels()</code> and <code>stage.dcsn.builder.bwd.kernels()</code> (<a href="../../Bellman-Sym/API/stage/04-builder/">A builder</a> §5): for each piece of the builder, its compiled function with the names of its arguments and outputs, and the parameters' names and bound values. <code>egm</code> reads from <code>policy</code> the inverse Euler equation and the endogenous grid, and from <code>decision</code> the law of motion and the aggregation, and refuses any other record. <code>savings</code> is the grid of the continuation state and <code>evaluation</code> the grid of the decision state, both read by the caller from the stage's methods and settings: the exogenous grid of savings, which the grid entry of the policy builder states, <code>policy.grid : !Cartesian(a=(a_min, a_max, n_a))</code>, and the grid of the decision state, which the grid entry of the decision builder's Evaluation states, as <code>cntn_to_dcsn.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_m))</code> does in the consumption stage of the portfolio application. Each entry gives the grid's kind, <code>!Cartesian</code>, and for each coordinate its bounds and its number of points as names of settings, whose values the stage's settings file binds (<a href="../../Bellman-Sym/04-methodization/">Methodization</a> §3.2). The step returned, <code>step(value, marginal)</code>, takes the continuation value and its derivative as functions of the continuation state and returns the arrays of one endogenous grid step, <code>EndogenousGridStep</code>: the control, the continuation state, the value and the marginal value on the evaluation grid, and the endogenous grid with its control and value on the savings grid. The three functions the step applies are compiled once for their text, and the parameter values are passed at each call, so a new calibration needs no compilation. The lesson <code>tutorials/topics/kernels.ipynb</code> of the repository shows the records the step is built from.</p>
+<p><code>policy</code> and <code>decision</code> are the records <code>stage.dcsn.builder.policy.kernels()</code> and <code>stage.dcsn.builder.bwd.kernels()</code> (<a href="../../Bellman-Sym/API/stage/04-builder/">A builder</a> §5): for each piece of the builder, its compiled function with the names of its arguments and outputs, and the parameters' names and bound values. <code>egm</code> reads from <code>policy</code> the inverse Euler equation and the endogenous grid, and from <code>decision</code> the law of motion and the aggregation, and refuses any other record. <code>savings</code> is the grid of the continuation state and <code>evaluation</code> the grid of the decision state, both read by the caller from the stage's methods and settings. In the consumption stage of the portfolio application, the block <code>policy</code> of the methods file states the exogenous grid of savings, <code>grid : !Cartesian(a=(a_min, a_max, n_a, !expmult))</code>, and the block <code>cntn_to_dcsn</code> states the grid of the decision state for the decision builder's Evaluation, <code>evaluate.grid : !Cartesian(m=(m_min, m_max, n_m, !expmult))</code>. Each entry gives the grid's kind, <code>!Cartesian</code>, and for each coordinate its bounds and its number of points as names of settings, whose values the stage's settings file binds, followed here by the spacing <code>!expmult</code>, a multi-exponential spacing (<a href="../../Bellman-Sym/04-methodization/">Methodization</a> §3.2). The step returned, <code>step(value, marginal)</code>, takes the continuation value and its derivative as functions of the continuation state and returns the arrays of one endogenous grid step, <code>EndogenousGridStep</code>: on the evaluation grid, the control, the continuation state, the value and the continuation value at that state; and on the savings grid, the endogenous grid with the candidate control and value that the inverse Euler equation gives there, before any upper envelope. The step returns no marginal value: the stage states the derivative of its value by a piece of its own, which the caller evaluates. The control on the evaluation grid is the policy read from the candidates: the step interpolates the candidate controls linearly, ordered by their decision states, and holds each control between <code>margin</code> and the decision state less <code>margin</code>, where <code>margin</code> is a keyword argument of <code>egm</code> with the default <code>1e-10</code>; where the borrowing constraint binds, the control is the decision state less <code>margin</code>. The three functions the step applies are compiled once for their text, and the parameter values are passed at each call, so a new calibration needs no compilation. The lesson <code>tutorials/topics/kernels.ipynb</code> of the repository shows the records the step is built from.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Carroll, C. D. (2006). "The method of endogenous gridpoints for solving dynamic stochastic optimization problems." <em>Economics Letters</em> 91(3), 312–320.</li>

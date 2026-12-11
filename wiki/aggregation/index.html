@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="The pointwise aggregator G of a backward block and the aggregation operator that applies it; a statement may place one map inside the shock integral and another outside it, and the aggregation reads whatever wire the construction hands it.">
+        <meta name="description" content="The pointwise aggregator G of a backward block and the aggregation operator that applies it; a statement may place one map inside the shock integral and another outside it, and the aggregation reads the input wires the construction gives it.">
       
       
       
@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5547,10 +5637,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#how-the-construction-treats-it" class="md-nav__link">
+  <a href="#construction" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How the construction treats it
+        Construction
       
     </span>
   </a>
@@ -6061,7 +6151,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7763,7 +7853,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7940,10 +8030,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#how-the-construction-treats-it" class="md-nav__link">
+  <a href="#construction" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How the construction treats it
+        Construction
       
     </span>
   </a>
@@ -8079,40 +8169,43 @@
 
 <!-- synth: class=canonical, source=docs/bellman-calculus/03-Stages and perches.md, date=2026-09-12 -->
 <h1 id="aggregation">aggregation<a class="headerlink" href="#aggregation" title="Permanent link">&para;</a></h1>
-<p>The <strong>value aggregator</strong> <span class="arithmatex">\(\mathrm G\)</span> of a <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">backward block</a>, a block of a
+<p>The <strong>value aggregator</strong> <span class="arithmatex">\(G\)</span> of a <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">backward block</a>, a block of a
 <a href="../stage/">stage file</a> whose <a href="../builder/">builder</a> carries value functions backward, is the
 pointwise map that combines a continuation value with the current state,
-the control and the shock, <span class="arithmatex">\(\mathrm G_\succ(v, x, a, \eta)\)</span> on the decision
-edge and <span class="arithmatex">\(\mathrm G_\prec(v, x_\prec, \zeta)\)</span> on the arrival edge. In
-expected utility <span class="arithmatex">\(\mathrm G_\succ(v, x, a, \eta) = \mathrm r(x, a, \eta) + \beta v\)</span>.
+the control and the shock, <span class="arithmatex">\(G_\succ(v, x, a, \eta)\)</span> on the decision
+edge and <span class="arithmatex">\(G_\prec(v, x_\prec, \zeta)\)</span> on the arrival edge. In
+expected utility <span class="arithmatex">\(G_\succ(v, x, a, \eta) = \mathrm r(x, a, \eta) + \beta v\)</span>.
 The <strong>aggregation</strong> is the <a href="../operator/">operator</a> of the <a href="../semgraph/">semgraph</a> that applies it
 pointwise to the functions its <a href="../semgraph/">wires</a> carry; its kind is <code>Aggregation</code>
 (<a href="../../Bellman-Sym/reference/operations/#aggregation">operations</a>). A
 drawing labels it <code>Value aggregation 𝐺</code> where it yields the value functions
 of a <a href="../perch/">perch</a>, and <code>Apply 𝐺</code> for a map inside an expectation's brackets,
 whose result the expectation reads, and for a line of a policy block, which
-yields a candidate control or a coordinate.</p>
+yields a candidate, an auxiliary variable such as <code>c[&gt;]</code> and not the control,
+or a coordinate.</p>
 <h2 id="two-maps-around-the-integral">Two maps around the integral<a class="headerlink" href="#two-maps-around-the-integral" title="Permanent link">&para;</a></h2>
 <p>A <a href="../statement/">statement</a> of a backward block may apply one map to the continuation
 value before the shock is integrated and another to the result afterwards,
 so for one statement with one expectation the choice-value aggregator has
 the general form
 $$
-B_\succ(x,a,\mathrm v_\succ)
-=\mathrm G^{\mathrm{out}}<em Z__eta _mathsf>\succ\Bigl(\int</em>}\mathrm G^{\mathrm{in}<em>\succ\bigl(\mathrm v</em>\succ(\mathrm g_\succ(x,a,\eta)),x,a,\eta\bigr)\,\mu_\eta(\mathrm d\eta),\,x,\,a\Bigr)
+B_\succ(x,a,v_\succ)
+=G^{\mathrm{out}}<em Z__eta _mathsf>\succ\Bigl(\int</em>}G^{\mathrm{in}<em>\succ\bigl(v</em>\succ(g_\succ(x,a,\eta)),x,a,\eta\bigr)\,\mu_\eta(\mathrm d\eta),\,x,\,a\Bigr)
 $$
 (<a href="../../bellman-calculus/03-Stages%20and%20perches/#aggregation-inside-and-outside-the-integral">Stages and perches §2.3a</a>).
 The form with the aggregation inside the integral, the canonical display
-of §2.2, is the case <span class="arithmatex">\(\mathrm G^{\mathrm{out}}\)</span> the identity. The
+of §2.2, is the case <span class="arithmatex">\(G^{\mathrm{out}}\)</span> the identity. The
 reward-plus-discounted-expectation statement <code>V = u(c) + β·E_η(V[&gt;])</code> is
-the case <span class="arithmatex">\(\mathrm G^{\mathrm{in}}\)</span> the identity, and there the aggregation
+the case <span class="arithmatex">\(G^{\mathrm{in}}\)</span> the identity, and there the aggregation
 reads the expectation's result <span class="arithmatex">\(w\)</span> as its <a href="../sub_builder/">value input</a>,
-<span class="arithmatex">\(\mathrm G(w, m, c) = \mathrm u(c) + \beta w\)</span>. An Epstein–Zin
+<span class="arithmatex">\(G(w, m, c) = u(c) + \beta w\)</span>. An Epstein–Zin
 recursion has both maps nonlinear. The two placements coincide exactly when
-<span class="arithmatex">\(\mathrm G^{\mathrm{out}}\)</span> is affine in <span class="arithmatex">\(w\)</span>; otherwise the placement is
+<span class="arithmatex">\(G^{\mathrm{out}}\)</span> is affine in <span class="arithmatex">\(w\)</span>; otherwise the placement is
 part of the specification.</p>
-<h2 id="how-the-construction-treats-it">How the construction treats it<a class="headerlink" href="#how-the-construction-treats-it" title="Permanent link">&para;</a></h2>
-<p>The fold follows the authored order and never moves arithmetic across an
+<p><a id="how-the-construction-treats-it"></a></p>
+<h2 id="construction">Construction<a class="headerlink" href="#construction" title="Permanent link">&para;</a></h2>
+<p>The <strong>fold</strong>, the construction of the boxes from the statements of a block,
+follows the authored order and never moves arithmetic across an
 expectation. The arithmetic inside the brackets of an occurrence, an
 operator such as <code>E_η(·)</code> written inside a statement, is one aggregation
 box before that expectation; the arithmetic outside every occurrence is one
@@ -8120,9 +8213,7 @@ aggregation box per maximal pointwise segment, for a block without
 sub-builders one box after the expectations, producing the block's output
 functions. Whether a box's map is affine in its value inputs is never a
 condition of construction: a nonlinear function of an expectation is
-admitted as written. Re-timing the shock to its own edge, which exposes
-the intermediate information set as a perch, is available and not
-required.</p>
+admitted as written. The author may time the shock on its own edge to make the intermediate information available at a named perch.</p>
 <p>In a policy block the same kind carries the lines that define a candidate
 or a coordinate. A relational line, such as the candidate inequality
 <code>c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(dV[&gt;]) ⟂ a &gt;= 0</code> of the consumption stage, forms one
@@ -8144,14 +8235,16 @@ aggregator (<a href="../recursive_decision_process/">recursive decision process 
 <p>The aggregation box's data is the identity of the block's G record, the
 block's <a href="../statement/">value statements</a> retained as immutable terms; which part of them a
 box applies is its position in the term. No string and no callable is
-stored: the printer gives the equation, and the box's <code>compile_kernel()</code>
-answers one plain Python function whose arguments are the value inputs and
-coordinates of the <a href="../operator/#kernels">kernel</a> and then each
-<a href="../parameters/">parameter</a> it reads, made from the source text
-<code>kernel().python</code>, with the parameters' values passed at each call in the
-order <code>kernel().parameter_values</code> holds them. A row whose rule has no
-explicit side, such as a residual system, is refused under the rule
-<code>kernel-target</code> (<a href="../../Bellman-Sym/reference/refusals/">refusals</a>).</p>
+stored: the printer gives the equation. The box's <code>kernel</code> answers the
+record of the <a href="../operator/#kernels">kernel</a>, whose <code>func</code> evaluates it at the
+calibration of the stage and whose <code>func.compiled</code> is one plain Python
+function whose arguments are the value inputs and coordinates of the kernel
+and then each <a href="../parameters/">parameter</a> it reads, made from the source text
+that the kernel's <code>python</code> holds, with the parameters' values passed at each
+call in the order the kernel's <code>parameter_values</code> holds them. A row whose
+rule has no explicit side, such as a residual system, has no function: the
+<code>func</code> of its kernel is refused under the rule <code>kernel-target</code>
+(<a href="../../Bellman-Sym/reference/refusals/">refusals</a>).</p>
 <h2 id="related-concepts">Related concepts<a class="headerlink" href="#related-concepts" title="Permanent link">&para;</a></h2>
 <p><a href="../backward_builder/">backward builder</a>, <a href="../sub_builder/">sub-builder</a>, <a href="../semgraph/">semgraph</a>, <a href="../operator/">operator</a>,
 <a href="../statement/">statement</a>.</p>

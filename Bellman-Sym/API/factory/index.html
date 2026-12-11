@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1947,6 +1977,8 @@
       
         
       
+        
+      
     
     
     
@@ -2005,6 +2037,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2228,7 +2288,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2444,7 +2504,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2474,6 +2534,8 @@
   
     
     
+      
+        
       
         
       
@@ -2579,6 +2641,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3006,7 +3096,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3443,7 +3533,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7661,7 +7751,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7977,7 +8067,7 @@
 <h1 id="the-factory-api">The factory API<a class="headerlink" href="#the-factory-api" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>The Bellman factory is fourteen public functions of the package <code>bellman</code>, which act on two dictionaries of one shape and on one stage class. Three read files into a record or into the <a href="../../../wiki/trellis/">syntactic trellis</a>, the model as written, two elaborate, three bind, one appends a <a href="../../../wiki/period/">period</a>, one elaborates and binds a syntactic trellis in one call, one runs the whole route, two draw and one counts what a verb changed. This page lists them, with the page that states each one's signature, what it reads, what it returns and what it refuses; <a href="../../08-bellman-factory/">The Bellman factory</a> is the route through them on the durables model.</p>
+<p>The Bellman factory is fifteen public functions of the package <code>bellman</code>, which act on two dictionaries of one shape and on one stage class. Three read files into a record or into the <a href="../../../wiki/trellis/">syntactic trellis</a>, the model as written, two elaborate, three bind, one appends a <a href="../../../wiki/period/">period</a>, one elaborates and binds a syntactic trellis in one call, one binds again the stage occurrences whose records changed, one runs the whole route, two draw and one counts what a verb changed. Two further functions of the trellis API attach numerical results and release them. This page lists the functions, with the page that states each one's signature, what it reads, what it returns and what it refuses; <a href="../../08-bellman-factory/">The Bellman factory</a> is the route through them on the durables model.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
@@ -7998,43 +8088,43 @@
 </thead>
 <tbody>
 <tr>
-<td><code>bellman.stage.load_stage(path)</code></td>
-<td>the record of one stage file</td>
+<td><code>bellman.stage.load_stage(path, additions=())</code></td>
+<td>the record of one stage file, with the additions its methods files hold</td>
 <td><a href="stage-factory/">Stage functions</a> §2</td>
 </tr>
 <tr>
-<td><code>bellman.stage.elaborate_stage(record, bind=True)</code></td>
+<td><code>bellman.stage.elaborate_stage(record, *, bind=True)</code></td>
 <td>the stage of a record, with the sources it supplies bound</td>
 <td><a href="stage-factory/">Stage functions</a> §2</td>
 </tr>
 <tr>
-<td><code>bellman.trellis.load_recipe(directory, recipe, **fills)</code></td>
+<td><code>bellman.trellis.load_recipe(directory, recipe, texts=None, /, **fills)</code></td>
 <td>the syntactic trellis of a <a href="../../../wiki/spec_factory/">registry</a></td>
 <td><a href="spec-factory/">Recipe functions</a> §2</td>
 </tr>
 <tr>
-<td><code>bellman.trellis.assemble_trellis(directory, recipe, **fills)</code></td>
+<td><code>bellman.trellis.assemble_trellis(directory, recipe, /, **fills)</code></td>
 <td>the specified trellis of a registry</td>
 <td><a href="spec-factory/">Recipe functions</a> §4</td>
 </tr>
 <tr>
-<td><code>bellman.trellis.accrete(trellis, period, inter_connector=None)</code></td>
+<td><code>bellman.trellis.accrete(trellis, period, inter_connector=None, *, file=None)</code></td>
 <td>the trellis with the period appended</td>
 <td><a href="period-factory/">Period functions</a> §3</td>
 </tr>
 <tr>
-<td><code>bellman.period.diagram_period(trellis, h)</code></td>
+<td><code>bellman.period.diagram_period(trellis, h, selection=None)</code></td>
 <td>a drawing of one period</td>
 <td><a href="period-factory/">Period functions</a> §5</td>
 </tr>
 <tr>
-<td><code>bellman.trellis.load_trellis(file)</code></td>
+<td><code>bellman.trellis.load_trellis(file, texts=None)</code></td>
 <td>the syntactic trellis of a trellis file</td>
 <td><a href="trellis-factory/">The trellis factory</a> §2</td>
 </tr>
 <tr>
 <td><code>bellman.trellis.elaborate_trellis(syntactic, previous=None)</code></td>
-<td>the elaborated trellis, symbolic</td>
+<td>the elaborated trellis, each stage occurrence constructed with the additions its record names and with no calibration and no settings bound</td>
 <td><a href="trellis-factory/">The trellis factory</a> §3</td>
 </tr>
 <tr>
@@ -8053,14 +8143,24 @@
 <td><a href="trellis-factory/">The trellis factory</a> §4</td>
 </tr>
 <tr>
-<td><code>bellman.trellis.specify_trellis(syntactic, previous=None, kinds=KINDS)</code></td>
-<td>the specified trellis of a syntactic trellis, bound under the kinds <code>kinds</code> names among <code>calibration</code>, <code>methods</code> and <code>settings</code>, the three kinds of <code>KINDS</code>, each stage occurrence copied once</td>
+<td><code>bellman.trellis.specify_trellis(syntactic, previous=None, kinds=("calibration", "settings", "methods"))</code></td>
+<td>the specified trellis of a syntactic trellis, bound under the kinds <code>kinds</code> names among <code>calibration</code>, <code>settings</code> and <code>methods</code>, all three by default, each stage occurrence copied once</td>
 <td><a href="trellis-factory/">The trellis factory</a> §4.1</td>
 </tr>
 <tr>
-<td><code>bellman.trellis.respecify_trellis(specified, before, syntactic, kinds=KINDS)</code></td>
+<td><code>bellman.trellis.respecify_trellis(specified, before, syntactic, kinds=("calibration", "settings", "methods"))</code></td>
 <td>the trellis <code>specify_trellis(syntactic)</code> returns, made from the trellis specified for <code>before</code> by binding again the stage occurrences whose record changed</td>
 <td><a href="trellis-factory/">The trellis factory</a> §4.2</td>
+</tr>
+<tr>
+<td><code>bellman.trellis.supply_trellis(trellis, objects=None, *, record=None)</code></td>
+<td>a new trellis with numerical results attached at the named occurrences, each key <code>(h, key, reading)</code></td>
+<td><a href="trellis-factory/">The trellis factory</a> §10</td>
+</tr>
+<tr>
+<td><code>bellman.trellis.discard_trellis(trellis, *keys)</code></td>
+<td>a new trellis with the numerical results that <code>keys</code> name released at the named occurrences</td>
+<td><a href="trellis-factory/">The trellis factory</a> §10</td>
 </tr>
 <tr>
 <td><code>bellman.trellis.changed_positions(before, after)</code></td>
@@ -8068,18 +8168,18 @@
 <td><a href="trellis-factory/">The trellis factory</a> §5</td>
 </tr>
 <tr>
-<td><code>bellman.trellis.diagram_trellis(trellis, periods=None)</code></td>
+<td><code>bellman.trellis.diagram_trellis(trellis, periods=None, selection=None)</code></td>
 <td>a drawing of the periods and their <a href="../../../wiki/connector/">inter-period connectors</a></td>
 <td><a href="trellis-factory/">The trellis factory</a> §6</td>
 </tr>
 </tbody>
 </table>
-<p>Five functions of a period are imported beside them, the first four from <code>bellman.period</code> and the fifth from <code>bellman.trellis</code>: <code>period_joins(period)</code>, the joins of a period and its outputs; <code>computable_together(period)</code>, its stage keys in layers; <code>forward_order(period)</code> and <code>backward_order(period)</code>, its stage keys in the order of computation and in the reverse order; and <code>inter_period_joins(mapping, later, earlier)</code>, the joins an inter-period connector makes. Each reads the fields of the period's elaborated stages; <a href="period-factory/">Period functions</a> §4 states them.</p>
-<p>The stage's own verbs, <code>stage.calibrate</code>, <code>stage.methodize</code> and <code>stage.configure</code>, are methods of the stage object, and the trellis verbs apply them to each <a href="../stage/01-the-stage/">stage occurrence</a>, one elaboration of a stage file at one position of the trellis.</p>
+<p>Five functions of a period are imported beside them, the first four from <code>bellman.period</code> and the fifth from <code>bellman.trellis</code>: <code>period_joins(period)</code>, the joins of a period and its outputs; <code>computable_together(period)</code>, its stage keys in layers; <code>forward_order(period)</code> and <code>backward_order(period)</code>, its stage keys in the order of computation and in the reverse order; and <code>inter_period_joins(mapping, later, earlier)</code>, the joins an inter-period connector makes. Each reads the variables of the period's elaborated stages; <a href="period-factory/">Period functions</a> §4 states them.</p>
+<p>One stage is bound by the call <code>stage.bind(source)</code>, a method of the stage object, which takes each of the three <a href="../stage/09-binding-verbs/">layering steps</a>: parameterization, methodization and settingization. The trellis verbs bind each <a href="../stage/01-the-stage/">stage occurrence</a>, one elaboration of a stage file at one position of the trellis, as those steps bind one stage. <code>MakeStage(record)</code> of <code>bellman.stage</code> holds the versions that the steps make of one stage under one name, as its levels, and makes each level by one call of <code>bind</code> on the object.</p>
 <h2 id="2-the-record">2 The record<a class="headerlink" href="#2-the-record" title="Permanent link">&para;</a></h2>
-<p>Every function that elaborates or binds reads records of one form: <code>{"stage": {"text": text, "origin": origin}, "calibration": {...}, "settings": {...}, "methods": {...}, "provenance": {...}}</code>. <code>load_stage(path)</code> of <code>bellman.stage</code> writes this form with the three mappings empty; <code>load_trellis</code> and <code>load_recipe</code> of <code>bellman.trellis</code> write it complete for every period. The three mappings are present even when they are empty, and <code>None</code> is not an empty mapping; a loaded methods mapping may hold a <code>methods</code> list, and the record's <code>methods</code> value is the mapping, never the list. <code>label</code> is the one optional key besides <code>provenance</code>, and a path string in place of the <code>stage</code> mapping is refused, since elaboration reads no file. Nothing that elaborates or binds merges anything: precedence is settled in the syntactic trellis, by <code>load_recipe</code> when a registry is read, or by the application when it writes the records itself.</p>
+<p>Every function that elaborates or binds reads records of one form: <code>{"stage": {"text": text, "origin": origin}, "calibration": {...}, "settings": {...}, "methods": [...], "provenance": {...}}</code>. <code>load_stage(path)</code> of <code>bellman.stage</code> writes this form with the calibration and the settings empty and no addition; <code>load_trellis</code> and <code>load_recipe</code> of <code>bellman.trellis</code> write it complete for every period. The calibration and the settings are mappings, present even when they are empty, and <code>None</code> is not an empty mapping. The record's <code>methods</code> is the list of its additions, each <code>{"text": text, "origin": origin}</code>, the text and the path of one methods file as <code>load_stage(path, additions)</code> reads it; an empty list, or an empty mapping, holds none. <code>label</code> is the one optional key besides <code>provenance</code>, and a path string in place of the <code>stage</code> mapping is refused, since elaboration reads no file. Nothing that elaborates or binds merges anything: precedence is settled in the syntactic trellis, by <code>load_recipe</code> when a registry is read, or by the application when it writes the records itself.</p>
 <h2 id="3-the-order-of-the-bindings">3 The order of the bindings<a class="headerlink" href="#3-the-order-of-the-bindings" title="Permanent link">&para;</a></h2>
-<p>The bindings are made in the order calibrate, methodize, configure, on a trellis as on a stage. Configuration is defined on methodized versions only, because the settings are read against the methods that name them. A stage verb adds its binding to the stage it is called on and returns it; a trellis verb returns a new elaborated trellis and leaves its argument unchanged, and it binds a stage occurrence where the mapping the syntactic trellis holds at its key differs from what the stage occurrence holds, and copies it where it does not. The four stopping points, the symbolic trellis and the trellis after each verb, are therefore the results of the four calls, <code>elaborate_trellis</code> and then the three trellis verbs, each reading its mapping from the syntactic trellis given as its second argument. No call solves a model.</p>
+<p>The bindings are made in the order parameters, methods, settings, on a trellis as on a stage. The settings follow the methods, because the settings are read against the methods that name them. A layering step returns a new stage and leaves the stage it is called on unchanged, and a <code>MakeStage</code> keeps that new stage as its next level; a trellis verb returns a new elaborated trellis and leaves its argument unchanged, and it binds a stage occurrence where the mapping the syntactic trellis holds at its key differs from what the stage occurrence holds, and copies it where it does not. The four stopping points, the elaborated trellis and the trellis after each verb, are therefore the results of the four calls, <code>elaborate_trellis</code> and then the three trellis verbs, each reading its mapping from the syntactic trellis given as its second argument. No call solves a model.</p>
 <h2 id="4-the-refusals">4 The refusals<a class="headerlink" href="#4-the-refusals" title="Permanent link">&para;</a></h2>
 <p>A refusal of the factory is raised as <code>FactoryError</code>, which <code>bellman.refusals</code> exports, and carries a rule name under <code>.rule</code>. Each diagnostic names the rule, the address, the objects concerned and what to write. Each rule below links its entry on the <a href="../../reference/refusals/">Refusals</a> page, which gives the rule's claim, its smallest example and the refusal that example provokes.</p>
 <table>
@@ -8134,7 +8234,7 @@
 <tr>
 <td><a href="../../reference/refusals/#record-shape"><code>record-shape</code></a></td>
 <td><code>elaborate_stage</code>; <code>elaborate_trellis</code>; <code>calibrate_trellis</code>, <code>methodize_trellis</code> and <code>configure_trellis</code>; the five functions of a period</td>
-<td>a path string, or a dictionary that is not a record, in place of the record; a record whose <code>calibration</code>, <code>settings</code>, <code>methods</code> or <code>provenance</code> is no mapping, or whose supplied digest or location disagrees with its text; two records of one digest whose texts differ; a position of the elaborated trellis that holds a record, a position of the syntactic trellis that holds neither a record nor a stage, or a record whose text differs from the version held at its position; a record at a key of a period whose joins are read, where an elaborated stage must stand</td>
+<td>a path string, or a dictionary that is not a record, in place of the record; a record whose <code>calibration</code>, <code>settings</code> or <code>provenance</code> is no mapping, whose <code>methods</code> is no list of additions, or whose supplied digest or location disagrees with its text; two records of one digest whose texts differ; a position of the elaborated trellis that holds a record, a position of the syntactic trellis that holds neither a record nor a stage, or a record whose text differs from the version held at its position; a record at a key of a period whose joins are read, where an elaborated stage must stand</td>
 </tr>
 <tr>
 <td><a href="../../reference/refusals/#period-join-cycle"><code>period-join-cycle</code></a></td>
@@ -8144,7 +8244,7 @@
 <tr>
 <td><a href="../../reference/refusals/#connector-names-no-field"><code>connector-names-no-field</code></a></td>
 <td><code>elaborate_trellis</code>, <code>accrete</code></td>
-<td>a connector is no mapping or is written in the keyed form with other keys than <code>from</code>, <code>to</code> and <code>fields</code>, or two entries map one continuation field; a connector whose endpoint names no field, or several, is a diagnostic of the trellis's connection report and no refusal</td>
+<td>a connector is no mapping or is written in the keyed form with other keys than <code>from</code>, <code>to</code> and <code>fields</code>, or two entries map one continuation variable; a connector whose endpoint names no variable, or several, is a diagnostic of the trellis's connection report and no refusal</td>
 </tr>
 <tr>
 <td><a href="../../reference/refusals/#period-parameter-agreement"><code>period-parameter-agreement</code></a></td>
@@ -8153,7 +8253,7 @@
 </tr>
 <tr>
 <td><a href="../../reference/refusals/#readable-file"><code>readable-file</code></a></td>
-<td><code>load_stage</code>; <code>stage.calibrate</code>, <code>stage.methodize</code>, <code>stage.configure</code> and <code>load_trellis</code> for a source file named by its path</td>
+<td><code>load_stage</code>; <code>stage.bind</code> and <code>load_trellis</code> for a source file named by its path</td>
 <td>a path that names no <code>.bl</code> file, or a stage file that does not exist or cannot be read as UTF-8 text; a source file that does not exist, does not read as one YAML mapping, or writes a key twice</td>
 </tr>
 </tbody>

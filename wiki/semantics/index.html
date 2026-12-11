@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5959,7 +6049,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7741,7 +7831,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8039,14 +8129,14 @@
 <p>A <strong>denotation</strong> is the mathematical object the interpretation assigns to a piece of a <a href="../stage/">stage</a> — a definition, a <a href="../../Bellman-Sym/01-stage/#3-builder-blocks">block</a> or an authored <a href="../statement/">line</a>, a <a href="../builder/">builder</a>, a <a href="../sub_builder/">sub-builder</a>, a primitive operator, a graph, or the stage itself — under the declarations of its file, the <a href="../calibration/">calibration</a> of its version and, for a piece at a policy, a policy. It is a set, a map between sets, a probability measure or a <a href="../operator/#kernels">stochastic kernel</a>, a relation, or an <a href="../operator/">operator</a>, which is a map from functions to functions or from measures to measures. Every piece has a denotation, not the stage alone.</p>
 <p>The box of a <a href="../operator/">primitive operator</a> denotes the <a href="../functional_form/">form</a> of its kind at its <a href="../operator/#kernels">kernel</a>, one map, so the <a href="../builder/">pullback</a> and the push-forward of one <a href="../operator/#kernels">law of motion</a> have one kernel and two denotations. An <a href="../../Bellman-Sym/reference/operations/#argmax"><code>Argmax</code></a> row, and a row whose output is among the unknowns of its own rule, denote a relation, a map only where a maximizer or a solution exists and one is selected. A piece with pieces within it denotes the composition, along the <a href="../semgraph/">wires</a>, of what they denote, and that composition is the same at every <a href="../semgraph/">grain</a>.</p>
 <p>The verb <em>denotes</em> takes a phrase of the file or a piece of the <a href="../semgraph/">semgraph</a> as its subject and a mathematical object as its object; a printed view is text that states a denotation and is not one, and a <a href="../rho/">numerical representation</a> approximates one under a stated contract. The package computes no denotation.</p>
-<p>Below the stage <code>denote()</code> is the one verb that answers what a piece is and what it denotes, and <code>view()</code> is a verb of the stage alone. What <code>denote()</code> answers is a record: the mathematical structure of the denotation, with the typed wires, the rule, the kernel together with the statements of the <a href="../stage/">stage file</a> it denotes and the objects those statements denote, the conditions and, on a methodized version, the method bound within the piece, which is part of what the piece denotes on the version asked. The record displays itself, and what it prints is the piece's <strong>card</strong>: a title naming the stage and the piece, a heavy line, then the sections that have content, <code>Signature</code> for the typed <a href="../signature/">inputs and outputs</a>, <code>At</code> for the policy at which a builder is stated, <code>Where</code> for local abbreviations such as the law of motion at the policy, <code>Declared</code> for a line marked <a href="../declarative_language/"><code>!doc</code></a>, <code>Rule</code> for the rule at a point, <code>Operations</code> for the operations a builder composes, and <code>Conditions</code>; below a light line, <code>Source</code> with the lines of the stage file and their line numbers, and <code>Definitions referenced</code> (<a href="../../Bellman-Sym/API/stage/05-piece/">A piece</a> §§1 and 5; <a href="../../Bellman-Sym/API/stage/03-build/">The builders graphs</a> §3 for <code>At</code>, <code>Where</code> and <code>Declared</code>; <a href="../../Bellman-Sym/API/stage/04-builder/">A builder</a> §1 for <code>Operations</code>). A block, an authored line and an <a href="../semgraph/">initial diagram</a> answer the verb with the authored relation they denote. On a piece that answers them, <code>signature()</code> answers the inputs and outputs the card's <code>Signature</code> section prints, and <code>kernel()</code> the pointwise map its rule applies.</p>
+<p>Every piece of a stage, and the stage itself, answers <code>.math</code>, which states what the piece is and what it denotes; <code>view()</code> is a verb of the stage alone. What <code>.math</code> answers is a record: the mathematical structure of the denotation, with the typed wires, the rule, the kernel together with the statements of the <a href="../stage/">stage file</a> it denotes and the objects those statements denote, the conditions and, on a methodized stage, the method bound within the piece, which is part of what the piece denotes on the stage asked. The record displays itself, and what it prints is the piece's <strong>card</strong>: a title naming the stage and the piece, a heavy line, then the sections that have content, <code>Signature</code> for the typed <a href="../signature/">inputs and outputs</a>, <code>At</code> for the policy at which a builder is stated, <code>Where</code> for local abbreviations such as the law of motion at the policy, <code>Declared</code> for a line marked <a href="../declarative_language/"><code>!doc</code></a>, <code>Rule</code> for the rule at a point, <code>Operations</code> for the operations a builder composes, <code>Conditions</code>, and <code>Method</code> for the method bound within the piece; below a light line, <code>Source</code> with the lines of the stage file and their line numbers, and <code>Definitions referenced</code> (<a href="../../Bellman-Sym/API/stage/05-piece/">A piece</a> §§1 and 5; <a href="../../Bellman-Sym/API/stage/03-build/">The builders graphs</a> §3 for <code>At</code>, <code>Where</code> and <code>Declared</code>; <a href="../../Bellman-Sym/API/stage/04-builder/">A builder</a> §1 for <code>Operations</code>). A block, an authored line and an <a href="../semgraph/">initial diagram</a> answer <code>.math</code> with the authored relation they denote. On a piece that answers them, <code>signature()</code> answers the inputs and outputs the card's <code>Signature</code> section prints, and <code>kernel</code> the record of the pointwise map its rule applies.</p>
 <h2 id="the-bellman-interpretation">The Bellman interpretation<a class="headerlink" href="#the-bellman-interpretation" title="Permanent link">&para;</a></h2>
 <p>The <a href="../bellman_calculus/">Bellman calculus</a> distinguishes mathematical interpretation, denoted <a href="../upsilon/">Υ</a>, from numerical realization, denoted <a href="../rho/">Ρ</a>. The mathematical model specifies domains, equations, <a href="../operator/#kernels">shock probability distributions</a> and feasible choices. A numerical method supplies a procedure and representations intended to approximate or compute that model. <a href="../adequacy/">adequacy</a> explains the separate correctness obligations.</p>
 <p>Compositional interpretation determines a compound expression from its constituents and their context. For an ordinary algebraic signature, <a href="../initial_algebra/">initiality</a> gives a unique term interpretation once target operations and any free-input environment are fixed. It does not choose missing conditional distributions, solve implicit equations, or prove integrability and selection assumptions.</p>
 <h2 id="source-and-retained-model">Source and retained model<a class="headerlink" href="#source-and-retained-model" title="Permanent link">&para;</a></h2>
 <p><a href="../sym/">Bellman-SYM</a> stage equations are authored in <code>.bl</code> stage files. Parsing produces a temporary <strong>parsed AST</strong> (abstract syntax tree); construction interprets that syntax into the retained <a href="../semgraph/">semgraph</a> (semantic graph) and discards the parsed AST. The graph retains authored equations, values, typed operations and definitions. It is not a source string interpreted a second time.</p>
-<p>The <a href="../semgraph/">semgraph</a> entry defines the four graphs of a stage, the two initial diagrams on <a href="../field/">fields</a> and the two builders graphs, on functions backward and on measures forward, with their grains and <a href="../semgraph/">value bundles</a>; a stage reaches them as <code>stage.initial.backward</code>, <code>stage.initial.forward</code>, <code>stage.builder.bwd</code> and <code>stage.builder.fwd</code>. Derived interpretations require sufficient state information, conditional distributions and analytic assumptions; an implicit relation remains a relation until a valid selection is supplied.</p>
-<p>Typed composition alone does not prove an equation-preserving functor. Equal denotation also does not erase authored names and method-attachment boundaries or recover a unique source spelling. See <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Syntax to semantics</a> and <a href="../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing/">Equation boundaries and indexing</a>.</p>
+<p>The <a href="../semgraph/">semgraph</a> entry defines the four graphs of a stage, the two initial diagrams, whose wires are the initial wires of the declared names, of type <code>!object</code>, and the two builders graphs, on functions backward and on measures forward, with their grains and <a href="../semgraph/">value bundles</a>; a stage reaches them as <code>stage.initial.backward</code>, <code>stage.initial.forward</code>, <code>stage.builder.bwd</code> and <code>stage.builder.fwd</code>. Derived interpretations require sufficient state information, conditional distributions and analytic assumptions; an implicit relation remains a relation until a valid selection is supplied.</p>
+<p>Typed composition alone does not prove an equation-preserving functor. Equal denotation also does not erase authored names and the places at which methods attach, or recover a unique source spelling. See <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Syntax to semantics</a> and <a href="../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing/">Equation boundaries and indexing</a>.</p>
 <p>The <a href="../abstract_decision_process/">abstract dynamic program (ADP)</a> and <a href="../recursive_decision_process/">recursive decision process (RDP)</a> supply useful mathematical descriptions of policy and value updates. They are not identical to the whole stored representation or every <a href="../sort/">sort</a> of the <a href="../bellman_algebra/">Bellman algebra</a>.</p>
 
 

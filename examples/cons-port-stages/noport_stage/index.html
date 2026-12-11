@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6037,7 +6127,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7739,7 +7829,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8024,11 +8114,14 @@
 
 
 <h1 id="noport_stage">noport_stage<a class="headerlink" href="#noport_stage" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Source: the stage file <code>port-with-shocks/library/noport_stage.yaml</code> of the <a href="../../">earlier dolo-plus YAML design</a>, abridged, with the file's word <code>mover</code> written as <code>builder</code>; the file is no longer in the repository. The recorded YAML of the fixed reference is <code>applications/cons-port/reference/legacy/syntax/stages/noport/noport_stage.yaml</code>, and the current stage file, <code>applications/cons-port/declaration/stages/noport/noport.bl</code>, begins at the decision perch with capital <code>k</code> and has no arrival perch.</p>
+</blockquote>
 <p><strong>Shock realization stage with no decision.</strong></p>
-<p>This stage models the realization of an income shock without any choice by the agent. It's used as:</p>
+<p>This stage states the realization of an income shock without any choice by the agent. It is used:</p>
 <ul>
-<li>A "no-portfolio" period (noport → cons)</li>
-<li>A bridge when converting from post-consumption assets <code>a</code> to cash-on-hand <code>m</code></li>
+<li>in a "no-portfolio" period (noport → cons);</li>
+<li>to convert post-consumption assets, received as investable assets <code>k</code>, into cash on hand <code>m</code>.</li>
 </ul>
 <h2 id="stage-structure">Stage Structure<a class="headerlink" href="#stage-structure" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>[ARRIVAL] ──g_ad──▶ [DECISION] ──g_de──▶ [CONTINUATION]
@@ -8111,9 +8204,9 @@
 </code></pre></div>
 <h2 id="key-features">Key Features<a class="headerlink" href="#key-features" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>No decision</strong>: The <code>cntn_to_dcsn_builder</code> is pure expectation (no <code>max</code> or <code>argmax</code>)</li>
+<li><strong>No decision</strong>: The <code>cntn_to_dcsn_builder</code> is a pure expectation (no <code>max</code> or <code>argmax</code>)</li>
 <li><strong>Shock timing</strong>: Income shock <code>θ</code> is realized <em>after</em> the trivial decision</li>
-<li><strong>Slot map</strong>: Defines how this stage connects to others (<code>k</code> in, <code>m</code> out)</li>
+<li><strong>Slot map</strong>: The <code>slot_map</code> of the <code>dolo_plus</code> block names the states by which this stage connects to others (<code>k</code> in, <code>m</code> out)</li>
 </ol>
 
 

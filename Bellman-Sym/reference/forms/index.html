@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://bellman.io/Bellman-Sym/reference/forms/">
       
       
-        <link rel="prev" href="../laws/">
+        <link rel="prev" href="../probability-distributions/">
       
       
         <link rel="next" href="../methods/">
@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1321,6 +1321,8 @@
       
         
       
+        
+      
     
     
     
@@ -1406,7 +1408,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1435,6 +1437,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1943,6 +1973,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +2033,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2224,7 +2284,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2440,7 +2500,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2472,6 +2532,8 @@
   
     
     
+      
+        
       
         
       
@@ -2577,6 +2639,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -3095,7 +3185,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3532,7 +3622,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6048,7 +6138,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7750,7 +7840,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8052,13 +8142,13 @@
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../../03-field-equations/">Field equations</a>: the lines in which these forms stand; <a href="../../10-constraints/">Constraints</a>: the inequalities and the <code>⟂</code> clause a line may carry.
+<p><strong>Builds on</strong> — <a href="../../03-field-equations/">Stage equations</a>: the lines in which these forms stand; <a href="../../10-constraints/">Constraints</a>: the inequalities and the <code>⟂</code> clause a line may carry.
 <strong>Formal account</strong> — <a href="../../../bellman-calculus/catalogues/operators/">Operators</a>: the operations the forms denote; <a href="../../appendices/12-equation-parsing-rules/">Equation parsing rules</a> §§4–5: the variable a form binds and the reading of a law.
 <strong>See also</strong> — <a href="../laws/">Shock distributions</a>: the families a law names; <a href="../symbols-conventions/">Symbol conventions</a>: declarations, domains and type words.</p>
 </details>
 <h2 id="1-reading-the-table">1 Reading the table<a class="headerlink" href="#1-reading-the-table" title="Permanent link">&para;</a></h2>
-<p>Each row is one form. <strong>written</strong> gives the first occurrence of the form that the package finds in the stage files under <code>applications/</code>, printed back as normalized <code>.bl</code> text by <code>to_source</code> of <code>syntax/source.py</code>, so that <code>E_{Ψ,θ}</code> in <code>port.bl</code> shows as <code>E_{Ψ, θ}</code>, with the file, or says that no stage file writes it; the arithmetic row gives the six signs of the grammar, and the laws row the call of each family as the module docstring of <code>distributions/families.py</code> spells it. <strong>meaning</strong> gives, for an operator written with a subscript, the words the package attaches to it in <code>OPERATOR_MEANINGS</code> of <code>typing/line_unknowns.py</code>, followed for <code>D</code> by its defining expression; for a named function of the definitions table, its defining expression; and for the arithmetic, the names the grammar gives its six operations, add, sub, neg, mul, div and pow. <strong>denotes</strong> links to the section of <a href="../../../bellman-calculus/catalogues/operators/">Appendix E.3</a> that defines the object the form realizes, and shows a dash where E.3 defines no such object, as for a real function applied at each point, such as <code>exp</code>. The laws row also shows a dash: each family has its own row, with its own link to E.3, on <a href="../laws/">the laws page</a>. <strong>read from</strong> names the module under <code>packages/bellman/bellman/</code>, its table and the key: <code>BOUND_OPERATORS</code> for the four heads written with a subscript in braces, and <code>PRIMITIVE_DEFINITIONS["definitions"]</code> for the named functions, each of which it defines exactly.</p>
-<p>A subscript in braces names the variable the form binds: the shock an expectation integrates, the control a maximization chooses, or the unknowns a solution solves for. The subscript of a derivative instead names an argument of a function the file has already defined, as in <code>𝑑𝑢 := D_{c}(𝑢)</code>, or, where the operator is applied to a value field written with its perch mark, a state coordinate of the perch at which the value is read, written without its mark: <code>D_{a}V[&gt;]</code> is the <strong>derivative term</strong>, the derivative of the continuation value in the continuation coordinate <code>a</code>, and <code>D_{a}D_{a}V[&gt;]</code> its second derivative. A stage file writes the term without parentheses, and the row of <code>D</code> shows the first spelling of <code>D</code> on the corpus as the package's printer writes it, <code>D_{m_d}(V)</code>, the left side of the derivative line <code>D_{m_d}V = 𝑑𝑢(c)</code> of <code>cons.bl</code>. A subscript that names no state coordinate of that perch, or a discrete coordinate, is refused with the perch's coordinates named, and a derivative term of a value the block neither reads nor writes is refused as an undeclared name is (<a href="../refusals/">Refusals</a>). A derivative term may stand on the right side of any line, where it reads a derivative, and on the left side of a line of a value builder's block, where it states the derivative of the value the builder writes, <code>D_{m_d}V = 𝑑𝑢(c)</code> (<a href="../../03-field-equations/">Field equations</a> §2). The term applies an operator to a function the graph already holds; the package reads it and differentiates nothing.</p>
+<p>Each row is one form. <strong>written</strong> gives the first occurrence of the form that the package finds in the stage files under <code>applications/</code>, printed back as normalized <code>.bl</code> text by <code>to_source</code> of <code>syntax/source.py</code>, so that <code>E_{Ψ,θ}</code> in <code>port.bl</code> shows as <code>E_{Ψ, θ}</code>, with the file, or says that no stage file writes it; the arithmetic row gives the six signs of the grammar, and the laws row the call of each family and each operation as the module docstring of <code>distributions/families.py</code> spells it, followed by <code>exp(D)</code>, <code>exp</code> applied to a distribution. <strong>meaning</strong> gives, for an operator written with a subscript, the words the package attaches to it in <code>OPERATOR_MEANINGS</code> of <code>typing/line_unknowns.py</code>, followed for <code>D</code> by its defining expression; for a named function of the definitions table, its defining expression; and for the arithmetic, the names the grammar gives its six operations, add, sub, neg, mul, div and pow. <strong>denotes</strong> links to the section of <a href="../../../bellman-calculus/catalogues/operators/">Appendix E.3</a> that defines the object the form realizes, and shows a dash where E.3 defines no such object, as for a real function applied at each point, such as <code>exp</code>. The laws row also shows a dash: each family has its own row, with its own link to E.3, on <a href="../laws/">the laws page</a>. <strong>read from</strong> names the module under <code>packages/bellman/bellman/</code>, its table and the key: <code>BOUND_OPERATORS</code> for the four heads written with a subscript in braces, and <code>PRIMITIVE_DEFINITIONS["definitions"]</code> for the named functions, each of which it defines exactly.</p>
+<p>A subscript in braces names the variable the form binds: the shock an expectation integrates, the control a maximization chooses, or the unknowns a solution solves for. The subscript of a derivative instead names an argument of a function the file has already defined, as in <code>𝑑𝑢 := D_{c}(𝑢)</code>, or, where the operator is applied to a value written with its perch mark, a state coordinate of the perch at which the value is read, written without its mark: <code>D_{a}V[&gt;]</code> is the <strong>derivative term</strong>, the derivative of the continuation value in the continuation coordinate <code>a</code>, and <code>D_{a}D_{a}V[&gt;]</code> its second derivative. A stage file writes the term without parentheses, and the row of <code>D</code> shows the first spelling of <code>D</code> on the corpus as the package's printer writes it, <code>D_{m_d}(V)</code>, the left side of the derivative line <code>D_{m_d}V = 𝑑𝑢(c)</code> of <code>cons.bl</code>. A subscript that names no state coordinate of that perch, or a discrete coordinate, is refused with the perch's coordinates named, and a derivative term of a value the block neither reads nor writes is refused as an undeclared name is (<a href="../refusals/">Refusals</a>). A derivative term may stand on the right side of any line, where it reads a derivative, and on the left side of a line of a value builder's block, where it states the derivative of the value the builder writes, <code>D_{m_d}V = 𝑑𝑢(c)</code> (<a href="../../03-field-equations/">Stage equations</a> §2). The term applies an operator to a function the graph already holds; the package reads it and differentiates nothing.</p>
 <!-- reference-table -->
 
 <table>
@@ -8144,8 +8234,8 @@
 </tr>
 <tr>
 <td><a id="laws"></a>laws</td>
-<td><code>N(μ, v)</code> <code>LogNormal(μ, σ)</code> <code>Uniform(a, b)</code> <code>TruncatedNormal(μ, σ, l, u)</code> <code>TruncatedLogNormal(μ, σ, l, u)</code> <code>TypeIExtremeValue(μ, s)</code> <code>DiscreteMarkov(Π, points)</code> <code>MarkovChain(Π, points)</code> <code>Mixture((f₁, J₁), …)</code> <code>Categorical((f₁, …))</code> <code>Bernoulli(p)</code></td>
-<td>the law of a shock, written after <code>~</code> in its declaration; each family, its arguments and its meaning stand on <a href="../laws/">the laws page</a></td>
+<td><code>N(μ, v)</code> <code>LogNormal(μ, σ)</code> <code>Uniform(a, b)</code> <code>TruncatedNormal(μ, σ, l, u)</code> <code>TruncatedLogNormal(μ, σ, l, u)</code> <code>TypeIExtremeValue(μ, s)</code> <code>DiscreteMarkov(Π, points)</code> <code>MarkovChain(Π, points)</code> <code>Mixture((f₁, J₁), …)</code> <code>Categorical((f₁, …))</code> <code>Bernoulli(p)</code> <code>Normal(μ, σ)</code> <code>PointMass(x)</code> <code>Truncated(D, l, u)</code> <code>Scaled(D, c)</code> <code>Standardized(D, m, s)</code> <code>MeanOne(D)</code> <code>exp(D)</code></td>
+<td>the distribution of a shock, written after <code>~</code> in its declaration; each family and each operation, with its arguments and its meaning, and <code>exp</code> applied to a distribution stand on <a href="../laws/">the laws page</a></td>
 <td>—</td>
 <td><code>distributions/families.py</code>, <code>FAMILY_ARGUMENTS</code></td>
 </tr>
@@ -8156,7 +8246,7 @@
 <p>A law names a shock, or a tuple of shocks, on the left of <code>~</code> and a family applied to its arguments on the right. <a href="../laws/">Shock distributions</a> lists the families and the meaning of their arguments; <a href="../../appendices/12-equation-parsing-rules/">Equation parsing rules</a> §4 states how separate laws and a joint law are read.</p>
 <p>A braced form with any other head, such as <code>max_{c}(…)</code>, is refused under the rule <code>not-constructed</code> of <a href="../refusals/">Refusals</a>. A call of a name that neither the stage file nor the table defines, such as <code>sqrt(x)</code>, has no definition and denotes nothing; define the function in the stage file instead, <code>𝑟(x : ℝ₊) := x^(1/2)</code>.</p>
 <h2 id="2-arithmetic">2 Arithmetic<a class="headerlink" href="#2-arithmetic" title="Permanent link">&para;</a></h2>
-<p>Between the named forms stand numbers, the names of <a href="../../../wiki/field/">fields</a>, <a href="../../../wiki/parameters/">parameters</a> and functions, and the arithmetic of the grammar, <code>syntax/grammars/stage.lark</code>:</p>
+<p>Between the named forms stand numbers, the names of <a href="../../API/stage/01a-variables-and-functions/">variables</a>, <a href="../../../wiki/parameters/">parameters</a> and functions, and the arithmetic of the grammar, <code>syntax/grammars/stage.lark</code>:</p>
 <table>
 <thead>
 <tr>
@@ -8166,8 +8256,8 @@
 </thead>
 <tbody>
 <tr>
-<td><code>a + b</code>, <code>a - b</code>, <code>-a</code></td>
-<td>Sum, difference and negation. A leading minus negates the product that follows it: <code>-a*b</code> is <code>-(a*b)</code>.</td>
+<td><code>a + b</code>, <code>a - b</code>, <code>-a</code>, <code>+a</code></td>
+<td>Sum, difference and negation. A leading minus negates the product that follows it: <code>-a*b</code> is <code>-(a*b)</code>. A leading plus changes nothing: <code>+a*b</code> is <code>a*b</code>. A sign follows no other sign: write <code>a - (-b)</code>.</td>
 </tr>
 <tr>
 <td><code>a*b</code>, <code>a/b</code></td>
@@ -8197,10 +8287,10 @@
 </table>
 <p>A power binds more tightly than a product or a quotient, and these more tightly than a sum or a difference; parentheses group. A line relates two expressions by <code>=</code> or by one of the inequalities <code>&lt;=</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>≤</code> and <code>≥</code>, and may carry a complementary-slackness clause after <code>⟂</code>.</p>
 <h2 id="3-forms-that-compile">3 Forms that compile<a class="headerlink" href="#3-forms-that-compile" title="Permanent link">&para;</a></h2>
-<p>A <strong>kernel</strong> is the function an <a href="../operations/">operation</a> of a stage applies: the law of motion 𝑔 that a <a href="../operations/#pullback">pullback</a> or a <a href="../operations/#pushforward">push-forward</a> applies, and the value aggregator 𝐺 that an <a href="../operations/#aggregation">aggregation</a> applies. <code>compile_kernel()</code> answers the kernel of such an operation as a plain Python function, made from the source text that <code>kernel().python</code> holds. It answers one where the row writes its output as a function of its inputs, or states a relation with an explicit side whose function it compiles: the candidate line <code>c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;]) ⟂ a &gt;= 0</code>, which stands in <code>methods.bl</code>, the methods file beside <code>cons.bl</code>, compiles to the function <code>𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;])</code>, whose arguments include the derivative term, while the relation with its clause remains the row's rule. A pullback or an aggregation whose row states a relation with no explicit side, such as the identification <code>c = c[&gt;]</code>, is refused under the rule <code>kernel-target</code> of <a href="../refusals/">Refusals</a>. The function takes the kernel's arguments and then the parameters the kernel reads, and computes on numbers or on NumPy arrays. The values the <a href="../../../wiki/calibration/">calibration</a> gives those parameters stand in <code>kernel().parameter_values</code>, <code>None</code> on a version not yet calibrated, and are passed at each call, so that a new calibration needs no new compilation. The text holds numbers and infinity, the kernel's arguments, the parameters, the arithmetic of §2, and the functions the stage file defines in closed form, such as <code>𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)</code>, written as functions inside the one function. An expectation over a label shock, a shock whose law gives each label of a finite set its probability, compiles to the sum of the values weighted by those probabilities.</p>
-<p>The named functions <code>exp</code>, <code>log</code> and <code>Inv</code>, and a function the stage file defines by a derivative or an inverse, such as <code>𝑑𝑢 := D_{c}(𝑢)</code>, have no compile rule: their definitions state what they denote, and a kernel that calls one is not compiled, under the rule <code>kernel-form</code> of <a href="../refusals/">Refusals</a>. The same function written in closed form, <code>𝑑𝑢(c : ℝ₊₊) := c^(-ρ)</code>, compiles. A call of <code>max</code> or <code>min</code> on a line of a block compiles where each of its arguments is one number: the kernel of the line <code>L = max(L[&gt;], b)</code> writes the call as NumPy's <code>np.maximum</code>, and a call of <code>min</code> as <code>np.minimum</code>, by the rule that writes the two in the definition of a derived parameter. A call of <code>max</code> or <code>min</code> in the body of a function that the stage file defines, or with an argument that is a tuple or a collection, has no compile rule and is refused under <code>kernel-form</code>. The definition of a <a href="../../../wiki/parameters/">derived parameter</a> is a further exception to the rule on the named functions: a kernel that reads the derived parameter writes the <code>log</code>, <code>exp</code>, <code>min</code> and <code>max</code> of its definition as NumPy's functions, and a definition by cases, <code>if … then … else …</code>, as a call of a function that evaluates the chosen branch alone where the test is one truth value and that, where the test is an array, takes at each entry the value of the branch that the test chooses there. The other operations, among them an expectation that stands as an operation of its own, whatever the law of its shock, and a maximization, have no compiled kernel: <code>compile_kernel()</code> refuses them under the rule <code>kernel-target</code>.</p>
+<p>A <strong>kernel</strong> is the function an <a href="../operations/">operation</a> of a stage applies: the law of motion 𝑔 that a <a href="../operations/#pullback">pullback</a> or a <a href="../operations/#pushforward">push-forward</a> applies, and the value aggregator 𝐺 that an <a href="../operations/#aggregation">aggregation</a> applies. The read <code>.kernel</code> of such an operation answers its record, whose <code>.func</code> evaluates the kernel and whose <code>.func.compiled</code> is a plain Python function, made from the source text that <code>.python</code> holds (<a href="../../API/stage/05-piece/">A piece</a> §2). A kernel has a function where the row writes its output as a function of its inputs, or states a relation with an explicit side: the candidate line <code>c[&gt;] &lt;= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;]) ⟂ a &gt;= 0</code>, which stands in <code>methods.bl</code>, the methods file beside <code>cons.bl</code>, has the function <code>𝑑𝑢𝑖𝑛𝑣(D_{a}V≻)</code>, whose arguments include the derivative term, while the relation with its clause remains the row's rule. A pullback or an aggregation whose row states a relation with no explicit side, such as the identification <code>c = c[&gt;]</code>, has no function, and its <code>.func</code> is refused under the rule <code>kernel-target</code> of <a href="../refusals/">Refusals</a>. The plain function takes the kernel's arguments and then the parameters the kernel reads, and computes on numbers or on NumPy arrays. The values the <a href="../../../wiki/calibration/">calibration</a> gives those parameters stand in <code>.parameter_values</code>, <code>None</code> on a version not yet calibrated; <code>.func</code> passes them at each call, and <code>.func.compiled</code> takes them as its last arguments, so that a new calibration needs no new compilation. The text holds numbers and infinity, the kernel's arguments, the parameters, the arithmetic of §2, and the functions the stage file defines in closed form, such as <code>𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)</code>, written as functions inside the one function. An expectation over a label shock, a shock whose law gives each label of a finite set its probability, compiles to the sum of the values weighted by those probabilities.</p>
+<p>The named functions <code>exp</code>, <code>log</code> and <code>Inv</code>, and a function the stage file defines by a derivative or an inverse, such as <code>𝑑𝑢 := D_{c}(𝑢)</code>, have no compile rule: their definitions state what they denote, and a kernel that calls one is not compiled, under the rule <code>kernel-form</code> of <a href="../refusals/">Refusals</a>. The same function written in closed form, <code>𝑑𝑢(c : ℝ₊₊) := c^(-ρ)</code>, compiles. A call of <code>max</code> or <code>min</code> on a line of a block compiles where each of its arguments is one number: the kernel of the line <code>Θ = max(Θ[&gt;], b)</code> writes the call as NumPy's <code>np.maximum</code>, and a call of <code>min</code> as <code>np.minimum</code>, by the rule that writes the two in the definition of a derived parameter. A call of <code>max</code> or <code>min</code> in the body of a function that the stage file defines, or with an argument that is a tuple or a collection, has no compile rule and is refused under <code>kernel-form</code>. The definition of a <a href="../../../wiki/parameters/">derived parameter</a> is a further exception to the rule on the named functions: a kernel that reads the derived parameter writes the <code>log</code>, <code>exp</code>, <code>min</code> and <code>max</code> of its definition as NumPy's functions, and a definition by cases, <code>if … then … else …</code>, as a call of a function that evaluates the chosen branch alone where the test is one truth value and that, where the test is an array, takes at each entry the value of the branch that the test chooses there. The other operations, among them an expectation that stands as an operation of its own, whatever the law of its shock, and a maximization, have no function: the <code>.func</code> of their kernel is refused under the rule <code>kernel-target</code>.</p>
 <h2 id="4-the-blocks-of-a-methods-file">4 The blocks of a methods file<a class="headerlink" href="#4-the-blocks-of-a-methods-file" title="Permanent link">&para;</a></h2>
-<p>A <strong>methods file</strong> is the addition beside a stage file, <code>methods.bl</code>, a <code>.bl</code> file that opens with <code>@methods:</code> and the stage's name and that the package reads together with the stage file (<a href="../../04-methodization/">Methodization</a>). It is written in the forms of this page: it may define functions in closed form, <code>𝑑𝑢(c : ℝ₊₊) := c^(-ρ)</code>, whose kernels compile as a stage file's do (§3); it may define a derived parameter, such as the marginal propensity to consume <code>κ := 1 - q</code> in the methods file of <code>applications/consumption-perfect-foresight-crra/</code>, which <code>stage.par</code> lists once the file is read with the stage file (<a href="../symbols-conventions/">Symbol conventions</a> §8); and it declares the settings it reads in the form of a parameter's declaration, <code>n_a : ℕ :: ["number of points of the savings grid"]</code>. Its blocks name blocks of the stage file by their ids, <code>[id=policy, …]</code>, and are written as a stage file's blocks are (<a href="../../01-stage/">Stages</a>), with two differences: the bracket holds typing entries, <code>method : !egm</code>, <code>grid : !Cartesian(a=(a_min, a_max, n_a))</code>, <code>handler : "cons-port:egm"</code> and, in groups opened by <code>|</code>, the entries of the operators inside the block, <code>evaluate.method : !Linear</code>; and a block that adds no coordinate to the stage's block carries no signature. The lines of such a block are appended to the stage block's lines:</p>
+<p>A <strong>methods file</strong> is the addition beside a stage file, <code>methods.bl</code>, a <code>.bl</code> file that opens with <code>@methods:</code> and the stage's name and that the package reads together with the stage file (<a href="../../04-methodization/">Methodization</a>). It is written in the forms of this page: it may define functions in closed form, <code>𝑑𝑢(c : ℝ₊₊) := c^(-ρ)</code>, whose kernels compile as a stage file's do (§3); it may define a derived parameter, such as the marginal propensity to consume <code>κ := 1 - q</code> in the methods file of <code>applications/consumption-perfect-foresight-crra/</code>, which <code>stage.par</code> of the methodized stage lists (<a href="../symbols-conventions/">Symbol conventions</a> §8); and it declares the settings it reads in the form of a parameter's declaration, <code>n_a : ℕ :: ["number of points of the savings grid"]</code>. Its blocks name blocks of the stage file by their ids, <code>[id=policy, …]</code>, and are written as a stage file's blocks are (<a href="../../01-stage/">Stages</a>), with two differences: the bracket holds typing entries, <code>method : !egm</code>, <code>grid : !Cartesian(a=(a_min, a_max, n_a))</code>, <code>handler : "cons-port:egm"</code> and, in groups opened by <code>|</code>, the entries of the operators inside the block, <code>evaluate.method : !Linear</code>; and a block that adds no coordinate to the stage's block carries no signature. The lines of such a block are appended to the stage block's lines:</p>
 <table>
 <thead>
 <tr>
@@ -8211,7 +8301,7 @@
 <tbody>
 <tr>
 <td><code>[id=policy, method : !egm \| grid : !Cartesian(a=(a_min, a_max, n_a))] { … }</code></td>
-<td>A block whose method is a solution method that brings lines: its lines are those by which the policy builder is computed, and they stand in place of the stage file's maximization at the operative level while the stage keeps the maximization as the declared line (<a href="../../04-methodization/">Methodization</a> §5). A line may read the derivative of a value by the term <code>D_{a}V[&gt;]</code>.</td>
+<td>A block whose method is a solution method that brings lines: in the methodized stage its lines are the lines of the policy block, by which the policy builder is computed, and the maximization of the stage file stays in the block as a documentation line marked <code>!doc</code> (<a href="../../04-methodization/">Methodization</a> §5). A line may read the derivative of a value by the term <code>D_{a}V[&gt;]</code>.</td>
 </tr>
 <tr>
 <td><code>[id=cntn_to_dcsn] { D_{m}V = 𝑑𝑢(c) :: [id=marginal] }</code></td>
@@ -8219,7 +8309,7 @@
 </tr>
 </tbody>
 </table>
-<p>An entry for a block to which the file adds no line is written at file level with the full path of its place, <code>cntn_to_dcsn.evaluate.method : !Linear</code>, since a block with an empty body is refused. A block whose id the stage file lacks is kept as a new block of the stage, written with its full signature. A line id written in both files and a component written twice with different content are refused under <code>declared-twice</code>, a coordinate typed differently in the two files under <code>type-conflict</code>, and a second definition of a field in a block whose method component holds no solution method under <code>defined-once</code> (<a href="../refusals/">Refusals</a>). The demonstration's methods file is <code>applications/portfolio-choice/declaration/stages/cons/methods.bl</code>, quoted on <a href="../../API/stage/07-methods/">Methods and places</a> §2.</p>
+<p>An entry for a block to which the file adds no line is written at file level with the full path of its place, <code>cntn_to_dcsn.evaluate.method : !Linear</code>, since a block with an empty body is refused. A block whose id the stage file lacks is kept as a new block of the stage, written with its full signature. A line id written in both files and a component written twice with different content are refused under <code>declared-twice</code>, a coordinate typed differently in the two files under <code>type-conflict</code>, and a second definition of a variable in a block whose method component holds no solution method under <code>defined-once</code> (<a href="../refusals/">Refusals</a>). The demonstration's methods file is <code>applications/portfolio-choice/declaration/stages/cons/methods.bl</code>, quoted on <a href="../../API/stage/07-methods/">Methods and places</a> §2.</p>
 
 
 
@@ -8258,7 +8348,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../laws/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Laws">
+          <a href="../probability-distributions/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Probability distributions">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -8268,7 +8358,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Laws
+                Probability distributions
               </div>
             </div>
           </a>

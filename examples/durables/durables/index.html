@@ -881,7 +881,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1316,6 +1316,8 @@
       
         
       
+        
+      
     
     
     
@@ -1401,7 +1403,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1430,6 +1432,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1938,6 +1968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1996,6 +2028,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2219,7 +2279,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2435,7 +2495,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2465,6 +2525,8 @@
   
     
     
+      
+        
       
         
       
@@ -2570,6 +2632,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2997,7 +3087,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3434,7 +3524,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -6119,7 +6209,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7821,7 +7911,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -8172,7 +8262,7 @@
 
 
 <h1 id="application-2-continuous-housing-investment-with-frictions">Application 2: Continuous Housing Investment with Frictions<a class="headerlink" href="#application-2-continuous-housing-investment-with-frictions" title="Permanent link">&para;</a></h1>
-<p><em>Source: Dobrescu and Shanker (2026), Section 2.2. The paper is the canonical reference for the economic model; this page records the notation and staged Bellman representation used in the codebase.</em></p>
+<p><em>Source: Dobrescu and Shanker (2026), Section 2.2. The paper is the canonical reference for the economic model; this page records the notation and staged Bellman representation of the application folder <a href="https://github.com/econ-ark/bellman/tree/main/applications/durables"><code>applications/durables/</code></a>, whose stage files are <code>tenure.bl</code>, <code>keeper_cons.bl</code> and <code>adjuster_cons.bl</code> under <code>declaration/stages/</code>.</em></p>
 <h2 id="notation">Notation<a class="headerlink" href="#notation" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -8304,7 +8394,7 @@ H', &amp; d_{t+1} = 0 .
 <div class="arithmatex">\[
 (1+\tau)\, u_1(c, H') \geq u_2(c, H') + \beta \mathbb{E}_y \left\{ \mathcal{I}_{t+1}(a', H', y')\, u_1(c', H'') \right\} + \beta \mathbb{E}_y \left\{ (1 - \mathcal{I}_{t+1}(a', H', y')) \bigl[ \Theta_{t+1}(a', H', y') + u_2(c', H') \bigr] \right\}.
 \]</div>
-<p>The multiplier <span class="arithmatex">\(\Theta_t\)</span> collects the continuation marginal value of housing when the household does not adjust:</p>
+<p>The function <span class="arithmatex">\(\Theta_t\)</span> collects the continuation marginal value of housing when the household does not adjust:</p>
 <div class="arithmatex">\[
 \Theta_t(a, H, y) = \beta \mathbb{E}_y \left\{ \mathcal{I}_{t+1}(a', H', y')\, u_1(c', H'') \right\} + \beta \mathbb{E}_y \left\{ (1 - \mathcal{I}_{t+1}(a', H', y')) \bigl[ \Theta_{t+1}(a', H', y') + u_2(c', H') \bigr] \right\}.
 \]</div>
@@ -8317,16 +8407,16 @@ u_1(c, H') \geq \beta(1+r)\, \mathbb{E}_y\, u_1(c', H''),
 <p>The formulation above is the standard one: one Bellman equation with a discrete choice embedded in the budget constraint. We now rewrite the same model in staged Bellman form. In the code, each period is split into linked subproblems with their own state spaces and Bellman operators.</p>
 <div class="admonition note">
 <p class="admonition-title">Timing and naming</p>
-<p>We use the multi-stage Bellman notation of <a href="https://llorracc.github.io/SolvingMicroDSOPs/">Carroll (2026)</a> and <a href="../../../bellman-calculus/">Carroll and Shanker (2026)</a>. Each stage has three perches — by which we mean ordered locations, each associated with a distinct information set:</p>
+<p>We use the multi-stage Bellman notation of <a href="https://llorracc.github.io/SolvingMicroDSOPs/">Carroll (2026)</a> and <a href="../../../bellman-calculus/">Carroll and Shanker (2026)</a>. Each stage has three named <a href="../../../wiki/perch/">perches</a>. Each has associated information.</p>
 <ul>
-<li><strong>Arrival</strong> (<span class="arithmatex">\(\prec\)</span>): perch on entering the stage.</li>
-<li><strong>Decision</strong> (unmarked): perch on which the agent makes a decision.</li>
-<li><strong>Continuation</strong> (<span class="arithmatex">\(\succ\)</span>): perch after the choice and transition.</li>
+<li><strong>Arrival</strong> (<span class="arithmatex">\(\prec\)</span>): the incoming state before this stage’s shocks and actions.</li>
+<li><strong>Decision</strong> (unmarked): the agent chooses with the information available here.</li>
+<li><strong>Continuation</strong> (<span class="arithmatex">\(\succ\)</span>): the state after this stage’s shocks and actions is available for the next connection.</li>
 </ul>
-<p>Within a stage we use perch indices. The paper's time subscripts label periods in the mathematical exposition; a trellis position is only an address. The application sends age backward as a constant field and reads fixed income tables at that age. Greek letters denote arrival quantities (e.g. <span class="arithmatex">\(\xi\)</span> for the persistent income state at arrival); Roman letters denote quantities realized or chosen inside the period (e.g. <span class="arithmatex">\(z\)</span> once the income innovation resolves, <span class="arithmatex">\(\nu\)</span> for housing at the continuation perch). Housing at arrival is <span class="arithmatex">\(h\)</span>; the carried or chosen housing at the continuation perch is <span class="arithmatex">\(\nu\)</span>.</p>
+<p>Within a stage we use perch indices. The paper's time subscripts label periods in the mathematical exposition; a trellis position is only an address. The application passes age backward as a constant across states and reads fixed income tables at that age. Greek letters denote arrival states (e.g. <span class="arithmatex">\(\xi\)</span> for the persistent income state at arrival); Roman letters denote variables realized or chosen inside the period (e.g. <span class="arithmatex">\(z\)</span> once the income innovation resolves, <span class="arithmatex">\(\nu\)</span> for housing at the continuation perch). Housing at arrival is <span class="arithmatex">\(h\)</span>; the carried or chosen housing at the continuation perch is <span class="arithmatex">\(\nu\)</span>.</p>
 </div>
 <p>A household lives for <span class="arithmatex">\(T\)</span> periods, holding financial assets <span class="arithmatex">\(a \ge 0\)</span> and housing <span class="arithmatex">\(h \ge 0\)</span> at the start of each period.</p>
-<p>Each period it draws an i.i.d. innovation <span class="arithmatex">\(\varepsilon \sim N(0,1)\)</span>, updates the persistent income state via <span class="arithmatex">\(\log z = \rho \log \xi + \sigma \varepsilon\)</span>, earns income <span class="arithmatex">\(\mathrm{y}(z)\)</span>, and makes a discrete tenure choice <span class="arithmatex">\(d \in \{0, 1\}\)</span> — keep or adjust housing — followed by a non-durable consumption choice <span class="arithmatex">\(c\)</span> (plus, on the adjuster branch, a choice of the housing <span class="arithmatex">\(\nu\)</span> held at the continuation perch). Financial assets earn gross return <span class="arithmatex">\(R = 1+r\)</span>; adjusting housing costs <span class="arithmatex">\(\tau\,\nu\)</span>. The stage equations below keep <span class="arithmatex">\(\delta\)</span> (housing depreciation) and <span class="arithmatex">\(R_\nu\)</span> (housing gross return) as free parameters; the simplest case of the main text sets <span class="arithmatex">\(\delta = 0\)</span> and <span class="arithmatex">\(R_\nu = 1\)</span>.</p>
+<p>Each period it draws an i.i.d. innovation <span class="arithmatex">\(\varepsilon \sim N(0,1)\)</span>, updates the persistent income state via <span class="arithmatex">\(\log z = \rho \log \xi + \sigma \varepsilon\)</span>, earns income <span class="arithmatex">\(\mathrm{y}(z)\)</span>, and makes a discrete tenure choice <span class="arithmatex">\(d \in \{0, 1\}\)</span> — keep or adjust housing — followed by a non-durable consumption choice <span class="arithmatex">\(c\)</span> (plus, on the adjuster branch, a choice of the housing <span class="arithmatex">\(\nu\)</span> held at the continuation perch). Financial assets earn gross return <span class="arithmatex">\(R = 1+r\)</span>; adjusting housing costs <span class="arithmatex">\(\tau\,\nu\)</span>. The stage equations below keep <span class="arithmatex">\(\delta\)</span> (housing depreciation) and <span class="arithmatex">\(R_\nu\)</span> (housing gross return, <code>R_H</code> in <code>tenure.bl</code>) as free parameters; the simplest case of the main text sets <span class="arithmatex">\(\delta = 0\)</span> and <span class="arithmatex">\(R_\nu = 1\)</span>.</p>
 <h3 id="stage-decomposition">Stage decomposition<a class="headerlink" href="#stage-decomposition" title="Permanent link">&para;</a></h3>
 <p>Each period decomposes into stages, solved in reverse. The decision-to-continuation transition of <code>tenure</code> <em>branches</em> into the keep and adjust alternatives: they share a single decision perch, split only on the way to the continuation perch, and remain alternatives of one branching until each one leaves the stage. The forward layout is therefore:</p>
 <ol>
@@ -8360,8 +8450,8 @@ u_1(c, H') \geq \beta(1+r)\, \mathbb{E}_y\, u_1(c', H''),
 </tr>
 <tr>
 <td>Decision</td>
-<td><span class="arithmatex">\(a,\; h,\; \xi\)</span></td>
-<td>Identity transition; single perch shared by both alternatives</td>
+<td><span class="arithmatex">\(a,\; h,\; z\)</span></td>
+<td>Assets, housing and realized income state; single perch shared by both alternatives</td>
 </tr>
 <tr>
 <td>Continuation <span class="arithmatex">\((\succ)\)</span> — <strong>kp</strong></td>
@@ -8376,8 +8466,8 @@ u_1(c, H') \geq \beta(1+r)\, \mathbb{E}_y\, u_1(c', H''),
 </tbody>
 </table>
 <p>The two continuation rows are the two alternatives of the same decision-to-continuation transition, not stages encountered in sequence.</p>
-<p><strong>Arrival → decision (identity).</strong> Identity transformation; the arrival state passes through unchanged.</p>
-<p><strong>Decision → continuation (the branching).</strong> The branching lives on this transition, not at the decision perch. The innovation <span class="arithmatex">\(\varepsilon \sim N(0,1)\)</span> resolves here, producing <span class="arithmatex">\(z = \xi^{\rho}\exp(\sigma\,\varepsilon)\)</span>, and the transition divides into two alternatives that each map the same decision-perch <span class="arithmatex">\((a, h)\)</span> into a branch-specific continuation:</p>
+<p><strong>Arrival → decision (the income draw).</strong> The innovation <span class="arithmatex">\(\varepsilon \sim N(0,1)\)</span> resolves on this transition, producing <span class="arithmatex">\(z = \xi^{\rho}\exp(\sigma\,\varepsilon)\)</span>; assets and housing pass through unchanged. The household therefore knows <span class="arithmatex">\(z\)</span> when it chooses between keeping and adjusting.</p>
+<p><strong>Decision → continuation (the branching).</strong> The branching lives on this transition, not at the decision perch. The transition divides into two alternatives that each map the same decision-perch <span class="arithmatex">\((a, h, z)\)</span> into a branch-specific continuation:</p>
 <ul>
 <li><em>Keep arm</em> — housing depreciates and is retained:</li>
 </ul>
@@ -8437,17 +8527,17 @@ u_1(c, H') \geq \beta(1+r)\, \mathbb{E}_y\, u_1(c', H''),
 <div class="arithmatex">\[
 \partial_c \mathrm{u}(c, \nu) = \beta\, \partial_a \mathrm{v}_{\succ}(a_{\succ}, \nu).
 \]</div>
-<p><em>EGM step.</em> Fix <span class="arithmatex">\(a_{\succ}\)</span> on the exogenous grid. The financial Euler inverts analytically:</p>
+<p><em>EGM step.</em> Fix <span class="arithmatex">\(a_{\succ}\)</span> on the exogenous grid. The financial Euler inverts analytically and gives candidate consumption <span class="arithmatex">\(c_{\succ}\)</span> at each savings point:</p>
 <div class="arithmatex">\[
 c_{\succ} = (\partial_c \mathrm{u})^{-1}\!\bigl(\beta\, \partial_a \mathrm{v}_{\succ}(a_{\succ}, \nu)\bigr), \qquad w_{\succ} = a_{\succ} + c_{\succ},
 \]</div>
-<p>which yields the endogenous cash-on-hand grid. FUES selects the upper envelope from the pooled constrained and unconstrained EGM points.</p>
+<p>which yields the endogenous cash-on-hand grid. The candidate <span class="arithmatex">\(c_{\succ}\)</span> is a function of savings, and the policy <span class="arithmatex">\(c^\star\)</span> is a function of cash on hand <span class="arithmatex">\(w\)</span>. FUES selects the upper envelope from the pooled constrained and unconstrained EGM points, and the points on the envelope give the policy.</p>
 <p><em>Non-concavity.</em> The continuation <span class="arithmatex">\(\mathrm{v}_{\succ}(a_{\succ}, \nu)\)</span> is next period's tenure-stage arrival value. The branching <span class="arithmatex">\(\max\)</span> introduces primary kinks at the keep/adjust switching threshold; future switching thresholds propagate backward as <em>secondary kinks</em> — the DC-EGM mechanism of <a href="https://doi.org/10.3982/QE643">Iskhakov et al. (2017)</a>. <span class="arithmatex">\(\partial_a \mathrm{v}_{\succ}(\cdot, \nu)\)</span> is non-monotone, and the EGM-constructed <span class="arithmatex">\(w_{\succ}(a_{\succ})\)</span> mapping has crossing segments.</p>
 <p><strong>Envelope conditions.</strong> The stage declares no arrival perch, since nothing is drawn before the choice: its decision value is the value the stage exports, which the tenure stage reads on the keep branch. The envelope theorem gives</p>
 <div class="arithmatex">\[
 \partial_w \mathrm{v}_{\mathrm{kp}}(w, \nu) = \partial_c \mathrm{u}(c^\star, \nu), \qquad \partial_\nu \mathrm{v}_{\mathrm{kp}}(w, \nu) = \partial_\nu \mathrm{u}(c^\star, \nu) + \beta\, \partial_\nu \mathrm{v}_{\succ}(a_{\succ}, \nu).
 \]</div>
-<p>The marginal <span class="arithmatex">\(\partial_\nu \mathrm{v}_{\mathrm{kp}}\)</span> — housing-services value plus the continuation shadow value — is the quantity <span class="arithmatex">\(\Theta\)</span> in §2's stopping-time representation.</p>
+<p>In the stopping-time representation of §1.2, the continuation shadow value <span class="arithmatex">\(\beta\, \partial_\nu \mathrm{v}_{\succ}\)</span> is <span class="arithmatex">\(\Theta\)</span>, so that the marginal <span class="arithmatex">\(\partial_\nu \mathrm{v}_{\mathrm{kp}}\)</span> is the housing-services value plus <span class="arithmatex">\(\Theta\)</span>.</p>
 <h4 id="stage-adjuster_cons-adjuster-consumption-2d-partial-egm-fues">Stage <code>adjuster_cons</code> — adjuster consumption (2D partial EGM + FUES)<a class="headerlink" href="#stage-adjuster_cons-adjuster-consumption-2d-partial-egm-fues" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
@@ -8480,8 +8570,8 @@ c_{\succ} = (\partial_c \mathrm{u})^{-1}\!\bigl(\beta\, \partial_a \mathrm{v}_{\
 (1+\tau)\, \partial_c \mathrm{u}(c, \nu_{\succ}) = \partial_\nu \mathrm{u}(c, \nu_{\succ}) + \beta\, \partial_\nu \mathrm{v}_{\succ}.
 \]</div>
 <p>The housing FOC equates the marginal cost <span class="arithmatex">\((1+\tau)\, \partial_c \mathrm{u}\)</span> to the marginal benefit <span class="arithmatex">\(\partial_\nu \mathrm{u} + \beta\, \partial_\nu \mathrm{v}_{\succ}\)</span>.</p>
-<p><em>Partial EGM.</em> Fix <span class="arithmatex">\(\nu_{\succ}\)</span> on an exogenous grid. For each <span class="arithmatex">\(\hat{\nu}_i\)</span>: invert the financial Euler to obtain <span class="arithmatex">\(c_{\succ}(a_{\succ}, \hat{\nu}_i)\)</span>, recover the endogenous wealth <span class="arithmatex">\(m_{\succ} = a_{\succ} + c_{\succ} + (1+\tau)\, \hat{\nu}_i\)</span>, and evaluate the Bellman value <span class="arithmatex">\(\hat{\mathrm{v}}\)</span>. Pool candidates across the full <span class="arithmatex">\((a_{\succ}, \hat{\nu}_i)\)</span> grid and apply FUES to recover <span class="arithmatex">\((c^\star, \nu_{\succ}^\star)\)</span> as functions of <span class="arithmatex">\(m\)</span>.</p>
-<p><em>Multiple roots.</em> The mapping <span class="arithmatex">\(a_{\succ} \mapsto m_{\succ}\)</span> is <strong>non-monotone</strong> for two compounding reasons: (i) secondary kinks from future tenure switches make <span class="arithmatex">\(\partial_a \mathrm{v}_{\succ}(\cdot, \nu)\)</span> non-monotone; (ii) housing is simultaneously a consumption good and an asset, and the resulting intertemporal income effects produce discontinuous drops in housing investment at tenure-switch thresholds. The housing policy <span class="arithmatex">\(\nu_{\succ}^\star(m)\)</span> exhibits upward and downward jumps. MSS and LTM require locally isolated monotone segments and cannot resolve this structure. FUES scans the full cloud in a single <span class="arithmatex">\(O(n \log n)\)</span> pass.</p>
+<p><em>Partial EGM.</em> Fix <span class="arithmatex">\(\nu_{\succ}\)</span> on an exogenous grid. For each <span class="arithmatex">\(\hat{\nu}_i\)</span>: invert the financial Euler to obtain candidate consumption <span class="arithmatex">\(c_{\succ}(a_{\succ}, \hat{\nu}_i)\)</span>, recover the endogenous wealth <span class="arithmatex">\(m_{\succ} = a_{\succ} + c_{\succ} + (1+\tau)\, \hat{\nu}_i\)</span>, and evaluate the Bellman value <span class="arithmatex">\(\hat{\mathrm{v}}\)</span>. Pool candidates across the full <span class="arithmatex">\((a_{\succ}, \hat{\nu}_i)\)</span> grid and apply FUES to recover <span class="arithmatex">\((c^\star, \nu_{\succ}^\star)\)</span> as functions of <span class="arithmatex">\(m\)</span>.</p>
+<p><em>Multiple roots.</em> The mapping <span class="arithmatex">\(a_{\succ} \mapsto m_{\succ}\)</span> is <strong>non-monotone</strong> for two compounding reasons: (i) secondary kinks from future tenure switches make <span class="arithmatex">\(\partial_a \mathrm{v}_{\succ}(\cdot, \nu)\)</span> non-monotone; (ii) housing is simultaneously a consumption good and an asset, and the resulting intertemporal income effects produce discontinuous drops in housing investment at tenure-switch thresholds. The housing policy <span class="arithmatex">\(\nu_{\succ}^\star(m)\)</span> exhibits upward and downward jumps. The monotone segment selection (MSS) of Iskhakov et al. (2017) and the local triangulation method (LTM) of Druedahl and Jørgensen (2017) require locally isolated monotone segments and cannot resolve this structure. FUES scans the full set of candidate points in a single <span class="arithmatex">\(O(n \log n)\)</span> pass.</p>
 <p><strong>Envelope condition.</strong> The stage declares no arrival perch: its decision value is the value the stage exports, which the tenure stage reads on the adjust branch. The envelope theorem gives</p>
 <div class="arithmatex">\[
 \partial_m \mathrm{v}_{\mathrm{adj}}(m) = \partial_c \mathrm{u}(c^\star, \nu_{\succ}^\star).

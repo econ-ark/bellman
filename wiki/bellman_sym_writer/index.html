@@ -883,7 +883,7 @@
   <span class="md-ellipsis">
     
   
-    Fields, evaluation and methods
+    Variables, functions and evaluation
   
 
     
@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1403,7 +1405,7 @@
   <span class="md-ellipsis">
     
   
-    Field equations
+    Stage equations
   
 
     
@@ -1432,6 +1434,34 @@
     
   
     Methodization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04a-handlers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handlers
   
 
     
@@ -1940,6 +1970,8 @@
       
         
       
+        
+      
     
     
     
@@ -1998,6 +2030,34 @@
     
   
     The stage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables and functions
   
 
     
@@ -2221,7 +2281,7 @@
   <span class="md-ellipsis">
     
   
-    The binding verbs
+    The layering steps
   
 
     
@@ -2437,7 +2497,7 @@
   <span class="md-ellipsis">
     
   
-    Appendix D — Nodes and field indexing
+    Appendix D — Nodes and indexing
   
 
     
@@ -2467,6 +2527,8 @@
   
     
     
+      
+        
       
         
       
@@ -2572,6 +2634,34 @@
     
   
     Laws
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/reference/probability-distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability distributions
   
 
     
@@ -2999,7 +3089,7 @@
   <span class="md-ellipsis">
     
   
-    04. Fields, functions and types
+    04. Variables, functions and types
   
 
     
@@ -3436,7 +3526,7 @@
   <span class="md-ellipsis">
     
   
-    E.1 Field types
+    E.1 Variable types
   
 
     
@@ -5771,10 +5861,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-how-it-is-computed" class="md-nav__link">
+  <a href="#2-computation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 How it is computed
+        2 Computation
       
     </span>
   </a>
@@ -5782,10 +5872,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-what-follows-the-writer" class="md-nav__link">
+  <a href="#3-elaboration-and-comparison" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 What follows the writer
+        3 Elaboration and comparison
       
     </span>
   </a>
@@ -6050,7 +6140,7 @@
   <span class="md-ellipsis">
     
   
-    Field
+    Variable
   
 
     
@@ -7752,7 +7842,7 @@
   <span class="md-ellipsis">
     
   
-    What Matsya reads
+    Messages to the language models
   
 
     
@@ -7929,10 +8019,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-how-it-is-computed" class="md-nav__link">
+  <a href="#2-computation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 How it is computed
+        2 Computation
       
     </span>
   </a>
@@ -7940,10 +8030,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-what-follows-the-writer" class="md-nav__link">
+  <a href="#3-elaboration-and-comparison" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 What follows the writer
+        3 Elaboration and comparison
       
     </span>
   </a>
@@ -8069,13 +8159,15 @@
 <h2 id="1-the-map">1 The map<a class="headerlink" href="#1-the-map" title="Permanent link">&para;</a></h2>
 <p>The writer takes a <strong>description</strong> <span class="arithmatex">\(M\)</span>: a statement of a dynamic program in prose and displayed equations, as the model section of a paper states it, with its states and their sets, its controls and their feasible sets, each shock with its distribution and its timing, the laws of motion, the recursion, the condition that determines the policy, and the parameters. One description may state several stages and the connections between them. It returns a <strong>declaration</strong> <span class="arithmatex">\(D\)</span>: one <a href="../stage/">stage file</a> for each stage of the model and, for a model of several stages, the <a href="../period/">period</a> file and the <a href="../trellis/">trellis</a> file that join them, that is, the <a href="../trellis/">syntactic trellis</a> and its stages. Beside the files it returns a note of what <span class="arithmatex">\(M\)</span> left open and what the files therefore omit.</p>
 <p><span class="arithmatex">\(M\)</span> is prepared from the <strong>source material</strong> <span class="arithmatex">\(P\)</span>, named SourceMaterial: the paper, if there is one, together with the user's prompts and the exchange with Matsya, the project's service that writes a model's description and declaration from such material. A description the user types is a <span class="arithmatex">\(P\)</span> too, and it is prepared into <span class="arithmatex">\(M\)</span> by the same path as a paper, by the source preparer, the role <code>SourceMaterial_to_BellmanStageProse</code>, the map <span class="arithmatex">\(P \to M\)</span>. Before it writes <span class="arithmatex">\(M\)</span>, the source preparer may request further pages of the calculus guide or the language guide, two of Matsya's <a href="../reference-guides-matsya/">reference guides</a>, or passages of the retrieval index, the searchable store of passages from the documents of Matsya's <a href="../matsya_collection/">collections</a>, in the way §2 describes for the writer.</p>
-<h2 id="2-how-it-is-computed">2 How it is computed<a class="headerlink" href="#2-how-it-is-computed" title="Permanent link">&para;</a></h2>
+<p><a id="2-how-it-is-computed"></a></p>
+<h2 id="2-computation">2 Computation<a class="headerlink" href="#2-computation" title="Permanent link">&para;</a></h2>
 <p>A language model computes the map. Each call sends it one message whose first part is the writer's <strong>instruction text</strong>, one of the <a href="../matsya_instructions/">Matsya instructions</a>, and whose remaining parts are the pages of the language guide; the passages retrieved from the published documentation, if any; the addresses of further documentation the writer may request and, after its first request, the material its requests added; and <span class="arithmatex">\(M\)</span>. In place of its files the writer may answer a call with one <strong>request</strong>, a JSON object of the form its instruction text explains, to read a saved page of the language guide or a passage of the retrieval index, to list what is recorded as related to a page or passage it has been shown, or to search the index again. The program answers the request within the allowances the configuration's settings set under <code>reading</code> and places the result in the writer's next message, after the instruction text and the guide pages, which stay the same from call to call; the writer then writes its files or makes a further request. Such documentation explains how the language states a model and supplies no fact about the model that <span class="arithmatex">\(M\)</span> describes. The instruction text says what the map does: write from <span class="arithmatex">\(M\)</span> alone, name no known model, fill no gap, copy the spellings of the guide, and write under each block the sentence of <span class="arithmatex">\(M\)</span> it comes from. In the configuration folder Matsya runs under the text is <code>texts/BellmanStageProse-to-BellmanSYMDeclaration.md</code>, and the <a href="../matsya_handler/">Matsya handler</a> <code>write</code> of its module <code>matsya_handler.py</code> builds the message and reads the answer.</p>
 <p>The map is not its instruction text. Training the writer revises the text and the program around the call; it changes neither the map's domain nor its codomain. A revision is kept when the measures taken on a set of descriptions held out from the revision do not fall.</p>
-<h2 id="3-what-follows-the-writer">3 What follows the writer<a class="headerlink" href="#3-what-follows-the-writer" title="Permanent link">&para;</a></h2>
+<p><a id="3-what-follows-the-writer"></a></p>
+<h2 id="3-elaboration-and-comparison">3 Elaboration and comparison<a class="headerlink" href="#3-elaboration-and-comparison" title="Permanent link">&para;</a></h2>
 <p>Nothing reads <span class="arithmatex">\(D\)</span> as text. The Bellman-SYM elaborator <code>BellmanSYMDeclaration_to_ElaboratedSemanticObject</code>, <span class="arithmatex">\(S : D \to E\)</span>, a program and not a role, elaborates every file the writer returns, with <code>elaborate_text</code> of <code>bellman.factory.elaboration</code> for one stage and <code>elaborate_trellis</code> for a model of several stages, and so obtains <span class="arithmatex">\(E\)</span>, the <a href="../elaborated_stage/">elaborated stage</a> of one stage file or the <a href="../trellis/#the-syntactic-and-the-elaborated-trellis">elaborated trellis</a> of several, or a refusal that names the rule, the line and the form expected (<a href="../../Bellman-Sym/API/factory/stage-factory/">Stage functions</a> §2). On a refusal the writer is called again with its own refused files and the refusal, up to three calls in all under the present configuration, besides the calls it answers with a request, which have an allowance of their own; a file that still does not elaborate ends the attempt, and no later step sees it.</p>
 <p>The writer works against the meaning map <a href="../upsilon/">Υ</a>: it must find a file whose meaning is the model, and many files have one meaning. Two calls on one <span class="arithmatex">\(M\)</span> give two files that need not agree in spelling or in the order of their blocks. They are therefore compared through their elaborations, by the comparator <code>ElaboratedSemanticObject_comparator</code>, <span class="arithmatex">\(\cong\)</span>, a program that decides whether two elaborations agree up to a renaming of their names (<a href="../judge/">Judge</a> §4), and never as text. The round trip <span class="arithmatex">\(M \to D \to E \to M' \to D' \to E'\)</span> tests whether the writer and the <a href="../prose_writer/">prose writer</a> are consistent with each other; <span class="arithmatex">\(D'\)</span> is written from <span class="arithmatex">\(M'\)</span> by the same role, the Bellman-SYM writer, and <span class="arithmatex">\(E'\)</span> is its elaboration. Whether <span class="arithmatex">\(D\)</span> is faithful to <span class="arithmatex">\(M\)</span> is tested outside it: by pairs of a description and a stage file that a person or a judge has checked, by a numerical representation <a href="../rho/">Ρ</a> that reproduces a result of the paper or fails to, and by the <a href="../judge/">judge</a>, the role <code>BellmanStageProse_judge</code>.</p>
-<p>For a model of several stages, elaboration selects the actual pair of stage fields at each connection. The dossier prints those resolved pairs. A connection or route that Bellman cannot certify, including one with incompatible continuation values, is returned to the writer for correction. A recipe also carries the parameter values supplied in each period, and those values enter the deterministic comparison.</p>
+<p>For a model of several stages, elaboration identifies the outgoing and incoming state declarations at each connection. The dossier prints those resolved pairs. A connection or route that Bellman cannot certify, including one with incompatible continuation values, is returned to the writer for correction. A recipe also carries the parameter values supplied in each period, and those values enter the deterministic comparison.</p>
 <h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>
 <p><a href="../upsilon/">Υ</a> · <a href="../elaborated_stage/">elaborated stage</a> · <a href="../prose_writer/">prose writer</a> · <a href="../judge/">judge</a> · <a href="../sym/">Bellman-SYM</a> · <a href="../trellis/">trellis</a></p>
 
