@@ -4,7 +4,8 @@ made by hand, run on arrays.
 
 A record here has the form egm reads from a builder's `kernels()` record of
 the package `bellman`, which asva does not import: its pieces in order of
-application, each with its function, or none for a row that states a
+application, each with its address, the source text of its function and the
+function under `func.compiled`, or no text for a row that states a
 relation, and the names of its arguments, its outputs and its parameters;
 the record's parameters and the values its calibration binds. The functions
 are written in the form in which the package writes the kernels of the
@@ -12,21 +13,30 @@ consumption stage `applications/portfolio-choice/declaration/stages/cons/cons.bl
 arguments, then the parameters it reads, the named functions as inner
 functions.
 """
+import inspect
 from collections import namedtuple
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 import asva
 
-Piece = namedtuple("Piece", "name function arguments outputs parameters")
+Piece = namedtuple("Piece", "address python func arguments outputs parameters")
 Kernels = namedtuple("Kernels", "pieces parameters parameter_values")
 
 
-def G_policy_InvEuler(V_cntn, a, argument, ρ):
+def piece(address, function, arguments, outputs, parameters):
+    """A piece as egm reads it: the source text of `function`, or None where
+    `function` is None, and `function` under `func.compiled`."""
+    python = None if function is None else inspect.getsource(function)
+    return Piece(address, python, SimpleNamespace(compiled=function), arguments, outputs, parameters)
+
+
+def G_policy_InvEuler(V_cntn, a, D_a_V_cntn, ρ):
     def duinv(x):
         return x**(-1/ρ)
-    c_cntn = duinv(argument)
+    c_cntn = duinv(D_a_V_cntn)
     return c_cntn
 
 
@@ -43,22 +53,22 @@ def g_dcsn_to_cntn(m_d, c):
 def G_cntn_to_dcsn(V_cntn, m_d, c, ρ):
     def u(c):
         return c**(1 - ρ)/(1 - ρ)
-    V = u(c) + V_cntn
-    return V
+    V_dcsn = u(c) + V_cntn
+    return V_dcsn
 
 
 def records(ρ):
     """The records of the policy builder and of the backward decision
     builder of the consumption stage calibrated at ρ, with the two rows of
     the policy block that state a relation and the two evaluations."""
-    policy = Kernels((Piece("InvEuler:Aggregation", G_policy_InvEuler, ("V≻", "a", "D_{a}(V≻)"), ("c≻",), ("ρ",)),
-                      Piece("endoggrid:Aggregation", G_policy_endoggrid, ("c≻", "a"), ("m_d≻",), ()),
-                      Piece("cons_choice:Pullback", None, ("c≻",), ("c",), ()),
-                      Piece("Evaluation", None, ("c",), ("c",), ())),
+    policy = Kernels((piece("InvEuler:Aggregation", G_policy_InvEuler, ("V≻", "a", "D_{a}V≻"), ("c≻",), ("ρ",)),
+                      piece("endoggrid:Aggregation", G_policy_endoggrid, ("c≻", "a"), ("m_d≻",), ()),
+                      piece("cons_choice:Pullback", None, ("c≻",), ("c",), ()),
+                      piece("Evaluation", None, ("c",), ("c",), ())),
                      ("ρ",), (ρ,))
-    decision = Kernels((Piece("Pullback", g_dcsn_to_cntn, ("m_d", "c"), ("a≻",), ()),
-                        Piece("Aggregation", G_cntn_to_dcsn, ("V≻", "m_d", "c"), ("V",), ("ρ",)),
-                        Piece("Evaluation", None, ("V",), ("V",), ())),
+    decision = Kernels((piece("Pullback", g_dcsn_to_cntn, ("m_d", "c"), ("a",), ()),
+                        piece("Aggregation", G_cntn_to_dcsn, ("V≻", "m_d", "c"), ("V∼",), ("ρ",)),
+                        piece("Evaluation", None, ("V",), ("V",), ())),
                        ("ρ",), (ρ,))
     return policy, decision
 
@@ -99,7 +109,7 @@ def test_egm_1d_egm_builds_the_step_from_records_of_kernels_and_takes_the_parame
             np.testing.assert_allclose(getattr(step, name), array, rtol=1e-12, atol=1e-12, err_msg=f"ρ = {ρ}: {name}")
 
     policy, decision = records(2.0)
-    candidate = Piece("cand_value:Aggregation", G_policy_endoggrid, ("c≻", "V≻"), ("v≻",), ())
+    candidate = piece("cand_value:Aggregation", G_policy_endoggrid, ("c≻", "V≻"), ("v≻",), ())
     with pytest.raises(ValueError, match="cand_value:Aggregation"):
         asva.egm(policy._replace(pieces=policy.pieces[:2] + (candidate,) + policy.pieces[2:]), decision,
                  savings, evaluation)

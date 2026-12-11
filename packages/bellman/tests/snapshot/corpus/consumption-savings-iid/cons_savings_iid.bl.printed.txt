@@ -5,22 +5,22 @@ cons_savings_iid/cons_savings_iid.bl
 
 PERCHES ──────────────────────────────────────────────────────────────────────
   ≺ arrival        b≺ state, V≺ value
-  ∼ decision       w state, c control, V value
+  ∼ decision       w∼ state, c∼ control, V∼ value
   ≻ continuation   a≻ state, V≻ value
   ≺ → ∼            y drawn after arrival, before decision
 
-FIELDS ───────────────────────────────────────────────────────────────────────
-  states           b≺ at arrival, w at decision, a≻ at continuation
-  controls         c at decision
+VARIABLES ────────────────────────────────────────────────────────────────────
+  states           b≺ at arrival, w∼ at decision, a≻ at continuation
+  controls         c∼ at decision
   values           V at every perch
   shocks           y, drawn between arrival and decision
 
 BLOCKS ───────────────────────────────────────────────────────────────────────
-  → arvl_to_dcsn   (b≺, y) : !arvl -> (w) : !dcsn
-  → dcsn_to_cntn   (w) : !dcsn, at c -> (a≻) : !cntn
-  ← cntn_to_dcsn   (V≻) : !cntn, at c -> (V) : !dcsn
-  ← dcsn_to_arvl   (V) : !dcsn -> (V≺) : !arvl
-  ← policy         (V≻) : !cntn -> (c) : !dcsn
+  → arvl_to_dcsn   (b≺, y) : !arvl -> (w∼) : !dcsn
+  → dcsn_to_cntn   (w∼) : !dcsn, at c∼ -> (a≻) : !cntn
+  ← cntn_to_dcsn   (V≻) : !cntn, at c∼ -> (V∼) : !dcsn
+  ← dcsn_to_arvl   (V∼) : !dcsn -> (V≺) : !arvl
+  ← policy         (V≻) : !cntn -> (c∼) : !dcsn
 
 DEFINITIONS ──────────────────────────────────────────────────────────────────
   kind                 count   in file order
@@ -41,28 +41,28 @@ DEFINITIONS ──────────────────────�
 
 GRAPHS ───────────────────────────────────────────────────────────────────────
   initial diagrams  backward present, forward present
-  builders          backward   𝑉≻ ↦ 𝑉≺, 𝑐(w)
+  builders          backward   𝑉≻ ↦ 𝑉≺, 𝑐∼(w)
                     forward    μ≺ ↦ μ≻
 
 BINDINGS ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
-  calibration      none   calibrate(stage, source)
-  methods          none   methodize(stage, source)
-  settings         none   configure(stage, source)
+  calibration      none   stage = stage.bind(parameters)
+  methods          none   stage = stage.bind(methods)
+  settings         none   stage = stage.bind(settings)
 
 DIRECTIONS ───────────────────────────────────────────────────────────────────
-  forward    ≺ b≺  → y drawn →  ∼ w  →  ≻ a≻
-  backward   ≺ V≺  ←  ∼ V  ←  ≻ V≻
-  policy     ∼ c  ←  ≻ V≻
+  forward    ≺ b≺  → y drawn →  ∼ w∼  →  ≻ a≻
+  backward   ≺ V≺  ←  ∼ V∼  ←  ≻ V≻
+  policy     ∼ c∼  ←  ≻ V≻
 
 ==== stage ====
 STAGE cons_savings_iid
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   backward
-    in   𝑉≻  : ℝ₊ → ℝ
+    in   𝑉≻  : (a : ℝ₊) → ℝ
          ──────────────────────────────────────
-    out  𝑉≺  : ℝ₊ → ℝ
-         𝑐   : ℝ₊ → ℝ₊₊,  𝑐(w) ∈ Γ(w)
+    out  𝑉≺  : (b : ℝ₊) → ℝ
+         𝑐∼  : (w : ℝ₊) → ℝ₊₊,  𝑐∼(w) ∈ Γ(w)
   forward
     in   μ≺  : finite measure on ℝ₊
          ──────────────────────────────────────
@@ -71,23 +71,23 @@ Signature
 Operations
   backward
     1  cntn_to_dcsn
-       in: 𝑉≻                           out: 𝑉
+       in: 𝑉≻                           out: 𝑉∼
 
     2  dcsn_to_arvl
-       in: 𝑉                            out: 𝑉≺
+       in: 𝑉∼                           out: 𝑉≺
 
     3  policy
-       in: 𝑉≻                           out: 𝑐
+       in: 𝑉≻                           out: 𝑐∼
 
   forward
     1  arvl_to_dcsn
-       in: μ≺                           out: μ
+       in: μ≺                           out: μ∼
 
     2  dcsn_to_cntn
-       in: μ                            out: μ≻
+       in: μ∼                           out: μ≻
 
 Conditions
-  cntn_to_dcsn:Aggregation  𝑉(w) ∈ ℝ
+  cntn_to_dcsn:Aggregation  𝑉∼(w) ∈ ℝ
   dcsn_to_arvl:Aggregation  𝑉≺(b) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
@@ -111,8 +111,8 @@ File
 
 Perches
   ≺  arrival, written [<]
+  ∼  decision, written bare or [~]
   ≻  continuation, written [>]
-     unmarked: decision
 
 Appendix
   Bellman-SYM, Appendix C
@@ -123,12 +123,12 @@ Appendix
 STAGE cons_savings_iid / BACKWARD BLOCK cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
-       ──────────
-  out  V   : {V}
+  in   V≻  : ℝ @ !vlu @ !cntn
+       ──────────────────────
+  out  V∼  : ℝ @ !vlu @ !dcsn
 
 Conditions
-  𝑉(w) ∈ ℝ
+  𝑉∼(w) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   28  V = 𝑢(c) + β*V[>]  :: [id=value]
@@ -138,9 +138,9 @@ Source  cons_savings_iid.bl
 STAGE cons_savings_iid / BACKWARD BLOCK dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V   : {V}
-       ──────────
-  out  V≺  : {V≺}
+  in   V∼  : ℝ @ !vlu @ !dcsn
+       ──────────────────────
+  out  V≺  : ℝ @ !vlu @ !arvl
 
 Conditions
   𝑉≺(b) ∈ ℝ
@@ -153,9 +153,9 @@ Source  cons_savings_iid.bl
 STAGE cons_savings_iid / POLICY BLOCK policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
-       ──────────
-  out  c   : {c}
+  in   V≻  : ℝ @ !vlu @ !cntn
+       ─────────────────────────
+  out  c∼  : ℝ₊₊ @ !ctrl @ !dcsn
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   34  c = argmax_{cp : Γ(w)}(𝑢(cp) + β*V[>])  :: [id=optimality]
@@ -165,22 +165,25 @@ Source  cons_savings_iid.bl
 STAGE cons_savings_iid / FORWARD BLOCK arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   b≺  : {b≺}
-       y   : {y}
-       ──────────
-  out  w   : {w}
+  in   b≺  : ℝ₊ @ !state @ !arvl
+       y   : Y @ !shck
+       ─────────────────────────
+  out  w∼  : ℝ₊ @ !state @ !dcsn
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
+
+Definitions referenced
+  Y     cons_savings_iid:set:Y
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== initial forward dcsn_to_cntn ====
 STAGE cons_savings_iid / FORWARD BLOCK dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   w   : {w}
-       ──────────
-  out  a≻  : {a≻}
+  in   w∼  : ℝ₊ @ !state @ !dcsn
+       ─────────────────────────
+  out  a≻  : ℝ₊ @ !state @ !cntn
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   25  a = w - c
@@ -190,31 +193,31 @@ Source  cons_savings_iid.bl
 STAGE cons_savings_iid / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊ → ℝ
-       ───────────────────────────────────────────────────
-  out  𝑉   : ℝ₊ → ℝ
+  in   𝑉≻  : (a : ℝ₊) → ℝ
+       ────────────────────────────────────────────────────
+  out  𝑉∼  : (w : ℝ₊) → ℝ
 
 At
-  𝑐  : ℝ₊ → ℝ₊₊,  𝑐(w) ∈ Γ(w)
+  𝑐∼  : (w : ℝ₊) → ℝ₊₊,  𝑐∼(w) ∈ Γ(w)
 
 Operations
   1  Pullback
-     in: 𝑉≻                             out: 𝑉≻ ∘ 𝑔≻(·, 𝑐)
-     ─────────────────────────────────────────────────────
-     rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐))(w) = 𝑉≻(𝑔≻(w, 𝑐(w)))
+     in: 𝑉≻                             out: 𝑉≻ ∘ 𝑔≻(·, 𝑐∼)
+     ──────────────────────────────────────────────────────
+     rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐∼))(w) = 𝑉≻(𝑔≻(w, 𝑐∼(w)))
 
   2  Aggregation
-     in: (1)                            out: 𝑉
-     ─────────────────────────────────────────────────────
-     rule: 𝑉(w) = 𝑢(𝑐(w)) + β · 𝑉≻(𝑔≻(w, 𝑐(w)))
+     in: (1)                            out: 𝑉∼
+     ──────────────────────────────────────────────────────
+     rule: 𝑉∼(w) = 𝑢(𝑐∼(w)) + β · 𝑉≻(𝑔≻(w, 𝑐∼(w)))
 
   3  Evaluation
-     in: 𝑉                              out: 𝑉
-     ─────────────────────────────────────────────────────
-     rule: 𝑉 : ℝ₊ → ℝ
+     in: 𝑉∼                             out: 𝑉∼
+     ──────────────────────────────────────────────────────
+     rule: 𝑉∼ : (w : ℝ₊) → ℝ
 
 Conditions
-  Aggregation  𝑉(w) ∈ ℝ
+  Aggregation  𝑉∼(w) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   28  V = 𝑢(c) + β*V[>]  :: [id=value]
@@ -231,13 +234,13 @@ STAGE cons_savings_iid / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊ → ℝ
-       ─────────────
-  out  𝑉≻ ∘ 𝑔≻(·, 𝑐)
-           : ℝ₊ → ℝ
+  in   𝑉≻  : (a : ℝ₊) → ℝ
+       ──────────────────
+  out  𝑉≻ ∘ 𝑔≻(·, 𝑐∼)
+           : (w : ℝ₊) → ℝ
 
 Rule
-  (𝑉≻ ∘ 𝑔≻(·, 𝑐))(w) = 𝑉≻(𝑔≻(w, 𝑐(w)))
+  (𝑉≻ ∘ 𝑔≻(·, 𝑐∼))(w) = 𝑉≻(𝑔≻(w, 𝑐∼(w)))
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   25  a = w - c
@@ -251,16 +254,16 @@ STAGE cons_savings_iid / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻ ∘ 𝑔≻(·, 𝑐)
-          : ℝ₊ → ℝ
-       ─────────────
-  out  𝑉  : ℝ₊ → ℝ
+  in   𝑉≻ ∘ 𝑔≻(·, 𝑐∼)
+           : (w : ℝ₊) → ℝ
+       ──────────────────
+  out  𝑉∼  : (w : ℝ₊) → ℝ
 
 Rule
-  𝑉(w) = 𝑢(𝑐(w)) + β · 𝑉≻(𝑔≻(w, 𝑐(w)))
+  𝑉∼(w) = 𝑢(𝑐∼(w)) + β · 𝑉≻(𝑔≻(w, 𝑐∼(w)))
 
 Conditions
-  𝑉(w) ∈ ℝ
+  𝑉∼(w) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   28  V = 𝑢(c) + β*V[>]  :: [id=value]
@@ -276,13 +279,13 @@ STAGE cons_savings_iid / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉  : ℝ₊ → ℝ
-       ───────────
-  out  𝑉  : ℝ₊ → ℝ
+  in   𝑉∼  : (w : ℝ₊) → ℝ
+       ──────────────────
+  out  𝑉∼  : (w : ℝ₊) → ℝ
 
 Rule
-  𝑉(w) = 𝑢(𝑐(w)) + β · 𝑉≻(𝑔≻(w, 𝑐(w)))
-  𝑉 : ℝ₊ → ℝ
+  𝑉∼(w) = 𝑢(𝑐∼(w)) + β · 𝑉≻(𝑔≻(w, 𝑐∼(w)))
+  𝑉∼ : (w : ℝ₊) → ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   β     cons_savings_iid:parameter:β
@@ -294,30 +297,30 @@ Definitions referenced
 STAGE cons_savings_iid / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉   : ℝ₊ → ℝ
-       ────────────────────────────────────────────────────────────
-  out  𝑉≺  : ℝ₊ → ℝ
+  in   𝑉∼  : (w : ℝ₊) → ℝ
+       ─────────────────────────────────────────────────────────────
+  out  𝑉≺  : (b : ℝ₊) → ℝ
 
 Operations
   1  Pullback
-     in: 𝑉                              out: 𝑉 ∘ 𝑔≺
-     ──────────────────────────────────────────────────────────────
-     rule: (𝑉 ∘ 𝑔≺)(b, y) = 𝑉(𝑔≺(b, y))
+     in: 𝑉∼                             out: 𝑉∼ ∘ 𝑔≺
+     ───────────────────────────────────────────────────────────────
+     rule: (𝑉∼ ∘ 𝑔≺)(b, y) = 𝑉∼(𝑔≺(b, y))
 
   2  value:Expectation:1
-     in: (1)                            out: b ↦ E_{y}[𝑉(𝑔≺(b, y))]
-     ──────────────────────────────────────────────────────────────
-     rule: (2)(b) = E_{y}[𝑉(𝑔≺(b, y))]
+     in: (1)                            out: b ↦ E_{y}[𝑉∼(𝑔≺(b, y))]
+     ───────────────────────────────────────────────────────────────
+     rule: (2)(b) = E_{y}[𝑉∼(𝑔≺(b, y))]
 
   3  Aggregation
      in: (2)                            out: 𝑉≺
-     ──────────────────────────────────────────────────────────────
-     rule: 𝑉≺(b) = E_{y}[𝑉(𝑔≺(b, y))]
+     ───────────────────────────────────────────────────────────────
+     rule: 𝑉≺(b) = E_{y}[𝑉∼(𝑔≺(b, y))]
 
   4  Evaluation
      in: 𝑉≺                             out: 𝑉≺
-     ──────────────────────────────────────────────────────────────
-     rule: 𝑉≺ : ℝ₊ → ℝ
+     ───────────────────────────────────────────────────────────────
+     rule: 𝑉≺ : (b : ℝ₊) → ℝ
 
 Conditions
   Aggregation  𝑉≺(b) ∈ ℝ
@@ -335,13 +338,13 @@ STAGE cons_savings_iid / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
   / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉  : ℝ₊ → ℝ
-       ───────────────
-  out  𝑉 ∘ 𝑔≺
-          : ℝ₊ × Y → ℝ
+  in   𝑉∼  : (w : ℝ₊) → ℝ
+       ─────────────────────────
+  out  𝑉∼ ∘ 𝑔≺
+           : (b : ℝ₊, y : Y) → ℝ
 
 Rule
-  (𝑉 ∘ 𝑔≺)(b, y) = 𝑉(𝑔≺(b, y))
+  (𝑉∼ ∘ 𝑔≺)(b, y) = 𝑉∼(𝑔≺(b, y))
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
@@ -357,14 +360,14 @@ STAGE cons_savings_iid / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
   / value:Expectation:1
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉 ∘ 𝑔≺
-         : ℝ₊ × Y → ℝ
-       ──────────────────────
-  out  b ↦ E_{y}[𝑉(𝑔≺(b, y))]
-         : ℝ₊ → ℝ
+  in   𝑉∼ ∘ 𝑔≺
+         : (b : ℝ₊, y : Y) → ℝ
+       ───────────────────────
+  out  b ↦ E_{y}[𝑉∼(𝑔≺(b, y))]
+         : (b : ℝ₊) → ℝ
 
 Rule
-  value:Expectation:1(b) = E_{y}[𝑉(𝑔≺(b, y))]
+  value:Expectation:1(b) = E_{y}[𝑉∼(𝑔≺(b, y))]
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   13  y ~ Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_y, σ_y)))
@@ -381,13 +384,13 @@ STAGE cons_savings_iid / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
   / Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   b ↦ E_{y}[𝑉(𝑔≺(b, y))]
-           : ℝ₊ → ℝ
-       ──────────────────────
-  out  𝑉≺  : ℝ₊ → ℝ
+  in   b ↦ E_{y}[𝑉∼(𝑔≺(b, y))]
+           : (b : ℝ₊) → ℝ
+       ───────────────────────
+  out  𝑉≺  : (b : ℝ₊) → ℝ
 
 Rule
-  𝑉≺(b) = E_{y}[𝑉(𝑔≺(b, y))]
+  𝑉≺(b) = E_{y}[𝑉∼(𝑔≺(b, y))]
 
 Conditions
   𝑉≺(b) ∈ ℝ
@@ -405,13 +408,13 @@ STAGE cons_savings_iid / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
   / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≺  : ℝ₊ → ℝ
-       ────────────
-  out  𝑉≺  : ℝ₊ → ℝ
+  in   𝑉≺  : (b : ℝ₊) → ℝ
+       ──────────────────
+  out  𝑉≺  : (b : ℝ₊) → ℝ
 
 Rule
-  𝑉≺(b) = E_{y}[𝑉(𝑔≺(b, y))]
-  𝑉≺ : ℝ₊ → ℝ
+  𝑉≺(b) = E_{y}[𝑉∼(𝑔≺(b, y))]
+  𝑉≺ : (b : ℝ₊) → ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   y     cons_savings_iid:distribution:y
@@ -422,9 +425,9 @@ Definitions referenced
 STAGE cons_savings_iid / POLICY BUILDER policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊ → ℝ
+  in   𝑉≻  : (a : ℝ₊) → ℝ
        ──────────────────────────────────────────────────────────────────────
-  out  𝑐   : ℝ₊ → ℝ₊₊,  𝑐(w) ∈ Γ(w)
+  out  𝑐∼  : (w : ℝ₊) → ℝ₊₊,  𝑐∼(w) ∈ Γ(w)
 
 Operations
   1  Pullback
@@ -438,14 +441,14 @@ Operations
      rule: (w, c) ↦ 𝑢(c) + β · 𝑉≻(𝑔≻(w, c))
 
   3  optimality:Argmax
-     in: (2)                            out: 𝑐
+     in: (2)                            out: 𝑐∼
      ────────────────────────────────────────────────────────────────────────
-     rule: 𝑐(w) ∈ argmax_{cp ∈ Γ(w)} [𝑢(cp) + β · 𝑉≻(𝑔≻(w, cp))]
+     rule: 𝑐∼(w) ∈ argmax_{cp ∈ Γ(w)} [𝑢(cp) + β · 𝑉≻(𝑔≻(w, cp))]
 
   4  Evaluation
-     in: 𝑐                              out: 𝑐
+     in: 𝑐∼                             out: 𝑐∼
      ────────────────────────────────────────────────────────────────────────
-     rule: 𝑐 : ℝ₊ → ℝ₊₊,  𝑐(w) ∈ Γ(w)
+     rule: 𝑐∼ : (w : ℝ₊) → ℝ₊₊,  𝑐∼(w) ∈ Γ(w)
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   34  c = argmax_{cp : Γ(w)}(𝑢(cp) + β*V[>])  :: [id=optimality]
@@ -461,7 +464,7 @@ Definitions referenced
 STAGE cons_savings_iid / POLICY BUILDER policy / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊ → ℝ
+  in   𝑉≻  : (a : ℝ₊) → ℝ
        ──────────────────────────────────────
   out  𝑉≻ ∘ 𝑔≻
            : {w, c ∈ ℝ₊ × ℝ₊₊ | c ∈ Γ(w)} → ℝ
@@ -505,12 +508,12 @@ STAGE cons_savings_iid / POLICY BUILDER policy / optimality:Argmax
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   (w, c) ↦ 𝑢(c) + β · 𝑉≻(𝑔≻(w, c))
-          : {w, c ∈ ℝ₊ × ℝ₊₊ | c ∈ Γ(w)} → ℝ
-       ─────────────────────────────────────
-  out  𝑐  : ℝ₊ → ℝ₊₊,  𝑐(w) ∈ Γ(w)
+           : {w, c ∈ ℝ₊ × ℝ₊₊ | c ∈ Γ(w)} → ℝ
+       ──────────────────────────────────────
+  out  𝑐∼  : (w : ℝ₊) → ℝ₊₊,  𝑐∼(w) ∈ Γ(w)
 
 Rule
-  𝑐(w) ∈ argmax_{cp ∈ Γ(w)} [𝑢(cp) + β · 𝑉≻(𝑔≻(w, cp))]
+  𝑐∼(w) ∈ argmax_{cp ∈ Γ(w)} [𝑢(cp) + β · 𝑉≻(𝑔≻(w, cp))]
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   34  c = argmax_{cp : Γ(w)}(𝑢(cp) + β*V[>])  :: [id=optimality]
@@ -526,13 +529,13 @@ Definitions referenced
 STAGE cons_savings_iid / POLICY BUILDER policy / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑐  : ℝ₊ → ℝ₊₊,  𝑐(w) ∈ Γ(w)
-       ───────────────────────────
-  out  𝑐  : ℝ₊ → ℝ₊₊,  𝑐(w) ∈ Γ(w)
+  in   𝑐∼  : (w : ℝ₊) → ℝ₊₊,  𝑐∼(w) ∈ Γ(w)
+       ───────────────────────────────────
+  out  𝑐∼  : (w : ℝ₊) → ℝ₊₊,  𝑐∼(w) ∈ Γ(w)
 
 Rule
-  𝑐(w) ∈ argmax_{cp ∈ Γ(w)} [𝑢(cp) + β · 𝑉≻(𝑔≻(w, cp))]
-  𝑐 : ℝ₊ → ℝ₊₊,  𝑐(w) ∈ Γ(w)
+  𝑐∼(w) ∈ argmax_{cp ∈ Γ(w)} [𝑢(cp) + β · 𝑉≻(𝑔≻(w, cp))]
+  𝑐∼ : (w : ℝ₊) → ℝ₊₊,  𝑐∼(w) ∈ Γ(w)
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   β     cons_savings_iid:parameter:β
@@ -547,18 +550,28 @@ STAGE cons_savings_iid / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn)
 Signature
   in   μ≺  : finite measure on ℝ₊
        ────────────────────────────────────────────
-  out  μ   : finite measure on ℝ₊
+  out  μ∼  : finite measure on ℝ₊
+
+Forward interpretations
+  !var → !var
+    map  Compose the individual updates.
+    in   (b≺, y)
+    out  w∼
+  !measure → !measure
+    map  Compose the measure operations.
+    in   μ≺ on b≺
+    out  μ∼ on w∼
 
 Operations
-  1  DistributionExtension:y
+  1  ShockDraw:y
      in: μ≺                             out: μ≺⊗P_y
      ──────────────────────────────────────────────
      rule: μ≺⊗P_y(B) = ∫_{b ∈ ℝ₊} [P_y({y ∈ Y | (b, y) ∈ B})] μ≺(db)
 
   2  Pushforward
-     in: (1)                            out: μ
+     in: (1)                            out: μ∼
      ──────────────────────────────────────────────
-     rule: μ(B) = μ≺⊗P_y({b≺, y ∈ ℝ₊ × Y | 𝑔≺(b≺, y) ∈ B})
+     rule: μ∼(B) = μ≺⊗P_y({b, y ∈ ℝ₊ × Y | 𝑔≺(b, y) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
@@ -570,15 +583,25 @@ Definitions referenced
   𝑔≺    cons_savings_iid:g:arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-==== forward arvl_to_dcsn / DistributionExtension:y ====
+==== forward arvl_to_dcsn / ShockDraw:y ====
 STAGE cons_savings_iid / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn)
-  / DistributionExtension:y
+  / ShockDraw:y
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   μ≺  : finite measure on ℝ₊
        ──────────────────────────────
   out  μ≺⊗P_y
            : finite measure on ℝ₊ × Y
+
+Forward interpretations
+  !var → !var
+    map  Adjoin the realized draw of y.
+    in   b≺
+    out  (b≺, y)
+  !measure → !measure
+    map  Extend by the declared shock law.
+    in   μ≺ on b≺
+    out  μ≺⊗P_y on (b≺, y)
 
 Rule
   μ≺⊗P_y(B) = ∫_{b ∈ ℝ₊} [P_y({y ∈ Y | (b, y) ∈ B})] μ≺(db)
@@ -598,12 +621,22 @@ STAGE cons_savings_iid / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   μ≺⊗P_y
-          : finite measure on ℝ₊ × Y
-       ─────────────────────────────
-  out  μ  : finite measure on ℝ₊
+           : finite measure on ℝ₊ × Y
+       ──────────────────────────────
+  out  μ∼  : finite measure on ℝ₊
+
+Forward interpretations
+  !var → !var
+    map  Apply the law of motion to each realized input.
+    in   (b≺, y)
+    out  w∼
+  !measure → !measure
+    map  Push the joint law forward.
+    in   μ≺⊗P_y on (b≺, y)
+    out  μ∼ on w∼
 
 Rule
-  μ(B) = μ≺⊗P_y({b≺, y ∈ ℝ₊ × Y | 𝑔≺(b≺, y) ∈ B})
+  μ∼(B) = μ≺⊗P_y({b, y ∈ ℝ₊ × Y | 𝑔≺(b, y) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
@@ -619,18 +652,28 @@ Definitions referenced
 STAGE cons_savings_iid / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ   : finite measure on ℝ₊
+  in   μ∼  : finite measure on ℝ₊
        ────────────────────────────────────────
   out  μ≻  : finite measure on ℝ₊
 
+Forward interpretations
+  !var → !var
+    map  Compose the individual updates.
+    in   w∼
+    out  a≻
+  !measure → !measure
+    map  Compose the measure operations.
+    in   μ∼ on w∼
+    out  μ≻ on a≻
+
 At
-  𝑐  : ℝ₊ → ℝ₊₊,  𝑐(w) ∈ Γ(w)
+  𝑐∼  : (w : ℝ₊) → ℝ₊₊,  𝑐∼(w) ∈ Γ(w)
 
 Operations
   1  Pushforward
-     in: μ                              out: μ≻
+     in: μ∼                             out: μ≻
      ──────────────────────────────────────────
-     rule: μ≻(B) = μ({w ∈ ℝ₊ | 𝑔≻(w, 𝑐(w)) ∈ B})
+     rule: μ≻(B) = μ∼({w ∈ ℝ₊ | 𝑔≻(w, 𝑐∼(w)) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   25  a = w - c
@@ -645,12 +688,22 @@ STAGE cons_savings_iid / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn)
   / Pushforward
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ   : finite measure on ℝ₊
+  in   μ∼  : finite measure on ℝ₊
        ──────────────────────────
   out  μ≻  : finite measure on ℝ₊
 
+Forward interpretations
+  !var → !var
+    map  Apply the law of motion to each realized input.
+    in   w∼
+    out  a≻
+  !measure → !measure
+    map  Push the joint law forward.
+    in   μ∼ on w∼
+    out  μ≻ on a≻
+
 Rule
-  μ≻(B) = μ({w ∈ ℝ₊ | 𝑔≻(w, 𝑐(w)) ∈ B})
+  μ≻(B) = μ∼({w ∈ ℝ₊ | 𝑔≻(w, 𝑐∼(w)) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   25  a = w - c
@@ -748,7 +801,7 @@ Definitions referenced
 STAGE cons_savings_iid / FUNCTION 𝑢
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑢  : ℝ₊₊ → (−∞, 0),  c ↦ c^(1 − γ)/(1 − γ)
+  𝑢  : (c : ℝ₊₊) → (−∞, 0),  c ↦ c^(1 − γ)/(1 − γ)
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   15  𝑢(c : ℝ₊₊) := c^(1-γ)/(1-γ)  :: [id=util]
@@ -811,7 +864,7 @@ Source  cons_savings_iid.bl
 STAGE cons_savings_iid / BACKWARD BLOCK cntn_to_dcsn / value
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  𝑉(w) ∈ ℝ
+  𝑉∼(w) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   28  V = 𝑢(c) + β*V[>]  :: [id=value]
@@ -838,7 +891,8 @@ Source  cons_savings_iid.bl
 STAGE cons_savings_iid / LAW OF MOTION arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≺  : ℝ₊ × Y → ℝ₊,  (b, y) ↦ y + b · R
+  𝑔≺ : (b : ℝ₊, y : Y) → ℝ₊
+  w = 𝑔≺(b, y) = y + b · R
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
@@ -853,7 +907,8 @@ Definitions referenced
 STAGE cons_savings_iid / LAW OF MOTION dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≻  : {w, c ∈ ℝ₊ × ℝ₊₊ | c ∈ Γ(w)} → ℝ₊,  (w, c) ↦ w − c
+  𝑔≻ : (w : ℝ₊, c : ℝ₊₊) → ℝ₊,  c ∈ Γ(w)
+  a = 𝑔≻(w, c) = w − c
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   25  a = w - c
@@ -866,10 +921,11 @@ Definitions referenced
 STAGE cons_savings_iid / VALUE AGGREGATOR cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≻  : {V≻, w, c ∈ ℝ × ℝ₊ × ℝ₊₊ | c ∈ Γ(w)} → ℝ,  (V≻, w, c) ↦ 𝑢(c) + β · V≻
+  𝐺≻ : (V≻ : ℝ, w : ℝ₊, c : ℝ₊₊) → ℝ,  c ∈ Γ(w)
+  V∼ = 𝐺≻(V≻, w, c) = 𝑢(c) + β · V≻
 
 Conditions
-  𝑉(w) ∈ ℝ
+  𝑉∼(w) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   28  V = 𝑢(c) + β*V[>]  :: [id=value]
@@ -884,7 +940,8 @@ Definitions referenced
 STAGE cons_savings_iid / VALUE AGGREGATOR dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≺  : ℝ × ℝ₊ → ℝ,  (w, b) ↦ w
+  𝐺≺ : (w : ℝ, b : ℝ₊) → ℝ
+  V≺ = 𝐺≺(w, b) = w
 
 Conditions
   𝑉≺(b) ∈ ℝ
@@ -897,7 +954,8 @@ Source  cons_savings_iid.bl
 STAGE cons_savings_iid / VALUE AGGREGATOR policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≻  : {V≻, w, c ∈ ℝ × ℝ₊ × ℝ₊₊ | c ∈ Γ(w)} → ℝ,  (V≻, w, c) ↦ 𝑢(c) + β · V≻
+  𝐺_policy.optimality≻ : (V≻ : ℝ, w : ℝ₊, c : ℝ₊₊) → ℝ,  c ∈ Γ(w)
+  𝐺_policy.optimality≻(V≻, w, c) = 𝑢(c) + β · V≻
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   34  c = argmax_{cp : Γ(w)}(𝑢(cp) + β*V[>])  :: [id=optimality]

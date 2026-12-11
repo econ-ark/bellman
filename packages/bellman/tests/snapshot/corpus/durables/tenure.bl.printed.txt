@@ -5,19 +5,19 @@ applications/durables/declaration/stages/tenure/tenure.bl
 
 PERCHES ──────────────────────────────────────────────────────────────────────
   ≺ arrival        a≺ state, h≺ state, z≺ state, V≺ value, age≺ value
-  ∼ decision       a_d state, h_d state, z_d state, d control, V value, age
-                   value
+  ∼ decision       a_d∼ state, h_d∼ state, z_d∼ state, d∼ control, V∼ value,
+                   age∼ value
   ≻ continuation   age_kp≻ value, age_adj≻ value, w_kp≻ state, h_kp≻ state,
                    z_kp≻ state, w_adj≻ state, z_adj≻ state, V_kp≻ value,
                    V_adj≻ value
   ≺ → ∼            ε drawn after arrival, before decision
 
-FIELDS ───────────────────────────────────────────────────────────────────────
-  states           a≺ at arrival, h≺ at arrival, z≺ at arrival, a_d at
-                   decision, h_d at decision, z_d at decision, w_kp≻ at
+VARIABLES ────────────────────────────────────────────────────────────────────
+  states           a≺ at arrival, h≺ at arrival, z≺ at arrival, a_d∼ at
+                   decision, h_d∼ at decision, z_d∼ at decision, w_kp≻ at
                    continuation, h_kp≻ at continuation, z_kp≻ at continuation,
                    w_adj≻ at continuation, z_adj≻ at continuation
-  controls         d at decision
+  controls         d∼ at decision
   values           V at the arrival, decision perches; age at the arrival,
                    decision perches; age_kp at the continuation perch; age_adj
                    at the continuation perch; V_kp at the continuation perch;
@@ -25,14 +25,14 @@ FIELDS ────────────────────────�
   shocks           ε, drawn between arrival and decision
 
 BLOCKS ───────────────────────────────────────────────────────────────────────
-  → arvl_to_dcsn   (a≺, h≺, z≺, ε) : !arvl -> (a_d, h_d, z_d) : !dcsn
-  → dcsn_to_cntn   (a_d : !dcsn, h_d : !dcsn, z_d : !dcsn, age_kp≻ : !cntn,
-                   age_adj≻ : !cntn), at d ->
+  → arvl_to_dcsn   (a≺, h≺, z≺, ε) : !arvl -> (a_d∼, h_d∼, z_d∼) : !dcsn
+  → dcsn_to_cntn   (a_d∼ : !dcsn, h_d∼ : !dcsn, z_d∼ : !dcsn, age_kp≻ : !cntn,
+                   age_adj≻ : !cntn), at d∼ ->
                    (w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻) : !cntn
-  ← cntn_to_dcsn   (V_kp≻, V_adj≻, age_kp≻, age_adj≻) : !cntn, at d ->
-                   (V, age) : !dcsn
-  ← dcsn_to_arvl   (V, age) : !dcsn -> (V≺, age≺) : !arvl
-  ← policy         (V_kp≻, V_adj≻) : !cntn -> (d) : !dcsn
+  ← cntn_to_dcsn   (V_kp≻, V_adj≻, age_kp≻, age_adj≻) : !cntn, at d∼ ->
+                   (V∼, age∼) : !dcsn
+  ← dcsn_to_arvl   (V∼, age∼) : !dcsn -> (V≺, age≺) : !arvl
+  ← policy         (V_kp≻, V_adj≻) : !cntn -> (d∼) : !dcsn
 
 DEFINITIONS ──────────────────────────────────────────────────────────────────
   kind                 count   in file order
@@ -63,19 +63,19 @@ DEFINITIONS ──────────────────────�
 GRAPHS ───────────────────────────────────────────────────────────────────────
   initial diagrams  backward present, forward present
   builders          backward   ((𝑎𝑔𝑒_kp≻, 𝑎𝑔𝑒_adj≻), 𝑉_kp≻, 𝑉_adj≻) ↦ 𝑉≺,
-                    𝑎𝑔𝑒≺, 𝑑(a_d, h_d, z_d)
+                    𝑎𝑔𝑒≺, 𝑑∼(a_d, h_d, z_d)
                     forward    μ≺ ↦ μ_keep≻, μ_adjust≻
 
 BINDINGS ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
-  calibration      none   calibrate(stage, source)
-  methods          none   methodize(stage, source)
-  settings         none   configure(stage, source)
+  calibration      none   stage = stage.bind(parameters)
+  methods          none   stage = stage.bind(methods)
+  settings         none   stage = stage.bind(settings)
 
 DIRECTIONS ───────────────────────────────────────────────────────────────────
-  forward    ≺ a≺, h≺, z≺  → ε drawn →  ∼ a_d, h_d, z_d  →  ≻ w_kp≻, h_kp≻,
+  forward    ≺ a≺, h≺, z≺  → ε drawn →  ∼ a_d∼, h_d∼, z_d∼  →  ≻ w_kp≻, h_kp≻,
              z_kp≻, w_adj≻, z_adj≻
-  backward   ≺ V≺, age≺  ←  ∼ V, age  ←  ≻ V_kp≻, V_adj≻, age_kp≻, age_adj≻
-  policy     ∼ d  ←  ≻ V_kp≻, V_adj≻
+  backward   ≺ V≺, age≺  ←  ∼ V∼, age∼  ←  ≻ V_kp≻, V_adj≻, age_kp≻, age_adj≻
+  policy     ∼ d∼  ←  ≻ V_kp≻, V_adj≻
 
 ==== stage ====
 STAGE tenure
@@ -84,12 +84,12 @@ Signature
   backward
     in   𝑎𝑔𝑒_kp≻    : {()} → Age
          𝑎𝑔𝑒_adj≻   : {()} → Age
-         𝑉_kp≻      : ℝ₊₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-         𝑉_adj≻     : ℝ₊₊ × ℝ₊₊ → ℝ
+         𝑉_kp≻      : (w_kp : ℝ₊₊, h_kp : ℝ₊₊, z_kp : ℝ₊₊) → ℝ
+         𝑉_adj≻     : (w_adj : ℝ₊₊, z_adj : ℝ₊₊) → ℝ
          ──────────────────────────────────────────────────────
-    out  𝑉≺         : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-         𝑎𝑔𝑒≺       : {()} → Age
-         𝑑          : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
+    out  𝑉≺         : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → ℝ
+         𝑎𝑔𝑒≺       : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → Age,  constant
+         𝑑∼         : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → {keep, adjust}
   forward
     in   μ≺         : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
          ──────────────────────────────────────────────────────
@@ -103,28 +103,28 @@ Operations
   backward
     1  cntn_to_dcsn
        in: 𝑉_kp≻, 𝑉_adj≻, 𝑎𝑔𝑒_kp≻, 𝑎𝑔𝑒_adj≻
-                                        out: 𝑉, 𝑎𝑔𝑒
+                                        out: 𝑉∼, 𝑎𝑔𝑒∼
 
     2  dcsn_to_arvl
-       in: 𝑉, 𝑎𝑔𝑒                       out: 𝑉≺, 𝑎𝑔𝑒≺
+       in: 𝑉∼, 𝑎𝑔𝑒∼                     out: 𝑉≺, 𝑎𝑔𝑒≺
 
     3  policy
        in: 𝑉_kp≻, 𝑉_adj≻, 𝑎𝑔𝑒_kp≻, 𝑎𝑔𝑒_adj≻
-                                        out: 𝑑
+                                        out: 𝑑∼
 
   forward
     1  arvl_to_dcsn
-       in: μ≺                           out: μ
+       in: μ≺                           out: μ∼
 
     2  dcsn_to_cntn
-       in: μ                            out: μ_keep≻, μ_adjust≻
+       in: μ∼                           out: μ_keep≻, μ_adjust≻
 
 Conditions
-  cntn_to_dcsn:Aggregation  𝑉(a_d, h_d, z_d) ∈ ℝ
-  cntn_to_dcsn:Aggregation  𝑎𝑔𝑒 ∈ Age
+  cntn_to_dcsn:Aggregation  𝑉∼(a_d, h_d, z_d) ∈ ℝ
+  cntn_to_dcsn:Aggregation  𝑎𝑔𝑒∼ ∈ Age
   dcsn_to_arvl:Aggregation  𝑉≺(a, h, z) ∈ ℝ
   dcsn_to_arvl:Aggregation  𝑎𝑔𝑒≺ ∈ Age
-  dcsn_to_cntn:Pushforward  R · a_d + Y[age_kp] · z_d + y_R[age_kp] ∈ ℝ₊₊
+  dcsn_to_cntn:Pushforward  R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻] ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   14  ε ~ N(0, 1)
@@ -162,8 +162,8 @@ File
 
 Perches
   ≺  arrival, written [<]
+  ∼  decision, written bare or [~]
   ≻  continuation, written [>]
-     unmarked: decision
 
 Appendix
   Bellman-SYM, Appendix C
@@ -174,17 +174,17 @@ Appendix
 STAGE tenure / BACKWARD BLOCK cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V_kp≻     : {age_kp≻, age_adj≻, V_kp≻, V_adj≻}
-       V_adj≻    : {age_kp≻, age_adj≻, V_kp≻, V_adj≻}
-       age_kp≻   : {age_kp≻, age_adj≻}
-       age_adj≻  : {age_kp≻, age_adj≻}
-       ──────────────────────────────────────────────
-  out  V         : {V, age}
-       age       : {age}
+  in   V_kp≻     : ℝ @ !vlu @ !cntn
+       V_adj≻    : ℝ @ !vlu @ !cntn
+       age_kp≻   : Age @ !vlu @ !cnst @ !cntn
+       age_adj≻  : Age @ !vlu @ !cnst @ !cntn
+       ──────────────────────────────────────
+  out  V∼        : ℝ @ !vlu @ !dcsn
+       age∼      : Age @ !vlu @ !cnst @ !dcsn
 
 Conditions
-  𝑉(a_d, h_d, z_d) ∈ ℝ
-  𝑎𝑔𝑒 ∈ Age
+  𝑉∼(a_d, h_d, z_d) ∈ ℝ
+  𝑎𝑔𝑒∼ ∈ Age
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   37  V = (V_kp[>], V_adj[>])[d]  :: [id=choice_value]
@@ -198,11 +198,11 @@ Definitions referenced
 STAGE tenure / BACKWARD BLOCK dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V     : {V, age}
-       age   : {age}
-       ──────────────────
-  out  V≺    : {V≺, age≺}
-       age≺  : {age≺}
+  in   V∼    : ℝ @ !vlu @ !dcsn
+       age∼  : Age @ !vlu @ !cnst @ !dcsn
+       ──────────────────────────────────
+  out  V≺    : ℝ @ !vlu @ !arvl
+       age≺  : Age @ !vlu @ !cnst @ !arvl
 
 Conditions
   𝑉≺(a, h, z) ∈ ℝ
@@ -219,10 +219,10 @@ Definitions referenced
 STAGE tenure / POLICY BLOCK policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V_kp≻   : {age_kp≻, age_adj≻, V_kp≻, V_adj≻}
-       V_adj≻  : {age_kp≻, age_adj≻, V_kp≻, V_adj≻}
-       ────────────────────────────────────────────
-  out  d       : {d}
+  in   V_kp≻   : ℝ @ !vlu @ !cntn
+       V_adj≻  : ℝ @ !vlu @ !cntn
+       ────────────────────────────────────────
+  out  d∼      : {keep, adjust} @ !ctrl @ !dcsn
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   46  d = argmax_{d}(V_kp[>], V_adj[>])  :: [id=choice]
@@ -232,14 +232,14 @@ Source  tenure.bl
 STAGE tenure / FORWARD BLOCK arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   a≺   : {a≺, h≺, z≺}
-       h≺   : {h≺, z≺}
-       z≺   : {h≺, z≺}
-       ε    : {ε}
-       ──────────────────────
-  out  a_d  : {a_d, h_d, z_d}
-       h_d  : {h_d, z_d}
-       z_d  : {h_d, z_d}
+  in   a≺    : ℝ₊ @ !state @ !arvl
+       h≺    : ℝ₊₊ @ !state @ !arvl
+       z≺    : ℝ₊₊ @ !state @ !arvl
+       ε     : ℝ @ !shck
+       ────────────────────────────
+  out  a_d∼  : ℝ₊ @ !state @ !dcsn
+       h_d∼  : ℝ₊₊ @ !state @ !dcsn
+       z_d∼  : ℝ₊₊ @ !state @ !dcsn
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   17  a_d = a
@@ -251,17 +251,17 @@ Source  tenure.bl
 STAGE tenure / FORWARD BLOCK dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   a_d       : {a_d, h_d, z_d}
-       h_d       : {h_d, z_d}
-       z_d       : {h_d, z_d}
-       age_kp≻   : {age_kp≻, age_adj≻}
-       age_adj≻  : {age_kp≻, age_adj≻}
-       ─────────────────────────────────────────────────
-  out  w_kp≻     : {w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻}
-       h_kp≻     : {w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻}
-       z_kp≻     : {w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻}
-       w_adj≻    : {w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻}
-       z_adj≻    : {w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻}
+  in   a_d∼      : ℝ₊ @ !state @ !dcsn
+       h_d∼      : ℝ₊₊ @ !state @ !dcsn
+       z_d∼      : ℝ₊₊ @ !state @ !dcsn
+       age_kp≻   : Age @ !vlu @ !cnst @ !cntn
+       age_adj≻  : Age @ !vlu @ !cnst @ !cntn
+       ──────────────────────────────────────
+  out  w_kp≻     : ℝ₊₊ @ !state @ !cntn
+       h_kp≻     : ℝ₊₊ @ !state @ !cntn
+       z_kp≻     : ℝ₊₊ @ !state @ !cntn
+       w_adj≻    : ℝ₊₊ @ !state @ !cntn
+       z_adj≻    : ℝ₊₊ @ !state @ !cntn
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   24  w_kp = R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]]
@@ -272,25 +272,29 @@ Source  tenure.bl
   29  w_adj = R*a_d + R_H*(1 - δ)*h_d + Y[age_adj[>]]*z_d + y_R[age_adj[>]]
         :: [id=total_wealth]
   30  z_adj = z_d
+
+Definitions referenced
+  Age   tenure:set:Age
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== initial forward dcsn_to_cntn / keep ====
 STAGE tenure / FORWARD BLOCK dcsn_to_cntn / keep
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   a_d      : {a_d, h_d, z_d}
-       age_kp≻  : {age_kp≻, age_adj≻}
-       z_d      : {h_d, z_d}
-       h_d      : {h_d, z_d}
-       ────────────────────────────────────────────────
-  out  w_kp≻    : {w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻}
-       h_kp≻    : {w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻}
-       z_kp≻    : {w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻}
+  in   a_d∼     : ℝ₊ @ !state @ !dcsn
+       age_kp≻  : Age @ !vlu @ !cnst @ !cntn
+       z_d∼     : ℝ₊₊ @ !state @ !dcsn
+       h_d∼     : ℝ₊₊ @ !state @ !dcsn
+       ─────────────────────────────────────
+  out  w_kp≻    : ℝ₊₊ @ !state @ !cntn
+       h_kp≻    : ℝ₊₊ @ !state @ !cntn
+       z_kp≻    : ℝ₊₊ @ !state @ !cntn
 
 Conditions
-  R · a_d + Y[age_kp] · z_d + y_R[age_kp] ∈ ℝ₊₊
+  R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻] ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
+  Age   tenure:set:Age
   R     tenure:parameter:R
   Y     tenure:parameter:Y
   y_R   tenure:parameter:y_R
@@ -300,40 +304,46 @@ Definitions referenced
 STAGE tenure / FORWARD BLOCK dcsn_to_cntn / adjust
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   a_d       : {a_d, h_d, z_d}
-       h_d       : {h_d, z_d}
-       age_adj≻  : {age_kp≻, age_adj≻}
-       z_d       : {h_d, z_d}
-       ─────────────────────────────────────────────────
-  out  w_adj≻    : {w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻}
-       z_adj≻    : {w_kp≻, h_kp≻, z_kp≻, w_adj≻, z_adj≻}
+  in   a_d∼      : ℝ₊ @ !state @ !dcsn
+       h_d∼      : ℝ₊₊ @ !state @ !dcsn
+       age_adj≻  : Age @ !vlu @ !cnst @ !cntn
+       z_d∼      : ℝ₊₊ @ !state @ !dcsn
+       ──────────────────────────────────────
+  out  w_adj≻    : ℝ₊₊ @ !state @ !cntn
+       z_adj≻    : ℝ₊₊ @ !state @ !cntn
+──────────────────────────────────────────────────────────────────────────────
+Definitions referenced
+  Age   tenure:set:Age
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== backward cntn_to_dcsn ====
 STAGE tenure / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_kp≻     : ℝ₊₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑉_adj≻    : ℝ₊₊ × ℝ₊₊ → ℝ
+  in   𝑉_kp≻     : (w_kp : ℝ₊₊, h_kp : ℝ₊₊, z_kp : ℝ₊₊) → ℝ
+       𝑉_adj≻    : (w_adj : ℝ₊₊, z_adj : ℝ₊₊) → ℝ
        𝑎𝑔𝑒_kp≻   : {()} → Age
        𝑎𝑔𝑒_adj≻  : {()} → Age
        ───────────────────────────────────────────────────────────────────────
-  out  𝑉         : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑎𝑔𝑒       : {()} → Age
+  out  𝑉∼        : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
+       𝑎𝑔𝑒∼      : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → Age,  constant
 
 At
-  𝑑  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
+  𝑑∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → {keep, adjust}
 
 Where
-  𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-               𝑔_keep≻(a_d, h_d, z_d, age_kp) =
-                 (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_keep≻    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+                 → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+               𝑔_keep≻(a_d, h_d, z_d, age_kp≻)
+                 = (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻],
+                    (1 − δ) · h_d,
+                    z_d)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Operations
@@ -341,33 +351,33 @@ Operations
      in: 𝑉_kp≻, 𝑎𝑔𝑒_kp≻                 out: 𝑉_kp≻ ∘ 𝑔_keep≻(·, ·, ·, 𝑎𝑔𝑒_kp≻)
      ─────────────────────────────────────────────────────────────────────────
      rule: (𝑉_kp≻ ∘ 𝑔_keep≻(·, ·, ·, 𝑎𝑔𝑒_kp≻))(a_d, h_d, z_d)
-             = 𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻()))
+             = 𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻))
 
   2  Pullback:adjust
      in: 𝑉_adj≻, 𝑎𝑔𝑒_adj≻
      out: 𝑉_adj≻ ∘ 𝑔_adjust≻(·, ·, ·, 𝑎𝑔𝑒_adj≻)
      ─────────────────────────────────────────────────────────────────────────
      rule: (𝑉_adj≻ ∘ 𝑔_adjust≻(·, ·, ·, 𝑎𝑔𝑒_adj≻))(a_d, h_d, z_d)
-             = 𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻()))
+             = 𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻))
 
   3  Aggregation
-     in: (1), (2), 𝑎𝑔𝑒_kp≻              out: 𝑉, 𝑎𝑔𝑒
+     in: (1), (2), 𝑎𝑔𝑒_kp≻              out: 𝑉∼, 𝑎𝑔𝑒∼
      ─────────────────────────────────────────────────────────────────────────
-     rule: 𝑉
-             = (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-                𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[𝑑]
+     rule: 𝑉∼
+             = (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+                𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[𝑑∼]
            on (a_d, h_d, z_d) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
-           𝑎𝑔𝑒 = 𝑎𝑔𝑒_kp≻ − 1               on (a_d, h_d, z_d) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
+           age∼ = age_kp≻ − 1              on (a_d, h_d, z_d) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
 
   4  Evaluation
-     in: 𝑉, 𝑎𝑔𝑒                         out: 𝑉, 𝑎𝑔𝑒
+     in: 𝑉∼, 𝑎𝑔𝑒∼                       out: 𝑉∼, 𝑎𝑔𝑒∼
      ─────────────────────────────────────────────────────────────────────────
-     rule: 𝑉 : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-           𝑎𝑔𝑒 : {()} → Age
+     rule: 𝑉∼ : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
+           𝑎𝑔𝑒∼ : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → Age,  constant
 
 Conditions
-  Aggregation  𝑉(a_d, h_d, z_d) ∈ ℝ
-  Aggregation  𝑎𝑔𝑒 ∈ Age
+  Aggregation  𝑉∼(a_d, h_d, z_d) ∈ ℝ
+  Aggregation  𝑎𝑔𝑒∼ ∈ Age
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   37  V = (V_kp[>], V_adj[>])[d]  :: [id=choice_value]
@@ -386,20 +396,21 @@ Definitions referenced
 STAGE tenure / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Pullback:keep
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_kp≻    : ℝ₊₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+  in   𝑉_kp≻    : (w_kp : ℝ₊₊, h_kp : ℝ₊₊, z_kp : ℝ₊₊) → ℝ
        𝑎𝑔𝑒_kp≻  : {()} → Age
-       ─────────────────────────────────
+       ───────────────────────────────────────────────────
   out  𝑉_kp≻ ∘ 𝑔_keep≻(·, ·, ·, 𝑎𝑔𝑒_kp≻)
-                : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+                : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
 
 Where
-  𝑔_keep≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-             𝑔_keep≻(a_d, h_d, z_d, age_kp)
-               = (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
+  𝑔_keep≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+               → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+             𝑔_keep≻(a_d, h_d, z_d, age_kp≻) =
+               (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻], (1 − δ) · h_d, z_d)
 
 Rule
   (𝑉_kp≻ ∘ 𝑔_keep≻(·, ·, ·, 𝑎𝑔𝑒_kp≻))(a_d, h_d, z_d)
-    = 𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻()))
+    = 𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻))
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   24  w_kp = R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]]
@@ -423,24 +434,24 @@ Definitions referenced
 STAGE tenure / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Pullback:adjust
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_adj≻    : ℝ₊₊ × ℝ₊₊ → ℝ
+  in   𝑉_adj≻    : (w_adj : ℝ₊₊, z_adj : ℝ₊₊) → ℝ
        𝑎𝑔𝑒_adj≻  : {()} → Age
-       ─────────────────────────────────────
+       ────────────────────────────────────────────────
   out  𝑉_adj≻ ∘ 𝑔_adjust≻(·, ·, ·, 𝑎𝑔𝑒_adj≻)
-                 : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+                 : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
 
 Where
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Rule
   (𝑉_adj≻ ∘ 𝑔_adjust≻(·, ·, ·, 𝑎𝑔𝑒_adj≻))(a_d, h_d, z_d)
-    = 𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻()))
+    = 𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻))
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   24  w_kp = R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]]
@@ -466,36 +477,39 @@ STAGE tenure / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   𝑉_kp≻ ∘ 𝑔_keep≻(·, ·, ·, 𝑎𝑔𝑒_kp≻)
-                : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+                : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
        𝑉_adj≻ ∘ 𝑔_adjust≻(·, ·, ·, 𝑎𝑔𝑒_adj≻)
-                : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+                : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
        𝑎𝑔𝑒_kp≻  : {()} → Age
-       ─────────────────────────────────────
-  out  𝑉        : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑎𝑔𝑒      : ℝ₊ × ℝ₊₊ × ℝ₊₊ → Age
+       ────────────────────────────────────────────────────────────
+  out  𝑉∼       : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
+       𝑎𝑔𝑒∼     : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → Age,  constant
 
 Where
-  𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-               𝑔_keep≻(a_d, h_d, z_d, age_kp) =
-                 (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_keep≻    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+                 → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+               𝑔_keep≻(a_d, h_d, z_d, age_kp≻)
+                 = (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻],
+                    (1 − δ) · h_d,
+                    z_d)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Rule
-  𝑉
-    = (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-       𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[𝑑]
+  𝑉∼
+    = (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+       𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[𝑑∼]
   on (a_d, h_d, z_d) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
-  𝑎𝑔𝑒 = 𝑎𝑔𝑒_kp≻ − 1                        on (a_d, h_d, z_d) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
+  age∼ = age_kp≻ − 1                       on (a_d, h_d, z_d) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
 
 Conditions
-  𝑉(a_d, h_d, z_d) ∈ ℝ
-  𝑎𝑔𝑒 ∈ Age
+  𝑉∼(a_d, h_d, z_d) ∈ ℝ
+  𝑎𝑔𝑒∼ ∈ Age
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   37  V = (V_kp[>], V_adj[>])[d]  :: [id=choice_value]
@@ -514,32 +528,35 @@ Definitions referenced
 STAGE tenure / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉    : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑎𝑔𝑒  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → Age
-       ───────────────────────────
-  out  𝑉    : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑎𝑔𝑒  : {()} → Age
+  in   𝑉∼    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
+       𝑎𝑔𝑒∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → Age,  constant
+       ─────────────────────────────────────────────────────────
+  out  𝑉∼    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
+       𝑎𝑔𝑒∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → Age,  constant
 
 Where
-  𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-               𝑔_keep≻(a_d, h_d, z_d, age_kp) =
-                 (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_keep≻    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+                 → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+               𝑔_keep≻(a_d, h_d, z_d, age_kp≻)
+                 = (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻],
+                    (1 − δ) · h_d,
+                    z_d)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Rule
-  𝑉
-    = (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-       𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[𝑑]
+  𝑉∼
+    = (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+       𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[𝑑∼]
   on (a_d, h_d, z_d) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
-  𝑉 : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-  𝑎𝑔𝑒 = 𝑎𝑔𝑒_kp≻ − 1                        on (a_d, h_d, z_d) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
-  𝑎𝑔𝑒 : {()} → Age
+  𝑉∼ : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
+  age∼ = age_kp≻ − 1                       on (a_d, h_d, z_d) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
+  𝑎𝑔𝑒∼ : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → Age,  constant
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   Age   tenure:set:Age
@@ -554,35 +571,35 @@ Definitions referenced
 STAGE tenure / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉     : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑎𝑔𝑒   : {()} → Age
+  in   𝑉∼    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
+       𝑎𝑔𝑒∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → Age,  constant
        ──────────────────────────────────────────────
-  out  𝑉≺    : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑎𝑔𝑒≺  : {()} → Age
+  out  𝑉≺    : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → ℝ
+       𝑎𝑔𝑒≺  : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → Age,  constant
 
 Operations
   1  Pullback
-     in: 𝑉                              out: 𝑉 ∘ 𝑔≺
+     in: 𝑉∼                             out: 𝑉∼ ∘ 𝑔≺
      ────────────────────────────────────────────────
-     rule: (𝑉 ∘ 𝑔≺)(a, h, z, ε) = 𝑉(𝑔≺(a, h, z, ε))
+     rule: (𝑉∼ ∘ 𝑔≺)(a, h, z, ε) = 𝑉∼(𝑔≺(a, h, z, ε))
 
   2  value:Expectation:1
      in: (1)
-     out: (a, h, z) ↦ E_{ε}[𝑉(𝑔≺(a, h, z, ε))]
+     out: (a, h, z) ↦ E_{ε}[𝑉∼(𝑔≺(a, h, z, ε))]
      ────────────────────────────────────────────────
-     rule: (2)(a, h, z) = E_{ε}[𝑉(𝑔≺(a, h, z, ε))]
+     rule: (2)(a, h, z) = E_{ε}[𝑉∼(𝑔≺(a, h, z, ε))]
 
   3  Aggregation
-     in: 𝑎𝑔𝑒, (2)                       out: 𝑉≺, 𝑎𝑔𝑒≺
+     in: 𝑎𝑔𝑒∼, (2)                      out: 𝑉≺, 𝑎𝑔𝑒≺
      ────────────────────────────────────────────────
-     rule: 𝑉≺ = E_{ε}[𝑉(𝑔≺(a, h, z, ε))]         on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
-           𝑎𝑔𝑒≺ = 𝑎𝑔𝑒()                          on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
+     rule: 𝑉≺ = E_{ε}[𝑉∼(𝑔≺(a, h, z, ε))]        on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
+           age≺ = age∼                           on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
 
   4  Evaluation
      in: 𝑉≺, 𝑎𝑔𝑒≺                       out: 𝑉≺, 𝑎𝑔𝑒≺
      ────────────────────────────────────────────────
-     rule: 𝑉≺ : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-           𝑎𝑔𝑒≺ : {()} → Age
+     rule: 𝑉≺ : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → ℝ
+           𝑎𝑔𝑒≺ : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → Age,  constant
 
 Conditions
   Aggregation  𝑉≺(a, h, z) ∈ ℝ
@@ -601,13 +618,13 @@ Definitions referenced
 STAGE tenure / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       ───────────────────────────
-  out  𝑉 ∘ 𝑔≺
-          : ℝ₊ × ℝ₊₊ × ℝ₊₊ × ℝ → ℝ
+  in   𝑉∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
+       ───────────────────────────────────────────
+  out  𝑉∼ ∘ 𝑔≺
+           : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊, ε : ℝ) → ℝ
 
 Rule
-  (𝑉 ∘ 𝑔≺)(a, h, z, ε) = 𝑉(𝑔≺(a, h, z, ε))
+  (𝑉∼ ∘ 𝑔≺)(a, h, z, ε) = 𝑉∼(𝑔≺(a, h, z, ε))
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   17  a_d = a
@@ -624,14 +641,14 @@ STAGE tenure / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
   / value:Expectation:1
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉 ∘ 𝑔≺
-         : ℝ₊ × ℝ₊₊ × ℝ₊₊ × ℝ → ℝ
-       ────────────────────────────────────
-  out  (a, h, z) ↦ E_{ε}[𝑉(𝑔≺(a, h, z, ε))]
-         : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+  in   𝑉∼ ∘ 𝑔≺
+         : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊, ε : ℝ) → ℝ
+       ─────────────────────────────────────────
+  out  (a, h, z) ↦ E_{ε}[𝑉∼(𝑔≺(a, h, z, ε))]
+         : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → ℝ
 
 Rule
-  value:Expectation:1(a, h, z) = E_{ε}[𝑉(𝑔≺(a, h, z, ε))]
+  value:Expectation:1(a, h, z) = E_{ε}[𝑉∼(𝑔≺(a, h, z, ε))]
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   14  ε ~ N(0, 1)
@@ -646,16 +663,16 @@ Definitions referenced
 STAGE tenure / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑎𝑔𝑒   : {()} → Age
-       (a, h, z) ↦ E_{ε}[𝑉(𝑔≺(a, h, z, ε))]
-             : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       ────────────────────────────────────
-  out  𝑉≺    : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑎𝑔𝑒≺  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → Age
+  in   𝑎𝑔𝑒∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → Age,  constant
+       (a, h, z) ↦ E_{ε}[𝑉∼(𝑔≺(a, h, z, ε))]
+             : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → ℝ
+       ─────────────────────────────────────────────────────────
+  out  𝑉≺    : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → ℝ
+       𝑎𝑔𝑒≺  : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → Age,  constant
 
 Rule
-  𝑉≺ = E_{ε}[𝑉(𝑔≺(a, h, z, ε))]                  on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
-  𝑎𝑔𝑒≺ = 𝑎𝑔𝑒()                                   on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
+  𝑉≺ = E_{ε}[𝑉∼(𝑔≺(a, h, z, ε))]                 on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
+  age≺ = age∼                                    on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
 
 Conditions
   𝑉≺(a, h, z) ∈ ℝ
@@ -674,17 +691,17 @@ Definitions referenced
 STAGE tenure / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≺    : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑎𝑔𝑒≺  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → Age
-       ────────────────────────────
-  out  𝑉≺    : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑎𝑔𝑒≺  : {()} → Age
+  in   𝑉≺    : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → ℝ
+       𝑎𝑔𝑒≺  : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → Age,  constant
+       ───────────────────────────────────────────────────
+  out  𝑉≺    : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → ℝ
+       𝑎𝑔𝑒≺  : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → Age,  constant
 
 Rule
-  𝑉≺ = E_{ε}[𝑉(𝑔≺(a, h, z, ε))]                  on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
-  𝑉≺ : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-  𝑎𝑔𝑒≺ = 𝑎𝑔𝑒()                                   on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
-  𝑎𝑔𝑒≺ : {()} → Age
+  𝑉≺ = E_{ε}[𝑉∼(𝑔≺(a, h, z, ε))]                 on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
+  𝑉≺ : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → ℝ
+  age≺ = age∼                                    on (a, h, z) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊
+  𝑎𝑔𝑒≺ : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → Age,  constant
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   Age   tenure:set:Age
@@ -696,23 +713,26 @@ Definitions referenced
 STAGE tenure / POLICY BUILDER policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_kp≻     : ℝ₊₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       𝑉_adj≻    : ℝ₊₊ × ℝ₊₊ → ℝ
+  in   𝑉_kp≻     : (w_kp : ℝ₊₊, h_kp : ℝ₊₊, z_kp : ℝ₊₊) → ℝ
+       𝑉_adj≻    : (w_adj : ℝ₊₊, z_adj : ℝ₊₊) → ℝ
        𝑎𝑔𝑒_kp≻   : {()} → Age
        𝑎𝑔𝑒_adj≻  : {()} → Age
        ───────────────────────────────────────────────────────────────────────
-  out  𝑑         : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
+  out  𝑑∼        : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → {keep, adjust}
 
 Where
-  𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-               𝑔_keep≻(a_d, h_d, z_d, age_kp) =
-                 (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_keep≻    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+                 → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+               𝑔_keep≻(a_d, h_d, z_d, age_kp≻)
+                 = (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻],
+                    (1 − δ) · h_d,
+                    z_d)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Operations
@@ -720,37 +740,37 @@ Operations
      in: 𝑉_kp≻, 𝑎𝑔𝑒_kp≻                 out: 𝑉_kp≻ ∘ 𝑔_keep≻(·, ·, ·, 𝑎𝑔𝑒_kp≻)
      ─────────────────────────────────────────────────────────────────────────
      rule: (𝑉_kp≻ ∘ 𝑔_keep≻(·, ·, ·, 𝑎𝑔𝑒_kp≻))(a_d, h_d, z_d)
-             = 𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻()))
+             = 𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻))
 
   2  Pullback:adjust
      in: 𝑉_adj≻, 𝑎𝑔𝑒_adj≻
      out: 𝑉_adj≻ ∘ 𝑔_adjust≻(·, ·, ·, 𝑎𝑔𝑒_adj≻)
      ─────────────────────────────────────────────────────────────────────────
      rule: (𝑉_adj≻ ∘ 𝑔_adjust≻(·, ·, ·, 𝑎𝑔𝑒_adj≻))(a_d, h_d, z_d)
-             = 𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻()))
+             = 𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻))
 
   3  choice:Aggregation
      in: (1), (2)
      out: (a_d, h_d, z_d, d)
-            ↦ (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-               𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[d]
+            ↦ (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+               𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[d]
      ─────────────────────────────────────────────────────────────────────────
      rule: (a_d, h_d, z_d, d)
-             ↦ (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-                𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[d]
+             ↦ (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+                𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[d]
 
   4  choice:Argmax
-     in: (3)                            out: 𝑑
+     in: (3)                            out: 𝑑∼
      ─────────────────────────────────────────────────────────────────────────
-     rule: 𝑑(a_d, h_d, z_d)
+     rule: 𝑑∼(a_d, h_d, z_d)
              ∈ argmax_{d ∈ {keep, adjust}}
-                 [(𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-                   𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[d]]
+                 [(𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+                   𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[d]]
 
   5  Evaluation
-     in: 𝑑                              out: 𝑑
+     in: 𝑑∼                             out: 𝑑∼
      ─────────────────────────────────────────────────────────────────────────
-     rule: 𝑑 : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
+     rule: 𝑑∼ : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → {keep, adjust}
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   46  d = argmax_{d}(V_kp[>], V_adj[>])  :: [id=choice]
@@ -768,20 +788,21 @@ Definitions referenced
 STAGE tenure / POLICY BUILDER policy / Pullback:keep
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_kp≻    : ℝ₊₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+  in   𝑉_kp≻    : (w_kp : ℝ₊₊, h_kp : ℝ₊₊, z_kp : ℝ₊₊) → ℝ
        𝑎𝑔𝑒_kp≻  : {()} → Age
-       ─────────────────────────────────
+       ───────────────────────────────────────────────────
   out  𝑉_kp≻ ∘ 𝑔_keep≻(·, ·, ·, 𝑎𝑔𝑒_kp≻)
-                : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+                : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
 
 Where
-  𝑔_keep≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-             𝑔_keep≻(a_d, h_d, z_d, age_kp)
-               = (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
+  𝑔_keep≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+               → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+             𝑔_keep≻(a_d, h_d, z_d, age_kp≻) =
+               (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻], (1 − δ) · h_d, z_d)
 
 Rule
   (𝑉_kp≻ ∘ 𝑔_keep≻(·, ·, ·, 𝑎𝑔𝑒_kp≻))(a_d, h_d, z_d)
-    = 𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻()))
+    = 𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻))
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   24  w_kp = R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]]
@@ -805,24 +826,24 @@ Definitions referenced
 STAGE tenure / POLICY BUILDER policy / Pullback:adjust
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_adj≻    : ℝ₊₊ × ℝ₊₊ → ℝ
+  in   𝑉_adj≻    : (w_adj : ℝ₊₊, z_adj : ℝ₊₊) → ℝ
        𝑎𝑔𝑒_adj≻  : {()} → Age
-       ─────────────────────────────────────
+       ────────────────────────────────────────────────
   out  𝑉_adj≻ ∘ 𝑔_adjust≻(·, ·, ·, 𝑎𝑔𝑒_adj≻)
-                 : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+                 : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
 
 Where
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Rule
   (𝑉_adj≻ ∘ 𝑔_adjust≻(·, ·, ·, 𝑎𝑔𝑒_adj≻))(a_d, h_d, z_d)
-    = 𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻()))
+    = 𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻))
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   24  w_kp = R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]]
@@ -848,31 +869,34 @@ STAGE tenure / POLICY BUILDER policy / choice:Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   𝑉_kp≻ ∘ 𝑔_keep≻(·, ·, ·, 𝑎𝑔𝑒_kp≻)
-         : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+         : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
        𝑉_adj≻ ∘ 𝑔_adjust≻(·, ·, ·, 𝑎𝑔𝑒_adj≻)
-         : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       ─────────────────────────────────────────────────────
+         : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ
+       ────────────────────────────────────────────────────────────
   out  (a_d, h_d, z_d, d)
-         ↦ (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-            𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[d]
-         : ℝ₊ × ℝ₊₊ × ℝ₊₊ × {keep, adjust} → ℝ
+         ↦ (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+            𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[d]
+         : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, d : {keep, adjust}) → ℝ
 
 Where
-  𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-               𝑔_keep≻(a_d, h_d, z_d, age_kp) =
-                 (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_keep≻    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+                 → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+               𝑔_keep≻(a_d, h_d, z_d, age_kp≻)
+                 = (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻],
+                    (1 − δ) · h_d,
+                    z_d)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Rule
   (a_d, h_d, z_d, d)
-    ↦ (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-       𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[d]
+    ↦ (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+       𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[d]
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   46  d = argmax_{d}(V_kp[>], V_adj[>])  :: [id=choice]
@@ -891,29 +915,32 @@ STAGE tenure / POLICY BUILDER policy / choice:Argmax
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   (a_d, h_d, z_d, d)
-         ↦ (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-            𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[d]
-          : ℝ₊ × ℝ₊₊ × ℝ₊₊ × {keep, adjust} → ℝ
-       ─────────────────────────────────────────────────────
-  out  𝑑  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
+         ↦ (𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+            𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[d]
+           : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, d : {keep, adjust}) → ℝ
+       ──────────────────────────────────────────────────────────────
+  out  𝑑∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → {keep, adjust}
 
 Where
-  𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-               𝑔_keep≻(a_d, h_d, z_d, age_kp) =
-                 (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_keep≻    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+                 → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+               𝑔_keep≻(a_d, h_d, z_d, age_kp≻)
+                 = (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻],
+                    (1 − δ) · h_d,
+                    z_d)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Rule
-  𝑑(a_d, h_d, z_d)
+  𝑑∼(a_d, h_d, z_d)
     ∈ argmax_{d ∈ {keep, adjust}}
-        [(𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-          𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[d]]
+        [(𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+          𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[d]]
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   46  d = argmax_{d}(V_kp[>], V_adj[>])  :: [id=choice]
@@ -931,28 +958,31 @@ Definitions referenced
 STAGE tenure / POLICY BUILDER policy / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑑  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
-       ────────────────────────────────────
-  out  𝑑  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
+  in   𝑑∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → {keep, adjust}
+       ───────────────────────────────────────────────────────
+  out  𝑑∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → {keep, adjust}
 
 Where
-  𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-               𝑔_keep≻(a_d, h_d, z_d, age_kp) =
-                 (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_keep≻    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+                 → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+               𝑔_keep≻(a_d, h_d, z_d, age_kp≻)
+                 = (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻],
+                    (1 − δ) · h_d,
+                    z_d)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Rule
-  𝑑(a_d, h_d, z_d)
+  𝑑∼(a_d, h_d, z_d)
     ∈ argmax_{d ∈ {keep, adjust}}
-        [(𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻())),
-          𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻())))[d]]
-  𝑑 : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
+        [(𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d, age_kp≻)),
+          𝑉_adj≻(𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)))[d]]
+  𝑑∼ : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → {keep, adjust}
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   Age   tenure:set:Age
@@ -969,10 +999,20 @@ STAGE tenure / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn)
 Signature
   in   μ≺  : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
        ────────────────────────────────────────────
-  out  μ   : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
+  out  μ∼  : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
+
+Forward interpretations
+  !var → !var
+    map  Compose the individual updates.
+    in   (a≺, h≺, z≺, ε)
+    out  (a_d∼, h_d∼, z_d∼)
+  !measure → !measure
+    map  Compose the measure operations.
+    in   μ≺ on (a≺, h≺, z≺)
+    out  μ∼ on (a_d∼, h_d∼, z_d∼)
 
 Operations
-  1  DistributionExtension:ε
+  1  ShockDraw:ε
      in: μ≺                             out: μ≺⊗P_ε
      ──────────────────────────────────────────────
      rule: μ≺⊗P_ε(B)
@@ -980,11 +1020,10 @@ Operations
                  [P_ε({ε ∈ ℝ | (a, h, z, ε) ∈ B})] μ≺(d(a, h, z))
 
   2  Pushforward
-     in: (1)                            out: μ
+     in: (1)                            out: μ∼
      ──────────────────────────────────────────────
-     rule: μ(B)
-             = μ≺⊗P_ε({a≺, h≺, z≺, ε ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ × ℝ |
-                        𝑔≺(a≺, h≺, z≺, ε) ∈ B})
+     rule: μ∼(B)
+             = μ≺⊗P_ε({a, h, z, ε ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ × ℝ | 𝑔≺(a, h, z, ε) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   17  a_d = a
@@ -997,15 +1036,24 @@ Definitions referenced
   𝑔≺    tenure:g:arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-==== forward arvl_to_dcsn / DistributionExtension:ε ====
-STAGE tenure / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn)
-  / DistributionExtension:ε
+==== forward arvl_to_dcsn / ShockDraw:ε ====
+STAGE tenure / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn) / ShockDraw:ε
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   μ≺  : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
        ──────────────────────────────────────────
   out  μ≺⊗P_ε
            : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊ × ℝ
+
+Forward interpretations
+  !var → !var
+    map  Adjoin the realized draw of ε.
+    in   (a≺, h≺, z≺)
+    out  (a≺, h≺, z≺, ε)
+  !measure → !measure
+    map  Extend by the declared shock law.
+    in   μ≺ on (a≺, h≺, z≺)
+    out  μ≺⊗P_ε on (a≺, h≺, z≺, ε)
 
 Rule
   μ≺⊗P_ε(B)
@@ -1025,12 +1073,22 @@ STAGE tenure / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn) / Pushforward
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   μ≺⊗P_ε
-          : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊ × ℝ
-       ─────────────────────────────────────────
-  out  μ  : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
+           : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊ × ℝ
+       ──────────────────────────────────────────
+  out  μ∼  : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
+
+Forward interpretations
+  !var → !var
+    map  Apply the law of motion to each realized input.
+    in   (a≺, h≺, z≺, ε)
+    out  (a_d∼, h_d∼, z_d∼)
+  !measure → !measure
+    map  Push the joint law forward.
+    in   μ≺⊗P_ε on (a≺, h≺, z≺, ε)
+    out  μ∼ on (a_d∼, h_d∼, z_d∼)
 
 Rule
-  μ(B) = μ≺⊗P_ε({a≺, h≺, z≺, ε ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ × ℝ | 𝑔≺(a≺, h≺, z≺, ε) ∈ B})
+  μ∼(B) = μ≺⊗P_ε({a, h, z, ε ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ × ℝ | 𝑔≺(a, h, z, ε) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   17  a_d = a
@@ -1047,41 +1105,56 @@ Definitions referenced
 STAGE tenure / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ          : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
+  in   μ∼         : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
        ────────────────────────────────────────────────────────
   out  μ_keep≻    : finite measure on ℝ₊₊ × ℝ₊₊ × ℝ₊₊
        μ_adjust≻  : finite measure on ℝ₊₊ × ℝ₊₊
 
+Forward interpretations
+  !var → !var
+    map  Compose the individual updates.
+    in   (a_d∼, h_d∼, z_d∼, age_kp≻, age_adj≻)
+    out  (w_kp≻, h_kp≻, z_kp≻) on branch keep
+    out  (w_adj≻, z_adj≻) on branch adjust
+  !measure → !measure
+    map  Compose the measure operations.
+    in   μ∼ on (a_d∼, h_d∼, z_d∼)
+    out  μ_keep≻ on (w_kp≻, h_kp≻, z_kp≻)
+    out  μ_adjust≻ on (w_adj≻, z_adj≻)
+
 At
-  𝑑  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
+  𝑑∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → {keep, adjust}
 
 Where
-  𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-               𝑔_keep≻(a_d, h_d, z_d, age_kp) =
-                 (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_keep≻    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+                 → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+               𝑔_keep≻(a_d, h_d, z_d, age_kp≻)
+                 = (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻],
+                    (1 − δ) · h_d,
+                    z_d)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Operations
   1  Pushforward
-     in: μ                              out: μ_keep≻, μ_adjust≻
+     in: μ∼                             out: μ_keep≻, μ_adjust≻
      ──────────────────────────────────────────────────────────
      rule: μ_keep≻(B)
-             = μ({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
-                   𝑑(a_d, h_d, z_d) = keep
-                     ∧ 𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻()) ∈ B})
+             = μ∼({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
+                    𝑑∼(a_d, h_d, z_d) = keep
+                      ∧ 𝑔_keep≻(a_d, h_d, z_d, age_kp≻) ∈ B})
            μ_adjust≻(B)
-             = μ({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
-                   𝑑(a_d, h_d, z_d) = adjust
-                     ∧ 𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻()) ∈ B})
+             = μ∼({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
+                    𝑑∼(a_d, h_d, z_d) = adjust
+                      ∧ 𝑔_adjust≻(a_d, h_d, z_d, age_adj≻) ∈ B})
 
 Conditions
-  Pushforward  R · a_d + Y[age_kp] · z_d + y_R[age_kp] ∈ ℝ₊₊
+  Pushforward  R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻] ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   24  w_kp = R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]]
@@ -1106,34 +1179,49 @@ Definitions referenced
 STAGE tenure / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn) / Pushforward
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ          : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
+  in   μ∼         : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
        ──────────────────────────────────────────────
   out  μ_keep≻    : finite measure on ℝ₊₊ × ℝ₊₊ × ℝ₊₊
        μ_adjust≻  : finite measure on ℝ₊₊ × ℝ₊₊
 
+Forward interpretations
+  !var → !var
+    map  Apply the law of motion to each realized input.
+    in   (a_d∼, h_d∼, z_d∼)
+    out  (w_kp≻, h_kp≻, z_kp≻) on branch keep
+    out  (w_adj≻, z_adj≻) on branch adjust
+  !measure → !measure
+    map  Push the joint law forward.
+    in   μ∼ on (a_d∼, h_d∼, z_d∼)
+    out  μ_keep≻ on (w_kp≻, h_kp≻, z_kp≻)
+    out  μ_adjust≻ on (w_adj≻, z_adj≻)
+
 Where
-  𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-               𝑔_keep≻(a_d, h_d, z_d, age_kp) =
-                 (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_keep≻    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+                 → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+               𝑔_keep≻(a_d, h_d, z_d, age_kp≻)
+                 = (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻],
+                    (1 − δ) · h_d,
+                    z_d)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Rule
   μ_keep≻(B)
-    = μ({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
-          𝑑(a_d, h_d, z_d) = keep ∧ 𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻()) ∈ B})
+    = μ∼({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
+           𝑑∼(a_d, h_d, z_d) = keep ∧ 𝑔_keep≻(a_d, h_d, z_d, age_kp≻) ∈ B})
   μ_adjust≻(B)
-    = μ({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
-          𝑑(a_d, h_d, z_d) = adjust
-            ∧ 𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻()) ∈ B})
+    = μ∼({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
+           𝑑∼(a_d, h_d, z_d) = adjust
+             ∧ 𝑔_adjust≻(a_d, h_d, z_d, age_adj≻) ∈ B})
 
 Conditions
-  R · a_d + Y[age_kp] · z_d + y_R[age_kp] ∈ ℝ₊₊
+  R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻] ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   24  w_kp = R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]]
@@ -1283,7 +1371,7 @@ Source  tenure.bl
 STAGE tenure / FORWARD BLOCK dcsn_to_cntn / keep.cash_on_hand
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  R · a_d + Y[age_kp] · z_d + y_R[age_kp] ∈ ℝ₊₊
+  R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻] ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   24  w_kp = R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]]  :: [id=cash_on_hand]
@@ -1327,8 +1415,8 @@ Source  tenure.bl
 STAGE tenure / BACKWARD BLOCK cntn_to_dcsn / choice_value
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  𝑉(a_d, h_d, z_d) ∈ ℝ
-  𝑎𝑔𝑒 ∈ Age
+  𝑉∼(a_d, h_d, z_d) ∈ ℝ
+  𝑎𝑔𝑒∼ ∈ Age
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   37  V = (V_kp[>], V_adj[>])[d]  :: [id=choice_value]
@@ -1341,8 +1429,8 @@ Definitions referenced
 STAGE tenure / BACKWARD BLOCK cntn_to_dcsn / age
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  𝑉(a_d, h_d, z_d) ∈ ℝ
-  𝑎𝑔𝑒 ∈ Age
+  𝑉∼(a_d, h_d, z_d) ∈ ℝ
+  𝑎𝑔𝑒∼ ∈ Age
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   38  age = age_kp[>] - 1  :: [id=age]
@@ -1376,8 +1464,8 @@ Source  tenure.bl
 STAGE tenure / LAW OF MOTION arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≺  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × ℝ → ℝ₊ × ℝ₊₊ × ℝ₊₊,
-        (a, h, z, ε) ↦ (a, h, z^ρ_z · exp(σ_z · ε))
+  𝑔≺ : (a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊, ε : ℝ) → ℝ₊ × ℝ₊₊ × ℝ₊₊
+  (a_d, h_d, z_d) = 𝑔≺(a, h, z, ε) = (a, h, z^ρ_z · exp(σ_z · ε))
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   17  a_d = a
@@ -1394,15 +1482,19 @@ Definitions referenced
 STAGE tenure / LAW OF MOTION dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age × Age × {keep, adjust}
-          → (ℝ₊₊ × ℝ₊₊ × ℝ₊₊, ℝ₊₊ × ℝ₊₊)[d],
-        (a_d, h_d, z_d, age_kp, age_adj, d)
-          ↦ ((R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d),
-             (R · a_d + R_H · (1 − δ) · h_d + Y[age_adj] · z_d + y_R[age_adj],
-              z_d))[d]
+  𝑔≻ : (a_d : ℝ₊,
+        h_d : ℝ₊₊,
+        z_d : ℝ₊₊,
+        age_kp≻ : Age,
+        age_adj≻ : Age,
+        d : {keep, adjust}) → (ℝ₊₊ × ℝ₊₊ × ℝ₊₊, ℝ₊₊ × ℝ₊₊)[d]
+  (w_kp, h_kp, z_kp, w_adj, z_adj) = 𝑔≻(a_d, h_d, z_d, age_kp≻, age_adj≻, d) =
+    ((R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻], (1 − δ) · h_d, z_d),
+     (R · a_d + R_H · (1 − δ) · h_d + Y[age_adj≻] · z_d + y_R[age_adj≻],
+      z_d))[d]
 
 Conditions
-  R · a_d + Y[age_kp] · z_d + y_R[age_kp] ∈ ℝ₊₊
+  R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻] ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   24  w_kp = R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]]
@@ -1427,13 +1519,19 @@ Definitions referenced
 STAGE tenure / VALUE AGGREGATOR cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≻  : ℝ × ℝ × Age × ℝ₊ × ℝ₊₊ × ℝ₊₊ × {keep, adjust} → ℝ × Age,
-        (V_kp≻, V_adj≻, age_kp≻, a_d, h_d, z_d, d)
-          ↦ ((V_kp≻, V_adj≻)[d], age_kp≻ − 1)
+  𝐺≻ : (V_kp≻ : ℝ,
+        V_adj≻ : ℝ,
+        age_kp≻ : Age,
+        a_d : ℝ₊,
+        h_d : ℝ₊₊,
+        z_d : ℝ₊₊,
+        d : {keep, adjust}) → ℝ × Age
+  (V∼, age∼) = 𝐺≻(V_kp≻, V_adj≻, age_kp≻, a_d, h_d, z_d, d) =
+    ((V_kp≻, V_adj≻)[d], age_kp≻ − 1)
 
 Conditions
-  𝑉(a_d, h_d, z_d) ∈ ℝ
-  𝑎𝑔𝑒 ∈ Age
+  𝑉∼(a_d, h_d, z_d) ∈ ℝ
+  𝑎𝑔𝑒∼ ∈ Age
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   37  V = (V_kp[>], V_adj[>])[d]  :: [id=choice_value]
@@ -1447,7 +1545,8 @@ Definitions referenced
 STAGE tenure / VALUE AGGREGATOR dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≺  : Age × ℝ × ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ × Age,  (age, w, a, h, z) ↦ (w, age)
+  𝐺≺ : (age∼ : Age, w : ℝ, a : ℝ₊, h : ℝ₊₊, z : ℝ₊₊) → ℝ × Age
+  (V≺, age≺) = 𝐺≺(age∼, w, a, h, z) = (w, age∼)
 
 Conditions
   𝑉≺(a, h, z) ∈ ℝ
@@ -1464,8 +1563,13 @@ Definitions referenced
 STAGE tenure / VALUE AGGREGATOR policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≻  : ℝ × ℝ × ℝ₊ × ℝ₊₊ × ℝ₊₊ × {keep, adjust} → ℝ,
-        (V_kp≻, V_adj≻, a_d, h_d, z_d, d) ↦ (V_kp≻, V_adj≻)[d]
+  𝐺_policy.choice≻ : (V_kp≻ : ℝ,
+                      V_adj≻ : ℝ,
+                      a_d : ℝ₊,
+                      h_d : ℝ₊₊,
+                      z_d : ℝ₊₊,
+                      d : {keep, adjust}) → ℝ
+  𝐺_policy.choice≻(V_kp≻, V_adj≻, a_d, h_d, z_d, d) = (V_kp≻, V_adj≻)[d]
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   46  d = argmax_{d}(V_kp[>], V_adj[>])  :: [id=choice]

@@ -9,13 +9,18 @@ from __future__ import annotations
 import dataclasses
 
 from bellman.fold.block_lines import blocks_in_file_order, doc_lines, header_of
-from bellman.fold.stage_names import StageNames, family_term_arguments
+from bellman.fold.stage_names import StageNames, branches_of, family_term_arguments
 from bellman.fold.wire_terms import is_wire_symbol, symbol_occurrences, term_nodes
 from bellman.native import predicates as P
 from bellman.native.identity import Identity
-from bellman.native.versions import kept_answer
-from bellman.stage.grains import answers_function_set, declared_table, is_relation, wire_table
-from bellman.stage.kernel_records import aggregator_kernel, law_of_motion_kernel
+from bellman.native.versions import kept_answer, stored
+from bellman.stage.grains import (
+    answers_function_set,
+    construction_table,
+    is_relation,
+    wire_table,
+)
+from bellman.stage.kernel_records import aggregator_kernel, law_of_motion_kernel, marked_field
 from bellman.stage.term_operations import relation_of, restrict, slack
 from bellman.syntax import terms as T
 from bellman.syntax.vocabulary import CONTINUATION, CONTROL, DECISION, PRIMITIVE_SETS, SHCK, VALUE_ROLES
@@ -28,6 +33,10 @@ from bellman.typing.sets import within
 from bellman.typing.typed_expressions import WireType
 
 # --- the carrier of a wire ---
+
+# The population space Ω of a realization, the domain of every population
+# variable (Appendix D §6).
+POPULATION_SPACE = T.Named("Ω")
 
 
 def wire_type(stage, sort):
@@ -43,17 +52,8 @@ def wire_type(stage, sort):
 
 
 def _wire_type(stage, sort):
-    """The type of one wire: its sort, `(kind, classification, coordinates,
-    domain, result)`, the carrier of its values and the declarations of the
-    sets they name. A field's carrier is the fields its classifier admits, a
-    measure's the finite measures on its domain, and a function's the
-    measurable functions from its domain to its result set; an Evaluation's
-    output keeps the carrier of the wire it evaluates where that is a set of
-    sets or unresolved, the output of a row that answers a set of functions
-    of its unknowns (`answers_function_set`) carries the sets of the joint
-    policies of its controls, and a control's function no row produces
-    carries the policies of that control where it is the one control at its
-    perch."""
+    """The type of one wire: its sort `(kind, classification, coordinates,
+    domain, result)`, its carrier and the declarations of the sets it names."""
     ctx = StageNames(stage)
     classification = _classified_field(ctx, sort)
     coordinates = tuple(sort.coordinates)
@@ -63,6 +63,8 @@ def _wire_type(stage, sort):
         carrier = _field_carrier(ctx, sort, classification)
     elif sort.kind == "measure":
         carrier = S.FiniteMeasureSet(domain)
+    elif sort.kind == "var":
+        carrier = S.MeasurableMapSet(POPULATION_SPACE, result)
     else:
         carrier = S.MeasurableMapSet(domain, result)
         # a wire that takes a set of values at each point, the candidate of a
@@ -80,10 +82,10 @@ def _wire_type(stage, sort):
             # A joint choice writes one policy. Its wires are the declared
             # controls, as a value bundle's wires are the declared value
             # functions, and each carries the one set of joint policies the
-            # choice determines; `component` projects it (AMD-SG-030 §§1, 2).
+            # choice determines; `component` projects it.
             # the feasibility is by the correspondence where the file
             # declares one and by the law's image otherwise, on the row as
-            # on the Evaluation (AMD-SG-034 §10 item 4)
+            # on the Evaluation
             carrier = S.PowerSet(
                 policy_carrier(
                     ctx, coordinates, row.unknowns, Identity("Evaluation", address=row.builder)
@@ -105,9 +107,45 @@ def _wire_type(stage, sort):
     )
 
 
+def perch_states_of_constant(stage, sort):
+    """The states of the perch of a function wire of no coordinates, with
+    their domain, `(states, domain)`: the function of a constant composed with
+    the projection on the states of its perch, on which its printed signature
+    names its arguments. The call of the function takes no argument. The
+    result of an operation that a kept constant names, `ℎ_min∼`, holds the
+    coordinates of its point in the same way, so that its printed signature
+    says that it is constant. None for any other wire with coordinates, a
+    wire at no perch, a perch with no state, and a perch whose states the
+    branches of a block write, which has no one tuple of states."""
+    if sort.kind != "function":
+        return None
+    if tuple(sort.coordinates) and sort.identity.is_result:
+        named = written_name(stage, sort.identity)
+        if named is None or not wire_table(stage).sort_of(named).constant:
+            return None
+        coordinates = tuple(sort.coordinates)
+        return coordinates, coordinate_domain(StageNames(stage), coordinates, sort.identity)
+    if tuple(sort.coordinates) or sort.perch is None:
+        return None
+
+    def compute():
+        states = wire_table(stage).perch_states(sort.perch)
+        branched = {
+            field
+            for box in blocks_in_file_order(stage)
+            for _, fields in branches_of(stage, box)
+            for field in fields
+        }
+        if not states or branched.intersection(states):
+            return None
+        return states, coordinate_domain(StageNames(stage), states, sort.identity)
+
+    return kept_answer(stage, ("perch states of a constant", sort.identity), compute)
+
+
 def _classified_field(ctx, sort):
     identity = sort.identity
-    if identity.kind in ("function", "choice") and identity.perch is not None:
+    if identity.kind in ("function", "choice", "var") and identity.perch is not None:
         identity = Identity(
             "field", stage=ctx.stage_name, perch=identity.perch, field=identity.field
         )
@@ -116,6 +154,26 @@ def _classified_field(ctx, sort):
         return None
     perch = None if field.perch == SHCK else field.perch
     return (perch, field.role, resolve_set(ctx, field.domain, identity))
+
+
+# the set forms other than a name and a product, whose names are read
+# inside them
+_SET_FORMS = (
+    T.Interval,
+    T.FiniteSet,
+    T.Comprehension,
+    T.IntegerRange,
+    T.Points,
+    T.Functions,
+    T.SetUnion,
+    T.SetDifference,
+    S.FunctionSet,
+    S.MeasurableMapSet,
+    S.StochasticKernelSet,
+    S.FiniteMeasureSet,
+    S.ProbabilityMeasureSet,
+    S.PowerSet,
+)
 
 
 def resolve_set(ctx, term, identity, missing="result set", active=()):
@@ -142,24 +200,7 @@ def resolve_set(ctx, term, identity, missing="result set", active=()):
         )
     if isinstance(term, S.Unresolved):
         return term
-    if isinstance(
-        term,
-        (
-            T.Interval,
-            T.FiniteSet,
-            T.IntegerRange,
-            T.Points,
-            T.Functions,
-            T.SetUnion,
-            T.SetDifference,
-            S.FunctionSet,
-            S.MeasurableMapSet,
-            S.StochasticKernelSet,
-            S.FiniteMeasureSet,
-            S.ProbabilityMeasureSet,
-            S.PowerSet,
-        ),
-    ):
+    if isinstance(term, _SET_FORMS):
         return _expand_nested_sets(ctx, term, identity, missing, active)
     return S.Unresolved(identity, missing)
 
@@ -179,15 +220,7 @@ def _expand_nested_sets(ctx, term, identity, missing, active):
 
 
 def _named_sets(value):
-    if isinstance(value, T.Named):
-        return {value.name}
-    if isinstance(value, tuple):
-        return set().union(*(_named_sets(child) for child in value))
-    if dataclasses.is_dataclass(value):
-        return set().union(
-            *(_named_sets(getattr(value, field.name)) for field in dataclasses.fields(value))
-        )
-    return set()
+    return {node.name for node in term_nodes(value) if isinstance(node, T.Named)}
 
 
 # --- the domain of a wire's coordinates ---
@@ -197,7 +230,7 @@ def coordinate_domain(ctx, coordinates, owner, *, use_choice_sets=True):
     """The ordered coordinate domain, retaining authored joint restrictions
     and the restriction of each declared multiplier among the coordinates,
     its bound and the product of the multiplier with the bound's slack
-    (`observable_restriction`; AMD-SG-035 §5). A domain a multiplier
+    (`observable_restriction`). A domain a multiplier
     restricts is the observable set, whose coordinates are bound as
     variables (`bind_coordinates`)."""
     coordinates = tuple(coordinates)
@@ -226,9 +259,8 @@ def coordinate_domain(ctx, coordinates, owner, *, use_choice_sets=True):
 
 
 def _joint_domain(coordinates, domains):
-    """The domain of several coordinates: the product of their declared
-    sets, a set declared by comprehension giving its base, and its conditions
-    restricting the product as one comprehension over the coordinates."""
+    """The domain of several coordinates: the product of their declared sets,
+    restricted by the conditions of each set declared by comprehension."""
     factors, restrictions = [], []
     for identity, term in zip(coordinates, domains):
         if isinstance(term, T.Comprehension):
@@ -257,7 +289,7 @@ def declared_set_term(ctx, term, identity, missing="result set"):
     the stage does not define as `Unresolved`, and every other form with the
     names inside it read the same way. A record built from it prints `Xa`
     where the file writes `Xa`; a reader that decides an inclusion resolves it
-    first with `resolve_set` (AMD-SG-034 §2 item 0, §4 item 12)."""
+    first with `resolve_set`."""
     if term is None:
         return S.Unresolved(identity, missing)
     if isinstance(term, T.Space):
@@ -272,25 +304,7 @@ def declared_set_term(ctx, term, identity, missing="result set"):
         return product(declared_set_term(ctx, part, identity, missing) for part in term.factors)
     if isinstance(term, S.Unresolved):
         return term
-    if isinstance(
-        term,
-        (
-            T.Interval,
-            T.FiniteSet,
-            T.Comprehension,
-            T.IntegerRange,
-            T.Points,
-            T.Functions,
-            T.SetUnion,
-            T.SetDifference,
-            S.FunctionSet,
-            S.MeasurableMapSet,
-            S.StochasticKernelSet,
-            S.FiniteMeasureSet,
-            S.ProbabilityMeasureSet,
-            S.PowerSet,
-        ),
-    ):
+    if isinstance(term, _SET_FORMS):
         names = _named_sets(term) & S.free_identities(term)
         replacements = {
             name: declared_set_term(ctx, T.Named(name), identity, missing)
@@ -302,8 +316,8 @@ def declared_set_term(ctx, term, identity, missing="result set"):
 
 
 def observable_restriction(ctx, record, block):
-    """The conditions a declared multiplier puts on its block's grid
-    (AMD-SG-035 §3): the bound as written and the product of the
+    """The conditions a declared multiplier puts on its block's grid:
+    the bound as written and the product of the
     multiplier with the bound's slack, `a ≥ 0` and `μ · a = 0`, each over
     identities. `record` is the multiplier's record of kind `multiplier`,
     whose one equation is the declaration with its clause."""
@@ -319,7 +333,7 @@ def observable_restriction(ctx, record, block):
 
 
 def with_names_as_identities(ctx, block, term):
-    """The term with each name read by its identity (AMD-SG-034 §2 item 0a):
+    """The term with each name read by its identity:
     a field or a multiplier by `ctx.resolve` in `block`, a parameter by its
     identity, a number and `inf` as written; the reading in which
     `_joint_domain` writes its conditions."""
@@ -346,14 +360,11 @@ def with_names_as_identities(ctx, block, term):
 
 
 def _feasible_domain(ctx, coordinates, domain, *, use_choice_sets=True):
-    """The state-control coordinates restricted by their feasibility, each
-    control by the correspondence the file declares for it, `c ∈ Γ(m_d)`,
-    read by reference with the file's arguments (§4 item 5), a control the
-    file declares no set for by the image of the law of motion in its
-    declared target, `𝑔≻(m_d, c) ∈ Xa`, again by reference (§10 item 4), and
-    a label control of a branching block by nothing, each section's range
-    being the Pushforward's condition; every condition in one comprehension
-    (§4 item 8)."""
+    """The state-control coordinates restricted by their feasibility: a
+    control by its declared correspondence, else by the image of its law."""
+    # a correspondence is read by reference (§4 item 5), a law's image in its
+    # declared target again by reference (§10 item 4), and every condition
+    # stands in one comprehension (§4 item 8)
     controls = tuple(i for i in coordinates if ctx.role(i) == "control")
     if not controls:
         return domain
@@ -369,7 +380,7 @@ def _feasible_domain(ctx, coordinates, domain, *, use_choice_sets=True):
     # range is the Pushforward's condition
     unrestricted = [c for c in controls if c not in restricted and not ctx.labels(c)]
     if unrestricted:
-        for definition in ctx.stage_object.definitions.values():
+        for definition in stored(ctx.stage_object, "definitions").values():
             if definition.kind != "g":
                 continue
             spec = law_of_motion_kernel(ctx.stage_object, definition.identity)
@@ -440,26 +451,21 @@ def choice_sets(ctx):
 
 
 def _maximisations(ctx):
-    """Every authored maximization with the block it stands in and the
-    ordered controls it binds: the lines marked `!doc` of the stage, read by
-    identity, and the `Argmax` rows of the declared builders, whose own line
-    writes an `argmax`; each as `(block, controls, equations)`. The declared
-    rows are read, so that a method block that opens the policy builder
-    leaves the policy typed once, on its declared output (specification 0.6
-    §4.2)."""
+    """Every authored maximization as `(block, controls, equations)`: from the
+    lines marked `!doc` and from the `Argmax` rows of the builders."""
     found = []
     for definition in doc_lines(ctx.stage_object):
         core = definition.equations[0]
         equation = relation_of(core)
         block = definition.identity.block
         found.append((block, tuple(ctx.defined(equation, block)), (equation,)))
-    for row in declared_table(ctx.stage_object).primitive_rows:
+    for row in construction_table(ctx.stage_object).primitive_rows:
         if row.kind == "Argmax":
             found.append((row.builder, tuple(row.unknowns), tuple(row.equations)))
     return tuple(found)
 
 
-# the base of the variables the observable set binds (AMD-SG-035), apart
+# the base of the variables the observable set binds, apart
 # from the bases of the other coordinate bindings (100, 130, 200, 500, 600
 # and LAW_OUTPUTS, 700)
 OBSERVABLE_POINT = 800
@@ -469,7 +475,7 @@ def bind_coordinates(ctx, coordinates, owner, domain):
     """A comprehension over the coordinates with each coordinate bound as a
     variable named by its field, `{a, μ ∈ Xa × ℝ₊ | a ≥ 0 ∧ μ · a = 0}` for
     `{a≻, μ≻ ∈ Xa × ℝ₊ | a≻ ≥ 0 ∧ μ≻ · a≻ = 0}`: a bound variable of a
-    comprehension is no field (AMD-SG-035). The variables are the
+    comprehension is no field. The variables are the
     `coordinate_bindings` of the coordinates at `owner`, and each condition
     reads them in place of the coordinates; a domain that is no
     comprehension over the coordinates is returned as it is."""
@@ -495,16 +501,19 @@ def bind_coordinates(ctx, coordinates, owner, domain):
 
 def coordinate_bindings(ctx, coordinates, owner, position):
     """One bound variable per coordinate, named by the coordinate's field
-    with its perch and role, over the set the coordinate is declared in
-    (AMD-SG-034 §4 item 2). The occurrence of each is `bound_variable_number`
-    of `position` and the coordinate's place among the stage's ports, so that
-    one coordinate is one variable at one owner and base wherever it is
-    bound."""
+    with its perch and role, over the set the coordinate is declared in; a
+    kept constant, a value at a perch, by its field with the mark of its
+    perch, `age_kp≻`, as a kernel names it. The occurrence of each is
+    `bound_variable_number` of `position` and the coordinate's place among
+    the stage's ports, so that one coordinate is one variable at one owner
+    and base wherever it is bound."""
     places = tuple(ctx.ports)
     return tuple(
         bound_variable(
             owner,
-            identity.field,
+            marked_field(identity)
+            if getattr(ctx.ports.get(identity), "constant", False)
+            else identity.field,
             declared_set_term(ctx, ctx.declared_set(identity), identity, "argument set"),
             bound_variable_number(
                 ctx, position, places.index(identity) if identity in places else 0
@@ -535,7 +544,7 @@ def joint_name(identities):
     """The name one variable is bound under for several coordinates together:
     the coordinate's own letter where there is one, `c`, and the letters in
     a tuple otherwise, `(c, h_choice)` for a joint policy, `(Ψ, θ)` for the
-    shocks an integral reads under one law (AMD-SG-034 §4 item 2)."""
+    shocks an integral reads under one law."""
     names = tuple(identity.field for identity in identities)
     return names[0] if len(names) == 1 else "(" + ", ".join(names) + ")"
 
@@ -616,7 +625,7 @@ def policy_objective_field(ctx, rendering, objective):
     blocks = {block for block, fields in outputs.items() if fields & decision_fields}
     blocks.add(choice.builder)
     aliases, values, operator, policy_aliases = {}, [], None, {}
-    for definition in stage.definitions.values():
+    for definition in stored(stage, "definitions").values():
         if definition.kind != "line" or "!doc" in definition.tags:
             continue
         block = definition.identity.block
@@ -777,25 +786,15 @@ def expression_range(ctx, term, block, local, active=()):
 
 
 def _has_unresolved(value):
-    if isinstance(value, S.Unresolved):
-        return True
-    if isinstance(value, tuple):
-        return any(_has_unresolved(child) for child in value)
-    if dataclasses.is_dataclass(value):
-        return any(
-            _has_unresolved(getattr(value, field.name)) for field in dataclasses.fields(value)
-        )
-    return False
+    return any(isinstance(node, S.Unresolved) for node in term_nodes(value))
 
 
 # --- the carriers of a field and of a policy, and the sets a carrier names ---
 
 
 def _field_carrier(ctx, sort, classification):
-    """The carrier of a field wire: the finite set of the stage's fields at
-    its perch and role whose declared sets lie in the classifier's result
-    set; `Unresolved` where the field has no classification or an inclusion
-    is not decided."""
+    """The carrier of a field wire: the finite set of the stage's fields at its
+    perch and role whose declared sets lie in the classifier's result set."""
     if classification is None:
         return S.Unresolved(sort.identity, "field classification")
     perch, role, result = classification
@@ -830,10 +829,10 @@ POLICY_FUNCTIONS, POLICY_POINT = 500, 600
 def policy_carrier(ctx, coordinates, controls, owner, *, use_choice_sets=True):
     """The policies: the measurable functions of the controls, one per
     control and named by it, whose values at the point lie in the feasible
-    set, `{𝑐 ∈ (Xm → ℝ₊₊) | 𝑐(m_d) ∈ Γ(m_d)}`, the state coordinate free and
-    read at every point (AMD-SG-034 §4 items 3 to 5; §10 items 4 and 5); for
-    several controls the functions together, `{𝑐, ℎ_choice ∈ (X → ℝ₊₊) ×
-    (X → ℝ₊₊) | 𝑐(m, z_d) ∈ Γ_c(m) ∧ ℎ_choice(m, z_d) ∈ Γ_h(m − 𝑐(m, z_d))}`.
+    set, `{c ∈ ((m_d : Xm) → ℝ₊₊) | c(m_d) ∈ Γ(m_d)}`, the state coordinate
+    free and read at every point; for several controls the functions
+    together, `{c, h_choice ∈ ((m : ℝ₊₊, z_d : ℝ₊₊) → ℝ₊₊ × ℝ₊₊) |
+    c(m, z_d) ∈ Γ_c(m) ∧ h_choice(m, z_d) ∈ Γ_h(m − c(m, z_d))}`.
     The conditions are those of the feasible domain of the state-control
     pairs (`_feasible_domain`), with each control substituted by its function
     at the point and each state coordinate by its variable; with none, the
@@ -858,13 +857,15 @@ def policy_carrier(ctx, coordinates, controls, owner, *, use_choice_sets=True):
         for condition in (feasible.conds if isinstance(feasible, T.Comprehension) else ())
     )
     # a joint policy is one function of the state into the product of the
-    # controls' sets, `(𝑐, 𝑐_p) : X → ℝ₊₊ × ℝ₊`, its components named by the
-    # controls; one control's is its own function
+    # controls' sets, `(𝑐∼, 𝑐_p∼) : (m_f : ℝ₊₊, m_p : Xp, w_d : ℝ₊₊) → ℝ₊₊ ×
+    # ℝ₊`, its components named by the controls; one control's is its own
+    # function
     joint = S.MeasurableMapSet(
         functions[0].domain.domain, product(function.domain.codomain for function in functions)
     )
     # where no condition restricts the policies, their carrier is the set of
-    # the measurable functions itself, `𝑑 : X∼ → J`
+    # the measurable functions itself, `𝑑∼ : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) →
+    # {keep, adjust}`
     return (
         T.Comprehension(
             T.Subject(tuple(function.variable for function in functions)), joint, conditions
@@ -876,8 +877,8 @@ def policy_carrier(ctx, coordinates, controls, owner, *, use_choice_sets=True):
 
 def policy_functions(ctx, coordinates, controls, owner):
     """One measurable function per control, bound under the control's own
-    name, from the domain of the coordinates to the control's declared set
-    (AMD-SG-034 §4 item 4): the candidates a policy's carrier ranges over."""
+    name, from the domain of the coordinates to the control's declared set:
+    the candidates a policy's carrier ranges over."""
     domain = coordinate_domain(ctx, coordinates, owner)
     return tuple(
         bound_variable(
@@ -918,35 +919,19 @@ def definition_type(stage, definition, row=None, coordinates=None):
 
 
 def _definition_type(stage, definition, row, coordinates):
-    """The type of a definition, or of the distribution a row integrates
-    where no definition is given, a kernel from the row's coordinates to the
-    shocks it integrates. A declared distribution is a kernel from the
-    coordinates it is conditioned on to its subjects, or a probability
-    measure on its subjects where it is unconditional; a law of motion g or a
-    segment of G maps its arguments' feasible domain into the product of its
-    output sets, a law whose lines stand in branches into the tuple of its
-    branches' products indexed by its label coordinate; a correspondence
-    maps into the sets of its values; and a declared function into the range
-    of its body."""
+    """The type of a definition, or, where none is given, of the distribution
+    the row `row` integrates, a kernel from its coordinates to its shocks."""
     ctx = StageNames(stage)
     if definition is None and row is not None:
         coordinates = tuple(coordinates or ())
+        table = stored(stage, "definitions")
         shocks = row.integrated or tuple(
             name
             for identity in row.references
-            if identity in stage.definitions and stage.definitions[identity].kind == "distribution"
-            for name in stage.definitions[identity].equations[0].subjects
+            if identity in table and table[identity].kind == "distribution"
+            for name in table[identity].equations[0].subjects
         )
-        subjects = tuple(
-            Identity("field", stage=ctx.stage_name, perch=SHCK, field=name) for name in shocks
-        )
-        domain = coordinate_domain(ctx, coordinates, row.identity)
-        target = coordinate_domain(ctx, subjects, row.identity)
-        return WireType(
-            ("distribution", None, coordinates, domain, target),
-            S.StochasticKernelSet(domain, target),
-            _set_declarations(ctx, tuple(ctx.declared_set(i) for i in coordinates + subjects)),
-        )
+        return _distribution_type(ctx, coordinates, shocks, row.identity, True)
     if definition.kind == "distribution":
         from bellman.fold.conditions import distribution_formal_fields
 
@@ -957,114 +942,153 @@ def _definition_type(stage, definition, row, coordinates):
                 law.law, ctx, formals=tuple(name for name, _ in formals)
             )
         )
-        subjects = tuple(
-            Identity("field", stage=ctx.stage_name, perch=SHCK, field=name)
-            for name in law.subjects
-        )
-        domain = coordinate_domain(ctx, coordinates, definition.identity)
-        target = coordinate_domain(ctx, subjects, definition.identity)
         # an unconditional law is a member of the probability measures on
         # its support; a kernel only where the file conditions the law
-        # (AMD-SG-034 §4 item 7, §10 item 7)
-        carrier = (
-            S.StochasticKernelSet(domain, target)
-            if coordinates
-            else S.ProbabilityMeasureSet(target)
+        return _distribution_type(
+            ctx, coordinates, law.subjects, definition.identity, bool(coordinates)
         )
-        return WireType(
-            ("distribution", None, coordinates, domain, target),
-            carrier,
-            _set_declarations(ctx, tuple(ctx.declared_set(i) for i in coordinates + subjects)),
-        )
-    spec = (
-        law_of_motion_kernel(stage, definition.identity)
-        if definition.kind == "g"
-        else aggregator_kernel(stage, row)
-        if definition.kind == "G" and row is not None
-        else None
-    )
+    spec = definition_kernel(stage, definition, row)
     if spec is not None:
-        coordinates = tuple(spec.index)
-        domain = _joint_domain(
-            coordinates,
-            (
-                declared_set_term(ctx, value, identity, "argument set")
-                for identity, value in zip(coordinates, spec.argument_sets)
-            ),
+        return kernel_type(stage, spec, definition.identity)
+    coordinates = tuple(
+        Identity("function-parameter", owner=definition.identity, occurrence=n, field=name)
+        for n, (name, _) in enumerate(definition.coordinates)
+    )
+    domain = _joint_domain(
+        coordinates,
+        (
+            declared_set_term(ctx, value, identity, "argument set")
+            for identity, (_, value) in zip(coordinates, definition.coordinates)
+        ),
+    )
+    declarations = _set_declarations(ctx, tuple(value for _, value in definition.coordinates))
+    core = definition.equations[0]
+    if isinstance(core, T.CorrDef):
+        result = S.PowerSet(correspondence_values(ctx, definition))
+        return WireType(
+            ("function", None, coordinates, domain, result),
+            S.FunctionSet(domain, result),
+            declarations,
         )
-        domain = _feasible_domain(ctx, coordinates, domain)
-        result = product(
-            declared_set_term(ctx, value, spec.identity) for value in spec.output_sets
+    result = (
+        expression_range(
+            ctx,
+            core.body,
+            definition.address,
+            dict(definition.coordinates),
+            (definition.identity,),
         )
-        # a law whose lines stand in branches writes into the tuple of its
-        # branches' products indexed by its label coordinate,
-        # `(ℝ₊₊ × ℝ₊₊ × ℝ₊₊, ℝ₊₊ × ℝ₊₊)[d]`, the form of its own value
-        labels = (
-            tuple(dict.fromkeys(Identity("line", address=a).branch for a in spec.sources))
-            if definition.kind == "g"
-            else ()
-        )
-        if labels and None not in labels:
-            key = next(k for k in spec.index if ctx.labels(k))
-            result = T.Select(
-                T.Tuple(
-                    tuple(
-                        product(
-                            declared_set_term(ctx, value, spec.identity)
-                            for value, a in zip(spec.output_sets, spec.sources)
-                            if Identity("line", address=a).branch == label
-                        )
-                        for label in labels
-                    )
-                ),
-                T.Key(T.Sym(T.Constant(key))),
-            )
-    else:
-        coordinates = tuple(
-            Identity("function-parameter", owner=definition.identity, occurrence=n, field=name)
-            for n, (name, _) in enumerate(definition.coordinates)
-        )
-        domain = _joint_domain(
-            coordinates,
-            (
-                declared_set_term(ctx, value, identity, "argument set")
-                for identity, (_, value) in zip(coordinates, definition.coordinates)
-            ),
-        )
-        core = definition.equations[0]
-        if isinstance(core, T.CorrDef):
-            result = S.PowerSet(correspondence_values(ctx, definition))
-            return WireType(
-                ("function", None, coordinates, domain, result),
-                S.FunctionSet(domain, result),
-                _set_declarations(ctx, tuple(value for _, value in definition.coordinates)),
-            )
-        result = (
-            expression_range(
-                ctx,
-                core.body,
-                definition.address,
-                dict(definition.coordinates),
-                (definition.identity,),
-            )
-            if isinstance(core, T.FuncDef)
-            else S.Unresolved(definition.identity, "defining function result")
-        )
-    declarations = _set_declarations(
-        ctx,
-        tuple(spec.argument_sets) + tuple(spec.output_sets)
-        if spec is not None
-        else tuple(value for _, value in definition.coordinates),
+        if isinstance(core, T.FuncDef)
+        else S.Unresolved(definition.identity, "defining function result")
     )
     return WireType(
         ("function", None, coordinates, domain, result),
-        (
-            S.FunctionSet(domain, result)
-            if definition.kind == "G"
-            else S.MeasurableMapSet(domain, result)
-        ),
+        S.MeasurableMapSet(domain, result),
         declarations,
     )
+
+
+def kernel_type(stage, spec, owner):
+    """The carrier of the kernel record `spec` of a law of motion, a value
+    aggregator or a stated derivative, `owner` the identity of the definition
+    its arguments are bound under: the set of maps from the product of the
+    declared sets of its arguments, restricted by the feasibility of its
+    controls, into the product of the declared sets of its outputs. A law of
+    motion is a measurable map and every other kernel a function."""
+    ctx = StageNames(stage)
+    coordinates = tuple(spec.index)
+    # the domain binds each argument that is no coordinate by the name the
+    # kernel gives it: a value `V≻`, the result of an expectation `w` and not
+    # its address, a derivative `D_{a}V≻`
+    bound = tuple(
+        identity
+        if identity.kind == "field"
+        else Identity("function-parameter", owner=owner, occurrence=n, field=name)
+        for n, (identity, name) in enumerate(zip(coordinates, spec.names))
+    )
+    domain = _joint_domain(
+        bound,
+        (
+            declared_set_term(ctx, value, identity, "argument set")
+            for identity, value in zip(coordinates, spec.argument_sets)
+        ),
+    )
+    domain = _feasible_domain(ctx, bound, domain)
+    if isinstance(domain, T.Comprehension):
+        # a condition stands where it reads the arguments alone: the kernel of
+        # a derivative line of `(c)` is no function of the state that the
+        # feasible set of c reads
+        conditions = tuple(
+            condition
+            for condition in domain.conds
+            if {i for i in S.free_identities(condition) if getattr(i, "kind", None) == "field"}
+            <= set(bound)
+        )
+        domain = (
+            dataclasses.replace(domain, conds=conditions) if conditions else domain.base
+        )
+    result = product(declared_set_term(ctx, value, spec.identity) for value in spec.output_sets)
+    # a law whose lines stand in branches writes into the tuple of its
+    # branches' products indexed by its label coordinate,
+    # `(ℝ₊₊ × ℝ₊₊ × ℝ₊₊, ℝ₊₊ × ℝ₊₊)[d]`, the form of its own value
+    labels, key = law_labels(ctx, spec)
+    if labels:
+        result = T.Select(
+            T.Tuple(
+                tuple(
+                    product(
+                        declared_set_term(ctx, value, spec.identity)
+                        for value, a in zip(spec.output_sets, spec.sources)
+                        if Identity("line", address=a).branch == label
+                    )
+                    for label in labels
+                )
+            ),
+            T.Key(T.Sym(T.Constant(key))),
+        )
+    maps = S.MeasurableMapSet if spec.letter == "g" else S.FunctionSet
+    return WireType(
+        ("function", None, coordinates, domain, result),
+        maps(domain, result),
+        _set_declarations(ctx, tuple(spec.argument_sets) + tuple(spec.output_sets)),
+    )
+
+
+def _distribution_type(ctx, coordinates, shocks, owner, kernel):
+    """The type of a distribution of the shocks `shocks` at the coordinates:
+    a kernel where `kernel` holds, else a probability measure."""
+    subjects = tuple(
+        Identity("field", stage=ctx.stage_name, perch=SHCK, field=name) for name in shocks
+    )
+    domain = coordinate_domain(ctx, coordinates, owner)
+    target = coordinate_domain(ctx, subjects, owner)
+    return WireType(
+        ("distribution", None, coordinates, domain, target),
+        S.StochasticKernelSet(domain, target) if kernel else S.ProbabilityMeasureSet(target),
+        _set_declarations(ctx, tuple(ctx.declared_set(i) for i in coordinates + subjects)),
+    )
+
+
+def definition_kernel(stage, definition, row=None):
+    """The kernel record of a law of motion `g`, or of the segment `G` that
+    the row `row` applies; None for every other definition."""
+    if definition.kind == "g":
+        return law_of_motion_kernel(stage, definition.identity)
+    return aggregator_kernel(stage, row) if definition.kind == "G" and row is not None else None
+
+
+def law_labels(ctx, spec):
+    """The labels of the branches in which the lines of the law of motion
+    whose kernel record is `spec` stand, in the order of its lines, and its
+    label coordinate; `((), None)` unless every line of a law of motion
+    stands in a branch and the law reads its label coordinate, which the
+    section of one branch, `𝑔_keep≻`, does not."""
+    sources = spec.sources if spec is not None and spec.letter == "g" else ()
+    labels = tuple(dict.fromkeys(Identity("line", address=a).branch for a in sources))
+    key = next((k for k in spec.index if ctx.labels(k)), None) if labels else None
+    if not labels or None in labels or key is None:
+        return (), None
+    return labels, key
 
 
 def correspondence_values(ctx, definition):
@@ -1110,7 +1134,7 @@ def law_range_evidence(stage):
         identity: resolve_set(ctx, declared, identity) for identity, declared in ctx.sets.items()
     }
     # the analysis of ranges reads the bodies of the correspondences, the
-    # records their references (AMD-SG-034 §4 item 5)
+    # records their references
     restrictions = tuple((control, body) for control, _, body in choice_sets(ctx))
     found = {}
 
@@ -1137,7 +1161,7 @@ def law_range_evidence(stage):
             )
         return term
 
-    for definition in stage.definitions.values():
+    for definition in stored(stage, "definitions").values():
         if definition.kind != "g":
             continue
         spec = law_of_motion_kernel(stage, definition.identity)

@@ -27,7 +27,9 @@ save_solution(path, solution, metadata=None)
 
 A NumPy number among the leaves is written as a Python number.
 
-## 2 Reading it back
+<a id="2-reading-it-back"></a>
+
+## 2 Reading a solution
 
 `load_solution(path)` returns the pair `(solution, metadata)`: the structure with its arrays read from the archive, and the dictionary given as `metadata` when the solution was written. A structure of dictionaries with string keys and of lists is read back as it was written. Three differences follow from the JSON format. A dictionary key is read back as a string, so a dictionary keyed by the integers 0, 1, … is read back keyed by `"0"`, `"1"`, …; a solution with string keys avoids the difference. A tuple is read back as a list. An array inside a tuple is not placed in the archive, since only dictionaries and lists are searched for arrays; it is written into the JSON file as a list of numbers.
 

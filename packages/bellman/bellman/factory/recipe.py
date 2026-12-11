@@ -2,24 +2,11 @@
 define.
 
 A recipe names every file it reads by its path from the recipe's own folder,
-the registry directory: the trellis file under `trellis:`, each stage's file
-under the key `stage` of the stage's entry, and each source in a source list;
-nothing is read in place of a path the recipe does not write. `load_recipe`
-reads the recipe, the trellis file and its period templates, checks that the
-recipe and the templates name the same stages, reads each stage file and each
-source once, binds each fill to its slot, merges each calibration and settings
-list and writes one record per stage and period. A calibration or a settings
-file is told apart by its top key, and its `parent:` chain is merged beneath
-it. A methods list names `.bl` additions, `stages/<key>/methods.bl` beside the
-stage file or a replacing selection `methods.<variant>.bl`, read into the
-record in the order the list writes them, `{all: [...]}` for the additions
-every occurrence takes and a range list for those of its periods
-(specification 0.7, D3 and F76); a change of selection is another addition
-named in the list, so a methods list takes no slot. A slot is written
-`$<name>` in a calibration or a settings list. The `registry` block admits
-names no stage declares. A fill is read against the declarations of the
-stages that receive it. Every refusal names a rule of `FACTORY_RULES` and
-says where, what is written, why, and what to write instead.
+the registry directory. A slot is written `$<name>` in a calibration or a
+settings list, and a fill is read against the declarations of the stages that
+receive it; a methods list names `.bl` additions and takes no slot. Every
+refusal names a rule of `FACTORY_RULES` and says where, what is written, why,
+and what to write instead.
 """
 
 from __future__ import annotations
@@ -65,8 +52,7 @@ def load_recipe(directory, recipe, texts=None, /, **fills):
     Nothing is elaborated. `texts`, positional so that no slot can name it,
     maps a file's resolved path to the text read in its place, for the
     recipe, the trellis file and the period files alone, whose paths taken
-    stand sorted under the provenance's `texts` (model interface spec 0.4
-    §3.1)."""
+    stand sorted under the provenance's `texts`."""
     directory = Path(directory)
     read = _read_recipe(
         _registry_file(
@@ -172,16 +158,8 @@ _VALUED = ("calibration", "settings")
 
 
 def _read_recipe(path, texts=None):
-    """The recipe file as a dictionary: `stages`, each `{"stage": path, kind:
-    {"all": [...], "lo-hi": [...]}, "periods": (lo, hi) or None}`, the path
-    of the stage file as the entry writes it; the `slots` named; the
-    `registry` block `{kind: [names]}`; the path of the `trellis` file as the
-    recipe writes it; the file's `path` and `sha256`. A recipe that names no
-    trellis file and an entry that names no stage file are refused under
-    `recipe-shape`; a key written twice is refused by the reader. `texts`
-    maps a file's resolved path to the text read in its place: the digest is
-    that of the text read, and `taken` the recipe's resolved path where its
-    text was taken, else None (model interface spec 0.4 §3.1)."""
+    """The recipe file `path` as a dictionary: its stages, its slots, its
+    registry block, the path of its trellis file, its path and its digest."""
     path = Path(path)
     raw, digest, taken = _mapping_and_digest(path, texts, rule="recipe-shape", address="recipe")
     marks = key_marks(path, text=None if taken is None else texts[taken])
@@ -299,24 +277,15 @@ def _is_path(value):
 
 
 def _at(marks, *path):
-    """The line and the column of the key or the list item at `path` in the
-    recipe, each key the string the recipe writes and each list item its
-    index, from the recipe's node marks `marks`
-    (`bellman.stage.sources.key_marks`), as the keyword arguments of a
-    `FactoryError`; None where the recipe writes no such key."""
+    """The line and the column of the key or list item at `path` in the recipe,
+    from its node marks `marks`, as keyword arguments of a `FactoryError`."""
     line, column = marks.get(tuple(path), (None, None))
     return {"line": line, "column": column}
 
 
 def _source_lists(block, stage, kind, *, file, marks):
     """`{"all": [names], "lo-hi": [names]}` of one kind block of one stage and
-    the slots it names; a missing block is an empty `all` list; the ranges
-    are checked for their form and for overlap, the source names for their
-    form. A methods list names `.bl` additions and no slot: a name of another
-    form is refused under `recipe-source`, a slot under `recipe-shape`, since
-    a change of selection is another addition named in the list (D3). A
-    refusal of the block, of a key or of a list item is positioned at it in
-    the recipe, from the recipe's node marks `marks`."""
+    the slots it names, its ranges and source names checked."""
     address = f"stages.{stage}.{kind}"
     if block is None:
         return {"all": []}, set()
@@ -348,8 +317,8 @@ def _source_lists(block, stage, kind, *, file, marks):
                     raise FactoryError(
                         f"the methods list {address}.{key} names the slot {name}; a methods list "
                         "names the `.bl` additions each occurrence takes, and a change of "
-                        "selection is another addition named in the list (specification 0.7, "
-                        "D3), so no slot stands in it",
+                        "selection is another addition named in the list, so no slot stands "
+                        "in it",
                         rule="recipe-shape",
                         file=file,
                         address=f"{address}.{key}",
@@ -371,8 +340,7 @@ def _source_lists(block, stage, kind, *, file, marks):
             elif kind == "methods" and not is_addition_path(name):
                 raise FactoryError(
                     f"the source name {name!r} in {address}.{key} names no addition; a methods "
-                    "list names `.bl` additions, each by its path from the registry "
-                    "(specification 0.7 §4)",
+                    "list names `.bl` additions, each by its path from the registry",
                     rule="recipe-source",
                     file=file,
                     address=f"{address}.{key}",
@@ -474,11 +442,8 @@ def template_keys(stages, *, file, address):
 
 
 def _check_recipe_template_agreement(read, templates, trellis_path):
-    """Refuses, under `recipe-template-agreement`, a stage the recipe names
-    that no period template holds or that is active at no period held, and a
-    stage a template holds that the recipe does not name; the refusal names
-    the stage, the recipe, the trellis file and the period file the period
-    came from."""
+    """Refuses a stage the recipe names that no period template holds at an
+    active period, and a template's stage that the recipe does not name."""
     file = read["path"]
     for stage, entry in read["stages"].items():
         held = [h for h, template in enumerate(templates) if stage in template["stages"]]
@@ -550,9 +515,8 @@ def stage_record(key, entry, *, directory, file):
 
 
 def _registry_assignments(read, *, directory, file, cache):
-    """The registry-level names the recipe's `registry` block assigns, `{kind:
-    {name: value}}`, and their ordered sources `{kind: [entry, ...]}`: names no
-    stage declares, carried as data, bound to no stage."""
+    """The registry-level names the recipe's `registry` block assigns, which no
+    stage declares, and their ordered sources, each by kind."""
     registry, lists = {}, {}
     for kind, names in read["registry"].items():
         chain, entries = [], []
@@ -587,7 +551,7 @@ def declared_settings(text, origin, additions):
     """The settings the additions of a stage declare, as the declaration pass
     classifies them and `stage.settings` lists them: the top-level scalar
     declarations of the additions unioned with the stage text that are
-    neither fields nor shocks (specification 0.7, S1), read by the pass's own
+    neither fields nor shocks, read by the pass's own
     reading of the parsed union; the stage is not constructed. `additions`
     are the records `{text, origin}` a source record holds under `methods`.
     A text the parser, the union or the reading refuses raises that
@@ -603,14 +567,8 @@ def declared_settings(text, origin, additions):
 
 
 def _setting_names(read, key, record, *, templates, directory, file, cache):
-    """The setting names a stage may be given in a fill: the keys of the
-    settings files its settings lists name, and the settings the additions
-    its methods lists name declare (`declared_settings`), since a stage file
-    declares no setting. The additions are read as they apply at each period
-    the stage occupies (`_source_names_at`), once for each distinct list,
-    and the names united: a selection of one range and the replacing
-    selection of another are unioned with the stage text at no period, so
-    they are not read together."""
+    """The setting names stage `key` may be given in a fill: the keys of its
+    settings files and the settings its additions declare at each period."""
     entry = read["stages"][key]
     names = set()
     for listed in entry["settings"].values():
@@ -631,6 +589,8 @@ def _setting_names(read, key, record, *, templates, directory, file, cache):
         for h, template in enumerate(templates)
         if key in template["stages"] and _is_active(entry["periods"], h)
     ]
+    # a selection of one range and the replacing selection of another are
+    # unioned with the stage text at no period, so they are not read together
     selections = dict.fromkeys(
         tuple(_source_names_at(entry, "methods", h, file=file)) for h in occupied
     )
@@ -654,16 +614,11 @@ class SlotFill:
 
 
 def _fill_parts(read, fills, *, declared, settings, registry, file):
-    """What each fill contributes, a `SlotFill` for each slot of the recipe:
-    `parts`, `{kind: mapping or None}`, the keys the lists of the receiving
-    stages take in that kind; `registry`, `{kind: mapping}`, the keys only
-    the `registry` block admits, which no stage's mapping holds; `names`,
-    `{kind: {stage: [name, ...]}}`, the names of the fill each receiving
-    stage takes; and `entry`, the provenance entry `{"slot", "bound"}`, which
-    `_merged_source_list` completes with the names. A slot no keyword binds
-    contributes nothing. A numpy scalar among the values is read as the
-    number it holds. `declared` and `settings` are read for a bound slot
-    only."""
+    """What each fill contributes, a `SlotFill` for each slot of the recipe;
+    a slot no keyword binds contributes nothing."""
+    # a `SlotFill` holds by kind the keys the receiving stages' lists take,
+    # `parts`, and those only the `registry` block admits, `registry`; the
+    # names each receiving stage takes, `names`; and the provenance `entry`
     slot_parts = {}
     for slot in read["slots"]:
         if slot not in fills:
@@ -684,7 +639,6 @@ def _fill_parts(read, fills, *, declared, settings, registry, file):
         given = _fill_by_kind(
             slot,
             fills[slot],
-            receivers=receivers,
             admits=admits,
             admitted=admitted,
             stated=stated,
@@ -696,7 +650,6 @@ def _fill_parts(read, fills, *, declared, settings, registry, file):
                 slot,
                 kind,
                 part,
-                receivers=receivers,
                 admits=admits,
                 admitted=admitted,
                 stated=stated,
@@ -743,13 +696,9 @@ def _declarations_stated(receivers, declared, settings):
     }
 
 
-def _fill_by_kind(slot, value, *, receivers, admits, admitted, stated, file):
-    """The fill `value` of `slot` divided by kind, `{kind: part}`: a fill
-    keyed by kind as written; a flat mapping read as a fill of the one kind
-    whose names the receiving stages declare or the registry block admits.
-    Refused: a fill that is no mapping, a fill keyed by kind with a methods
-    part, since no methods list holds a slot, a flat fill naming parameters
-    and settings both, a flat key of no kind."""
+def _fill_by_kind(slot, value, *, admits, admitted, stated, file):
+    """The fill `value` of `slot` divided by kind, `{kind: part}`: a fill keyed
+    by kind as written, a flat mapping as the one kind its names belong to."""
     if not isinstance(value, Mapping):
         raise FactoryError(
             f"slot {slot!r} is given {written_kind(value)}, which is no mapping of names to "
@@ -827,11 +776,9 @@ def _unknown_key_advice(declared, registry_names):
     )
 
 
-def _split_part(slot, kind, part, *, receivers, admits, admitted, stated, file):
-    """The part of `kind` of the fill of `slot`, the calibration or the
-    settings, divided in two: the names the receiving stages declare, which
-    their lists take, and the names only the registry block admits. Refused:
-    a part that is no mapping, and a name neither declared nor admitted."""
+def _split_part(slot, kind, part, *, admits, admitted, stated, file):
+    """The part of `kind` of the fill of `slot` divided in two: the names the
+    receiving stages declare and the names only the registry block admits."""
     if not isinstance(part, Mapping):
         raise FactoryError(
             f"the {kind} part of slot {slot!r} is {written_kind(part)}, which is no mapping",
@@ -861,9 +808,7 @@ def _split_part(slot, kind, part, *, receivers, admits, admitted, stated, file):
 
 def _names_received(parts, receivers, declared, settings):
     """The names of the fill each receiving stage takes, `{kind: {stage:
-    [name, ...]}}`: for a calibration list the fill's parameter names the
-    stage declares, for a settings list its setting names the stage's
-    settings files and additions declare."""
+    [name, ...]}}`, those `declared` or `settings` holds for the stage."""
     return {
         "calibration": {
             key: [name for name in sorted(parts["calibration"] or {}) if name in declared[key]]
@@ -880,15 +825,9 @@ def _names_received(parts, receivers, declared, settings):
 
 
 def _syntactic_periods(read, templates, *, stages, slot_parts, directory, file, cache):
-    """The periods of the syntactic trellis: one period per template and in it
-    one record per stage the template names and the recipe makes active at
-    that period, in the key order `stage, calibration, settings, methods,
-    provenance`: the stage's source, the merged calibration and settings, the
-    additions the methods list names at that period, each its text and its
-    origin, in order, and, under `provenance["source_lists"]`, the ordered
-    sources that produced each; the interval of a stage restricted by
-    `periods: [lo, hi]` stands under `provenance["active"]`. A record is its
-    own dictionary and shares no mapping with another."""
+    """The periods of the syntactic trellis: one per template, holding one
+    record per stage the template names and the recipe makes active there."""
+    # a record is its own dictionary and shares no mapping with another
     periods = []
     for h, template in enumerate(templates):
         records = {}
@@ -921,9 +860,8 @@ def _syntactic_periods(read, templates, *, stages, slot_parts, directory, file, 
 
 
 def _source_names_at(entry, kind, h, *, file):
-    """The source names of one kind list of a stage that apply at period `h`:
-    the `all` names, then the names of the one range holding `h`, each with
-    its range key or None."""
+    """The source names of one kind list of a stage that apply at period `h`,
+    the `all` names first, each with its range key or None."""
     names = [(name, None) for name in entry[kind]["all"]]
     for key, listed in entry[kind].items():
         if key != "all":
@@ -934,11 +872,8 @@ def _source_names_at(entry, kind, h, *, file):
 
 
 def _additions_listed(names, stage, *, directory, file):
-    """The additions a methods list names at one period, `(name, range key)`
-    pairs as `_source_names_at` lists them, each read into its record in the
-    order named (specification 0.7, D3), and the provenance entry of each
-    (`loading.named_addition`), with its range key where it stands in a
-    range list."""
+    """The additions a methods list names at one period, each read into its
+    record in order, and the provenance entry of each, with any range key."""
     additions, entries = [], []
     for name, range_key in names:
         address = f"stages.{stage}.methods.{range_key or 'all'}"
@@ -954,10 +889,7 @@ def _additions_listed(names, stage, *, directory, file):
 
 def _merged_source_list(names, kind, stage, *, directory, file, cache, slot_parts):
     """The merged assignments of one calibration or settings list and its
-    ordered provenance entries: a file's entry from `_read_source`, a slot's
-    from `slot_parts`, its `names` the list of the fill's names of this kind
-    that this stage declares, each entry with its range key where it stands
-    in a range list; an unbound slot contributes nothing."""
+    ordered provenance entries; an unbound slot contributes nothing."""
     chain, entries = [], []
     for name, range_key in names:
         address = f"stages.{stage}.{kind}.{range_key or 'all'}"
@@ -991,10 +923,8 @@ class Source(NamedTuple):
 
 
 def _read_source(name, kind, *, directory, file, address, cache):
-    """The assignments the source `name` makes, for a list of kind `kind`,
-    read once per call through `cache`, and its provenance entry: the name,
-    the path and the digest of the file, and the files of its parent chain.
-    A file of another kind than the list it stands in is refused."""
+    """The assignments the source `name` makes, read once through `cache`, and
+    its provenance entry; a file of another kind than `kind` is refused."""
     if name not in cache:
         path = _registry_file(name, directory=directory, file=file, address=address)
         contents, files = _source_contents(path, directory=directory, file=file, address=address)
@@ -1026,10 +956,8 @@ def _read_source(name, kind, *, directory, file, address, cache):
 
 
 def _registry_file(name, *, directory, file, address):
-    """The file a name of the registry stands for, a source, the recipe or
-    the trellis file: `<name>.yml`, `<name>.yaml` or the name as written,
-    under the registry directory; a name written with its extension is read
-    as written."""
+    """The file `name` stands for under the registry directory: `<name>.yml`,
+    `<name>.yaml` or `name`, and `name` alone where it has its extension."""
     base = Path(directory) / name
     candidates = (
         (base,)
@@ -1050,9 +978,8 @@ def _registry_file(name, *, directory, file, address):
 
 
 def _source_contents(path, *, directory, file, address, chain=()):
-    """The contents of a source file with its `parent:` chain merged beneath
-    it and its metadata keys removed, not yet unwrapped, and the files of the
-    chain, the file itself first."""
+    """The contents of the source file `path` with its `parent:` chain merged
+    beneath it, less its metadata keys, and the chain's files, `path` first."""
     resolved = path.resolve()
     if len(chain) > 10:
         raise FactoryError(
@@ -1098,15 +1025,12 @@ def _source_contents(path, *, directory, file, address, chain=()):
 
 
 def _kind_and_assignments(contents, path, *, file, address):
-    """The kind and the assignments of a source file, its kind told by its
-    top key: `calibration:` (and `parameters:` inside it) and `settings:`
-    unwrapped. A file whose top key is `methods:` is no source: the methods
-    of a stage are `.bl` additions, named in the methods list."""
+    """The kind and the assignments of a source file, told by its one top key,
+    `calibration:` or `settings:`, which is unwrapped."""
     if "methods" in contents:
         raise FactoryError(
             f"{path} writes its top key `methods:`, the retired form of a methods selection; "
-            "the methods of a stage are `.bl` additions, named in the stage's methods list "
-            "(specification 0.7 §4)",
+            "the methods of a stage are `.bl` additions, named in the stage's methods list",
             rule="recipe-source",
             file=file,
             address=address,

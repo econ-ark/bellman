@@ -25,9 +25,10 @@ type: concept
 # sub-builder
 
 A **node statement** is a [[statement]] of a [block](../Bellman-Sym/01-stage.md#3-builder-blocks) that the author marks
-`!node`, thereby making its left-side [[field]] an [[builder|evaluated field]]: an expected
-continuation value, a post-decision value, or a candidate consumption
-function. An **intermediate function** formed by a subexpression remains
+`!node`, thereby making its left-side [[field|variable]] an [[builder|evaluated output]], whose
+representing function stands on a wire: an expected continuation value, a
+post-decision value, or candidate consumption, an auxiliary variable and not
+the control. An **intermediate function** formed by a subexpression remains
 unnamed. The **sub-builder**
 is the [[operator]] that statement denotes inside its [[backward_builder|backward builder]]. The
 pair follows block against [[builder]]: the block and the node are authored
@@ -49,20 +50,24 @@ any wire depends on, so the slices of a builder's outputs, one for each
 output wire, are its parallel strands, parallel when they share no statement and meeting at a
 copy where they do.
 
-## What a sub-builder contains
+<a id="what-a-sub-builder-contains"></a>
+
+## Contents of a sub-builder
 
 Inside the bubble the same fold as for the containing builder applies to the slice: the
 [[builder|pullback]] of every continuation function it reads along the block's
 [[operator#Kernels|law of motion]], then its pointwise aggregations and expectations in the authored
 order, then identity evaluation on the resulting function into the evaluated
-field's declared carrier. Its G's are the maps of its [[aggregation]]
+variable's declared carrier. Its G's are the maps of its [[aggregation]]
 boxes, one inside and one outside each expectation it contains; they are
 not separate authored definitions but the slice of the block's one G record
 that its statements form. The [[signature|inputs and outputs]] of a sub-builder are its
 domain and codomain tensors, `dom` and `cod`; "boundary" is reserved for
 "the evaluation at a sub-builder's output".
 
-## Its signature and kernels
+<a id="its-signature-and-kernels"></a>
+
+## Signature and kernels
 
 A sub-builder's signature consists of the function wires it actually reads
 and writes. Its output is a function on the coordinates left after the
@@ -82,9 +87,9 @@ A **value input** is a value function, its derivative read by a derivative
 term such as `D_{a}V[>]`, or any function formed by composing one into an
 expression: the pulled-back continuation
 function $v \circ g$, an expectation's result, an aggregation's output, or
-a sub-builder's output. An unmarked line's left-side field is not evaluated;
+a sub-builder's output. An unmarked line's left-side variable is not evaluated;
 its expression is substituted where used. The `!node` mark instead makes the
-line's left-side field an evaluated output and adds its evaluation. The
+line's left-side variable an evaluated output and adds its evaluation. The
 output is a value when every value input is a value. A line whose left side
 is a derivative term is a derivative line: it states a derivative of the value
 its builder writes and adds no output.
@@ -95,7 +100,7 @@ At the sub-builder grain each sub-builder is a closed bubble and its output
 cuts a pointwise segment. At the primitive grain every bubble is open, only
 the sub-builders' identity evaluations are dropped, and adjacent pointwise
 aggregations merge by composing their terms, never across an expectation or
-two parallel paths; a merged box keeps its place after [[calibration]]. Each
+two parallel paths; a merged box keeps its place after [[calibration|parameterization]]. Each
 slice constructs its own copy of an unmarked statement it shares with another
 slice, and slices share only earlier sub-builder outputs and the block's
 inputs, a block input two slices read being substituted in each. A [[branch]] is a bubble

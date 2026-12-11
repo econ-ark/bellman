@@ -1,16 +1,10 @@
 """The numbers of a lognormal law truncated to an interval of the draw.
 
 `TruncatedLogNormal(μ, σ, l, u)` is the law of exp(μ + σ·Z), Z a standard
-normal, conditional on l ≤ exp(μ + σ·Z) ≤ u, with σ > 0 and 0 ≤ l < u ≤ ∞
-(AMD-SG-036 §2). In the standard-normal variable the window is [z_l, z_u]
-with z_l = (ln l − μ)/σ, −∞ at l = 0, and z_u = (ln u − μ)/σ, ∞ at u = ∞:
-`standardized_window` gives the two ends, `mass` the probability
-Φ(z_u) − Φ(z_l) a standard normal gives the window, read in the tail that
-keeps the difference of two values of Φ from cancelling, `density` the
-standard normal density, and `support` the interval the draw takes values
-in, [l, u] with an end at 0 or at ∞ not attained. Every function takes and
-returns Python floats; none reads a stage. The comparator of
-`packages/meaning-map-training` integrates the family with them.
+normal, conditional on l ≤ exp(μ + σ·Z) ≤ u, with σ > 0 and 0 ≤ l < u ≤ ∞.
+In the standard-normal variable the window is [z_l, z_u],
+with z_l = (ln l − μ)/σ and z_u = (ln u − μ)/σ. Every function takes and
+returns Python floats; none reads a stage.
 """
 
 from __future__ import annotations

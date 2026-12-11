@@ -11,8 +11,8 @@
 # named at its own Evaluation, as the YAML names the two. The three lines of
 # adjuster_cons_egm.bl are written as the block file wrote them, the line
 # choice with the housing first-order condition included: with !egm in the slot
-# they stand in place of the joint maximization at the operative level, and
-# stage.declared keeps the maximization (proposal §4 rule 5, D8).
+# they are lines of the policy block in the methodized stage, and the joint
+# maximization stays in the block as a line marked !doc.
 # The block's own method and grid are written by the relative subjects, method
 # and grid; each grid is the grid entry of its place, one factor per coordinate
 # (D5, writer's sheet §7).
@@ -65,10 +65,8 @@ clamp_max_factor : ℝ₊₊                    :: ["bound on a policy read abov
 
 [id=cntn_to_dcsn
     | evaluate[V].method : !Linear(extrapolate=extrap_policy, clamp_factor=clamp_max_factor)
-    | evaluate[V].handler : "dcsmm:interp_as_3"
     | evaluate[V].grid : !Cartesian(m=(w_min, w_max, n_w))
     | evaluate[D_{m}V].method : !Linear(extrapolate=extrap_policy, clamp_factor=clamp_max_factor)
-    | evaluate[D_{m}V].handler : "dcsmm:interp_as_3"
-    | evaluate[D_{m}V].grid : !Cartesian(m=(w_min, w_max, n_w))] {    # no form in §4: handler: dcsmm:interp_as_3 on both entries; extrapolate and clamp_factor, settings beyond the catalogue row
+    | evaluate[D_{m}V].grid : !Cartesian(m=(w_min, w_max, n_w))] {    # extrapolate and clamp_factor are settings beyond the catalogue row
     D_{m}V = 𝑢_c(c)                                    :: [id=marginal_wealth]
 }

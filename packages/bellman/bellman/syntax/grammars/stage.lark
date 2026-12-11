@@ -4,7 +4,7 @@
 // expression ladder rather than importing dynsym's, following the
 // modfile precedent.
 //
-// Typing spelling per typing-spelling-0.3 (26 Aug 2026 rulings):
+// Typing spelling (26 Aug 2026 rulings):
 // the colon types; a type is an unordered @-joined conjunction of
 // components, each a set expression or a !-marked vocabulary word
 // (one token class — which words are admitted, and what each may
@@ -21,7 +21,12 @@
 // carries keyword arguments in parentheses.
 
 ?start: file
-file: _NL? file_item (_NL file_item)* _NL?
+// a file holds one item or more, each on a line of its own. One end of line
+// or more stands between two items, and any number before the first item and
+// after the last, so that a line that holds only spaces or tabs is a blank
+// line (dynspec's rule for its statements, dyno 1c105a3). A file with no item
+// is refused: a stage file and a methods file each hold their metadata line.
+file: _NL* file_item (_NL+ file_item)* _NL*
 ?file_item: metadata | assignment | function_definition | declaration | file_binding | law | block
 
 // space-defining assignment: Y := R, D := {work, retire}, X := R+,
@@ -54,7 +59,7 @@ assignment: plain_name _ASSIGN assigned_value STMT_META?
 // The form stands as the whole right side of a definition after `:=` or
 // a block equation after `=`, or as a branch of a conditional. `if`, `then` and
 // `else` are words of the language: the lowering refuses each of them
-// wherever the parser reads it as a name (AMD-GRAM-006).
+// wherever the parser reads it as a name.
 conditional: _IF condition _THEN _branch _ELSE _branch
 _branch: expression{plain_name} | conditional
 ?condition: expression{plain_name} RELOP expression{plain_name} -> comprehension_condition
@@ -75,8 +80,8 @@ metadata: _AT NAME ":" METADATA_SCALAR
 
 // declarations: subject : type [<- value]
 // A type may hold several sets, with @ between them, and the declared
-// name lies in each of them: γ : ℝ₊ @ (-inf, 2) means γ : { g ∈ ℝ₊ : g < 2 }
-// (AMD-GRAM-004). A tuple subject may carry its
+// name lies in each of them: γ : ℝ₊ @ (-inf, 2) means γ : { g ∈ ℝ₊ : g < 2 }.
+// A tuple subject may carry its
 // types per coordinate, so the tuple-level typing is optional.
 // The colon binds to the smallest complete object on its left:
 // w, c : T types c alone; (w, c) : T types the tuple as one
@@ -149,8 +154,10 @@ comprehension: "{" plain_name typing "|" comprehension_condition ("," comprehens
 comprehension_condition: expression{plain_name} RELOP expression{plain_name}
     | expression{plain_name} "=" expression{plain_name} -> comprehension_equality
 
-// blocks: parsed header + body
-block: header _body
+// blocks: parsed header + body. `::` may stand between the two,
+// `[id=x, …] :: { … }`, the form dynspec requires of a block (dyno
+// f1ca580); the block is the same block with it and without it.
+block: header _COLONCOLON? _body
 // the header holds the block's own entries, then the groups that `|`
 // opens, each holding typing entries of the block's operators and their
 // handler bindings; `]` closes the whole annotation, and every entry of
@@ -184,12 +191,14 @@ signature: side "->" side
 side: "(" [coordinate ("," coordinate)*] ")" typing? | bare_side
 bare_side: subject_path typing?
 
-// a block that keeps every output writes no line: its body is empty
-_body: "{" _NL? (block_item (_NL block_item)*)? _NL? "}"
+// a block that keeps every output writes no line: its body is empty. The
+// ends of line of a body are those of a file: one or more between two items,
+// and any number before the first item and after the last.
+_body: "{" _NL* (block_item (_NL+ block_item)* _NL*)? "}"
 ?block_item: block | function_definition | statement | block_declaration
 // the ⟂ clause states complementary slackness between the residual of a
 // line and its bound, or between a declared multiplier and its bound; the
-// bound is held in the rule and checked by no construction (AMD-SG-035 §5).
+// bound is held in the rule and checked by no construction.
 // A statement's clause carries one bound or two, `⟂ lb <= x <= ub`; a
 // declaration's one. Glyph fixed as ⟂ (U+27C2); ⊥ (U+22A5) is not admitted.
 statement: (equality | inequality) slackness_clause? STMT_META?
@@ -208,7 +217,7 @@ word_type: TAGBANG arguments?
 // keyword arguments, `(n_ψ=n_ψ_nodes, n_ξ=n_ξ_nodes)`: a value is a name,
 // a number, a quoted string, a tuple of values, or a !-word with its own
 // arguments, `(a_min, a_max, n_a, !expmult(nest=grid_phi))`. A grid factor
-// may also use a sum of two names in a position of this tuple.
+// may also use the sum or difference of two names in a position of this tuple.
 arguments: "(" keyword ("," keyword)* ")"
 keyword: plain_name "=" argument
 ?argument: plain_name -> argument_name
@@ -216,7 +225,9 @@ keyword: plain_name "=" argument
     | STAGE_STRING -> argument_string
     | "(" argument_item ("," argument_item)+ ")" -> argument_tuple
     | word_type -> argument_word
-?argument_item: argument | grid_operand "+" grid_operand -> expression_argument
+?argument_item: argument | grid_expression -> expression_argument
+?grid_expression: grid_operand "+" grid_operand -> add
+    | grid_operand "-" grid_operand -> sub
 ?grid_operand: plain_name -> constant
     | marked_name{plain_name}
 
@@ -228,7 +239,7 @@ keyword: plain_name "=" argument
 // do not group sets. `∪` is a second spelling of `\/`, and `∖` (U+2216) of
 // `\`. The two signs are read in the set of a parameter, of a derived
 // parameter and of a setting; in every other set the declaration pass
-// refuses them (AMD-GRAM-005).
+// refuses them.
 ?setexpr: set_union_level
     | set_union_level "→" setexpr   -> set_functions
 ?set_union_level: set_product_level
@@ -264,16 +275,19 @@ _ELLIPSIS: "…" | "..."
 // dynspec's expression ladder (duplicated) + Operator braces + perch marks
 equality: expression{plain_name} "=" _branch
 // an inequality statement, `c[>] <= 𝑑𝑢𝑖𝑛𝑣(dV[>])`: a valid spelling of an
-// occasionally binding constraint (ruling D20, 9 Sep 2026)
+// occasionally binding constraint (ruling of 9 Sep 2026)
 inequality: formula RELOP formula
 ?formula: expression{plain_name}
 // The expression rules take a name rule as an argument. The right side of
 // a parameterized law uses the same expressions with local names admitted.
+// A plus sign before the first term of a sum changes nothing: `+x` lowers to
+// the term of `x` (dynspec's rule, dyno 3046547).
 ?expression{identifier}: sum{identifier}
 ?sum{identifier}: product{identifier}
     | sum{identifier} "+" product{identifier}  -> add
     | sum{identifier} "-" product{identifier}  -> sub
     | "-" product{identifier}                  -> neg
+    | "+" product{identifier}
 ?product{identifier}: molecule{identifier}
     | product{identifier} "*" molecule{identifier} -> mul
     | product{identifier} "/" molecule{identifier} -> div
@@ -286,9 +300,17 @@ _POW: "^" | "**"
     | tuple_expression{identifier}
     | name_with_selectors{identifier}
     | operator_expression{identifier}
-    | identifier "(" expression{identifier} ("," expression{identifier})* ")" -> call
+    | identifier "(" _call_arguments{identifier} ")" -> call
     | identifier -> constant
     | "(" expression{identifier} ")"
+
+// the arguments of a call: by position, then by name, `TruncatedNormal(0, 1,
+// l=-3, u=3)`. A name is the callee's own name for the argument, and the
+// lowering puts each argument given by name in its place
+// (`syntax/named_arguments.py`), so that the term is the call by position.
+_call_arguments{identifier}: expression{identifier} ("," expression{identifier})* ("," named_argument{identifier})*
+    | named_argument{identifier} ("," named_argument{identifier})*
+named_argument{identifier}: plain_name "=" expression{identifier}
 
 // one tuple rule for the whole grammar: law parameters and formula
 // position alike; a tuple is a finite family, selection evaluates it
@@ -297,9 +319,10 @@ tuple_expression{identifier}: "(" expression{identifier} ("," expression{identif
 tuple_selection{identifier}: tuple_expression{identifier} "[" expression{identifier} "]" -> tuple_selection
 // every bracket is selection along an axis of the head: dates (dyno),
 // the perch marks < ~ >, a name key, or a 1-based position. In a stage
-// file ~ marks the decision perch; a field at that perch is written
-// bare, so x[~] lowers to the same term as x (AAS, 6 Sep 2026). It is
-// not dyno's steady-state marker k[~], which a stage has no use for.
+// file ~ marks the decision perch; a field at that perch is written bare
+// or marked, and x[~] lowers to x at the decision perch (AAS, 26 Nov
+// 2026). It is not dyno's steady-state marker k[~], which a stage has
+// no use for.
 ?bracketed_name: name_with_selectors{plain_name}
 name_with_selectors{identifier}: identifier ("[" bracket_index{identifier} "]")+ -> bracketed_name
 ?bracket_index{identifier}: PMARK | identifier | NUMBER | marked_name{identifier} -> marked_key
@@ -314,7 +337,6 @@ PMARK: "<" | ">" | "~"
 // where the argument is a plain name or a bracketed name with a perch mark:
 // `D_{a}V[>]`, `D_{m}V` and `D_{w}V[<]` lower to the term `D_{a}(V[>])`
 // lowers to, through the same aliases `bracketed_name` and `constant`
-// (AMD-MB-001 §4.2, decision D2)
 ?operator_call: operator_expression{plain_name}
 operator_expression{identifier}: _operator_head{identifier} "(" expression{identifier} ("," expression{identifier})* ")" -> operator_call
     | _operator_head{identifier} operator_field{identifier} -> operator_call
@@ -336,6 +358,9 @@ _AT: "@"
 _UNION: "\\/" | "∪"
 _DIFFERENCE: "\\" | "∖"
 _COLON: ":"
+// the separator between a header and its body; the `::` of a line's
+// annotation is the first characters of the one token STMT_META
+_COLONCOLON: "::"
 // the glyph twin of the name `inf`: lowers to the same constant
 INFTY: "∞"
 TAGBANG: "!" NAME

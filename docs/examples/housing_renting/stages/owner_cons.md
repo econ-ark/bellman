@@ -5,7 +5,9 @@ topic: [applications]
 ---
 # Stage 3: Owner Consumption
 
-Continuous consumption via EGM.  The CES utility $u(c, H_{\text{nxt}})$ couples consumption and the (already chosen) housing stock.  The inverse Euler step requires numerical inversion for general CES; the solver handles this.
+> Source: the stage in the earlier dolo-plus YAML of the FUES housing-renting model, which no file of the repository holds. The stage file `applications/housing-renting/declaration/stages/owner_cons/owner_cons.bl` writes the corresponding stage of a related model; [Housing tenure-choice model](../index.md) states the differences.
+
+Continuous consumption via EGM.  The CES utility $u(c, H_{\text{nxt}})$ couples consumption and the (already chosen) housing stock.  The inverse Euler line gives candidate consumption at each savings point $b_o$; it requires numerical inversion for general CES, which the solver carries out. The consumption policy is a function of cash on hand $w_{\text{oc}}$.
 
 ## Bellman calculus
 
@@ -93,7 +95,7 @@ equations:
 
 ## Methodization
 
-EGM with FUES upper envelope.  The discrete housing grid creates non-concavities in the value function that FUES cleans.
+EGM with FUES upper envelope.  The discrete tenure and housing choices of the next period make the continuation value non-concave, and FUES removes the candidate points that do not lie on the upper envelope.
 
 ```yaml
 stage: OwnerConsumptionChoice

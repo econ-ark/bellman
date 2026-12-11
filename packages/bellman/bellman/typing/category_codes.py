@@ -1,30 +1,12 @@
 """The category codes of a named set: the marker `!categories` on a set
 written as a range of integers, and the codes of a declared domain.
 
-A named set written as a comprehension over the integers, with the marker and
-one category name for each member in its annotation,
-
-    H := {i : ℤ | i >= 0, i <= 1} :: [!categories household, newborn=0, old=1]
-
-is the set I = {0, 1} with its category map m_I, the bijection from I onto the
-categories the annotation names. `category_codes` checks the annotation and
-the set and answers the map as one `records.CategoryCodes`, which the fold
-keeps on the set's `Definition` as `categories`; `reserved_entries` answers
-the entries the marker reserves, by which the fold refuses the marker on any
-other item. `describe` writes a map as the cards and the connection reasons
-print it. `coded_meaning` answers the codes of a declared domain: a
-marked set's own, an unmarked named set's through its definition, a
-restriction's restricted to the members its conditions keep, and a product's
-factor by factor. `compared` decides whether values of one coded domain may
-be copied into another.
-
-The category named c of a set marked with the identifier κ is the pair (κ, c).
-Without an identifier, κ is the pair of the stage text's SHA-256 digest and the
-set's name, so that the occurrences of one text share their categories and
-different texts share categories only through an identifier; equal names and
-equal members establish nothing. A stage made from a term rather than a text
-holds no digest, and the identity of its local categories is not established.
-A category name is a string, never a term.
+The category map m_I of a set I so marked is the bijection from I onto the
+categories its annotation names. The category named c of a set marked with
+the identifier κ is the pair (κ, c); without an identifier, κ is the pair of
+the stage text's SHA-256 digest and the set's name, so that different texts
+share categories only through an identifier. A category name is a string,
+never a term.
 """
 
 from __future__ import annotations
@@ -52,6 +34,8 @@ _CODE = re.compile(r"[+-]?[0-9]+")
 
 # The glyphs of the two integer sets a coded range may range over.
 _INTEGER_GLYPHS = ("ℤ", "ℕ")
+# The advice a problem adds for an entry that begins with a single quote.
+_SINGLE_QUOTES = "; single quotes do not protect an entry, so write a description in double quotes"
 
 
 class CategoryCodesFault(ValueError):
@@ -147,9 +131,8 @@ def _reserved(entry) -> bool:
 
 
 def _identifier(reserved, problems):
-    """The identifier the one marker writes, or None; a problem for each
-    reserved entry that is not the marker, for a second marker, and for an
-    identifier that is not a stage identifier."""
+    """The identifier the one marker writes, or None; a problem for each other
+    reserved entry, for a second marker, and for a malformed identifier."""
     markers = []
     for entry in reserved:
         if isinstance(entry, T.KeyValue):
@@ -195,9 +178,8 @@ def _identifier(reserved, problems):
 
 
 def _entries(annotation, problems):
-    """The well-formed category entries of a marked annotation as (code,
-    name, entry as written) triples in the order written, and whether any
-    category entry was written at all; a problem for each malformed entry."""
+    """The well-formed (code, name, text) category entries of `annotation` and
+    whether any was written; a problem for each malformed entry."""
     entries, written = [], False
     for entry in annotation.entries:
         if _reserved(entry):
@@ -207,11 +189,7 @@ def _entries(annotation, problems):
                 continue
             written = True
             text = f"{entry.key}={entry.value}"
-            quoted = (
-                "; single quotes do not protect an entry, so write a description in double quotes"
-                if text.startswith("'")
-                else ""
-            )
+            quoted = _SINGLE_QUOTES if text.startswith("'") else ""
             named = isinstance(entry.key, str) and _IDENTIFIER.fullmatch(entry.key) is not None
             coded = _CODE.fullmatch(str(entry.value)) is not None
             if not named:
@@ -233,11 +211,7 @@ def _entries(annotation, problems):
         else:
             written = True
             text = _entry_text(entry)
-            quoted = (
-                "; single quotes do not protect an entry, so write a description in double quotes"
-                if text.startswith("'")
-                else ""
-            )
+            quoted = _SINGLE_QUOTES if text.startswith("'") else ""
             problems.append(
                 f"The entry `{text}` is neither a category written `name=code` nor a "
                 f"description in double quotes; write each category as `name=code`{quoted}"
@@ -255,10 +229,8 @@ def _entry_text(entry) -> str:
 
 
 def _without_repetitions(entries, problems):
-    """The entries with an entry written twice kept once, and a problem for
-    each entry written twice, each name given two codes and each code given
-    to two names. The entries are sorted and neighbours compared, so no
-    mapping is built."""
+    """The entries with an entry written twice kept once; a problem for each
+    entry written twice, name given two codes, and code given to two names."""
     kept = []
     for _, group in itertools.groupby(
         sorted(entries, key=lambda e: (e[0], e[1])), key=lambda e: e[:2]
@@ -297,9 +269,7 @@ def _without_repetitions(entries, problems):
 
 def _members(set_term, name, problems):
     """The bounds (a, b) of the integers the set `name` holds, read from
-    `set_term`; None, with a problem for each failed check, where the set is
-    not a range of integers written as a comprehension over ℤ or ℕ with
-    integer bounds."""
+    `set_term`; None, with a problem for each failed check, where one fails."""
     term = set_term.set if isinstance(set_term, T.Space) else set_term
     if not isinstance(term, T.Comprehension):
         problems.append(
@@ -367,10 +337,8 @@ def _members(set_term, name, problems):
 
 
 def _literal_bound(condition, binder):
-    """The bound a condition places on the binder, `("lower", a)` for
-    `binder >= a` and `("upper", b)` for `binder <= b`, a strict bound read as
-    the weak bound on the next integer, the binder on either side; None where
-    the condition does not compare the binder with an integer, `k` or `-k`."""
+    """The bound, `("lower", a)` or `("upper", b)`, that a condition places on
+    the binder; None unless it is an inequality of binder and an integer."""
     if not isinstance(condition, T.Rel):
         return None
     relation = type(condition.op).__name__
@@ -409,9 +377,8 @@ def _integer(term):
 
 
 def _cover(entries, members, name, problems):
-    """A problem for the codes outside the range `members`, (a, b), and for
-    the members no category is given: the distinct codes inside the range
-    are b − a + 1 exactly when they are all its members."""
+    """A problem for the codes outside the range `members`, (a, b), and for the
+    members that no category is given."""
     lower, upper = members
     outside = [text for code, _, text in entries if not lower <= code <= upper]
     if outside:
@@ -602,9 +569,8 @@ def _meaning(term, sets, categories, digest, active):
 
 
 def _restriction_bounds(condition, binder):
-    """The bounds a condition of a restriction places on its binder: the one
-    `_literal_bound` reads, or both bounds c for `binder = c` with c an
-    integer; None where the condition compares the binder with no integer."""
+    """The bounds `condition` places on `binder`: the one `_literal_bound`
+    reads, or both c for `binder = c`, or None where it compares no integer."""
     if isinstance(condition, T.Rel) and isinstance(condition.op, T.Eq):
         for this, other in ((condition.left, condition.right), (condition.right, condition.left)):
             if _is_binder(this, binder):
@@ -616,9 +582,8 @@ def _restriction_bounds(condition, binder):
 
 
 def _undetermined(meaning, comprehension):
-    """A meaning with `exact` False, factor by factor: the members of a
-    restriction of a product, whose conditions the codes of a factor do not
-    decide."""
+    """The meaning `meaning` with `exact` False, factor by factor, for a
+    restriction of a product, whose conditions no factor's codes decide."""
     if meaning is None:
         return None
     if isinstance(meaning, tuple):
@@ -675,7 +640,7 @@ def compared(writing, reading):
     read = {code: category for code, category in reading.codes}
     refused = [(code, category) for code, category in writing.codes if read.get(code) != category]
     if refused and writing.exact:
-        return False, _refusal_reason(refused[0], read, writing, reading)
+        return False, _refusal_reason(refused[0], read, maps)
     if refused:
         code = refused[0][0]
         return None, (
@@ -698,15 +663,11 @@ def identified(meaning) -> bool:
     )
 
 
-def _refusal_reason(refused, read, writing, reading) -> str:
+def _refusal_reason(refused, read, maps) -> str:
     """The reason a code written is not accepted where it is read."""
     code, category = refused
-    written = (
-        f"where the values are written, {writing.description}, "
-        f"and where they are read, {reading.description}"
-    )
     if code not in read:
-        return f"the code {code} is written and is no member of the domain read: {written}"
+        return f"the code {code} is written and is no member of the domain read: {maps}"
     other = read[code]
     if (
         other[1] == category[1]
@@ -717,11 +678,11 @@ def _refusal_reason(refused, read, writing, reading) -> str:
         return (
             f"the code {code} stands for {category[1]} on both sides, but the categories are "
             f"local to the set {category[0][2]} of two different stage texts; write one "
-            f"identifier after `{MARKER}` in both: {written}"
+            f"identifier after `{MARKER}` in both: {maps}"
         )
     return (
         f"the code {code} stands for {_category_words(category)} where the values are written "
-        f"and for {_category_words(other)} where they are read: {written}"
+        f"and for {_category_words(other)} where they are read: {maps}"
     )
 
 

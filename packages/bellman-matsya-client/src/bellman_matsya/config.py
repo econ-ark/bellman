@@ -9,8 +9,8 @@ installation.
 
 A registered holder of a Matsya token may also select a personal Anthropic
 API key, whose Anthropic account is then charged for the language-model
-calls of the jobs, questions and replies the holder starts (AMD-MAT-021
-§2.2). The key is never required and never replaces the Matsya token. A
+calls of the jobs, questions and replies the holder starts.
+The key is never required and never replaces the Matsya token. A
 nonempty BELLMAN_MATSYA_ANTHROPIC_KEY takes precedence over the key saved in
 the owner-only file `anthropic-key` beside `config.toml`;
 `selected_anthropic_key` applies that precedence, `check_anthropic_key`
@@ -35,11 +35,10 @@ CONFIG_FILE = CONFIG_DIR / "config.toml"
 DEFAULT_SERVER_URL = "http://45.55.225.169:8710"
 # the environment variable that supplies a personal Anthropic key without
 # saving it, and the name of the file in CONFIG_DIR that holds a saved one
-# (AMD-MAT-021 §2.2)
 ANTHROPIC_KEY_VARIABLE = "BELLMAN_MATSYA_ANTHROPIC_KEY"
 ANTHROPIC_KEY_FILE_NAME = "anthropic-key"
 # the sentence with which a personal Anthropic key is refused, which names
-# no part of the key (AMD-MAT-021 §2.2)
+# no part of the key
 ANTHROPIC_KEY_REFUSAL = (
     "The personal Anthropic key is empty or contains a space, a line break or a character "
     "outside printable ASCII"
@@ -156,8 +155,7 @@ def first_use() -> bool:
 def anthropic_key_file() -> Path:
     """The file that holds a saved personal Anthropic key,
     `~/.config/bellman-matsya/anthropic-key`, beside `config.toml`; its
-    path is formed from CONFIG_DIR when it is asked for (AMD-MAT-021
-    §2.2)."""
+    path is formed from CONFIG_DIR when it is asked for."""
     return CONFIG_DIR / ANTHROPIC_KEY_FILE_NAME
 
 
@@ -166,8 +164,7 @@ def check_anthropic_key(key: object) -> str:
     empty, or that holds a character other than the visible ASCII
     characters `!` to `~`, the characters an HTTP header carries
     unchanged, is refused with `ValueError` and the sentence
-    `ANTHROPIC_KEY_REFUSAL`, which shows no part of the key (AMD-MAT-021
-    §2.2)."""
+    `ANTHROPIC_KEY_REFUSAL`, which shows no part of the key."""
     held = key.strip() if isinstance(key, str) else ""
     if not held or not all("!" <= character <= "~" for character in held):
         raise ValueError(ANTHROPIC_KEY_REFUSAL)
@@ -179,7 +176,7 @@ def save_anthropic_key(key: str) -> Path:
     in its own owner-only file (mode 0600), the key followed by one line
     feed, replacing a key saved before; return the file's path. The file
     `config.toml` is not touched, so that saving the Matsya token again
-    leaves the key in place (AMD-MAT-021 §2.2)."""
+    leaves the key in place."""
     checked = check_anthropic_key(key)
     path = anthropic_key_file()
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -193,7 +190,7 @@ def save_anthropic_key(key: str) -> Path:
 def clear_anthropic_key() -> bool:
     """Delete the file of a saved personal Anthropic key, and answer whether
     one was removed. With BELLMAN_MATSYA_ANTHROPIC_KEY unset or empty,
-    later work then uses the service's key (AMD-MAT-021 §2.2)."""
+    later work then uses the service's key."""
     try:
         anthropic_key_file().unlink()
     except FileNotFoundError:
@@ -203,8 +200,8 @@ def clear_anthropic_key() -> bool:
 
 def selected_anthropic_key() -> tuple[str | None, str | None]:
     """The personal Anthropic key that the command line and the
-    package-level functions select, unchecked, with its source
-    (AMD-MAT-021 §2.2): a nonempty BELLMAN_MATSYA_ANTHROPIC_KEY, with the
+    package-level functions select, unchecked, with its source:
+    a nonempty BELLMAN_MATSYA_ANTHROPIC_KEY, with the
     source `"environment"`, in place of any saved key; else the text of the
     saved file, with the file's path as the source; else `(None, None)`,
     and the service's key is used. The caller checks the value

@@ -1,24 +1,16 @@
 """The construction of a stage from its source record, the mapping
-`load_stage` returns: `elaborate_stage` for a record and `elaborate_text`
-for a text and its origin; `source_spans` for the span table of a text,
-`header_fields` for the field each listing of its block headers names, and
-`bind_stage` for the binding of a stage from a record's three sources with a
-report of what bound. The methods of a record are its additions, the `.bl`
-methods files of the stage, each as its text and its origin: `construct_stage`
-parses the stage text and each addition, unions the parsed files
-(`bellman.syntax.union`) and constructs the one term, so that the elaborator
-reads every entry and line of an addition as if the stage file had written
-it; the provenance of the version records each addition. `elaborate_stage`
-binds, unless its keyword `bind` is false, every source the record supplies:
-the additions with the text at the construction, the calibration and the
-settings by the inner forms of their verbs (`bellman.stage.binding_verbs`),
-which copy nothing; the stage is copied once, at the end. A text the parser
-or the lowering cannot read is refused under the rule `syntax`.
+`load_stage` returns, or from a text and its origin; the span table of a
+text; and `MakeStage`, one stage through its four levels.
+
+The methods of a record are its additions, the `.bl` methods files of the
+stage, each as its text and its origin.
 """
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Mapping
+from copy import copy
 from hashlib import sha256
 from traceback import clear_frames
 from types import MappingProxyType
@@ -32,22 +24,27 @@ from bellman.native.provenance import grammar_versions, source_description
 from bellman.native.versions import replace_stage
 from bellman.refusals import ConstructionError, FactoryError
 from bellman.stage.binding_verbs import (
-    calibrated_version,
+    bind_in_place_of,
+    calibrate,
+    configure,
     configured_version,
-    methodized_version,
+    former_name,
+    methodize,
+    refusal_of_layer,
 )
 from bellman.stage.construction import placed_declarations
-from bellman.stage.elaborated import make_stage
+from bellman.stage.elaborated import make_sem_ontology
 from bellman.stage.levels import (
     addition_records,
     methods_location,
     methods_source,
     supplies_addition,
 )
+from bellman.stage.sources import LAYERS
 from bellman.syntax.lower import parse_with_spans
 from bellman.syntax.parse import syntax_refusal
 from bellman.syntax.union import union
-from bellman.syntax.vocabulary import WRITTEN_MARK
+from bellman.syntax.vocabulary import spelled_name
 from bellman.typing.line_unknowns import INPUT
 
 # --- the stage of a record and the symbolic stage of a text ---
@@ -56,23 +53,25 @@ from bellman.typing.line_unknowns import INPUT
 def elaborate_stage(record, *, bind=True):
     """The stage of one source record, the mapping `load_stage` returns: its
     text parsed and constructed at its origin and, where `bind` is true, as
-    it is by default, every source the record supplies bound, in the order
-    calibrate, methodize, configure. The additions the record holds under
-    `methods`, each its text and its origin, are unioned with the stage text
-    before the construction (`construct_stage`), so that the elaborator
-    reads their entries and lines as the stage file's own; a non-empty
+    it is by default, every source the record supplies bound: its methods
+    with the text, then its parameters, then its settings. The additions
+    the record holds under `methods`, each its text and its origin, are
+    unioned with the stage text before the construction
+    (`construct_stage`), so that the elaborator reads their entries and
+    lines as the stage file's own; a non-empty
     `calibration` is bound as `calibrate` binds it and a non-empty `settings`
     as `configure` binds it. An empty source is no source: the record
     `load_stage` returns for a stage file alone, whose calibration and
     settings are `{}` and whose methods are `[]`, answers the symbolic stage,
     and so does any record with `bind=False`, whose additions are left out
-    with the other sources. Each binding is made by the inner form of its
-    verb, which copies nothing, and the stage is copied once, at the end, by
-    `copy_native`; its provenance records the additions read and the
-    bindings as the verbs record them. Reads no file. A path string, or a
-    mapping that is no record, is refused under `record-shape`; a `bind`
-    that is not True or False is refused; a source is refused as its verb
-    refuses it.
+    with the other sources. Each binding is made by its operator, and the
+    settings by `configured_version`, the inner form of `configure`; each
+    returns a new version holding the records of the one before, and the
+    last is copied by `copy_native`; its provenance records the additions
+    read and the bindings as the operators record them. Reads no file. A
+    path string, or a mapping that is no record, is refused under
+    `record-shape`; a `bind` that is not True or False is refused; a source
+    is refused as its operator refuses it.
 
     See `docs/Bellman-Sym/API/stage/01-the-stage.md` §1."""
     if type(bind) is not bool:
@@ -91,10 +90,10 @@ def elaborate_stage(record, *, bind=True):
         with_additions=bind,
     )
     if bind:
-        # each source the record supplies, by the inner form of its verb; an
-        # empty source binds nothing, and no version before the last is copied
+        # each source the record supplies, by its operator, and the settings
+        # by the inner form of `configure`; an empty source binds nothing
         if record["calibration"]:
-            version = calibrated_version(version, record["calibration"])
+            version = calibrate(version, record["calibration"])
         if record["settings"]:
             version = configured_version(
                 version, record["settings"], files=settings_files(record)
@@ -360,29 +359,18 @@ def construct_stage(text, origin, additions=()):
     `Addition`, unioned into it in order, or its refusal: a text the parser
     or the lowering cannot read is refused under `syntax` in its own file,
     the union refuses as `bellman.syntax.union` refuses, and the construction
-    reads the one term at its two levels (`make_stage`, through
-    `levels.construct`). An exception of no refusal class, a `ValueError` the
+    reads the one term (`make_sem_ontology`, through `levels.construct`). An
+    exception of no refusal class, a `ValueError` the
     lowering raises on a defect of its own among them, is an internal
     failure and passes through under no rule. The frames of the parser and
     the construction are cleared, so that no refusal holds a parsed AST."""
     parsed = unioned = None
     try:
-        failure = None
         files = [(text, origin), *((each.text, each.origin) for each in additions)]
-        parsed = []
-        for held_text, held_origin in files:
-            try:
-                parsed.append(parse_with_spans(held_text, filename=held_origin))
-            except (LarkError, ConstructionError) as error:
-                failure = syntax_refusal(error, held_text, held_origin)
-                clear_frames(error.__traceback__)
-                break
-        # Raising outside the handler keeps parser state out of __context__.
-        if failure is not None:
-            raise failure from None
+        parsed = [_parsed(held_text, held_origin) for held_text, held_origin in files]
         try:
             unioned = union(parsed[0], parsed[1:])
-            return make_stage(unioned.term, unioned.spans)
+            return make_sem_ontology(unioned.term, unioned.spans)
         except ConstructionError as error:
             if error.file is None:
                 error.file = origin
@@ -423,8 +411,7 @@ def source_spans(text, origin):
     authored items, the table holds the place of each side of a block
     header, `<block>.in` and `<block>.out`, each field the side lists,
     `<block>.in.<field>`, and each component of that field's typing,
-    `<block>.in.<field>.domain`, `.role` and `.perch` (unit T of the model
-    interface specification 0.3, the classification table). A text the
+    `<block>.in.<field>.domain`, `.role` and `.perch`. A text the
     parser or the lowering cannot read is refused as `elaborate_text`
     refuses it, under the rule `syntax` at the refused position, so that an
     editor marks one place for the spans and for the elaboration."""
@@ -432,10 +419,8 @@ def source_spans(text, origin):
 
 
 def _parsed(text, origin):
-    """The parsed file of a stage text, its term and its span table
-    (`bellman.syntax.lower.parse_with_spans`); a text the parser or the
-    lowering cannot read is refused under the rule `syntax` at the refused
-    position."""
+    """The parsed file of a stage text, its term and its span table; a text the
+    parser or the lowering cannot read is refused under the rule `syntax`."""
     try:
         return parse_with_spans(text, filename=origin)
     except (LarkError, ConstructionError) as error:
@@ -454,7 +439,7 @@ class HeaderField(NamedTuple):
 
 
 def header_fields(text, origin):
-    """The field each listing of the block headers of a stage text names: a
+    """The variable each listing of the block headers of a stage text names: a
     read-only mapping from the address the span table gives the listing,
     `<block>.in.<field>` or `<block>.<label>.out.<field>` (`source_spans`),
     to its `HeaderField`, in the order of the text. The declaration pass
@@ -478,7 +463,7 @@ def header_fields(text, origin):
     return MappingProxyType(
         {
             f"{listing.address}.{'in' if listing.side == INPUT else 'out'}."
-            f"{listing.stem}{WRITTEN_MARK[listing.mark] if listing.mark else ''}": HeaderField(
+            f"{spelled_name(listing.stem, listing.mark)}": HeaderField(
                 listing.wire_type, declarations.field_roles[listing.stem]
             )
             for listing in declarations.listings
@@ -486,68 +471,191 @@ def header_fields(text, origin):
     )
 
 
-class Binding(NamedTuple):
-    """What `bind_stage` answers: `stage`, the stage bound by every verb that
-    succeeded, in the order calibrate, methodize, configure, and the stage
-    given where none bound; `bound`, the verbs applied; `skipped`, the verbs
-    whose source binds nothing; and `failed`, each verb that refused its
-    source, with the refusal's sentence."""
+# --- one stage through its four levels ---
 
-    stage: object
-    bound: tuple
-    skipped: tuple
-    failed: dict
+# The levels of a stage in the order they are made, and the layer that the
+# step to each level after the first binds.
+_LEVELS = ("declared", "parameterized", "methodized", "settingized")
+_LAYER = dict(zip(_LEVELS[1:], LAYERS))
+# the former names of two levels, each with its present name
+_FORMER_LEVELS = {"calibrated": "parameterized", "configured": "settingized"}
 
 
-def bind_stage(stage, record, *, on_refusal=None):
-    """The `Binding` of `stage` from the three sources of `record`, the
-    `calibration`, `methods` and `settings` of a record `load_stage` or
-    `load_recipe` returns, a calibration or a settings source a mapping or
-    the path of a YAML file and a methods source the additions it holds,
-    which `methodize` reads into the stage.
-    Each source is applied as `elaborate_stage` applies it, in that order,
-    by the inner form of its verb: a calibration or a settings source that
-    is a path or a non-empty mapping, and a methods source that names at
-    least one addition; an empty source is skipped. A verb that refuses
-    its source leaves the stage as the verbs before it made it, and its
-    sentence stands in `failed` under the verb's name; the next verb is still
-    applied, so settings after a failed methodize are bound against the
-    methods bound before it. The inner forms bind a version of
-    the stage's own, holding its records, so that the stage given is left as
-    it was; that version is copied once, at the end, where a verb bound, and
-    otherwise the answer holds the stage given. A source given as a path is
-    read as its verb reads it. Where `on_refusal` is supplied, it receives
-    the exception and the verb's name, and its answer is kept in `failed`
-    in place of the sentence. This lets an interface keep the rule and
-    source locations of a refusal without applying the binding twice."""
-    verbs = (
-        ("calibrate", "calibration", lambda source: bool(source), calibrated_version),
-        (
-            "methodize",
-            "methods",
-            supplies_addition,
-            lambda version, source: methodized_version(version, source),
-        ),
-        (
-            "configure",
-            "settings",
-            lambda source: bool(source),
-            lambda version, source: configured_version(
-                version, source, files=settings_files(record)
+class MakeStage:
+    """One stage through its levels, `declared`, `parameterized`,
+    `methodized` and `settingized`: each an `ElaboratedStage`, and each an
+    attribute once it is made. The constructor elaborates the stage text of
+    `record`, the mapping `load_stage` or a recipe returns, alone
+    (`elaborate_stage(record, bind=False)`), and then takes the steps of the
+    sources the record holds: every step up to the last one whose source is
+    not empty, each by its operator. `bind` takes the next step: it binds
+    its source to the latest level (`ElaboratedStage.bind`), keeps the stage
+    returned as the next level, so that no level is changed, and returns
+    this object. The three steps bind the parameters, the methods and the
+    settings, in that order, each once, and none is left out: a stage with
+    nothing to bind at a step takes the empty source, `bind({})` or
+    `bind([])`. Every other read goes to the latest level: `stage.builder`,
+    `stage.cntn["V"]`, `stage.par`, `stage.view()`. The former methods of
+    the steps, `calibrate`, `methodize` and `configure`, and the former names
+    of two levels, `calibrated` and `configured`, answer with a warning.
+
+    See `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1."""
+
+    def __init__(self, record):
+        # the three sources of the record, each bound by its operator, and
+        # the settings with the files that place a refused setting
+        steps = (
+            (bool(record["calibration"]), lambda level: calibrate(level, record["calibration"])),
+            (
+                supplies_addition(record["methods"]),
+                lambda level: methodize(level, record["methods"]),
             ),
-        ),
-    )
-    version, bound, skipped, failed = replace_stage(stage), [], [], {}
-    for verb, kind, supplied, inner_form in verbs:
-        source = record[kind]
-        try:
-            if not supplied(source):
-                skipped.append(verb)
-                continue
-            version = inner_form(version, source)
-        except (ValueError, LookupError, TypeError) as refusal:
-            failed[verb] = str(refusal) if on_refusal is None else on_refusal(refusal, verb)
-            continue
-        bound.append(verb)
-    return Binding(stage=copy_native(version) if bound else stage,
-                   bound=tuple(bound), skipped=tuple(skipped), failed=failed)
+            (
+                bool(record["settings"]),
+                lambda level: configured_version(
+                    level, record["settings"], files=settings_files(record)
+                ),
+            ),
+        )
+        held = [index for index, (supplied, _) in enumerate(steps) if supplied]
+        levels = [elaborate_stage(record, bind=False)]
+        for _, step in steps[: held[-1] + 1 if held else 0]:
+            levels.append(step(levels[-1]))
+        object.__setattr__(self, "_levels", dict(zip(_LEVELS, levels)))
+
+    def bind(self, source, *, files=None):
+        """Take the next layering step: bind the source to the latest level,
+        as `ElaboratedStage.bind` binds it, keep the stage returned as the
+        next level, and return this object. A source that is refused leaves
+        the levels as they were.
+
+        See `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1."""
+        levels = self._levels
+        made = levels[self._latest()].bind(source, files=files)
+        # a new mapping, so that a copy of this object keeps the levels it was
+        # copied with
+        object.__setattr__(self, "_levels", {**levels, _LEVELS[len(levels)]: made})
+        return self
+
+    def calibrate(self, calibration_source):
+        """The parameterization step under its former name: the operator
+        `calibrate` on the declared level, with a warning that `bind` is the
+        call to write.
+
+        See `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1.5."""
+        return self._former_step("parameters", calibrate, calibration_source)
+
+    def methodize(self, additions):
+        """The methodization step under its former name: the operator
+        `methodize` on the parameterized level, with a warning that `bind`
+        is the call to write.
+
+        See `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1.5."""
+        return self._former_step("methods", methodize, additions)
+
+    def configure(self, settings_source):
+        """The settingization step under its former name: the operator
+        `configure` on the methodized level, with a warning that `bind` is
+        the call to write.
+
+        See `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1.5."""
+        return self._former_step("settings", configure, settings_source)
+
+    def _former_step(self, layer, operator, source):
+        """Take the step that binds `layer` under its former name: warn at
+        the line of the call, apply `operator` to the latest level, keep the
+        stage returned as the next level, and return this object. Where
+        another step comes next, or none, the step is refused with the
+        sentence of `bind` for a source of `layer`, and nothing is warned."""
+        levels = self._levels
+        latest = levels[self._latest()]
+        refused = refusal_of_layer(latest, layer)
+        if refused:
+            raise ValueError(refused)
+        warnings.warn(bind_in_place_of(operator), FutureWarning, stacklevel=3)
+        made = operator(latest, source)
+        object.__setattr__(self, "_levels", {**levels, _LEVELS[len(levels)]: made})
+        return self
+
+    def supply(self, objects=None, *, record=None):
+        """Attach the objects to the latest level, as
+        `ElaboratedStage.supply` attaches them, and return this object.
+
+        See `docs/Bellman-Sym/11-solutions-at-the-perches.md` §1."""
+        self._levels[self._latest()].supply(objects, record=record)
+        return self
+
+    def discard(self, *keys):
+        """Release supplied objects from the latest level, as
+        `ElaboratedStage.discard` releases them, and return this object.
+
+        See `docs/Bellman-Sym/11-solutions-at-the-perches.md` §1."""
+        self._levels[self._latest()].discard(*keys)
+        return self
+
+    def _latest(self):
+        """The name of the level made last."""
+        return next(reversed(self._levels))
+
+    def __copy__(self):
+        """A `MakeStage` holding a copy of each level, and so no supplied
+        object, as a copy of a stage holds none."""
+        other = object.__new__(type(self))
+        levels = {name: copy(level) for name, level in self._levels.items()}
+        object.__setattr__(other, "_levels", levels)
+        return other
+
+    def __getattr__(self, name):
+        """A level by its name, and any other public name as the latest
+        level answers it. A level not made is no attribute. A former name of
+        a level, `calibrated` or `configured`, answers as its present name,
+        with a warning at the line that reads it where the level is made."""
+        if name.startswith("_"):
+            raise AttributeError(name)
+        former = name if name in _FORMER_LEVELS else None
+        name = _FORMER_LEVELS.get(name, name)
+        levels, latest = self._levels, self._latest()
+        if name not in _LEVELS:
+            return getattr(levels[latest], name)
+        if name in levels:
+            if former:
+                warnings.warn(
+                    former_name(f"stage.{former}", f"stage.{name}"), FutureWarning, stacklevel=2
+                )
+            return levels[name]
+        formerly = f", formerly {former}" if former else ""
+        raise AttributeError(
+            f"stage {levels[latest].name!r} holds no {name} level{formerly}; "
+            f"stage.bind({_LAYER[name]}) makes it, once the steps before it are taken"
+        )
+
+    def __setattr__(self, name, value):
+        raise AttributeError(f"MakeStage.{name} is not assigned: a level is made by bind")
+
+    def __getitem__(self, key):
+        """The address of the variable that `key` names on the latest
+        level, `stage["V[<]"]`."""
+        return self._levels[self._latest()][key]
+
+    # Defining subscription must not enable Python's sequence iteration.
+    __iter__ = None
+
+    def __dir__(self):
+        """The public names of the latest level and the levels made."""
+        return sorted(set(dir(self._levels[self._latest()])) | set(self._levels))
+
+    def __repr__(self):
+        """The short form, `MakeStage('cons', parameterized)`: the stage name
+        and the level made last."""
+        latest = self._latest()
+        return f"MakeStage({self._levels[latest].name!r}, {latest})"
+
+    def __str__(self):
+        """The sheet of the latest level."""
+        return str(self._levels[self._latest()])
+
+
+def latest_level(stage):
+    """The level made last of a `MakeStage`, and any other object as it is:
+    what a function that takes a stage object reads of either."""
+    return stage._levels[stage._latest()] if isinstance(stage, MakeStage) else stage

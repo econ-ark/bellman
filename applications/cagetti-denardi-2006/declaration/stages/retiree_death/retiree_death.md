@@ -16,14 +16,14 @@ where $W_r$ is the retiree's value (the stage `retiree`), $V$ the value of the y
 
 ## Perches
 
-A perch is one of the stage's three information sets; a field is a named quantity at a perch.
+A perch is a named node of the stage with an associated information set.
 
-| Perch | Fields | What they are |
+| Perch | State coordinates | Economic meaning |
 |---|---|---|
 | Arrival | `a_rd` | The retiree's assets at the end of the previous year, joined from `retiree` by the inter-period connector. |
 | Decision | `a`, `y`, `θ` | Assets and the abilities drawn for an offspring. |
-| Continuation, survive | `a_rd_rt` | Joined to the arrival field of `retiree`. |
-| Continuation, die | `a_rd_yc`, `y_rd_yc`, `θ_rd_yc` | Joined to the arrival fields of `young_choice`. |
+| Continuation, survive | `a_rd_rt` | The surviving retiree enters `retiree` with these assets. |
+| Continuation, die | `a_rd_yc`, `y_rd_yc`, `θ_rd_yc` | The offspring enters `young_choice` with inherited assets, working ability and entrepreneurial ability. |
 
 ## Declarations and laws
 

@@ -1,7 +1,6 @@
 """A saved copy of the files a Matsya job returned, in the model folder that
-downloaded it (specification 0.6, unit G3; amendment 06 of spec 0.4, §2
-items 21 to 24 and §4): the copy opened and constructed as a model of its
-own; the plan of an adoption, with the reviewed versions, the destinations
+downloaded it: the copy opened and constructed as a model of its own; the
+plan of an adoption, with the reviewed versions, the destinations
 and the line differences; the adoption itself, recorded before its first
 write and after each write, with the originals kept for recovery; the
 restoring of those originals or the completion of a stopped adoption; the
@@ -9,17 +8,16 @@ commit offered after a recorded adoption; and the import of a copy's changed
 binding files as a variant beside the baseline. The module imports no
 Solara.
 
-A saved copy is a folder under `model.OUTPUT_FOLDER`, written once by unit
-G2's `matsya_work.download` and never written into (`model.read_only`). A
-returned file's destination is its original path, which the prepared record
-of its job names under the name the service read it by (unit G2's
-`matsya_work.prepare`), and the entry the preparation rewrote, a named
-recipe's `trellis:`, is written back to its original value (decision
-SG3-19); only the files the language reads, `.bl`, `.yml` and `.yaml`, are
-adopted (decision SG3-18). A variant import compares each returned file with
-the file at the same path. Every model file is written by the guarded save
-`model.save_file`, given the digest the review recorded, so that a file
-changed since the review is not overwritten.
+A saved copy is a folder under `model.OUTPUT_FOLDER`, written once by
+`matsya_work.download` and never written into (`model.read_only`). A returned
+file's destination is its original path, which the prepared record of its job
+names under the name the service read it by (`matsya_work.prepare`), and the
+entry the preparation rewrote, a named recipe's `trellis:`, is written back to
+its original value; only the files the language reads, `.bl`, `.yml` and
+`.yaml`, are adopted. A variant import compares each returned file with the
+file at the same path. Every model file is written by the guarded save
+`model.save_file`, given the digest the review recorded, so that a file changed
+since the review is not overwritten.
 
 The record, by its path in the model folder:
 
@@ -62,9 +60,7 @@ written.
 
 from __future__ import annotations
 
-import datetime
 import difflib
-import hashlib
 import json
 import os
 import re
@@ -79,6 +75,7 @@ from bellman.stage import graph_refusal
 from bellman.syntax.vocabulary import CONTINUATION, VALUE_ROLES, WRITTEN_MARK
 from bellman.trellis import entry_value, replace_entry
 from bellman_workbench import creation, matsya_work, model, recipe, trellis
+from bellman_workbench.model import _digest, _now, _read_text
 
 ADOPTIONS_FOLDER = ".bellman-matsya/adoptions"
 RECORD = "record.json"
@@ -169,21 +166,6 @@ class Imported(NamedTuple):
     refusals: tuple
 
 
-def _sha256(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def _now() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds")
-
-
-def _text(path: Path) -> str:
-    """The text of the file at `path`, read as UTF-8 with its newlines as
-    written, as `model.read_file` reads it."""
-    with open(path, encoding="utf-8", newline="") as stream:
-        return stream.read()
-
-
 def _difference(before: str, after: str, old: str, new: str) -> str:
     return "".join(
         difflib.unified_diff(
@@ -196,7 +178,7 @@ def _service(copied: model.Folder) -> dict | None:
     """The job as the copy's `record.json` holds it, None where the copy
     holds no such file."""
     path = copied.root / "record.json"
-    return json.loads(_text(path)) if path.is_file() else None
+    return json.loads(_read_text(path)) if path.is_file() else None
 
 
 # the endings of the files of `declaration/` the language reads: a stage
@@ -209,7 +191,7 @@ def _copy_files(copied: model.Folder) -> list[str]:
     `.yml` and `.yaml`), by their paths from the copy, in path order, names
     beginning with "." left out; a note the job's writer left beside a
     stage, a Markdown file, is reviewed in the copy and never adopted or
-    imported (decision SG3-18)."""
+    imported."""
     base = copied.root / model.FACTORY_FOLDER
     found = []
     for path in sorted(base.rglob("*")) if base.is_dir() else []:
@@ -256,7 +238,7 @@ def inspect(folder: model.Folder, copy: str) -> Inspected:
     """The saved copy at `copy`, its path from the folder, opened under its
     own root and constructed from its first source by the reading the page
     makes (`trellis.show_trellis`), so that its recipe, its dependencies and
-    its bindings are its own (amendment 06 §2 item 21). A refusal of the
+    its bindings are its own. A refusal of the
     reading whose rule names a file not found (`MISSING_RULES`), and each
     file read outside the copy, is a missing dependency; every other
     refusal, and each binding note, is a construction error. Neither is
@@ -306,8 +288,8 @@ def _sent_name(path: str) -> str:
     """The name under which the service read and returned the file that the
     client's `job files` wrote at `path`, its path in the copy: a stage file
     `declaration/stages/<key>/<key>.bl` as `<key>.bl`, and every other file
-    by its path within `declaration/`, the names unit G2's prepared record
-    lists (`matsya_work.prepare`)."""
+    by its path within `declaration/`, the names the prepared record lists
+    (`matsya_work.prepare`)."""
     stage = _STAGE_FILE.fullmatch(path)
     if stage is not None:
         return f"{stage.group(1)}.bl"
@@ -316,20 +298,20 @@ def _sent_name(path: str) -> str:
 
 def _prepared_of(folder: model.Folder, job_id: str) -> dict | None:
     """The Workbench's prepared record that the job `job_id` was submitted
-    from, read through the folder's request record of the job (unit G2's
-    `matsya_work.submit`); None where no request record of the folder names
+    from, read through the folder's request record of the job
+    (`matsya_work.submit`); None where no request record of the folder names
     the job."""
     requests = _checked_path(folder.root, matsya_work.REQUESTS_FOLDER, ".bellman-matsya")
     for path in sorted(requests.glob("*.json")) if requests.is_dir() else []:
         request_path = _checked_path(
             folder.root, path.relative_to(folder.root).as_posix(), ".bellman-matsya"
         )
-        request = json.loads(_text(request_path))
+        request = json.loads(_read_text(request_path))
         if request.get("kind") == "job" and request.get("accepted") == job_id:
             prepared = _checked_path(folder.root, request["prepared"], ".bellman-matsya")
             if prepared.parent != folder.root / matsya_work.PREPARED_FOLDER:
                 raise ValueError("the prepared record lies outside the project's prepared folder")
-            return json.loads(_text(prepared))
+            return json.loads(_read_text(prepared))
     return None
 
 
@@ -350,7 +332,7 @@ def _originals(
 ) -> tuple[_Originals | None, str | None]:
     """The `_Originals` of the saved copy at `copy`, and None; or None and
     the sentence that refuses its adoption, where no prepared record of its
-    job stands in the folder (decision SG3-19)."""
+    job stands in the folder."""
     job = _service(copied) or {}
     prepared = _prepared_of(folder, job["id"]) if job.get("id") else None
     if prepared is None:
@@ -554,11 +536,11 @@ def plan(
         if path not in listed or path not in destinations:
             continue
         destination = destinations[path]
-        returned_text = _text(copied.root / path)
+        returned_text = _read_text(copied.root / path)
         rewrites = rewritten.get(destination, [])
         text = _adopted_text(returned_text, rewrites)
         standing = folder.root / destination
-        before = _text(standing) if standing.is_file() else None
+        before = _read_text(standing) if standing.is_file() else None
         held = (buffers or {}).get(destination)
         if changed_only and text == before and (held is None or held.text == before):
             continue
@@ -574,8 +556,8 @@ def plan(
             {
                 "source": f"{copy}/{path}",
                 "destination": destination,
-                "source_sha256": _sha256(returned_text),
-                "before_sha256": None if before is None else _sha256(before),
+                "source_sha256": _digest(returned_text),
+                "before_sha256": None if before is None else _digest(before),
                 "rewritten": [
                     {"entry": entry, "returned": entry_value(returned_text, entry),
                      "written": written}
@@ -599,12 +581,12 @@ def plan(
                 f"{destination} does not stand; select it"
             )
             continue
-        current = _text(standing)
-        digest = _sha256(current)
+        current = _read_text(standing)
+        digest = _digest(current)
         returned_text = _adopted_text(
-            _text(copied.root / dependency), rewritten.get(destination, [])
+            _read_text(copied.root / dependency), rewritten.get(destination, [])
         )
-        identical = digest == _sha256(returned_text)
+        identical = digest == _digest(returned_text)
         if identical or destination in retained:
             planned_texts[destination] = current
             kept.append({"destination": destination, "sha256": digest, "identical": identical})
@@ -627,8 +609,8 @@ def plan(
 def _reviewed_source(folder: model.Folder, entry: dict) -> str:
     source = _checked_path(folder.root, entry["source"], model.OUTPUT_FOLDER)
     if source.is_file():
-        text = _text(source)
-        if _sha256(text) == entry["source_sha256"]:
+        text = _read_text(source)
+        if _digest(text) == entry["source_sha256"]:
             return text
     raise ValueError(f"{entry['source']} no longer holds the reviewed text; review the adoption again")
 
@@ -641,11 +623,11 @@ def _checks(folder: model.Folder, entries, buffers: dict | None) -> list[str]:
         try:
             _reviewed_source(folder, entry)
             standing = _checked_path(folder.root, destination, model.FACTORY_FOLDER)
-            current = _text(standing) if standing.exists() else None
+            current = _read_text(standing) if standing.exists() else None
         except (OSError, ValueError) as error:
             refusals.append(str(error))
             continue
-        if (None if current is None else _sha256(current)) != entry["before_sha256"]:
+        if (None if current is None else _digest(current)) != entry["before_sha256"]:
             refusals.append(
                 f"{destination} changed on disk since the review; review the adoption again"
             )
@@ -663,11 +645,11 @@ def _retained_checks(folder: model.Folder, entries, buffers: dict | None) -> lis
         destination = entry["destination"]
         try:
             standing = _checked_path(folder.root, destination, model.FACTORY_FOLDER)
-            current = _text(standing)
+            current = _read_text(standing)
         except (OSError, ValueError) as error:
             refusals.append(str(error))
             continue
-        if _sha256(current) != entry["sha256"]:
+        if _digest(current) != entry["sha256"]:
             refusals.append(
                 f"{destination} changed on disk since the review; review the adoption again"
             )
@@ -771,7 +753,7 @@ def _writes(folder: model.Folder, record: dict, digest: str, entries, write) -> 
 def adopt(
     folder: model.Folder, planned: Planned, buffers: dict | None = None, write=model.save_file
 ) -> Adoption:
-    """Adopts the reviewed plan `planned` (amendment 06 §2 items 22 and 23):
+    """Adopts the reviewed plan `planned`:
     the checks of `_checks` and of write permission first, each refusal
     leaving every file as it stands; then the record, written before the
     first model file; then the original of each destination that stands,
@@ -824,7 +806,7 @@ def _adopt(folder: model.Folder, planned: Planned, buffers, write) -> Adoption:
                 "source_sha256": entry["source_sha256"],
                 "before_sha256": entry["before_sha256"],
                 "rewritten": entry["rewritten"],
-                "editor_sha256": None if held is None else _sha256(held.text),
+                "editor_sha256": None if held is None else _digest(held.text),
                 "after_sha256": None,
                 "outcome": "pending",
                 "sentence": None,
@@ -851,7 +833,7 @@ def _adopt(folder: model.Folder, planned: Planned, buffers, write) -> Adoption:
     for entry in files:
         if entry["recovery"] is None:
             continue
-        original = _text(folder.root / entry["destination"])
+        original = _read_text(folder.root / entry["destination"])
         kept = model.save_file(folder, f"{area}/{entry['recovery']}", original, None)
         if not kept.saved:
             record["state"] = "stopped"
@@ -903,13 +885,18 @@ def _restore(folder: model.Folder, identifier: str, write) -> Adoption:
             destination = _checked_path(folder.root, entry["destination"], model.FACTORY_FOLDER)
             failure = None
             if entry["recovery"] is None:
-                if destination.is_file() and _sha256(_text(destination)) == entry["after_sha256"]:
+                if (
+                    destination.is_file()
+                    and _digest(_read_text(destination)) == entry["after_sha256"]
+                ):
                     destination.unlink()
                 else:
                     failure = "the file changed after the adoption"
             else:
                 backup = _checked_path(area, entry["recovery"], RECOVERY)
-                saved = write(folder, entry["destination"], _text(backup), entry["after_sha256"])
+                saved = write(
+                    folder, entry["destination"], _read_text(backup), entry["after_sha256"]
+                )
                 failure = None if saved.saved else saved.reason
         except (OSError, ValueError) as error:
             failure = str(error)
@@ -972,7 +959,7 @@ def _complete(folder: model.Folder, identifier: str, buffers, write) -> Adoption
         if entry["recovery"] != f"{RECOVERY}/{entry['destination']}":
             raise ValueError("the recovery file does not match the reviewed destination")
         if not backup.is_file():
-            original = _text(folder.root / entry["destination"])
+            original = _read_text(folder.root / entry["destination"])
             kept = model.save_file(folder, path, original, None)
             if not kept.saved:
                 refusal = f"{path} was not written: {kept.reason}"
@@ -982,10 +969,10 @@ def _complete(folder: model.Folder, identifier: str, buffers, write) -> Adoption
 
 
 def commit_offer(folder: model.Folder, record: dict) -> tuple[str, tuple[str, ...]] | None:
-    """The commit offered after a recorded adoption, never made here
-    (amendment 06 §2 item 23): its message and the destinations the
-    adoption wrote that git reports changed, nothing else; None for an
-    adoption that is not recorded as adopted, or where git reports none."""
+    """The commit offered after a recorded adoption, never made here: its
+    message and the destinations the adoption wrote that git reports
+    changed, nothing else; None for an adoption that is not recorded as
+    adopted, or where git reports none."""
     if record["state"] != "adopted":
         return None
     marks = model.git_marks(folder)
@@ -1034,7 +1021,7 @@ def _variant_name(base: str, name: str) -> str:
     or a source as a recipe writes it, with or without its extension:
     `calibration/durables.yml` as `calibration/durables_<name>.yml`, and
     `calibration/durables` as `calibration/durables_<name>`, names the
-    service reads (decision SG3-9)."""
+    service reads."""
     path = Path(base)
     if path.suffix in (".yml", ".yaml"):
         return path.with_name(f"{path.stem}_{name}{path.suffix}").as_posix()
@@ -1044,18 +1031,17 @@ def _variant_name(base: str, name: str) -> str:
 def import_variant(folder: model.Folder, copy: str, name: str, base_recipe: str = model.RECIPE
                    ) -> Imported:
     """Imports the saved copy at `copy` as the variant `name` of the recipe
-    `base_recipe`, a recipe's name in `declaration/` (amendment 06 §2 item
-    24; D-6). Each file of the copy is compared with the file at the same
-    path in the folder: one that stands identical is shared; a changed
-    calibration, settings or methods file that the baseline's recipe reads
-    is copied under the variant's name (`_variant_name`); any other changed
-    or new file refuses the import, with nothing written. The variant's
-    recipe, trellis file and period files are written by
-    `creation.create_variant`, the recipe retained where the copy holds
-    none, and each entry of the variant's recipe that names a copied file is
-    rewritten by the package's `replace_entry` to name its copy. The files
-    the baseline's recipe reads are digested before and after, and an
-    import after which one differs is refused with its name."""
+    `base_recipe`, a recipe's name in `declaration/`. Each file of the copy is
+    compared with the file at the same path in the folder: one that stands
+    identical is shared; a changed calibration, settings or methods file that
+    the baseline's recipe reads is copied under the variant's name
+    (`_variant_name`); any other changed or new file refuses the import, with
+    nothing written. The variant's recipe, trellis file and period files are
+    written by `creation.create_variant`, the recipe retained where the copy
+    holds none, and each entry of the variant's recipe that names a copied file
+    is rewritten by the package's `replace_entry` to name its copy. The files
+    the baseline's recipe reads are digested before and after, and an import
+    after which one differs is refused with its name."""
     copied = model.open_folder(folder.root / copy)
     base_path = model.factory_path(base_recipe)
     base = recipe.Source("recipe", base_path)
@@ -1064,7 +1050,7 @@ def import_variant(folder: model.Folder, copy: str, name: str, base_recipe: str 
     except recipe._REFUSALS as error:
         refused = model.diagnostic_of(error, "read", str((folder.root / base_path).resolve()))
         return Imported((), (), (), (), False, {}, (model.sentence(refused),))
-    baseline = {recipe.relative(folder, path): _sha256(_text(path)) for path in paths}
+    baseline = {recipe.relative(folder, path): _digest(_read_text(path)) for path in paths}
     written_as = {}
     entries = [
         entry
@@ -1082,9 +1068,9 @@ def import_variant(folder: model.Folder, copy: str, name: str, base_recipe: str 
     retained_recipe = model.factory_path(model.RECIPE) not in _copy_files(copied)
     copies, refusals = [], []
     for path in _copy_files(copied):
-        text = _text(copied.root / path)
+        text = _read_text(copied.root / path)
         standing = folder.root / path
-        if standing.is_file() and _text(standing) == text:
+        if standing.is_file() and _read_text(standing) == text:
             continue
         if path in written_as and path not in structure:
             copies.append((path, text))
@@ -1123,7 +1109,7 @@ def import_variant(folder: model.Folder, copy: str, name: str, base_recipe: str 
     if not saved.saved:
         return Imported(tuple(files), tuple(copied_files), (), tuple(rewritten), retained_recipe,
                         baseline, (f"{variant} was not written: {saved.reason}",))
-    after = {path: _sha256(_text(folder.root / path)) for path in baseline}
+    after = {path: _digest(_read_text(folder.root / path)) for path in baseline}
     changed = [path for path in baseline if after[path] != baseline[path]]
     if changed:
         return Imported(tuple(files), tuple(copied_files), (), tuple(rewritten), retained_recipe,

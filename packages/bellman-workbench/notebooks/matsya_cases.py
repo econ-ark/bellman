@@ -156,7 +156,7 @@ def unsaved(folder: model.Folder, path: str, line: str) -> dict:
     """The editor's unsaved buffer of the file at `path`: its text on disk
     with `line` added, by the file's path."""
     disk = (folder.root / path).read_text(encoding="utf-8")
-    return {path: matsya_work.Buffer(disk + line, cases.sha256(disk))}
+    return {path: model.FileText(disk + line, cases.sha256(disk))}
 
 
 def received() -> dict:

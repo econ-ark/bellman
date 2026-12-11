@@ -6,7 +6,7 @@ type: concept
 
 # Concept wiki
 
-Short definitions and links to the current language and mathematical references.
+The concept wiki gives a short definition of each concept, with links to the current language and mathematical references.
 
 The [Bellman-SYM guide](../Bellman-Sym/index.md) explains authoring and inspection. The [Bellman calculus](../bellman-calculus/index.md) develops the mathematical foundations. These references govern where a concept summary disagrees with them.
 
@@ -33,7 +33,7 @@ The [Bellman-SYM guide](../Bellman-Sym/index.md) explains authoring and inspecti
 - [declarative language](declarative_language.md)
 - [elaborated stage](elaborated_stage.md)
 - [Expression](expression.md)
-- [Field](field.md)
+- [Variable](field.md)
 - [forward builder](forward_builder.md)
 - [Functional form](functional_form.md)
 - [Functional programming and FFP](ffp.md)

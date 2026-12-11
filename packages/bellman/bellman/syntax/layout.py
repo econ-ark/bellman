@@ -1,32 +1,12 @@
 """The layout engine of a card: documents, their printing at a width, the
 margin notes of a rule and the lines drawn across a card.
 
-A document is a tree of nine kinds of node. `text` is a run of characters
-that is never split. `line` is a place where the text may break: printed as
-its flat form (one space, or nothing) when the group around it is laid out on
-one line, and as a newline followed by the indentation in force when the group
-is broken. `nest` sets the indentation of every break inside it, a number
-of columns. `group` marks a stretch of the
-document that is printed on one line when it fits in the width and otherwise
-broken at its own lines; the groups inside it are then tried on their own, so
-that the outermost group breaks first and an inner group that still fits
-stays on one line (Wadler, "A prettier printer", 2003). `concat` sets
-documents one after another. `margin` is a note set against the right margin
-of the line it ends, or on a line of its own under the text it notes when the
-line has no room for it. `bounded` limits how far the nests inside it indent
-a continuation past the column at which it begins, so that a deeply nested
-expression keeps the rest of the line for its text. `align` continues the
-breaks inside it at the column at which it begins, so that the arguments of
-a call stand under the first. `operand` is a sign and the document it
-applies to, after a possible break: in a broken group the break stands
-before the sign, except where the document on one line would pass the width
-after the sign but not at the sign's column; there the sign ends the line
-and the document stands on the next line at that column, or, where it
-passes the width there too, at the column of the relation the sign closes,
-where it fits there.
-
-This module lays out what it is given. It knows nothing of stages, records or
-mathematics.
+A document is a tree of nine kinds of node: `text`, `line`, `nest`, `group`,
+`concat`, `margin`, `bounded`, `align` and `operand`. A group is printed on
+one line when it fits in the width and otherwise broken at its own lines, so
+that the outermost group breaks first (Wadler, "A prettier printer", 2003).
+This module lays out what it is given. It knows nothing of stages, records
+or mathematics.
 """
 
 from __future__ import annotations
@@ -183,7 +163,7 @@ def margin(note):
     """`note` set against the right margin of the line it ends, with at least
     two spaces before it, or, when the line has no room for it, on a line of
     its own at the indentation in force, under the first character of the
-    text it notes: the region note of a rule, `on 𝑚_d≻(Xa)`."""
+    text it notes: the region note of a rule, `at m = 𝑚≻(a), a ∈ Xa`."""
     if not isinstance(note, str) or "\n" in note:
         raise TypeError("a margin note is a string without a newline")
     return Margin(note)
@@ -258,13 +238,7 @@ def render(document, width=WIDTH):
                 node.soft
                 and (
                     len(prefix) >= column
-                    or _fits_to_next_break(
-                        width - column - len(node.flat),
-                        [
-                            (held_prefix, held_mode, held)
-                            for held_prefix, held_mode, held, _ in stack
-                        ],
-                    )
+                    or _fits_to_next_break(width - column - len(node.flat), stack)
                 )
             )
             if flat:
@@ -291,9 +265,7 @@ def render(document, width=WIDTH):
                 # where it fits only at the indentation, or only at the
                 # relation's column, the sign ends the current line and the
                 # operand is laid out there on one line
-                whole = [
-                    (held_prefix, held_mode, held) for held_prefix, held_mode, held, _ in stack
-                ] + [(prefix, FLAT, node.document)]
+                whole = stack + [(prefix, FLAT, node.document, limit)]
                 outer = prefix[: max(0, len(prefix) - node.dedent)]
                 if (
                     column + 1 + len(node.sign) <= width
@@ -333,8 +305,9 @@ def render(document, width=WIDTH):
         elif isinstance(node, Concat):
             stack.extend((prefix, mode, part, limit) for part in reversed(node.parts))
         elif isinstance(node, Group):
-            items = [(held_prefix, held_mode, held) for held_prefix, held_mode, held, _ in stack]
-            if mode == FLAT or _fits(width - column, items + [(prefix, FLAT, node.document)]):
+            if mode == FLAT or _fits(
+                width - column, stack + [(prefix, FLAT, node.document, limit)]
+            ):
                 stack.append((prefix, FLAT, node.document, limit))
             else:
                 stack.append((prefix, BREAK, node.document, limit))
@@ -370,10 +343,7 @@ def flat(document):
 
 def _fits(remaining, items):
     """Whether the items, laid out in their modes, reach the end of the
-    current line within `remaining` columns. A line in break mode ends the
-    current line, and so does an operand in break mode, whose sign ends that
-    line only where it fits there; a margin note, which moves to a line of
-    its own when it has no room, never decides the fit."""
+    current line within `remaining` columns."""
     for mode, node in _in_layout_order(items):
         if isinstance(node, Text):
             remaining -= len(node.text)
@@ -385,6 +355,8 @@ def _fits(remaining, items):
             if mode == BREAK:
                 return True
             remaining -= len(node.sign) + 2
+        # a margin note, which moves to a line of its own when it has no room,
+        # never decides the fit
         elif isinstance(node, Margin):
             return True
         if remaining < 0:
@@ -393,9 +365,8 @@ def _fits(remaining, items):
 
 
 def _fits_to_next_break(remaining, items):
-    """Whether the text from the current position to the next possible break,
-    a line of any kind, an operand or a margin note, fits in `remaining`
-    columns."""
+    """Whether the text from the current position to the next possible break
+    fits in `remaining` columns."""
     for _, node in _in_layout_order(items):
         if isinstance(node, Text):
             remaining -= len(node.text)
@@ -407,11 +378,10 @@ def _fits_to_next_break(remaining, items):
 
 
 def _in_layout_order(items):
-    """Each node of `items`, a stack of (prefix, mode, node) whose last item is
-    laid out first, with the mode it is laid out in, in the order of the
-    layout: a nest, a concatenation, a group, a bound, an alignment or an
-    operand, and then the nodes inside it."""
-    stack = [(mode, node) for _, mode, node in items]
+    """Each node of `items`, a stack of (prefix, mode, node, limit) whose last
+    item is laid out first, with the mode it is laid out in, in the order of
+    layout."""
+    stack = [(mode, node) for _, mode, node, _ in items]
     while stack:
         mode, node = stack.pop()
         yield mode, node

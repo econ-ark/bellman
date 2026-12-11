@@ -443,7 +443,7 @@ def test_item_3_a_push_that_would_prompt_shows_gits_sentence(browser, server_on,
     """Through the page, a push to a destination that asks for a user name
     fails at once: git's own sentence stands in the list under the error
     mark, the button `push` is marked as refused and git's line prints no
-    sentence (AMD-MI-002 §6a rule 1); no field of the page asks for a
+    sentence; no field of the page asks for a
     credential (spec 0.3 §5)."""
     work, _ = repository
     with refusing_server() as url:
@@ -471,12 +471,13 @@ def test_item_3_a_push_that_would_prompt_shows_gits_sentence(browser, server_on,
 
 def test_a_slot_filled_in_the_recipe_binds_the_stage_shown(browser, server_on, repository):
     """Through the page over a folder new trellis wrote: cons.bl is shown
-    bound by its addition alone, which the recipe's row names, while no
-    file is written in place of its slots; once its two slots are replaced
+    symbolic, with no methods bound, while no file is written in place of
+    its slots, since a stage waits for its parameter values before its
+    methods and settings are bound; once its two slots are replaced
     by files in the recipe, by typing in the editor and saving, the line
     `slots` lists four keywords, and cons.bl, opened again, is bound by
-    the recipe's calibration as well, since the page watches the recipe
-    with the sources it names (spec 0.3 §2.2 rule 1, C-R11); with the
+    the recipe's calibration and its addition, since the page watches the
+    recipe with the sources it names (spec 0.3 §2.2 rule 1, C-R11); with the
     operative builders shown, `!egm` stands on its policy builder, since
     the declared builders print no method row (decision S7-U7)."""
     work, _ = repository
@@ -487,7 +488,7 @@ def test_a_slot_filled_in_the_recipe_binds_the_stage_shown(browser, server_on, r
         open_tree_file(tab, CONS)
         wait_until(lambda: status_settled_on(tab, CONS), 60.0, f"the loop of {CONS}")
         shown = status_text(tab)
-        assert " · bound · " in shown and " · methods " in shown, shown
+        assert " · symbolic · " in shown and " · methods " not in shown, shown
         assert " · calibration " not in shown, shown
         open_tree_file(tab, "declaration/spec.yml")
         for kind in creation.SLOT_KINDS:

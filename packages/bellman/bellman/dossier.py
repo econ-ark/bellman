@@ -1,13 +1,11 @@
 """The numbered dossier of a stage, assembled from its public queries.
 
 The dossier contains the printed view, definitions, builders, initial
-diagrams and obligations of `docs/Bellman-Sym/API/index.md`.
-An anonymous dossier removes source information from the answer records
-before printing them; a source-inclusive dossier keeps it.
-
-The full dossier, `dossier_lines`, prints every card. The compact dossier,
-`compact_dossier_lines`, prints each fact of the stage once, from the same
-pieces, and is the form the reader-back of Matsya reads.
+diagrams and obligations. An anonymous dossier removes source information
+from the answer records before printing them; a source-inclusive dossier
+keeps it. The full dossier, `dossier_lines`, prints every card. The compact
+dossier, `compact_dossier_lines`, prints each fact of the stage once, from
+the same pieces, and is the form the reader-back of Matsya reads.
 """
 
 from __future__ import annotations
@@ -77,7 +75,7 @@ COMPACT_BLOCK_SECTIONS_LEFT_OUT = ("signature", "conditions", "definitions")
 # --- the dossier of a stage file ---
 
 
-def dossier(path, period=None, with_source=False):
+def dossier(path, with_source=False):
     """Every numbered line of the dossier of the stage file at `path`.
 
     A refused file answers with its numbered rule and message.
@@ -94,10 +92,10 @@ def dossier(path, period=None, with_source=False):
         if not with_source and name != ANONYMOUS:
             lines = with_the_name_hidden(lines, name)
         return numbered(lines)
-    return dossier_lines(stage, path, period, with_source)
+    return dossier_lines(stage, path, with_source)
 
 
-def dossier_lines(stage, path, period=None, with_source=False):
+def dossier_lines(stage, path, with_source=False):
     """Every numbered line of an already elaborated stage's dossier.
 
     See `docs/Bellman-Sym/API/index.md` for the printed view,
@@ -115,12 +113,10 @@ def dossier_lines(stage, path, period=None, with_source=False):
     for direction in ("backward", "forward"):
         lines += [""] + initial_diagram_lines(stage, direction, with_source)
     lines += [""] + obligation_lines(stage)
-    if period is not None:
-        lines += [""] + period_lines(period)
     return _finished(lines, stage, path, origin, with_source)
 
 
-def compact_dossier_lines(stage, path, period=None, with_source=False):
+def compact_dossier_lines(stage, path, with_source=False):
     """Every numbered line of the compact dossier of an already elaborated
     stage, which states each fact once: the printed view; under `## fields`,
     the fields listing, each field with its perch, its role and its set, the
@@ -147,17 +143,15 @@ def compact_dossier_lines(stage, path, period=None, with_source=False):
         "## stage",
         "",
     ] + stage.view().splitlines()
-    lines += ["", "## fields", ""] + str(stage.fields()).splitlines()
+    lines += ["", "## fields", ""] + str(stage.variables()).splitlines()
     definitions = compact_definition_lines(stage, with_source)
     lines += [""] + definitions
-    stated = condition_keys(definitions)
+    stated = {condition_key(row) for row in condition_rows(definitions)}
     for direction in ("backward", "forward"):
         lines += [""] + compact_builders_lines(stage, direction, with_source, stated)
     for direction in ("backward", "forward"):
         lines += [""] + compact_initial_diagram_lines(stage, direction, with_source)
     lines += [""] + obligation_lines(stage)
-    if period is not None:
-        lines += [""] + period_lines(period)
     return _finished(without_rules(lines), stage, path, origin, with_source)
 
 
@@ -214,7 +208,7 @@ def definition_lines(stage, with_source):
     lines = ["## definitions", ""] + str(table).splitlines()
     for identities in table.values():
         for identity in identities:
-            lines += [""] + card_lines(stage.definitions.denote(identity), with_source)
+            lines += [""] + card_lines(stage.definitions[identity].math, with_source)
     return lines
 
 
@@ -242,7 +236,7 @@ def compact_definition_lines(stage, with_source):
         cards = []
         for identity in identities:
             card = compact_card_lines(
-                stage.definitions.denote(identity), lambda label: label in kept, with_source
+                stage.definitions[identity].math, lambda label: label in kept, with_source
             )
             if len(card) > 1:
                 cards += [""] + card
@@ -297,7 +291,7 @@ def compact_builders_lines(stage, direction, with_source, stated=frozenset()):
     for name in names:
         primitives = graph[name].primitives
         for primitive in primitives.list():
-            record = primitives[primitive].denote()
+            record = primitives[primitive].math
             shown = record if with_source else without_authored_text(record)
             for label, _, rows in card_sections(shown):
                 if label != "conditions":
@@ -331,12 +325,6 @@ def condition_rows(lines):
     return found
 
 
-def condition_keys(lines):
-    """The keys of the conditions the lines print, each row's text without
-    whitespace."""
-    return {condition_key(row) for row in condition_rows(lines)}
-
-
 def condition_key(row):
     """The key of one condition row, its lines' text without whitespace."""
     return "".join("".join(line.split()) for line in row)
@@ -350,13 +338,13 @@ def compact_initial_diagram_lines(stage, direction, with_source):
     diagram = getattr(stage.initial, direction)
     lines = [f"## initial diagram, {direction}"]
     try:
-        diagram.denote()
+        diagram.math
         names = list(diagram.list())
     except NotConstructed as refusal:
         return lines + [""] + refusal_lines(refusal)
     for name in names:
         lines += ["", f"### the block {name}", ""] + compact_card_lines(
-            diagram[name].denote(),
+            diagram[name].math,
             lambda label: label not in COMPACT_BLOCK_SECTIONS_LEFT_OUT,
             with_source,
         )
@@ -433,7 +421,7 @@ def builders_lines(stage, direction, with_source):
         primitives = builder.primitives
         lines += ["", f"### the primitives of {name}", ""] + str(primitives.list()).splitlines()
         for primitive in primitives.list():
-            lines += [""] + card_lines(primitives[primitive].denote(), with_source)
+            lines += [""] + card_lines(primitives[primitive].math, with_source)
     return lines
 
 
@@ -441,19 +429,9 @@ def refusal_lines(refusal):
     """A refusal as the dossier prints it: the rule and the message.
 
     See `docs/Bellman-Sym/API/stage/01-the-stage.md` §1."""
-    return [f"{'rule':<{LABEL_COLUMN}}{refusal.rule}"] + labelled("message", refusal.message)
-
-
-def labelled(label, text):
-    """One section of a printed view: the label in the card's label column,
-    every line after the first indented to that column.
-
-    See `docs/Bellman-Sym/API/stage/05-piece.md` §1 for the printed card."""
-    lines = text.splitlines() or [""]
-    return [
-        (f"{label:<{LABEL_COLUMN}}" if index == 0 else CONTINUATION) + line
-        for index, line in enumerate(lines)
-    ]
+    rule = f"{'rule':<{LABEL_COLUMN}}{refusal.rule}"
+    first, *rest = refusal.message.splitlines() or [""]
+    return [rule, f"{'message':<{LABEL_COLUMN}}{first}"] + [CONTINUATION + line for line in rest]
 
 
 def initial_diagram_lines(stage, direction, with_source):
@@ -463,14 +441,12 @@ def initial_diagram_lines(stage, direction, with_source):
     diagram = getattr(stage.initial, direction)
     lines = [f"## initial diagram, {direction}", ""]
     try:
-        lines += card_lines(diagram.denote(), with_source)
+        lines += card_lines(diagram.math, with_source)
         names = list(diagram.list())
     except NotConstructed as refusal:
         return lines + refusal_lines(refusal)
     for name in names:
-        lines += ["", f"### the block {name}", ""] + card_lines(
-            diagram[name].denote(), with_source
-        )
+        lines += ["", f"### the block {name}", ""] + card_lines(diagram[name].math, with_source)
     return lines
 
 
@@ -536,12 +512,8 @@ def period_lines(period_file):
 
 
 def _period_stages(keys, period_file):
-    """The source record of the stage file of each of `keys`, the keys the
-    period file lists: where a recipe beside the period file names it, the
-    record `load_recipe` writes for the key from the file its entry names
-    under `stage`; otherwise the file `stages/<key>/<key>.bl` under the
-    period file's folder, where a model folder's `declaration/` holds the
-    stage file of the key."""
+    """The source record of the stage file of each of `keys`, from the recipe
+    that names `period_file`, else of `stages/<key>/<key>.bl` in its folder."""
     folder = Path(period_file).parent
     recipe = _recipe_naming(period_file)
     if recipe is None:
@@ -555,11 +527,8 @@ def _period_stages(keys, period_file):
 
 
 def _recipe_naming(period_file):
-    """The recipe beside the period file whose trellis file names the period
-    file as a period template, found by the paths the files write and not by
-    a file name: a YAML file of the period file's folder whose top keys
-    include `trellis`, a path, and `stages`, a mapping; None where no such
-    file names the period file."""
+    """The recipe beside `period_file` whose trellis file names it as a period
+    template, or None where no such recipe exists."""
     period = Path(period_file).resolve()
     candidates = sorted(period.parent.glob("*.yml")) + sorted(period.parent.glob("*.yaml"))
     for candidate in candidates:

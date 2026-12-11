@@ -6,10 +6,10 @@
 # complementarity clause (Dobrescu and Shanker 2024, equations 16 to 20); the
 # envelope line and the pension line of the decision value; and the two
 # derivative lines of the arrival value, which keep the factors 1 + r_f and
-# 1 + r_p of the laws of motion. The two relations stand in place of the
-# maximization at the operative level, and stage.declared keeps the
-# maximization. No representation is bound, and the expectation E_w takes no
-# method.
+# 1 + r_p of the laws of motion. The two relations are lines of the policy
+# block in the methodized stage, and the maximization stays in the block as a
+# line marked !doc. No representation is bound, and the expectation E_w takes
+# no method.
 #
 # The policy builder's grid is its own typing entry: the decision grid on
 # which the two relations are solved, one factor per state coordinate of the

@@ -1,26 +1,12 @@
-"""The fold of one backward block (AMD-SG-008).
+"""The fold of one backward block.
 
-The block is constructed in slices: the slice of each `!node` statement, in
-block order, then the block-level slice of its outputs. A slice holds its own
-pullback of each value input by the law of motion g of the associated forward
-builder, made once; each resolved occurrence E_S(t) once, as an `Aggregation`
-row for its integrand unless the integrand is one bare result, then an
-`Expectation` row under the conditional distribution the occurrence selects
-from the edge that draws its shocks; and a finish: a node's aggregation unless
-its term is one bare wire, with the `Evaluation` that creates the node's
-output, or the block's one outside aggregation. Each folded result carries its
+The block is constructed in slices, one for each `!node` statement and then
+the block-level slice of its outputs. A slice holds its own pullback of each
+value input by the law of motion g of the associated forward builder, each
+resolved occurrence E_S(t) once, and a finish. Each folded result carries its
 active shocks, its integrated shocks and the shocks integrated on each of its
-paths, from which the refusals `shock-reintroduced` and `shock-observed` are
-decided; an aggregation with no value dependency reads a value input formally.
-A statement whose value inputs mix a value and a marginal value is refused
-naming both. The rows are the sub-builder grain (the construction table's
-`sub_builder_rows`); the primitive grain (`primitive_rows`) opens the
-sub-builders, keeps their evaluations, composes adjacent pointwise
-aggregations and merges parallel boxes on one value bundle (`value_bundles`).
-
-The construction rules of AMD-SG-008 §3 stand after the fold of the block:
-`folded_line` reads one line, `reduced_term` one term, and
-`_block_outputs` is rule 5.
+paths. The construction rules of a line and of a term stand after the fold of
+the block.
 """
 
 from __future__ import annotations
@@ -34,7 +20,6 @@ from bellman.distributions.conditionals import (
     expectation_words,
     select_conditional,
 )
-from bellman.distributions.edges import JointDistribution
 from bellman.fold.table import BlockRows, OperatorRow
 from bellman.fold.value_bundles import (
     bundled_pullbacks,
@@ -50,11 +35,9 @@ from bellman.fold.wire_terms import (
     expectation_nodes,
     is_wire_symbol,
     label_case,
-    retained_term_at,
     right_side,
     spelled_with_mark,
     stated_derivative,
-    statement_core,
     symbol_occurrences,
     term_nodes,
     wire_symbol,
@@ -64,13 +47,13 @@ from bellman.native.identity import Identity, piece_identity
 from bellman.refusals import METHOD_CONDITIONS, ConstructionError
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import DOC, NODE, VALUE_ROLES, WRITTEN_MARK
+from bellman.syntax.vocabulary import DOC, NODE, VALUE_ROLES, spelled_name
 
 # --- the fold of one backward block, slice by slice ---
 
 
 def fold_backward_block(plan, block, records, dom, cod, obligations) -> BlockRows:
-    """The rows of one backward value block (AMD-SG-008) at the primitive and
+    """The rows of one backward value block at the primitive and
     the sub-builder grain.
 
     The block is constructed slice by slice — the slice of each `!node`
@@ -85,7 +68,7 @@ def fold_backward_block(plan, block, records, dom, cod, obligations) -> BlockRow
     one value bundle (`value_bundles.primitive_grain_rows`).
     """
     lines = tuple(
-        BlockLine(address=r.address, role=r.role, core=statement_core(plan.items[r.address]))
+        BlockLine(address=r.address, role=r.role, core=plan.items[r.address])
         for r in records
         if r.role != DOC
     )
@@ -126,7 +109,7 @@ def backward_block(plan, name, dom, cod, lines, by_spelling, seeds) -> BackwardB
     )
     if g is not None:
         # the coordinates in the order of the header of the block that
-        # declares them, which is the order of g's input side (AMD-SG-017 §5.8)
+        # declares them, which is the order of g's input side
         base = tuple(i for i in g.inputs if ctx.role(i) in ("state", "control"))
         shocks = _transition_shocks(ctx, g)
     else:
@@ -150,7 +133,6 @@ def backward_block(plan, name, dom, cod, lines, by_spelling, seeds) -> BackwardB
         plan=plan,
         ctx=ctx,
         name=name,
-        dom=dom,
         cod=cod,
         lines=lines,
         by_spelling=by_spelling,
@@ -196,8 +178,8 @@ class _ArgumentDomain:
     there, the shocks g reads and the edge whose joint distribution its
     expectations select. A backward value block has one domain, its edge. The
     policy builder has its edge, on which objectives and residuals are
-    written, and the grid of each perch at which its lines define fields
-    (AMD-SG-008 §7): the candidate `c[>]` is a function of the saving a, read
+    written, and the grid of each perch at which its lines define fields:
+    the candidate `c[>]` is a function of the saving a, read
     from the marginal value at a. Exists during one fold."""
 
     perch: str | None
@@ -215,14 +197,14 @@ class _ArgumentDomain:
 
 @dataclass(frozen=True, eq=False, kw_only=True)
 class BackwardBlock:
-    """The construction environment of one backward block (AMD-SG-008 §3;
-    AMD-SG-018 §1): the fifteen fields `backward_block` computes, for the fold
+    """The construction environment of one backward block: the fourteen
+    fields `backward_block` computes, for the fold
     of a value block and of the policy block alike, before the fold, and every
     primitive step reads. The value is immutable and no step writes into it.
 
     `plan` is the stage the block stands in and `ctx` the names of that stage;
-    `name` is the block's own name; `dom` and `cod` its declared input and
-    output identities; `lines` its lines as `BlockLine` records and
+    `name` is the block's own name; `cod` its declared output identities;
+    `lines` its lines as `BlockLine` records and
     `by_spelling` the line each spelling on a left side defines; `perch_out`
     the perch of its outputs; `Gid` the identity of its G; `domain` the
     argument domain of its block-level slice; `states_out` the states of the
@@ -234,7 +216,7 @@ class BackwardBlock:
 
     `written_controls` are the controls its header declares as outputs. A
     backward block that writes a control is the policy builder, which
-    AMD-SG-008 §7 gives rules of its own — several argument domains, and
+    has rules of its own — several argument domains, and
     kernels that need no formal value input — and the steps read that fact
     from the block's roles here, as `block_rows_of` reads it to choose between
     the two folds. No argument selects a mode and no block identifier selects
@@ -244,7 +226,6 @@ class BackwardBlock:
     plan: object
     ctx: object
     name: str
-    dom: tuple
     cod: tuple
     lines: tuple
     by_spelling: dict
@@ -259,12 +240,8 @@ class BackwardBlock:
 
 
 def _slices_of_lines(ctx, name, lines, by_spelling, cod, seeds):
-    """Each line with the owners of the slices that fold it: a node's own
-    address, or the block for the block-level slice (AMD-SG-008 §2). `seeds`
-    gives the owner of the slice that folds each line that is not a `!node`
-    line and seeds one: empty in a value block, where the nodes and the lines
-    defining the block's outputs are the only seeds, and given by the policy
-    fold for its own lines (§7)."""
+    """Each line with the owners of the slices that fold it: a node's address,
+    the block for the block-level slice, or the owner `seeds` gives it."""
     found = {}
     at = {line.address: line for line in lines}
 
@@ -294,7 +271,7 @@ def _slices_of_lines(ctx, name, lines, by_spelling, cod, seeds):
 
 @dataclass(eq=False)
 class WorkingRows:
-    """The working state of one fold (AMD-SG-018 §1): the seven members the
+    """The working state of one fold: the seven members the
     primitive steps write, which each fold function creates, passes to every
     step it calls and reads at its end.
 
@@ -317,7 +294,7 @@ class WorkingRows:
 
 
 class Slice:
-    """The construction environment of one slice (AMD-SG-008 §3): the address
+    """The construction environment of one slice: the address
     of the node whose output it constructs, or the block for the block-level
     slice; its argument domain; the substituted block value inputs, the
     results of the resolved occurrences and the folds of the lines, each made
@@ -427,7 +404,7 @@ def refuse_second_definition(block, acc, identity, address, seen=()):
     """A perch-marked field is defined by one policy line
     (rule declared-once)."""
     if identity in acc.wires or identity in seen:
-        spelled = identity.field + WRITTEN_MARK.get(identity.perch, "")
+        spelled = spelled_name(identity.field, identity.perch)
         refuse_backward_block(
             block,
             "declared-once",
@@ -441,9 +418,8 @@ def refuse_second_definition(block, acc, identity, address, seen=()):
 
 
 def _block_outputs(block, env, acc):
-    """The aggregation and the evaluation that end a value block: the right
-    sides of the lines that define its declared outputs paired in one
-    aggregation, then identified with those outputs."""
+    """The aggregation of the right sides that define a value block's declared
+    outputs and the evaluation that identifies them with those outputs."""
     ctx = block.ctx
     start = len(acc.rows)
     outputs, maps = [], []
@@ -523,7 +499,7 @@ def _block_outputs(block, env, acc):
 
 def stated_derivatives(block, acc, outputs):
     """The derivative lines of a value block, `D_{m_d}V = 𝑑𝑢(c)`, as the
-    Evaluation that writes the value records them (AMD-MB-001 §4.3, D4): for
+    Evaluation that writes the value records them: for
     each line whose left side is a derivative term of one of `outputs`, the
     identity of the coordinate its subscript names among the states of the
     perch of the outputs, the right-side term, the line's address, its
@@ -536,7 +512,7 @@ def stated_derivatives(block, acc, outputs):
     # the written spelling of each output, `V` at the decision perch, `V[<]` at
     # the arrival perch, which the line's left side names
     spellings = {
-        identity.field + WRITTEN_MARK.get(identity.perch, ""): identity for identity in outputs
+        spelled_name(identity.field, identity.perch): identity for identity in outputs
     }
     found = []
     for address, role, core in block.lines:
@@ -562,13 +538,13 @@ def stated_derivatives(block, acc, outputs):
 
 def retained_relations(block, acc, rows):
     """`retained-relation` for every operative line of the block that no
-    row of the builder realizes (AMD-SG-017 §5.6): an inequality or a
+    row of the builder realizes: an inequality or a
     complementarity whose subjects other lines determine, an inequality
     whose left side is not a name, and a candidate statement with no
-    candidate (AMD-SG-018 §1). The file states the relation and the builder
+    candidate. The file states the relation and the builder
     computes nothing from it, so it is retained on the initial diagram and
     named here. The one entry is the line's identity, so that no obligation
-    names a line by a string (AMD-SG-016 §3)."""
+    names a line by a string."""
     realised = {address for row in rows for address in row.statements}
     # a derivative line is recorded at the Evaluation and is no retained relation
     realised |= {entry[2] for row in rows for entry in row.derivatives}
@@ -590,8 +566,7 @@ def pullbacks_in_header_order(block, acc, start):
     header's order: they read block inputs only, so the order stays a
     dependency order. A pullback that reads the output of a box of the
     builder stays where the fold placed it and is brought after the last
-    box whose output it reads by `pullbacks_after_their_writers`
-    (AMD-SG-017 §5.10)."""
+    box whose output it reads by `pullbacks_after_their_writers`."""
     segment = acc.rows[start:]
     written = {wire for row in acc.rows for wire in row.outputs}
     order = {
@@ -610,7 +585,7 @@ def pullbacks_in_header_order(block, acc, start):
     acc.rows[start:] = pullbacks + [row for row in segment if id(row) not in leading]
 
 
-# --- the construction rules of AMD-SG-008 §3; rule 5 is `_block_outputs` ---
+# --- the construction rules; rule 5 is `_block_outputs` ---
 
 
 def folded_line(block, env, acc, entry):
@@ -626,7 +601,7 @@ def folded_line(block, env, acc, entry):
             address,
             f"the lines of builder {block.name!r} read one another in a "
             f"cycle, {cycle}; a line reads only names defined before it "
-            f"(AMD-SG-008 §2, rule definition-order); break the cycle",
+            f"(rule definition-order); break the cycle",
         )
     env.folding.append(address)
     order = {id(node): n for n, node in enumerate(expectation_nodes(core), 1)}
@@ -637,7 +612,7 @@ def folded_line(block, env, acc, entry):
 
 
 def reduced_term(block, env, acc, term, address, order, *, guards=()):
-    """The dispatch of the fold (AMD-SG-005 §1): an expectation operator to
+    """The dispatch of the fold: an expectation operator to
     `expectation_rows`, a symbol to `_reduced_name`, a selection key to
     its resolution, and any other constructor to its folded children
     joined by `_join`."""
@@ -714,7 +689,7 @@ def reduced_term(block, env, acc, term, address, order, *, guards=()):
 
 @dataclass(frozen=True)
 class _ReducedTerm:
-    """The fold of one expression inside a slice (AMD-SG-008 §§3–4): its
+    """The fold of one expression inside a slice: its
     pending scalar term, with a wire symbol for each result it reads; the
     shock names active through its value inputs (`active`) and the shocks it
     reads explicitly outside every expectation, with the address of each read
@@ -734,11 +709,8 @@ class _ReducedTerm:
 
 
 def _reduced_name(block, env, acc, term, address):
-    """Rules 1 and 2: a coordinate, a parameter or a constant is pending
-    arithmetic; a block value input is its pullback along g, made once
-    in the slice; an earlier node's output is its wire; a function a
-    policy line defined is read on its domain (`_read`); another line is
-    its fold."""
+    """Rules 1 and 2: the fold of a name, pending arithmetic, a value input's
+    pullback along g, a node's wire, a policy function or a line's fold."""
     ctx = block.ctx
     name = term.symbol.name
     side = (
@@ -799,9 +771,8 @@ def _reduced_name(block, env, acc, term, address):
 
 
 def _read(block, env, acc, identity, spelling):
-    """A function a policy line defines, read in a slice: at its own
-    coordinates on the grid of its perch, through the law of motion g on
-    the edge whose g produces that perch; refused between other domains."""
+    """A function a policy line defines, read in a slice at its own coordinates
+    or through g on the edge whose g produces its perch; refused otherwise."""
     domain = env.domain
     if identity.perch == domain.perch or domain.g is None and domain.perch is None:
         return _ReducedTerm(wire_symbol(acc.wires[identity]))
@@ -847,8 +818,8 @@ def line_domain(block, acc, identity):
 
 def perch_domain(block, acc, perch):
     """The domain of the functions a policy line defines at `perch`: the
-    states of that perch, then the multipliers the block declares at it
-    (AMD-SG-035 §5, fold B), on which a value input of that perch is read at
+    states of that perch, then the multipliers the block declares at it,
+    on which a value input of that perch is read at
     its own coordinates and no law of motion is substituted. `policy.py`
     reads it for a line that defines an output of the block as an explicit
     function of the output perch's states."""
@@ -860,10 +831,8 @@ def perch_domain(block, acc, perch):
 
 
 def _join(block, term, children):
-    """Rule 3: a pointwise combination. The shocks active through value
-    inputs are joined; the already integrated shocks are those of the
-    children less the active ones, and an explicit read of one of them is
-    refused (AMD-SG-008 §4, rule shock-reintroduced)."""
+    """Rule 3: the pointwise combination `term` of `children`, their active
+    shocks joined and a read of a shock integrated and not active refused."""
     active = frozenset().union(*(child.active for child in children)) if children else frozenset()
     read = tuple(dict.fromkeys(pair for child in children for pair in child.read))
     history = tuple(
@@ -904,7 +873,7 @@ def _join(block, term, children):
 def expectation_rows(block, env, acc, node, address, order, *, guards=()):
     """Rule 4: the fold of the integrand, its pending aggregation unless it
     is one bare result, and one expectation under the conditional
-    distribution the occurrence selects (AMD-SG-009 §5), made once in
+    distribution the occurrence selects, made once in
     the slice for this occurrence."""
     n = order[id(node)]
     if (address, n) in env.occurrences:
@@ -977,20 +946,11 @@ def expectation_rows(block, env, acc, node, address, order, *, guards=()):
 
 
 def _selected_conditional(block, env, acc, shocks, inner, occurrence, address):
-    """The shocks an expectation conditions on and the conditional
-    distribution it selects (AMD-SG-009 §5), from the joint distribution of the
-    edge that draws the slice's shocks, or of the owners of its shocks where
-    the slice has no edge; the positive definiteness of a conditioning
-    covariance block the numbers do not decide is recorded as an obligation."""
+    """The shocks an expectation conditions on and the conditional it selects
+    from the joint distribution of the slice's edge or the shocks' owners."""
     edge = env.domain.edge
     if edge is None:
-        owners = block.plan.distributions_of(shocks)
-        edge = JointDistribution(
-            block=None,
-            base=env.domain.base,
-            shocks=tuple(s for o in owners for s in o.subjects),
-            declarations=owners,
-        )
+        edge = block.plan.joint_of(shocks, base=env.domain.base)
 
     def refuse(rule, _, message, write=None):
         refuse_backward_block(block, rule, address, message, write=write)
@@ -1011,10 +971,8 @@ def _selected_conditional(block, env, acc, shocks, inner, occurrence, address):
 
 
 def _integrand(block, env, acc, node, inner, address, n, suffix, shocks, guards, guard_shocks):
-    """The wire an expectation integrates and the term its row prints: the
-    folded integrand itself where it is one bare result; otherwise the result
-    of the pending aggregation made for it, whose role is the integrand's value
-    role or that of the output its line defines, printed as `E_{…}(w)`."""
+    """The wire an expectation integrates and its row's printed term: the
+    integrand where it is one bare result, else a new aggregation's result."""
     ctx = block.ctx
     role = value_role_of(acc, inner.term)
     if is_wire_symbol(inner.term) and not guards:
@@ -1024,7 +982,9 @@ def _integrand(block, env, acc, node, inner, address, n, suffix, shocks, guards,
     integrand = Identity("Aggregation", address=address, occurrence=n, owner=suffix, mark="result")
     check_value_roles(block, acc, address, inner.term)
     if role is None:
-        defined = defined_field(ctx, block.name, retained_term_at(block.lines, address))
+        defined = defined_field(
+            ctx, block.name, next(core for a, _, core in block.lines if a == address)
+        )
         role = ctx.role(defined) if defined in block.cod else None
     inputs = wires_read(mapped) or (
         () if block.written_controls else (_formal(block, env, acc, role, address),)
@@ -1056,8 +1016,7 @@ def _guarded_term(term, guards):
 
 def _history_after(inner, shocks, given, occurrence):
     """The shocks integrated on the paths of an expectation's result, each with
-    the occurrence that integrated it: those of its integrand's history it does
-    not condition on, then its own shocks it does not condition on."""
+    the occurrence that integrated it, less the shocks in `given`."""
     return tuple((shock, where) for shock, where in inner.history if shock not in given) + tuple(
         (shock, occurrence) for shock in shocks if shock not in given
     )
@@ -1072,11 +1031,8 @@ def _label_shock(block, shocks):
 
 
 def _label_expectation(block, env, acc, node, address, order, label, *, guards=()):
-    """The expectation over the shock that selects a branch: the
-    weighted case operation Σ_j p(j | x) Q_j(x) at the decision state, a term
-    of the aggregation that holds the line and no row of its own; the label is
-    integrated on every path and read on none. Made once in the slice for
-    this occurrence."""
+    """The expectation over the shock that selects a branch, the weighted case
+    operation Σ_j p(j | x) Q_j(x) with no row, made once in the slice."""
     n = order[id(node)]
     if (address, n) in env.occurrences:
         return env.occurrences[(address, n)]
@@ -1232,12 +1188,8 @@ def _constant_arguments(ctx, law, terms):
 
 
 def _formal(block, env, acc, role, address):
-    """The value input used only formally by an aggregation with no real
-    value dependency (AMD-SG-008 §3): a header input with the output's
-    role, else the first header value input, substituted in the slice. The
-    header inputs are those the block's lines read; a block whose lines read
-    no value input keeps every value input its header lists for this use
-    (`Declarations.unread_value_inputs`; AAS, 17 October 2026)."""
+    """The value input an aggregation with no value dependency uses formally,
+    substituted in the slice: the first of role `role`, else the first one."""
     if not block.inputs:
         refuse_backward_block(
             block,
@@ -1266,15 +1218,14 @@ def _policies(block):
 
 
 def _suffix(block, env, address):
-    """The slice qualifier of a row made from a line that several slices fold,
-    each slice constructing its own copy (AMD-SG-008 §2): the owner of the
-    slice, which the identity carries as its `owner`, or None."""
+    """The slice qualifier of a row made from a line that several slices fold:
+    the owner of the slice, which the identity carries as `owner`, or None."""
     return env.owner if len(block.readers.get(address, ())) > 1 else None
 
 
 def shocks_in_header_order(block, env, shocks):
     """Shock identities in the order of the block headers, which is the
-    order in which a row's arguments are read (AMD-SG-017 §5.8); a shock
+    order in which a row's arguments are read; a shock
     no header lists follows, in the order of the slice's edge and then
     alphabetically. A joint declaration writes its subjects in its own
     order, `(ε_p, ε_β, ν, η) ~ N(…)` beside `ι ~ Bernoulli(…)` on
@@ -1299,9 +1250,7 @@ def shocks_in_header_order(block, env, shocks):
 def check_output_shocks(block, env, identity, address, folded):
     """Refuse an output with a shock that remains after substitution and binding."""
     edge = env.domain.edge
-    output = spelled_with_mark(
-        (identity.field, {"arvl": T.Arrival(), "cntn": T.Continuation()}.get(identity.perch))
-    )
+    output = spelled_name(identity.field, identity.perch)
     residual = [s for s in (edge.shocks if edge else ()) if s in folded.shocks]
     residual += sorted(s for s in folded.shocks if s not in residual)
     base = ", ".join(i.field for i in env.domain.base)
@@ -1314,15 +1263,15 @@ def check_output_shocks(block, env, identity, address, folded):
             f"the output {output} of builder {block.name!r} still depends on "
             f"{', '.join(residual)}{' (' + reads + ')' if reads else ''}: a backward builder "
             f"returns a function of ({base}), and every shock of the edge is integrated by an "
-            f"expectation on each path to its output (AMD-SG-008 §4, rule shock-observed); write "
+            f"expectation on each path to its output (rule shock-observed); write "
             f"E_{{{','.join(residual)}}}(…) around the term that depends on it",
             write=f"Write E_{{{','.join(residual)}}}(…) around the term that depends on it",
         )
 
 
 def check_value_roles(block, acc, address, term):
-    """The check that a kernel reads values or marginal values, not both
-    (AMD-SG-005 §1a rule 4); the candidate controls and coordinates a policy
+    """The check that a kernel reads values or marginal values, not both;
+    the candidate controls and coordinates a policy
     line defines carry no value role and enter no such check."""
     found = {}
     for wire in wires_read(term):

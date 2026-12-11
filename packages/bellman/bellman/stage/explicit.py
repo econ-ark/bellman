@@ -1,52 +1,12 @@
-"""The explicit solution of a builder, `!explicit` (AMD-MT-003 build contract
-§5).
+"""The explicit solution of a builder, `!explicit`.
 
 An author who knows the solution of a policy or backward value builder in
-closed form types `!explicit` on the builder in the header of a block of an
-addition, `[id=policy, policy.method : !explicit]`, and writes in that block
-one line `output = expression` for each output of the builder: the
-consumption function `c = κ*(m - L)` of the perfect-foresight model, or its
-decision value. The lines stand in place of the declared lines at the
-operative level, as the lines of every solution method do, and the declared
-optimization problem stays the builder's statement at the declared level,
-`stage.declared`. The compiled kernel of each output's row evaluates the
-expression; compiling it establishes an evaluator and no optimality.
-
-An expression may read the states of the builder's output perch, the
-parameters, the derived parameters and the local names the block's earlier
-lines define. Two checks refuse, under `explicit-solution`, what is no
-explicit solution. `check_addition`, on the declared level before the
-operative level is constructed, refuses an `!explicit` builder that is a
-forward builder, one to which no addition appends a line in a block of the
-builder's id, and a block whose lines write no output of the builder, each
-at the typing entry. `check_explicit`, on the operative level, refuses at
-the position of the line at fault a line that reads an input of the
-builder's header, a value input or a derivative of one, `V[>]` or
-`D_{a}V[>]`, or a control at which a value builder's declared lines are
-read; a line that states a relation rather than defining a name; a line
-whose right side applies an operator, `argmax`, `solve`, `E` or `D` among
-them, since a line that chooses, solves, integrates or differentiates writes
-no explicit function; and a line that defines or reads a field at another
-perch, the candidate `c[>]` of a grid method or its identification
-`c = c[>]`. The left side `D_{m}V` of an authored marginal line applies no
-operator. Each refusal names the method under which such a line is written:
-`!egm` for a field at another perch, and `!egm` or `!time_iteration` for a
-relation, an input read and an operator. The conditions under which an
-expression is defined, a positive base of a power or a nonzero divisor, are
-the obligations the construction records and calibration decides.
-
-That the compiler writes each output's kernel is checked where the version
-is bound, after the construction, by `components.check_components`: the
-kernel compiler, `stage/kernels.py`, stands above the construction that
-calls these checks (`levels.construct`), and this module, which the
-construction reads, imports nothing above it.
-
-A block that satisfies the rules of the lines is a complete formula-only
-block. `formula_only` answers whether a block is one, and the construction
-refuses such a block under `!egm` and `!time_iteration`, naming `!explicit`
-(`levels.construct`); a block of those methods that reads a value input or
-states the relation the method solves is no such block and is checked by the
-method's own rules.
+closed form types `!explicit` on the builder in a block of an addition and
+writes one line `output = expression` for each output, `c = κ*(m - L)`. The
+lines stand in place of the declared lines, which stay in the block marked
+`!doc`; an expression may read the states of the builder's output perch, the parameters,
+the derived parameters and the block's earlier local names. This module, which
+the construction reads, imports nothing above the construction.
 """
 
 from __future__ import annotations
@@ -60,10 +20,11 @@ from bellman.fold.wire_terms import (
     term_nodes,
 )
 from bellman.native.records import refuse_at_entry
+from bellman.native.versions import stored
 from bellman.refusals import ConstructionError
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import CONTROL, DOC, SHOCK, VALUE_ROLES, WRITTEN_MARK
+from bellman.syntax.vocabulary import CONTROL, DOC, SHOCK, VALUE_ROLES, spelled_name
 
 __all__ = (
     "CHOICES",
@@ -94,7 +55,7 @@ def method_entry(stage, block):
     return next(
         (
             record
-            for record in stage.definitions.values()
+            for record in stored(stage, "definitions").values()
             if record.kind == "typing"
             and record.identity.address == block
             and record.identity.field == "method"
@@ -106,7 +67,7 @@ def method_entry(stage, block):
 def _spelled(identity):
     """An output of a header as the file writes it, the field with the mark
     of its perch, `V[<]`."""
-    return identity.field + WRITTEN_MARK.get(identity.perch, "")
+    return spelled_name(identity.field, identity.perch)
 
 
 def _forward_fault(ctx, block, outputs):
@@ -125,9 +86,10 @@ def _forward_fault(ctx, block, outputs):
 
 
 def check_addition(stage, block, lines):
-    """The check of the builder `block` whose method is `!explicit` on the
-    reading `stage` of the stage at its declared level, before the operative
-    level is constructed: `lines` are the statements an addition appends to
+    """The check of the builder `block` whose method is `!explicit` on
+    `stage`, the stage of the stage file's tree without the lines an addition
+    appends, made before the stage of the union: `lines` are the statements an
+    addition appends to
     the block of the builder's id whose header types the method, empty where
     no addition appends one. A forward builder, a builder with no appended
     line and a block whose lines write no output of the builder are refused
@@ -145,7 +107,7 @@ def check_addition(stage, block, lines):
             "explicit functions of the states of its perch and the parameters, and no addition "
             "appends a line to the block; the explicit lines are written in an addition, in a "
             f"block `[id={block}, {block}.method : !explicit]`, and stand in place of the "
-            "declared lines at the operative level",
+            "declared lines",
             f"Write in the methods file the block `[id={block}, {block}.method : !explicit] "
             f"{{ {first} = <expression> }}`",
         )
@@ -185,15 +147,14 @@ def _written(core):
 
 
 def explicit_faults(stage, block):
-    """The faults that keep the operative lines of the builder `block` of
-    `stage` from being an explicit solution, in the order of the lines, each
-    a triple of the sentence that states it, the edit that removes it and
-    the address of the line at fault, None for a fault of no line; the empty
-    tuple for a complete formula-only block. `stage` is the reading of the
-    stage at its operative level, whose lines of the builder are the lines a
-    solution method's addition appends, where one appends lines, and the
-    stage file's lines otherwise; the stage file's lines are the operative
-    lines of an `!egm` or `!time_iteration` builder alone, since
+    """The faults that keep the lines of the builder `block` of `stage` from
+    being an explicit solution, in the order of the lines, each a triple of
+    the sentence that states it, the edit that removes it and the address of
+    the line at fault, None for a fault of no line; the empty tuple for a
+    complete formula-only block. A line marked `!doc` is passed over, so the
+    lines read are those a solution method's addition appends, where one
+    appends lines, and the stage file's lines otherwise; the stage file's
+    lines are read for an `!egm` or `!time_iteration` builder alone, since
     `check_addition` refuses an `!explicit` builder with no appended line."""
     box = next((held for held in blocks_of(stage) if held.name == block), None)
     if box is None:
@@ -245,9 +206,7 @@ def explicit_faults(stage, block):
 
 def _defining_fault(ctx, block, perch, core, where):
     """The fault of a line that defines no name by an expression at the
-    builder's output perch: a relation, a complementarity, a left side that
-    is no single name, and a name defined at another perch, the candidate of
-    a grid method; None for a defining line."""
+    builder's output perch `perch`; None for a defining line."""
     if not isinstance(core, T.Equation) or not isinstance(core.lhs, T.Sym):
         return (
             f"{where} states a relation rather than defining one name by an expression; a "
@@ -273,16 +232,10 @@ def _defining_fault(ctx, block, perch, core, where):
 
 
 def _reading_fault(ctx, block, perch, inputs, rhs, where, local):
-    """The fault of a right side that reads an input of the builder's header,
-    a value input or a derivative of one or a control at which a value
-    builder's declared lines are read, a value, a field at another perch or
-    a name the stage does not define, or that applies an operator; None for
-    a right side that reads states of the output perch, parameters, derived
-    parameters, functions and earlier local names. A derived parameter is
-    admitted with the functions, among which `StageNames.function_names`
-    holds it, since a kernel writes it through its definition (build
-    contract §5). The reads are checked before the operators, so that a line
-    `c = (β*D_{a}V[>])^(-1/ρ)` is refused for the value input it reads."""
+    """The fault of a right side that reads a control input, a value, a field
+    at another perch or an undefined name, or applies an operator; or None."""
+    # a derived parameter is admitted with the functions, among which
+    # `StageNames.function_names` holds it
     functions = ctx.function_names
     for name, side in symbol_occurrences(rhs):
         if name in functions or (side is None and name in local):
@@ -290,7 +243,7 @@ def _reading_fault(ctx, block, perch, inputs, rhs, where, local):
         identity = ctx.resolve(name, block, side)
         if identity.kind == "parameter":
             continue
-        spelled = name + WRITTEN_MARK.get(identity.perch, "") if identity.perch else name
+        spelled = spelled_name(name, identity.perch)
         role = ctx.role(identity) or ctx.role_by_name(identity)
         if identity in inputs and role == CONTROL:
             return (
@@ -330,6 +283,8 @@ def _reading_fault(ctx, block, perch, inputs, rhs, where, local):
                 "no state, control or parameter of the stage",
                 f"Define {name} by an earlier line of the block",
             )
+    # the reads are checked before the operators, so that a line
+    # `c = (β*D_{a}V[>])^(-1/ρ)` is refused for the value input it reads
     for node in term_nodes(rhs):
         if isinstance(node, T.Operator):
             return (
@@ -354,10 +309,10 @@ def formula_only(stage, block):
 
 def check_explicit(stage, block, spans=None):
     """The check of the lines of the builder `block` whose method is
-    `!explicit`, on the reading `stage` of the stage at its operative level:
-    the first fault of `explicit_faults` is refused under
-    `explicit-solution`, at the position of the line at fault, which `spans`,
-    the span table of the operative level, holds at the line's address, and
+    `!explicit`, on `stage`: the first fault of `explicit_faults` is refused
+    under `explicit-solution`, at the position of the line at fault, which
+    `spans`, the span table of the stage's tree, holds at the line's address,
+    and
     at the entry that types the method where no line is at fault or the
     table holds no position. That each output's row has an executable
     compiled kernel is checked where the version is bound

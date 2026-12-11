@@ -5,22 +5,22 @@ applications/portfolio-choice/declaration/stages/port/port.bl
 
 PERCHES ──────────────────────────────────────────────────────────────────────
   ≺ arrival        k≺ state, V≺ value
-  ∼ decision       k_d state, ς control, V value
+  ∼ decision       k_d∼ state, ς∼ control, V∼ value
   ≻ continuation   m_next≻ state, V≻ value
   ∼ → ≻            Ψ, θ drawn after decision, before continuation
 
-FIELDS ───────────────────────────────────────────────────────────────────────
-  states           k≺ at arrival, k_d at decision, m_next≻ at continuation
-  controls         ς at decision
+VARIABLES ────────────────────────────────────────────────────────────────────
+  states           k≺ at arrival, k_d∼ at decision, m_next≻ at continuation
+  controls         ς∼ at decision
   values           V at every perch
   shocks           Ψ, θ, drawn between decision and continuation
 
 BLOCKS ───────────────────────────────────────────────────────────────────────
-  → arvl_to_dcsn   (k≺) : !arvl -> (k_d) : !dcsn
-  → dcsn_to_cntn   (k_d, Ψ, θ) : !dcsn, at ς -> (m_next≻) : !cntn
-  ← cntn_to_dcsn   (V≻) : !cntn, at ς -> (V) : !dcsn
-  ← dcsn_to_arvl   (V) : !dcsn -> (V≺) : !arvl
-  ← policy         (V≻) : !cntn -> (ς) : !dcsn
+  → arvl_to_dcsn   (k≺) : !arvl -> (k_d∼) : !dcsn
+  → dcsn_to_cntn   (k_d∼, Ψ, θ) : !dcsn, at ς∼ -> (m_next≻) : !cntn
+  ← cntn_to_dcsn   (V≻) : !cntn, at ς∼ -> (V∼) : !dcsn
+  ← dcsn_to_arvl   (V∼) : !dcsn -> (V≺) : !arvl
+  ← policy         (V≻) : !cntn -> (ς∼) : !dcsn
 
 DEFINITIONS ──────────────────────────────────────────────────────────────────
   kind                 count   in file order
@@ -40,59 +40,59 @@ DEFINITIONS ──────────────────────�
 
 GRAPHS ───────────────────────────────────────────────────────────────────────
   initial diagrams  backward present, forward present
-  builders          backward   𝑉≻ ↦ 𝑉≺, 𝜍(k_d)
+  builders          backward   𝑉≻ ↦ 𝑉≺, 𝜍∼(k_d)
                     forward    μ≺ ↦ μ≻
 
 BINDINGS ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
-  calibration      none   calibrate(stage, source)
-  methods          none   methodize(stage, source)
-  settings         none   configure(stage, source)
+  calibration      none   stage = stage.bind(parameters)
+  methods          none   stage = stage.bind(methods)
+  settings         none   stage = stage.bind(settings)
 
 DIRECTIONS ───────────────────────────────────────────────────────────────────
-  forward    ≺ k≺  →  ∼ k_d  → Ψ, θ drawn →  ≻ m_next≻
-  backward   ≺ V≺  ←  ∼ V  ←  ≻ V≻
-  policy     ∼ ς  ←  ≻ V≻
+  forward    ≺ k≺  →  ∼ k_d∼  → Ψ, θ drawn →  ≻ m_next≻
+  backward   ≺ V≺  ←  ∼ V∼  ←  ≻ V≻
+  policy     ∼ ς∼  ←  ≻ V≻
 
 ==== stage ====
 STAGE port
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   backward
-    in   𝑉≻  : ℝ₊₊ → ℝ
+    in   𝑉≻  : (m_next : ℝ₊₊) → ℝ
          ──────────────────────────────────────
-    out  𝑉≺  : ℝ₊ → ℝ
-         𝜍   : ℝ₊ → [0, 1],  𝜍(k_d) ∈ Γ_ς(k_d)
+    out  𝑉≺  : (k : ℝ₊) → ℝ
+         𝜍∼  : (k_d : ℝ₊) → [0, 1],  𝜍∼(k_d) ∈ Γ_ς(k_d)
   forward
     in   μ≺  : finite measure on ℝ₊
          ──────────────────────────────────────
     out  μ≻  : finite measure on ℝ₊₊
 
 Declared
-  𝜍(k_d) ∈ argmax_{ς ∈ Γ_ς(k_d)} [E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, ς, Ψ, θ))]]
+  𝜍∼(k_d) ∈ argmax_{ς ∈ Γ_ς(k_d)} [E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, ς, Ψ, θ))]]
 
 Operations
   backward
     1  cntn_to_dcsn
-       in: 𝑉≻                           out: 𝑉
+       in: 𝑉≻                           out: 𝑉∼
 
     2  dcsn_to_arvl
-       in: 𝑉                            out: 𝑉≺
+       in: 𝑉∼                           out: 𝑉≺
 
     3  policy
-       in: 𝑉≻                           out: 𝜍
+       in: 𝑉≻                           out: 𝜍∼
 
   forward
     1  arvl_to_dcsn
-       in: μ≺                           out: μ
+       in: μ≺                           out: μ∼
 
     2  dcsn_to_cntn
-       in: μ                            out: μ≻
+       in: μ∼                           out: μ≻
 
 Conditions
-  cntn_to_dcsn:Aggregation  𝑉(k_d) ∈ ℝ
+  cntn_to_dcsn:Aggregation  𝑉∼(k_d) ∈ ℝ
   dcsn_to_arvl:Aggregation  𝑉≺(k) ∈ ℝ
-  policy.foc:Aggregation:1  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
-  cntn_to_dcsn.marginal     ¬(¬(D_{m_next}(V[>]) ∈ ℝ)
+  policy.foc:Aggregation:1  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
+  cntn_to_dcsn.marginal     ¬(¬(D_{m_next}V≻ ∈ ℝ)
                               ∧ ς · Ψ + (1 − ς) · R ∈ [0, 0])
   cntn_to_dcsn.marginal     marginal-reading: the right side of each
                               derivative line equals the derivative, in the
@@ -135,8 +135,8 @@ File
 
 Perches
   ≺  arrival, written [<]
+  ∼  decision, written bare or [~]
   ≻  continuation, written [>]
-     unmarked: decision
 
 Appendix
   Bellman-SYM, Appendix C
@@ -147,13 +147,13 @@ Appendix
 STAGE port / BACKWARD BLOCK cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
-       ──────────
-  out  V   : {V}
+  in   V≻  : ℝ @ !vlu @ !cntn
+       ──────────────────────
+  out  V∼  : ℝ @ !vlu @ !dcsn
 
 Conditions
-  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ ς · Ψ + (1 − ς) · R ∈ [0, 0])
-  𝑉(k_d) ∈ ℝ
+  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ ς · Ψ + (1 − ς) · R ∈ [0, 0])
+  𝑉∼(k_d) ∈ ℝ
   marginal-reading: the right side of each derivative line equals the
     derivative, in the named coordinate, of the value the builder writes,
     under the envelope conditions: concavity of the continuation value,
@@ -174,9 +174,9 @@ Definitions referenced
 STAGE port / BACKWARD BLOCK dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V   : {V}
-       ──────────
-  out  V≺  : {V≺}
+  in   V∼  : ℝ @ !vlu @ !dcsn
+       ──────────────────────
+  out  V≺  : ℝ @ !vlu @ !arvl
 
 Conditions
   𝑉≺(k) ∈ ℝ
@@ -189,12 +189,12 @@ Source  port.bl
 STAGE port / POLICY BLOCK policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
-       ──────────
-  out  ς   : {ς}
+  in   V≻  : ℝ @ !vlu @ !cntn
+       ────────────────────────────
+  out  ς∼  : [0, 1] @ !ctrl @ !dcsn
 
 Conditions
-  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
+  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   35  ς = argmax_{ς : Γ_ς(k_d)}(E_{Ψ,θ}(V[>]))        :: [id=objective, !doc]
@@ -208,9 +208,9 @@ Definitions referenced
 STAGE port / FORWARD BLOCK arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   k≺   : {k≺}
-       ────────────
-  out  k_d  : {k_d}
+  in   k≺    : ℝ₊ @ !state @ !arvl
+       ───────────────────────────
+  out  k_d∼  : ℝ₊ @ !state @ !dcsn
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   18  k_d = k
@@ -220,11 +220,11 @@ Source  port.bl
 STAGE port / FORWARD BLOCK dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   k_d      : {k_d}
-       Ψ        : {Ψ, θ}
-       θ        : {Ψ, θ}
-       ────────────────────
-  out  m_next≻  : {m_next≻}
+  in   k_d∼     : ℝ₊ @ !state @ !dcsn
+       Ψ        : ℝ₊₊ @ !shck
+       θ        : ℝ₊₊ @ !shck
+       ───────────────────────────────
+  out  m_next≻  : ℝ₊₊ @ !state @ !cntn
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   22  m_next = k_d*(ς*Ψ + (1-ς)*R) + θ
@@ -234,40 +234,40 @@ Source  port.bl
 STAGE port / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊₊ → ℝ
-       ─────────────────────────────────────────────────────────
-  out  𝑉   : ℝ₊ → ℝ
+  in   𝑉≻  : (m_next : ℝ₊₊) → ℝ
+       ──────────────────────────────────────────────────────────
+  out  𝑉∼  : (k_d : ℝ₊) → ℝ
 
 At
-  𝜍  : ℝ₊ → [0, 1],  𝜍(k_d) ∈ Γ_ς(k_d)
+  𝜍∼  : (k_d : ℝ₊) → [0, 1],  𝜍∼(k_d) ∈ Γ_ς(k_d)
 
 Operations
   1  Pullback
-     in: 𝑉≻                             out: 𝑉≻ ∘ 𝑔≻(·, 𝜍, ·, ·)
-     ───────────────────────────────────────────────────────────
-     rule: (𝑉≻ ∘ 𝑔≻(·, 𝜍, ·, ·))(k_d, Ψ, θ) = 𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))
+     in: 𝑉≻                             out: 𝑉≻ ∘ 𝑔≻(·, 𝜍∼, ·, ·)
+     ────────────────────────────────────────────────────────────
+     rule: (𝑉≻ ∘ 𝑔≻(·, 𝜍∼, ·, ·))(k_d, Ψ, θ) = 𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ))
 
   2  value:Expectation:1
      in: (1)
-     out: k_d ↦ E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))]
-     ───────────────────────────────────────────────────────────
-     rule: (2)(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))]
+     out: k_d ↦ E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ))]
+     ────────────────────────────────────────────────────────────
+     rule: (2)(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ))]
 
   3  Aggregation
-     in: (2)                            out: 𝑉
-     ───────────────────────────────────────────────────────────
-     rule: 𝑉(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))]
+     in: (2)                            out: 𝑉∼
+     ────────────────────────────────────────────────────────────
+     rule: 𝑉∼(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ))]
 
   4  Evaluation
-     in: 𝑉                              out: 𝑉
-     ───────────────────────────────────────────────────────────
-     rule: 𝑉 : ℝ₊ → ℝ
-           D_{k_d}𝑉(k_d)
-             = E_{Ψ, θ}[D_{m_next}𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ)) · (𝜍(k_d) · Ψ
-                            + (1 − 𝜍(k_d)) · R)]
+     in: 𝑉∼                             out: 𝑉∼
+     ────────────────────────────────────────────────────────────
+     rule: 𝑉∼ : (k_d : ℝ₊) → ℝ
+           D_{k_d}𝑉∼(k_d)
+             = E_{Ψ, θ}[D_{m_next}𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ)) · (𝜍∼(k_d) · Ψ
+                            + (1 − 𝜍∼(k_d)) · R)]
 
 Conditions
-  Aggregation  𝑉(k_d) ∈ ℝ
+  Aggregation  𝑉∼(k_d) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   26  V        = E_{Ψ,θ}(V[>])                            :: [id=value]
@@ -285,13 +285,13 @@ Definitions referenced
 STAGE port / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊₊ → ℝ
-       ────────────────────────
-  out  𝑉≻ ∘ 𝑔≻(·, 𝜍, ·, ·)
-           : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
+  in   𝑉≻  : (m_next : ℝ₊₊) → ℝ
+       ──────────────────────────────────────
+  out  𝑉≻ ∘ 𝑔≻(·, 𝜍∼, ·, ·)
+           : (k_d : ℝ₊, Ψ : ℝ₊₊, θ : ℝ₊₊) → ℝ
 
 Rule
-  (𝑉≻ ∘ 𝑔≻(·, 𝜍, ·, ·))(k_d, Ψ, θ) = 𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))
+  (𝑉≻ ∘ 𝑔≻(·, 𝜍∼, ·, ·))(k_d, Ψ, θ) = 𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ))
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   22  m_next = k_d*(ς*Ψ + (1-ς)*R) + θ
@@ -306,14 +306,14 @@ Definitions referenced
 STAGE port / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / value:Expectation:1
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻ ∘ 𝑔≻(·, 𝜍, ·, ·)
-         : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ
-       ─────────────────────────────────────────
-  out  k_d ↦ E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))]
-         : ℝ₊ → ℝ
+  in   𝑉≻ ∘ 𝑔≻(·, 𝜍∼, ·, ·)
+         : (k_d : ℝ₊, Ψ : ℝ₊₊, θ : ℝ₊₊) → ℝ
+       ──────────────────────────────────────────
+  out  k_d ↦ E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ))]
+         : (k_d : ℝ₊) → ℝ
 
 Rule
-  value:Expectation:1(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))]
+  value:Expectation:1(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ))]
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   13  (Ψ, θ) ~ LogNormal((μ_Ψ, μ_θ),
@@ -331,16 +331,16 @@ Definitions referenced
 STAGE port / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   k_d ↦ E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))]
-          : ℝ₊ → ℝ
-       ─────────────────────────────────────────
-  out  𝑉  : ℝ₊ → ℝ
+  in   k_d ↦ E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ))]
+           : (k_d : ℝ₊) → ℝ
+       ──────────────────────────────────────────
+  out  𝑉∼  : (k_d : ℝ₊) → ℝ
 
 Rule
-  𝑉(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))]
+  𝑉∼(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ))]
 
 Conditions
-  𝑉(k_d) ∈ ℝ
+  𝑉∼(k_d) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   26  V        = E_{Ψ,θ}(V[>])  :: [id=value]
@@ -355,16 +355,16 @@ Definitions referenced
 STAGE port / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉  : ℝ₊ → ℝ
-       ───────────
-  out  𝑉  : ℝ₊ → ℝ
+  in   𝑉∼  : (k_d : ℝ₊) → ℝ
+       ────────────────────
+  out  𝑉∼  : (k_d : ℝ₊) → ℝ
 
 Rule
-  𝑉(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))]
-  𝑉 : ℝ₊ → ℝ
-  D_{k_d}𝑉(k_d)
-    = E_{Ψ, θ}[D_{m_next}𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ)) · (𝜍(k_d) · Ψ
-                   + (1 − 𝜍(k_d)) · R)]
+  𝑉∼(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ))]
+  𝑉∼ : (k_d : ℝ₊) → ℝ
+  D_{k_d}𝑉∼(k_d)
+    = E_{Ψ, θ}[D_{m_next}𝑉≻(𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ)) · (𝜍∼(k_d) · Ψ
+                   + (1 − 𝜍∼(k_d)) · R)]
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   27  D_{k_d}V = E_{Ψ,θ}(D_{m_next}V[>]*(ς*Ψ + (1-ς)*R))  :: [id=marginal]
@@ -380,25 +380,25 @@ Definitions referenced
 STAGE port / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉   : ℝ₊ → ℝ
-       ────────────────────────────────────────────
-  out  𝑉≺  : ℝ₊ → ℝ
+  in   𝑉∼  : (k_d : ℝ₊) → ℝ
+       ─────────────────────────────────────────────
+  out  𝑉≺  : (k : ℝ₊) → ℝ
 
 Operations
   1  Pullback
-     in: 𝑉                              out: 𝑉 ∘ 𝑔≺
-     ──────────────────────────────────────────────
-     rule: (𝑉 ∘ 𝑔≺)(k) = 𝑉(𝑔≺(k))
+     in: 𝑉∼                             out: 𝑉∼ ∘ 𝑔≺
+     ───────────────────────────────────────────────
+     rule: (𝑉∼ ∘ 𝑔≺)(k) = 𝑉∼(𝑔≺(k))
 
   2  Aggregation
      in: (1)                            out: 𝑉≺
-     ──────────────────────────────────────────────
-     rule: 𝑉≺(k) = 𝑉(𝑔≺(k))
+     ───────────────────────────────────────────────
+     rule: 𝑉≺(k) = 𝑉∼(𝑔≺(k))
 
   3  Evaluation
      in: 𝑉≺                             out: 𝑉≺
-     ──────────────────────────────────────────────
-     rule: 𝑉≺ : ℝ₊ → ℝ
+     ───────────────────────────────────────────────
+     rule: 𝑉≺ : (k : ℝ₊) → ℝ
 
 Conditions
   Aggregation  𝑉≺(k) ∈ ℝ
@@ -414,13 +414,13 @@ Definitions referenced
 STAGE port / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉  : ℝ₊ → ℝ
-       ───────────
-  out  𝑉 ∘ 𝑔≺
-          : ℝ₊ → ℝ
+  in   𝑉∼  : (k_d : ℝ₊) → ℝ
+       ────────────────────
+  out  𝑉∼ ∘ 𝑔≺
+           : (k : ℝ₊) → ℝ
 
 Rule
-  (𝑉 ∘ 𝑔≺)(k) = 𝑉(𝑔≺(k))
+  (𝑉∼ ∘ 𝑔≺)(k) = 𝑉∼(𝑔≺(k))
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   18  k_d = k
@@ -433,13 +433,13 @@ Definitions referenced
 STAGE port / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉 ∘ 𝑔≺
-           : ℝ₊ → ℝ
-       ────────────
-  out  𝑉≺  : ℝ₊ → ℝ
+  in   𝑉∼ ∘ 𝑔≺
+           : (k : ℝ₊) → ℝ
+       ──────────────────
+  out  𝑉≺  : (k : ℝ₊) → ℝ
 
 Rule
-  𝑉≺(k) = 𝑉(𝑔≺(k))
+  𝑉≺(k) = 𝑉∼(𝑔≺(k))
 
 Conditions
   𝑉≺(k) ∈ ℝ
@@ -455,13 +455,13 @@ Definitions referenced
 STAGE port / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≺  : ℝ₊ → ℝ
-       ────────────
-  out  𝑉≺  : ℝ₊ → ℝ
+  in   𝑉≺  : (k : ℝ₊) → ℝ
+       ──────────────────
+  out  𝑉≺  : (k : ℝ₊) → ℝ
 
 Rule
-  𝑉≺(k) = 𝑉(𝑔≺(k))
-  𝑉≺ : ℝ₊ → ℝ
+  𝑉≺(k) = 𝑉∼(𝑔≺(k))
+  𝑉≺ : (k : ℝ₊) → ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   𝑔≺    port:g:arvl_to_dcsn
@@ -471,12 +471,12 @@ Definitions referenced
 STAGE port / POLICY BUILDER policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊₊ → ℝ
+  in   𝑉≻  : (m_next : ℝ₊₊) → ℝ
        ────────────────────────────────────────────────────────────
-  out  𝜍   : ℝ₊ → [0, 1],  𝜍(k_d) ∈ Γ_ς(k_d)
+  out  𝜍∼  : (k_d : ℝ₊) → [0, 1],  𝜍∼(k_d) ∈ Γ_ς(k_d)
 
 Declared
-  𝜍(k_d) ∈ argmax_{ς ∈ Γ_ς(k_d)} [E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, ς, Ψ, θ))]]
+  𝜍∼(k_d) ∈ argmax_{ς ∈ Γ_ς(k_d)} [E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, ς, Ψ, θ))]]
 
 Operations
   1  Pullback
@@ -496,17 +496,17 @@ Operations
      rule: r₁ = E_{Ψ, θ}[D_{m_next}𝑉≻(𝑔≻(k_d, ς, Ψ, θ)) · (Ψ − R)]
 
   4  foc:Aggregation
-     in: r₁                             out: 𝜍
+     in: r₁                             out: 𝜍∼
      ──────────────────────────────────────────────────────────────
      rule: ς = solve_{ς}(r₁)
 
   5  Evaluation
-     in: 𝜍                              out: 𝜍
+     in: 𝜍∼                             out: 𝜍∼
      ──────────────────────────────────────────────────────────────
-     rule: 𝜍 : ℝ₊ → [0, 1],  𝜍(k_d) ∈ Γ_ς(k_d)
+     rule: 𝜍∼ : (k_d : ℝ₊) → [0, 1],  𝜍∼(k_d) ∈ Γ_ς(k_d)
 
 Conditions
-  foc:Aggregation:1  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
+  foc:Aggregation:1  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   35  ς = argmax_{ς : Γ_ς(k_d)}(E_{Ψ,θ}(V[>]))        :: [id=objective, !doc]
@@ -524,7 +524,7 @@ Definitions referenced
 STAGE port / POLICY BUILDER policy / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊₊ → ℝ
+  in   𝑉≻  : (m_next : ℝ₊₊) → ℝ
        ─────────────────────────────────────────────────────────────────
   out  𝑉≻ ∘ 𝑔≻
            : {k_d, ς, Ψ, θ ∈ ℝ₊ × [0, 1] × ℝ₊₊ × ℝ₊₊ | ς ∈ Γ_ς(k_d)} → ℝ
@@ -557,7 +557,7 @@ Rule
   (k_d, ς, Ψ, θ) ↦ D_{m_next}𝑉≻(𝑔≻(k_d, ς, Ψ, θ)) · (Ψ − R)
 
 Conditions
-  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
+  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   36  ς = solve_{ς}(E_{Ψ,θ}(D_{m_next}V[>]*(Ψ - R)))  :: [id=foc]
@@ -586,7 +586,7 @@ Rule
   r₁ = E_{Ψ, θ}[D_{m_next}𝑉≻(𝑔≻(k_d, ς, Ψ, θ)) · (Ψ − R)]
 
 Conditions
-  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
+  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   13  (Ψ, θ) ~ LogNormal((μ_Ψ, μ_θ),
@@ -609,14 +609,14 @@ Signature
   in   r₁  : {k_d, ς ∈ ℝ₊ × [0, 1] | ς ∈ Γ_ς(k_d)}
                → UNRESOLVED[policy.foc:Expectation:1; result set]
        ──────────────────────────────────────────────────────────
-  out  𝜍   : ℝ₊ → [0, 1],  𝜍(k_d) ∈ Γ_ς(k_d)
+  out  𝜍∼  : (k_d : ℝ₊) → [0, 1],  𝜍∼(k_d) ∈ Γ_ς(k_d)
 
 Rule
   ς = solve_{ς}(r₁)
   r₁ = E_{Ψ, θ}[D_{m_next}𝑉≻(𝑔≻(k_d, ς, Ψ, θ)) · (Ψ − R)]
 
 Conditions
-  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
+  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   36  ς = solve_{ς}(E_{Ψ,θ}(D_{m_next}V[>]*(Ψ - R)))  :: [id=foc]
@@ -633,13 +633,13 @@ Definitions referenced
 STAGE port / POLICY BUILDER policy / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝜍  : ℝ₊ → [0, 1],  𝜍(k_d) ∈ Γ_ς(k_d)
-       ────────────────────────────────────
-  out  𝜍  : ℝ₊ → [0, 1],  𝜍(k_d) ∈ Γ_ς(k_d)
+  in   𝜍∼  : (k_d : ℝ₊) → [0, 1],  𝜍∼(k_d) ∈ Γ_ς(k_d)
+       ──────────────────────────────────────────────
+  out  𝜍∼  : (k_d : ℝ₊) → [0, 1],  𝜍∼(k_d) ∈ Γ_ς(k_d)
 
 Rule
   ς = solve_{ς}(r₁)
-  𝜍 : ℝ₊ → [0, 1],  𝜍(k_d) ∈ Γ_ς(k_d)
+  𝜍∼ : (k_d : ℝ₊) → [0, 1],  𝜍∼(k_d) ∈ Γ_ς(k_d)
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   Γ_ς   port:correspondence:Γ_ς
@@ -650,14 +650,24 @@ STAGE port / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   μ≺  : finite measure on ℝ₊
-       ───────────────────────────────────────
-  out  μ   : finite measure on ℝ₊
+       ────────────────────────────────────────
+  out  μ∼  : finite measure on ℝ₊
+
+Forward interpretations
+  !var → !var
+    map  Compose the individual updates.
+    in   k≺
+    out  k_d∼
+  !measure → !measure
+    map  Compose the measure operations.
+    in   μ≺ on k≺
+    out  μ∼ on k_d∼
 
 Operations
   1  Pushforward
-     in: μ≺                             out: μ
-     ─────────────────────────────────────────
-     rule: μ(B) = μ≺({k≺ ∈ ℝ₊ | 𝑔≺(k≺) ∈ B})
+     in: μ≺                             out: μ∼
+     ──────────────────────────────────────────
+     rule: μ∼(B) = μ≺({k ∈ ℝ₊ | 𝑔≺(k) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   18  k_d = k
@@ -672,10 +682,20 @@ STAGE port / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn) / Pushforward
 Signature
   in   μ≺  : finite measure on ℝ₊
        ──────────────────────────
-  out  μ   : finite measure on ℝ₊
+  out  μ∼  : finite measure on ℝ₊
+
+Forward interpretations
+  !var → !var
+    map  Apply the law of motion to each realized input.
+    in   k≺
+    out  k_d∼
+  !measure → !measure
+    map  Push the joint law forward.
+    in   μ≺ on k≺
+    out  μ∼ on k_d∼
 
 Rule
-  μ(B) = μ≺({k≺ ∈ ℝ₊ | 𝑔≺(k≺) ∈ B})
+  μ∼(B) = μ≺({k ∈ ℝ₊ | 𝑔≺(k) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   18  k_d = k
@@ -688,27 +708,37 @@ Definitions referenced
 STAGE port / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ   : finite measure on ℝ₊
-       ────────────────────────────────────────────────
+  in   μ∼  : finite measure on ℝ₊
+       ─────────────────────────────────────────────────
   out  μ≻  : finite measure on ℝ₊₊
 
+Forward interpretations
+  !var → !var
+    map  Compose the individual updates.
+    in   (k_d∼, Ψ, θ)
+    out  m_next≻
+  !measure → !measure
+    map  Compose the measure operations.
+    in   μ∼ on k_d∼
+    out  μ≻ on m_next≻
+
 At
-  𝜍  : ℝ₊ → [0, 1],  𝜍(k_d) ∈ Γ_ς(k_d)
+  𝜍∼  : (k_d : ℝ₊) → [0, 1],  𝜍∼(k_d) ∈ Γ_ς(k_d)
 
 Operations
-  1  DistributionExtension:Ψ_θ
-     in: μ                              out: μ⊗P_{Ψ, θ}
-     ──────────────────────────────────────────────────
-     rule: μ⊗P_{Ψ, θ}(B)
+  1  ShockDraw:Ψ_θ
+     in: μ∼                             out: μ∼⊗P_{Ψ, θ}
+     ───────────────────────────────────────────────────
+     rule: μ∼⊗P_{Ψ, θ}(B)
              = ∫_{k_d ∈ ℝ₊} [P_{Ψ, θ}({Ψ, θ ∈ ℝ₊₊ × ℝ₊₊ | (k_d, Ψ, θ) ∈ B})]
-               μ(dk_d)
+               μ∼(dk_d)
 
   2  Pushforward
      in: (1)                            out: μ≻
-     ──────────────────────────────────────────────────
+     ───────────────────────────────────────────────────
      rule: μ≻(B)
-             = μ⊗P_{Ψ, θ}({k_d, Ψ, θ ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
-                            𝑔≻(k_d, 𝜍(k_d), Ψ, θ) ∈ B})
+             = μ∼⊗P_{Ψ, θ}({k_d, Ψ, θ ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
+                             𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   22  m_next = k_d*(ς*Ψ + (1-ς)*R) + θ
@@ -721,19 +751,28 @@ Definitions referenced
   𝑔≻        port:g:dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-==== forward dcsn_to_cntn / DistributionExtension:Ψ_θ ====
-STAGE port / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn)
-  / DistributionExtension:Ψ_θ
+==== forward dcsn_to_cntn / ShockDraw:Ψ_θ ====
+STAGE port / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn) / ShockDraw:Ψ_θ
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ  : finite measure on ℝ₊
-       ─────────────────────────────────────
-  out  μ⊗P_{Ψ, θ}
-          : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
+  in   μ∼  : finite measure on ℝ₊
+       ──────────────────────────────────────
+  out  μ∼⊗P_{Ψ, θ}
+           : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
+
+Forward interpretations
+  !var → !var
+    map  Adjoin the realized draw of Ψ, θ.
+    in   k_d∼
+    out  (k_d∼, Ψ, θ)
+  !measure → !measure
+    map  Extend by the declared shock law.
+    in   μ∼ on k_d∼
+    out  μ∼⊗P_{Ψ, θ} on (k_d∼, Ψ, θ)
 
 Rule
-  μ⊗P_{Ψ, θ}(B)
-    = ∫_{k_d ∈ ℝ₊} [P_{Ψ, θ}({Ψ, θ ∈ ℝ₊₊ × ℝ₊₊ | (k_d, Ψ, θ) ∈ B})] μ(dk_d)
+  μ∼⊗P_{Ψ, θ}(B)
+    = ∫_{k_d ∈ ℝ₊} [P_{Ψ, θ}({Ψ, θ ∈ ℝ₊₊ × ℝ₊₊ | (k_d, Ψ, θ) ∈ B})] μ∼(dk_d)
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   13  (Ψ, θ) ~ LogNormal((μ_Ψ, μ_θ),
@@ -750,13 +789,24 @@ Definitions referenced
 STAGE port / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn) / Pushforward
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ⊗P_{Ψ, θ}
+  in   μ∼⊗P_{Ψ, θ}
            : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
        ──────────────────────────────────────
   out  μ≻  : finite measure on ℝ₊₊
 
+Forward interpretations
+  !var → !var
+    map  Apply the law of motion to each realized input.
+    in   (k_d∼, Ψ, θ)
+    out  m_next≻
+  !measure → !measure
+    map  Push the joint law forward.
+    in   μ∼⊗P_{Ψ, θ} on (k_d∼, Ψ, θ)
+    out  μ≻ on m_next≻
+
 Rule
-  μ≻(B) = μ⊗P_{Ψ, θ}({k_d, Ψ, θ ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ | 𝑔≻(k_d, 𝜍(k_d), Ψ, θ) ∈ B})
+  μ≻(B)
+    = μ∼⊗P_{Ψ, θ}({k_d, Ψ, θ ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ | 𝑔≻(k_d, 𝜍∼(k_d), Ψ, θ) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   22  m_next = k_d*(ς*Ψ + (1-ς)*R) + θ
@@ -876,7 +926,7 @@ Source  port.bl
 STAGE port / BACKWARD BLOCK cntn_to_dcsn / value
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  𝑉(k_d) ∈ ℝ
+  𝑉∼(k_d) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   26  V        = E_{Ψ,θ}(V[>])  :: [id=value]
@@ -886,7 +936,7 @@ Source  port.bl
 STAGE port / BACKWARD BLOCK cntn_to_dcsn / marginal
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ ς · Ψ + (1 − ς) · R ∈ [0, 0])
+  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ ς · Ψ + (1 − ς) · R ∈ [0, 0])
   marginal-reading: the right side of each derivative line equals the
     derivative, in the named coordinate, of the value the builder writes,
     under the envelope conditions: concavity of the continuation value,
@@ -923,7 +973,7 @@ Source  port.bl
 STAGE port / POLICY BLOCK policy / foc
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
+  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   36  ς = solve_{ς}(E_{Ψ,θ}(D_{m_next}V[>]*(Ψ - R)))  :: [id=foc]
@@ -936,7 +986,8 @@ Definitions referenced
 STAGE port / LAW OF MOTION arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≺  : ℝ₊ → ℝ₊,  k ↦ k
+  𝑔≺ : (k : ℝ₊) → ℝ₊
+  k_d = 𝑔≺(k) = k
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   18  k_d = k
@@ -946,8 +997,8 @@ Source  port.bl
 STAGE port / LAW OF MOTION dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≻  : {k_d, ς, Ψ, θ ∈ ℝ₊ × [0, 1] × ℝ₊₊ × ℝ₊₊ | ς ∈ Γ_ς(k_d)} → ℝ₊₊,
-        (k_d, ς, Ψ, θ) ↦ k_d · (ς · Ψ + (1 − ς) · R) + θ
+  𝑔≻ : (k_d : ℝ₊, ς : [0, 1], Ψ : ℝ₊₊, θ : ℝ₊₊) → ℝ₊₊,  ς ∈ Γ_ς(k_d)
+  m_next = 𝑔≻(k_d, ς, Ψ, θ) = k_d · (ς · Ψ + (1 − ς) · R) + θ
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   22  m_next = k_d*(ς*Ψ + (1-ς)*R) + θ
@@ -963,13 +1014,12 @@ Definitions referenced
 STAGE port / VALUE AGGREGATOR cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≻  : {cntn_to_dcsn.value:Expectation:1, k_d, ς ∈ ℝ × ℝ₊ × [0, 1] |
-          ς ∈ Γ_ς(k_d)} → ℝ,
-        (w, k_d, ς) ↦ w
+  𝐺≻ : (w : ℝ, k_d : ℝ₊, ς : [0, 1]) → ℝ,  ς ∈ Γ_ς(k_d)
+  V∼ = 𝐺≻(w, k_d, ς) = w
 
 Conditions
-  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ ς · Ψ + (1 − ς) · R ∈ [0, 0])
-  𝑉(k_d) ∈ ℝ
+  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ ς · Ψ + (1 − ς) · R ∈ [0, 0])
+  𝑉∼(k_d) ∈ ℝ
   marginal-reading: the right side of each derivative line equals the
     derivative, in the named coordinate, of the value the builder writes,
     under the envelope conditions: concavity of the continuation value,
@@ -991,7 +1041,8 @@ Definitions referenced
 STAGE port / VALUE AGGREGATOR dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≺  : ℝ × ℝ₊ → ℝ,  (V, k) ↦ V
+  𝐺≺ : (V∼ : ℝ, k : ℝ₊) → ℝ
+  V≺ = 𝐺≺(V∼, k) = V∼
 
 Conditions
   𝑉≺(k) ∈ ℝ
@@ -1004,14 +1055,11 @@ Source  port.bl
 STAGE port / VALUE AGGREGATOR policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≻  : {V≻, k_d, ς, Ψ, θ, D_{m_next}(V≻)≻ ∈
-          ℝ × ℝ₊ × [0, 1] × ℝ₊₊ × ℝ₊₊
-            × UNRESOLVED[D_{m_next}(V≻)≻; argument set] |
-          ς ∈ Γ_ς(k_d)} → UNRESOLVED[𝐺; result set],
-        (V≻, k_d, ς, Ψ, θ, D_{m_next}(V≻)) ↦ D_{m_next}(V≻) · (Ψ − R)
+  𝐺_policy.foc:1≻(V≻, k_d, ς, Ψ, θ, D_{m_next}V≻) = D_{m_next}V≻ · (Ψ − R),
+    V≻ ∈ ℝ, k_d ∈ ℝ₊, ς ∈ [0, 1], Ψ ∈ ℝ₊₊, θ ∈ ℝ₊₊, ς ∈ Γ_ς(k_d)
 
 Conditions
-  ¬(¬(D_{m_next}(V[>]) ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
+  ¬(¬(D_{m_next}V≻ ∈ ℝ) ∧ Ψ − R ∈ [0, 0])
 ──────────────────────────────────────────────────────────────────────────────
 Source  port.bl
   35  ς = argmax_{ς : Γ_ς(k_d)}(E_{Ψ,θ}(V[>]))        :: [id=objective, !doc]

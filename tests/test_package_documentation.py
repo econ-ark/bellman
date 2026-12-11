@@ -28,7 +28,6 @@ import bellman.period
 import bellman.trellis
 from bellman.display import cards, drawing, printed_records, sheets
 from bellman.factory.model_explorer import PALETTE, REFUSAL_STYLE
-from bellman.native.hypergraphs import copy_native
 from bellman.semantic_rules import (
     APPENDIX,
     RULES_STATED_ELSEWHERE,
@@ -45,15 +44,16 @@ from bellman.stage import (
 )
 from bellman.stage.denotations import card
 from bellman.stage.encoding import StageEncoding
-from bellman.stage.kernels import Kernel, kernel
+from bellman.stage.kernels import kernel_of
 
-# the nine pages of the API of the stage object, one for each level of the
+# the pages of the API of the stage object, one for each level of the
 # way in, whose listings `docs/_hooks/stage_object_page.py` prints from the
 # package
 STAGE_OBJECT_PAGES = tuple(
     f"docs/Bellman-Sym/API/stage/{name}.md"
     for name in (
         "01-the-stage",
+        "01a-variables-and-functions",
         "02-initial",
         "03-build",
         "04-builder",
@@ -66,7 +66,7 @@ STAGE_OBJECT_PAGES = tuple(
 )
 
 
-# the nine pages of the stage object, with the page of the language on a stage
+# the pages of the stage object, with the page of the language on a stage
 # and the overview of the semantics
 STAGE_PAGES_WITH_OVERVIEWS = STAGE_OBJECT_PAGES + (
     "docs/Bellman-Sym/01-stage.md",
@@ -345,20 +345,9 @@ def test_no_page_of_the_calculus_writes_a_function_in_the_roman_type_of_a_field(
     assert [form for form in forms if form in shown] == []
 
 
-def test_the_illustrative_example_states_that_a_function_is_italic_and_a_field_roman(
-    text_of,
-):
-    """The illustrative example of the calculus states the types in which a
-    function, a field and a variable are written, and not the former sentence
-    that roman letters denote functions."""
-    note = text_of("docs/bellman-calculus/02-Illustrative example.md")
-    assert "roman letters denote functions" not in note
-    phrases = (
-        "A function is italic",
-        "A field is a roman capital",
-        "A variable is italic",
-    )
-    assert [phrase for phrase in phrases if phrase not in note] == []
+def test_the_illustrative_example_evaluates_the_function_at_one_individuals_savings(text_of):
+    chapter = text_of("docs/bellman-calculus/02-Illustrative example.md")
+    assert r"\mathrm V_{\succ,i}=v_\succ(a_i)" in chapter
 
 
 # the phrases that read a parameter or the policy as a parameter of a builder,
@@ -397,7 +386,7 @@ def test_agents_md_states_how_the_package_names_and_draws_the_semgraph(text_of):
     and draws the pieces of the semgraph."""
     agents = text_of("AGENTS.md")
     passages = (
-        "Pullback of the function 𝑉 along the law of motion 𝑔",
+        "Pullback of 𝑉∼ along the law of motion 𝑔≺",
         "n initial diagram, a builders graph, a grain or a value bundle",
         "`signature()` answers one record with two parts, `inputs` and `outputs`; a decision "
         "builder's or a decision push-forward's is the signature of the operator at a policy",
@@ -533,10 +522,10 @@ def test_no_module_of_the_package_writes_a_phrase_or_a_row_label_that_the_views_
 
 
 # the former names of verbs and of operators: the verbs `face` and `compile`,
-# now `view` and `compile_kernel`, the attribute `views`, the queries of the
-# inputs and outputs of a view, the builders graph and the initial diagram as
-# functions, and the operator that the pullback along the law of motion
-# replaced
+# now `view` and the read `func` of a kernel, the attribute `views`, the
+# queries of the inputs and outputs of a view, the builders graph and the
+# initial diagram as functions, and the operator that the pullback along the
+# law of motion replaced
 FORMER_NAMES_OF_VERBS_AND_OPERATORS = (
     "Substitution of the law of motion",
     "face(",
@@ -601,15 +590,15 @@ def test_an_operation_of_a_builder_read_by_its_name_prints_its_card_and_its_kern
     """An operation of a builder read by its name as a key prints the card and
     the kernel of its box."""
     box = cons.dcsn.builder.bwd["pullback"]
-    assert (str(box), box.kernel()) == (card(cons, box.box), kernel(cons, box.box))
+    assert (str(box), box.kernel) == (card(cons, box.box), kernel_of(cons, box.box))
 
 
 def test_the_pullback_of_a_calibrated_stage_compiles_its_law_of_motion(cons):
     """The pullback of a calibrated copy of `cons` compiles the law of motion
     along which it pulls the continuation value back."""
-    calibrated = copy_native(cons).calibrate({"ρ": 2.0})
+    calibrated = cons.bind({"ρ": 2.0})
     # 𝑔(m_d, c) = m_d − c at m_d = 2 and c = 0.5
-    assert float(calibrated.dcsn.builder.bwd["pullback"].compile_kernel()(2, 0.5)) == 1.5
+    assert float(calibrated.dcsn.builder.bwd["pullback"].kernel.func(2, 0.5)) == 1.5
 
 
 def test_a_node_id_reaches_a_sub_builder_as_a_key_and_not_as_an_attribute(sa_savings):
@@ -617,7 +606,7 @@ def test_a_node_id_reaches_a_sub_builder_as_a_key_and_not_as_an_attribute(sa_sav
     operation inside it, reaches that operation, and the node id read as an
     attribute is refused."""
     nested = sa_savings.dcsn.builder.bwd["risk_ce", "expectation:1"]
-    assert nested.kernel() == kernel(sa_savings, nested.box)
+    assert nested.kernel == kernel_of(sa_savings, nested.box)
     with pytest.raises(AttributeError):
         sa_savings.dcsn.builder.bwd.risk_ce
 
@@ -661,7 +650,7 @@ def test_the_definitions_print_the_card_of_a_record_named_by_its_identity(cons):
     """The definitions print, for the identity of a record, the card of that
     record."""
     identity = "cons:G:cntn_to_dcsn"
-    assert str(cons.definitions.denote(identity)) == card(cons, cons.definitions[identity])
+    assert str(cons.definitions[identity].math) == card(cons, cons.definitions[identity].record)
 
 
 def test_a_builder_and_an_operation_of_a_stage_without_methods_hold_no_methods(cons):
@@ -733,7 +722,7 @@ def test_no_page_of_the_stage_object_shows_a_query_that_takes_a_box_as_its_argum
 
 # --- the docstrings of the public answers ---
 
-# the pages of the API that document the stage object: its nine pages and the
+# the pages of the API that document the stage object and the
 # index of the API
 DOCUMENTING_PAGES = STAGE_OBJECT_PAGES + ("docs/Bellman-Sym/API/index.md",)
 
@@ -757,8 +746,8 @@ def public_docstrings(cons):
     parts = [type(cons), type(cons.metadata), type(cons.provenance), type(cons.bindings)]
     handles = "Definitions Graphs GraphHandle BubbleHandle BoxHandle LineHandle"
     answering = [getattr(pieces, name) for name in handles.split()]
-    answering += [printed_records.Fields, printed_records.Diagnostics, printed_records.Methods]
-    public = records + parts + answering + [Kernel, StageEncoding]
+    answering += [printed_records.Variables, printed_records.Diagnostics, printed_records.Methods]
+    public = records + parts + answering + [printed_records.Kernel, StageEncoding]
     answers = [(held.__name__, held) for held in public]
     for held in public:
         answers.extend(
@@ -802,7 +791,18 @@ def test_no_docstring_of_a_public_answer_writes_a_call_that_the_stage_no_longer_
 ):
     """No docstring of a public record, handle or verb of a stage writes a
     call that the stage object no longer answers."""
-    retired = ("definitions.view(", "piece.view(", "operators_of(", "at(grain)")
+    # the last three are the former methods of the three layering steps, each
+    # written with the dot of its receiver; they answer with a warning, and a
+    # docstring writes `bind`
+    retired = (
+        "definitions.view(",
+        "piece.view(",
+        "operators_of(",
+        "at(grain)",
+        ".calibrate(",
+        ".methodize(",
+        ".configure(",
+    )
     assert [
         (name, form)
         for name, wording in public_docstrings
@@ -1048,10 +1048,11 @@ def test_each_page_of_the_language_that_points_to_the_table_of_rules_not_yet_che
 
 # --- the refusals ---
 
-# the seven rules whose sentence addresses a Python caller and keeps the names
+# the rules whose sentence addresses a Python caller and keeps the names
 # of the calls that raise it
 PUBLIC_API = (
     "continuation-input",
+    "supplied-result",
     "law-requirement",
     "kernel-form",
     "kernel-target",
@@ -1136,8 +1137,8 @@ def test_the_refusals_page_anchors_every_rule_by_its_name_in_the_order_of_the_vo
     assert re.findall(r'<a id="([^"]+)"></a>', page) == rules_in_order()
 
 
-def test_the_rules_that_a_python_caller_meets_are_the_seven_whose_sentence_names_a_call():
+def test_the_rules_that_a_python_caller_meets_are_the_ones_whose_sentence_names_a_call():
     """The rules of the class `public-API`, which a Python caller meets, are
-    the seven whose sentences may name a call of Python."""
+    the rules whose sentences may name a call of Python."""
     classes = {rule: class_of(rule) for rule in rules_in_order()}
     assert {rule for rule, held in classes.items() if held == "public-API"} == set(PUBLIC_API)

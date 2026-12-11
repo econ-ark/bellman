@@ -31,14 +31,16 @@ topic: [matsya]
 # Reference guides in Matsya
 
 > [!summary]
-> A **reference guide** in Matsya, one of the `matsya_guides` (in prose, the reference guides), is a saved file containing copies of published Bellman documentation pages, joined together: a fixed set of pages and the concept-wiki pages they link to or share a topic tag with. Matsya supplies selected pages to a language model as reference material alongside its role instructions and task material. The guides are produced by an operator running `matsya_guide_builder.py` with Python, when preparing or refreshing a configuration, and a record beside them lists each saved page's sections, links and tags. A language-model call reads the saved guides; rebuilding the retrieval index does not regenerate them.
+> A **reference guide** in Matsya, one of the `matsya_guides` (in prose, the reference guides), is a saved file containing copies of published Bellman documentation pages, joined together: a fixed set of pages and the concept-wiki pages they link to or share a topic tag with. Matsya supplies selected pages to a language model as reference material alongside its role instructions and task material. The person who prepares or refreshes a configuration produces the guides by running `matsya_guide_builder.py` with Python, and a record beside them lists each saved page's sections, links and tags. A language-model call reads the saved guides; rebuilding the retrieval index does not regenerate them.
 
 > [!info]- Relationship with other documents
 > **Used by:** [[bellman_sym_writer|Bellman-SYM writer]] and [[prose_writer|Prose writer]] explain the two writing roles that receive guide pages.
 > **See also:** [[matsya_collection|Matsya collection]] describes the groups of sources searched for additional passages.
 > **Related concepts:** [[matsya_instructions|Matsya instructions]] specify the tasks; [[matsya_handler|Matsya handlers]] select the material and coordinate the calls.
 
-## 1 What each guide contains
+<a id="1-what-each-guide-contains"></a>
+
+## 1 Contents of the guides
 
 A **configuration** is the folder containing Matsya's role instructions, reference guides, settings and the functions that coordinate the roles. Its `guides/` subfolder contains three guide files:
 
@@ -62,11 +64,13 @@ A [[matsya_instructions|role instruction text]], one of the `matsya_instructions
 
 For example, the Bellman-SYM writer receives instructions to produce a declaration, guide pages explaining the language's syntax and meaning, and the economic description to represent. The guide may state syntax rules, but it does not specify the particular economic model. Neither the instruction text nor the guide is a set of learned weights, the numerical parameters of the language model.
 
-## 3 When the guides are produced
+<a id="3-when-the-guides-are-produced"></a>
+
+## 3 Production of the guides
 
 Preparing or updating a configuration has three relevant steps:
 
-1. Run the operator's guide-construction script, `matsya_guide_builder.py`, with Python and `--output` naming the configuration's `guides/` folder. It reads the documentation pages its policy admits and writes the three guides and their page manifest, which records each saved page's source path, content hashes, sections, links and tags, and the policy the guides were built under. A build that cannot finish, because the policy is incomplete, a core page is missing or a page changed while the builder read it, leaves the earlier guides as they were.
+1. Run the guide-construction script, `matsya_guide_builder.py`, with Python and `--output` naming the configuration's `guides/` folder. It reads the documentation pages its policy admits and writes the three guides and their page manifest, which records each saved page's source path, content hashes, sections, links and tags, and the policy the guides were built under. A build that cannot finish, because the policy is incomplete, a core page is missing or a page changed while the builder read it, leaves the earlier guides as they were.
 2. Write the configuration's separate `manifest.json`, which records the version and hashes of the other configuration files, including the guides. The guide builder does not write this outer manifest.
 3. At the start of a job of architect mode, and of each turn of conversation mode in a configuration that enables the conversation role, Matsya loads the configuration and checks its files against that manifest, and it checks the recorded sections and links against the saved guides. Calls of the source preparer, of the two writers and of the conversation role use the selected pages from those saved guides, and the source preparer, the Bellman-SYM writer and the conversation role may request further saved pages within their allowances.
 
@@ -74,7 +78,7 @@ Editing a documentation page does not change a saved guide, and loading the conf
 
 ## 4 Relation to retrieval
 
-A **retrieval index** stores passages in a form that can be searched for a question. The operator builds it separately with `build_retrieval_index.py`, which extracts passages from reviewed sources, computes numerical text representations for similarity search, and checks the resulting index before making it available. It also records the sections, links and tags of the Markdown sources it admits, read by the same parser as the guides' and resolved by the same rules, against the sources of the link's own collection rather than the pages a guide saves. Its retrieved passages can supplement the fixed guide pages.
+A **retrieval index** stores passages in a form that can be searched for a question. The person who maintains the configuration builds it separately with `build_retrieval_index.py`, which extracts passages from reviewed sources, computes numerical text representations for similarity search, and checks the resulting index before making it available. It also records the sections, links and tags of the Markdown sources it admits, read by the same parser as the guides' and resolved by the same rules, against the sources of the link's own collection rather than the pages a guide saves. Its retrieved passages can supplement the fixed guide pages.
 
 The guide builder reads documentation pages directly. It does not search the index, build an index or train a language model. Conversely, rebuilding the retrieval index does not refresh the guide files. When a documentation change should be reflected in both, update the saved guides and the index separately.
 

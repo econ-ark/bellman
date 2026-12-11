@@ -1,16 +1,6 @@
-"""The readers of the files a model is written in.
-
-`load_stage` reads one stage file, with the additions given beside it, the
-`.bl` methods files whose first line is `@methods: <stage>`, into its source
-record, each addition read by the verbs' reader
-`bellman.stage.levels.read_addition` into the text and the origin the record
-holds under `methods`. `load_trellis`
-reads a trellis file whose stages are records into the syntactic trellis; a
-record's `methods` names one addition or a list of additions, read in the
-order named (specification 0.7, D3 and F76). `read_trellis_file` reads the
-periods and the inter-period mappings a trellis file writes, each `{template,
-repeat}` entry and a mapping standing for every pair expanded; `load_trellis`
-and `load_recipe` both read a trellis file through it. Nothing here parses a
+"""The readers of the files a model is written in: a stage file, a trellis
+file and a period file. An addition is a `.bl` methods file given beside a
+stage file, whose first line is `@methods: <stage>`. Nothing here parses a
 stage or binds a mapping.
 """
 
@@ -58,7 +48,7 @@ def load_stage(path, additions=()):
     given (`named_addition`), and its origin and the digest of its text
     under `provenance`. Nothing is parsed. A path that names no `.bl` file,
     or a file that cannot be read as UTF-8 text, is refused under
-    `readable-file`, and an addition as the verbs refuse it, under
+    `readable-file`, and an addition as `methodize` refuses it, under
     `readable-form`."""
     original = fspath(path)
     text = _bl_text(original)
@@ -82,7 +72,7 @@ class Addition(NamedTuple):
 
 
 def named_addition(name, path):
-    """The addition `name` names at `path`, read by the verbs' reader
+    """The addition `name` names at `path`, read by the reader of `methodize`,
     `bellman.stage.levels.read_addition` into its record and its provenance
     entry (`Addition`). The one reader of a named addition: `load_stage`,
     the trellis file and the recipe read through it, the trellis file and
@@ -156,7 +146,7 @@ def load_trellis(file, texts=None):
     under `provenance`, the file's path and digest. `texts` maps a file's
     resolved path to the text read in its place, and reaches the trellis
     file and its period files alone, whose paths taken stand under the
-    provenance's `texts` (model interface spec 0.4 §3.1)."""
+    provenance's `texts`."""
     file = Path(file)
     directory = file.parent
     read = read_trellis_file(file, texts)
@@ -247,7 +237,7 @@ def read_trellis_file(file, texts=None):
     `texts` maps a file's resolved path to the text read in its place, for
     the trellis file and the period files; the digest is that of the text
     read, and the sorted paths taken stand under `texts`, a key written only
-    where one was taken (model interface spec 0.4 §3.1)."""
+    where one was taken."""
     file = Path(file)
     raw, digest, text_path = _mapping_and_digest(
         file, texts, rule="trellis-file-shape", address="periods"
@@ -316,8 +306,7 @@ def period_and_repeat(entry, directory, file, address, texts=None):
     the file's; a period read from a file carries the file's path under
     `template`. A `repeat` that is not a positive integer is refused.
     `texts` maps a file's resolved path to the text read in its place, the
-    period file's text read where it holds one (model interface spec 0.4
-    §3.1)."""
+    period file's text read where it holds one."""
     if not isinstance(entry, Mapping):
         raise _trellis_shape_refusal(
             f"{address} is no mapping",
@@ -366,13 +355,12 @@ def period_and_repeat(entry, directory, file, address, texts=None):
     return expanded, repeat
 
 
-# --- the texts of unsaved buffers (model interface spec 0.4 §3.1) ---
+# --- the texts of unsaved buffers ---
 
 
 def _text_path(path, texts):
-    """The resolved path of `path`, as a string, where `texts`, a mapping
-    from a file's resolved path to the text read in its place, holds a text
-    for it; None where it holds none."""
+    """The resolved path of `path`, as a string, where `texts` holds a text for
+    it, and None where it holds none."""
     if not texts:
         return None
     resolved = str(Path(path).resolve())
@@ -380,11 +368,8 @@ def _text_path(path, texts):
 
 
 def _mapping_and_digest(path, texts, *, rule, address):
-    """The YAML mapping `read_yaml_mapping` reads at `path` under `rule` and
-    `address`, from the text `texts` holds for the file's resolved path where
-    it holds one and from the file otherwise; the SHA-256 of the UTF-8 bytes
-    of that text, or of the file's bytes; and the resolved path where the
-    text was taken, else None (model interface spec 0.4 §3.1)."""
+    """The YAML mapping at `path`, from the text `texts` holds for it or from
+    the file, the SHA-256 of that text or file, and the text's path or None."""
     taken = _text_path(path, texts)
     if taken is None:
         mapping = read_yaml_mapping(path, rule=rule, address=address)
@@ -405,12 +390,8 @@ SOURCE_READERS = {
 
 
 def _additions_of(value, directory, file, address):
-    """The additions a record's `methods` names, each read into its record,
-    with one provenance entry each (`named_addition`): the one `.bl` path the
-    value is, or the `.bl` paths of the list it is, in order, relative to
-    `directory`; none where the value is absent or null. A value that is no
-    such path, a mapping or the path of a YAML file among them, is refused
-    under `trellis-file-shape`."""
+    """The records and the provenance entries of the additions that `value`, a
+    record's `methods`, names: one `.bl` path or a list of them, in order."""
     if value is None:
         return [], []
     named = value if isinstance(value, list) else [value]
@@ -441,10 +422,8 @@ def _additions_of(value, directory, file, address):
 
 
 def _record_mapping(kind, value, directory, file, address):
-    """The mapping of one kind a written record gives, the calibration or the
-    settings, inline or read from the file its string names relative to
-    `directory`, with its provenance entries: one for a file, none for a
-    mapping; an absent or null value is the empty mapping."""
+    """The mapping of the kind `kind` a written record gives, inline or read
+    from the file that `value` names, with its provenance entries."""
     if value is None:
         return {}, []
     if isinstance(value, Mapping):

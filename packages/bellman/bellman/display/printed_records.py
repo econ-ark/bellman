@@ -2,27 +2,26 @@
 the diagnostics and the methods of a stage, and the listings, signatures,
 obligations and tables of rows the stage and its pieces answer.
 
-`fields()`, `diagnostics()` and `methods` answer read-only
-mappings; each writes its own content, one entry to a line, the label in a
-left column and the content in a right one. A listing and a table write their
-columns, a signature the word and the typed wire of each entry. That is the
-form the content takes outside a sheet; the stage sheet, written in
+A mapping writes its content one entry to a line, the label in a left column
+and the content in a right one; a listing and a table write their columns, a
+signature the word and the typed wire of each entry. That is the form the
+content takes outside a sheet; the stage sheet, written in
 `stage/inventory.py`, sets the stage's fields and bindings inside one.
 """
 
 from __future__ import annotations
 
+import dataclasses
 from collections import namedtuple
 from collections.abc import Mapping
-from types import MappingProxyType
 
 from bellman.display import sheets
 from bellman.native.records import Refusal
-from bellman.refusals import Diagnostic
+from bellman.refusals import ConstructionError, Diagnostic
+from bellman.syntax import layout
 from bellman.syntax import terms as T
-from bellman.syntax.layout import LABEL_COLUMN
-from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import PERCH_SIGN, VALUE_ROLES
+from bellman.syntax.source import to_source, typing_text
+from bellman.syntax.vocabulary import PERCH_MARK, VALUE_ROLES, WRITTEN_MARK
 from bellman.typing import typed_expressions as S
 from bellman.typing.typed_expressions import format_expression
 
@@ -48,11 +47,6 @@ class _PrintedMapping(Mapping):
     def __len__(self):
         return len(self._entries)
 
-    # the read-only mapping the record holds, for the one caller that must see
-    # the proxy itself: the check of `ElaboratedStage.__post_init__` that an
-    # attribute was passed through `freeze`
-    mapping = property(lambda self: MappingProxyType(self._entries))
-
     def _lines(self):
         raise NotImplementedError
 
@@ -62,7 +56,7 @@ class _PrintedMapping(Mapping):
     __repr__ = __str__
 
 
-class Fields(_PrintedMapping):
+class Variables(_PrintedMapping):
     """A read-only mapping from field identities to sorts, printed with each
     field's perch, role and declared set. A shock belongs to no perch:
     `edges` maps it to the pair of perches of the transition that draws it.
@@ -93,16 +87,15 @@ class Fields(_PrintedMapping):
         perch for a field, and the edge for a shock."""
         edge = self._edges.get(identity)
         if edge is not None:
-            return "→".join(PERCH_SIGN[perch] for perch in edge)
-        if sort.perch in PERCH_SIGN:
-            return f"{PERCH_SIGN[sort.perch]} {sort.perch}"
+            return "→".join(PERCH_MARK[perch] for perch in edge)
+        if sort.perch in PERCH_MARK:
+            return f"{PERCH_MARK[sort.perch]} {sort.perch}"
         return sort.perch or "no perch"
 
 
 def _two_columns(entries):
-    """Label and content in two columns with no wrapping, the form the records
-    of this module print outside a sheet: each label in a column as wide as the
-    widest and three spaces after it."""
+    """Label and content in two columns with no wrapping, each label in a
+    column as wide as the widest and three spaces after it."""
     width = max(len(str(label)) for label, _ in entries) + 3
     return [f"{label!s:<{width}}{text}".rstrip() for label, text in entries]
 
@@ -166,9 +159,8 @@ class Rows(tuple):
         return made
 
     def _printed(self, row, key):
-        """The cell a row prints in the column of `key`: its own cell, then
-        the cell of each key joined to that column, after the sign where
-        both cells hold text."""
+        """The cell `row` prints under `key`: its own cell, then the cell of
+        each key joined to that column, after the sign where both hold text."""
         text = _cell(row[key])
         for other, (column, sign) in self._joined.items():
             joined = _cell(row[other]) if column == key else ""
@@ -292,6 +284,32 @@ class NamedListing(_PrintedMapping):
         return [f"{key:<{width}}{text(value)}".rstrip() for key, value in self._entries.items()]
 
 
+class PerchListing(_PrintedMapping):
+    """The variables of one perch, `stage.cntn.list()`: a read-only mapping
+    from the name of each variable to the pair of its role and the
+    attachment status of its function, None for a variable with no function,
+    such as a state. `shocks` holds the names of the shocks drawn before the
+    perch, in the order of their draws. It prints one variable to a line, in
+    three columns, and then a line naming those shocks.
+
+    See `docs/Bellman-Sym/API/stage/01-the-stage.md` §2."""
+
+    def __init__(self, entries, shocks=()):
+        super().__init__(entries)
+        self.shocks = tuple(shocks)
+
+    def _lines(self):
+        width = max(len(str(key)) for key in self._entries) + 3
+        roles = max(len(role) for role, _ in self._entries.values()) + 2
+        lines = [
+            f"{name:<{width}}{role:<{roles}}{status or ''}".rstrip()
+            for name, (role, status) in self._entries.items()
+        ]
+        if self.shocks:
+            lines.append("shocks drawn before this perch: " + ", ".join(self.shocks))
+        return lines
+
+
 class SectionedListing(_PrintedMapping):
     """The stage's read-only mapping from each direction heading to that
     level's own listing, displayed one heading and listing after another.
@@ -330,6 +348,33 @@ class Obligations(tuple):
             )
             entries.append((item.condition, text + status))
         return "\n".join(_two_columns(entries))
+
+    __repr__ = __str__
+
+
+# --- the symbol of an object ---
+
+
+@dataclasses.dataclass(frozen=True)
+class DisplaySymbol:
+    """The symbol of an object of a stage, which `.disp` answers: `latex`, its
+    LaTeX text, and `sympy`, its SymPy object, which `made`, a function of no
+    argument, makes when `sympy` is read, since SymPy is an optional extra of
+    the package. Two symbols are equal when their LaTeX texts are. It prints
+    as its LaTeX text.
+
+    See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md` §4."""
+
+    latex: str
+    made: object = dataclasses.field(repr=False, compare=False)
+
+    @property
+    def sympy(self):
+        """The SymPy object of the symbol."""
+        return self.made()
+
+    def __str__(self):
+        return self.latex
 
     __repr__ = __str__
 
@@ -392,7 +437,7 @@ class Signature(tuple):
     )
 
     def __str__(self):
-        return "\n".join(signature_lines(self.entries))
+        return "\n".join(sheets.label_columns(self.entries, indent=0))
 
     __repr__ = __str__
 
@@ -416,8 +461,7 @@ def component_entries(components):
     its text, the object the place names after it in brackets where the
     place is one object of an Evaluation, `dcsn_to_arvl.evaluate[V[<]]`. A
     generated method is followed by the entry it is generated from,
-    `!closed_form  generated from policy.method` (AMD-MT-003 build contract
-    §5)."""
+    `!closed_form  generated from policy.method`."""
     entries = []
     for address, held in components:
         suffix = "  " + address[address.index("[") :] if "[" in address else ""
@@ -436,15 +480,13 @@ def component_entries(components):
 
 
 def _bundle_lines(group):
-    """The typed lines of one bundle: one line where its wires are functions
-    on one domain, the bundle typed as one function into the product of
-    their codomains (`_bundle_carrier`), or where they carry one object under
-    several names, as the controls of a joint choice are one policy, its set
-    written once; one line per wire otherwise."""
+    """The typed lines of `group`: one line where its wires are functions on
+    one domain or carry one object under several names, else one per wire.
+    The signature of a function names its arguments (`signature_arguments`)."""
     notes = ", ".join(dict.fromkeys(wire.note for wire in group if wire.note))
     carrier = _bundle_carrier(group)
     if carrier is not None:
-        text = format_expression(carrier, width=None)
+        text = signature_text(carrier, signature_arguments(group[0]), width=None)
         return [
             sheets.SetsLine(f"{bundle_name(group)} : {text}" + (", " + notes if notes else ""))
         ]
@@ -452,22 +494,101 @@ def _bundle_lines(group):
     if len(group) > 1 and all(
         S.alpha_equivalent(carrier, carriers[0]) for carrier in carriers[1:]
     ):
+        text = signature_text(carriers[0], signature_arguments(group[0]))
         return [
-            sheets.SetsLine(
-                f"{bundle_name(group)} : {group[0].type}" + (", " + notes if notes else "")
-            )
+            sheets.SetsLine(f"{bundle_name(group)} : {text}" + (", " + notes if notes else ""))
         ]
     return [
-        sheets.SetsLine(f"{wire.name} : {wire.type}" + (", " + wire.note if wire.note else ""))
+        sheets.SetsLine(
+            f"{wire.name} : "
+            + (
+                declared_typing(wire)
+                or signature_text(wire.mathematical_type.carrier, signature_arguments(wire))
+            )
+            + (", " + wire.note if wire.note else "")
+        )
         for wire in group
     ]
 
 
+# the word after the signature of the function of a constant, which says that
+# its value does not depend on the states of its perch
+CONSTANT = "constant"
+
+
+def signature_arguments(record):
+    """The arguments that the printed signature of the function a wire or a
+    policy carries names in its domain, `(names, domain)`: the names of the
+    coordinates of its sort, with `domain` None, since the carrier's own
+    domain holds their sets; for the function of a constant, the states that
+    the record holds as `perch_states` and their domain. None for a record
+    that carries no function."""
+    sort = getattr(getattr(record, "mathematical_type", None), "sort", None)
+    if not sort or sort[0] != "function":
+        return None
+    held = getattr(record, "perch_states", None)
+    if held is not None:
+        states, domain = held
+        return tuple(state.field for state in states), domain
+    if sort[2]:
+        return tuple(point.field or point.stem for point in sort[2]), None
+    return None
+
+
+def signature_text(carrier, arguments, *, width=78):
+    """The text of the carrier of a function with its arguments named, as
+    `typed_expressions.named_carrier_document` writes it, and after the
+    function of a constant `,  constant`; the carrier as `format_expression`
+    writes it where `arguments` is None or names no argument of it."""
+    document = (
+        S.named_carrier_document(carrier, arguments[0], domain=arguments[1])
+        if arguments is not None
+        else None
+    )
+    if document is None:
+        return format_expression(carrier, width=width)
+    text = layout.flat(document) if width is None else layout.render(document, width=width)
+    return text + (",  " + CONSTANT if arguments[1] is not None else "")
+
+
+def named_type_text(record):
+    """The carrier of the function a wire or a policy carries, on one line,
+    with its arguments named in its domain (`signature_arguments`),
+    `(a : Xa) → ℝ`, and after the function of a constant `,  constant`;
+    None for a record that carries no function, or whose domain is not one
+    set for each argument."""
+    arguments = signature_arguments(record)
+    if arguments is None:
+        return None
+    carrier = record.mathematical_type.carrier
+    if S.named_carrier_document(carrier, arguments[0], domain=arguments[1]) is None:
+        return None
+    return signature_text(carrier, arguments, width=None)
+
+
+def declared_typing(wire):
+    """The typing of the declared name a field wire carries, as a block header
+    writes it, `ℝ @ !vlu @ !cntn`: its declared set, where one is written, as
+    a carrier prints it; its role word; `!cnst` for a constant; and its perch
+    word, which a shock lacks (`source.typing_text`). None for a wire that
+    carries no declared name."""
+    if getattr(wire.identity, "kind", None) != "field" or wire.sort is None:
+        return None
+    sort = wire.sort
+    # the last component of the wire type's sort is its result set, the
+    # declared set as the file writes it
+    declared = (
+        format_expression(wire.mathematical_type.sort[4], width=None)
+        if sort.domain is not None
+        else None
+    )
+    perch = sort.perch if sort.perch in PERCH_MARK else None
+    return typing_text(declared, sort.role, constant=sort.constant, perch=perch)
+
+
 def _bundle_carrier(group):
-    """The carrier of a bundle of two or more wires that are all functions,
-    or all measurable maps, on one domain: one map of that domain into the
-    product of their codomains, composed here from the carriers the wires
-    hold; None for any other group."""
+    """The carrier of two or more wires, all functions or all measurable maps
+    on one domain: one map into the product of their codomains; else None."""
     carriers = tuple(wire.mathematical_type.carrier for wire in group)
     if (
         len(group) > 1
@@ -527,73 +648,235 @@ def tuple_text(names):
     return names[0] if len(names) == 1 else "(" + ", ".join(names) + ")"
 
 
-def signature_lines(entries) -> tuple:
-    """The printed lines of a signature, from its entries: the word in the
-    label column of eleven characters, the stage sheet's, and the typed wire
-    after it, on a composite as on an operator; a card sets its `Signature`
-    section in its own columns. A wire wider than the line wraps under its own
-    column, so that `str(signature())` is a contiguous block of the answer's
-    lines."""
-    return sheets.label_columns(
-        entries, width=LABEL_COLUMN, separation=sheets.SEPARATION, indent=0
-    )
-
-
 # --- the kernels of a builder ---
 
 
-class PieceKernel(
+class Kernel(
     namedtuple(
-        "PieceKernel",
-        "key relative_name name kind function arguments outputs parameters "
-        "parameter_values reads writes kernel relation python integrated fallback",
-        defaults=((), None),
+        "Kernel",
+        "key address name kind arguments outputs parameters parameter_values python math sort "
+        "origins reads writes relation integrated fallback section func components",
     )
 ):
-    """One primitive operator of a builder, as the record the builder's
-    `kernels()` answers holds it: plain data that refers to no stage.
+    """The kernel of one operation of a builder, the pointwise function the
+    operation applies, as plain data that refers to no stage. Every read of a
+    kernel answers this record: `builder.g` of a forward builder,
+    `builder.G` of a backward value builder and of a node, the read `kernel`
+    of an operation and of a derivative that a line states,
+    `stage.dcsn["V"].d["m"].kernel`, and the entry `builder.kernels()[key]`.
 
-    `key` is the key that reaches the piece from its builder, the part of its
-    name after the builder's or, for a piece inside a sub-builder,
-    the tuple of keys that walks to it from the builder, one per
-    level, as the builder's `list()` gives it and its `[]` accepts,
-    and `name` the whole name of its box; `kind` is the kind of the
-    operator, `Pullback`, `Aggregation` or `Evaluation` among them.
-    `relative_name` is the part of its name after the builder's, which the
-    identity of its box writes: `key` itself for a piece directly in the
-    builder, and for a piece inside a sub-builder the key the builder's
-    primitive grain accepts, `risk_ce:Pullback`; the printed form shows it.
-    `function` is the function the piece's `compile_kernel()` answers:
-    it takes the values of the kernel's arguments, whose printed names
-    `arguments` gives in order, then the value of each parameter `parameters`
-    names, `piece.function(x₁, …, xₙ, *piece.parameter_values)`, and returns
-    one array for one name of `outputs` and a tuple of arrays for several.
-    `parameter_values` holds the values the calibration of the version binds
-    to those parameters, None on a symbolic version. `python` is the source
-    text the function was made from; standard `pickle` saves it where it
-    cannot save a function made in memory. `reads` and `writes` name the
-    wires the piece reads and writes, as the stage names them, so that the
-    composition of a builder's pieces can be read from the record.
+    `key` is the key that reaches the operation from its builder, the tuple
+    of one key for each level inside a node, `("risk_ce", "Aggregation:1")`,
+    as the builder's `list()` gives it; `address` is the whole name of the
+    operation in the stage, `cntn_to_dcsn:Aggregation`, which for a
+    derivative line also carries the builder,
+    `cntn_to_dcsn.marginal:Derivative:1`; `kind` is the kind of the
+    operation, `Pullback`, `Aggregation` or `Derivative` among them. `name`
+    is the printed name of the kernel, `𝐺≻` or `𝑔≺`, which the operations
+    applying one law of motion share, and None for an operation that applies
+    no function: a shock draw, an expectation, an evaluation, a choice and a
+    relation with no explicit side.
 
-    A piece with no explicit function holds None in `function` and `python`:
-    a row that states a relation its output satisfies, the identification
-    of the policy with its candidate among them, holds its printed relation
-    in `relation`, which is None for every other piece; an Evaluation, an
-    ordinary expectation and a choice hold neither. An extracted derivative
-    expectation holds its integrand as `function` and its shocks as
-    `integrated`. Its `writes` name the result after integration.
-    `fallback` is an explicit kernel for the region where the local
-    expectations are all inactive, or None where there is no such kernel.
-    Every piece holds its printed kernel in `kernel`.
+    `math` is the printed text of the kernel. For a function whose outputs
+    all have a declared set it is two lines: the signature, each argument
+    named in its declared set, with the feasibility of a control after it,
+    and the rule, with the outputs on its left:
 
-    See `docs/Bellman-Sym/API/stage/04-builder.md` §5."""
+        𝑔≻ : (m : Xm, c : ℝ₊₊) → Xa,  c ∈ Γ_c(m)
+        a = 𝑔≻(m, c) = m − c
+
+    An argument whose set no declaration gives stands without a set. Where
+    an output has no declared set, `math` is one line, the rule followed by
+    the sets of the arguments that have one,
+    `D_{m}V∼ = 𝐺_marginal≻(c) = 𝑑𝑢(c),  c ∈ ℝ₊₊`. An output without a name
+    of its own, the result of an integrand or the objective of a policy, is
+    named by its printed expression, and the rule has no left side:
+    `𝐺_value:1≺(V∼, k, ψ, ξ) = (Γ · ψ)^(1 − ρ) · V∼`, whose output is
+    `(Γ · ψ)^(1 − ρ) · V∼`. A call of `max` or `min` in the rule prints as
+    written, `max(Θ≻, b)`.
+    For an operation that applies no function, `math` is the law, the
+    identity or the relation the operation applies. `sort` holds the
+    arguments and the outputs, each as the pair of its name and the term of
+    its declared set, None where none is declared, in the record
+    `DeclaredSides` of `fold/block_lines.py`. `arguments` and `outputs` name
+    them in order; `parameters` names the parameters the function reads, in
+    declaration order, and `parameter_values` holds their values at the
+    calibration of the stage, None on a stage with no calibration.
+
+    `func` evaluates the kernel at the calibration of the stage. It takes the
+    arguments in the order of `arguments`, or by name; a name is matched as a
+    key at a perch is, by its printed name `V≻`, its written name `V[>]`, or
+    its bare name `V` where one argument alone carries it. A parameter takes
+    its value at the calibration, and a keyword with the parameter's name
+    gives another value, `g.func(k, ψ, ξ, R=1.03)`. A call may leave out an
+    argument that no output reads. A name that matches no argument and no
+    parameter is refused with a `TypeError`, as Python refuses it, and a
+    parameter with no value and none given is refused as the read of an
+    unbound parameter is. It returns one value for one output and a tuple for
+    several. `func.compiled` is the plain Python function behind it, which
+    takes the arguments and then the parameters, `(V_cntn, h_min_cntn, m, c,
+    β, ρ)`, and whose name is read from `name` as an argument's is, the mark
+    as the word of the perch and every other sign as `_`, `G_cntn` for
+    `𝐺≻`; `python` is the source text that function is made from, which
+    standard `pickle` saves where it cannot save a function made in memory.
+    Where the operation applies no function, or the function holds a form the
+    text cannot write, the read `func` is refused under `kernel-target` or
+    `kernel-form`, and `python` is None.
+
+    `K["V"]` is the kernel of the one output `V`, the name matched as in a
+    call, with the arguments that output reads and no other:
+    `G["V"].arguments` is `("V≻", "c")`. `components` holds the kernel of
+    each output in the order of `outputs`, and is empty where the kernel has
+    one output that reads every argument, so that this record is its own
+    component.
+
+    `origins` holds the definition records of the kernel, and for an
+    aggregation of several lines the record of each line; `reads` and
+    `writes` name the wires the operation reads and writes, as the stage
+    names them, so that the composition of a builder's operations can be read
+    from its records. `relation` holds the printed relation of an operation
+    that states a relation with no explicit side, the identification of the
+    policy with its candidate among them, and is None for every other
+    operation. `integrated` names the shocks over which the integrand of a
+    derivative line is integrated, and is empty for every other kernel.
+    `fallback` is the kernel of the region where the expectations of a
+    derivative line are all inactive, or None. `section` is the kernel of the
+    section of a branching law that a pullback of one branch composes with,
+    `𝑔_keep≻`, or None.
+
+    See `docs/Bellman-Sym/API/stage/05-piece.md` §2."""
 
     __slots__ = ()
 
+    @property
+    def func(self):
+        """The kernel evaluated at the calibration of the stage, its arguments
+        given by position or by name, with the plain function behind it at
+        `func.compiled`; refused under `kernel-target` or `kernel-form` where
+        the operation applies no function that its text can write. See
+        `docs/Bellman-Sym/API/stage/05-piece.md` §2."""
+        held = tuple.__getitem__(self, _FUNCTION_PLACE)
+        if isinstance(held, Refusal):
+            raise ConstructionError(held.reason, **held.diagnostic)
+        return held
+
+    @property
+    def sort(self):
+        """The declared sets of the kernel, a `DeclaredSides` record: each
+        argument and each output as the pair of its name and the term of its
+        declared set, None where none is declared. See
+        `docs/Bellman-Sym/API/stage/05-piece.md` §2."""
+        return tuple.__getitem__(self, _SORT_PLACE)
+
+    def __getitem__(self, name):
+        """The kernel of the one output `name`, the name matched as in a call,
+        with the arguments that this output reads and no other."""
+        if isinstance(name, (int, slice)):
+            return tuple.__getitem__(self, name)
+        position = matched_name(name, self.outputs)
+        if position is None:
+            raise KeyError(
+                f"{name!r} names no output of the kernel of {self.address}, whose outputs are "
+                f"{', '.join(self.outputs) or 'none'}; an output is read by its printed name, its "
+                "written name, or its bare name where one output alone carries it"
+            )
+        return self.components[position] if self.components else self
+
     def __str__(self):
-        return "\n".join(_piece_kernel_lines(self))
+        return "\n".join(_kernel_lines(self))
 
     __repr__ = __str__
+
+
+# the place of `func` among the fields of a `Kernel`, which its property
+# reads past the refusal it may hold
+_FUNCTION_PLACE = Kernel._fields.index("func")
+# the place of `sort` among the fields of a `Kernel`, which its property reads
+_SORT_PLACE = Kernel._fields.index("sort")
+
+
+def matched_name(name, names):
+    """The position among `names`, the printed names of the arguments or the
+    outputs of a kernel, of the one that `name` names, as a key at a perch is
+    matched: the printed name, `V≻`; the written name, `V[>]`, whose mark the
+    printed name carries; or the bare name, `V`, where one name alone carries
+    it. None where `name` names none."""
+    if not isinstance(name, str):
+        return None
+    if name in names:
+        return names.index(name)
+    for perch, mark in WRITTEN_MARK.items():
+        if name.endswith(mark) and name[: -len(mark)] + PERCH_MARK[perch] in names:
+            return names.index(name[: -len(mark)] + PERCH_MARK[perch])
+    if name[-1:] in _MARKS:
+        return None
+    bare = [place for place, held in enumerate(names) if held[-1:] in _MARKS and held[:-1] == name]
+    return bare[0] if len(bare) == 1 else None
+
+
+# the printed marks of the three perches
+_MARKS = frozenset(PERCH_MARK.values())
+
+
+def kernel_function(compiled, name, arguments, required, parameters, values, stage, call):
+    """The function `func` of a kernel: `compiled`, the plain function of its
+    text, called with the arguments given by position or by name and then the
+    parameters, each at its value in `values`, the values at the calibration
+    of the stage `stage`, or at the value a keyword with its name gives.
+    `required` holds the positions of the arguments that an output reads; an
+    argument at another position may be left out. Its messages name the
+    kernel by its printed name `name`, and the refusal of a parameter without
+    a value names `call`, the call that binds the parameters of the stage
+    (`records.binding_call`). It holds no stage."""
+    count = len(arguments)
+
+    def func(*given, **named):
+        if len(given) > count:
+            raise TypeError(
+                f"{name}() takes the {count} arguments of its kernel, "
+                f"{', '.join(arguments) or 'none'}, and {len(given)} were given"
+            )
+        held, chosen = dict(enumerate(given)), {}
+        for given_name, value in named.items():
+            if given_name in parameters:
+                chosen[given_name] = value
+                continue
+            place = matched_name(given_name, arguments)
+            if place is None:
+                raise TypeError(
+                    f"{name}() got an unexpected keyword argument {given_name!r}; its "
+                    f"arguments are {', '.join(arguments) or 'none'} and its parameters "
+                    f"{', '.join(parameters) or 'none'}"
+                )
+            if place in held:
+                raise TypeError(
+                    f"{name}() got multiple values for the argument "
+                    f"{arguments[place]!r}"
+                )
+            held[place] = value
+        missing = [arguments[place] for place in required if place not in held]
+        if missing:
+            raise TypeError(
+                f"{name}() is missing the arguments {', '.join(missing)}, which an "
+                "output of its kernel reads"
+            )
+        bound = []
+        for place, parameter in enumerate(parameters):
+            if parameter in chosen:
+                bound.append(chosen[parameter])
+            elif values is None:
+                raise AttributeError(
+                    f"stage {stage!r}: the parameter {parameter!r} has no value on this version, "
+                    f"which no calibration has bound; the keyword {parameter}= gives its value, "
+                    f"and {call} binds its value"
+                )
+            else:
+                bound.append(values[place])
+        return compiled(*(held.get(place) for place in range(count)), *bound)
+
+    func.__name__ = func.__qualname__ = compiled.__name__
+    func.compiled = compiled
+    return func
 
 
 class KernelGuard(
@@ -613,8 +896,8 @@ class BuilderKernels(
     namedtuple(
         "BuilderKernels",
         "builder inputs outputs pieces parameters parameter_values sets grids "
-        "laws guards output_kernels grid_factors",
-        defaults=(None, None, None, None, None),
+        "laws guards grid_factors",
+        defaults=(None, None, None, None),
     )
 ):
     """What a builder's `kernels()` answers: the record from which a
@@ -623,25 +906,25 @@ class BuilderKernels(
     `builder` is the name of the builder's box, the block id the file gives
     it, or the dotted name of a sub-builder, `cntn_to_dcsn.risk_ce`. `inputs`
     and `outputs` name the wires of the builder's signature.
-    `pieces` holds one `PieceKernel` for each primitive operator of the
-    builder in order of application, numbered as the builder's `list()`
-    numbers them, its sub-builders opened. `parameters` names the parameters
-    the pieces read, in declaration order, and `parameter_values` holds the
-    values the calibration of the version binds to them, in the same order,
-    None on a symbolic version. `sets` pairs each argument of a piece's
-    function with the set the stage declares for it, as the file writes it,
-    and then each named set those sets name with its definition. `grids` is
-    a read-only mapping from the address of each place within the builder
-    that types a grid to its realized grid at the bound settings, a
+    `pieces` holds one `Kernel` for each primitive operator of the builder in
+    order of application, numbered as the builder's `list()` numbers them,
+    its sub-builders opened, then one for each derivative line, the
+    integrand of each expectation the line holds before it; `kernels()[key]`
+    answers the `Kernel` whose `key` is `key`. `parameters` names the
+    parameters the pieces read, in declaration order, and `parameter_values`
+    holds the values the calibration of the version binds to them, in the
+    same order, None on a symbolic version. `sets` pairs each argument of a
+    piece's function with the set the stage declares for it, as the file
+    writes it, and then each named set those sets name with its definition.
+    `grids` is a read-only mapping from the address of each place within the
+    builder that types a grid to its realized grid at the bound settings, a
     `RealizedGrid` of `stage/grids.py` with its coordinates and its finite
     points, or, where the construction cannot establish its points and every
     property it requires, the `Refusal` that says why; None on a version with
-    no bound settings (AMD-MT-003 build contract §2). `laws` and `guards`
-    give the distribution records and conditional guards by piece key.
-    `output_kernels` maps each piece key to its explicit kernels by native
-    output identity. An empty inner mapping has no per-output explicit kernel.
-    `grid_factors` holds detached inputs for supported handler-owned grids
-    by place. The handler places their points and checks the result.
+    no bound settings. `laws` and `guards` give the distribution records and
+    conditional guards by piece key. `grid_factors` holds detached inputs for
+    supported handler-owned grids by place. The handler places their points
+    and checks the result.
 
     The record holds strings, tuples, numbers and functions made from source
     text in a namespace that holds NumPy alone, and no stage: cloudpickle
@@ -652,12 +935,23 @@ class BuilderKernels(
 
     __slots__ = ()
 
+    def __getitem__(self, key):
+        if isinstance(key, (int, slice)):
+            return tuple.__getitem__(self, key)
+        for piece in self.pieces:
+            if piece.key == key:
+                return piece
+        raise KeyError(
+            f"{key!r} is the key of no kernel of {self.builder}; its keys are "
+            + ", ".join(repr(piece.key) for piece in self.pieces)
+        )
+
     def __str__(self):
         head = f"kernels of {self.builder}: {', '.join(self.inputs)} → {', '.join(self.outputs)}"
         width = len(str(len(self.pieces)))
         lines = [head]
         for number, piece in enumerate(self.pieces, start=1):
-            first, *rest = _piece_kernel_lines(piece)
+            first, *rest = _kernel_lines(piece)
             lines.append(f"{number:>{width}}  {first}")
             lines.extend(" " * (width + 2) + line for line in rest)
         lines.extend(
@@ -674,30 +968,27 @@ class BuilderKernels(
     __repr__ = __str__
 
 
-# the labels of the lines under one piece of a builder's kernels, set in one
+# the labels of the lines under one kernel of a builder's kernels, set in one
 # column as wide as the longest of them and two spaces
 _PIECE_LABELS = ("function", "relation", "kernel", "wires")
 _PIECE_LABEL_WIDTH = max(len(label) for label in _PIECE_LABELS) + 2
 
 
-def _piece_kernel_lines(piece):
-    """The lines of one piece of a builder's kernels: its name relative to
-    the builder, `relative_name`, which for a piece inside a sub-builder is
-    the key the builder's primitive grain accepts, `risk_ce:Pullback`; then
-    under it the function with its arguments, its parameters after a
-    semicolon and its outputs, or, for a piece with no function, its printed
-    relation or its printed kernel; then the wires it reads and writes."""
-    if piece.function is not None:
+def _kernel_lines(piece):
+    """The lines of the kernel `piece`: its key, then under it its function,
+    or its printed relation or kernel, then the wires it reads and writes."""
+    if piece.python is not None:
         called = ", ".join(piece.arguments) + (
             f"; {', '.join(piece.parameters)}" if piece.parameters else ""
         )
-        said = ("function", f"{piece.function.__name__}({called}) → {', '.join(piece.outputs)}")
+        said = ("function", f"{piece.name}({called}) → {', '.join(piece.outputs)}")
     elif piece.relation is not None:
         said = ("relation", "; ".join(piece.relation.splitlines()))
     else:
-        said = ("kernel", "; ".join(piece.kernel.splitlines()))
+        said = ("kernel", "; ".join(piece.math.splitlines()))
     wires = ("wires", f"{', '.join(piece.reads)} → {', '.join(piece.writes)}")
-    return [piece.relative_name] + [
+    key = piece.key if isinstance(piece.key, str) else ":".join(piece.key)
+    return [key] + [
         f"  {label:<{_PIECE_LABEL_WIDTH}}{text}".rstrip() for label, text in (said, wires)
     ]
 
@@ -713,10 +1004,8 @@ def _parameter_text(names, values):
 
 
 def _grids_rows(grids):
-    """The rows of a builder's realized grids under the label `grids`, one
-    per place, each the address and the realized grid or the reason its
-    construction is refused; none where the version binds no settings or no
-    place of the builder types a grid."""
+    """The rows of the realized grids `grids`, one per place, each the address
+    and the grid or the reason its construction is refused."""
     rows = []
     for address, grid in (grids or {}).items():
         shown = f"not constructed: {grid.reason}" if isinstance(grid, Refusal) else str(grid)
@@ -725,9 +1014,8 @@ def _grids_rows(grids):
 
 
 def _sets_text(record):
-    """The declared sets of a builder's kernels on one line: an argument of a
-    piece's function with its set, `m_d ∈ Xm`, and a named set with its
-    definition, `Xm := ℝ₊₊`."""
+    """The declared sets of a builder's kernels on one line: an argument with
+    its set, `m_d ∈ Xm`, and a named set with its definition, `Xm := ℝ₊₊`."""
     arguments = {name for piece in record.pieces for name in piece.arguments}
     return (
         ", ".join(

@@ -1,36 +1,12 @@
 """The components typed at the places of a stage, checked against the rows
-of the catalogue (specification 0.7 §5, D1, D5; the grid note §3).
+of the catalogue: at binding, once the typing entries of a stage file and
+its additions are resolved to their places (`places.typings`), and at
+configuration, at the settings `configure` binds.
 
-At binding, once the typing entries of a stage file and its additions are
-resolved to their places (`places.typings`), `check_components` reads the
-`Components` of each place against the row of its method word: a keyword
-the row requires is written (`method-admission`) and no argument of the
-word is written as a number (`method-setting-declared`); every factor of a grid
-names a coordinate of the function the place holds, a control for a
-feasible factor or a shock for a quadrature factor, and a word that reads no
-grid has none written (`grid-coordinate`); every name a factor writes is a
-setting a methods file declares, a node set the stage defines or an
-expectation operator of the stage, never a number (`grid-setting-declared`).
-A coordinate no factor names takes the default (decision S7-C17). At
-configuration, `check_bound_values` reads the components at the settings
-`configure` binds: every setting a component names has a value
-(`setting-unvalued`), a keyword's value lies in the domain its row names
-(`method-option-value`), and a grid's bounds are in order and inside the
-coordinate's declared set, its counts at least two and its node sets
-strictly increasing (`grid-bounds`). The records of the grid constructors,
-the checks of a grid that read them beside these, and the domain a grid
-discretizes (`grid_domain`) stand in `stage/grids.py`, which the two grid
-checks here call (`check_grid_at_binding`, `check_grid_at_configuration`).
-
-The checks of the data a function representation reads stand in
-`stage/representation_checks.py`, which `check_components` and
-`check_bound_values` call; a grid typed at the Evaluation of a `!node` line
-is checked against the representation typed at the node's line, the two
-entries being one assignment (`representation_checks.assigned_components`).
-At binding, `check_components` also compiles the kernel of each output of a
-builder whose method is `!explicit` (`explicit-solution`), the part of the
-explicit check that reads the kernel compiler, `stage/kernels.py`, which
-the construction's own check (`explicit.check_explicit`) stands below.
+The records of the grid constructors, the checks of a grid that read them
+and the domain a grid discretizes (`grid_domain`) stand in `stage/grids.py`;
+the checks of the data a function representation reads stand in
+`stage/representation_checks.py`. The checks here call both.
 """
 
 from __future__ import annotations
@@ -43,6 +19,7 @@ from bellman.fold.stage_names import StageNames
 from bellman.fold.wire_terms import term_nodes
 from bellman.native.identity import Identity
 from bellman.native.records import grid_factors, refuse_at_entry, setting_names, typing_text
+from bellman.native.versions import stored
 from bellman.refusals import ConstructionError
 from bellman.stage.grains import construction_table
 from bellman.stage.grids import (
@@ -54,12 +31,12 @@ from bellman.stage.grids import (
     expectation_names,
     factor_form_of,
     grid_domain,
-    grid_sum_operands,
+    grid_expression_operands,
     parameters_read_at,
     place_row,
     point_in_declared_set,
 )
-from bellman.stage.kernels import compile_kernel
+from bellman.stage.kernels import kernel_of
 from bellman.stage.method_rows import KEYWORD_DOMAINS
 from bellman.stage.places import components_by_place, typings
 from bellman.stage.representation_checks import (
@@ -70,7 +47,7 @@ from bellman.stage.representation_checks import (
 from bellman.stage.representations import EXPLICIT, bound_row
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import WRITTEN_MARK
+from bellman.syntax.vocabulary import spelled_name
 
 # --- the components at binding ---
 
@@ -105,15 +82,8 @@ def check_components(stage):
 
 
 def _check_explicit_kernels(stage):
-    """The check, where the version is bound, that each output of every
-    builder of `stage` whose method is `!explicit` has an executable
-    compiled kernel (AMD-MT-003 build contract §5): the rows of the
-    operative builder that compute the output from the block's lines are
-    compiled (`kernels.compile_kernel`), and an output that no row computes,
-    or whose row the compiler refuses, is refused under `explicit-solution`
-    at the position of the entry that types the method. The construction
-    has refused the lines an explicit solution excludes before
-    (`explicit.check_explicit`)."""
+    """The refusal under `explicit-solution` of an output of an `!explicit`
+    builder of `stage` that no row computes or whose row does not compile."""
     for typing in typings(stage):
         if typing.component != "method" or typing.place.kind != "builder":
             continue
@@ -132,21 +102,21 @@ def _check_explicit_kernels(stage):
                 if row.kind in ("Aggregation", "Pullback")
                 and any(_carries(output, wire) for output in row.outputs)
             ]
-            spelled = identity.field + WRITTEN_MARK.get(identity.perch, "")
+            spelled = spelled_name(identity.field, identity.perch)
             if not found:
                 refuse_at_entry(
                     stage,
                     block,
                     record,
                     "explicit-solution",
-                    f"no row of the operative builder {block!r} computes its output {spelled} "
+                    f"no row of the builder {block!r} computes its output {spelled} "
                     "from the block's lines, so the output has no kernel to compile",
                     write=f"Write the line `{spelled} = <expression>` in the block {block!r}",
                     kind="builder",
                 )
             for row in found:
                 try:
-                    compile_kernel(stage, str(row.identity))
+                    kernel_of(stage, str(row.identity)).func
                 except ConstructionError as error:
                     refuse_at_entry(
                         stage,
@@ -175,8 +145,7 @@ def _carries(output, wire):
 
 def _typed_places(stage):
     """Each typed place of the stage with its `Components` and the typing
-    records of its components by component name, in the order of the
-    places."""
+    records of its components by component name, in the order of the places."""
     by_place = components_by_place(stage)
     records = {}
     for typing in typings(stage):
@@ -189,12 +158,8 @@ def _typed_places(stage):
 
 
 def _check_keywords(stage, place, held, row, record):
-    """A keyword the row requires is written among the word's arguments,
-    one per shock the expectation at the place integrates for a keyword
-    written `n_<shock>`. Every bare name in an argument is a declared setting,
-    and an argument written as a number is refused at every depth of the
-    word's tuples and nested words (`method-setting-declared`; AAS,
-    14 November 2026)."""
+    """The check that every keyword the row requires is written, and that no
+    argument of the word is a number or an undeclared name, at every depth."""
     declared = setting_sets(stage)
     for argument in _word_arguments(held.method):
         if isinstance(argument, T.Literal):
@@ -244,15 +209,10 @@ def _check_keywords(stage, place, held, row, record):
 
 
 def _check_grid(stage, place, held, row, record):
-    """The rules of the grid note §3 that bind before configuration: a grid
-    at a word that reads none, and a factor that names no coordinate,
-    control or shock of the place, under `grid-coordinate`; a number or an
-    undeclared name among the factors under `grid-setting-declared`; and the
-    checks the records of the grid constructors state, their sites, their
-    required arguments, the base and the fibre of `!Fibred`, the predicate
-    words and the declared points of `!Points` (`grids.check_grid_at_binding`).
-    An entry that names no method word binds its grid as the discretized
-    domain of the place, which the handler reads."""
+    """The checks before configuration of the grid of `held` at `place`, under
+    `grid-coordinate`, `grid-setting-declared` and the grid constructors."""
+    # an entry that names no method word binds its grid as the discretized
+    # domain of the place, which the handler reads
     if row is not None and row.grid is None:
         refuse_at_entry(
             stage,
@@ -267,20 +227,15 @@ def _check_grid(stage, place, held, row, record):
     check_grid_at_binding(stage, place, held, row, record)
     for box in place.boxes:
         _check_grid_coordinates(
-            stage, place, record, held.grid, box, grid_domain(stage, box, place.block, row)
+            stage, place, record, held.grid, grid_domain(stage, box, place.block, row)
         )
     _check_grid_names(stage, place, record, held.grid)
 
 
-def _check_grid_coordinates(stage, place, record, grid, box, domain):
-    """The rule `grid-coordinate` at one box of the place: every factor of
-    the grid, the factors of each Cartesian term it holds (`grid_factors`),
-    names a coordinate of the function the box holds, a control of the
-    stage for a feasible factor, or a shock for a quadrature factor. A
-    grid may name a factor for some coordinates of the function and none for
-    the others: a coordinate no factor names takes the default, as every
-    coordinate does where the place writes no grid entry (decision S7-C17).
-    The entry is recorded as written, with the named factors alone."""
+def _check_grid_coordinates(stage, place, record, grid, domain):
+    """The rule `grid-coordinate` at the box whose domain is `domain`: a
+    feasible factor names a control, a quadrature one a shock, any other a
+    coordinate of the box's function."""
     coordinates = ", ".join(domain.states) or "none"
     for factor in grid_factors(grid):
         name = factor.coordinate
@@ -331,15 +286,9 @@ def _check_grid_coordinates(stage, place, record, grid, box, domain):
 
 def _check_grid_names(stage, place, record, grid):
     """The rule `grid-setting-declared`: every name a factor writes is a
-    setting a methods file declares, a node set the stage defines or an
-    expectation operator of the stage, and a bound or a count written as a
-    number is refused."""
+    declared setting, a defined node set or an expectation, never a number."""
     declared = set(setting_sets(stage))
-    defined = {
-        definition.identity.field
-        for definition in stage.definitions.values()
-        if definition.kind in ("set", "correspondence")
-    }
+    defined = _defined_sets(stage)
     expectations = expectation_names(stage)
 
     def refuse(factor, reason, write):
@@ -354,12 +303,13 @@ def _check_grid_names(stage, place, record, grid):
     for factor in grid_factors(grid):
         for argument in _factor_arguments(factor):
             if isinstance(argument, T.ExpressionArgument):
-                if grid_sum_operands(stage, place, argument) is None:
+                if grid_expression_operands(stage, place, argument) is None:
                     refuse(
                         factor,
-                        f"writes the sum {to_source(argument)}",
+                        f"writes the expression {to_source(argument)}",
                         "write one scalar constant supplied at continuation, named as in the "
-                        "block header, plus one scalar setting declared in the methods file",
+                        "block header, and one scalar setting declared in the methods file, "
+                        "joined by + or -",
                     )
                 continue
             if isinstance(argument, T.Literal):
@@ -394,11 +344,18 @@ def _check_grid_names(stage, place, record, grid):
             )
 
 
+def _defined_sets(stage):
+    """The names of the sets and the correspondences the stage defines."""
+    return {
+        definition.identity.field
+        for definition in stored(stage, "definitions").values()
+        if definition.kind in ("set", "correspondence")
+    }
+
+
 def _factor_arguments(factor):
-    """The arguments of a factor that name a setting or write a number, read
-    from the record of its form (`grids.factor_form_of`): each part of the
-    kind `setting`, the bounds and the count of a spaced factor and the count
-    of a feasible factor, with the keyword arguments of a spacing word."""
+    """The arguments of a factor that name a setting or write a number: its
+    `setting` parts and the keyword arguments of its spacing word."""
     found = []
     for name, option in factor_form_of(factor).arguments.items():
         value = getattr(factor, name)
@@ -444,21 +401,23 @@ def keywords_at(stage, row, box):
 
 
 def _integrated_shocks(stage, box):
-    """The shocks the expectation at the box `box` integrates, by name: those
-    of the retained operator row named by `box`, where the fold made one, and
-    otherwise the subscript of the expectation occurrence the box names on
-    its line, the expectation of a derivative line, which stands in no row
-    of its own (AMD-MB-001 §4.3, D4; decision MB-A17)."""
+    """The names of the shocks the expectation at `box` integrates, from the
+    retained operator row `box` names or else from the line `box` names."""
     row = place_row(stage, box)
     held = tuple(getattr(shock, "field", shock) for shock in row.integrated) if row else ()
     if row is not None and row.identity == box:
         return held
+    # the expectation of a derivative line stands in no row of its own
     address = getattr(box, "address", None)
     occurrence = getattr(box, "occurrence", None)
     if address is None:
         return held
     record = next(
-        (d for d in stage.definitions.values() if d.kind == "line" and d.address == address),
+        (
+            d
+            for d in stored(stage, "definitions").values()
+            if d.kind == "line" and d.address == address
+        ),
         None,
     )
     if record is None or not record.equations:
@@ -493,11 +452,7 @@ def check_bound_values(stage, values):
     so that a family registered or removed after binding leaves the check as
     the version was bound."""
     expectations = expectation_names(stage)
-    defined = {
-        d.identity.field
-        for d in stage.definitions.values()
-        if d.kind in ("set", "correspondence")
-    }
+    defined = _defined_sets(stage)
     declared = setting_sets(stage)
     for place, held, _ in _typed_places(stage):
         row = bound_row(stage, held.method.name) if held.method is not None else None
@@ -535,10 +490,8 @@ def check_bound_values(stage, values):
 
 
 def _valued(argument, values):
-    """A keyword argument or a factor's argument at the settings `values`:
-    a setting's name replaced by its value, a number and a quoted string as
-    written, a tuple entry by entry, and a word with its arguments as it
-    stands, for its handler."""
+    """A keyword argument or a factor's argument at the settings `values`, a
+    setting's name replaced by its value, a word as written for its handler."""
     if isinstance(argument, T.Name):
         return values.get(argument.name, argument.name)
     if isinstance(argument, T.Literal):
@@ -569,8 +522,8 @@ def _check_domain(stage, place, held, name, keyword, value):
         return
     raise ConstructionError(
         f"stage {stage.name!r}, place {place.address!r}, method !{held.method.name}, keyword "
-        f"{name!r}: {reason}; configure requires the value to lie in the domain the method's "
-        f"row names; {_WRITE[keyword.kind]}",
+        f"{name!r}: {reason}; settingization requires the value to lie in the domain the "
+        f"method's row names; {_WRITE[keyword.kind]}",
         stage=stage.name,
         file=stage.provenance.get("origin"),
         address=place.address,
@@ -579,27 +532,18 @@ def _check_domain(stage, place, held, name, keyword, value):
 
 
 def _check_grid_bounds(stage, place, held, values, domain):
-    """The rule `grid-bounds` at the settings: for a spaced factor the lower
-    bound below the upper, both finite and inside the coordinate's declared
-    set, and the count an integer of at least two; for a listed factor
-    valued by the settings a strictly increasing sequence of at least two
-    finite reals inside the set; for a feasible factor a count of at least
-    two. A factor on a control or a shock has no declared set to check. A
-    declared set that reads a parameter, `Xa := [a_Art, inf)`, is read at
-    the calibration that is bound, as the declared set of a setting is
-    (`grids.point_in_declared_set`); before a calibration is bound nothing
-    decides such a membership, and the point is refused. The configured
-    points of `!Points` and the requirements the bound values decide are
-    then checked from the records of the grid constructors
-    (`grids.check_grid_at_configuration`)."""
+    """The rule `grid-bounds` for the grid of `held` at the settings `values`,
+    then the checks of the grid constructors at those settings."""
+    # a declared set that reads a parameter, `Xa := [a_Art, inf)`, is read at
+    # the calibration that is bound; before one is bound the point is refused
     calibration = calibration_values(stage)
 
     def refuse(factor, reason, write):
         raise ConstructionError(
             f"stage {stage.name!r}, place {place.address!r}, grid {to_source(held.grid)}: the "
-            f"factor {to_source(factor)} {reason}; configure requires the bounds of a factor in "
-            f"order and inside the coordinate's declared set, its count at least two and a "
-            f"node set strictly increasing; {write}",
+            f"factor {to_source(factor)} {reason}; settingization requires the bounds of a "
+            f"factor in order and inside the coordinate's declared set, its count at least two "
+            f"and a node set strictly increasing; {write}",
             stage=stage.name,
             file=stage.provenance.get("origin"),
             address=place.address,

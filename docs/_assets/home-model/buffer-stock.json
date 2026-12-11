@@ -70,8 +70,8 @@
             "config": null
           },
           {
-            "id": "buffer_stock:cntn:L",
-            "label": "L≻",
+            "id": "buffer_stock:cntn:h_min",
+            "label": "h_min≻",
             "namespace": "cntn",
             "subgraphIds": [],
             "attrs": [
@@ -89,7 +89,7 @@
               },
               {
                 "key": "set",
-                "value": "(-inf, 0]"
+                "value": "ℝ₊"
               },
               {
                 "key": "lines",
@@ -99,15 +99,15 @@
             "incomingEdges": [],
             "outputsMetadata": [
               {
-                "id": "buffer_stock:cntn:L",
+                "id": "buffer_stock:cntn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "L≻"
+                    "value": "h_min≻"
                   },
                   {
                     "key": "label",
-                    "value": "L≻"
+                    "value": "h_min≻"
                   },
                   {
                     "key": "perch",
@@ -119,7 +119,7 @@
                   },
                   {
                     "key": "set",
-                    "value": "(-inf, 0]"
+                    "value": "ℝ₊"
                   }
                 ]
               }
@@ -135,7 +135,7 @@
           },
           {
             "id": "buffer_stock:dcsn:V",
-            "label": "V",
+            "label": "V∼",
             "namespace": "dcsn",
             "subgraphIds": [],
             "attrs": [
@@ -173,11 +173,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "V"
+                    "value": "V∼"
                   },
                   {
                     "key": "label",
-                    "value": "V"
+                    "value": "V∼"
                   },
                   {
                     "key": "perch",
@@ -200,11 +200,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "V"
+                    "value": "V∼"
                   },
                   {
                     "key": "label",
-                    "value": "V"
+                    "value": "V∼"
                   },
                   {
                     "key": "perch",
@@ -230,8 +230,8 @@
             "config": null
           },
           {
-            "id": "buffer_stock:dcsn:L",
-            "label": "L",
+            "id": "buffer_stock:dcsn:h_min",
+            "label": "h_min∼",
             "namespace": "dcsn",
             "subgraphIds": [],
             "attrs": [
@@ -249,7 +249,7 @@
               },
               {
                 "key": "set",
-                "value": "(-inf, 0]"
+                "value": "ℝ₊"
               },
               {
                 "key": "lines",
@@ -259,21 +259,21 @@
             "incomingEdges": [
               {
                 "sourceNodeId": "cntn_to_dcsn",
-                "sourceNodeOutputId": "buffer_stock:dcsn:L",
-                "targetNodeInputId": "buffer_stock:dcsn:L"
+                "sourceNodeOutputId": "buffer_stock:dcsn:h_min",
+                "targetNodeInputId": "buffer_stock:dcsn:h_min"
               }
             ],
             "outputsMetadata": [
               {
-                "id": "buffer_stock:dcsn:L",
+                "id": "buffer_stock:dcsn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "L"
+                    "value": "h_min∼"
                   },
                   {
                     "key": "label",
-                    "value": "L"
+                    "value": "h_min∼"
                   },
                   {
                     "key": "perch",
@@ -285,22 +285,22 @@
                   },
                   {
                     "key": "set",
-                    "value": "(-inf, 0]"
+                    "value": "ℝ₊"
                   }
                 ]
               }
             ],
             "inputsMetadata": [
               {
-                "id": "buffer_stock:dcsn:L",
+                "id": "buffer_stock:dcsn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "L"
+                    "value": "h_min∼"
                   },
                   {
                     "key": "label",
-                    "value": "L"
+                    "value": "h_min∼"
                   },
                   {
                     "key": "perch",
@@ -312,7 +312,7 @@
                   },
                   {
                     "key": "set",
-                    "value": "(-inf, 0]"
+                    "value": "ℝ₊"
                   }
                 ]
               }
@@ -327,7 +327,7 @@
           },
           {
             "id": "buffer_stock:dcsn:c",
-            "label": "c",
+            "label": "c∼",
             "namespace": "dcsn",
             "subgraphIds": [],
             "attrs": [
@@ -366,11 +366,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "c"
+                    "value": "c∼"
                   },
                   {
                     "key": "label",
-                    "value": "c"
+                    "value": "c∼"
                   },
                   {
                     "key": "perch",
@@ -419,7 +419,7 @@
               },
               {
                 "key": "lines",
-                "value": "buffer_stock.bl 38"
+                "value": "buffer_stock.bl 39"
               }
             ],
             "incomingEdges": [
@@ -466,8 +466,8 @@
             "config": null
           },
           {
-            "id": "buffer_stock:arvl:L",
-            "label": "L≺",
+            "id": "buffer_stock:arvl:h_min",
+            "label": "h_min≺",
             "namespace": "arvl",
             "subgraphIds": [],
             "attrs": [
@@ -485,32 +485,32 @@
               },
               {
                 "key": "set",
-                "value": "(-inf, 0]"
+                "value": "ℝ₊"
               },
               {
                 "key": "lines",
-                "value": "buffer_stock.bl 38"
+                "value": "buffer_stock.bl 39"
               }
             ],
             "incomingEdges": [
               {
                 "sourceNodeId": "dcsn_to_arvl",
-                "sourceNodeOutputId": "buffer_stock:arvl:L",
-                "targetNodeInputId": "buffer_stock:arvl:L"
+                "sourceNodeOutputId": "buffer_stock:arvl:h_min",
+                "targetNodeInputId": "buffer_stock:arvl:h_min"
               }
             ],
             "outputsMetadata": [],
             "inputsMetadata": [
               {
-                "id": "buffer_stock:arvl:L",
+                "id": "buffer_stock:arvl:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "L≺"
+                    "value": "h_min≺"
                   },
                   {
                     "key": "label",
-                    "value": "L≺"
+                    "value": "h_min≺"
                   },
                   {
                     "key": "perch",
@@ -522,7 +522,7 @@
                   },
                   {
                     "key": "set",
-                    "value": "(-inf, 0]"
+                    "value": "ℝ₊"
                   }
                 ]
               }
@@ -547,15 +547,19 @@
               },
               {
                 "key": "header",
-                "value": "(V[>] : ℝ @ !vlu, L : (-inf, 0] @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, L) : !dcsn"
+                "value": "(V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn"
               },
               {
-                "key": "statement",
+                "key": "statement 1",
                 "value": "35  V = 𝑢(c) + β*V[>]  :: [id=value]"
               },
               {
+                "key": "statement 2",
+                "value": "36  h_min = h_min[>]   :: [id=minimum_human_wealth]"
+              },
+              {
                 "key": "lines",
-                "value": "buffer_stock.bl 34–35"
+                "value": "buffer_stock.bl 34–36"
               }
             ],
             "incomingEdges": [
@@ -565,9 +569,9 @@
                 "targetNodeInputId": "buffer_stock:cntn:V"
               },
               {
-                "sourceNodeId": "buffer_stock:cntn:L",
-                "sourceNodeOutputId": "buffer_stock:cntn:L",
-                "targetNodeInputId": "buffer_stock:cntn:L"
+                "sourceNodeId": "buffer_stock:cntn:h_min",
+                "sourceNodeOutputId": "buffer_stock:cntn:h_min",
+                "targetNodeInputId": "buffer_stock:cntn:h_min"
               }
             ],
             "outputsMetadata": [
@@ -576,11 +580,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "V"
+                    "value": "V∼"
                   },
                   {
                     "key": "label",
-                    "value": "V"
+                    "value": "V∼"
                   },
                   {
                     "key": "perch",
@@ -597,15 +601,15 @@
                 ]
               },
               {
-                "id": "buffer_stock:dcsn:L",
+                "id": "buffer_stock:dcsn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "L"
+                    "value": "h_min∼"
                   },
                   {
                     "key": "label",
-                    "value": "L"
+                    "value": "h_min∼"
                   },
                   {
                     "key": "perch",
@@ -617,7 +621,7 @@
                   },
                   {
                     "key": "set",
-                    "value": "(-inf, 0]"
+                    "value": "ℝ₊"
                   }
                 ]
               }
@@ -649,15 +653,15 @@
                 ]
               },
               {
-                "id": "buffer_stock:cntn:L",
+                "id": "buffer_stock:cntn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "L≻"
+                    "value": "h_min≻"
                   },
                   {
                     "key": "label",
-                    "value": "L≻"
+                    "value": "h_min≻"
                   },
                   {
                     "key": "perch",
@@ -669,7 +673,7 @@
                   },
                   {
                     "key": "set",
-                    "value": "(-inf, 0]"
+                    "value": "ℝ₊"
                   }
                 ]
               }
@@ -694,19 +698,19 @@
               },
               {
                 "key": "header",
-                "value": "(V, L) : !dcsn -> (V[<] : ℝ @ !vlu, L[<] : (-inf, 0] @ !vlu @ !cnst) : !arvl"
+                "value": "(V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl"
               },
               {
                 "key": "statement 1",
-                "value": "39  V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)      :: [id=value]"
+                "value": "40  V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)              :: [id=value]"
               },
               {
                 "key": "statement 2",
-                "value": "40  L[<] = if σ_ψ > 0 then 0 else Γ*L/R  :: [id=borrowing_bound]"
+                "value": "41  h_min[<] = if σ_ψ > 0 then 0 else Γ*h_min/R  :: [id=borrowing_bound]"
               },
               {
                 "key": "lines",
-                "value": "buffer_stock.bl 38–40"
+                "value": "buffer_stock.bl 39–41"
               }
             ],
             "incomingEdges": [
@@ -716,9 +720,9 @@
                 "targetNodeInputId": "buffer_stock:dcsn:V"
               },
               {
-                "sourceNodeId": "buffer_stock:dcsn:L",
-                "sourceNodeOutputId": "buffer_stock:dcsn:L",
-                "targetNodeInputId": "buffer_stock:dcsn:L"
+                "sourceNodeId": "buffer_stock:dcsn:h_min",
+                "sourceNodeOutputId": "buffer_stock:dcsn:h_min",
+                "targetNodeInputId": "buffer_stock:dcsn:h_min"
               }
             ],
             "outputsMetadata": [
@@ -748,15 +752,15 @@
                 ]
               },
               {
-                "id": "buffer_stock:arvl:L",
+                "id": "buffer_stock:arvl:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "L≺"
+                    "value": "h_min≺"
                   },
                   {
                     "key": "label",
-                    "value": "L≺"
+                    "value": "h_min≺"
                   },
                   {
                     "key": "perch",
@@ -768,7 +772,7 @@
                   },
                   {
                     "key": "set",
-                    "value": "(-inf, 0]"
+                    "value": "ℝ₊"
                   }
                 ]
               }
@@ -779,11 +783,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "V"
+                    "value": "V∼"
                   },
                   {
                     "key": "label",
-                    "value": "V"
+                    "value": "V∼"
                   },
                   {
                     "key": "perch",
@@ -800,15 +804,15 @@
                 ]
               },
               {
-                "id": "buffer_stock:dcsn:L",
+                "id": "buffer_stock:dcsn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "L"
+                    "value": "h_min∼"
                   },
                   {
                     "key": "label",
-                    "value": "L"
+                    "value": "h_min∼"
                   },
                   {
                     "key": "perch",
@@ -820,7 +824,7 @@
                   },
                   {
                     "key": "set",
-                    "value": "(-inf, 0]"
+                    "value": "ℝ₊"
                   }
                 ]
               }
@@ -845,15 +849,15 @@
               },
               {
                 "key": "header",
-                "value": "(V[>] : ℝ @ !vlu, L) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn"
+                "value": "(V[>] : ℝ @ !vlu, h_min[>]) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn"
               },
               {
                 "key": "statement",
-                "value": "44  c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[>])  :: [id=optimality]"
+                "value": "45  c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[>])  :: [id=optimality]"
               },
               {
                 "key": "lines",
-                "value": "buffer_stock.bl 43–44"
+                "value": "buffer_stock.bl 44–45"
               }
             ],
             "incomingEdges": [
@@ -863,9 +867,9 @@
                 "targetNodeInputId": "buffer_stock:cntn:V"
               },
               {
-                "sourceNodeId": "buffer_stock:cntn:L",
-                "sourceNodeOutputId": "buffer_stock:cntn:L",
-                "targetNodeInputId": "buffer_stock:cntn:L"
+                "sourceNodeId": "buffer_stock:cntn:h_min",
+                "sourceNodeOutputId": "buffer_stock:cntn:h_min",
+                "targetNodeInputId": "buffer_stock:cntn:h_min"
               }
             ],
             "outputsMetadata": [
@@ -874,11 +878,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "c"
+                    "value": "c∼"
                   },
                   {
                     "key": "label",
-                    "value": "c"
+                    "value": "c∼"
                   },
                   {
                     "key": "perch",
@@ -922,15 +926,15 @@
                 ]
               },
               {
-                "id": "buffer_stock:cntn:L",
+                "id": "buffer_stock:cntn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "L≻"
+                    "value": "h_min≻"
                   },
                   {
                     "key": "label",
-                    "value": "L≻"
+                    "value": "h_min≻"
                   },
                   {
                     "key": "perch",
@@ -942,7 +946,7 @@
                   },
                   {
                     "key": "set",
-                    "value": "(-inf, 0]"
+                    "value": "ℝ₊"
                   }
                 ]
               }
@@ -1043,7 +1047,7 @@
           },
           {
             "id": "buffer_stock:dcsn:m",
-            "label": "m",
+            "label": "m∼",
             "namespace": "dcsn",
             "subgraphIds": [],
             "attrs": [
@@ -1081,11 +1085,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "m"
+                    "value": "m∼"
                   },
                   {
                     "key": "label",
-                    "value": "m"
+                    "value": "m∼"
                   },
                   {
                     "key": "perch",
@@ -1108,11 +1112,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "m"
+                    "value": "m∼"
                   },
                   {
                     "key": "label",
-                    "value": "m"
+                    "value": "m∼"
                   },
                   {
                     "key": "perch",
@@ -1381,11 +1385,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "m"
+                    "value": "m∼"
                   },
                   {
                     "key": "label",
-                    "value": "m"
+                    "value": "m∼"
                   },
                   {
                     "key": "perch",
@@ -1550,11 +1554,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "m"
+                    "value": "m∼"
                   },
                   {
                     "key": "label",
-                    "value": "m"
+                    "value": "m∼"
                   },
                   {
                     "key": "perch",
@@ -1609,7 +1613,7 @@
             "attrs": [
               {
                 "key": "inputs",
-                "value": "𝑉≻ : Xa → ℝ, 𝐿≻ : {()} → (−∞, 0]"
+                "value": "𝑉≻ : (a : Xa) → ℝ, ℎ_min≻ : (a : Xa) → ℝ₊,  constant"
               }
             ],
             "incomingEdges": [],
@@ -1640,15 +1644,15 @@
                 ]
               },
               {
-                "id": "buffer_stock:function:cntn:L",
+                "id": "buffer_stock:function:cntn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝐿≻()"
+                    "value": "ℎ_min≻()"
                   },
                   {
                     "key": "label",
-                    "value": "𝐿≻()"
+                    "value": "ℎ_min≻()"
                   },
                   {
                     "key": "perch",
@@ -1660,7 +1664,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "{()} → (−∞, 0]"
+                    "value": "{()} → ℝ₊"
                   }
                 ]
               }
@@ -1686,11 +1690,11 @@
               },
               {
                 "key": "policy",
-                "value": "𝑐"
+                "value": "𝑐∼"
               },
               {
                 "key": "rule",
-                "value": "(𝑉≻ ∘ 𝑔≻(·, 𝑐))(m) = 𝑉≻(𝑔≻(m, 𝑐(m)))"
+                "value": "(𝑉≻ ∘ 𝑔≻(·, 𝑐∼))(m) = 𝑉≻(𝑔≻(m, 𝑐∼(m)))"
               },
               {
                 "key": "kernel",
@@ -1714,11 +1718,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝑉≻(𝑔(m, 𝑐(m)))"
+                    "value": "𝑉≻(𝑔(m, 𝑐∼(m)))"
                   },
                   {
                     "key": "label",
-                    "value": "𝑉≻(𝑔(m, 𝑐(m)))"
+                    "value": "𝑉≻(𝑔(m, 𝑐∼(m)))"
                   },
                   {
                     "key": "perch",
@@ -1782,27 +1786,27 @@
               },
               {
                 "key": "policy",
-                "value": "𝑐"
+                "value": "𝑐∼"
               },
               {
                 "key": "rule 1",
-                "value": "𝑉(m) = 𝑢(𝑐(m)) + β · 𝑉≻(𝑔≻(m, 𝑐(m)))"
+                "value": "𝑉∼(m) = 𝑢(𝑐∼(m)) + β · 𝑉≻(𝑔≻(m, 𝑐∼(m)))"
               },
               {
                 "key": "rule 2",
-                "value": "𝐿(m) = 𝐿≻()"
+                "value": "ℎ_min∼() = ℎ_min≻()"
               },
               {
                 "key": "kernel 1",
-                "value": "𝐺 of cntn_to_dcsn: 𝐺(V≻, L, m, c) = (𝑢(c) + β*V≻, L)"
+                "value": "𝐺 of cntn_to_dcsn: 𝐺(V≻, h_min≻, m, c) = (𝑢(c) + β*V≻, h_min≻)"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (V, L); unused m; V reads V≻, c; L reads L"
+                "value": "outputs (V, h_min); unused m; V reads V≻, c; h_min reads h_min≻"
               },
               {
                 "key": "lines",
-                "value": "buffer_stock.bl 35"
+                "value": "buffer_stock.bl 35–36"
               }
             ],
             "incomingEdges": [
@@ -1813,8 +1817,8 @@
               },
               {
                 "sourceNodeId": "GraphInputs",
-                "sourceNodeOutputId": "buffer_stock:function:cntn:L",
-                "targetNodeInputId": "buffer_stock:function:cntn:L"
+                "sourceNodeOutputId": "buffer_stock:function:cntn:h_min",
+                "targetNodeInputId": "buffer_stock:function:cntn:h_min"
               }
             ],
             "outputsMetadata": [
@@ -1823,11 +1827,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "m ↦ 𝑢(𝑐(m)) + β · 𝑉≻(𝑔(m, 𝑐(m)))"
+                    "value": "m ↦ 𝑢(𝑐∼(m)) + β · 𝑉≻(𝑔(m, 𝑐∼(m)))"
                   },
                   {
                     "key": "label",
-                    "value": "m ↦ 𝑢(𝑐(m)) + β · 𝑉≻(𝑔(m, 𝑐(m)))"
+                    "value": "m ↦ 𝑢(𝑐∼(m)) + β · 𝑉≻(𝑔(m, 𝑐∼(m)))"
                   },
                   {
                     "key": "role",
@@ -1840,15 +1844,15 @@
                 ]
               },
               {
-                "id": "cntn_to_dcsn:Aggregation:L:result",
+                "id": "cntn_to_dcsn:Aggregation:h_min:result",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "m ↦ 𝐿≻()"
+                    "value": "m ↦ ℎ_min≻()"
                   },
                   {
                     "key": "label",
-                    "value": "m ↦ 𝐿≻()"
+                    "value": "m ↦ ℎ_min≻()"
                   },
                   {
                     "key": "role",
@@ -1856,7 +1860,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xm → (−∞, 0]"
+                    "value": "Xm → ℝ₊"
                   }
                 ]
               }
@@ -1867,11 +1871,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝑉≻(𝑔(m, 𝑐(m)))"
+                    "value": "𝑉≻(𝑔(m, 𝑐∼(m)))"
                   },
                   {
                     "key": "label",
-                    "value": "𝑉≻(𝑔(m, 𝑐(m)))"
+                    "value": "𝑉≻(𝑔(m, 𝑐∼(m)))"
                   },
                   {
                     "key": "perch",
@@ -1888,15 +1892,15 @@
                 ]
               },
               {
-                "id": "buffer_stock:function:cntn:L",
+                "id": "buffer_stock:function:cntn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝐿≻()"
+                    "value": "ℎ_min≻()"
                   },
                   {
                     "key": "label",
-                    "value": "𝐿≻()"
+                    "value": "ℎ_min≻()"
                   },
                   {
                     "key": "perch",
@@ -1908,7 +1912,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "{()} → (−∞, 0]"
+                    "value": "{()} → ℝ₊"
                   }
                 ]
               }
@@ -1923,7 +1927,7 @@
           },
           {
             "id": "cntn_to_dcsn:Evaluation",
-            "label": "𝑉(m), buffer_stock:function:dcsn:L",
+            "label": "𝑉∼(m), buffer_stock:function:dcsn:h_min",
             "namespace": "cntn_to_dcsn",
             "subgraphIds": [],
             "attrs": [
@@ -1933,11 +1937,11 @@
               },
               {
                 "key": "rule 1",
-                "value": "𝑉 : Xm → ℝ"
+                "value": "𝑉∼ : (m : Xm) → ℝ"
               },
               {
                 "key": "rule 2",
-                "value": "𝐿 : {()} → (−∞, 0]"
+                "value": "ℎ_min∼ : (m : Xm) → ℝ₊,  constant"
               },
               {
                 "key": "kernel",
@@ -1952,8 +1956,8 @@
               },
               {
                 "sourceNodeId": "cntn_to_dcsn:Aggregation",
-                "sourceNodeOutputId": "cntn_to_dcsn:Aggregation:L:result",
-                "targetNodeInputId": "cntn_to_dcsn:Aggregation:L:result"
+                "sourceNodeOutputId": "cntn_to_dcsn:Aggregation:h_min:result",
+                "targetNodeInputId": "cntn_to_dcsn:Aggregation:h_min:result"
               }
             ],
             "outputsMetadata": [
@@ -1962,11 +1966,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝑉(m)"
+                    "value": "𝑉∼(m)"
                   },
                   {
                     "key": "label",
-                    "value": "𝑉(m)"
+                    "value": "𝑉∼(m)"
                   },
                   {
                     "key": "perch",
@@ -1983,15 +1987,15 @@
                 ]
               },
               {
-                "id": "buffer_stock:function:dcsn:L",
+                "id": "buffer_stock:function:dcsn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝐿()"
+                    "value": "ℎ_min∼()"
                   },
                   {
                     "key": "label",
-                    "value": "𝐿()"
+                    "value": "ℎ_min∼()"
                   },
                   {
                     "key": "perch",
@@ -2003,7 +2007,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "{()} → (−∞, 0]"
+                    "value": "{()} → ℝ₊"
                   }
                 ]
               }
@@ -2014,11 +2018,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "m ↦ 𝑢(𝑐(m)) + β · 𝑉≻(𝑔(m, 𝑐(m)))"
+                    "value": "m ↦ 𝑢(𝑐∼(m)) + β · 𝑉≻(𝑔(m, 𝑐∼(m)))"
                   },
                   {
                     "key": "label",
-                    "value": "m ↦ 𝑢(𝑐(m)) + β · 𝑉≻(𝑔(m, 𝑐(m)))"
+                    "value": "m ↦ 𝑢(𝑐∼(m)) + β · 𝑉≻(𝑔(m, 𝑐∼(m)))"
                   },
                   {
                     "key": "role",
@@ -2031,15 +2035,15 @@
                 ]
               },
               {
-                "id": "cntn_to_dcsn:Aggregation:L:result",
+                "id": "cntn_to_dcsn:Aggregation:h_min:result",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "m ↦ 𝐿≻()"
+                    "value": "m ↦ ℎ_min≻()"
                   },
                   {
                     "key": "label",
-                    "value": "m ↦ 𝐿≻()"
+                    "value": "m ↦ ℎ_min≻()"
                   },
                   {
                     "key": "role",
@@ -2047,7 +2051,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xm → (−∞, 0]"
+                    "value": "Xm → ℝ₊"
                   }
                 ]
               }
@@ -2062,7 +2066,7 @@
           },
           {
             "id": "dcsn_to_arvl:Pullback",
-            "label": "𝑉 ∘ 𝑔≺",
+            "label": "𝑉∼ ∘ 𝑔≺",
             "namespace": "dcsn_to_arvl",
             "subgraphIds": [],
             "attrs": [
@@ -2072,7 +2076,7 @@
               },
               {
                 "key": "rule",
-                "value": "(𝑉 ∘ 𝑔≺)(k, ψ, ξ) = 𝑉(𝑔≺(k, ψ, ξ))"
+                "value": "(𝑉∼ ∘ 𝑔≺)(k, ψ, ξ) = 𝑉∼(𝑔≺(k, ψ, ξ))"
               },
               {
                 "key": "kernel",
@@ -2096,11 +2100,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝑉(𝑔(k, ψ, ξ))"
+                    "value": "𝑉∼(𝑔(k, ψ, ξ))"
                   },
                   {
                     "key": "label",
-                    "value": "𝑉(𝑔(k, ψ, ξ))"
+                    "value": "𝑉∼(𝑔(k, ψ, ξ))"
                   },
                   {
                     "key": "perch",
@@ -2123,11 +2127,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝑉(m)"
+                    "value": "𝑉∼(m)"
                   },
                   {
                     "key": "label",
-                    "value": "𝑉(m)"
+                    "value": "𝑉∼(m)"
                   },
                   {
                     "key": "perch",
@@ -2164,19 +2168,19 @@
               },
               {
                 "key": "rule",
-                "value": "(k, ψ, ξ) ↦ (Γ · ψ)^(1 − ρ) · 𝑉(𝑔≺(k, ψ, ξ))"
+                "value": "(k, ψ, ξ) ↦ (Γ · ψ)^(1 − ρ) · 𝑉∼(𝑔≺(k, ψ, ξ))"
               },
               {
                 "key": "kernel 1",
-                "value": "𝐺 of dcsn_to_arvl, segment dcsn_to_arvl.value:Aggregation:1: 𝐺(V, k, ψ, ξ) = (Γ*ψ)^(1 - ρ)*V"
+                "value": "𝐺 of dcsn_to_arvl, segment dcsn_to_arvl.value:Aggregation:1: 𝐺(V∼, k, ψ, ξ) = (Γ*ψ)^(1 - ρ)*V∼"
               },
               {
                 "key": "kernel 2",
-                "value": "output (Γ*ψ)^(1 - ρ)*V; unused k, ξ"
+                "value": "output (Γ*ψ)^(1 - ρ)*V∼; unused k, ξ"
               },
               {
                 "key": "lines",
-                "value": "buffer_stock.bl 39"
+                "value": "buffer_stock.bl 40"
               }
             ],
             "incomingEdges": [
@@ -2192,11 +2196,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "(k, ψ, ξ) ↦ (Γ · ψ)^(1 − ρ) · 𝑉(𝑔(k, ψ, ξ))"
+                    "value": "(k, ψ, ξ) ↦ (Γ · ψ)^(1 − ρ) · 𝑉∼(𝑔(k, ψ, ξ))"
                   },
                   {
                     "key": "label",
-                    "value": "(k, ψ, ξ) ↦ (Γ · ψ)^(1 − ρ) · 𝑉(𝑔(k, ψ, ξ))"
+                    "value": "(k, ψ, ξ) ↦ (Γ · ψ)^(1 − ρ) · 𝑉∼(𝑔(k, ψ, ξ))"
                   },
                   {
                     "key": "role",
@@ -2215,11 +2219,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝑉(𝑔(k, ψ, ξ))"
+                    "value": "𝑉∼(𝑔(k, ψ, ξ))"
                   },
                   {
                     "key": "label",
-                    "value": "𝑉(𝑔(k, ψ, ξ))"
+                    "value": "𝑉∼(𝑔(k, ψ, ξ))"
                   },
                   {
                     "key": "perch",
@@ -2268,7 +2272,7 @@
               },
               {
                 "key": "lines",
-                "value": "buffer_stock.bl 16, 18, 39"
+                "value": "buffer_stock.bl 16, 18, 40"
               }
             ],
             "incomingEdges": [
@@ -2307,11 +2311,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "(k, ψ, ξ) ↦ (Γ · ψ)^(1 − ρ) · 𝑉(𝑔(k, ψ, ξ))"
+                    "value": "(k, ψ, ξ) ↦ (Γ · ψ)^(1 − ρ) · 𝑉∼(𝑔(k, ψ, ξ))"
                   },
                   {
                     "key": "label",
-                    "value": "(k, ψ, ξ) ↦ (Γ · ψ)^(1 − ρ) · 𝑉(𝑔(k, ψ, ξ))"
+                    "value": "(k, ψ, ξ) ↦ (Γ · ψ)^(1 − ρ) · 𝑉∼(𝑔(k, ψ, ξ))"
                   },
                   {
                     "key": "role",
@@ -2344,30 +2348,30 @@
               },
               {
                 "key": "rule 1",
-                "value": "𝑉≺(k) = E_{ψ, ξ}[(Γ · ψ)^(1 − ρ) · 𝑉(𝑔≺(k, ψ, ξ))]"
+                "value": "𝑉≺(k) = E_{ψ, ξ}[(Γ · ψ)^(1 − ρ) · 𝑉∼(𝑔≺(k, ψ, ξ))]"
               },
               {
                 "key": "rule 2",
-                "value": "𝐿≺(k) = (if σ_ψ > 0 then 0 else Γ · 𝐿/R)"
+                "value": "ℎ_min≺() = (if σ_ψ > 0 then 0 else Γ · ℎ_min∼()/R)"
               },
               {
                 "key": "kernel 1",
-                "value": "𝐺 of dcsn_to_arvl: 𝐺(L, E_{ψ, ξ}((Γ*ψ)^(1 - ρ)*V), k) = (E_{ψ, ξ}((Γ*ψ)^(1 - ρ)*V), if σ_ψ > 0 then 0 else Γ*L/R)"
+                "value": "𝐺 of dcsn_to_arvl: 𝐺(h_min∼, E_{ψ, ξ}((Γ*ψ)^(1 - ρ)*V), k) = (E_{ψ, ξ}((Γ*ψ)^(1 - ρ)*V), if σ_ψ > 0 then 0 else Γ*h_min∼/R)"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (V, L); unused k; V reads E_{ψ, ξ}((Γ*ψ)^(1 - ρ)*V); L reads L"
+                "value": "outputs (V, h_min); unused k; V reads E_{ψ, ξ}((Γ*ψ)^(1 - ρ)*V); h_min reads h_min∼"
               },
               {
                 "key": "lines",
-                "value": "buffer_stock.bl 39–40"
+                "value": "buffer_stock.bl 40–41"
               }
             ],
             "incomingEdges": [
               {
                 "sourceNodeId": "cntn_to_dcsn:Evaluation",
-                "sourceNodeOutputId": "buffer_stock:function:dcsn:L",
-                "targetNodeInputId": "buffer_stock:function:dcsn:L"
+                "sourceNodeOutputId": "buffer_stock:function:dcsn:h_min",
+                "targetNodeInputId": "buffer_stock:function:dcsn:h_min"
               },
               {
                 "sourceNodeId": "dcsn_to_arvl.value:Expectation:1",
@@ -2398,15 +2402,15 @@
                 ]
               },
               {
-                "id": "dcsn_to_arvl:Aggregation:L:result",
+                "id": "dcsn_to_arvl:Aggregation:h_min:result",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "k ↦ if σ_ψ > 0 then 0 else Γ · 𝐿()/R"
+                    "value": "k ↦ if σ_ψ > 0 then 0 else Γ · ℎ_min∼()/R"
                   },
                   {
                     "key": "label",
-                    "value": "k ↦ if σ_ψ > 0 then 0 else Γ · 𝐿()/R"
+                    "value": "k ↦ if σ_ψ > 0 then 0 else Γ · ℎ_min∼()/R"
                   },
                   {
                     "key": "role",
@@ -2414,22 +2418,22 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xa → (−∞, 0]"
+                    "value": "Xa → ℝ₊"
                   }
                 ]
               }
             ],
             "inputsMetadata": [
               {
-                "id": "buffer_stock:function:dcsn:L",
+                "id": "buffer_stock:function:dcsn:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝐿()"
+                    "value": "ℎ_min∼()"
                   },
                   {
                     "key": "label",
-                    "value": "𝐿()"
+                    "value": "ℎ_min∼()"
                   },
                   {
                     "key": "perch",
@@ -2441,7 +2445,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "{()} → (−∞, 0]"
+                    "value": "{()} → ℝ₊"
                   }
                 ]
               },
@@ -2477,7 +2481,7 @@
           },
           {
             "id": "dcsn_to_arvl:Evaluation",
-            "label": "𝑉≺(k), buffer_stock:function:arvl:L",
+            "label": "𝑉≺(k), buffer_stock:function:arvl:h_min",
             "namespace": "dcsn_to_arvl",
             "subgraphIds": [],
             "attrs": [
@@ -2487,11 +2491,11 @@
               },
               {
                 "key": "rule 1",
-                "value": "𝑉≺ : Xa → ℝ"
+                "value": "𝑉≺ : (k : Xa) → ℝ"
               },
               {
                 "key": "rule 2",
-                "value": "𝐿≺ : {()} → (−∞, 0]"
+                "value": "ℎ_min≺ : (k : Xa) → ℝ₊,  constant"
               },
               {
                 "key": "kernel",
@@ -2506,8 +2510,8 @@
               },
               {
                 "sourceNodeId": "dcsn_to_arvl:Aggregation",
-                "sourceNodeOutputId": "dcsn_to_arvl:Aggregation:L:result",
-                "targetNodeInputId": "dcsn_to_arvl:Aggregation:L:result"
+                "sourceNodeOutputId": "dcsn_to_arvl:Aggregation:h_min:result",
+                "targetNodeInputId": "dcsn_to_arvl:Aggregation:h_min:result"
               }
             ],
             "outputsMetadata": [
@@ -2537,15 +2541,15 @@
                 ]
               },
               {
-                "id": "buffer_stock:function:arvl:L",
+                "id": "buffer_stock:function:arvl:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝐿≺()"
+                    "value": "ℎ_min≺()"
                   },
                   {
                     "key": "label",
-                    "value": "𝐿≺()"
+                    "value": "ℎ_min≺()"
                   },
                   {
                     "key": "perch",
@@ -2557,7 +2561,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "{()} → (−∞, 0]"
+                    "value": "{()} → ℝ₊"
                   }
                 ]
               }
@@ -2585,15 +2589,15 @@
                 ]
               },
               {
-                "id": "dcsn_to_arvl:Aggregation:L:result",
+                "id": "dcsn_to_arvl:Aggregation:h_min:result",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "k ↦ if σ_ψ > 0 then 0 else Γ · 𝐿()/R"
+                    "value": "k ↦ if σ_ψ > 0 then 0 else Γ · ℎ_min∼()/R"
                   },
                   {
                     "key": "label",
-                    "value": "k ↦ if σ_ψ > 0 then 0 else Γ · 𝐿()/R"
+                    "value": "k ↦ if σ_ψ > 0 then 0 else Γ · ℎ_min∼()/R"
                   },
                   {
                     "key": "role",
@@ -2601,7 +2605,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xa → (−∞, 0]"
+                    "value": "Xa → ℝ₊"
                   }
                 ]
               }
@@ -2730,7 +2734,7 @@
               },
               {
                 "key": "lines",
-                "value": "buffer_stock.bl 44"
+                "value": "buffer_stock.bl 45"
               }
             ],
             "incomingEdges": [
@@ -2810,7 +2814,7 @@
               },
               {
                 "key": "rule",
-                "value": "𝑐(m) ∈ argmax_{cp ∈ Γ_c(m)} [𝑢(cp) + β · 𝑉≻(𝑔≻(m, cp))]"
+                "value": "𝑐∼(m) ∈ argmax_{cp ∈ Γ_c(m)} [𝑢(cp) + β · 𝑉≻(𝑔≻(m, cp))]"
               },
               {
                 "key": "kernel",
@@ -2818,7 +2822,7 @@
               },
               {
                 "key": "lines",
-                "value": "buffer_stock.bl 44"
+                "value": "buffer_stock.bl 45"
               }
             ],
             "incomingEdges": [
@@ -2884,7 +2888,7 @@
           },
           {
             "id": "policy:Evaluation",
-            "label": "𝑐(m)",
+            "label": "𝑐∼(m)",
             "namespace": "policy",
             "subgraphIds": [],
             "attrs": [
@@ -2894,7 +2898,7 @@
               },
               {
                 "key": "rule",
-                "value": "𝑐 : Xm → ℝ₊₊,  𝑐(m) ∈ Γ_c(m)"
+                "value": "𝑐∼ : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ Γ_c(m)"
               },
               {
                 "key": "kernel",
@@ -2914,11 +2918,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝑐(m)"
+                    "value": "𝑐∼(m)"
                   },
                   {
                     "key": "label",
-                    "value": "𝑐(m)"
+                    "value": "𝑐∼(m)"
                   },
                   {
                     "key": "role",
@@ -2970,7 +2974,7 @@
             "attrs": [
               {
                 "key": "outputs",
-                "value": "𝑉≺ : Xa → ℝ, 𝐿≺ : {()} → (−∞, 0], 𝑐(m) : 𝒫({c ∈ (Xm → ℝ₊₊) | c(m) ∈ Γ_c(m)})"
+                "value": "𝑉≺ : (k : Xa) → ℝ, ℎ_min≺ : (k : Xa) → ℝ₊,  constant, 𝑐∼(m) : 𝒫({c ∈ ((m : Xm) → ℝ₊₊) | c(m) ∈ Γ_c(m)})"
               }
             ],
             "incomingEdges": [
@@ -2981,8 +2985,8 @@
               },
               {
                 "sourceNodeId": "dcsn_to_arvl:Evaluation",
-                "sourceNodeOutputId": "buffer_stock:function:arvl:L",
-                "targetNodeInputId": "buffer_stock:function:arvl:L"
+                "sourceNodeOutputId": "buffer_stock:function:arvl:h_min",
+                "targetNodeInputId": "buffer_stock:function:arvl:h_min"
               },
               {
                 "sourceNodeId": "policy:Evaluation",
@@ -3018,15 +3022,15 @@
                 ]
               },
               {
-                "id": "buffer_stock:function:arvl:L",
+                "id": "buffer_stock:function:arvl:h_min",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝐿≺()"
+                    "value": "ℎ_min≺()"
                   },
                   {
                     "key": "label",
-                    "value": "𝐿≺()"
+                    "value": "ℎ_min≺()"
                   },
                   {
                     "key": "perch",
@@ -3038,7 +3042,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "{()} → (−∞, 0]"
+                    "value": "{()} → ℝ₊"
                   }
                 ]
               },
@@ -3047,11 +3051,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝑐(m)"
+                    "value": "𝑐∼(m)"
                   },
                   {
                     "key": "label",
-                    "value": "𝑐(m)"
+                    "value": "𝑐∼(m)"
                   },
                   {
                     "key": "role",
@@ -3075,14 +3079,14 @@
         ],
         "groupNodeAttributes": {
           "cntn_to_dcsn": {
-            "inputs": "𝑉≻ : Xa → ℝ, 𝐿≻ : {()} → (−∞, 0]",
-            "outputs": "𝑉 : Xm → ℝ, 𝐿 : {()} → (−∞, 0]",
+            "inputs": "𝑉≻ : (a : Xa) → ℝ, ℎ_min≻ : (a : Xa) → ℝ₊,  constant",
+            "outputs": "𝑉∼ : (m : Xm) → ℝ, ℎ_min∼ : (m : Xm) → ℝ₊,  constant",
             "parameter 1": "β : (0, 1), unbound",
             "parameter 2": "ρ : (1, inf), unbound"
           },
           "dcsn_to_arvl": {
-            "inputs": "𝑉 : Xm → ℝ, 𝐿 : {()} → (−∞, 0]",
-            "outputs": "𝑉≺ : Xa → ℝ, 𝐿≺ : {()} → (−∞, 0]",
+            "inputs": "𝑉∼ : (m : Xm) → ℝ, ℎ_min∼ : (m : Xm) → ℝ₊,  constant",
+            "outputs": "𝑉≺ : (k : Xa) → ℝ, ℎ_min≺ : (k : Xa) → ℝ₊,  constant",
             "parameter 1": "ρ : (1, inf), unbound",
             "parameter 2": "R : ℝ₊₊, unbound",
             "parameter 3": "Γ : ℝ₊₊, unbound",
@@ -3091,9 +3095,9 @@
             "parameter 6": "p_zero : (0, 1), unbound"
           },
           "policy": {
-            "inputs": "𝑉≻ : Xa → ℝ, 𝐿≻ : {()} → (−∞, 0]",
-            "outputs": "𝑐(m) : 𝒫({c ∈ (Xm → ℝ₊₊) | c(m) ∈ Γ_c(m)})",
-            "feasible set": "Γ_c(x : Xm) := {c : ℝ₊₊ | c < x - L}",
+            "inputs": "𝑉≻ : (a : Xa) → ℝ, ℎ_min≻ : (a : Xa) → ℝ₊,  constant",
+            "outputs": "𝑐∼(m) : 𝒫({c ∈ ((m : Xm) → ℝ₊₊) | c(m) ∈ Γ_c(m)})",
+            "feasible set": "Γ_c(x : Xm) := {c : ℝ₊₊ | c < x + h_min[>]}",
             "parameter 1": "β : (0, 1), unbound",
             "parameter 2": "ρ : (1, inf), unbound"
           }
@@ -3171,14 +3175,14 @@
             "description": "Forward operators propagate finite measures over the state spaces. When the transition takes an action, the policy supplies it."
           },
           {
-            "id": "arvl_to_dcsn:DistributionExtension:ψ",
+            "id": "arvl_to_dcsn:ShockDraw:ψ",
             "label": "μ ⊗ ψ",
             "namespace": "arvl_to_dcsn",
             "subgraphIds": [],
             "attrs": [
               {
                 "key": "kind",
-                "value": "DistributionExtension"
+                "value": "ShockDraw"
               },
               {
                 "key": "rule",
@@ -3206,7 +3210,7 @@
             ],
             "outputsMetadata": [
               {
-                "id": "buffer_stock:measure:arvl:with-distribution:ψ",
+                "id": "buffer_stock:measure:arvl:with-shock:ψ",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
@@ -3267,14 +3271,14 @@
             "config": null
           },
           {
-            "id": "arvl_to_dcsn:DistributionExtension:ξ",
+            "id": "arvl_to_dcsn:ShockDraw:ξ",
             "label": "μ ⊗ ξ",
             "namespace": "arvl_to_dcsn",
             "subgraphIds": [],
             "attrs": [
               {
                 "key": "kind",
-                "value": "DistributionExtension"
+                "value": "ShockDraw"
               },
               {
                 "key": "rule",
@@ -3295,14 +3299,14 @@
             ],
             "incomingEdges": [
               {
-                "sourceNodeId": "arvl_to_dcsn:DistributionExtension:ψ",
-                "sourceNodeOutputId": "buffer_stock:measure:arvl:with-distribution:ψ",
-                "targetNodeInputId": "buffer_stock:measure:arvl:with-distribution:ψ"
+                "sourceNodeId": "arvl_to_dcsn:ShockDraw:ψ",
+                "sourceNodeOutputId": "buffer_stock:measure:arvl:with-shock:ψ",
+                "targetNodeInputId": "buffer_stock:measure:arvl:with-shock:ψ"
               }
             ],
             "outputsMetadata": [
               {
-                "id": "buffer_stock:measure:arvl:with-distribution:ξ",
+                "id": "buffer_stock:measure:arvl:with-shock:ξ",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
@@ -3329,7 +3333,7 @@
             ],
             "inputsMetadata": [
               {
-                "id": "buffer_stock:measure:arvl:with-distribution:ψ",
+                "id": "buffer_stock:measure:arvl:with-shock:ψ",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
@@ -3374,7 +3378,7 @@
               },
               {
                 "key": "rule",
-                "value": "μ(B) = μ≺⊗P_ψ⊗P_ξ({k≺, ψ, ξ ∈ Xa × ℝ₊₊ × ℝ₊ | 𝑔≺(k≺, ψ, ξ) ∈ B})"
+                "value": "μ∼(B) = μ≺⊗P_ψ⊗P_ξ({k≺, ψ, ξ ∈ Xa × ℝ₊₊ × ℝ₊ | 𝑔≺(k≺, ψ, ξ) ∈ B})"
               },
               {
                 "key": "kernel",
@@ -3387,9 +3391,9 @@
             ],
             "incomingEdges": [
               {
-                "sourceNodeId": "arvl_to_dcsn:DistributionExtension:ξ",
-                "sourceNodeOutputId": "buffer_stock:measure:arvl:with-distribution:ξ",
-                "targetNodeInputId": "buffer_stock:measure:arvl:with-distribution:ξ"
+                "sourceNodeId": "arvl_to_dcsn:ShockDraw:ξ",
+                "sourceNodeOutputId": "buffer_stock:measure:arvl:with-shock:ξ",
+                "targetNodeInputId": "buffer_stock:measure:arvl:with-shock:ξ"
               }
             ],
             "outputsMetadata": [
@@ -3398,11 +3402,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "μ"
+                    "value": "μ∼"
                   },
                   {
                     "key": "label",
-                    "value": "μ"
+                    "value": "μ∼"
                   },
                   {
                     "key": "perch",
@@ -3421,7 +3425,7 @@
             ],
             "inputsMetadata": [
               {
-                "id": "buffer_stock:measure:arvl:with-distribution:ξ",
+                "id": "buffer_stock:measure:arvl:with-shock:ξ",
                 "attrs": [
                   {
                     "key": "__tensor_tag",
@@ -3466,11 +3470,11 @@
               },
               {
                 "key": "policy",
-                "value": "𝑐"
+                "value": "𝑐∼"
               },
               {
                 "key": "rule",
-                "value": "μ≻(B) = μ({m ∈ Xm | 𝑔≻(m, 𝑐(m)) ∈ B})"
+                "value": "μ≻(B) = μ∼({m ∈ Xm | 𝑔≻(m, 𝑐∼(m)) ∈ B})"
               },
               {
                 "key": "kernel",
@@ -3521,11 +3525,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "μ"
+                    "value": "μ∼"
                   },
                   {
                     "key": "label",
-                    "value": "μ"
+                    "value": "μ∼"
                   },
                   {
                     "key": "perch",
@@ -3609,7 +3613,7 @@
         "groupNodeAttributes": {
           "arvl_to_dcsn": {
             "inputs": "μ≺ : finite measure on Xa",
-            "outputs": "μ : finite measure on Xm",
+            "outputs": "μ∼ : finite measure on Xm",
             "parameter 1": "R : ℝ₊₊, unbound",
             "parameter 2": "Γ : ℝ₊₊, unbound",
             "parameter 3": "σ_ψ : ℝ₊, unbound",
@@ -3617,7 +3621,7 @@
             "parameter 5": "p_zero : (0, 1), unbound"
           },
           "dcsn_to_cntn": {
-            "inputs": "μ : finite measure on Xm",
+            "inputs": "μ∼ : finite measure on Xm",
             "outputs": "μ≻ : finite measure on Xa"
           }
         },
@@ -3703,5 +3707,5 @@
     }
   },
   "source_path": "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl",
-  "source_sha256": "4cc62f9aba4c322b23be29e7050f9d6ff838150851b756aeb6dc42d8744034e4"
+  "source_sha256": "ddbdef784b4e6101cf7040917310e7714273cc1e975e6a903a0d72011f4fcb2e"
 }

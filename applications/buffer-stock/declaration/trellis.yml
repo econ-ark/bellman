@@ -1,0 +1,18 @@
+!trellis
+name: buffer_stock
+# One period of the buffer-stock stage. Joined to itself, it is the
+# stationary model that HARK's IndShockConsumerType solves with an infinite
+# horizon: the savings `a` with which a period ends are the capital `k` with
+# which the next begins. A trellis of one period has no pair of periods for
+# the package to join, so it keeps no inter-period mapping; the mapping below
+# records the join that the application's Rosetta stone to HARK assumes.
+periods:
+  - stages:
+      buffer_stock:
+        stage: stages/buffer_stock/buffer_stock.bl
+        calibration: calibration/buffer_stock.yml
+        settings: settings/buffer_stock.yml
+        methods: stages/buffer_stock/methods.bl
+    connectors: []
+inter_connectors:
+  - {a: k}

@@ -30,6 +30,7 @@ from workbench_support import (
     DEMO_FILLS,
     DISC_ID,
     DOCUMENT_JS,
+    ENTRY_ROWS_JS,
     HELD_COLLECTION_JS,
     LINT_RANGE_JS,
     PORT_ID,
@@ -231,7 +232,7 @@ def test_item_5_the_demonstration_runs_in_headless_chrome(
             "cntn_to_dcsn:Evaluation",
             "backward",
             lambda: "cntn_to_dcsn:Evaluation" in panel_heads(tab)
-            and ["method", "!Linear"] in tab.evaluate(ATTRIBUTE_ROWS_JS),
+            and ["Method", "!Linear"] in tab.evaluate(ENTRY_ROWS_JS),
             "!Linear on cntn_to_dcsn:Evaluation",
         )
         select_until(

@@ -6,7 +6,7 @@
    "applications/benhabib-2019/declaration/stages/benhabib_bellman/methods.bellman_method.bl"
   ],
   "stage": "applications/benhabib-2019/declaration/stages/benhabib_bellman/benhabib_bellman.bl",
-  "places": 26,
+  "places": 23,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{m}V]",
@@ -40,7 +40,7 @@
    "applications/buffer-stock/declaration/stages/buffer_stock/methods.bl"
   ],
   "stage": "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl",
-  "places": 42,
+  "places": 40,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{m}V]",
@@ -144,7 +144,7 @@
    "applications/cons-port/declaration/stages/cons/methods.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/cons/cons.bl",
-  "places": 23,
+  "places": 20,
   "created": [
    "D",
    "cntn_to_dcsn.envelope",
@@ -202,7 +202,7 @@
    "applications/cons-port/declaration/stages/port/methods.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/port/port.bl",
-  "places": 31,
+  "places": 27,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -226,7 +226,7 @@
    "applications/cons-port/declaration/stages/port/methods.reference.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/port/port.bl",
-  "places": 31,
+  "places": 27,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -250,7 +250,7 @@
    "applications/cons-port/declaration/stages/port/methods.without_marginals.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/port/port.bl",
-  "places": 26,
+  "places": 22,
   "created": [
    "D",
    "policy.D",
@@ -270,7 +270,7 @@
    "applications/cons-port/declaration/stages/cons/methods.vfi.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/cons/cons.bl",
-  "places": 23,
+  "places": 20,
   "created": [
    "D",
    "cntn_to_dcsn.envelope",
@@ -291,7 +291,7 @@
    "applications/consumption-savings-iid/declaration/stages/cons_savings_iid/methods.bl"
   ],
   "stage": "applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl",
-  "places": 38,
+  "places": 35,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w}V]",
@@ -316,7 +316,7 @@
    "packages/bellman/tests/additions/consumption-savings-iid/methods.additions.bl"
   ],
   "stage": "applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl",
-  "places": 38,
+  "places": 35,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w}V]",
@@ -340,7 +340,7 @@
    "applications/durables/declaration/stages/adjuster_cons/methods.bl"
   ],
   "stage": "applications/durables/declaration/stages/adjuster_cons/adjuster_cons.bl",
-  "places": 35,
+  "places": 32,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{m}V]",
@@ -374,7 +374,7 @@
    "applications/durables/declaration/stages/adjuster_cons/methods.adjuster_method.bl"
   ],
   "stage": "applications/durables/declaration/stages/adjuster_cons/adjuster_cons.bl",
-  "places": 35,
+  "places": 32,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{m}V]",
@@ -428,7 +428,7 @@
    "applications/durables/declaration/stages/keeper_cons/methods.bl"
   ],
   "stage": "applications/durables/declaration/stages/keeper_cons/keeper_cons.bl",
-  "places": 33,
+  "places": 30,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -608,7 +608,7 @@
    "applications/housing-renting/declaration/stages/owner_cons/methods.bl"
   ],
   "stage": "applications/housing-renting/declaration/stages/owner_cons/owner_cons.bl",
-  "places": 25,
+  "places": 22,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w_d}V]",
@@ -640,7 +640,7 @@
    "applications/housing-renting/declaration/stages/renter_cons/methods.bl"
   ],
   "stage": "applications/housing-renting/declaration/stages/renter_cons/renter_cons.bl",
-  "places": 26,
+  "places": 23,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w_d}V]",
@@ -694,7 +694,7 @@
    "applications/pension-retirement/declaration/stages/retiree_saving/methods.bl"
   ],
   "stage": "applications/pension-retirement/declaration/stages/retiree_saving/retiree_saving.bl",
-  "places": 36,
+  "places": 33,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{m_r}V]",
@@ -733,7 +733,7 @@
    "applications/pension-retirement/declaration/stages/worker_saving/methods.bl"
   ],
   "stage": "applications/pension-retirement/declaration/stages/worker_saving/worker_saving.bl",
-  "places": 53,
+  "places": 50,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -765,7 +765,7 @@
    "applications/portfolio-choice/declaration/stages/cons/methods.bl"
   ],
   "stage": "applications/portfolio-choice/declaration/stages/cons/cons.bl",
-  "places": 29,
+  "places": 26,
   "created": [
    "D",
    "policy.D",
@@ -842,7 +842,7 @@
    "applications/retirement-choice/declaration/stages/retiree_cons/methods.bl"
   ],
   "stage": "applications/retirement-choice/declaration/stages/retiree_cons/retiree_cons.bl",
-  "places": 35,
+  "places": 32,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w_ret}V]",
@@ -865,7 +865,7 @@
    "applications/retirement-choice/declaration/stages/worker_cons/methods.bl"
   ],
   "stage": "applications/retirement-choice/declaration/stages/worker_cons/worker_cons.bl",
-  "places": 39,
+  "places": 36,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w}V]",
@@ -906,7 +906,7 @@
    "packages/bellman/tests/additions/models-for-the-tests/buffer-stock-pension/additions/egm.bl"
   ],
   "stage": "packages/bellman/tests/additions/models-for-the-tests/buffer-stock-pension/stage/buffer_stock.bl",
-  "places": 49,
+  "places": 46,
   "created": [
    "D",
    "arvl_to_dcsn.pension_balance",

@@ -46,7 +46,8 @@ calibration:
   # The income chain, the two parameters Π and z of tenure_choice.bl, has no
   # values here: a transition matrix and a vector of levels whose length the
   # discretisation fixes have no set in the language, so the stage declares
-  # each by a stand-in set and calibration refuses a matrix or a list for it.
+  # each by a stand-in set and parameterization refuses a matrix or a list
+  # for it.
   # The chain of the runs discretises log y = ζ + ε, with ζ' = ρ*ζ + η,
   # ρ = 0.977, the standard deviation of η equal to 0.024 and the standard
   # deviation of ε equal to 0.063, by the Rouwenhorst method with seven points

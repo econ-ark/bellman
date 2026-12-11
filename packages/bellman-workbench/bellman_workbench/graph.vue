@@ -19,13 +19,17 @@
 // builder's pair of perches, which Python gives in either trellis graph
 // (AAS, L-D7); and stage_order, the recipe's order of the stage keys, which
 // Python gives in either trellis graph and by which the region stands every
-// period's occurrences in rows (the fix wave Q3a of unit Q, item 2).
+// period's occurrences in rows (the fix wave Q3a of unit Q, item 2); and
+// entries, the entries record of each builders graph of a stage with the
+// definition of a handler, which Python gives in the stage view while the
+// operative builders are shown.
 // Events, each a call of a Python function and a DOM event of the same name
 // dispatched on the host, whose detail is the record (G-D13):
 //   selected({nodeId, graphId, origin})
 //   processed({graphId, boxes, wires, ms})
 //   opened({nodeId, graphId})
 //   refused({graphId, sentence})
+//   followed({file, line, column})
 // The events connected({reading, source, target, sourceHandle, targetHandle}),
 // or connected({reading, source, target, pairs}) for the join of two frames
 // (unit K, K-D8), dropped({item, kind, target, reading}), join-chosen({reading, join}),
@@ -97,6 +101,7 @@ module.exports = {
     joins(value) { this.give("joins", value); },
     builders(value) { this.give("builders", value); },
     stage_order(value) { this.give("stage_order", value); },
+    entries(value) { this.give("entries", value); },
     // a new reading gives the region Python's ports, stage list and join
     // wires again, which an input edit took away
     reading(value) {
@@ -175,11 +180,11 @@ module.exports = {
         document.head.appendChild(script);
       });
     },
-    // Every property as a plain value, and the four callbacks.
+    // Every property as a plain value, and the five callbacks.
     properties() {
       const names = [
         "collection", "overlays_request", "layers", "graph", "select", "stale", "scope", "place", "styles",
-        "unjoined", "reading", "stages", "adds", "joins", "builders", "stage_order",
+        "unjoined", "reading", "stages", "adds", "joins", "builders", "stage_order", "entries",
       ];
       const values = {};
       for (const name of names) values[name] = this.plain(this[name]);
@@ -187,6 +192,7 @@ module.exports = {
       values.processed = (record) => this.send("processed", record);
       values.opened = (record) => this.send("opened", record);
       values.refused = (record) => this.send("refused", record);
+      values.followed = (record) => this.send("followed", record);
       values.controls = () => (this.$el && this.$el.closest(".bl-view")
         ? this.$el.closest(".bl-view").querySelector(".bl-graph-icons") : null);
       values.head = () => (this.$el && this.$el.closest(".bl-view")

@@ -12,7 +12,7 @@ def on_post_page(output, *, page, config):
         return output
     scripts = re.compile(r"<script\b[^>]*>.*?</script\s*>", re.DOTALL | re.IGNORECASE)
     home_script = re.compile(
-        r'<script defer src="(?:\./)?_javascripts/home-scenes\.js" '
+        r'<script defer src="(?:\./)?_javascripts/home-scenes\.js(?:\?v=[\w.-]+)?" '
         r'data-bellman-home-script></script>'
     )
     return scripts.sub(lambda script: script[0] if home_script.fullmatch(script[0]) else "", output)

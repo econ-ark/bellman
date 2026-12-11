@@ -7,7 +7,7 @@ type: reference
 > [!summary]
 > This appendix states the rules by which the equations of a stage file
 > determine the mathematical objects of the Bellman calculus: which random
-> variable each written name denotes and at which information set, which
+> variable each written name denotes and at which perch, which
 > function of the state represents it, and how those functions compose into
 > the stage's backward and forward operators. The rules are stated over the
 > written expressions and the declared context, not over any parser or
@@ -16,31 +16,22 @@ type: reference
 > §4 applies them to complete stage files.
 
 > [!info]- Relationship with other documents
-> **Formal account** — [Stages and perches](../../bellman-calculus/03-Stages%20and%20perches.md): perches as information sets and the almost-sure function representation; [Fields, functions and types](../../bellman-calculus/04-fields%2C%20functions%20and%20types.md): the field diagram and the functional diagram; [Operators and builders](../../bellman-calculus/05-Operators%20and%20builders.md): the primitive operators the rules name.
+> **Formal account** — [Stages and perches](../../bellman-calculus/03-Stages%20and%20perches.md): the information associated with each perch and the almost-sure function representation; [Variables, functions and types](../../bellman-calculus/04-fields%2C%20functions%20and%20types.md): initial diagrams and their interpretations; [Operators and builders](../../bellman-calculus/05-Operators%20and%20builders.md): the primitive operators the rules name.
 > **Builds on** — [Stage syntax](../01-stage.md), [Equation parsing rules](12-equation-parsing-rules.md), and [Perch tagging rules](13-perch-tagging-rules.md): what may be written in a stage file.
 > **Used by** — [Appendix D](15-appendix-d-node-tag-and-field-indexing.md): the `!node` mark and the addressing of statements; [Methodization](../04-methodization.md): numerical methods attach to the operators these rules produce.
 > **See also** — [Operations](../reference/operations.md): the kinds `Pullback`, `Aggregation`, `Expectation`, `Argmax` and `Evaluation` of the operations a builder holds, which R7 and R8 name.
 
-## 1 What the rules produce
+## 1 Objects and notation
 
-### 1.1 Stages, perches, and fields
+<a id="11-stages-perches-and-fields"></a>
 
-A **stage** is one step of a Bellman problem, read as a passage through
-three states of knowledge. The agent arrives, learns what the pre-decision
-shock reveals, decides, and continues, learning what the post-decision
-shock reveals. The three states of knowledge are the **perches**: arrival,
-written $\prec$; decision, written $\sim$; continuation, written $\succ$.
-Formally each perch is a $\sigma$-algebra on one underlying probability
-space $(\Omega, \mathcal F, \mathbb P)$, and the three are nested,
-$\mathcal F_\prec \subseteq \mathcal F_\sim \subseteq \mathcal F_\succ$,
-because the agent only ever learns more
-([Stages and perches](../../bellman-calculus/03-Stages%20and%20perches.md) §3).
+### 1.1 Stages, perches, and variables
 
-A **field** is a random variable on $\Omega$ that takes values in its
-declared set and is measurable with respect to the $\sigma$-algebra of its
-perch. Every name a stage file declares with a set and a perch is a field:
-a state coordinate, a control, a value. The derivative of a value is no
-field: a line reads it by the term `D_{a}V[>]`, the derivative of the
+A **stage** has three **perches**, the nodes for arrival ($\prec$), decision ($\sim$) and continuation ($\succ$). Arrival precedes the stage’s shocks and action. The policy uses the information available at decision, including any pre-decision shock. At continuation the action and any post-decision shock have occurred, and the next module connects there.
+
+On a compatible probability space $(\Omega,\mathcal F,\mathbb P)$, let $\mathcal F_p$ denote the information in the individual’s history at perch $p$. These histories grow within the stage: $\mathcal F_\prec\subseteq\mathcal F_\sim\subseteq\mathcal F_\succ$. The current state $X_p$ records information $\sigma(X_p)\subseteq\mathcal F_p$. A transition can omit an earlier observation from its output state, even though that observation remains in the individual’s history. [Stages and perches](../../bellman-calculus/03-Stages%20and%20perches.md) §3.
+
+In a compatible realization, an economic **variable** at perch $p$ takes values in its declared set and is measurable with respect to $\mathcal F_p$: a state coordinate and a control by the definition of a realization, and a value under the conditions of [Kinds and sorts](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §7, P12. The calculus states no such result yet for a multiplier or an auxiliary variable. A derivative has its own syntax. A line reads `D_{a}V[>]`, the derivative of the
 continuation value in the continuation coordinate `a` (§1.5, R8). A
 **parameter** is classified as such by the complete context, including the
 block headers;
@@ -58,18 +49,20 @@ that is already measurable earlier.
 
 One name may be read at two perches. In a stage file `w` denotes cash on
 hand at the decision perch and `w[>]` denotes cash on hand at the
-continuation perch; these are two fields, two random variables, and they
-are equal only when a statement says so. The perch marks `[<]`, `[~]`,
-and `[>]` name the arrival, decision, and continuation perches; a field
-at the decision perch is written bare, and `x[~]` is the same field as `x`
-([Perch tagging rules](13-perch-tagging-rules.md)). The package reads
-`x[~]` as the bare name `x` wherever it is written, and it does not yet
-check that the name is at the decision perch (§5.3). On a backward line the
-package does not yet read the bare name of a decision state when a state at
-another perch has the same name: the line is refused under `name-in-scope`,
-so such a decision state takes a name of its own, such as `w_d` (§5.3).
+continuation perch. The declarations distinguish the two variables. Their values agree if the stage equations imply equality. The perch marks `[<]`, `[~]`,
+and `[>]` name the arrival, decision, and continuation perches; a variable
+at the decision perch is written bare, and `x[~]` is the same variable as `x`
+([Perch tagging rules](13-perch-tagging-rules.md)). A name written `x[~]`
+names a variable at the decision perch: on a side whose perch word names
+another perch it is refused under `field-perch`, and on a line it is refused
+under `name-in-scope` where the stage places `x` at no decision perch. On a
+backward line the bare name of a decision state names that state, also where
+a state at another perch has the same name, so that `w` and `w[~]` read the
+decision state and `w[>]` the continuation state.
 
-### 1.2 The state at a perch and the function representing a field
+<a id="12-the-state-at-a-perch-and-the-function-representing-a-field"></a>
+
+### 1.2 The state at a perch and the function representing a variable
 
 The **state vector** $X_p$ collects the declared state coordinates at perch
 $p$, in their declared order, and takes values in the **state space**
@@ -77,7 +70,7 @@ $\mathsf X_p$. These are different objects: $X_p$ is a random variable,
 whereas $\mathsf X_p$ is its set of possible values. A state space may be a
 product or a labeled union of branch spaces.
 
-To represent a field $Z$ by a function of $X_p$, require that $Z$ be
+To represent a variable $Z$ by a function of $X_p$, require that $Z$ be
 measurable with respect to the information generated by $X_p$, up to null
 sets. Measurability at the perch $\mathcal F_p$ alone is insufficient if
 $X_p$ omits relevant information. The state must also determine the
@@ -86,9 +79,9 @@ conditional laws needed for the stage. These are the relevant
 state reconstructs every earlier observation. The package does not yet
 check these assumptions (§5.3).
 
-For real-valued fields, and more generally standard Borel value spaces,
-this gives a measurable representative $\mathrm z$ with
-$Z = \mathrm z(X_p)$ almost surely. A standard Borel space is a measurable
+For real-valued variables, and more generally standard Borel value spaces,
+this gives a measurable representative $z$ with
+$Z(\omega)=z(X_p(\omega))$ for almost every $\omega$. A standard Borel space is a measurable
 space equivalent to a Borel subset of a complete separable metric space;
 real domains and their finite products are examples. The functional
 representation is the Doob–Dynkin lemma (Kallenberg 1997, Lemma 1.13).
@@ -96,20 +89,21 @@ Representatives agree almost everywhere under the law of $X_p$; the lemma
 does not determine their values at states that have zero probability under
 that law.
 
-Thus a field $Z$, its representative function $\mathrm z$, and the value
-$\mathrm z(x)$ at a specified state are distinct. A decision control chosen
+Thus a variable $Z$, its representative function $z$, and the value
+$z(x)$ at a specified state are distinct. A decision control chosen
 as a measurable function of the decision state satisfies
-$c = \pi(X_\sim)$, where $\pi$ is its **policy**. Before choosing a policy,
+$c(\omega)=\pi(X_\sim(\omega))$ almost surely, where $\pi$ is its **policy**. Before choosing a policy,
 the control is retained as an argument of the transition and choice value,
-$\mathrm g_\succ(x,c)$ and $Q(x,c)$. Their definitions on all feasible
+$g_\succ(x,c)$ and $Q(x,c)$. Their definitions on all feasible
 state-control pairs cannot be recovered solely from observations under one
 fixed policy. R5 states the additional domain requirement.
 
-### 1.3 The typing context and the two graphs
+<a id="13-the-typing-context-and-the-two-graphs"></a>
+
+### 1.3 Typing context, initial diagrams and builders graphs
 
 The **typing context** $\Xi$ is the collection of everything the
-declarations and block headers of a file assert: for each name its set,
-its role, and its perch; for each declared function its formal arguments and
+declarations and block headers of a file assert: for each economic variable its declared set and role and, unless it is a shock, its perch; for each declared function its formal arguments and
 its body; for each shock its law; for each block its inputs, its outputs, and
 the perches on its two sides. The letter is $\Xi$ because $\Gamma$ names a
 feasible set in this documentation, as in [Constraints](../10-constraints.md).
@@ -118,21 +112,12 @@ $\Xi$, the expression $e$ denotes the object such-and-such*; nothing
 about an expression is decided from its spelling alone, and nothing is
 decided from the identifier a statement or block carries.
 
-The rules describe two related diagrams, the field diagram and the
-functional diagram of the calculus, which the package constructs as the two
-initial diagrams and the two builders graphs of a stage
-([semgraph](../../wiki/semgraph.md)). In the **field diagram**, inputs and
-outputs are typed fields and each operation relates the quantities in its
-context. An implicit equation remains a relation rather than a directed
-assignment to an already determined output. In the **functional diagram**,
-state arguments, pullback along the law of motion, and operators on functions
-are explicit. Both sides of each final equation remain available in both
-diagrams, with the source equations and rules that justify their correspondence.
-A pullback along the law of motion may use several field equations.
+The forward and backward **initial diagrams** record how the blocks join the declared inputs and outputs. A wire there has type `!object` and identifies a named declaration. In a compatible population its variable interpretation has type `!var`. An implicit equation among variables remains a relation. [Kinds and sorts §6](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md#6-the-operators-of-a-stage)
 
-A function is not always an input value of the same type as an evaluated
-field. For example, a transition has type
-$\mathrm g_\succ : \mathsf X_\sim \times \mathsf C \to \mathsf X_\succ$,
+The **builders graphs** describe the operations on these inputs and outputs. Between backward value builders a wire of type `!function` carries a representing function. A forward builder shows the state update for an individual (`!var → !var`) and the induced map of joint measures (`!measure → !measure`). One measure wire can carry a joint measure on several state coordinates. Pullback along the law of motion may use several stage equations. [Semgraph](../../wiki/semgraph.md)
+
+For example, a transition has type
+$g_\succ : \mathsf X_\sim \times \mathsf C \to \mathsf X_\succ$,
 restricted to feasible pairs, while a backward operator has type
 $B_\succ : \mathcal V_\succ \to \mathcal Q$. Here $\mathcal V_\succ$ is
 the chosen class of continuation functions and $\mathcal Q$ the class of
@@ -146,8 +131,8 @@ Products combine inputs, whereas a labeled union describes alternatives
 map between categories preserving identities and composition. R5 supplies a
 conditional interpretation, with state choices, representative functions,
 and analytic assumptions stated explicitly. It does not assert that the
-field and functional diagrams are identical or that either recovers a unique
-source spelling. See [Fields, functions and types](../../bellman-calculus/04-fields%2C%20functions%20and%20types.md).
+initial and builders diagrams are identical or that either recovers a unique
+source spelling. See [Variables, functions and types](../../bellman-calculus/04-fields%2C%20functions%20and%20types.md).
 
 The backward operator $\mathbb T$ is read from the value and policy
 operations. The forward operator $\mathbb M_\pi$ uses the transitions,
@@ -156,7 +141,7 @@ laws, and a specified policy. Their exact relationship is given in R9.
 ### 1.4 The two written forms
 
 A value statement can be written in two forms. In the **perch form** the
-names denote fields and carry no state arguments:
+names denote variables and carry no state arguments:
 
 ```bl
 V[<] = E_{y}(V)
@@ -165,15 +150,15 @@ V[<] = E_{y}(V)
 In the **functional form** the state arguments are explicit:
 
 $$
-\mathrm v_\prec(b) = \int \mathrm v_\sim(y + R\,b)\,\mu_y(\mathrm dy).
+v_\prec(b) = \int v_\sim(y + R\,b)\,\mu_y(\mathrm dy).
 $$
 
 A stage file writes the perch form, and the rules derive the functional
 form from it under the context $\Xi$; §4.4 carries one derivation
 through in full. Where a functional-form spelling is admitted, it is read
-under the same context and must determine the same functional diagram.
+under the same context and must determine the same builders graphs.
 The displayed integral assumes $w=y+Rb$ and the conditional law specified
-in §4.4. The perch form names fields; functional notation makes their
+in §4.4. The perch form names variables; functional notation makes their
 representatives and arguments explicit. A perch label alone does not change
 a random variable into a function or an evaluated number (§1.2).
 
@@ -182,13 +167,13 @@ a random variable into a function or an evaluated number (§1.2).
 | Symbol | Meaning |
 |---|---|
 | $\prec, \sim, \succ$ | the arrival, decision, and continuation perches; $\mathcal F_\prec \subseteq \mathcal F_\sim \subseteq \mathcal F_\succ$ their $\sigma$-algebras |
-| `x[<]`, `x[~]`, `x[>]` | the field named `x` at the arrival, decision, and continuation perches (§1.1) |
-| `x` | the bare name: a control at the decision perch and a shock at no perch; otherwise the field that the block's header lists as `x`, at the perch that its listing gives it (§2.2), so that `b` in `w = y + b*R` is the arrival state where the arrival side lists `b`; a state that a backward line reads without a listing is the state at the one perch at which the stage places a state `x` |
+| `x[<]`, `x[~]`, `x[>]` | the variable named `x` at the arrival, decision, and continuation perches (§1.1) |
+| `x` | the bare name: a control at the decision perch and a shock at no perch; otherwise the variable that the block's header lists as `x`, at the perch that its listing gives it (§2.2), so that `b` in `w = y + b*R` is the arrival state where the arrival side lists `b`; a state that a backward line reads without a listing is the state at the one perch at which the stage places a state `x` |
 | $X_p$, $\mathsf X_p$ | the random state vector and its state space; $x \in \mathsf X_p$ a specified state |
-| $\mathrm g_\prec, \mathrm g_\succ$ | the declared forward transitions, $X_\sim = \mathrm g_\prec(X_\prec, \zeta)$ and $X_\succ = \mathrm g_\succ(X_\sim, c, \eta)$ |
+| $g_\prec, g_\succ$ | the declared forward transitions, $X_\sim = g_\prec(X_\prec, \zeta)$ and $X_\succ = g_\succ(X_\sim, c, \eta)$ |
 | $\zeta, \eta$ | a pre-decision and a post-decision shock; $\mu_\zeta, \mu_\eta$ their declared laws |
-| $V, V_\prec, V_\succ$ | value fields; $\mathrm v, \mathrm v_\prec, \mathrm v_\succ$ the functions representing them |
-| `D_{a}V[>]`, $\mathrm{dv}_\succ$ | the derivative term: the derivative of the continuation value in the continuation coordinate $a$. It denotes $\partial_a \mathrm v_\succ$, a function of $\mathrm v_\succ$ and not a second object, which this page writes $\mathrm{dv}_\succ$; $\mathrm{dv}_\sim$ and $\mathrm{dv}_\prec$ are the derivatives of $\mathrm v_\sim$ and $\mathrm v_\prec$ in the state coordinate of their perch. No field is a marginal value. A line at an earlier perch reads the term at the state that the law of motion gives, as $\mathrm{dv}_\succ(\mathrm g_\succ(x, c, \eta))$. |
+| $\mathrm V, \mathrm V_\prec, \mathrm V_\succ$ | population values; $v, v_\prec, v_\succ$ the functions representing them |
+| `D_{a}V[>]`, $\mathit{dv}_\succ$ | The derivative of the continuation value function in its state coordinate $a$, written $\mathit{dv}_\succ=\partial_a v_\succ$. The term introduces no additional variable declaration. At an earlier perch the law of motion supplies the point of evaluation, giving $\mathit{dv}_\succ(g_\succ(x,c,\eta))$. |
 | $c, \pi$ | a control and the policy representing it |
 | $Q(x, c)$ | the choice value: the objective represented with the control retained |
 | $\mathcal C(x)$ | the feasible set of the control at state $x$ |
@@ -219,7 +204,7 @@ this only between intervals whose endpoints are numbers or ratios of two
 integers. Where the sets have no number in common and one of them is a
 reserved set, a named set, a list of integers, a union or a difference, as in
 `β : ℝ₊₊ @ (-2,-1)`, or an endpoint is a formula, as in `(2*1, 3)`, it reads
-the declaration, and no calibration can bind the name (§5.3). A field listed in
+the declaration, and no calibration can bind the name (§5.3). A variable listed in
 a block header carries one set, and several sets there are refused under
 `readable-form`.
 
@@ -235,7 +220,7 @@ Xm := ℝ₊₊
 ```
 
 These are declaration forms, not a complete stage: the surrounding file
-supplies `Y`, `μ_y`, `σ_y`, `ρ`, and the field perches. The complete context
+supplies `Y`, `μ_y`, `σ_y`, `ρ`, and the perches of the variables. The complete context
 distinguishes the parameter `β` from the state coordinate `w` and classifies
 the controls and values.
 
@@ -243,7 +228,7 @@ A **derived parameter** is a constant that a definition without arguments
 writes from the declared parameters, `h := 1/(1 - Γ/R)`
 ([Symbol conventions](../reference/symbols-conventions.md) §8). Its
 definition may declare the set its value lies in, on the same line:
-`q : (0,1) := (β*R)^(1/ρ)/R`. Calibration computes the value and refuses
+`q : (0,1) := (β*R)^(1/ρ)/R`. Parameterization computes the value and refuses
 parameter values at which it lies outside that set. A separate declaration
 `q : (0,1)` beside the definition `q := …` is refused under
 `one-name-one-meaning`. A definition that declares a set and whose value
@@ -273,7 +258,7 @@ parameter's definition `log`, `exp`, `min` and `max` are the functions of
 the language, and a definition that calls one of them where the stage
 defines a function of that name is refused under `derived-parameter`. A
 test reads what a branch reads, parameters, derived parameters and finite
-numbers: a set, a field or a function written there is refused under
+numbers: a set, a variable or a function written there is refused under
 `derived-parameter`, and a label of a finite set under `well-typed`, as a
 label in arithmetic is.
 
@@ -297,12 +282,12 @@ one type and for a named set written with a bar: `ℝ̄ @ (0, inf]` can hold
 `inf`, and `ℝ̄ @ (0, inf)`, `ℝ_{+∞} @ (0, 100]` and `{x : ℝ̄ | x < 100}`,
 which exclude it by an open endpoint, by an endpoint that is a number and
 by a condition, cannot. A condition `x <= e` excludes `inf` only where `e`
-is a number, so `ℝ_{+∞} @ (0, 2*100]` is read and calibration refuses its
+is a number, so `ℝ_{+∞} @ (0, 2*100]` is read and parameterization refuses its
 infinite value, while `(0, 2*100]` is refused when the file is read. A
 union can hold an infinity that one of its members can hold. A difference
 is judged by its left side alone, so a definition on `ℝ̄ \ [0, inf]` is
-read, and calibration refuses its infinite value. Where the answer depends
-on a calibrated value, as for `(0, T]`, the file is read, and calibration
+read, and parameterization refuses its infinite value. Where the answer depends
+on a calibrated value, as for `(0, T]`, the file is read, and parameterization
 holds the value, finite or infinite, to the declared set, as it holds the
 value of every definition that declares a set.
 
@@ -313,7 +298,7 @@ intervals, and `ρ : ℝ₊₊ \ {1}` that `ρ` is positive and is not 1;
 and a difference are read in the declared set of a parameter, of a derived
 parameter and of a setting, which a methods file declares
 ([Methodization](../04-methodization.md) §4). They are refused in the set
-of a field, of a shock and of a function's argument, and they are not read
+of a variable, of a shock and of a function's argument, and they are not read
 after `:=`, in the definition of a named set or of a set-valued function
 such as `Γ(x : ℝ₊) := (0, x]`.
 
@@ -321,7 +306,7 @@ The set of a parameter or of a derived parameter reads parameters, derived
 parameters, named sets and numbers, and the set of a setting may also read
 settings. A derived parameter's set that reads a setting is refused under
 `derived-parameter`. A shock is read inside an expectation over it where its
-law reads no field. A set that reads a field, whether directly, through a
+law reads no variable. A set that reads a variable, whether directly, through a
 named set or through the law of a shock that an expectation in it
 integrates, is refused under `readable-form`. An interval of numbers holds
 at least one number, so `(2, 1)` is refused under `readable-form` when the
@@ -337,10 +322,10 @@ whatever supplies the value. With `T : ℝ̄` calibrated at `inf`, the set
 `[0, T)` is $[0, \infty)$, and so is the set of `debt : ℝ₊ @ [0, h)` where
 the definition of `h` above, declared on `ℝ_{+∞}`, gives `h` the value
 `inf`. A bound of a parameter's set may call `log`, `exp`, `min` and `max`,
-which calibration evaluates as in a derived parameter's definition. A bound
+which parameterization evaluates as in a derived parameter's definition. A bound
 that calls another function is not decided, also where it computes with an
-infinity: calibration binds the value, and `stage.obligations()` lists its
-membership in the set as required. A bound that calibration evaluates and
+infinity: parameterization binds the value, and `stage.obligations()` lists its
+membership in the set as required. A bound that parameterization evaluates and
 whose arithmetic has no value at the calibration, `1/(R-2)` at `R = 2`,
 refuses the calibration, and so does one that computes with a name valued
 at an infinity, as `2*T` and `-T` do at `T = inf`, or with the written
@@ -375,7 +360,7 @@ $C = \{(\kappa, \mathrm{newborn}), (\kappa, \mathrm{old})\}$ of the categories
 the annotation names. Here $\kappa$ is the identifier written after the
 marker, `household_status`, or, where none is written, the pair of the
 SHA-256 digest of the stage text and the set's name, so that two stage texts
-share categories only through an identifier. A field $n : \Omega \to I$
+share categories only through an identifier. A variable $n : \Omega \to I$
 declared on the set takes integer values, and the random variable
 $m_I \circ n$ is its category. Arithmetic on the codes has its usual meaning,
 since every function $f$ of the code is the function $f \circ m_I^{-1}$ of the
@@ -388,7 +373,7 @@ under `name-in-scope`, and the transition is written with the code,
 
 A stage expectation requires a conditional law relative to its information
 context. When the law statement supplies that conditional law, dependence
-on earlier state fields must be retained. A constant conditional law implies
+on earlier states must be retained. A constant conditional law implies
 independence from that earlier information. A marginal distribution with
 constant numerical parameters alone does not imply independence. The examples
 below explicitly use the constant-conditional-law interpretation. A tuple
@@ -401,7 +386,7 @@ The elaboration records the factorization as an assumption.
 
 ### 2.2 Blocks and their headers
 
-A backward header gives the value-type fields taken in and sent back. The input names include continuation constants as well as any field maximized by the policy. `!vlu @ !cnst` marks a field whose value and declared domain are independent of states, shocks and choices. A repeated bare name on the two sides can keep the field without a defining equation. A marked and a bare name are different fields. A forward header lists an incoming constant where its law of motion or a shock law reads it.
+A backward header gives the value inputs and outputs taken in and sent back. Continuation inputs may include constants as well as a continuation value. The policy maximizes a decision objective. `!vlu @ !cnst` marks a variable whose value and declared domain are independent of states, shocks and choices. A repeated bare name on the two sides can keep the variable without a defining equation. A marked and a bare name are different variables. A forward header lists an incoming constant where its law of motion or a shock law reads it.
 
 A block is a bracketed header followed by statements:
 
@@ -412,7 +397,7 @@ A block is a bracketed header followed by statements:
 }
 ```
 
-The word after a side names the information set of the coordinates listed
+The word after a side names the perch of the coordinates listed
 on that side, with three exceptions. A shock listed on a side is an edge argument, not a state coordinate
 of that side. Its eventual measurability follows its timing (§1.1). A control is at the
 decision perch wherever it is listed, because a control is chosen with the
@@ -427,16 +412,20 @@ type, as in `(w : !dcsn, c : !ctrl @ ℝ₊₊) -> (a : ℝ₊) : !cntn`. A bare
 is not placed by another block's listing of it; the perch of a name is never
 guessed. A perch mark on a name must agree with what the context already
 records, and a mark `[<]` or `[>]` that disagrees with the perch word of its
-side is refused under `field-perch`, except the mark of such a constant. The package does not yet check the
-mark `[~]`, which it reads as the bare name (§5.3). Sets written for the
+side is refused under `field-perch`, except the mark of such a constant, and so is a mark `[~]`
+on a side whose perch word names another perch. The rules of this section on perch marks are
+conventions of spelling: they say how the language reads the perch type of a
+listing, `!arvl`, `!dcsn` or `!cntn`, and the perch type places the listing
+([Kinds and sorts §5](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md#5-variables-and-the-objects-of-a-stage), Step 2).
+Sets written for the
 same name at several places are intersected as described in §2.4. Where one
-block writes a field and another reads it, the set written must lie in the
+block writes a variable and another reads it, the set written must lie in the
 set read (§2.4).
 
 The second line of the block is a **derivative line**: its left side is the
 derivative term `D_{w}V`, the derivative of the value `V` the block writes
 in the state coordinate `w` of its output perch, and the line states that
-derivative (R8). It adds no field to the header and no output to the block.
+derivative (R8). It adds no variable to the header and no output to the block.
 
 The identifier after `id=` is an address. It names the block for the
 methods file and for error messages, and it decides nothing about the
@@ -467,7 +456,7 @@ under `category-codes`. The clause
 condition with a specified residual sign (R10), using the law of motion
 `a = m_d - c`. It is not unchanged when the equation's
 two sides are exchanged. After an equation the clause may carry two bounds
-on one quantity, `⟂ 0 <= c_p <= w_d`; after an inequality it carries one.
+on one variable, `⟂ 0 <= c_p <= w_d`; after an inequality it carries one.
 The body of a policy block may also declare a **multiplier**,
 `μ[>] : ℝ₊ ⟂ a >= 0`: a name with the continuation mark, one declared set
 and a clause with one bound. The declaration defines no equation; it adds a
@@ -488,24 +477,24 @@ endpoints are numbers or infinity. It does not yet compute the intersection
 of other sets, such as a named set `Z := ℝ₊₊` beside `ℝ₊₊`, and it then
 records no set for the name (§5.3).
 
-Where one block writes a field and another reads it, the set written must
+Where one block writes a variable and another reads it, the set written must
 lie in the set read. The policy block may write `c : ℝ₊₊ @ !ctrl` for a
 transition that reads `c : !ctrl @ ℝ₊`. With the two sets exchanged, the
 reading block declares the narrower set, and the stage is refused under
 `set-mismatch`. The package does not yet check the inclusion where it
 cannot decide it, as with an endpoint that names a parameter, or where the
-control stands on the left side of a line marked `!doc` (§5.3). A field declared on a set
+control stands on the left side of a line marked `!doc` (§5.3). A variable declared on a set
 with category codes (§2.1) is declared on that set at every place that
 writes a set for it, and another set at one of them is refused under
 `category-codes`.
 
-Two assertions that cannot both hold, such as two perches for one field
+Two assertions that cannot both hold, such as two perches for one variable
 (`field-perch`) or two roles for one name (`one-name-one-meaning`), are an
-error. Sets written for one field that have no value in common are such
+error. Sets written for one variable that have no value in common are such
 assertions. The package does not yet check this, except between a block
-that writes the field and a block that reads it (§5.3). A name whose set is
+that writes the variable and a block that reads it (§5.3). A name whose set is
 asserted nowhere is an error, not a parameter: a parameter exists only where
-the file declares one. The package does not yet check this for a field or a
+the file declares one. The package does not yet check this for a variable or a
 shock that a block header lists (§5.3); a name that a line reads and that
 the file declares nowhere is refused under `name-in-scope`. A name that the file
 declares with a set on a line of its own, and that no block header lists,
@@ -518,7 +507,7 @@ The formal arguments of functions and operator subscripts determine the
 local variables of an expression. `E_{y}` integrates over the designated
 shock, while `argmax_{c}` and `solve_{c}` specify a control or unknown within
 their arguments. The binders of `argmax` and `solve` stand, in order, for
-the fields that the left side of the line writes, and a binder may be a new
+the variables that the left side of the line writes, and a binder may be a new
 name, as `cp` is in `c = argmax_{cp : Γ(w)}(𝑢(cp) + β*V[>])`. The left
 side's own names written in another order are refused under
 `not-constructed`. Nested local variables refer to their innermost binder.
@@ -528,15 +517,15 @@ The package does not yet check that the subscript names a formal argument of
 the function (§5.3).
 
 Two kinds of dependence must be distinguished. The integration variable
-introduced by an expectation is local. Its integrand's declared field
+introduced by an expectation is local. Its integrand's declared variable
 dependencies may include that shock indirectly: if `w = y + b*R`, the
-field `V` represented by $\mathrm v_\sim(w)$ depends on `y` through `w`.
+variable `V` represented by $v_\sim(w)$ depends on `y` through `w`.
 R5 exposes this dependence before R7 integrates it. An independently bound
 parameter with the same spelling is not that shock. Expanding a function
 must substitute its arguments without capturing a different local variable.
 
 A name **free relative to an operator** is not bound by that operator. It
-may still be random. In expectation over `Y`, quantities `R` and `K` remain
+may still be random. In expectation over `Y`, `R` and `K` remain
 free unless another rule binds them. Holding them fixed in a conditional
 integral requires the appropriate conditional law; it does not establish
 that they are constant or independent of `Y`.
@@ -573,24 +562,24 @@ their own coordinates (R10).
 outputs. Explicit definitions give an operator; an implicit system gives one
 only after the required solution or selection conditions are supplied.
 Under R5 the block can denote an operator between the functions
-representing those fields. What kind of operator it is follows from the
+representing those variables. What kind of operator it is follows from the
 header and the roles of its outputs, never from its identifier:
 
 | Header | Kind | Denotes |
 |---|---|---|
-| a state at $\prec$, possibly with a shock, to a state at $\sim$ | forward transition | $\mathrm g_\prec$, and the forward operator $\mathbb M_\prec$ (R9) |
-| a state at $\sim$ with controls, possibly with a shock, to a state at $\succ$ | forward transition | $\mathrm g_\succ$, and $\mathbb M_{\succ,\pi}$ (R9) |
-| value fields at $\succ$ (with controls) to value fields at $\sim$; a state at $\sim$ is a coordinate, while a state at $\succ$ is reached through the law of motion | backward block | the builder at a policy $\mathbb T_{\succ,\pi}$, which carries the continuation value function to the decision value function, $(\mathbb T_{\succ,\pi}\mathrm v_\succ)(x) = Q(x, \pi(x))$, where $Q = B_\succ(\mathrm v_\succ)$ is the choice value that the induced aggregator $B_\succ$ gives on state and control; the block's lines are read at the control that the policy gives, and where the policy block writes a maximization, the choice value on state and control is its objective ([Stages and perches](../../bellman-calculus/03-Stages%20and%20perches.md) §2; [Operators and builders](../../bellman-calculus/05-Operators%20and%20builders.md) §6; R5, R7, R8) |
-| value fields at $\sim$ to value fields at $\prec$; a state at $\prec$ is a coordinate, while a state at $\sim$ or $\succ$ is reached through the law of motion | backward block | the arrival aggregator $B_\prec$ (R5, R7) |
-| value fields at $\succ$ to controls at $\sim$; the lines read the derivatives of those values by derivative terms such as `D_{a}V[>]`, which the header does not list; a state at $\sim$ is a coordinate, while a state at $\succ$ is reached through the law of motion, apart from candidate lines indexed by continuation state | policy block | the policy $\pi$ (R8, R10) |
+| a state at $\prec$, possibly with a shock, to a state at $\sim$ | forward transition | $g_\prec$, and the forward operator $\mathbb M_\prec$ (R9) |
+| a state at $\sim$ with controls, possibly with a shock, to a state at $\succ$ | forward transition | $g_\succ$, and $\mathbb M_{\succ,\pi}$ (R9) |
+| values at $\succ$ (with controls) to values at $\sim$; a state at $\sim$ is a coordinate, while a state at $\succ$ is reached through the law of motion | backward block | the builder at a policy $\mathbb T_{\succ,\pi}$, which carries the continuation value function to the decision value function, $(\mathbb T_{\succ,\pi}v_\succ)(x) = Q(x, \pi(x))$, where $Q = B_\succ(v_\succ)$ is the choice value that the induced aggregator $B_\succ$ gives on state and control; the block's lines are read at the control that the policy gives, and where the policy block writes a maximization, the choice value on state and control is its objective ([Stages and perches](../../bellman-calculus/03-Stages%20and%20perches.md) §2; [Operators and builders](../../bellman-calculus/05-Operators%20and%20builders.md) §6; R5, R7, R8) |
+| values at $\sim$ to values at $\prec$; a state at $\prec$ is a coordinate, while a state at $\sim$ or $\succ$ is reached through the law of motion | backward block | the arrival aggregator $B_\prec$ (R5, R7) |
+| values at $\succ$ to controls at $\sim$; the lines read the derivatives of those values by derivative terms such as `D_{a}V[>]`, which the header does not list; a state at $\sim$ is a coordinate, while a state at $\succ$ is reached through the law of motion, apart from candidate lines indexed by continuation state | policy block | the policy $\pi$ (R8, R10) |
 
 A header is the rank of the symbol its block adds to the stage signature, its
 input sorts and its output sort ([The stage
 term](../../bellman-calculus/APPX-C-STAGE-TERM.md#c1-the-signature-named) §1).
 The backward symbols have ranks over the value-function sorts alone, so a
-backward header lists the value fields it reads and writes, with the controls
+backward header lists the values it reads and writes, with the controls
 at which its lines are read, and no state: the derivative of a value is
-read by the term `D_{a}V[>]` and is no field of a header. A shock may also
+read by the term `D_{a}V[>]` and is no variable of a header. A shock may also
 be listed, as on any side (§2.2). The listing adds no input to the block's
 builder. It lets a line read, outside an expectation, a shock drawn on the
 edge between the block's two perches, where a later line of the block
@@ -598,9 +587,9 @@ integrates it, as in `W = η*V[>]` followed by `V = 𝑢(c) + E_{η}(W)`. A stat
 perch at which the block's output
 stands is a coordinate of the output function and is not listed; a state of
 its input perch is reached only through the law of motion (R5, R7). The
-reason is the one [Fields, functions and
+reason is the one [Variables, functions and
 types](../../bellman-calculus/04-fields,%20functions%20and%20types.md)
-§1.2 gives: a value field at a perch is measurable with respect to that
+§1.2 gives: a value variable at a perch is measurable with respect to that
 perch's state, so every coordinate of the state is already an argument of the
 output, and a state of another perch is not. A header that lists a state
 writes a rank the signature has no symbol for, and the term algebra holds only
@@ -628,11 +617,11 @@ operator whatever their identifiers; renaming every identifier consistently
 throughout a file and its methods file changes no denotation. Changing a
 header or a statement can.
 
-Within a block, statements define outputs, introduce intermediate quantities,
+Within a block, statements define outputs, introduce intermediate expressions,
 or impose implicit relations (R10). An **output statement**
 defines an output of the block. An **alias** is an operator-free statement
 whose left side is neither an output nor the unknown of an implicit
-statement (R10); it names an intermediate quantity and is substituted into
+statement (R10); it names an intermediate expression and is substituted into
 the statements that follow (R2). A statement marked `!doc` is
 documentation. A statement marked `!node` is an output statement or alias
 whose function is additionally an operator of its own. Every statement that
@@ -641,8 +630,8 @@ solution, an authored evaluation or envelope) retains that operation within
 its expression. A method may address the occurrence without thereby
 introducing another authored node.
 
-The stage as a whole has as inputs the continuation value fields and the
-arrival state, and as outputs the arrival value fields and the continuation
+The stage as a whole has as inputs the continuation values and the
+arrival state, and as outputs the arrival values and the continuation
 state. Its backward operator $\mathbb T$ carries the continuation value
 functions to the arrival value functions, and its forward operator
 $\mathbb M_\pi$ carries the law of the arrival state to the law of the
@@ -653,10 +642,10 @@ block whose lines write the candidate at the continuation perch determines
 its policy only by the line that identifies the control with the candidate
 (R10). An input that a statement redefines is an error. The package does not
 yet check this (§5.3). A second block between the same two perches whose
-output side lists a field that another block writes is an error
+output side lists a variable that another block writes is an error
 (`one-builder-per-output`), and so is a second forward block, or a second
-block that writes value fields, between the same two perches, even where it
-writes another field (`forward-composite`). A coordinate whose set is declared
+block that writes values, between the same two perches, even where it
+writes another variable (`forward-composite`). A coordinate whose set is declared
 nowhere is an error (§2.4). The package does not yet check this (§5.3). A
 multiplier is declared only in the body of a policy block. The package does
 not yet check this (§5.3). A multiplier declaration is also an error when it
@@ -675,10 +664,10 @@ assignment before those unknowns are determined. A block composes these
 operations according to their inputs and outputs.
 
 **Substitution.** Replacing an explicit alias by its defining expression
-preserves the field relation wherever the operations are defined. An explicit
+preserves the relation among variables wherever the operations are defined. An explicit
 statement may also be solved for a name that occurs in it once and affinely,
 with a coefficient that the declared sets show to be nonzero:
-the result is an equation between the same fields, holding wherever the
+the result is an equation between the same variables, holding wherever the
 statement holds, so that the transition `a = m_d - c` of §4.2 gives
 `m_d = a + c`, and `a = R*m_d - c` with `R : ℝ₊₊` gives `m_d = (a + c)/R`.
 For a name that occurs more than once, or not affinely, or with a
@@ -705,23 +694,23 @@ invertibility, or existence of a solution.
 selection `(e_1, e_2)[d]`; a tuple left side `(i, b_n) = …`.
 
 **Context.** The typing of a tuple subject follows the declared form:
-`(w, c) : S` declares two fields when `S` is a product with one factor for
-each name, written out or named, and each field takes its own factor, so
+`(w, c) : S` declares two variables when `S` is a product with one factor for
+each name, written out or named, and each variable takes its own factor, so
 that `(w, c) : ℝ₊ × ℝ₊₊` declares `w` in $\mathbb R_+$ and `c` in
 $\mathbb R_{++}$. A set that couples the names is refused under
 `readable-form`; a constraint that couples a control with a state is written
-on the binder of the maximization (R7). `x : ℝ × ℝ` declares one field with
+on the binder of the maximization (R7). `x : ℝ × ℝ` declares one variable with
 values in a product, whose coordinates are reached by selection.
 
 **Interpretation.** The output of a block whose side lists several
-coordinates is the tuple of those fields, so the continuation state space of the
+coordinates is the tuple of those variables, so the continuation state space of the
 example is $\mathsf X_\succ = \mathbb R_+ \times \mathbb R_+$. Each
 coordinate is defined by its own statement. A statement with a tuple left
 side defines several outputs at once only where its right side is one
 `argmax` or one `solve`, as in the joint choice of a policy block (R7, R10);
 an ordinary tuple assignment, such as `(k[>], b[>]) = ((1-δ)*k_d + i, b_n)`,
 is refused under `not-constructed`. The transition
-$\mathrm g_\succ : \mathsf X_\sim \times \mathsf C \to \mathsf X_\succ$ has
+$g_\succ : \mathsf X_\sim \times \mathsf C \to \mathsf X_\succ$ has
 one component per output coordinate. A component may itself be product-valued;
 coordinate count alone does not determine a Euclidean dimension. A tuple expression denotes a finite family in the
 written order; a selection `(e_1, …, e_J)[d]` by a control `d` valued in a
@@ -751,9 +740,9 @@ from the labeled union of successor state spaces in §4.7.
 ### R4 Scope, binding, and information
 
 Two questions must be kept apart. **Binding** asks which occurrences of a
-name are bound by an operator (§2.5). **Determination** asks which fields a
+name are bound by an operator (§2.5). **Determination** asks which variables a
 block takes as given and which it defines (R1). A perch mark answers
-neither: it asserts at which information set a field is measurable.
+neither. It selects the perch whose associated information governs that variable.
 
 > [!important] A perch mark is not a binder
 > In `V = 𝑢(c) + V[>]`, the continuation value is an input. Its
@@ -764,10 +753,10 @@ neither: it asserts at which information set a field is measurable.
 
 **Interpretation.** Information checks apply to each operation in its own
 context, with local bindings and indirect dependencies preserved. An
-explicit field definition must produce a quantity measurable at its stated
+explicit variable definition must produce a variable measurable at its stated
 perch. On a backward line the construction asks for a function of the state
 at that perch (§1.2): a state of an earlier perch is refused under
-`forward-composite`, and a field of a later perch that is read across an
+`forward-composite`, and a variable of a later perch that is read across an
 edge that draws a shock is refused under `shock-observed` unless it stands
 inside an expectation over each shock drawn on the way. The package does not
 yet check this for a shock that the header of a backward block lists and
@@ -776,11 +765,11 @@ and the function that the line defines keeps the shock free (§5.3). An implicit
 equation instead defines a relation to be solved under
 the information available to its unknowns; it is not a claim that every
 intermediate expression already has that measurability. Its two sides are
-one relation (R10), and a term on either side that reads a field of a later
+one relation (R10), and a term on either side that reads a variable of a later
 perch is read through the law of motion and, across an edge that draws a
 shock, inside an expectation over that shock. The package does not yet check
 this on the left side, for a term outside an expectation that combines a
-field of a later perch, or its derivative, with other quantities, such as
+variable of a later perch, or its derivative, with other terms, such as
 `β*D_{a}V[>]` (§5.3).
 
 Declared dependencies give a sufficient information bound, not necessarily
@@ -791,78 +780,82 @@ must not assert that the expression is mathematically nonmeasurable for
 that reason or insert an expectation. The package takes as declared
 dependencies the shocks that the forward blocks between the two perches
 list, whether or not a law of motion reads them, and it refuses under
-`shock-observed` a field of the later perch that is read outside an
+`shock-observed` a variable of the later perch that is read outside an
 expectation over them. The message of that refusal says that the value is
 not known at the earlier perch; the package does not yet word it as a report
 that measurability has not been established (§5.3).
 
 For example, at arrival `E_{y}(V + y)` integrates the designated shock in
 both terms, whereas `E_{y}(V) + y` retains a free final `y`. If `y` is not
-known at arrival, the latter is not an arrival-field definition. The mere
+known at arrival, the latter is not an definition at arrival. The mere
 presence of an expectation elsewhere in the equation supplies no exemption.
 
 **Consequence for the two written forms.** In the perch form the binders
 are visible in the expression, `E_{y}` binding `y` and nothing else. In
 the functional form the same information must be carried by the state
 arguments: the integrand is written as the function evaluated at the state
-that contains the bound shock, $\mathrm v_\sim(y + R\,b)$, and the free
+that contains the bound shock, $v_\sim(y + R\,b)$, and the free
 names $b$ and $R$ appear as arguments or parameters (R5, §4.4).
 
-### R5 Fields to functions
+<a id="r5-fields-to-functions"></a>
 
-This is the central rule: it passes from a statement between fields to a
+### R5 Variables and their representing functions
+
+This is the central rule: it passes from a statement between variables to a
 relation between functions of the state, and it records what the passage
 assumes.
 
 **Written form.** A statement `Z = F(Y_1, …, Y_n)` whose left side is a
-field at perch $p$ and whose right side mentions fields $Y_i$ at perches
+variable at perch $p$ and whose right side mentions variables $Y_i$ at perches
 $q_i$ and parameters, after the aliases and declared functions of R2 have
 been expanded, so that `F` is the function the expression denotes. The
 package does not yet print the expanded expression on the card of a builder,
-the record of the builder that `denote()` prints
+the record of the builder that `.math` answers
 ([A piece](../API/stage/05-piece.md) §5), where the block writes an alias
 before the output statement: the rule that the card prints for the output is
 then the alias's line, while the function that the operation computes is the
 expanded expression (§5.3).
 
 **Context.** The state arguments, the declared transitions, the functions
-supplied as inputs, and any recovery maps for earlier quantities needed as
+supplied as inputs, and any recovery maps for earlier variables needed as
 functions of the chosen state.
 
 **Interpretation.** Require:
 
-- (A1) each input field has a representative on its declared domain,
-  $Y_i = \mathrm y_i(X_{q_i})$ almost surely. For fields being constructed,
+- (A1) each input variable has a representative on its declared domain,
+  $Y_i = y_i(X_{q_i})$ almost surely. For variables being constructed,
   establish the required state sufficiency (§1.2).
 - (A2) a later state is supplied by the declared measurable transition
-  $X_{q_i} = \mathrm t_i(X_p,c,\xi)$, where $c$ collects retained controls
-  and $\xi$ the shocks on that transition. At the same state, $\mathrm t_i$
+  $X_{q_i} = t_i(X_p,c,\xi)$, where $c$ collects retained controls
+  and $\xi$ the shocks on that transition. At the same state, $t_i$
   is the identity.
-- (A3) an earlier quantity used as a function of the current state has an
+- (A3) an earlier variable used as a function of the current state has an
   explicit representation in the available arguments, which a line of the
-  file supplies. A field whose name is a coordinate $x$ of perch $p$, written
-  with the mark of another perch $q$, denotes that coordinate read at $q$,
-  and in a policy block a line `x[q] = e` supplies the map $\mathrm r_x$, the
-  function `e` denotes at $q$, from the state at $q$ to the coordinate $x$
-  of $p$. Under the continuation mark, $x$ is a state of the decision perch,
-  and a line there for a state of another perch is refused under
+  file supplies. A variable whose name is a coordinate $x$ of perch $p$,
+  written with the mark of another perch $q$, denotes that coordinate read
+  at $q$. In a policy block, if $x$ is a coordinate of perch $p$,
+  the line `x[q] = e` defines a function $r_x$ on the state at
+  perch $q$. Its value is the coordinate of $p$ implied by the expression
+  `e` at that state. Under the continuation mark, $x$ names a state
+  coordinate of the decision perch. A line there for a state of another perch is refused under
   `candidate-coordinate`. In a value block or an arrival block the line
   supplies no map: under the arrival mark it is retained as a relation that
   no operation realizes, which `stage.obligations()`, the list of the
   conditions the stage records, holds as `retained-relation`, and under the
   continuation mark it is refused under `input-perch-state`. In the
   consumption stage of §4.2, `m_d[>] = a + c[>]` supplies the decision
-  coordinate read at the continuation perch, the coordinate map
-  $\varphi(a) = a + \mathrm f(a)$ of R8; (A2) supplies the reading in the
-  other direction, a later state read at an earlier perch through the
-  transition. Inclusion of earlier information in $\mathcal F_p$ does not
+  cash on hand implied by a saving $a$ and candidate consumption
+  $f(a)$. The coordinate map is $\varphi(a) = a + f(a)$ (R8).
+  In the other direction, (A2) gives the later state, read at an earlier
+  perch through the transition.
+  Inclusion of earlier information in $\mathcal F_p$ does not
   make a non-injective transition invertible or ensure that the current
-  state retains that quantity.
+  state retains that variable.
 
 With no remaining shock arguments, pointwise composition gives
 $$
-\mathrm z(x,c)=F\bigl(\mathrm y_1(\mathrm t_1(x,c)),\ldots,
-\mathrm y_n(\mathrm t_n(x,c))\bigr).
+z(x,c)=F\bigl(y_1(t_1(x,c)),\ldots,
+y_n(t_n(x,c))\bigr).
 $$
 Here the appropriate argument map for each component includes any recovery
 map required by (A3). With shocks present, retain them as explicit arguments
@@ -873,19 +866,19 @@ or degeneracy may remove that dependence (R4).
 The control is retained until a policy is specified. In a deterministic
 consumption transition, the written value equation gives
 $$
-Q(x,c)=\mathrm u(c)+\mathrm v_\succ(\mathrm g_\succ(x,c)),\qquad
-\mathrm v_\sim(x)=Q(x,\pi(x)).
+Q(x,c)=u(c)+v_\succ(g_\succ(x,c)),\qquad
+v_\sim(x)=Q(x,\pi(x)).
 $$
 The second operation evaluates the first at a policy; a discount factor
 appears only when authored. For a stochastic transition, an expectation
 must occur at its written position, not be inserted by substitution.
 
 > [!warning] Evaluation must be specified
-> `E_{η}(V[>])` integrates a field whose representative is evaluated at
-> $\mathrm g_\succ(x,c,\eta)$. Thus the integrand is
-> $\mathrm v_\succ(\mathrm g_\succ(x,c,\eta))$. An operator on functions
+> `E_{η}(V[>])` integrates a variable whose representative is evaluated at
+> $g_\succ(x,c,\eta)$. Thus the integrand is
+> $v_\succ(g_\succ(x,c,\eta))$. An operator on functions
 > could be defined separately, but these rules do not interpret an
-> unqualified $\mathbb E_\eta\,\mathrm v_\succ$ as that evaluation.
+> unqualified $\mathbb E_\eta\,v_\succ$ as that evaluation.
 
 **Implicit dependence.** If a substituted argument depends on the output
 being determined, the substitution produces a residual in that unknown.
@@ -899,9 +892,9 @@ itself supplying an equation that determines that control.
 at perch $p$ and whose right side is at perch $q$ denotes one relation, and
 the relation may be rewritten at either perch by putting for the other
 side's state its representation there, the transition of (A2) or the map of
-(A3). Rewritten at $q$ it reads $\mathrm y \circ \mathrm r = \mathrm z$ on
+(A3). Rewritten at $q$ it reads $y \circ r = z$ on
 the state at $q$; rewritten at $p$ it reads
-$\mathrm y = \mathrm z \circ \mathrm g$, which contains the unknown when
+$y = z \circ g$, which contains the unknown when
 `Z` depends on it and is then the implicit form of R10. Where the map and
 the transition are consistent (R10), the two rewritings denote the same set
 of pairs, each substitution reversing the other. No unknown is assigned, so
@@ -909,7 +902,7 @@ R2's rule that an implicit condition is retained as a relation stands; the
 construction rewrites the relation at the perch whose map contains no
 unknown. The package does not yet do this for every such statement (§5.3).
 
-**Where the equality holds.** An almost-sure field equality determines
+**Where the equality holds.** An almost-sure equality of variables determines
 representatives only almost everywhere under the relevant state law. A
 written formula or supplied continuation function may instead specify a
 pointwise function on a declared domain. Use those domain-defined functions
@@ -926,11 +919,11 @@ pointwise one.
 Five checks apply to every statement. The first two check the declarations:
 the first records the conditions that the declared sets leave open, and the
 second finds contradictions between roles. The third and fourth check
-whether the supplied context justifies the claimed field interpretation. The
+whether the supplied context justifies the claimed population interpretation. The
 fifth finds blocks that determine less than they promise.
 
 1. **Domain.** Every name has a set (§2.4). The package does not yet check
-   this for a field or a shock that a block header lists (§5.3). A function applied to
+   this for a variable or a shock that a block header lists (§5.3). A function applied to
    an argument whose set is not known to lie in the declared set of its
    formal argument is not refused: the stage records the condition
    `function-argument-domain-inclusion`, which `stage.obligations()` lists
@@ -938,7 +931,7 @@ fifth finds blocks that determine less than they promise.
    `𝑢(c)` with `𝑢(c : ℝ₊₊)` and `c : ℝ₊` records one, and the file removes it
    by declaring the control in $\mathbb R_{++}$. A restriction that the
    declared sets do not state is recorded as a condition as well, and
-   calibration decides it where it reads parameters alone:
+   parameterization decides it where it reads parameters alone:
    the body `c^(1-γ)/(1-γ)` under `γ : ℝ₊` records that $1 - \gamma$ is not
    zero, which a calibration at $\gamma = 2$ establishes, and a calibration
    at $\gamma = 1$ is refused. A declared set can state such a restriction:
@@ -946,7 +939,7 @@ fifth finds blocks that determine less than they promise.
    outside the declared set. A restriction that reads a state, a control
    or the argument of a function stays required and is not checked.
 2. **Role.** A name has at most one role. A control is at the decision
-   perch. A value field carries `!vlu`; the derivative of a value is read
+   perch. A value variable carries `!vlu`; the derivative of a value is read
    by a derivative term and has no role. A shock has a law or the word
    `!shck`.
 3. **Information.** Apply the local rules of R4 and R7 to explicit
@@ -962,15 +955,14 @@ fifth finds blocks that determine less than they promise.
    stage records the conditions `external-callable-signature-and-provider`
    and `external-callable-result-domain`, and the stage's diagnostics,
    `stage.diagnostics()`, list the call under `external_calls`. On a
-   backward line the package does not yet resolve the bare name of a
-   decision state where a state at another perch has the same name, and it
-   refuses the line under `name-in-scope` (§1.1, §5.3). A field that a
+   backward line the bare name of a decision state resolves to that state,
+   also where a state at another perch has the same name (§1.1). A variable that a
    forward block reads is listed in its header or defined earlier in the
-   block. So is a value field or a control that a backward block reads, and
+   block. So is a value variable or a control that a backward block reads, and
    a shock that it reads outside an expectation over that shock. A backward
    block lists no state: it reads a state of the perch of its output without
    a listing, and a state of its input perch only through the law of motion
-   (R1). Using a field still requires the appropriate state
+   (R1). Using a variable still requires the appropriate state
    representation. For example, knowledge of decision `w` does not make
    `w[>] = w` a function of the saving state `a` without a recovery
    relation. Check references and selections inside functions and
@@ -1029,7 +1021,7 @@ The specified kernel and its dependence on $X$ are necessary premises.
 Standard Borel shock spaces support regular conditional distributions;
 the chosen state must still suffice to parameterize the required law.
 
-The integral binds $z$. Other free quantities must be part of the supplied
+The integral binds $z$. Other free inputs must be part of the supplied
 conditioning context or remain explicit dependencies of an enclosing
 operation. They are not automatically independent or deterministic.
 `E_{Ψ,θ}` uses the joint conditional law; successive integrations use its
@@ -1081,8 +1073,8 @@ selection from the maximizer set,
 $$
 \pi(x)\in\operatorname*{arg\,max}_{c\in\mathcal C(x)}Q(x,c).
 $$
-The binders stand, in order, for the fields that the left side of the line
-writes (§2.5). A line whose binders and left-side fields differ in number is
+The binders stand, in order, for the variables that the left side of the line
+writes (§2.5). A line whose binders and left-side variables differ in number is
 refused, under `well-typed`, or under `output-defined` where an output of
 the block is thereby left without a definition.
 A feasibility correspondence can specify a product of sets or a product
@@ -1153,7 +1145,7 @@ unmarked equation, `E_{η}(V[>])` in the line `V = 𝑢(c) + E_{η}(V[>])` of a
 backward block whose header lists the control `c`, receives a function of the arguments the
 equation has bound so far and returns a function of the arguments that
 remain. The block's builder is the operator at a policy (R1), so the
-integrand is $\mathrm v_\succ(\mathrm g_\succ(x, \pi(x), \eta))$ and the
+integrand is $v_\succ(g_\succ(x, \pi(x), \eta))$ and the
 result is a function of the decision state $x$ alone; the same occurrence
 in the objective of the policy block, `c = argmax_{c}(𝑢(c) + E_{η}(V[>]))`,
 returns a function of `(x, c)`. The statement's aggregation reads that
@@ -1183,13 +1175,13 @@ the occurrence is.
 
 ### R8 Evaluation and policy
 
-A stage's one policy is the rule in the policy block. A maximization objective must match exactly one decision field's right side after the bound candidates are aligned with the control names, including the declared label order of selection tuples. When the rule is an explicit or implicit equation, it determines the same one policy without an objective comparison. The block `cntn_to_dcsn` evaluates all of its fields at the policy.
+A stage's one policy is the rule in the policy block. A maximization objective must match exactly one decision equation's right side after the bound candidates are aligned with the control names, including the declared label order of selection tuples. When the rule is an explicit or implicit equation, it determines the same one policy without an objective comparison. The block `cntn_to_dcsn` evaluates all of its variables at the policy.
 
 Three operations are easily confused and must be kept distinct.
 
 **Evaluation at a policy.** Given the choice value $Q(x, c)$ and a policy
 $\pi$, the decision value function is
-$\mathrm v_\sim(x) = Q(x, \pi(x))$. No optimality is involved; this is the
+$v_\sim(x) = Q(x, \pi(x))$. No optimality is involved; this is the
 policy operator $T_\pi$ of Sargent and Stachurski, and it is what a stage
 computes when the policy is given from outside.
 
@@ -1199,7 +1191,7 @@ $\pi(x) \in \arg\max_{c \in \mathcal C(x)} Q(x, c)$ at every state $x$, which
 are the measurable selections from the maximizer set of R7. The set may be
 empty or hold several policies. Under the assumptions of
 R7 it holds a policy, and evaluation at a policy in it gives
-$\mathrm v_\sim(x) = \max_{c} Q(x, c)$. The two steps together
+$v_\sim(x) = \max_{c} Q(x, c)$. The two steps together
 are the maximum; the calculus writes them as evaluation composed with
 selection
 ([Operators and builders](../../bellman-calculus/05-Operators%20and%20builders.md) §7).
@@ -1223,28 +1215,30 @@ interior condition has a solution.
 **The endogenous-grid policy.** In a policy block whose header names the
 continuation value `V[>]` and whose lines read its derivative by the term
 `D_{a}V[>]`, the continuation-marked candidate lines read the
-continuation state `a` as their coordinate. Such a line writes a control
-under the continuation mark, `c[>]`, a state of the decision perch under the
-mark, `w[>]`, or the value candidate that an `upper_env` of the block
-compares (R12); a line that writes another name under the mark is refused,
-as `z[>] = 2*c[>]` is under `candidate-coordinate`. The statements
-`c[>] = 𝑑𝑢𝑖𝑛𝑣(β*D_{a}V[>])` and `w[>] = a + c[>]` define two fields at the
-continuation perch, represented with respect to $a$ by the **candidate**
-$\mathrm f(a) = \mathrm{du}^{-1}(\beta\,\mathrm{dv}_\succ(a))$ and the
-**coordinate map** $\varphi(a) = a + \mathrm f(a)$. The final line
+continuation state `a` as their coordinate. Such a line can name the
+control whose candidate it gives (`c[>]`), the decision coordinate whose
+implied value it gives (`w[>]`), or the value candidate that an `upper_env`
+of the block compares (R12). A line giving another name, such as
+`z[>] = 2*c[>]`, is refused under `candidate-coordinate`.
+The statements `c[>] = 𝑑𝑢𝑖𝑛𝑣(β*D_{a}V[>])` and `w[>] = a + c[>]`
+define two functions on continuation savings. The **candidate** is
+$f(a) = \mathit{du}^{-1}(\beta\,\mathit{dv}_\succ(a))$.
+The **coordinate map** $\varphi(a) = a + f(a)$ takes
+a saving to the implied cash on hand in the domain of the decision state $w$.
+The final line
 `c = c[>]` states the identification of the control with the candidate.
 Read at the decision perch it is an implicit equation in $c$ at the saving
 $a = w - c$ (R10); rewritten at the continuation perch through the
-coordinate map (R5), it states $\pi(\varphi(a)) = \mathrm f(a)$, the
-control at the cash on hand $w = \varphi(a)$ equal to the candidate there.
+coordinate map (R5), it states $\pi(\varphi(a)) = f(a)$,
+the policy at the implied cash on hand equal to candidate consumption at that saving.
 Under R10's consistency and single-valuedness conditions the two readings
 give the same policy on the represented decision domain. A block that
 omits the final line determines no policy and is refused (R1). A line that
 writes a candidate which no later line of the block reads is refused under
-`candidate-read`; the coordinate line, `w[>] = a + c[>]`, needs no reader. If $\varphi$ is injective,
-this policy can be written $\pi = \mathrm f \circ \varphi^{-1}$; injectivity
-is sufficient but is not the general condition. The
-tabulation of $(\varphi(a_i), \mathrm f(a_i))$ on an asset grid and the
+`candidate-read`; the coordinate line, `w[>] = a + c[>]`, needs no reader. For this savings transition, the relation defines a policy
+on its image exactly when $\varphi$ is injective (R10). Then
+$\pi = f \circ \varphi^{-1}$. The
+tabulation of $(\varphi(a_i), f(a_i))$ on an asset grid and the
 interpolation between the points are the numerical method's approximation of
 this composition; they are not operations of the stage. An authored
 `c = evaluate(w[>], c[>], w)` expresses evaluation of the determined
@@ -1254,19 +1248,17 @@ not yet construct either of these readings: it reads the line and records
 its rule without a definition of `evaluate`, also where the methods file
 types a representation at the line (§5.3).
 
-**Marginal values.** A marginal value is the derivative of a value and no
-field: a line reads it by the derivative term, `D_{a}V[>]` for the
-derivative of the continuation value in the continuation coordinate `a`,
-which denotes $\partial_a \mathrm v_\succ$, written $\mathrm{dv}_\succ$ on
-this page, a function of $\mathrm v_\succ$ and not a second object. The
-value functions are read on the domain of locally Lipschitz functions on
-the declared set, on which the one-sided derivative exists everywhere and
-the derivative is single-valued almost everywhere and set-valued at a kink,
-as a value with a discrete choice downstream is at its switching points;
-differentiability at the point a line reads is a condition the rules
-record, not a type. The package does not yet read a derivative in this way:
-it defines the derivative as the limit of the difference quotients, a single
-number, and it records no condition at a line that reads a derivative
+**Marginal values.** The term `D_{a}V[>]` refers to the derivative of the
+continuation value function with respect to savings, $\mathit{dv}_\succ=\partial_a v_\succ$.
+It introduces no additional variable in a block header. Local Lipschitz
+continuity on an open Euclidean domain ensures differentiability almost
+everywhere, but does not establish a derivative at any particular state.
+At a kink, a one-sided derivative requires its own existence condition;
+a set of generalized derivatives requires a specified definition.
+Differentiability at the point a line reads is a condition the rules
+record, not a type. The package does not yet read a derivative in this
+way: it uses the ordinary limit of difference quotients, and it records no
+differentiability condition at a line that reads a derivative
 (§5.3). `stage.obligations()` lists differentiability only for a derivative
 line, under `marginal-reading`, and for a policy builder under the
 endogenous grid method, under `egm-eligibility`. A derivative line (§2.2), `D_{w}V = 𝑑𝑢(c)` in the
@@ -1276,16 +1268,16 @@ the methods file that names the builder's block by its id,
 writes, in the state coordinate of the perch at which
 that value stands. It is the author's assertion about that value, an
 identity that holds under the envelope conditions, and not the definition
-of a new field; it proves nothing. Under an envelope theorem's hypotheses,
+of a new variable; it proves nothing. Under an envelope theorem's hypotheses,
 the derivative of an optimized value is obtained from the objective's state
 derivative, with any state-dependent constraints treated correctly
 (Benveniste and Scheinkman 1979). Differentiability and interiority alone
 are not a general formula for that derivative.
 
-For $Q(w,c)=\mathrm u(c)+\beta\,\mathrm v_\succ(w-c)$, the interior
+For $Q(w,c)=u(c)+\beta\,v_\succ(w-c)$, the interior
 Euler condition and a valid envelope theorem give
-$\mathrm v_\sim'(w)=\beta\,\mathrm v_\succ'(w-\pi(w))=
-\mathrm u'(\pi(w))$. This justifies the example's `D_{w}V = 𝑑𝑢(c)` under
+$v_\sim'(w)=\beta\,v_\succ'(w-\pi(w))=
+u'(\pi(w))$. This justifies the example's `D_{w}V = 𝑑𝑢(c)` under
 these conditions: concavity of the continuation value; interiority of the
 maximizer or, at a binding constraint, the multiplier's term as the
 Kuhn–Tucker clause states it; differentiability of the reward in the
@@ -1304,19 +1296,22 @@ method on the policy builder and brings the method's lines
 rules as the lines of a stage block are, with the stage's declarations in
 scope: for the endogenous grid method (Carroll 2006), the candidate lines
 of the endogenous-grid paragraph above, the candidate line carrying the
-clause of R10. Their operations are the **rows** of the operative policy
-builder, `stage.builder`; the declared builder, `stage.declared`, and the
-initial diagram keep the maximization, which the builder's card prints
-under `Declared` as the line whose policy the rows are to compute.
+clause of R10. In the methodized stage, the stage that methodization makes,
+their operations are the **rows** of the policy builder, and the
+maximization stays in the policy block as a documentation line, marked
+`!doc`, which the builder's card prints under `Declared` as the line whose
+policy the rows are to compute; the stage as declared, the stage object
+before methodization, keeps the maximization as the operation of its policy
+builder ([Methods](../../bellman-calculus/06-Methods.md) §9).
 The rows reach it only under a condition that the stage records and nothing
 checks, listed by `stage.obligations()` under the method table's name for
-it: for the endogenous grid method, `egm-eligibility`, that the continuation
-value $\mathrm v_\succ$ is concave and continuously differentiable on
-$(0,\infty)$ with a finite positive right derivative at zero. Under it the
-candidate $\mathrm f$ is continuous and nondecreasing, the coordinate map
-$\varphi$ is strictly increasing from $\mathrm f(0)$ to infinity, and the
-policy is $\mathrm f \circ \varphi^{-1}$ at cash on hand of at least
-$\mathrm f(0)$ and the whole of cash on hand below it (§4.5). The package
+it. The condition `egm-eligibility` requires the continuation value function
+$v_\succ$ to be concave and continuously differentiable above the savings limit. The positive marginal value
+as savings approach the limit from above may be finite or infinite.
+With a finite limit, the complementarity condition in §4.5 can imply a
+range of resources over which consumption equals resources. With infinite
+marginal value and CRRA utility, candidate consumption tends to zero at
+the limit (§4.6). The package
 does not yet record such a condition for another solution method: under
 `!time_iteration` or `!explicit` the method's lines stand in place of the
 maximization, and `stage.obligations()` lists no condition under which they
@@ -1343,9 +1338,9 @@ derivative alone. A block that reads `D_{a}V[>]` declares that reading and
 nothing else; it knows only that the value it reads is a function. At a
 constrained choice the line is read at the policy, where the multiplier of
 the constraint is the residual of the first-order condition. For
-$Q(w,c)=\mathrm u(c)+\beta\,\mathrm v_\succ(w-c)$ with the bound
+$Q(w,c)=u(c)+\beta\,v_\succ(w-c)$ with the bound
 $w - c \ge 0$ and its multiplier $\mu^*$,
-$\mathrm v_\sim'(w)=\beta\,\mathrm v_\succ'(a^*)+\mu^*=\mathrm u'(\pi(w))$
+$v_\sim'(w)=\beta\,v_\succ'(a^*)+\mu^*=u'(\pi(w))$
 at the optimal saving $a^* = w-\pi(w)$, the corner included through the
 right derivative at zero saving; the clause of the third spelling states
 this multiplier, and the declared multiplier of the second spelling is read
@@ -1408,7 +1403,7 @@ of the branch measures sum to the mass of the measure pushed forward. The
 condition is established where a control selects the branch, or a shock
 selects it with weights written as numbers, provided that the stage
 establishes that every line of a branch writes a value in the declared set
-of its field; otherwise `stage.obligations()` lists it as required. State-space
+of its variable; otherwise `stage.obligations()` lists it as required. State-space
 sufficiency must include the conditional kernels used in this composition.
 
 **Dependence.** A joint conditional law, or the declared conditional laws
@@ -1425,7 +1420,7 @@ elaboration records; it is not inferred from distinct variable names.
 **Scope.** Forward propagation needs the transitions, laws, and a supplied
 policy. Value equations are needed if that policy is itself obtained by
 solving the stage, but are not needed to propagate a given policy. Recording
-additional quantities along individual histories is a separate simulation
+additional observations along individual histories is a separate simulation
 choice.
 
 ### R10 Implicit equations
@@ -1460,15 +1455,13 @@ states what an object is and no operation realizes it, so the maximization
 statement of a policy block leaves the control it names undetermined here,
 and a property line forms no operation, defines no output and enters no
 system.
-A candidate statement mentions a field when the field's
-name occurs on either side of its equation after the substitution of aliases
+A candidate statement mentions an unknown when its name occurs on either side of its equation after the substitution of aliases
 (R2): an argument of a call is an occurrence, the body of a called function
 is not read, no transition is followed, the clause after `⟂` is not read,
-and a name under a perch mark, `c[>]`, is a field of its own and no
-occurrence of the bare `c`. The candidate statements of one block that share
+and the marked name `c[>]` identifies the candidate. It counts as a different unknown from bare `c`. The candidate statements of one block that share
 a candidate form one **system**, and one that shares none is a system of
 one; the unknowns of a system are its candidates in the order of the block's
-header, a marked field directly after the output it marks. A system with as
+header, a marked variable directly after the output it marks. A system with as
 many statements as unknowns determines them jointly, as a `solve` statement
 over several unknowns does (R8), with the residuals in file order and the
 complementarity clauses of this rule retained. A system whose statements and
@@ -1478,7 +1471,7 @@ statement with no candidate determines nothing the block must supply and is
 retained as a relation the block realizes by no operation, as is an
 inequality whose left side is not a name. The statement denotes the relation
 $\{(x, c) : r(x, c) = 0\}$, with $r$ the residual, left side minus right
-side, after the substitution of R5. The output is the field $c$ with
+side, after the substitution of R5. The output is the variable $c$ with
 $r(X_\sim, c) = 0$ almost surely. The entire relation is the graph of a function where there is exactly one
 solution; a selected part may define a function even when the relation has
 several solutions. Existence and measurability of that selection, and
@@ -1501,21 +1494,21 @@ the operation is the conjunction, over the system's statements, of each
 statement read at the decision state $x$: every function at the coordinates
 of its own perch, every continuation coordinate replaced by the matching
 component of the law of motion at $x$ and the policy,
-$\mathrm g_\succ(x, \pi(x))$, and a clause read in the same way and held
+$g_\succ(x, \pi(x))$, and a clause read in the same way and held
 whole beside its statement. The package does not yet read the left side of a
 statement in this way: a continuation value written there is not composed
 with the law of motion (R4, §5.3). The rule holds at every $x$ in the declared
 decision domain. For the consumption stage of §4.2 with its three policy
 lines replaced by `𝑑𝑢(c) = D_{a}V[>] ⟂ m_d - c >= 0` it is
 $$
-\mathrm{du}(\pi(x)) = \mathrm{dv}_\succ(\mathrm g_\succ(x, \pi(x)))
-\ \perp\ \mathrm g_\succ(x, \pi(x)) \ge 0
+\mathit{du}(\pi(x)) = \mathit{dv}_\succ(g_\succ(x, \pi(x)))
+\ \perp\ g_\succ(x, \pi(x)) \ge 0
 \qquad\text{for every } x \in X_m ,
 $$
 the Kuhn–Tucker system of the next paragraph at every state.
 
 **Complementarity.** A clause pairs the residual $r$, left side minus
-right side, with the slack $s$ of its bound on a quantity $z$: $s = z - b$
+right side, with the slack $s$ of its bound on a variable $z$: $s = z - b$
 for `z >= b`, written $z$ when $b$ is zero, and $s = b - z$ for `z <= b`. A
 bound is written with `>=` or `<=`. The package does not yet check this for
 a clause with one bound: it reads a strict sign there as the weak one, so
@@ -1541,9 +1534,9 @@ with $r=0$, each case keeping both bounds. The reading admits exactly the
 pairs the conditions above admit, a strict inequality admitting none where
 the bound is slack. On the candidate line of §4.5,
 `c[>] <= 𝑑𝑢𝑖𝑛𝑣(β*D_{a}V[>]) ⟂ a >= 0`, it admits at each positive saving the
-one value $\mathrm f(a)$ and at zero saving every value in
-$(0, \mathrm f(0)]$. The sign is read from the relation as written, so a clause with
-one bound writes the bounded quantity first: `⟂ 0 <= a` would state the
+one value $f(a)$ and at zero saving every value in
+$(0, f(0)]$. The sign is read from the relation as written, so a clause with
+one bound writes the bounded variable first: `⟂ 0 <= a` would state the
 reversed sign and is refused. The clause imposes equality where the bound is
 slack and a residual sign where the bound binds. Exchanging an equation's
 sides negates the residual and hence changes this condition. The sign must
@@ -1569,58 +1562,61 @@ the multipliers of the binding constraints recoverable from the first-order
 conditions (their §4.2), one exists.
 
 **The relation of the identification.** Let
-$\mathrm U:\mathsf S\to\mathsf C$ be the candidate map and
-$\mathrm H:\mathsf S\to\mathsf X_\sim$ the coordinate map, the
+$U:\mathsf S\to\mathsf C$ be the candidate map and
+$H:\mathsf S\to\mathsf X_\sim$ the coordinate map, the
 functions that the candidate line and the coordinate line of a policy
 block denote on the continuation coordinates $\mathsf S$, the second
 supplied under R5 (A3). R8 states which names a continuation-marked line may
 write (`candidate-coordinate`) and that a later line reads each candidate
 (`candidate-read`). Other retained state arguments must be explicit if
 the displayed map gives only one coordinate. Rewritten at the continuation
-perch (R5), the identification states $\pi(\mathrm H(s)) = \mathrm U(s)$
+perch (R5), the identification states $\pi(H(s)) = U(s)$
 for every $s \in \mathsf S$, the relation
 $$
-P=\{(\mathrm H(s),\mathrm U(s)):s\in\mathsf S\}.
+P=\{(H(s),U(s)):s\in\mathsf S\}.
 $$
 Where the candidate line admits several values at one point, as the clause
 on the candidate line does at zero saving (§4.5), the pairs range over the
 admitted values, the coordinate line read at each:
-$P=\{(\mathrm H(s, x), x) : s\in\mathsf S,\ x \in \mathrm U(s)\}$.
+$P=\{(H(s, x), x) : s\in\mathsf S,\ x \in U(s)\}$.
 The relation is the identification rewritten, not a rule of its own.
-A **fiber** $\mathrm H^{-1}(x)$ is the set of arguments mapped to $x$.
+A **fiber** $H^{-1}(x)$ is the set of arguments mapped to $x$.
 The relation defines one control at every represented $x$ exactly when
 $$
-\mathrm H(s_1)=\mathrm H(s_2)\ \Longrightarrow\
-\mathrm U(s_1)=\mathrm U(s_2).
+H(s_1)=H(s_2)\ \Longrightarrow\
+U(s_1)=U(s_2).
 \tag{F}
 $$
-Indeed, this condition makes $\pi(\mathrm H(s))=\mathrm U(s)$ independent
+Indeed, this condition makes $\pi(H(s))=U(s)$ independent
 of the chosen argument; conversely, any such function $\pi$ makes the two
-controls equal. Injectivity of $\mathrm H$ is stronger and gives the
-convenient formula $\pi=\mathrm U\circ\mathrm H^{-1}$. For example,
-$\mathrm H(s)=s^2$ and $\mathrm U(s)=s^2$ on $\mathbb R$ satisfy (F)
-with $\pi(x)=x$ on $\mathbb R_+$ although $\mathrm H$ is not injective.
-If $\mathrm U(s)=s$ instead, the same coordinate map gives two controls
-at each $x>0$ and needs a selection rule.
+controls equal. For arbitrary maps, (F) can hold even when $H$
+is many-to-one. For example, $H(s)=U(s)=s^2$ on
+$\mathbb R$ gives $\pi(x)=x$ on $\mathbb R_+$. This pair cannot recover
+the sign of $s$ from the state and control. When a transition recovers
+the entire parameter as $s=g_\succ(H(s),U(s))$,
+(F) is equivalent to injectivity of $H$. Indeed, equal decision
+states give equal controls by (F), hence equal parameters by the
+transition. Conversely, injectivity gives $\pi=U\circ H^{-1}$
+on the image.
 
 Single-valuedness is separate from measurability and coverage. Require the
 induced policy to be measurable on its stated decision domain, and state
-which boundary or other rule extends it outside $\mathrm H(\mathsf S)$.
+which boundary or other rule extends it outside $H(\mathsf S)$.
 A useful sufficient case is a measurable bijection from a standard Borel
 candidate space onto a declared standard Borel decision domain: its inverse
 is measurable (Kallenberg 1997, Theorem A1.7).
-In the non-injective case, a measurable choice $s(x)\in\mathrm H^{-1}(x)$
-together with (F) also gives a measurable policy when $\mathrm U$ is
+In the non-injective case, a measurable choice $s(x)\in H^{-1}(x)$
+together with (F) also gives a measurable policy when $U$ is
 measurable. State these hypotheses rather than infer them from the diagram.
 
 **Consistency with the transition.** Candidate and coordinate names alone
 do not identify the solution of a Bellman problem. In a deterministic
-transition $s=\mathrm g_\succ(x,u)$ the two rewritings of the
+transition $s=g_\succ(x,u)$ the two rewritings of the
 identification (R5) denote the same relation when
-$\mathrm g_\succ(\mathrm H(s),\mathrm U(s))=s$, with feasibility and the
+$g_\succ(H(s),U(s))=s$, with feasibility and the
 candidate's defining equations, and when every feasible solution of the
-explicit relation $u=\mathrm U(\mathrm g_\succ(x,u))$ satisfies
-$x=\mathrm H(\mathrm g_\succ(x,u))$. Otherwise the parameterized
+explicit relation $u=U(g_\succ(x,u))$ satisfies
+$x=H(g_\succ(x,u))$. Otherwise the parameterized
 candidate relation may omit solutions of the explicit equation. These
 conditions must hold for retained state arguments as well.
 
@@ -1629,9 +1625,9 @@ affine in the decision coordinate: solved for that coordinate, with the
 candidate in place of the control, the transition gives the coordinate
 line, and substituting in either direction gives the two identities. For
 the savings transition $a=w-c$, solved as $w=a+c$, and the coordinate map
-$\varphi(a)=a+\mathrm f(a)$, both follow algebraically, and the two
+$\varphi(a)=a+f(a)$, both follow algebraically, and the two
 rewritings of the final line give the same relation on the same represented
-domain. This is not a rule that any three suitably named fields define a
+domain. This is not a rule that any three suitably named variables define a
 policy. The construction checks the coordinate line in this way: it solves
 the transition for the decision coordinate, puts the candidate in place of
 the control, and compares the result with the line by algebraic
@@ -1656,20 +1652,20 @@ A_\succ=\{(a,\mu)\in X_a\times\mathbb R_+ : a\geq0,\ \mu\,a=0\},
 $$
 which holds the bound as written and the product of $\mu$ with the bound's
 slack; the bound is held even where the declared set of $a$ implies it. The
-functions the block reads, $\mathrm v_\succ$ and its derivative
-$\mathrm{dv}_\succ$ among them, keep their own
+functions the block reads, $v_\succ$ and its derivative
+$\mathit{dv}_\succ$ among them, keep their own
 coordinates. The candidate and coordinate maps of the identification are
 then maps on $A_\succ$. For the consumption stage of §4.2 with the
 declaration added and the inverse Euler line written
 `c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>] + μ[>])` they are
 $$
-\mathrm U(a,\mu)=\mathrm{du}^{-1}(\mathrm{dv}_\succ(a)+\mu),\qquad
-\mathrm H(a,\mu)=a+\mathrm U(a,\mu),
+U(a,\mu)=\mathit{du}^{-1}(\mathit{dv}_\succ(a)+\mu),\qquad
+H(a,\mu)=a+U(a,\mu),
 $$
 and the identification, rewritten at the continuation perch, states
-$\pi(\mathrm H(s))=\mathrm U(s)$ for every $s\in A_\succ$, one
+$\pi(H(s))=U(s)$ for every $s\in A_\succ$, one
 statement quantified over the observable set, on the image
-$\mathrm H(A_\succ)$. Condition (F), coverage of the decision domain
+$H(A_\succ)$. Condition (F), coverage of the decision domain
 and measurability are required on $A_\succ$ as on $\mathsf S$. The
 declaration forms no operation and no wire. Its bound may name continuation
 states, other multipliers of the block, parameters, numbers and `inf`; a
@@ -1688,22 +1684,22 @@ solutions, under the measurability conditions above.
 ### R11 Sub-transitions and the placement of expectations
 
 **Written form.** A transition written across several statements, one per
-intermediate quantity, and a value statement whose expectation binds the
+intermediate expression, and a value statement whose expectation binds the
 shock realized on one of them.
 
 **Interpretation.** Statements
-$a_1=\mathrm g_1(x,c)$ and $a=\mathrm g_2(a_1,\eta)$ give the typed
+$a_1=g_1(x,c)$ and $a=g_2(a_1,\eta)$ give the typed
 transition
-$\mathrm g_\succ(x,c,\eta)=\mathrm g_2(\mathrm g_1(x,c),\eta)$.
+$g_\succ(x,c,\eta)=g_2(g_1(x,c),\eta)$.
 The shock argument is retained; the unqualified composition
-$\mathrm g_2\circ\mathrm g_1$ would omit it. Substituting into a
+$g_2\circ g_1$ would omit it. Substituting into a
 continuation value gives
-$\mathrm v_\succ(\mathrm g_2(\mathrm g_1(x,c),\eta))$.
+$v_\succ(g_2(g_1(x,c),\eta))$.
 
 When an expectation over $\eta$ is authored, its position and conditional
 law determine which intermediate function is formed. If the conditional law
 depends only on $a_1$, that function can be written
-$\mathrm w(a_1)=\int\mathrm v_\succ(\mathrm g_2(a_1,z))
+$w(a_1)=\int v_\succ(g_2(a_1,z))
 K_\eta(a_1,\mathrm dz)$. If the law retains other state or control
 dependence, those arguments must remain too. An additional expectation or
 an exchange with maximization cannot be inferred solely from the shock's
@@ -1745,18 +1741,19 @@ such as `V = max(V_w[>] - δ, V_r[>])`, is refused under the same rule.
 parameterized set of candidates are different uses of an upper envelope.
 For branches, the value is $\max_j Q(x,j)$ and a selected label attains it.
 For the relation of R10, define the feasible fiber
-$S_x=\{s:\mathrm H(s)=x,\ \mathrm U(s)\in\mathcal C(x)\}$.
+$S_x=\{s:H(s)=x,\ U(s)\in\mathcal C(x)\}$.
 The candidate value and selected control are
 $$
-\overline V(x)=\sup_{s\in S_x}Q(x,\mathrm U(s)),\qquad
-s^*(x)\in\operatorname*{arg\,max}_{s\in S_x}Q(x,\mathrm U(s)),\qquad
-\pi(x)=\mathrm U(s^*(x)).
+\overline V(x)=\sup_{s\in S_x}Q(x,U(s)),\qquad
+s^*(x)\in\operatorname*{arg\,max}_{s\in S_x}Q(x,U(s)),\qquad
+\pi(x)=U(s^*(x)).
 $$
 The maximization selects a parameter $s^*$; the policy is its control
-$\mathrm U(s^*)$, not the parameter itself. Attainment and a measurable
-selection are required for the latter two expressions. A non-injective
-coordinate map need not give different controls in a fiber (condition (F)),
-and concavity alone does not make an arbitrarily parameterized map injective.
+$U(s^*)$, not the parameter itself. Attainment and a measurable
+selection are required for the latter two expressions. When the transition
+recovers the full parameter from state and control, two distinct parameters
+in one fiber give different controls (R10). With redundant parameters
+several labels may describe the same control.
 
 An authored `upper_env` requests the stated mathematical operation. The
 package does not yet give it that definition: it reads the line, lets a
@@ -1798,9 +1795,9 @@ the stage file, declares `𝑑𝑢𝑖𝑛𝑣`, types the endogenous grid metho
 policy builder and writes the method's three lines: the candidate line as
 the inequality `c[>] <= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>]) ⟂ a >= 0`, whose clause states the
 borrowing constraint (§4.5), the coordinate line `m_d[>] = a + c[>]` and
-the final line `c = c[>]`. These three lines take the place of the
-maximization in the operative policy builder, the stage keeping the
-maximization at the declared level (R8). The application
+the final line `c = c[>]`. In the methodized stage these three lines are
+the lines of the policy block, and the maximization stays in the block as
+a documentation line (R8). The application
 also declares the control in `ℝ₊₊` on the forward block's header, where the
 listing declares it in `ℝ₊`, and it lists a second arrival state,
 `l : ℝ₊`, which the listing omits; the reading of the control's set in §4.2
@@ -1866,9 +1863,9 @@ block's output side lists (R3). Two declared functions, each binding its
 formal arguments.
 
 **R1.** The first block is a forward transition from $\prec$ to $\sim$ with
-the shock as an argument, $\mathrm g_\prec(k, b, z) = (k, b, z)$: the
+the shock as an argument, $g_\prec(k, b, z) = (k, b, z)$: the
 realized shock becomes a coordinate of the decision state. The second is
-the forward transition $\mathrm g_\succ(k_d, b_d, i, b_n) = ((1-\delta) k_d + i,\; b_n)$,
+the forward transition $g_\succ(k_d, b_d, i, b_n) = ((1-\delta) k_d + i,\; b_n)$,
 with two coordinate functions (R3). The third and fourth are backward
 blocks; the fifth is a policy block, because its output is a pair of
 controls.
@@ -1880,10 +1877,10 @@ The header lists the continuation value `V[>]`, the one input of the block,
 and the controls $i, b_n$, at which its lines are read; the controls are at
 the decision perch (§2.2).
 
-**R5.** With $V_\succ = \mathrm v_\succ(k_\succ, b_\succ)$ and the
+**R5.** With $V_\succ = v_\succ(k_\succ, b_\succ)$ and the
 transition substituted,
 $$
-Q(k, b, z, i, b_n) = \mathrm{div}(k, b, z, i, b_n) + \beta\,\mathrm v_\succ\bigl((1-\delta) k + i,\; b_n\bigr),
+Q(k, b, z, i, b_n) = \mathrm{div}(k, b, z, i, b_n) + \beta\,v_\succ\bigl((1-\delta) k + i,\; b_n\bigr),
 $$
 the choice value with both controls retained.
 
@@ -1901,22 +1898,22 @@ direction requires a separate restriction. For example, continuity and an
 objective tending to $-\infty$ as investment grows, uniformly over the
 compact borrowing interval, suffice. A marginal value merely below unit cost
 without a uniform tail condition is not by itself an attainment proof. Then
-$\mathrm v_\sim(k, b, z) = Q(k, b, z, \pi(k, b, z))$.
+$v_\sim(k, b, z) = Q(k, b, z, \pi(k, b, z))$.
 
 **R7, expectation.** In `V[<] = E_{z}(V)` the shock $z$ is bound and
-$k, b$ are free. Since $V = \mathrm v_\sim(k, b, z)$ with $(k, b)$ measurable
+$k, b$ are free. Since $V = v_\sim(k, b, z)$ with $(k, b)$ measurable
 at arrival and $z$ independent of the arrival information,
 $$
-\mathrm v_\prec(k, b) = \int \mathrm v_\sim(k, b, z)\,\mu_z(\mathrm dz),
+v_\prec(k, b) = \int v_\sim(k, b, z)\,\mu_z(\mathrm dz),
 $$
-provided that, at each $(k, b)$, the integrand $\mathrm v_\sim(k, b, \cdot)$
+provided that, at each $(k, b)$, the integrand $v_\sim(k, b, \cdot)$
 is integrable under the law of $z$, so that the integral is finite, as the
 declaration of `V[<]` in $\mathbb R$ requires (R7). The stage records this
 requirement as the condition `expectation-integrability`, which
 `stage.obligations()` lists as required.
 
-**The stage operator.** $\mathbb T : \mathrm v_\succ \mapsto \mathrm v_\prec$
-is the composite of these four steps: substitute $\mathrm g_\succ$, add the
+**The stage operator.** $\mathbb T : v_\succ \mapsto v_\prec$
+is the composite of these four steps: substitute $g_\succ$, add the
 payout, select, integrate over $z$.
 
 **R9.** Forward, a law $\mu_\prec$ of $(k, b)$ becomes the product
@@ -1971,23 +1968,23 @@ $\mathbb R_+ \cap \mathbb R_{++} = \mathbb R_{++}$ (§2.4), which also
 satisfies the domain check for `𝑢(c)` (R6). The body of `𝑢` requires
 $\rho \neq 1$, which the declared set $[1, \infty)$ does not state. The
 stage records it as the condition `arithmetic-definedness`, that the
-divisor $1 - \rho$ is not zero, and calibration decides that condition, so
+divisor $1 - \rho$ is not zero, and parameterization decides that condition, so
 a calibration with $\rho = 1$ is refused although the declared set admits
 it (R6). States $m$ at arrival, $m_d$ at
 decision, $a$ at continuation. No shock: the income and return process of
 this period live in other stages.
 
-**R1.** $\mathrm g_\prec(m) = m$; $\mathrm g_\succ(m_d, c) = m_d - c$; a
+**R1.** $g_\prec(m) = m$; $g_\succ(m_d, c) = m_d - c$; a
 backward block with one output and a derivative line; an arrival block that
-copies; a policy block. The stage operator carries $\mathrm v_\succ$, a
-function of $a$, to $\mathrm v_\prec$, a function of $m$; the derivative
-$\mathrm{dv}_\succ$ that the policy block reads by `D_{a}V[>]` is a
-function of $\mathrm v_\succ$ and not a second object the operator carries.
+copies; a policy block. The stage operator carries $v_\succ$, a
+function of $a$, to $v_\prec$, a function of $m$; the derivative
+$\mathit{dv}_\succ$ that the policy block reads by `D_{a}V[>]` is a
+derivative of the supplied function $v_\succ$.
 
-**R5, the value statement.** $V_\succ = \mathrm v_\succ(a)$ and
+**R5, the value statement.** $V_\succ = v_\succ(a)$ and
 $a = m_d - c$, so
 $$
-Q(m, c) = \mathrm u(c) + \mathrm v_\succ(m - c).
+Q(m, c) = u(c) + v_\succ(m - c).
 $$
 No discount factor appears, because none is written: the stage `disc`
 writes `V = β*V[>]` and no derivative line, so the continuation value this
@@ -1996,28 +1993,28 @@ rules preserve whatever the file
 writes and never insert a discount factor.
 
 **R8, the policy.** The candidate and coordinate map are
-$\mathrm f(a) = \mathrm{du}^{-1}(\mathrm{dv}_\succ(a))$ and
-$\varphi(a) = a + \mathrm f(a)$, again without $\beta$, since
-$\mathrm{dv}_\succ$ is discounted by `disc`. The implicit statement
-`c = c[>]` reads $c = \mathrm f(m - c)$, which is the Euler equation
-$\mathrm{du}(c) = \mathrm{dv}_\succ(m - c)$ (R10). When $\varphi$ is
-injective, its solution is $\pi(m) = \mathrm f(\varphi^{-1}(m))$ for $m$ in
-the range of $\varphi$. The interval $[\mathrm f(0), \infty)$ follows
+$f(a) = \mathit{du}^{-1}(\mathit{dv}_\succ(a))$ and
+$\varphi(a) = a + f(a)$, again without $\beta$, since
+$\mathit{dv}_\succ$ is discounted by `disc`. The implicit statement
+`c = c[>]` reads $c = f(m - c)$, which is the Euler equation
+$\mathit{du}(c) = \mathit{dv}_\succ(m - c)$ (R10). When $\varphi$ is
+injective, its solution is $\pi(m) = f(\varphi^{-1}(m))$ for $m$ in
+the range of $\varphi$. The interval $[f(0), \infty)$ follows
 under the positivity, continuity, monotonicity, and endpoint assumptions
 stated in §4.5, not from nonincreasing marginal value alone. The
 application's own candidate line, `c[>] <= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>]) ⟂ a >= 0`, adds the
-corner below $\mathrm f(0)$: its clause admits at zero saving every
-candidate value up to $\mathrm f(0)$, and the final line then states
-$\pi(m) = m$ for $0 < m \le \mathrm f(0)$ (§4.5).
+corner below $f(0)$: its clause admits at zero saving every
+candidate value up to $f(0)$, and the final line then states
+$\pi(m) = m$ for $0 < m \le f(0)$ (§4.5).
 
-**Evaluation and the stated derivative.** $\mathrm v_\sim(m) = \mathrm u(\pi(m)) + \mathrm v_\succ(m - \pi(m))$
-and $\mathrm{dv}_\sim(m) = \mathrm{du}(\pi(m))$, the second by the
+**Evaluation and the stated derivative.** $v_\sim(m) = u(\pi(m)) + v_\succ(m - \pi(m))$
+and $\mathit{dv}_\sim(m) = \mathit{du}(\pi(m))$, the second by the
 envelope condition the derivative line `D_{m_d}V = 𝑑𝑢(c)` asserts (R8);
 the line is recorded at the block's Evaluation beside the value and adds
 no output to the block. The arrival block copies the value,
-$\mathrm v_\prec = \mathrm v_\sim$ with $m_d = m$, and writes no derivative
+$v_\prec = v_\sim$ with $m_d = m$, and writes no derivative
 line: its law between the perches is the identity, so the derivative of
-the arrival value is $\mathrm{dv}_\prec = \mathrm{dv}_\sim$.
+the arrival value is $\mathit{dv}_\prec = \mathit{dv}_\sim$.
 
 **R9.** $\mathbb M_\prec$ is the identity and $\mathbb M_{\succ,\pi}$
 carries a law of $m$ to the law of $m - \pi(m)$.
@@ -2094,24 +2091,25 @@ values ([Methodization](../04-methodization.md) §1):
 
 Here `𝑑𝑢` is the derivative of `𝑢` with respect to its argument and
 `𝑑𝑢𝑖𝑛𝑣` its inverse (R7), so
-$\mathrm{du}(c) = c^{-\gamma}$ and $\mathrm{du}^{-1}(x) = x^{-1/\gamma}$,
-the inverse existing because $\mathrm{du}$ is a bijection of
+$\mathit{du}(c) = c^{-\gamma}$ and $\mathit{du}^{-1}(x) = x^{-1/\gamma}$,
+the inverse existing because $\mathit{du}$ is a bijection of
 $\mathbb R_{++}$ for $\gamma > 0$, a restriction that the declared set
 `γ : (1, inf)` implies. The shock $y$ is listed on the arrival
 side as an argument of the transition, not as a coordinate of the arrival
 state, and is realized between arrival and decision. The value statement
-lowers to $Q(w, c) = \mathrm u(c) + \beta\,\mathrm v_\succ(w - c)$, the
-methods file's candidate to $\mathrm f(a) = (\beta\,\mathrm{dv}_\succ(a))^{-1/\gamma}$,
+lowers to $Q(w, c) = u(c) + \beta\,v_\succ(w - c)$, the
+methods file's candidate to $f(a) = (\beta\,\mathit{dv}_\succ(a))^{-1/\gamma}$,
 and the implicit statement, written `c[~] = c[>]` with the optional mark
 of the decision perch, to the Euler equation
-$\mathrm{du}(c) = \beta\,\mathrm{dv}_\succ(w - c)$. The stage file's
+$\mathit{du}(c) = \beta\,\mathit{dv}_\succ(w - c)$. The stage file's
 policy line, `c = argmax_{cp : Γ(w)}(𝑢(cp) + β*V[>])`, forms an operation
 of the kind `Argmax`, whose output is the set of maximizing policies (R7,
 R8); its binder supplies the feasible set $\Gamma(w)=(0,w]$ for the
-control's derived type. The three lines of the methods file's block `policy` take the place of
-the maximization in the operative policy builder, the stage keeping the
-maximization at the declared level, since a block defines its control once
-(the rule `defined-once`). The interior-only
+control's derived type. In the methodized stage the three lines of the
+methods file's block `policy` are the lines of the policy block, and the
+maximization stays in the block as a documentation line, which defines
+nothing, since a block defines its control once (the rule `defined-once`).
+The interior-only
 form, a stage file whose policy block states the control by the candidate
 and the implicit statement alone, remains admitted. The arrival value's
 statement and its derivative line are derived in §4.4. The declared set
@@ -2131,25 +2129,27 @@ conditions.
 ### 4.3 Identifiers are addresses
 
 The reading of §4.2 used the identifiers `InvEuler`, `endoggrid`,
-`g_cntn_to_dcsn`, and `cons_choice` nowhere. What it used were the perch
-marks and the roles: `c[>]` is the output `c` read at the continuation
-perch, defined by the first statement; `w[>]` is the decision coordinate
-`w` read at the continuation perch, defined by the second; and the third
-statement identifies the output with its continuation-perch version, its
+`g_cntn_to_dcsn`, and `cons_choice` nowhere. What it used were the
+statements and the convention of spelling of §1.1, by which the language
+reads the continuation perch type from the mark `[>]` of a name: `c[>]` is
+the candidate, an auxiliary variable at the continuation perch that the
+first statement defines; `w[>]` is the cash on hand implied by a saving, an
+auxiliary variable defined by the second (R5); and the third
+statement equates the output `c` with the candidate, its
 right side depending on the output through the transition `a = w - c`
 (R10). Renaming the three identifiers to `first`, `second`, and `third`,
 and updating the methods file that addresses them, leaves every denotation
 unchanged (R1).
 
 The final line states one relation, which R5 rewrites at either perch.
-Read at the decision perch, `c = c[>]` is $c = \mathrm f(w - c)$, an
+Read at the decision perch, `c = c[>]` is $c = f(w - c)$, an
 implicit equation that a root finder can solve without the coordinate map.
 The package does not yet form this reading. It reads a block that writes
 the candidate line and the final line without the coordinate line, and the
 card then states no relation for the final line (R5, §5.3).
 Rewritten at the continuation perch, the second statement supplying the
 decision coordinate `w` read there (R5 (A3)), the final line is
-$\pi(\varphi(a)) = \mathrm f(a)$, the relation the construction states,
+$\pi(\varphi(a)) = f(a)$, the relation the construction states,
 since that perch's map contains no unknown. The mark on `w[>]` identifies
 that coordinate; the budget identity and the equations establish the
 transition consistency required by R10, which the construction checks. A
@@ -2164,33 +2164,30 @@ The arrival block of `cons_savings_iid` writes, in the perch form,
 V[<] = E_{y}(V)
 ```
 
-**Step 1, the fields.** `V[<]` denotes the value field at arrival, `V` the
-value field at decision, `y` the income shock, realized on the edge from
-arrival to decision.
+**Step 1, the variables.** `V[<]` denotes arrival value, `V` decision value, and `y` the income shock drawn between arrival and decision.
 
 **Step 2, binding (R4).** Inside `E_{y}(…)` the shock `y` is bound. The
 free names of the statement are those `V` depends on other than `y`: by R5
-applied to the decision value, $V = \mathrm v_\sim(w)$ with
-$w = y + R\,b$, so the remaining state argument is $b$. The supplied function
-$\mathrm v_\sim$, the return $R$, and the parameters of the shock law
+applied to decision value the representing function is evaluated at $w=y+R\,b$. Integrating over $y$ leaves the state argument $b$. The supplied function
+$v_\sim$, the return $R$, and the parameters of the shock law
 remain inputs or parameters; binding the shock does not bind that function.
 
 **Step 3, the conditional expectation (R7).** The left side is at the
 arrival perch, so `E_{y}` denotes $\mathbb E[\,\cdot \mid \mathcal F_\prec]$.
-The integrand is $\mathrm v_\sim(y + R\,b)$, a function of the
+The integrand is $v_\sim(y + R\,b)$, a function of the
 $\mathcal F_\prec$-measurable $b$ and the shock $y$, whose displayed law is here assumed to be its conditional law given
 $\mathcal F_\prec$. Its constancy in the arrival state is a conditional
 independence assertion, not an inference from a marginal distribution. By the disintegration theorem,
 $$
-V_\prec = \mathbb E\bigl[\mathrm v_\sim(y + R\,b) \,\big|\, \mathcal F_\prec\bigr]
-= \int \mathrm v_\sim(y' + R\,b)\,\nu_y(\mathrm dy')
+V_\prec = \mathbb E\bigl[v_\sim(y + R\,b) \,\big|\, \mathcal F_\prec\bigr]
+= \int v_\sim(y' + R\,b)\,\nu_y(\mathrm dy')
 \quad\text{almost surely.}
 $$
 
 **Step 4, the functional form (R5).** The right side is a function of $b$
 alone, so it represents $V_\prec$ with respect to $X_\prec = b$:
 $$
-\mathrm v_\prec(b) = \int \mathrm v_\sim(y + R\,b)\,\nu_y(\mathrm dy),
+v_\prec(b) = \int v_\sim(y + R\,b)\,\nu_y(\mathrm dy),
 \qquad
 \nu_y = p_0\,\delta_0 + (1 - p_0)\,\mathrm{LogNormal}(\mu_y, \sigma_y).
 $$
@@ -2202,8 +2199,8 @@ and its numerical parameter.
 
 **Step 5, the derivative line.** The methods file's block `dcsn_to_arvl`
 writes `D_{b}V[<] = E_{y}(R * D_{w}V)`, which lowers in the same way to
-$\mathrm{dv}_\prec(b) = R \int \mathrm{dv}_\sim(y + R\,b)\,\nu_y(\mathrm dy)$:
-`D_{w}V` denotes $\mathrm{dv}_\sim$, the derivative of the decision value
+$\mathit{dv}_\prec(b) = R \int \mathit{dv}_\sim(y + R\,b)\,\nu_y(\mathrm dy)$:
+`D_{w}V` denotes $\mathit{dv}_\sim$, the derivative of the decision value
 in $w$, and the factor $R$ is the derivative of the law $w = y + R\,b$ in
 $b$. The line states the derivative
 of the arrival value in $b$, and it is
@@ -2214,20 +2211,19 @@ carries the factor $R$. Where the law is the identity, as in `V[<] = V` of
 §4.2, no derivative line is written: the derivative of the arrival value is
 the derivative of the decision value.
 
-**What the functional form must not say.** The expectation acts on the
-field, that is on the function evaluated at the state $y + R\,b$ that
-contains the bound shock. The expression $\mathbb E_y\,\mathrm v_\sim$, an
+**What the functional form must not say.** The expectation integrates the decision value, obtained by evaluating its representing function at the state $y + R\,b$ that
+contains the bound shock. The expression $\mathbb E_y\,v_\sim$, an
 expectation of the function itself, does not denote the arrival value, and
 no reading of it recovers the evaluation the perch form carries implicitly
 (R5). A functional-form spelling of this statement must therefore be
-$\mathrm v_\prec(b) = \mathbb E_y\,\mathrm v_\sim(y + R\,b)$, with the
+$v_\prec(b) = \mathbb E_y\,v_\sim(y + R\,b)$, with the
 argument written.
 
 ### 4.5 An implicit statement with a constrained policy
 
 Under the concavity and endpoint hypotheses stated below, the Euler
-equality has a feasible solution for $w\geq\mathrm f(0)$, with positive
-saving for $w>\mathrm f(0)$. Below that threshold the borrowing constraint
+equality has a feasible solution for $w\geq f(0)$, with positive
+saving for $w>f(0)$. Below that threshold the borrowing constraint
 binds. The following two-block fragment states the transition and constrained
 policy relation on $w>0$; it does not supply the complete value stage. The
 power-utility body also requires $\gamma\neq1$.
@@ -2256,52 +2252,52 @@ power-utility body also requires $\gamma\neq1$.
 **R10.** The third statement has an expression on its left, and its unknown
 is the block's output $c$. Its clause writes `w - c`, the expression for
 the continuation state supplied by the forward block. After the substitution
-of R5, under which `D_{a}V[>]` denotes $\mathrm{dv}_\succ(a)$, the
-derivative of $\mathrm v_\succ$ at the saving $a = w - c$, the residual is
-$r(w, c) = \mathrm{du}(c) - \beta\,\mathrm{dv}_\succ(w - c)$. The clause denotes
+of R5, under which `D_{a}V[>]` denotes $\mathit{dv}_\succ(a)$, the
+derivative of $v_\succ$ at the saving $a = w - c$, the residual is
+$r(w, c) = \mathit{du}(c) - \beta\,\mathit{dv}_\succ(w - c)$. The clause denotes
 $$
 r(w, c) \ge 0, \qquad w - c \ge 0, \qquad r(w, c)\,(w - c) = 0 .
 $$
 Where saving is positive the Euler equation holds with equality; where the
 agent saves nothing, $c = w$, marginal utility may exceed the discounted
 marginal value of saving. This is the Kuhn–Tucker system of
-$\max_{0 < c \le w} \{\mathrm u(c) + \beta\,\mathrm v_\succ(w - c)\}$.
+$\max_{0 < c \le w} \{u(c) + \beta\,v_\succ(w - c)\}$.
 
-**The solution under concavity.** Suppose $\mathrm u$ is strictly concave
-and continuously differentiable with $\mathrm{du}$ a decreasing bijection
-of $\mathbb R_{++}$, and $\mathrm v_\succ$ is continuously differentiable
-with $\mathrm{dv}_\succ$ positive, continuous, and nonincreasing. Then
-$\mathrm f = \mathrm{du}^{-1} \circ (\beta\,\mathrm{dv}_\succ)$ is
-continuous and nondecreasing, $\varphi = \mathrm{id} + \mathrm f$ is
-continuous and strictly increasing with range $[\mathrm f(0), \infty)$, the
+**The solution under concavity.** Suppose $u$ is strictly concave
+and continuously differentiable with $\mathit{du}$ a decreasing bijection
+of $\mathbb R_{++}$, and $v_\succ$ is continuously differentiable
+with $\mathit{dv}_\succ$ positive, continuous, and nonincreasing. Then
+$f = \mathit{du}^{-1} \circ (\beta\,\mathit{dv}_\succ)$ is
+continuous and nondecreasing, $\varphi = \mathrm{id} + f$ is
+continuous and strictly increasing with range $[f(0), \infty)$, the
 fiber condition holds on that range, and the system has exactly one solution
 at every $w > 0$:
 $$
 \pi^\ast(w) =
 \begin{cases}
-w, & 0 < w \le \mathrm f(0), \\
-\mathrm f(\varphi^{-1}(w)), & w > \mathrm f(0).
+w, & 0 < w \le f(0), \\
+f(\varphi^{-1}(w)), & w > f(0).
 \end{cases}
 $$
 This $\pi^\ast$ is the maximizer, because the objective is strictly concave
 in $c$ and the Kuhn–Tucker conditions are then sufficient. Without the
 clause the statement `𝑑𝑢(c) = β*D_{a}V[>]` denotes the interior relation only,
-which has no solution below $\mathrm f(0)$; a method that returns
+which has no solution below $f(0)$; a method that returns
 $c = w$ there is solving a problem the file has not declared, and the rules
 require it to report the extension rather than to return it silently.
 
 **Equality and complementarity are different.** On the candidate relation,
 the equalities `𝑑𝑢(c) = β*D_{a}V[>]`, `c = c[>]`, and `w = w[>]` have the
 same roots. They cannot all carry the same complementarity sign. Since
-$\mathrm{du}$ is strictly decreasing,
+$\mathit{du}$ is strictly decreasing,
 $$
-\mathrm{du}(c)-\beta\,\mathrm{dv}_\succ(a)\geq0
+\mathit{du}(c)-\beta\,\mathit{dv}_\succ(a)\geq0
 \quad\Longleftrightarrow\quad
-\mathrm f(a)-c\geq0.
+f(a)-c\geq0.
 $$
-The residual of `c = c[>]` is instead $c-\mathrm f(a)$, with the opposite
+The residual of `c = c[>]` is instead $c-f(a)$, with the opposite
 sign. The coordinate residual with the correct sign is
-$\varphi(a)-w=\mathrm f(a)-c$ when $a=w-c$. Thus converting an Euler
+$\varphi(a)-w=f(a)-c$ when $a=w-c$. Thus converting an Euler
 complementarity condition into a candidate or coordinate condition requires
 orienting the residual correctly; equivalence of the underlying equalities
 is insufficient.
@@ -2320,9 +2316,9 @@ multiplier declared (R10). The policy block is then
 
 Its candidate and coordinate maps are defined on the observable set
 $A_\succ = \{(a, \mu) \in \mathbb R_+ \times \mathbb R_+ : a \ge 0,\ \mu\, a = 0\}$:
-$\mathrm U(a, \mu) = \mathrm{du}^{-1}(\beta\,\mathrm{dv}_\succ(a) + \mu)$
-and $\mathrm H(a, \mu) = a + \mathrm U(a, \mu)$, and the block states
-$\pi(\mathrm H(s)) = \mathrm U(s)$ for every $s \in A_\succ$.
+$U(a, \mu) = \mathit{du}^{-1}(\beta\,\mathit{dv}_\succ(a) + \mu)$
+and $H(a, \mu) = a + U(a, \mu)$, and the block states
+$\pi(H(s)) = U(s)$ for every $s \in A_\succ$.
 
 **The clause on the candidate line.** The same constraint can be written
 as a clause on the candidate line. The policy block is then
@@ -2337,70 +2333,70 @@ as a clause on the candidate line. The policy block is then
 
 After an inequality the residual takes the sign of that relation (R10), so
 the clause admits at each saving $a$ the values $x \in \mathbb R_{++}$ with
-$x - \mathrm f(a) \le 0$, $a \ge 0$ and $(x - \mathrm f(a))\,a = 0$: the
-one value $\mathrm f(a)$ where $a > 0$, and every $x$ in
-$(0, \mathrm f(0)]$ where $a = 0$. The coordinate line gives each admitted
+$x - f(a) \le 0$, $a \ge 0$ and $(x - f(a))\,a = 0$: the
+one value $f(a)$ where $a > 0$, and every $x$ in
+$(0, f(0)]$ where $a = 0$. The coordinate line gives each admitted
 value its cash on hand $a + x$, and the final line, rewritten at the
 continuation perch (R5), states $\pi(a + x) = x$ for every saving $a$ and
-every value $x$ admitted there: $\pi(\varphi(a)) = \mathrm f(a)$ where
-$a > 0$, and $\pi(x) = x$ for $0 < x \le \mathrm f(0)$, the corner.
+every value $x$ admitted there: $\pi(\varphi(a)) = f(a)$ where
+$a > 0$, and $\pi(x) = x$ for $0 < x \le f(0)$, the corner.
 
 **The three spellings denote one relation.** Assume that `𝑑𝑢𝑖𝑛𝑣` is the
 inverse of `𝑑𝑢` on $\mathbb R_{++}$, authored as in §4.2 or derived by
 `Inv` as here, and that the saving is $a = w - c$. Then the clause of the
 first block and the declared multiplier of the second denote one relation
-between $w$ and $c$. For $(a, \mu) \in A_\succ$ put $c = \mathrm U(a, \mu)$
+between $w$ and $c$. For $(a, \mu) \in A_\succ$ put $c = U(a, \mu)$
 and $w = a + c$: then $w - c = a \ge 0$, $r(w, c) = \mu \ge 0$ and
 $r(w, c)\,(w - c) = \mu\, a = 0$, which is the system of the clause.
 Conversely, a solution $(w, c)$ of that system gives $a = w - c$ and
-$\mu = r(w, c)$, a point of $A_\succ$ with $\mathrm H(a, \mu) = w$ and
-$\mathrm U(a, \mu) = c$. If further $\mathrm{du}$ is strictly
+$\mu = r(w, c)$, a point of $A_\succ$ with $H(a, \mu) = w$ and
+$U(a, \mu) = c$. If further $\mathit{du}$ is strictly
 decreasing, the clause on the candidate line of the third block denotes the
 same relation, and its pairs are those of the declared multiplier: the grid
-pair $(\varphi(a), \mathrm f(a))$ at a saving $a > 0$ is the pair at
-$(a, 0)$, and the corner pair $(x, x)$ with $0 < x \le \mathrm f(0)$ is the
-pair at $(0, \mu)$ with $\mu = \mathrm{du}(x) - \beta\,\mathrm{dv}_\succ(0)$,
-which is nonnegative exactly when $x \le \mathrm f(0)$ because
-$\mathrm{du}$ is strictly decreasing. Conversely the pair at $(0, \mu)$ is
-the corner pair at $x = \mathrm U(0, \mu) \le \mathrm f(0)$. When
-$\mathrm{du}$ is a decreasing bijection of $\mathbb R_{++}$, the map
-$x \mapsto \mathrm{du}(x) - \beta\,\mathrm{dv}_\succ(0)$ carries
-$(0, \mathrm f(0)]$ onto $[0, \infty)$. The inequality statement written
+pair $(\varphi(a), f(a))$ at a saving $a > 0$ is the pair at
+$(a, 0)$, and the corner pair $(x, x)$ with $0 < x \le f(0)$ is the
+pair at $(0, \mu)$ with $\mu = \mathit{du}(x) - \beta\,\mathit{dv}_\succ(0)$,
+which is nonnegative exactly when $x \le f(0)$ because
+$\mathit{du}$ is strictly decreasing. Conversely the pair at $(0, \mu)$ is
+the corner pair at $x = U(0, \mu) \le f(0)$. When
+$\mathit{du}$ is a decreasing bijection of $\mathbb R_{++}$, the map
+$x \mapsto \mathit{du}(x) - \beta\,\mathit{dv}_\succ(0)$ carries
+$(0, f(0)]$ onto $[0, \infty)$. The inequality statement written
 without the clause, `c[>] <= 𝑑𝑢𝑖𝑛𝑣(β*D_{a}V[>])`, its relation read as the
 equality on the grid, denotes the part of the relation with $\mu = 0$ and
 is no spelling of the condition. The identity of the first block with the
 second uses no monotonicity and no concavity; that of the third uses the
-monotonicity of $\mathrm{du}$ and no concavity.
+monotonicity of $\mathit{du}$ and no concavity.
 
-**One policy, the maximizer.** Suppose further (H1) that $\mathrm u$ is
-strictly concave and differentiable with $\mathrm{du}$ a decreasing
+**One policy, the maximizer.** Suppose further (H1) that $u$ is
+strictly concave and differentiable with $\mathit{du}$ a decreasing
 bijection of $\mathbb R_{++}$, (H1′) that `𝑑𝑢𝑖𝑛𝑣` is its inverse, (H2) that
-$\mathrm{dv}_\succ : \mathbb R_+ \to \mathbb R_{++}$ is continuous and
-nonincreasing, $\mathrm{dv}_\succ(0)$ being the right derivative of
-$\mathrm v_\succ$ at zero, and (H3) that the transition is
-$\mathrm g_\succ(w, c) = w - c$. Let
-$\bar w = \mathrm f(0) = \mathrm{du}^{-1}(\beta\,\mathrm{dv}_\succ(0))$.
+$\mathit{dv}_\succ : \mathbb R_+ \to \mathbb R_{++}$ is continuous and
+nonincreasing, $\mathit{dv}_\succ(0)$ being the right derivative of
+$v_\succ$ at zero, and (H3) that the transition is
+$g_\succ(w, c) = w - c$. Let
+$\bar w = f(0) = \mathit{du}^{-1}(\beta\,\mathit{dv}_\succ(0))$.
 
-1. The residual $r(w, c) = \mathrm{du}(c) - \beta\,\mathrm{dv}_\succ(w - c)$
+1. The residual $r(w, c) = \mathit{du}(c) - \beta\,\mathit{dv}_\succ(w - c)$
    is strictly decreasing in $c$ on $(0, w]$ and tends to $+\infty$ as
    $c \to 0$, so the clause's system has one solution at every $w > 0$:
    $c = w$, with multiplier $r(w, w) \ge 0$, when $w \le \bar w$, and the
    unique interior root otherwise. The first block defines the policy
    $\pi^\ast$ above.
-2. $\mathrm H$ is a bijection of $A_\succ$ onto $\mathbb R_{++}$. On the
+2. $H$ is a bijection of $A_\succ$ onto $\mathbb R_{++}$. On the
    half-line $\mu = 0$ it is $\varphi$, strictly increasing with range
    $[\bar w, \infty)$; on the half-line $a = 0$ it is
-   $\mu \mapsto \mathrm{du}^{-1}(\beta\,\mathrm{dv}_\succ(0) + \mu)$,
+   $\mu \mapsto \mathit{du}^{-1}(\beta\,\mathit{dv}_\succ(0) + \mu)$,
    strictly decreasing with range $(0, \bar w]$; the two meet at
    $(0, 0) \mapsto \bar w$. The half-line $a = 0$ reaches every $w$ below
    $\bar w$ because the declared set of $\mu$, $\mathbb R_+$, is unbounded.
-3. The policy of the second block, $\mathrm U \circ \mathrm H^{-1}$, equals
+3. The policy of the second block, $U \circ H^{-1}$, equals
    $\pi^\ast$, by the identity of relations with items 1 and 2, and so does
-   the policy the third block states, $\mathrm f \circ \varphi^{-1}$ on
+   the policy the third block states, $f \circ \varphi^{-1}$ on
    $[\bar w, \infty)$ and the identity on $(0, \bar w]$.
-4. Both are the maximizer of $\mathrm u(c) + \beta\,\mathrm v_\succ(w - c)$
-   over $(0, w]$ when $\mathrm v_\succ$ is concave with derivative
-   $\mathrm{dv}_\succ$: for a concave objective and a linear constraint the
+4. Both are the maximizer of $u(c) + \beta\,v_\succ(w - c)$
+   over $(0, w]$ when $v_\succ$ is concave with derivative
+   $\mathit{dv}_\succ$: for a concave objective and a linear constraint the
    Kuhn–Tucker conditions are sufficient (Boyd and Vandenberghe 2004,
    §5.5.3), the conditions being those of Nocedal and Wright (2006,
    Theorem 12.1). Dobrescu and Shanker (2024, Proposition 3.1) state the
@@ -2412,9 +2408,8 @@ $\bar w = \mathrm f(0) = \mathrm{du}^{-1}(\beta\,\mathrm{dv}_\succ(0))$.
    written in a stage file, it is stated here, on this page, and the stage
    records no condition for it. Where the endogenous grid method is typed
    on the policy builder, `stage.obligations()` lists the condition
-   `egm-eligibility` (R8), that the continuation value is concave and
-   continuously differentiable on $(0,\infty)$ with a finite positive right
-   derivative at zero, and nothing checks it.
+   `egm-eligibility` (R8) as an unchecked condition. Hypothesis (H2)
+   here specializes that condition to a finite positive derivative at zero.
 5. The inequality statement without its clause agrees with $\pi^\ast$ on
    $\varphi(\mathbb R_+) = [\bar w, \infty)$, the image of its grid, and
    states nothing below $\bar w$, where $\pi^\ast(w) = w$ follows from
@@ -2422,8 +2417,8 @@ $\bar w = \mathrm f(0) = \mathrm{du}^{-1}(\beta\,\mathrm{dv}_\succ(0))$.
    item 3.
 
 **In general.** Uniqueness and optimality of a root rest on concavity of
-the continuation value, equivalently $\mathrm{dv}_\succ$ nonincreasing,
-with strict concavity of $\mathrm u$; uniqueness of the multiplier given a
+the continuation value, equivalently $\mathit{dv}_\succ$ nonincreasing,
+with strict concavity of $u$; uniqueness of the multiplier given a
 root rests on the rank condition of Dobrescu and Shanker (2024,
 Assumption 3.3). Their Theorem 4.1 gives only local existence of the
 inverse near an interior solution in one constrained region, a piece of the
@@ -2433,69 +2428,69 @@ or, in one dimension, item 2. By their Claims 4.1 and 4.2 the grid a method
 inverts from has on each region the dimension of the state, one coordinate
 here: the saving on one half-line of $A_\succ$ and the multiplier on the
 other.
-Condition (F), coverage and measurability are stated hypotheses (R10),
-injectivity being one stronger sufficient condition. Where the continuation
-value is not concave, the case their paper is written for, the three
-spellings still denote one relation but none defines a function: several
-roots stand at one state, and a method selects among them. For the third,
-two admitted pairs may then share one cash on hand with different
-candidates, and the stage states the relation and no selection among them.
-The rules check none of this.
+Condition (F), coverage and measurability must hold on the stated
+parameter space (R10). With a nonconcave continuation value, several
+feasible roots may occur at the same resources. If the candidates include
+a global maximizer, comparing their objective values gives the upper
+envelope (R12). The stage states the relation and no selection among the
+roots. The rules check none of this.
 
 ### 4.6 The endogenous-grid policy with and without its final line
 
 Take the policy block of §4.2 in its two forms.
 
 **With the final line.** `c = c[>]` gives
-$\{(w,c):c=\mathrm f(w-c),\ w-c\geq0\}$ on the declared control
+$\{(w,c):c=f(w-c),\ w-c\geq0\}$ on the declared control
 domain. By the budget identity this is the candidate relation below.
-Under condition (F), coverage of the chosen domain $D$, and measurability,
-it defines a policy $\pi$ on $D$. In this savings example, injectivity of
-$\varphi$ permits $\pi=\mathrm f\circ\varphi^{-1}$.
+For the savings transition, two savings levels with the same resources
+and consumption must coincide since $a=w-c$. Thus (F) holds exactly when
+$\varphi$ is injective. On its image the policy is then
+$\pi=f\circ\varphi^{-1}$, subject to R10’s measurability condition.
+For CRRA utility and a concave differentiable continuation value with
+positive marginal value, the inverse Euler equation makes $f$
+nondecreasing. Hence $\varphi(a)=a+f(a)$ is strictly increasing. Each interior Euler solution maximizes the strictly concave objective.
+In a nonconcave problem with competing candidates, their values must be
+compared at the same resources (R12).
 
 **Without the final line.** The candidate and coordinate equations give
-the pairs $P=\{(\varphi(a),\mathrm f(a)):a\in\mathbb R_+\}$, but no line
+the pairs $P=\{(\varphi(a),f(a)):a\in\mathbb R_+\}$, but no line
 states the policy, and the block is refused (R1). The final line is what
 states the relation on those pairs, rewritten at the continuation perch as
-$\pi(\varphi(a)) = \mathrm f(a)$ (R10). The identities
-$\varphi(a)-\mathrm f(a)=a$ and
-$w=(w-c)+\mathrm f(w-c)$ for any explicit solution establish both
+$\pi(\varphi(a)) = f(a)$ (R10). The identities
+$\varphi(a)-f(a)=a$ and
+$w=(w-c)+f(w-c)$ for any explicit solution establish both
 directions of R10's consistency requirement, so the two readings of the
 final line give the same relation on the same domain. It is these equations
 and their declared types that justify the rewriting, not the conventional
 names of the aliases.
 
-This relation does not by itself include every constrained corner. The
-boundary $c=w$ below the threshold requires the correctly oriented condition
-of §4.5, the declared multiplier of §4.5, the clause on the candidate line
-of §4.5, or a separately declared boundary rule or branch. That condition need not be attached to one particular
-final-line spelling. In a more
-general model, the candidate and coordinate maps must specify the full
-required state dependence, satisfy the transition and feasibility conditions,
-and cover the solutions being claimed. Three perch/role labels alone do
-not establish those premises.
+**The borrowing limit.** In §4.5 the finite marginal value at zero gives
+$f(0)>0$. With a closed savings constraint and the stated
+complementarity condition, $\pi(w)=w$ for $0<w\leq f(0)$.
+The interior Euler equation alone omits this segment. In the
+[normalized buffer-stock model](../../examples/buffer-stock/buffer_stock.md#natural-borrowing-constraint),
+the stationary borrowing limit is zero and marginal continuation value
+tends to infinity as saving falls to zero. The candidate consumption and
+its implied resources both tend to zero. For every positive resource level
+the optimal saving is strictly positive.
 
-**What the method adds.** The endogenous grid method chooses an asset grid
-$a_1 < \dots < a_N$, tabulates the pairs $(\varphi(a_i), \mathrm f(a_i))$,
-and takes as its approximate policy the function through those points, with
-a stated extrapolation beyond the last knot (the endogenous grid method of
-Carroll 2006). When the file writes the clause on the first-order condition, declares
-the multiplier, or writes the clause on the candidate line (§4.5), the
-segment $c = w$ on $(0, \varphi(0)]$ is not something the method adds: it
-belongs to the exact relation the file states (§4.5, items 1 and 3), and
-the method computes it with the other points, by the segment to the origin,
-on the multiplier's half-line of the observable set, or at the values the
-clause on the candidate line admits at zero saving. Without any of the
-three, the segment lies outside the declared relation, and a method that
-returns it reports an extension (§4.5). If the method uses an
-interpolant, it agrees with its computed pairs at the knots. Those pairs equal the exact policy only when the supplied
-continuation values and candidate calculations are exact. Increasing knots
-are a diagnostic, not a proof of global injectivity or condition (F):
-behavior between sampled points is untested. The construction
-records none of these conditions: whether one holds, is established under
-the hypotheses of §4.5, is shown by a numerical diagnostic without such a
-proof, or is unverified is a statement about the problem and the method,
-made on no record of the stage.
+**Numerical interpolation.** At each savings grid point $a_j$, the
+endogenous grid method computes $(\varphi(a_j),f(a_j))$
+([Carroll 2006](https://doi.org/10.1016/j.econlet.2005.09.013), §2.2).
+Interpolation approximates the policy between these points. Evaluation
+outside their range requires an additional rule. In the buffer-stock
+application the default savings grid begins above zero. The methods file
+specifies interpolation at `policy.evaluate` and gives no rule below the
+first implied resource level. The limiting pair $(0,0)$ is a possible
+interpolation endpoint outside the positive consumption domain.
+The segment $c=w$ belongs to the declared relation only when the file
+writes one of the three Kuhn–Tucker spellings of §4.5. Otherwise the
+segment lies outside that relation, and a method that returns it reports
+an extension.
+The computed pairs equal exact policy values at the knots only when the
+continuation input and candidate calculation are exact. Their ordering
+alone does not establish injectivity between knots. The construction
+records none of these conditions.
 
 **An explicit evaluation.** The author may instead write
 `c = evaluate(w[>], c[>], w)`. With exact coordinate and candidate maps,
@@ -2553,11 +2548,11 @@ each nested block defining the coordinates of its copy
 `(V_w[>] - δ, V_r[>])` is a family in label order, and `[d]` selects the
 entry the control names.
 
-**R5, R8, R12.** With $V_{w,\succ} = \mathrm v_w(a_w)$ and
-$V_{r,\succ} = \mathrm v_r(a_r)$ and both branch transitions the identity,
-the choice value is $Q(a, d) = (\mathrm v_w(a) - \delta,\ \mathrm v_r(a))[d]$,
+**R5, R8, R12.** With $V_{w,\succ} = v_w(a_w)$ and
+$V_{r,\succ} = v_r(a_r)$ and both branch transitions the identity,
+the choice value is $Q(a, d) = (v_w(a) - \delta,\ v_r(a))[d]$,
 a selected policy $\pi(a) \in \arg\max_d Q(a, d)$ with a tie-break
-the rules do not fix, and $\mathrm v_\sim(a) = \max\{\mathrm v_w(a) - \delta, \mathrm v_r(a)\}$,
+the rules do not fix, and $v_\sim(a) = \max\{v_w(a) - \delta, v_r(a)\}$,
 the exact branch maximum. Forward, a state $a$ is routed to the copy
 $\pi(a)$ names (R9).
 
@@ -2596,15 +2591,15 @@ records their correspondence with the paper's equations.
 
 | Requirement | Where it is used | What must be established |
 |---|---|---|
-| State sufficiency for the relevant fields and conditional laws | R5 (A1), R7 | the chosen arguments contain the information needed for the claimed representatives and kernels |
-| Measurable transitions and any required recovery maps | R5 (A2–A3) | compositions have the claimed domains and earlier quantities are available as functions of the chosen arguments |
+| State sufficiency for the relevant variables and conditional laws | R5 (A1), R7 | the chosen arguments contain the information needed for the claimed representatives and kernels |
+| Measurable transitions and any required recovery maps | R5 (A2–A3) | compositions have the claimed domains and earlier variables are available as functions of the chosen arguments |
 | Specified conditional shock laws | R7, R9, §4.4 | the integral uses the law for its actual conditioning context; a constant marginal law alone does not establish independence |
 | Integrability and permitted output values | R7 | expectations and subsequent arithmetic are defined in their stated domains |
 | Joint dependence for shocks used together | R7, R9 | a joint law or consistent conditional factorization is supplied; a product law needs conditional independence |
 | Attainment and measurable policy selection | R7, R8 | an optimizer can be chosen as a measurable function; the maximum value alone does not select it |
 | Root existence and measurable selection | R8, R10 | a policy can be obtained from the solution relation; uniqueness is sufficient for single-valuedness but does not replace all measurability conditions |
 | Sufficient optimality conditions | R8, §4.5 | a chosen root or constrained stationary point is a global optimizer |
-| Condition (F), domain coverage, and measurability | R10, §4.6 | the candidate relation defines the claimed policy; injectivity is one stronger sufficient condition for (F) |
+| Condition (F), domain coverage, and measurability | R10, §4.6 | the candidate relation defines a measurable policy on the claimed domain. If the transition recovers the full parameter, (F) is equivalent to injectivity |
 | Transition consistency and coverage of explicit solutions | R2, R5, R10 | the identification rewritten at the continuation perch agrees with the explicit policy equation; the construction checks the coordinate line against the transition |
 | A valid envelope theorem and derivative formula | R8, §4.4 | the stated derivative line is the derivative it claims, including constraints and transition derivatives |
 | Differentiation under the integral sign | §4.4 | the arrival derivative line, with the law's factor, is the derivative of the arrival value |
@@ -2617,7 +2612,7 @@ conclusion is false; it means that the stated justification is unavailable.
 The rules record each assumption beside the operator that needs it. The
 stage records some of them as conditions, which `stage.obligations()` lists,
 and §5.3 lists the ones that a rule says the stage records and that the
-package does not yet record. Calibration decides a recorded restriction that
+package does not yet record. Parameterization decides a recorded restriction that
 reads parameters alone and refuses the values at which it fails, so that
 `ρ = 1` is refused for the body of `𝑢` in §4.2. A recorded restriction that
 reads a state, a control or the argument of a function stays required and is
@@ -2625,7 +2620,7 @@ not checked. A file that satisfies R6 and is read by the
 rules is a well-formed statement of a problem, not a proof that the problem
 has a solution.
 
-### 5.2 What the rules do not decide
+### 5.2 Limits of the rules
 
 The rules assign no numerical method. Quadrature for an expectation,
 interpolation for an evaluation, the grid on which a policy is tabulated,
@@ -2633,7 +2628,7 @@ and the envelope step of a method attach afterwards
 ([Methodization](../04-methodization.md)). The grid on which a problem is
 solved and the grid on which a population is simulated are two numerical
 choices with separate accuracy criteria, and neither is part of the
-declared sets or laws. Which quantities are recorded along a simulated path
+declared sets or laws. Which observations are recorded along a simulated path
 is a matter for the simulation and not for the stage.
 
 ### 5.3 Open points
@@ -2664,8 +2659,8 @@ of the cell. A line `@methods: t` and the lines after it, up to a last line
 that begins with `stage.`, are a methods file of the stage. A last line that
 begins with `stage.` is a call on the stage that the text gives, in which
 `methods` names that methods file. Where a
-cell holds two texts, an empty line stands between them. `stage.fields()`
-lists every field of a stage with its perch, its role and its declared set
+cell holds two texts, an empty line stands between them. `stage.variables()`
+lists every variable of a stage with its perch, its role and its declared set
 ([The stage](../API/stage/01-the-stage.md) §5).
 [A piece](../API/stage/05-piece.md) describes the kernel of an operation in
 its §2 and how a card is read in its §5.
@@ -2675,41 +2670,38 @@ its §2 and how a card is read in its §5.
 
 | Rule | What the package does today | Smallest text |
 |---|---|---|
-| §1.1, §2.2. The mark `[~]` names a field at the decision perch, and a perch mark on a name agrees with the perch word of the side that lists the name. See also [Symbol conventions](../reference/symbols-conventions.md) §3 and [Perch tagging rules](13-perch-tagging-rules.md) §1. | The package reads `x[~]` as the bare name `x` and checks nothing about the mark. A name marked `[~]` on an arrival side or on a continuation side is read as the field of that side: for the text, `stage.fields()` lists `x` as a state at the arrival perch. | `@stage: t`<br>`[id=arvl_to_dcsn, (x[~] : ℝ) : !arvl -> (y : ℝ) : !dcsn] { y = x[~] }` |
-| §1.1, R6. A backward line reads a decision state by its bare name, also where the stage places a state of the same name at another perch. | The package refuses the line under `name-in-scope`, with the bare name and with the name marked `[~]`. The refusal tells the author to write `w` for the decision state, which is the spelling that it has just refused. | `@stage: t`<br>`[id=dcsn_to_cntn, (w : ℝ₊, c : !ctrl @ ℝ₊) : !dcsn -> (w[>] : ℝ) : !cntn] { w[>] = w - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = c + V[>] + 0*w }` |
-| §1.2, R4. A value line defines a function of the state at its perch, so outside an expectation it reads no shock that this state does not determine. | A shock that the header of a backward block lists, and that is drawn on an earlier edge or on no edge, is read as known on the lines of the block. The line is read, the rule that the card prints for the value function keeps the shock free, here `𝑉(m) = 𝑉≻(𝑔≻(m)) + y`, and no condition records the reading. | `@stage: t`<br>`y : ℝ`<br>`y ~ N(0, 1)`<br>`[id=dcsn_to_cntn, (m : ℝ) : !dcsn -> (a : ℝ) : !cntn] { a = m }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, y) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = V[>] + y }` |
-| §2.1. The several sets in the type of one name have a number in common, also where one of them is a reserved set, a named set, a list of integers, a union or a difference, and where an endpoint of an interval is a formula. See also [Symbol conventions](../reference/symbols-conventions.md) §9.2, [Stages](../01-stage.md) §2 and [Types](../reference/types.md) §2.6. | The package compares the intervals of the type alone, by those of their endpoints that are numbers or ratios of two integers. A set of another form and an endpoint that is a formula enter no comparison. The package reads both texts, and `calibrate` then refuses every value given for `β`. | `@stage: t`<br>`β : ℝ₊₊ @ (-2,-1)`<br><br>`@stage: t`<br>`β : (0,1) @ (2*1, 3)` |
-| §2.1. The value bound to a parameter lies in its declared set, also where that set is a set of extended reals, `ℝ̄`, `ℝ_{-∞}`, `ℝ_{+∞}` or `ℝ_{±∞}`. See also [Symbol conventions](../reference/symbols-conventions.md) §9.2 and [The binding verbs](../API/stage/09-binding-verbs.md) §2. | `calibrate` decides the membership of a number in a set of extended reals: a finite number lies in every such set, and an infinity in the sets that hold it, so that `inf` is refused for `ℝ_{-∞}`. A value that is no number, a string or the floating-point value NaN (not a number), is still bound there, and `stage.obligations()` lists its membership as the condition `calibration-domain-membership`, which stays required. In an interval whose bound is an expectation over a shock, such as `(0, E_{y}(y))`, it binds any number in the same way. | `@stage: t`<br>`x : ℝ_{-∞}`<br>`stage.calibrate({"x": float("nan")})` |
+| §1.2, R4. A value line defines a function of the state at its perch, so outside an expectation it reads no shock that this state does not determine. | A shock that the header of a backward block lists, and that is drawn on an earlier edge or on no edge, is read as known on the lines of the block. The line is read, the rule that the card prints for the value function keeps the shock free, here `𝑉∼(m) = 𝑉≻(𝑔≻(m)) + y`, and no condition records the reading. | `@stage: t`<br>`y : ℝ`<br>`y ~ N(0, 1)`<br>`[id=dcsn_to_cntn, (m : ℝ) : !dcsn -> (a : ℝ) : !cntn] { a = m }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, y) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = V[>] + y }` |
+| §2.1. The several sets in the type of one name have a number in common, also where one of them is a reserved set, a named set, a list of integers, a union or a difference, and where an endpoint of an interval is a formula. See also [Symbol conventions](../reference/symbols-conventions.md) §9.2, [Stages](../01-stage.md) §2 and [Types](../reference/types.md) §2.6. | The package compares the intervals of the type alone, by those of their endpoints that are numbers or ratios of two integers. A set of another form and an endpoint that is a formula enter no comparison. The package reads both texts, and parameterization then refuses every value given for `β`. | `@stage: t`<br>`β : ℝ₊₊ @ (-2,-1)`<br><br>`@stage: t`<br>`β : (0,1) @ (2*1, 3)` |
+| §2.1. The value bound to a parameter lies in its declared set, also where that set is a set of extended reals, `ℝ̄`, `ℝ_{-∞}`, `ℝ_{+∞}` or `ℝ_{±∞}`. See also [Symbol conventions](../reference/symbols-conventions.md) §9.2 and [The layering steps](../API/stage/09-binding-verbs.md) §2. | Parameterization decides the membership of a number in a set of extended reals: a finite number lies in every such set, and an infinity in the sets that hold it, so that `inf` is refused for `ℝ_{-∞}`. A value that is no number, a string or the floating-point value NaN (not a number), is still bound there, and `stage.obligations()` lists its membership as the condition `calibration-domain-membership`, which stays required. In an interval whose bound is an expectation over a shock, such as `(0, E_{y}(y))`, it binds any number in the same way. | `@stage: t`<br>`x : ℝ_{-∞}`<br>`stage.bind({"x": float("nan")})` |
 | §2.1, §2.5, R7. In `D_{c}(𝑢)` the subscript names a formal argument of the function that is differentiated. See also [Equation parsing rules](12-equation-parsing-rules.md) §5. | A subscript that names no formal argument of the function is read without a refusal: the text is read, although `𝑢` has the one argument `c` and the file declares no `x`. | `@stage: t`<br>`𝑢(c : ℝ₊₊) := c^2`<br>`𝑑𝑢 := D_{x}(𝑢)` |
-| §2.1. The law of a shock gives probability only to values in the declared set of the shock, so a normal law of positive variance is not declared on a strictly positive set. See also [Equation parsing rules](12-equation-parsing-rules.md) §4. | The package reads the stage and records the requirement as the condition `law-support`, which `stage.obligations()` lists as required. Calibration decides the condition for a truncated lognormal law, and leaves it required for a normal, a lognormal and a uniform law. | `@stage: t`<br>`y : ℝ₊₊`<br>`y ~ N(0, 1)`<br>`[id=arvl_to_dcsn, (k : ℝ, y) : !arvl -> (m : ℝ) : !dcsn] { m = k + y }` |
+| §2.1. The law of a shock gives probability only to values in the declared set of the shock, so a normal law of positive variance is not declared on a strictly positive set. See also [Equation parsing rules](12-equation-parsing-rules.md) §4. | The package reads the stage and records the requirement as the condition `law-support`, which `stage.obligations()` lists as required. Parameterization decides the condition for a truncated lognormal law, and leaves it required for a normal, a lognormal and a uniform law. | `@stage: t`<br>`y : ℝ₊₊`<br>`y ~ N(0, 1)`<br>`[id=arvl_to_dcsn, (k : ℝ, y) : !arvl -> (m : ℝ) : !dcsn] { m = k + y }` |
 | §2.1, §2.3. The words `if`, `then` and `else` are no names also as the id of a line's annotation, `:: [id=if]`, as they are none as the id of a block. | The package reads a line annotated `:: [id=if]` and gives the line the place `arvl_to_dcsn.if`. A methods file cannot address that place: the entry `arvl_to_dcsn.if.method : …` is refused under `syntax`, with the sentence that `if` is no name. The id of a block, `[id=if, …]`, is refused under `syntax`. | `@stage: t`<br>`[id=arvl_to_dcsn, (k : ℝ) : !arvl -> (m : ℝ) : !dcsn] {`<br>`m = k :: [id=if]`<br>`}` |
-| §2.2, §2.4. Where one block writes a field and another reads it, the set written lies in the set read. See also [Symbol conventions](../reference/symbols-conventions.md) §9.3, [Stages](../01-stage.md) §2 and [Perch tagging rules](13-perch-tagging-rules.md) §2. | The package refuses under `set-mismatch` only an inclusion that it decides to fail. Where it cannot decide the inclusion, as with an endpoint that names a parameter, it reads the stage, records no condition, leaves the field with no declared set, and binds a calibration at which the inclusion fails, as the first text shows at `ā = 5`. Where the block that writes a control also holds a line marked `!doc` with the control on its left side, it compares no sets for the control: the second text is read, and without its `!doc` line it is refused under `set-mismatch`. | `@stage: t`<br>`ā : ℝ₊₊`<br>`[id=arvl_to_dcsn, (x : ℝ) : !arvl -> (y : [0, ā]) : !dcsn] { y = x }`<br>`[id=dcsn_to_cntn, (y : [0, 1]) : !dcsn -> (w : ℝ) : !cntn] { w = y }`<br>`stage.calibrate({"ā": 5.0})`<br><br>`@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : ℝ) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = c + V[>] }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊ @ !ctrl) : !dcsn] {`<br>`c = m/2 :: [id=half, !doc]`<br>`c = argmax_{cp}(cp + V[>])`<br>`}` |
-| §2.3, R1, R10. A clause after `⟂` and the declaration of a multiplier are written in a policy block and in no other block. | The package reads both in a block of any kind. A clause after a line of a value block or of a forward block is read and enters no rule and no condition of the builder. A multiplier declared there is recorded as a multiplier at the continuation perch, no observable set is formed, and a value line that reads it keeps it free in its rule: for the text the card prints `𝑉(m) = 𝑐(m) + 𝑉≻(𝑔≻(m, 𝑐(m))) + ν≻`. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {`<br>`ν[>] : ℝ₊ ⟂ a >= 0`<br>`V = c + V[>] + ν[>] ⟂ m - c >= 0`<br>`}` |
-| §2.4. The declared set of a name is the intersection of the sets written for it. See also [Symbol conventions](../reference/symbols-conventions.md) §9.2 and [Perch tagging rules](13-perch-tagging-rules.md) §2. | The package computes the intersection of sets that are written identically, of the sets `ℝ`, `ℝ₊` and `ℝ₊₊`, and of intervals whose endpoints are numbers or infinity. For other sets, such as a named set beside the set that defines it, or an interval with an endpoint that names a parameter, it records the field with no set and refuses nothing, and the stage loses the condition `range-compatibility` of the line that writes the field. | `@stage: t`<br>`Xp := ℝ₊`<br>`[id=arvl_to_dcsn, (x : ℝ) : !arvl -> (y : Xp) : !dcsn] { y = x }`<br>`[id=dcsn_to_cntn, (y : ℝ₊) : !dcsn -> (w : ℝ) : !cntn] { w = y }` |
-| §2.4. The sets written for one field at its several places have a value in common. See also [Symbol conventions](../reference/symbols-conventions.md) §9.3, [Stages](../01-stage.md) §2 and [Perch tagging rules](13-perch-tagging-rules.md) §2. | The package compares only the set of a block that writes the field with the set of a block that reads it. A set declared on a line of its own beside the set of a header, and the sets of two blocks that read the field, are not compared: the stage is read, and the field is recorded with no set. | `@stage: t`<br>`b : [-3, -1]`<br>`[id=arvl_to_dcsn, (b : ℝ₊) : !arvl -> (w : ℝ) : !dcsn] { w = b }` |
-| §2.4, R1, R6. Every field, a shock included, has a declared set. See also [Stages](../01-stage.md) §2 and [Perch tagging rules](13-perch-tagging-rules.md) §2. | A field that the block headers list with no set at any place is read: `stage.fields()` prints it with no set, the signature of its builder prints `UNRESOLVED[k≺; argument set]`, and `calibrate` admits the stage. A shock with a law and no set is read as well. Only a name that the file declares nowhere is refused, under `name-in-scope`. | `@stage: t`<br>`[id=arvl_to_dcsn, (k) : !arvl -> (m) : !dcsn] { m = k }` |
-| §2.4. In a declaration outside the blocks, a name inside a nested tuple is a parameter when no block header lists it, as a name of a flat tuple is. See also [Stages](../01-stage.md) §2. | The package reads the declaration, and a line may read the nested names, but `stage.par`, the list of the parameters, omits them. `calibrate` requires no value for them and judges no value against their sets. | `@stage: t`<br>`((p, q) : ℝ₊ × ℝ₊, r : ℝ)`<br>`stage.calibrate({"r": 1.0, "p": -1.0})` |
-| R1. No statement of a block redefines an input of that block. | The package compares the lines of a block with one another only. A line that writes an input, a state, a control or a value, is read, the lines that follow read what the line writes in place of the input, and `calibrate` admits the stage. For the text the kernel of the operation is `𝐺(V≻, m, c) = c + 0`, in which the continuation value is unused. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {`<br>`V[>] = 0`<br>`V = c + V[>]`<br>`}` |
-| R3, §4.7. Within an alternative of a branching block, a law of motion reads no continuation state of another alternative. See also [Perch tagging rules](13-perch-tagging-rules.md) §5. | The package reads such a law and puts the law of motion of the other alternative for the state that the line names: for the text the law of motion is `𝑔(a_d, d) = (a_d + a_d, a_d)`. | `@stage: t`<br>`[id=dcsn_to_cntn, (a_d : ℝ₊, d : !ctrl @ {work, retire}) : !dcsn -> ()] {`<br>`[label=work, () -> (a_w : ℝ₊) : !cntn] { a_w = a_d + a_r }`<br>`[label=retire, () -> (a_r : ℝ₊) : !cntn] { a_r = a_d }`<br>`}`<br>`[id=cntn_to_dcsn, (V_w[>] : ℝ @ !vlu, V_r[>] : ℝ @ !vlu, d) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = (V_w[>], V_r[>])[d] }`<br>`[id=policy, (V_w[>], V_r[>]) : !cntn -> (d : {work, retire} @ !ctrl) : !dcsn] { d = argmax_{d}(V_w[>], V_r[>]) }` |
-| R4, R10. The two sides of an implicit equation are one relation: a term on either side that reads a field of a later perch is composed with the law of motion and, across an edge that draws a shock, stands inside an expectation over that shock. | Both sides are checked under `shock-observed`. The left side in the example binds `η` with an expectation. The policy relation's card prints the derivative under that expectation and leaves its evaluation at the law of motion implicit. | `@stage: t`<br>`η : ℝ₊₊`<br>`η ~ LogNormal(0, 1)`<br>`𝑑𝑢(c : ℝ₊₊) := c^(-2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊, η) : !dcsn -> (a : ℝ₊) : !cntn] { a = (m - c)*η }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { E_{η}(1*D_{a}V[>]) = 𝑑𝑢(c) }` |
+| §2.2, §2.4. Where one block writes a variable and another reads it, the set written lies in the set read. See also [Symbol conventions](../reference/symbols-conventions.md) §9.3, [Stages](../01-stage.md) §2 and [Perch tagging rules](13-perch-tagging-rules.md) §2. | The package refuses under `set-mismatch` only an inclusion that it decides to fail. Where it cannot decide the inclusion, as with an endpoint that names a parameter, it reads the stage, records no condition, leaves the variable with no declared set, and binds a calibration at which the inclusion fails, as the first text shows at `ā = 5`. Where the block that writes a control also holds a line marked `!doc` with the control on its left side, it compares no sets for the control: the second text is read, and without its `!doc` line it is refused under `set-mismatch`. | `@stage: t`<br>`ā : ℝ₊₊`<br>`[id=arvl_to_dcsn, (x : ℝ) : !arvl -> (y : [0, ā]) : !dcsn] { y = x }`<br>`[id=dcsn_to_cntn, (y : [0, 1]) : !dcsn -> (w : ℝ) : !cntn] { w = y }`<br>`stage.bind({"ā": 5.0})`<br><br>`@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : ℝ) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = c + V[>] }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊ @ !ctrl) : !dcsn] {`<br>`c = m/2 :: [id=half, !doc]`<br>`c = argmax_{cp}(cp + V[>])`<br>`}` |
+| §2.3, R1, R10. A clause after `⟂` and the declaration of a multiplier are written in a policy block and in no other block. | The package reads both in a block of any kind. A clause after a line of a value block or of a forward block is read and enters no rule and no condition of the builder. A multiplier declared there is recorded as a multiplier at the continuation perch, no observable set is formed, and a value line that reads it keeps it free in its rule: for the text the card prints `𝑉∼(m) = 𝑐∼(m) + 𝑉≻(𝑔≻(m, 𝑐∼(m))) + ν≻`. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {`<br>`ν[>] : ℝ₊ ⟂ a >= 0`<br>`V = c + V[>] + ν[>] ⟂ m - c >= 0`<br>`}` |
+| §2.4. The declared set of a name is the intersection of the sets written for it. See also [Symbol conventions](../reference/symbols-conventions.md) §9.2 and [Perch tagging rules](13-perch-tagging-rules.md) §2. | The package computes the intersection of sets that are written identically, of the sets `ℝ`, `ℝ₊` and `ℝ₊₊`, and of intervals whose endpoints are numbers or infinity. For other sets, such as a named set beside the set that defines it, or an interval with an endpoint that names a parameter, it records the variable with no set and refuses nothing, and the stage loses the condition `range-compatibility` of the line that writes the variable. | `@stage: t`<br>`Xp := ℝ₊`<br>`[id=arvl_to_dcsn, (x : ℝ) : !arvl -> (y : Xp) : !dcsn] { y = x }`<br>`[id=dcsn_to_cntn, (y : ℝ₊) : !dcsn -> (w : ℝ) : !cntn] { w = y }` |
+| §2.4. The sets written for one variable at its several places have a value in common. See also [Symbol conventions](../reference/symbols-conventions.md) §9.3, [Stages](../01-stage.md) §2 and [Perch tagging rules](13-perch-tagging-rules.md) §2. | The package compares only the set of a block that writes the variable with the set of a block that reads it. A set declared on a line of its own beside the set of a header, and the sets of two blocks that read the variable, are not compared: the stage is read, and the variable is recorded with no set. | `@stage: t`<br>`b : [-3, -1]`<br>`[id=arvl_to_dcsn, (b : ℝ₊) : !arvl -> (w : ℝ) : !dcsn] { w = b }` |
+| §2.4, R1, R6. Every variable, a shock included, has a declared set. See also [Stages](../01-stage.md) §2 and [Perch tagging rules](13-perch-tagging-rules.md) §2. | A variable that the block headers list with no set at any place is read: `stage.variables()` prints it with no set, the signature of its builder prints `UNRESOLVED[k≺; argument set]`, and parameterization admits the stage. A shock with a law and no set is read as well. Only a name that the file declares nowhere is refused, under `name-in-scope`. | `@stage: t`<br>`[id=arvl_to_dcsn, (k) : !arvl -> (m) : !dcsn] { m = k }` |
+| §2.4. In a declaration outside the blocks, a name inside a nested tuple is a parameter when no block header lists it, as a name of a flat tuple is. See also [Stages](../01-stage.md) §2. | The package reads the declaration, and a line may read the nested names, but `stage.par`, the list of the parameters, omits them. Parameterization requires no value for them and judges no value against their sets. | `@stage: t`<br>`((p, q) : ℝ₊ × ℝ₊, r : ℝ)`<br>`stage.bind({"r": 1.0, "p": -1.0})` |
+| R1. No statement of a block redefines an input of that block. | The package compares the lines of a block with one another only. A line that writes an input, a state, a control or a value, is read, the lines that follow read what the line writes in place of the input, and parameterization admits the stage. For the text the kernel of the operation prints `V∼ = 𝐺≻(V≻, m, c) = c + 0`, in which the continuation value is unused. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {`<br>`V[>] = 0`<br>`V = c + V[>]`<br>`}` |
+| R3, §4.7. Within an alternative of a branching block, a law of motion reads no continuation state of another alternative. See also [Perch tagging rules](13-perch-tagging-rules.md) §5. | The package reads such a law and puts the law of motion of the other alternative for the state that the line names: for the text the law of motion is `𝑔≻(a_d, d) = (a_d + a_d, a_d)`. | `@stage: t`<br>`[id=dcsn_to_cntn, (a_d : ℝ₊, d : !ctrl @ {work, retire}) : !dcsn -> ()] {`<br>`[label=work, () -> (a_w : ℝ₊) : !cntn] { a_w = a_d + a_r }`<br>`[label=retire, () -> (a_r : ℝ₊) : !cntn] { a_r = a_d }`<br>`}`<br>`[id=cntn_to_dcsn, (V_w[>] : ℝ @ !vlu, V_r[>] : ℝ @ !vlu, d) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = (V_w[>], V_r[>])[d] }`<br>`[id=policy, (V_w[>], V_r[>]) : !cntn -> (d : {work, retire} @ !ctrl) : !dcsn] { d = argmax_{d}(V_w[>], V_r[>]) }` |
+| R4, R10. The two sides of an implicit equation are one relation: a term on either side that reads a variable of a later perch is composed with the law of motion and, across an edge that draws a shock, stands inside an expectation over that shock. | Both sides are checked under `shock-observed`. The left side in the example binds `η` with an expectation. The policy relation's card prints the derivative under that expectation and leaves its evaluation at the law of motion implicit. | `@stage: t`<br>`η : ℝ₊₊`<br>`η ~ LogNormal(0, 1)`<br>`𝑑𝑢(c : ℝ₊₊) := c^(-2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊, η) : !dcsn -> (a : ℝ₊) : !cntn] { a = (m - c)*η }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { E_{η}(1*D_{a}V[>]) = 𝑑𝑢(c) }` |
 | R4. A refusal for a dependence on a shock that the construction has not shown to cancel reports that measurability has not been established, and does not assert that the value is unknown. | The message of `shock-observed` says "so the value of V is not known at the arvl perch" wherever a forward block between the two perches lists a shock, also where its law of motion does not read the shock or the shock cancels in it, as in the text. | `@stage: t`<br>`y : ℝ`<br>`y ~ N(0, 1)`<br>`[id=arvl_to_dcsn, (k : ℝ, y) : !arvl -> (m : ℝ) : !dcsn] { m = k + y - y }`<br>`[id=dcsn_to_arvl, (V : ℝ @ !vlu) : !dcsn -> (V[<] : ℝ @ !vlu) : !arvl] { V[<] = V }` |
-| R5, R11. The rule of an output statement is its expression with the aliases of its block expanded, whether or not an intermediate line is marked `!node`. | Where a block writes an alias before the output statement, the card of the builder prints the line of the alias as the rule of the output, while the function that the operation computes is the expanded expression. For the text the card prints `𝑉(m) = 𝑐(m)`, and the kernel of the operation is `𝐺(V≻, m, c) = c + V≻`. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {`<br>`W = c`<br>`V = W + V[>]`<br>`}` |
-| R5. Where a substituted alias depends on the output being determined, the statement gives the implicit relation of R10. | A line whose left side is the bare control and whose right side reads a field of a later perch through an alias is refused under `not-constructed`. The same reading written in the line itself, `c = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`, is read, and so is the alias inside `solve_{c}(…)`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`z = D_{a}V[>]`<br>`c = 𝑑𝑢𝑖𝑛𝑣(z)`<br>`}` |
-| R5, §4.3. A statement across two perches states one relation, which is rewritten at the perch whose map contains no unknown. Read at the decision perch, the final line `c = c[>]` of a policy block is an implicit equation in the control, which needs no coordinate line. | The package rewrites only the identification `c = c[>]` of a block that writes the coordinate line. A block that writes the candidate line and the final line without the coordinate line is read, as the text is: the card prints the type of `𝑐` in place of a rule for the operation of the final line, the record of that operation is `UNRESOLVED[policy.2:Pullback; solution coordinate relation]`, and no refusal, condition or diagnostic reports it. With the coordinate line `m[>] = a + c[>]` and another right side on the final line, `c = 1*c[>]`, the card prints `𝑐(m) = 1 · UNRESOLVED[c≻; free mathematical reference]`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`<br>`c = c[>]`<br>`}` |
+| R5, R11. The rule of an output statement is its expression with the aliases of its block expanded, whether or not an intermediate line is marked `!node`. | Where a block writes an alias before the output statement, the card of the builder prints the line of the alias as the rule of the output, while the function that the operation computes is the expanded expression. For the text the card prints `𝑉∼(m) = 𝑐∼(m)`, and the kernel of the operation prints `V∼ = 𝐺≻(V≻, m, c) = c + V≻`. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {`<br>`W = c`<br>`V = W + V[>]`<br>`}` |
+| R5. Where a substituted alias depends on the output being determined, the statement gives the implicit relation of R10. | A line whose left side is the bare control and whose right side reads a variable of a later perch through an alias is refused under `not-constructed`. The same reading written in the line itself, `c = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`, is read, and so is the alias inside `solve_{c}(…)`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`z = D_{a}V[>]`<br>`c = 𝑑𝑢𝑖𝑛𝑣(z)`<br>`}` |
+| R5, §4.3. A statement across two perches states one relation, which is rewritten at the perch whose map contains no unknown. Read at the decision perch, the final line `c = c[>]` of a policy block is an implicit equation in the control, which needs no coordinate line. | The package rewrites only the identification `c = c[>]` of a block that writes the coordinate line. A block that writes the candidate line and the final line without the coordinate line is read, as the text is: the card prints the type of `𝑐∼` in place of a rule for the operation of the final line, the record of that operation is `UNRESOLVED[policy.2:Pullback; solution coordinate relation]`, and no refusal, condition or diagnostic reports it. With the coordinate line `m[>] = a + c[>]` and another right side on the final line, `c = 1*c[>]`, the card prints `𝑐∼(m) = 1 · UNRESOLVED[c≻; free mathematical reference]`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`<br>`c = c[>]`<br>`}` |
 | R7. The differentiability that `D_{c}(𝑢)` assumes is recorded as a condition of the stage, as the bijection that `Inv` assumes is. | `stage.obligations()` lists `inverse-function-domain` for `Inv(𝑑𝑢)`. For `D_{c}(𝑢)` it lists only `binding-domain`, which requires that the bound variable have a declared domain, and no condition of differentiability. | `@stage: t`<br>`𝑢(c : ℝ₊₊) := c^(-1)`<br>`𝑑𝑢 := D_{c}(𝑢)`<br>`𝑑𝑢𝑖𝑛𝑣 := Inv(𝑑𝑢)`<br>`[id=arvl_to_dcsn, (k : ℝ₊₊) : !arvl -> (m : ℝ₊₊) : !dcsn] { m = 𝑑𝑢𝑖𝑛𝑣(𝑑𝑢(k)) }` |
 | R7. An order of expectations that needs a conditional law the file does not declare, a posterior among them, is refused under `conditional-not-declared`. | In a backward block the package refuses such an order under that rule. In the objective of a policy block it refuses the order first under `shock-observed`, with a message that asks for an expectation that the line already writes, "Write the expectation over it, `E_{ν}(…)`". | `@stage: t`<br>`ν : ℝ`<br>`ν ~ N(0, 1)`<br>`Ψ : ℝ₊₊`<br>`Ψ ~ LogNormal(ν, 1)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊, ν, Ψ) : !dcsn -> (a : ℝ₊) : !cntn] { a = (m - c)*Ψ }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { c = argmax_{c}(c + E_{Ψ}(E_{ν}(V[>]))) }` |
 | R7. The set of a binder, `argmax_{var : set}`, is a named set or a correspondence applied to its arguments. See also [Constraints](../10-constraints.md) §1. | The package reads `set` as an expression and checks only that its names are declared. A parameter, a state, a number, a pair such as `(0, m)` or the name of a correspondence without arguments is read, and the policy card prints the maximization over it, as in `argmax_{cp ∈ ρ}`. | `@stage: t`<br>`ρ : ℝ₊₊`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = c + V[>] }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { c = argmax_{cp : ρ}(cp + V[>]) }` |
 | R7. The body of a feasibility correspondence may be a finite set of integers, written as an integer range `{0, …, J}` or as a list `{0, 1}`. See also [Constraints](../10-constraints.md) §1. | Written alone as the body, either is refused under `not-constructed`. As a factor of a product, `{0, …, 3} × ℝ`, either is read. | `@stage: t`<br>`Γ(x : ℝ₊₊) := {0, …, 3}` |
 | R7. `solve_{c}(r_1, …, r_k)` denotes the relation of the feasible unknowns that satisfy every residual equation. | For one unknown with two or more residuals the line is read without a refusal, the rule of its operation holds no residual, and the output of the operation is recorded as `UNRESOLVED[policy.1:Aggregation; solve relation]`. With the one residual `c - 1/2` the card prints `r₁ = c − 1/2` and `c = solve_{c}(r₁)`. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { c = solve_{c}(c - 1/2, c - 1/3) }` |
-| R7. No method is attached to a statement marked `!doc`, which is a declaration and forms no operation. See also [Constraints](../10-constraints.md) §1. | The id of a `!doc` line is a place of the kind `statement`. `methodize` reads a representation such as `!Linear` typed there, holds the entry in `stage.methods`, and the policy card prints it under `Method`. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c = argmax_{c}(c + V[>]) :: [id=optimality, !doc]`<br>`c = m/2`<br>`}`<br>`@methods: t`<br>`policy.optimality.method : !Linear`<br>`stage.methodize(methods)` |
 | R8, §4.6. An authored `c = evaluate(w[>], c[>], w)` with exact candidate and coordinate maps denotes evaluation of the relation that the candidate line and the coordinate line determine. With tabulated pairs it evaluates the interpolating representation that the methods file types at the line. | The package holds no definition of `evaluate`. The line is read, the rule of its operation prints `UNRESOLVED[evaluate; mathematical definition]`, and `stage.obligations()` lists the condition `external-callable-signature-and-provider` for `evaluate`. The printed rule and the condition are the same where the methods file types a representation such as `!Linear` at `policy.evaluate`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`<br>`m[>] = a + c[>]`<br>`c = evaluate(m[>], c[>], m)`<br>`}` |
-| R8. Differentiability of a value at the point where a line reads its derivative is a condition that the stage records, the value being read as a locally Lipschitz function whose derivative is set-valued at a kink. | The package defines the derivative as the limit of the difference quotients, a single number, and a line that reads `D_{a}V[>]` records no condition. `stage.obligations()` lists differentiability only under `marginal-reading`, for a derivative line, and under `egm-eligibility`, for a policy builder under `!egm`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`<br>`m[>] = a + c[>]`<br>`c = c[>]`<br>`}` |
-| R8. The lines of a solution method compute the policy of the declared maximization only under a condition, which the stage records under the method table's name for it. | In the method table only `!egm` names such a condition, `egm-eligibility`. Under `!time_iteration` or `!explicit` the lines of the method stand in place of the maximization in `stage.builder`, and `stage.obligations()` lists no condition under which they compute its policy. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = c + V[>] }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { c = argmax_{c}(c + V[>]) }`<br>`@methods: t`<br>`[id=policy, method : !explicit] { c = m/2 }`<br>`stage.methodize(methods)` |
-| R10. A system of candidate statements is reached by one `solve` occurrence at its first statement, so that a method addresses the system as one place. | The package records the occurrence on some systems only. Where the first statement is `𝑑𝑢(c) = D_{a}V[>] ⟂ m - c >= 0`, as in the text, or `2*D_{a}V[>] = 𝑑𝑢(c) ⟂ m - c >= 0`, the block has no place `policy.solve`, and an entry that types a root finder there is refused under `name-in-scope`. Where the first statement is `𝑑𝑢(c) - D_{a}V[>] = 0 ⟂ m - c >= 0`, the block has the place. | `@stage: t`<br>`𝑑𝑢(c : ℝ₊₊) := c^(-2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { 𝑑𝑢(c) = D_{a}V[>] ⟂ m - c >= 0 }`<br>`@methods: t`<br>`policy.solve.method : !root_find`<br>`stage.methodize(methods)` |
+| R8. Differentiability of a value at the point where a line reads its derivative is a condition that the stage records, including points at which a locally Lipschitz value function may have a kink. | The package defines the derivative as the limit of the difference quotients, a single number, and a line that reads `D_{a}V[>]` records no condition. `stage.obligations()` lists differentiability only under `marginal-reading`, for a derivative line, and under `egm-eligibility`, for a policy builder under `!egm`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`<br>`m[>] = a + c[>]`<br>`c = c[>]`<br>`}` |
+| R8. The lines of a solution method compute the policy of the declared maximization only under a condition, which the stage records under the method table's name for it. | In the method table only `!egm` names such a condition, `egm-eligibility`. Under `!time_iteration` or `!explicit` the lines of the method stand in place of the maximization in `stage.builder`, and `stage.obligations()` lists no condition under which they compute its policy. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = c + V[>] }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { c = argmax_{c}(c + V[>]) }`<br>`@methods: t`<br>`[id=policy, method : !explicit] { c = m/2 }`<br>`stage.bind({}).bind(methods)` |
+| R10. A system of candidate statements is reached by one `solve` occurrence at its first statement, so that a method addresses the system as one place. | The package records the occurrence on some systems only. Where the first statement is `𝑑𝑢(c) = D_{a}V[>] ⟂ m - c >= 0`, as in the text, or `2*D_{a}V[>] = 𝑑𝑢(c) ⟂ m - c >= 0`, the block has no place `policy.solve`, and an entry that types a root finder there is refused under `name-in-scope`. Where the first statement is `𝑑𝑢(c) - D_{a}V[>] = 0 ⟂ m - c >= 0`, the block has the place. | `@stage: t`<br>`𝑑𝑢(c : ℝ₊₊) := c^(-2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { 𝑑𝑢(c) = D_{a}V[>] ⟂ m - c >= 0 }`<br>`@methods: t`<br>`policy.solve.method : !root_find`<br>`stage.bind({}).bind(methods)` |
 | R10. The bound of a clause is written with `>=` or `<=`. | A clause with one bound and a strict sign is read as the clause with the weak sign: the card prints the sign as written, and the Kuhn–Tucker conditions that the package forms from the clause are those of the weak sign. A strict sign in a clause with two bounds is refused under `readable-form`. | `@stage: t`<br>`𝑑𝑢(c : ℝ₊₊) := c^(-2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { 𝑑𝑢(c) = D_{a}V[>] ⟂ m - c > 0 }` |
 | R12. An authored `upper_env` denotes the upper envelope of R12: at each decision state, the control of a candidate that attains the greatest candidate value. | The package holds no definition of `upper_env` and checks none of its arguments. The line is read with no value candidate among its arguments, as in the text, and with one argument or four, and a method such as `!FUES` is typed at `policy.upper_env`. The rule of the line prints `UNRESOLVED[upper_env; mathematical definition]`, and `stage.obligations()` lists `external-callable-signature-and-provider` for `upper_env`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`<br>`m[>] = a + c[>]`<br>`c = upper_env(m[>], c[>])`<br>`}` |
-| §5.2. A setting bound before a calibration lies in its declared set at the values that the calibration binds, a calibration that replaces an earlier one included. See also [Methodization](../04-methodization.md) §7 and [The binding verbs](../API/stage/09-binding-verbs.md) §3. | `configure` admits a value whose set names a parameter while no calibration is bound, and `calibrate` judges no setting bound before it. The value stays bound outside its set until a later `configure` refuses it under `setting-outside-set`. In the order `calibrate`, `methodize`, `configure`, the call of `configure` refuses the same value. | `@stage: t`<br>`R : ℝ₊₊`<br>`[id=arvl_to_dcsn, (k : ℝ) : !arvl -> (m : ℝ) : !dcsn] { m = R*k }`<br>`@methods: t`<br>`tol_s : (0, R)`<br>`arvl_to_dcsn.method : !deterministic`<br>`stage.methodize(methods).configure({"tol_s": 5.0}).calibrate({"R": 1.04})` |
-| §5.2. A bound of a grid lies inside the declared set of its coordinate, read at the calibrated value of each parameter that the set names. See also [Methodization](../04-methodization.md) §3.2 and [Settings](../../wiki/settings.md) §2. | `configure` decides the membership at the calibration that is bound, and refuses a bound outside the set there under `grid-bounds`. `calibrate` judges no bound of a grid again, so a calibration that replaces an earlier one leaves a bound outside the set of its coordinate, as in the text. Before a calibration is bound, `configure` refuses every bound on a coordinate whose set names a parameter, as not decidably inside the declared set. | `@stage: t`<br>`Xk := [k_lo, inf)`<br>`k_lo : ℝ`<br>`[id=arvl_to_dcsn, (k : Xk) : !arvl -> (m : ℝ) : !dcsn] { m = k }`<br>`[id=dcsn_to_arvl, (V : ℝ @ !vlu) : !dcsn -> (V[<] : ℝ @ !vlu) : !arvl] { V[<] = V }`<br>`@methods: t`<br>`n_k : ℕ`<br>`k_min : ℝ`<br>`k_max : ℝ`<br>`dcsn_to_arvl.evaluate.method : !Linear`<br>`dcsn_to_arvl.evaluate.grid : !Cartesian(k=(k_min, k_max, n_k))`<br>`stage.calibrate({"k_lo": 0.0}).methodize(methods).configure({"n_k": 5, "k_min": 1.0, "k_max": 2.0}).calibrate({"k_lo": 1.5})` |
+| §5.2. A setting bound before a calibration lies in its declared set at the values that the calibration binds, a calibration that replaces an earlier one included. See also [Methodization](../04-methodization.md) §7 and [The layering steps](../API/stage/09-binding-verbs.md) §3. | `stage.bind` binds the settings after the calibration, and settingization then refuses a value outside its set under `setting-outside-set`. Two routes bind a setting first: the functions `configure` and `calibrate` of `bellman.stage.binding_verbs` applied in that order, and `configure_trellis` before `calibrate_trellis`. Each admits a value whose set names a parameter while no calibration is bound, and the calibration bound afterwards judges no setting, so that the value stays bound outside its set. The text holds the stage file and the methods file of such a stage, for the settings `tol_s: 5.0` and the calibration `R: 1.04`. | `@stage: t`<br>`R : ℝ₊₊`<br>`[id=arvl_to_dcsn, (k : ℝ) : !arvl -> (m : ℝ) : !dcsn] { m = R*k }`<br>`@methods: t`<br>`tol_s : (0, R)`<br>`arvl_to_dcsn.method : !deterministic` |
+| §5.2. A bound of a grid lies inside the declared set of its coordinate, read at the calibrated value of each parameter that the set names. See also [Methodization](../04-methodization.md) §3.2 and [Settings](../../wiki/settings.md) §2. | Settingization decides the membership at the calibration that is bound, and refuses a bound outside the set there under `grid-bounds`. `stage.bind` binds each layer once. A second call of the function `calibrate` of `bellman.stage.binding_verbs` or of `calibrate_trellis` replaces the calibration and judges no bound of a grid again, so that the bound stays outside the set of its coordinate. The text holds the stage file and the methods file of such a stage: the settings `k_min: 1.0` and `k_max: 2.0` are bound under the calibration `k_lo: 0.0`, which the calibration `k_lo: 1.5` then replaces. Before a calibration is bound, the function `configure` and `configure_trellis` refuse every bound on a coordinate whose set names a parameter, as not decidably inside the declared set. | `@stage: t`<br>`Xk := [k_lo, inf)`<br>`k_lo : ℝ`<br>`[id=arvl_to_dcsn, (k : Xk) : !arvl -> (m : ℝ) : !dcsn] { m = k }`<br>`[id=dcsn_to_arvl, (V : ℝ @ !vlu) : !dcsn -> (V[<] : ℝ @ !vlu) : !arvl] { V[<] = V }`<br>`@methods: t`<br>`n_k : ℕ`<br>`k_min : ℝ`<br>`k_max : ℝ`<br>`dcsn_to_arvl.evaluate.method : !Linear`<br>`dcsn_to_arvl.evaluate.grid : !Cartesian(k=(k_min, k_max, n_k))` |
 
 <!-- /reference-table -->
 

@@ -168,7 +168,7 @@ def focused(locator) -> bool:
 
 
 def test_item_1_one_refusal_reads_the_same_in_the_editor_the_list_details_and_the_binding(
-    app_state, scratch_lifecycle, cagetti_folder
+    open_in_app, scratch_lifecycle, cagetti_folder
 ):
     """A backward-state error of the lifecycle registry's consumption stage,
     its value line reading the savings `a` directly: the loop's one record
@@ -182,7 +182,7 @@ def test_item_1_one_refusal_reads_the_same_in_the_editor_the_list_details_and_th
     record, the line of the list, the box in Details and the refusing
     node's piece name the same rule, range and direction."""
     written(scratch_lifecycle / CONS, VALUE_LINE, STATE_READ)
-    app_state(scratch_lifecycle)
+    open_in_app(scratch_lifecycle)
     app.source.value = RECIPE
     try:
         app.open_file(CONS)
@@ -216,7 +216,7 @@ def test_item_1_one_refusal_reads_the_same_in_the_editor_the_list_details_and_th
     # the second model, the tab's state cleared as at a test's end
     app.open_path.value, app.buffers.value, app.results.value = None, {}, {}
     app.shown.value = None
-    app_state(cagetti_folder)
+    open_in_app(cagetti_folder)
     app.source.value = None
     app.open_file(ENTREPRENEUR)
     outcome = app.run_loop()
@@ -237,7 +237,7 @@ def test_item_1_one_refusal_reads_the_same_in_the_editor_the_list_details_and_th
 
 
 def test_item_2_one_problem_at_three_occurrences_is_one_row_and_two_problems_are_two(
-    app_state, scratch_lifecycle, tmp_path, caplog
+    open_in_app, scratch_lifecycle, tmp_path, caplog
 ):
     """The lifecycle registry's consumption stage stands at three periods: a
     refusal of its text, read by the trellis, is one line of the list with
@@ -258,7 +258,7 @@ def test_item_2_one_problem_at_three_occurrences_is_one_row_and_two_problems_are
     stopped and the log entry, as the stage view's box does."""
     stage = scratch_lifecycle / CONS
     before = written(stage, VALUE_LINE, STATE_READ)
-    app_state(scratch_lifecycle)
+    open_in_app(scratch_lifecycle)
     app.source.value = RECIPE
     try:
         read = app.run_trellis()
@@ -315,29 +315,26 @@ def test_item_2_one_problem_at_three_occurrences_is_one_row_and_two_problems_are
     assert lines[at + 1].startswith("    adc_c ")
     stage.write_text("".join(lines[:at]) + V_RATE_LINES + "".join(lines[at + 2:]),
                      encoding="utf-8")
-    app_state(copy)
+    open_in_app(copy)
     app.source.value = recipe.Source("recipe", PENSIONS_RECIPE)
-    try:
-        app.open_file(CONTRIBUTION)
-        (loop,) = app.run_loop().refusals
-        read = app.run_trellis()
-        occurrences = ((4, "contribution"), (5, "contribution"), (6, "contribution"))
-        assert (loop.kind, loop.file, loop.occurrences) == ("internal", CONTRIBUTION, occurrences)
-        found = read.refusal
-        assert (found.kind, found.operation, found.occurrences) == (
-            "internal", "elaborate", occurrences)
-        assert recipe.relative(app.tab_folder.value, found.file) == CONTRIBUTION
-        (row,) = [row for row in app.standing_refusals()
-                  if row.diagnostic is not None and row.diagnostic.kind == "internal"]
-        assert (row.file, row.line, row.occurrences) == (CONTRIBUTION, None, occurrences)
-        head = details_head(app.TrellisRefusal(found))
-        assert head == f"elaborate stopped in {CONTRIBUTION} · logged as {found.entry}"
-    finally:
-        clear_trellis_state()
+    app.open_file(CONTRIBUTION)
+    (loop,) = app.run_loop().refusals
+    read = app.run_trellis()
+    occurrences = ((4, "contribution"), (5, "contribution"), (6, "contribution"))
+    assert (loop.kind, loop.file, loop.occurrences) == ("internal", CONTRIBUTION, occurrences)
+    found = read.refusal
+    assert (found.kind, found.operation, found.occurrences) == (
+        "internal", "elaborate", occurrences)
+    assert recipe.relative(app.tab_folder.value, found.file) == CONTRIBUTION
+    (row,) = [row for row in app.standing_refusals()
+              if row.diagnostic is not None and row.diagnostic.kind == "internal"]
+    assert (row.file, row.line, row.occurrences) == (CONTRIBUTION, None, occurrences)
+    head = details_head(app.TrellisRefusal(found))
+    assert head == f"elaborate stopped in {CONTRIBUTION} · logged as {found.entry}"
 
 
 def test_item_3_an_internal_failure_a_dependent_finding_and_the_entries_of_a_cycle(
-    app_state, scratch_folder, tmp_path, monkeypatch, caplog
+    open_in_app, scratch_folder, tmp_path, monkeypatch, caplog
 ):
     """An exception of no class of the package's refusals, raised by the
     elaboration of an edited buffer: the loop's one record is an internal
@@ -356,7 +353,7 @@ def test_item_3_an_internal_failure_a_dependent_finding_and_the_entries_of_a_cyc
     of the Workbench typed the cycle, the mark at the typed line carries
     the action that restores the text before it, after which the trellis
     is drawn again."""
-    app_state(scratch_folder)
+    open_in_app(scratch_folder)
     app.source.value = None
     app.open_file(CONS)
     app.run_loop()
@@ -418,10 +415,10 @@ def test_item_3_an_internal_failure_a_dependent_finding_and_the_entries_of_a_cyc
         assert app.git_answer.value["diagnostic"] is None
     assert app.shown.value is drawn
 
-    def raising(text, origin):
+    def raising(record):
         raise KeyError("unresolved semantic input 'm' at policy")
 
-    monkeypatch.setattr(model, "elaborate_text", raising)
+    monkeypatch.setattr(model, "MakeStage", raising)
     held = app.buffers.value[CONS]
     with caplog.at_level(logging.ERROR, logger="bellman_workbench.model"):
         app.on_change({"path": CONS, "text": held["text"] + "\n",
@@ -465,52 +462,48 @@ def test_item_3_an_internal_failure_a_dependent_finding_and_the_entries_of_a_cyc
     period.write_text(cyclic, encoding="utf-8")
     app.open_path.value, app.buffers.value, app.results.value = None, {}, {}
     app.shown.value = None
-    app_state(path)
+    open_in_app(path)
     app.source.value = recipe.Source("trellis", "trellis.yml")
     app.view_mode.value = "trellis"
-    try:
-        shown = app.run_trellis().shown
-        assert shown is not None and shown.view_refusal.rule == "period-join-cycle"
-        report = trellis.connection_report(shown.trellis, selection=shown.selection)
-        cycles = [found for found in report.diagnostics if found.rule == "authored-cycle"]
-        assert len(cycles) == 2
-        dependent = [found for found in report.diagnostics
-                     if found.depends_on in {cycle.address for cycle in cycles}]
-        assert dependent
-        rows = app.standing_refusals()
-        (cycle_row,) = [row for row in rows if row.rule == "authored-cycle"]
-        assert set(cycle_row.places) == {("period.yml", 6), ("period.yml", 7)}
-        assert cycle_row.occurrences == ((0, None), (1, None))
-        assert drawn_line(cycle_row.sentence)["facts"]["bl-error-occurrences"] == "periods 0–1"
-        assert not {found.rule for found in dependent} & {row.rule for row in rows}
-        app.open_file("period.yml")
-        marks = app.trellis_diagnostics("period.yml")
-        assert sorted(mark["line"] for mark in marks if mark["rule"] == "authored-cycle") == [6, 7]
-        # the cycle typed by a gesture of the Workbench
-        app.gesture_made.value = {"path": "period.yml", "before": original, "after": cyclic}
-        (record,) = [mark for mark in app.trellis_diagnostics("period.yml") if "action" in mark]
-        assert (record["action"]["name"], record["rule"]) == (app.TAKE_THE_LINE_OUT,
-                                                              "period-join-cycle")
-        edits = [model.Replacement(**edit) for edit in record["action"]["edits"]]
-        assert applied(cyclic, edits) == original
-        (typed,) = [row for row in app.standing_refusals() if row.rule == "period-join-cycle"]
-        assert (typed.file, typed.line) == ("period.yml", record["line"])
-        period.write_text(original, encoding="utf-8")
-        held = app.buffers.value["period.yml"]
-        app.on_change({"path": "period.yml", "text": original,
-                       "revision": held["document_revision"]})
-        app.gesture_made.value = None
-        repaired = app.run_trellis()
-        assert repaired.shown.view_refusal is None and repaired.shown.collection["graphs"]
-        assert not {"authored-cycle", "period-join-cycle"} & {
-            row.rule for row in app.standing_refusals()}
-    finally:
-        app.gesture_made.value = None
-        clear_trellis_state()
+    shown = app.run_trellis().shown
+    assert shown is not None and shown.view_refusal.rule == "period-join-cycle"
+    report = trellis.connection_report(shown.trellis, selection=shown.selection)
+    cycles = [found for found in report.diagnostics if found.rule == "authored-cycle"]
+    assert len(cycles) == 2
+    dependent = [found for found in report.diagnostics
+                 if found.depends_on in {cycle.address for cycle in cycles}]
+    assert dependent
+    rows = app.standing_refusals()
+    (cycle_row,) = [row for row in rows if row.rule == "authored-cycle"]
+    assert set(cycle_row.places) == {("period.yml", 6), ("period.yml", 7)}
+    assert cycle_row.occurrences == ((0, None), (1, None))
+    assert drawn_line(cycle_row.sentence)["facts"]["bl-error-occurrences"] == "periods 0–1"
+    assert not {found.rule for found in dependent} & {row.rule for row in rows}
+    app.open_file("period.yml")
+    marks = app.trellis_diagnostics("period.yml")
+    assert sorted(mark["line"] for mark in marks if mark["rule"] == "authored-cycle") == [6, 7]
+    # the cycle typed by a gesture of the Workbench
+    app.gesture_made.value = {"path": "period.yml", "before": original, "after": cyclic}
+    (record,) = [mark for mark in app.trellis_diagnostics("period.yml") if "action" in mark]
+    assert (record["action"]["name"], record["rule"]) == (app.TAKE_THE_LINE_OUT,
+                                                          "period-join-cycle")
+    edits = [model.Replacement(**edit) for edit in record["action"]["edits"]]
+    assert applied(cyclic, edits) == original
+    (typed,) = [row for row in app.standing_refusals() if row.rule == "period-join-cycle"]
+    assert (typed.file, typed.line) == ("period.yml", record["line"])
+    period.write_text(original, encoding="utf-8")
+    held = app.buffers.value["period.yml"]
+    app.on_change({"path": "period.yml", "text": original,
+                   "revision": held["document_revision"]})
+    app.gesture_made.value = None
+    repaired = app.run_trellis()
+    assert repaired.shown.view_refusal is None and repaired.shown.collection["graphs"]
+    assert not {"authored-cycle", "period-join-cycle"} & {
+        row.rule for row in app.standing_refusals()}
 
 
 def test_item_4_a_malformed_trellis_file_a_duplicate_key_and_a_setting_outside_its_set(
-    app_state, scratch_lifecycle, tmp_path
+    open_in_app, scratch_lifecycle, tmp_path
 ):
     """A standalone file tagged `!trellis` whose contents do not read is a
     source of the folder, and its refusal stands in the list with the file;
@@ -525,7 +518,7 @@ def test_item_4_a_malformed_trellis_file_a_duplicate_key_and_a_setting_outside_i
     (standalone / "model.yml").write_text("!trellis\nperiods: [\n", encoding="utf-8")
     (standalone / "notes.yml").write_text("periods: []\n", encoding="utf-8")
     init_repository(standalone)
-    app_state(standalone)
+    open_in_app(standalone)
     assert [source.path for source in recipe.model_sources(app.tab_folder.value)] == ["model.yml"]
     app.source.value = recipe.Source("trellis", "model.yml")
     try:
@@ -543,7 +536,7 @@ def test_item_4_a_malformed_trellis_file_a_duplicate_key_and_a_setting_outside_i
         "inter_connectors: []\n",
         encoding="utf-8",
     )
-    app_state(twice)
+    open_in_app(twice)
     app.source.value = recipe.Source("trellis", "trellis.yml")
     try:
         outcome = app.run_trellis()
@@ -557,23 +550,20 @@ def test_item_4_a_malformed_trellis_file_a_duplicate_key_and_a_setting_outside_i
 
     settings = scratch_lifecycle / CONS_SETTINGS
     settings.write_text(NEGATIVE_BOUND, encoding="utf-8")
-    app_state(scratch_lifecycle)
+    open_in_app(scratch_lifecycle)
     app.source.value = RECIPE
-    try:
-        outcome = app.run_trellis()
-        assert outcome.shown.binding.failed["configure"].rule == "setting-outside-set"
-        (row,) = [row for row in app.standing_refusals() if row.rule == "setting-outside-set"]
-        declared = line_of(scratch_lifecycle / CONS_ADDITION, "a_min")
-        key = line_of(settings, "a_min:")
-        assert (row.file, row.line) == (CONS_ADDITION, declared)
-        ((role, file, line),) = [(held.role, held.file, held.line) for held in row.related]
-        assert (role, file, line) == ("rejected setting", CONS_SETTINGS, key)
-        buttons = drawn_line(row.sentence)["buttons"]
-        assert buttons[0][1:3] == (CONS_ADDITION, str(declared))
-        assert ("bl-error-place bl-error-related", CONS_SETTINGS, str(key),
-                f"rejected setting: {CONS_SETTINGS}:{key}") in buttons
-    finally:
-        clear_trellis_state()
+    outcome = app.run_trellis()
+    assert outcome.shown.binding.failed["configure"].rule == "setting-outside-set"
+    (row,) = [row for row in app.standing_refusals() if row.rule == "setting-outside-set"]
+    declared = line_of(scratch_lifecycle / CONS_ADDITION, "a_min")
+    key = line_of(settings, "a_min:")
+    assert (row.file, row.line) == (CONS_ADDITION, declared)
+    ((role, file, line),) = [(held.role, held.file, held.line) for held in row.related]
+    assert (role, file, line) == ("rejected setting", CONS_SETTINGS, key)
+    buttons = drawn_line(row.sentence)["buttons"]
+    assert buttons[0][1:3] == (CONS_ADDITION, str(declared))
+    assert ("bl-error-place bl-error-related", CONS_SETTINGS, str(key),
+            f"rejected setting: {CONS_SETTINGS}:{key}") in buttons
 
 
 def test_item_5_severity_in_text_and_the_keyboard_reach_the_rows_the_links_and_the_rule(
@@ -665,7 +655,7 @@ def test_item_5_severity_in_text_and_the_keyboard_reach_the_rows_the_links_and_t
 
 
 def test_item_6_a_stale_mark_a_late_result_the_text_checked_and_the_copy(
-    app_state, scratch_folder, monkeypatch
+    open_in_app, scratch_folder, monkeypatch
 ):
     """With a refused policy line saved in `cons.bl`: the loop's line of
     the list is marked stale once the buffer holds a newer revision than
@@ -678,86 +668,83 @@ def test_item_6_a_stale_mark_a_late_result_the_text_checked_and_the_copy(
     and no absolute path."""
     stage = scratch_folder / CONS
     written(stage, POLICY_LINE, NAME_READ)
-    app_state(scratch_folder)
+    open_in_app(scratch_folder)
     app.source.value = RECIPE
+    app.open_file(CONS)
+    outcome = app.run_loop()
+    (refusal,) = outcome.refusals
+    assert refusal.rule == "name-in-scope" and refusal.revision == outcome.digests["text"]
+    (row,) = [row for row in app.standing_refusals() if row.rule == "name-in-scope"]
+    assert (row.line, row.stale, row.checked) == (30, False, None)
+    held = app.buffers.value[CONS]
+    app.on_change({"path": CONS, "text": held["text"] + "\n",
+                   "revision": held["document_revision"]})
+    (row,) = [row for row in app.standing_refusals() if row.rule == "name-in-scope"]
+    assert row.stale and row.line is None
+    assert drawn_line(row.sentence)["facts"]["bl-error-stale"] == "stale"
+    assert drawn_line(row.sentence)["buttons"][0][:3] == ("bl-error-file", CONS, None)
+    related = Location("original declaration", RECIPE_FILE, 8, 1, 8, 7)
+    preserved = app._row(refusal._replace(related=(related,)), CONS, 30,
+                         outcome.made, stale=True,
+                         checked_files={app._resolved(RECIPE_FILE):
+                                        app._digest((scratch_folder / RECIPE_FILE).read_text())})
+    assert preserved.line is None and preserved.related == (related,)
+    unknown = app._row(refusal._replace(related=(related,)), CONS, 30, outcome.made)
+    assert unknown.related[0].line is None
+    buffers = app.buffers.value
+    checked_text = "the checked related source"
+    checked_files = {app._resolved(RECIPE_FILE): app._digest(checked_text)}
     try:
-        app.open_file(CONS)
-        outcome = app.run_loop()
-        (refusal,) = outcome.refusals
-        assert refusal.rule == "name-in-scope" and refusal.revision == outcome.digests["text"]
-        (row,) = [row for row in app.standing_refusals() if row.rule == "name-in-scope"]
-        assert (row.line, row.stale, row.checked) == (30, False, None)
-        held = app.buffers.value[CONS]
-        app.on_change({"path": CONS, "text": held["text"] + "\n",
-                       "revision": held["document_revision"]})
-        (row,) = [row for row in app.standing_refusals() if row.rule == "name-in-scope"]
-        assert row.stale and row.line is None
-        assert drawn_line(row.sentence)["facts"]["bl-error-stale"] == "stale"
-        assert drawn_line(row.sentence)["buttons"][0][:3] == ("bl-error-file", CONS, None)
-        related = Location("original declaration", RECIPE_FILE, 8, 1, 8, 7)
-        preserved = app._row(refusal._replace(related=(related,)), CONS, 30,
-                             outcome.made, stale=True,
-                             checked_files={app._resolved(RECIPE_FILE):
-                                            app._digest((scratch_folder / RECIPE_FILE).read_text())})
-        assert preserved.line is None and preserved.related == (related,)
-        unknown = app._row(refusal._replace(related=(related,)), CONS, 30, outcome.made)
-        assert unknown.related[0].line is None
-        buffers = app.buffers.value
-        checked_text = "the checked related source"
-        checked_files = {app._resolved(RECIPE_FILE): app._digest(checked_text)}
-        try:
-            app.buffers.value = {**buffers, RECIPE_FILE: {
-                "text": checked_text, "digest": app._digest("earlier disk text")}}
-            current = app._row(refusal._replace(related=(related,)), CONS, 30,
-                               outcome.made, checked_files=checked_files)
-            assert current.related == (related,)
-            changed_text = "the related source edited and saved"
-            app.buffers.value = {**buffers, RECIPE_FILE: {
-                "text": changed_text, "digest": app._digest(changed_text)}}
-            changed = app._row(refusal._replace(related=(related,)), CONS, 30,
-                               outcome.made, checked_files=checked_files)
-            assert changed.related == (related._replace(
-                line=None, column=None, end_line=None, end_column=None),)
-        finally:
-            app.buffers.value = buffers
-
-        elaborate = app.elaborate
-
-        def moving(path, text, revision):
-            # the elaboration answers once the buffer has a newer revision
-            result = elaborate(path, text, revision)
-            later = app.buffers.value[path]
-            app.on_change({"path": path, "text": later["text"] + "\n# later",
-                           "revision": later["document_revision"]})
-            return result
-
-        monkeypatch.setattr(app, "elaborate", moving)
-        recorded = app.results.value[CONS]["revision"]
-        late = app.run_loop()
-        assert late.revision > recorded and app.results.value[CONS]["revision"] == recorded
-        monkeypatch.setattr(app, "elaborate", elaborate)
-
-        read = app.run_trellis()
-        assert read.shown is None and read.refusal.rule == "name-in-scope"
-        (disk,) = [row for row in app.standing_refusals() if row.checked == "disk"]
-        assert (disk.rule, disk.file, disk.line) == ("name-in-scope", CONS, None)
-        assert all(line is None for _, line in disk.places)
-        assert disk.occurrences and all(key == "cons" for _, key in disk.occurrences)
-        drawn = drawn_line(disk.sentence)
-        assert drawn["facts"]["bl-error-checked"] == "checked on disk"
-        assert drawn["buttons"][0][:3] == ("bl-error-file", CONS, None)
-        copied = app.problem_text(disk)
-        first, versions, *rest = copied.splitlines()
-        assert first == "rule: name-in-scope"
-        assert versions.startswith("bellman ") and ", bellman-workbench " in versions
-        assert disk.sentence in copied and f"at: {CONS}" in rest
-        assert str(scratch_folder) not in copied and "/private/" not in copied
+        app.buffers.value = {**buffers, RECIPE_FILE: {
+            "text": checked_text, "digest": app._digest("earlier disk text")}}
+        current = app._row(refusal._replace(related=(related,)), CONS, 30,
+                           outcome.made, checked_files=checked_files)
+        assert current.related == (related,)
+        changed_text = "the related source edited and saved"
+        app.buffers.value = {**buffers, RECIPE_FILE: {
+            "text": changed_text, "digest": app._digest(changed_text)}}
+        changed = app._row(refusal._replace(related=(related,)), CONS, 30,
+                           outcome.made, checked_files=checked_files)
+        assert changed.related == (related._replace(
+            line=None, column=None, end_line=None, end_column=None),)
     finally:
-        clear_trellis_state()
+        app.buffers.value = buffers
+
+    elaborate = app.elaborate
+
+    def moving(path, text, revision):
+        # the elaboration answers once the buffer has a newer revision
+        result = elaborate(path, text, revision)
+        later = app.buffers.value[path]
+        app.on_change({"path": path, "text": later["text"] + "\n# later",
+                       "revision": later["document_revision"]})
+        return result
+
+    monkeypatch.setattr(app, "elaborate", moving)
+    recorded = app.results.value[CONS]["revision"]
+    late = app.run_loop()
+    assert late.revision > recorded and app.results.value[CONS]["revision"] == recorded
+    monkeypatch.setattr(app, "elaborate", elaborate)
+
+    read = app.run_trellis()
+    assert read.shown is None and read.refusal.rule == "name-in-scope"
+    (disk,) = [row for row in app.standing_refusals() if row.checked == "disk"]
+    assert (disk.rule, disk.file, disk.line) == ("name-in-scope", CONS, None)
+    assert all(line is None for _, line in disk.places)
+    assert disk.occurrences and all(key == "cons" for _, key in disk.occurrences)
+    drawn = drawn_line(disk.sentence)
+    assert drawn["facts"]["bl-error-checked"] == "checked on disk"
+    assert drawn["buttons"][0][:3] == ("bl-error-file", CONS, None)
+    copied = app.problem_text(disk)
+    first, versions, *rest = copied.splitlines()
+    assert first == "rule: name-in-scope"
+    assert versions.startswith("bellman ") and ", bellman-workbench " in versions
+    assert disk.sentence in copied and f"at: {CONS}" in rest
+    assert str(scratch_folder) not in copied and "/private/" not in copied
 
 
 def test_d5_item_4_the_rule_link_shows_the_installed_entry_offline_and_the_identifier_without_it(
-    app_state, scratch_folder, monkeypatch
+    open_in_app, scratch_folder, monkeypatch
 ):
     """Unit D5, item 4: with the network disabled, the line of the list for
     the policy line of `cons.bl` edited to name a field the stage does not
@@ -777,7 +764,7 @@ def test_d5_item_4_the_rule_link_shows_the_installed_entry_offline_and_the_ident
     monkeypatch.setattr(socket.socket, "connect", disabled)
     monkeypatch.setattr(socket, "create_connection", disabled)
     written(scratch_folder / CONS, POLICY_LINE, NAME_READ)
-    app_state(scratch_folder)
+    open_in_app(scratch_folder)
     app.source.value = RECIPE
     model.rule_entry.cache_clear()
     try:
@@ -824,4 +811,3 @@ def test_d5_item_4_the_rule_link_shows_the_installed_entry_offline_and_the_ident
             assert drawn() == ("span", None, "name-in-scope", [], row.sentence)
     finally:
         model.rule_entry.cache_clear()
-        clear_trellis_state()

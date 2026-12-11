@@ -6,7 +6,6 @@ implementation rule, layer 2).
 
 from __future__ import annotations
 
-import hashlib
 import math
 import shutil
 import urllib.request
@@ -23,10 +22,7 @@ from workbench_support import (
     CONTRAST_EXCEPTIONS,
     DOCUMENT_JS,
     ENTREPRENEUR_DEATH_PATH,
-    FLOW_FILES,
-    FLOW_README,
     FONT_FILES,
-    FONTS_README,
     FRAME_TRACKS,
     GROUND_JS,
     GROUNDS_OF_JS,
@@ -74,7 +70,6 @@ from workbench_support import (
     attribute_of,
     boxes,
     breadcrumb,
-    build_record,
     choose_restriction,
     choose_view,
     click_before,
@@ -1500,13 +1495,11 @@ def test_item_4_contrast_names_focus_and_no_animation_hold_and_orange_marks_a_re
 def test_item_5_matsya_answers_in_its_column_and_the_page_draws_with_the_network_closed(
     page, server, server_on, model_folder, original
 ):
-    """Item 5: every file js/fonts/build.sh writes is the file the record of
-    js/fonts/README.md names, by its size and its SHA-256, and the server
-    answers it at static/assets/fonts/<name> with the same bytes, so that
-    the runtime fonts are served locally (spec 0.4 §5.2; R-D1); each font's
-    license is the SIL Open Font License beside it. The graph's bundle
-    writes the seven files of js/flow/README.md's record, IBM Plex Mono no
-    longer among them (R-D22).
+    """Item 5: the server answers every file js/fonts/build.sh writes at
+    static/assets/fonts/<name> with the bytes of the committed file, so that
+    the runtime fonts are served locally (spec 0.4 §5.2; R-D1). The files
+    themselves are checked against the record of js/fonts/README.md in
+    `test_built_files.py`.
 
     The network closed (spec 0.4 §5.2 and §8, R item 5; brief §4): with
     every request of the page outside the server's origin refused, cons.bl
@@ -1528,19 +1521,11 @@ def test_item_5_matsya_answers_in_its_column_and_the_page_draws_with_the_network
     folded by the reader and at 1080 px, where the width function folds the
     folder, the window having no left padding since unit N's Task 1 and no
     right margin since design pass 13 §4 (Q-D6)."""
-    record = build_record(FONTS_README)
-    assert set(record) == set(FONT_FILES.values())
-    for relpath, (size, digest) in record.items():
+    for relpath in FONT_FILES.values():
         data = (WORKBENCH / relpath).read_bytes()
-        assert (len(data), hashlib.sha256(data).hexdigest()) == (size, digest), relpath
         name = relpath.rsplit("/", 1)[1]
         with urllib.request.urlopen(f"{server}static/assets/fonts/{name}", timeout=5) as response:
             assert response.read() == data, name
-    for name in ("archivo license", "plex license"):
-        text = (WORKBENCH / FONT_FILES[name]).read_text(encoding="utf-8")
-        assert "SIL Open Font License, Version 1.1" in text, name
-    assert len(FLOW_FILES) == 7
-    assert set(build_record(FLOW_README)) == set(FLOW_FILES.values())
 
     # the network closed: the page draws, its fonts asked of the server
     # alone, and every text and every symbol drawn in a face it loaded

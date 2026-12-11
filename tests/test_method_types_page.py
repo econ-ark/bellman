@@ -20,15 +20,15 @@ from documentation_paths import DOCS, HOOKS, METHODS_PAGE
 from reference_pages import anchor_of as row_anchor
 from reference_pages import methods_table, source_location
 from skips import environment_without_git_variables, require_git_checkout
-from stage_builders import methodized_copy
+from stage_builders import methodized_by
 from stage_texts import GRID_VALUES
 
-from bellman.native.hypergraphs import copy_native
 from bellman.native.records import NO_REGISTERED_ARGUMENTS, OMISSIONS, EntryText, MethodOption
 from bellman.refusals import ConstructionError
 from bellman.stage.grids import GRID_CONSTRUCTORS
 from bellman.stage.method_table import METHOD_TYPES
 from bellman.stage.representations import RepresentationFamily, families, register, unregister
+from bellman.stage.binding_verbs import configure
 
 # the methods page, `METHODS_PAGE`, as a path under docs/, the form in which a
 # link of another page reaches it
@@ -215,16 +215,18 @@ def page_entries(methods_page_text):
     return reference_entries(methods_page_text)
 
 
-@pytest.fixture
-def commit_with_an_ai_folder(tmp_path):
+@pytest.fixture(params=["dev", "AI"])
+def commit_with_an_ai_folder(tmp_path, request):
     """The folder of the git data of a new repository in a temporary folder,
-    and the hash of its one commit, which holds a folder named `AI`, as a
-    commit of the development repository does and no exported revision
-    does, or a skip of the test outside a git checkout."""
+    and the hash of its one commit, which holds the internal folder under
+    its present name `dev` or its former name `AI`, as a commit of the
+    development repository does and no exported revision does, or a skip
+    of the test outside a git checkout."""
     require_git_checkout()
     folder = tmp_path / "repository"
-    (folder / "AI").mkdir(parents=True)
-    (folder / "AI" / "README.md").write_text("The internal folder.\n", encoding="utf-8")
+    internal = request.param
+    (folder / internal).mkdir(parents=True)
+    (folder / internal / "README.md").write_text("The internal folder.\n", encoding="utf-8")
     settings = (
         "-c", "user.name=test", "-c", "user.email=test@example.org", "-c", "commit.gpgsign=false",
     )  # fmt: skip
@@ -239,7 +241,7 @@ def commit_with_an_ai_folder(tmp_path):
         ).stdout.strip()
 
     git("init", "-q")
-    git("add", "AI")
+    git("add", internal)
     git("commit", "-q", "--no-verify", "-m", "a commit that holds the internal folder")
     return folder / ".git", git("rev-parse", "HEAD")
 
@@ -440,10 +442,10 @@ def test_methodize_refuses_a_family_without_its_required_degree_and_admits_it_on
     without_degree = "dcsn_to_arvl.evaluate.method : !spline\n"
     with registered_spline(required=True):
         with pytest.raises(ConstructionError) as refused:
-            methodized_copy(cons_savings_iid, without_degree)
+            methodized_by(cons_savings_iid, without_degree)
     assert refused.value.rule == "method-admission" and "degree" in refused.value.message
     with registered_spline(required=False):
-        methodized_copy(cons_savings_iid, without_degree)
+        methodized_by(cons_savings_iid, without_degree)
 
 
 def test_methodize_admits_a_keyword_that_the_definition_of_a_family_does_not_list(
@@ -452,7 +454,7 @@ def test_methodize_admits_a_keyword_that_the_definition_of_a_family_does_not_lis
     """Methodize admits `!spline(degree=d, smooth=s)`, although the family's
     definition lists no keyword `smooth`; a refusal fails the test."""
     with registered_spline(required=True):
-        methodized_copy(
+        methodized_by(
             cons_savings_iid,
             "d : ℤ\ns : ℤ\ndcsn_to_arvl.evaluate.method : !spline(degree=d, smooth=s)\n",
         )
@@ -597,8 +599,8 @@ def test_a_revision_that_holds_a_folder_named_ai_is_refused_as_the_exported_revi
     commit_with_an_ai_folder, monkeypatch
 ):
     """`source_location` refuses as the exported revision a commit whose tree
-    holds a folder `AI`, as a commit of the development repository does; the
-    test is skipped outside a git checkout."""
+    holds the internal folder, `dev` or `AI`, as a commit of the development
+    repository does; the test is skipped outside a git checkout."""
     # git reads the repository that GIT_DIR names, so the generator asks the
     # repository of the fixture about its one commit
     git_folder, revision = commit_with_an_ai_folder
@@ -633,7 +635,7 @@ def test_a_declaration_example_that_names_no_setting_is_methodized_on_its_stage(
     example = record_of(word).text.example
     assert example_settings(example) == ([], {}, None)
     stage = request.getfixturevalue(stage_name)
-    methodized_copy(stage, *example_additions.get(stage_name, ()), example + "\n")
+    methodized_by(stage, *example_additions.get(stage_name, ()), example + "\n")
 
 
 @pytest.mark.parametrize(
@@ -657,11 +659,11 @@ def test_configure_admits_valid_settings_of_an_example_and_refuses_an_invalid_co
     context = {"Cartesian": "policy.method : !egm\n"}.get(word, "")
     text = "\n".join([*declarations, context + example]) + "\n"
     stage = request.getfixturevalue(stage_name)
-    bound = methodized_copy(stage, *example_additions.get(stage_name, ()), text)
-    copy_native(bound).configure({"settings": values})
+    bound = methodized_by(stage, *example_additions.get(stage_name, ()), text)
+    bound = configure(bound, {"settings": values})
     setting, value, rule = invalid
     with pytest.raises(ConstructionError) as refused:
-        copy_native(bound).configure({"settings": {**values, setting: value}})
+        configure(bound, {"settings": {**values, setting: value}})
     assert refused.value.rule == rule, (word, refused.value.message)
 
 
@@ -674,9 +676,9 @@ def test_methodize_admits_the_example_of_explicit_only_on_a_stage_that_declares_
     `cons_savings_iid`, which declares no `ρ`."""
     example = METHOD_TYPES["explicit"].text.example
     assert example_settings(example) == ([], {}, None)
-    methodized_copy(perfect_foresight, example + "\n")
+    methodized_by(perfect_foresight, example + "\n")
     with pytest.raises(ConstructionError) as refused:
-        methodized_copy(cons_savings_iid, example + "\n")
+        methodized_by(cons_savings_iid, example + "\n")
     assert refused.value.rule == "name-in-scope"
 
 
@@ -687,8 +689,8 @@ def test_the_example_of_points_is_configured_with_the_points_that_it_declares(co
     example = GRID_CONSTRUCTORS["Points"].text.example
     declarations, values, invalid = example_settings(example)
     assert (values, invalid) == ({"A_points": [0.5, 1.0, 2.0]}, None)
-    bound = methodized_copy(cons_savings_iid, "\n".join([*declarations, example]) + "\n")
-    copy_native(bound).configure({"settings": values})
+    bound = methodized_by(cons_savings_iid, "\n".join([*declarations, example]) + "\n")
+    bound = configure(bound, {"settings": values})
 
 
 def test_the_example_of_the_fibred_grid_is_configured_on_the_stage_named_grids(
@@ -701,4 +703,4 @@ def test_the_example_of_the_fibred_grid_is_configured_on_the_stage_named_grids(
     stage = grid_stage_with_one_addition(
         "cntn_to_dcsn.method : !vfi\n" + GRID_CONSTRUCTORS["Fibred"].text.example + "\n"
     )
-    stage.configure({"settings": GRID_VALUES})
+    stage = configure(stage, {"settings": GRID_VALUES})

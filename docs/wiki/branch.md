@@ -33,8 +33,8 @@ continuation state and its own section of the [[operator#Kernels|law of motion]]
 retire, adjust or keep. In a [[stage|stage file]] the decision-to-continuation [block](../Bellman-Sym/01-stage.md#3-builder-blocks)
 declares the **label coordinate**, a control typed by the finite set of
 labels, `d : !ctrl @ {work, retire}`, and contains one labeled nested block
-per branch defining that branch's continuation [[field|fields]]; the [backward block](../Bellman-Sym/01-stage.md#3-builder-blocks)
-lists the per-branch continuation values as separate fields and selects
+per branch defining that branch's continuation [[field|variables]]; the [backward block](../Bellman-Sym/01-stage.md#3-builder-blocks)
+lists the per-branch continuation values as separate variables and selects
 among them by tuple selection indexed by the label coordinate, and the
 maximization line of the policy block, over the same tuple, forms a row of
 kind [`Argmax`](../Bellman-Sym/reference/operations.md#argmax), whose output is the set of policies that choose a largest
@@ -46,16 +46,16 @@ nothing else declares it.
 
 The continuation state space is a disjoint union of the branches' spaces,
 $\mathsf X_\succ = \bigsqcup_{j \in J} \mathsf X_{\succ, j}$ (the operator
-algebra, Appendix F §5), one **summand** per label, named by the fields its
+algebra, Appendix F §5), one **summand** per label, named by the variables its
 branch writes: in the retirement choice the summand of `work` is the set of
 `a_w` and the summand of `retire` the set of `a_r`. The label adds no
-[[perch]] and is no state field. A function on a disjoint union is the tuple of its
+[[perch]] and is no state coordinate. A function on a disjoint union is the tuple of its
 restrictions to the summands, and a finite measure on it the tuple of its
 restrictions, so a continuation value is the tuple of the branches' values,
 each a function on its own summand.
 
 In the [[semgraph]] the branching block `dcsn_to_cntn` is one box of the
-forward [[semgraph|initial diagram]], whose outputs are the fields of every branch,
+forward [[semgraph|initial diagram]], whose outputs are the variables of every branch,
 `a_w` and `a_r`, in label order. Each branch is a bubble inside it,
 `dcsn_to_cntn.work`, holding the block's lines read at that label. The
 block owns one law of motion, and its **section** at a label,
@@ -72,14 +72,15 @@ the selection. Forward, the **fork** is
 the push-forward at the policy into the disjoint union, one measure per
 label: the mass of the decision states the policy sends to that label,
 pushed along its section. Since the policy sends every decision state to one
-label, and where every branch line writes into its field's declared set, the
+label, and where every branch line writes into its variable's declared set, the
 masses of the branch measures sum to the mass of the decision measure; the
 package records this as a condition, established for `ret_choice` and
 required for `tenure`, whose keep line's range is not established.
 A branch may also be drawn by nature: the label is then a shock with its
 probability distribution, the value is the branch values weighted by that
 distribution, Σ_j p(j | x) Q_j(x), and the fork is the push-forward of the
-measure extended by the distribution, routed by the drawn label.
+measure extended by the distribution, in which the drawn label determines the
+summand that receives each part of the mass.
 
 ## Branch against sub-builder
 

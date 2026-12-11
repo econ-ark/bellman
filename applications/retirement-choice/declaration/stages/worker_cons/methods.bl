@@ -1,32 +1,33 @@
 @methods: worker_cons
 # The methods of the worker's consumption stage, written as an addition to
 # worker_cons.bl beside this file: the endogenous grid method on the policy
-# builder with its grid of savings and its handler, and the four lines of the
-# method, the inverted Euler relation, the endogenous grid of cash on hand,
-# the candidate value and the upper envelope that gives c from the
-# candidates; the fast upper envelope scan, FUES, on the operator upper_env
-# of the last of them, with its threshold m_bar; the envelope line of the
-# decision value and the derivative line of the arrival value; and one linear
-# representation of the arrival value and of its stated derivative on the
-# asset grid. The four settings the file reads are declared at the top with
-# their sets. Each grid is its own typing entry at its place, one factor
+# builder with its grid of savings; the handler make_egm_1d at the inverted
+# Euler relation, the endogenous grid of cash on hand and the candidate value;
+# and the upper envelope that gives c from the candidates. The fast upper
+# envelope scan, FUES, applies at upper_env, with its threshold m_bar. The
+# methods file also adds the derivative lines of the decision and arrival
+# values, and one linear representation of the arrival value and its stated
+# derivative on the asset grid. The four settings the file reads are declared
+# at the top with their sets. Each grid is its own typing entry at its place, one factor
 # keyed by its coordinate: the savings b, the continuation state on which
 # !egm builds its grid and which the policy builder's signature does not
 # list, and the assets a_w at the arrival builder's Evaluation, both on the
 # bounds and the count of the settings file's asset grid.
 #
-# With the solution method !egm on the policy builder, the four lines stand
-# in place of the declared maximization at the operative level, and the
-# declared level keeps the stage file's line, so the line envelope, which
-# defines c, meets no second definition, and the entry on upper_env names the
-# operator of that line.
+# With the solution method !egm on the policy builder, the four lines are
+# lines of the policy block in the methodized stage, and the stage file's
+# maximization stays in the block as a line marked !doc, so the line
+# envelope, which defines c, meets no second definition, and the entry on
+# upper_env names the operator of that line.
 
 n_a : ℕ              :: ["number of points of the asset grid"]
 a_min : Xa           :: ["lower bound of the asset grid"]
 a_max : Xa           :: ["upper bound of the asset grid"]
 m_bar : ℝ₊₊          :: ["jump-detection threshold of the upper envelope scan"]
 
-[id=policy, method : !egm | grid : !Cartesian(b=(a_min, a_max, n_a)) | handler : "asva:make_egm_1d"
+[id=policy, method : !egm | grid : !Cartesian(b=(a_min, a_max, n_a))
+    | InvEuler.handler : "asva:make_egm_1d" | endoggrid.handler : "asva:make_egm_1d"
+    | cand_value.handler : "asva:make_egm_1d"
     | upper_env.method : !FUES(m_bar=m_bar) | upper_env.handler : "dcsmm:EGM_UE"] {
     c[>] <= 𝑑𝑢𝑖𝑛𝑣(β*D_{b}V[>])                 :: [id=InvEuler]
     w[>] = b + c[>]                            :: [id=endoggrid]

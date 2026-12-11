@@ -1,20 +1,20 @@
 {
  "applications/benhabib-2019/declaration/spec.yml": {
   "*": "4bb6d6e5e05e03b18d64a3a9fbb9a472a03c74461938ce112e160ca2d0b8f461",
-  "benhabib_bellman": "f0b35943758e5090388a9d550d657e0fe633813974112cbbb977994cc9375d40",
+  "benhabib_bellman": "2fb0bafccae7e85a2bd676f997ad3d2ea5cbf32f4c55567a7d456f767320daf5",
   "bequest": "78db355d0eb3fd62759e4c94357ecb09f911d3ac93a5ca9042c6e22bbf8878f6"
  },
  "applications/durables/declaration/spec.two-stages.yml": {
   "*": "d7c94965637abee443bc17a6917c2307cea8677a558d7027ab5ca933df6143ab",
-  "adjuster_cons": "bded0f6660454129a1e8cd3ae68a9afe0cfcdad1f79ce4a11d2cc9dda159648a",
+  "adjuster_cons": "ed16c27e1b007220b04f4b4afa5c3482d08a508318f512c1f1a8a30171bc665f",
   "bequest": "3b14533df8a723f06f36a7a1f5ce51bda9e19c64e6e09226c7619738074c9e82",
-  "keeper_cons": "320d3ef606ce47cf794b84dd0d9aa3757617ce66631207775169b99fc8b736ef"
+  "keeper_cons": "10944508790012bd0357d9717bc892cbefdbbd1b87662b94950ff625d2e3113d"
  },
  "applications/durables/declaration/spec.yml": {
   "*": "ca1d698cdda5d1e39ef3d635c076775d29c46e585e9f2a369b2c25aca2d65b8c",
-  "adjuster_cons": "bded0f6660454129a1e8cd3ae68a9afe0cfcdad1f79ce4a11d2cc9dda159648a",
+  "adjuster_cons": "ed16c27e1b007220b04f4b4afa5c3482d08a508318f512c1f1a8a30171bc665f",
   "bequest": "3b14533df8a723f06f36a7a1f5ce51bda9e19c64e6e09226c7619738074c9e82",
-  "keeper_cons": "320d3ef606ce47cf794b84dd0d9aa3757617ce66631207775169b99fc8b736ef",
+  "keeper_cons": "10944508790012bd0357d9717bc892cbefdbbd1b87662b94950ff625d2e3113d",
   "tenure": "b6470f5d16d2f628ca9d2589ab55b2fb8fdbe02f44198bd155c675e28dc2b634"
  },
  "applications/housing-frictions/declaration/spec.yml": {
@@ -27,16 +27,16 @@
  "applications/pension-retirement/declaration/spec.yml": {
   "*": "b3a562fc4e32e328250ced13b56134b048a2432903fcd7e345124a2ec2669983",
   "retire_choice": "3c7bfb7712271064868171e3e69c186710fbd8f3f6926c4dfc43e7f7df5aeec2",
-  "retiree_saving": "b104a5bdac79eded2f1c7135dbaef0aa8097b072c093ad6d34b47d7e1e0cd9d1",
+  "retiree_saving": "5d1b5f8b5e0d6f7e81dbc205f3929a1e4de07661f655a6bacf72f4ca2ee216f2",
   "terminal": "efbfc12f64f87efecc175ef77a810b98e6fc88aada31012fa00bf449b9b4e021",
-  "worker_saving": "2bb0695adb273edde5b3f729396b8aa836b7fb5be96ae7c01bb543fade925efd"
+  "worker_saving": "7dc999bf631064fd78c5fc0dd5d82c46f4c4960fdfeb6b080b5ab910d32de4e5"
  },
  "applications/retirement-choice/declaration/spec.yml": {
-  "*": "1fbacd40dd6600a01d275bd4e31b76eefe411f74eb7304b920c5f9a8bcedf8e6",
-  "bequest": "64ab56fe122f6477e15418bccc7abf27eac35dd7f2300e0084521074171a2207",
+  "*": "61a3ece627b1edbcfefe8bf70ea3202dc209b614d465bdd4ce0f3ec557150e6b",
+  "bequest": "114f66feb413e65861141d71c1ca0c58580a3f089d9ff1ca3d8c240c67c7f7a9",
   "ret_choice": "a89aacc525d34cac9b8d915afee4f2ecafb7a8a52918540233abffdbe81a16c6",
-  "retiree_cons": "6748d6c0243888261b2a59d46ecc9740877157cf5314e51bcf42bba0d2ab57df",
-  "worker_cons": "54ffa0d1f3e5d90cbe5914032d275550bf6fae8bc7a98ccb6bf7f9192ee721ec"
+  "retiree_cons": "6c7b7647ad769c0f557d335e7aaaac2de9cb516db1596bffb10837b075b68206",
+  "worker_cons": "6fa689cbaaca7c00e27a1654b96ffbb4b69c7127d09a489a39aa263827a6edcd"
  },
  "packages/bellman/tests/copied_files/branching/examples/cagetti-denardi-2006/registry/spec.yml": {
   "*": "89bc0271382918502c447eab18a4abdf03d42d0765ec97d7caa44ecc63038efd",

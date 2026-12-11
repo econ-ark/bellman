@@ -7,11 +7,9 @@ import pytest
 from bellman.trellis import assemble_trellis, connection_report
 
 
-def evaluate(piece, **values):
-    """Evaluate a primitive at its named arguments and bound parameters."""
-    return piece.function(
-        *(values[name] for name in piece.arguments), *piece.parameter_values
-    )
+def evaluate(kernel, **values):
+    """Evaluate a kernel at its named arguments and bound parameters."""
+    return kernel.func(*(values[name] for name in kernel.arguments))
 
 
 def test_working_age_and_earnings():
@@ -20,9 +18,9 @@ def test_working_age_and_earnings():
     assert connection_report(model).counts["certified"] == 36
     age, terminal_value = 61, lambda a: 0.0
     bequest = model["periods"][0]["stages"]["bequest"]
-    bequest.check_inputs({"age": age, "V[>]": terminal_value})
+    bequest.check_inputs({bequest.cntn["age"].func: age, bequest.cntn["V"].func: terminal_value})
     stage = model["periods"][1]["stages"]["benhabib_bellman"]
-    supplied = {"age[>]": age, "V[>]": terminal_value}
+    supplied = {stage.cntn["age"].func: age, stage.cntn["V"].func: terminal_value}
     wage = stage.par["wage_fn"].value
     gross_return = stage.par["R_vec"].value[0]
     forward = stage.dcsn.builder.fwd.kernels(inputs=supplied).pieces[0]
@@ -37,9 +35,9 @@ def test_working_age_and_earnings():
     visited = []
     for current in range(60, 24, -1):
         visited.append(age)
-        saving = evaluate(forward, m=10.0, c=2.0, age=age)
+        saving = evaluate(forward, m=10.0, c=2.0, **{"age≻": age})
         assert saving == pytest.approx(gross_return * 8 + wage[age - 25][0])
-        assert evaluate(inverse, c=2.0, a=saving, **{"age≻": age}) == pytest.approx(10.0)
+        assert evaluate(inverse, a=saving, **{"c≻": 2.0, "age≻": age}) == pytest.approx(10.0)
         _, age = evaluate(transition, m=10.0, c=2.0, **{"age≻": age, "V≻": 0.0})
         assert age == current
     assert visited == list(range(61, 25, -1))

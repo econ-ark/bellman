@@ -4,9 +4,9 @@
 # method, with the Euler equation of consumption and its complementarity
 # clause as its line; the envelope line of the decision value; and the two
 # derivative lines of the arrival value, which keep the factors 1 + r_f and
-# 1 + r_p of the law of m_r. The Euler relation stands in place of the
-# maximization at the operative level, and stage.declared keeps the
-# maximization. No representation is bound.
+# 1 + r_p of the law of m_r. The Euler relation is a line of the policy block
+# in the methodized stage, and the maximization stays in the block as a line
+# marked !doc. No representation is bound.
 #
 # The policy builder's grid is its own typing entry, written by the relative
 # subject grid: the decision grid on which the Euler relation is solved, one

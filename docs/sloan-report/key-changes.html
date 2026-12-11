@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Key changes · Bellman: A Declarative Modeling Language for Economic Dynamics</title>
+<!-- The report is online to be shared by its address. Search engines are asked to leave the
+     pages out of their results and to follow no link from them (AAS, 5 December 2026). -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Final substantive report to the Alfred P. Sloan Foundation on Bellman, a declarative modeling language for economic dynamics.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+<a class="skip" href="#report">Skip to the report</a>
+
+<header class="bar">
+  <div class="bar-inner">
+    <a class="home" href="https://bellman.io/"><img src="logo.svg" alt="" width="40" height="36">Project Bellman</a>
+    <a class="report" href="index.html">Sloan final substantive report</a>
+    <a class="pdf" href="sloan-final-report.pdf">Download PDF</a>
+  </div>
+</header>
+
+<main id="report">
+<h2 id="key-changes"><span class="secnum">2</span> Key changes</h2>
+<aside class="box box-note" id="box-dolo-dynspec">
+<div class="box-body">
+<p class="box-title">
+Collaboration with dolo and dynspec
+</p>
+<p>
+We first tested the language on ten example models using our extension of dolo’s YAML syntax, as envisioned in the original proposal for the project. By June 2026 we had constructed the semantic ontologies of all ten.
+</p>
+<p>
+However, extensive consultation with Pablo Winant, the author of dolo, then led us to rebuild the grammar on dynspec, the more general grammar of Winant’s Dyno library. The project thus collaborated with Winant to update dynspec so that the grammatical rules can themselves be modular: different languages can adapt and use the baseline grammar and add their own type system and semantics. Our changes have been merged into dynspec.
+</p>
+</div>
+</aside>
+<p><strong class="parahead">Declarative language.</strong> The sections above describe the technical changes to our approach and research plan. We state the two key changes here.</p>
+<ul>
+<li>The advance of AI systems and of existing toolkits led us to decouple the declarative language from HARK. Thus, the language is no longer tied to a particular toolkit or implementation: an economist writes Bellman files, Bellman produces a toolkit-agnostic semantic ontology, and Rosetta stones link the ontology to toolkits. The Bellman vocabulary and calculus supersede the proposal’s design document for HARK’s internal language.</li>
+<li>After feedback from Pablo Winant that dolo’s YAML syntax was too restrictive for the equations of a model, we changed our goal from building on dolo’s YAML model file to adapting the grammar of <a href="#box-dolo-dynspec">dynspec</a>.</li>
+</ul>
+<p><strong class="parahead">Workshop and working group.</strong></p>
+<ul>
+<li>We held the proposal’s workshop in month 10, as the pre-conference on toolkits of the SCE in Venice, and notified Sloan of the move in August 2025.</li>
+<li><a href="https://econ-ark.github.io/sce-wg-1/">Working Group 1</a> of the SCE took the place of a project advisory board. With the working group, our focus shifted from a top-down standardization committee to bottom-up standardization by the community through applications such as the <a href="https://quantecon.github.io/community-library/">community library</a>.</li>
+<li>To gather a wider range of feedback, toolkit developers presented their present and planned responses to AI and to the need for interoperability, in place of the planned exercise of translating their own model into the draft.</li>
+<li>One-on-one feedback sessions took the place of the proposal’s survey of workshop participants, because few people answer a survey, while a conversation engages each participant and yields more detailed feedback. We meet participants one at a time, so the sessions continue through 2027.</li>
+</ul>
+<p><strong class="parahead">Personnel and budget.</strong></p>
+<ul>
+<li>The principal investigator did not change. The key change in personnel was that Matthew White left Econ-ARK in May 2026.</li>
+<li>The grant paid Akshay Shanker, the project lead, and Alan Lujan, as the budget justification allowed, and Econ-ARK’s other funds paid for White’s work and for the work before the grant.</li>
+<li>The budget for participant support and event space, about 10 percent of the award, was redirected to personnel and other direct costs, because the SCE provided the venue and participants attended at their employers’ cost.</li>
+<li>The grant ended on 31 August 2026 without an extension, and NumFOCUS submitted the final financial report, with the figures, in October 2026.</li>
+<li>Active work continued after the grant, until October 2026, and Econ-ARK’s general funds from consulting work paid for this period.</li>
+</ul>
+
+<nav class="steps" aria-label="Sections"><a class="previous" href="achievements-against-goals-and-metrics.html"><span class="step-label">Previous</span><span class="secnum">1</span>Achievements against goals and metrics</a><a class="next" href="list-of-outputs.html"><span class="step-label">Next</span><span class="secnum">3</span>List of outputs</a></nav>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <p><strong>Econ-ARK</strong> Sloan final substantive report</p>
+    <p><a href="index.html">Contents</a> <a href="sloan-final-report.pdf">Download PDF</a> <a href="https://bellman.io/">bellman.io</a></p>
+  </div>
+</footer>
+</body>
+</html>

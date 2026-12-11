@@ -1,17 +1,6 @@
 """The printed inventory of a stage: the stage sheet, the definitions sheet
 and the directions of an initial diagram, composed from the stage's queries
-and set by `bellman.display.sheets` (AMD-SG-015 §§2-4).
-
-- `stage_sheet`: the stage sheet, what `str(stage)` and `stage.view()` print,
-  one section each for the perches, the fields, the blocks, the definitions,
-  the graphs, the bindings and the directions; and `version_word`, the
-  version of a stage occurrence in one word, which its stamp and its short
-  form print.
-- `direction_entries` and `directions`: the chains of an initial diagram, as
-  label and content pairs and as printed lines, which the stage sheet and the
-  card of an initial diagram print.
-- `DefinitionsListing` and `definitions_sheet`: the listing
-  `stage.definitions.list()` answers and the definitions sheet it prints.
+and set by `bellman.display.sheets`.
 
 A sheet is written each time it is asked for and is stored nowhere.
 """
@@ -38,17 +27,18 @@ from bellman.native.records import (
     method_lines,
     typing_text,
 )
-from bellman.native.versions import kept_answer, stored
+from bellman.native.versions import stored
 from bellman.stage.boxes import builder_rows_of
 from bellman.stage.builder_pairs import DIRECTION_WORDS
 from bellman.stage.grains import DIRECTIONS, graph_of, graph_refusal, stored_graph_name
+from bellman.stage.levels import methods_bound
 from bellman.stage.places import components_by_place, is_methodized
-from bellman.stage.stage_answers import fields, settings_readers
+from bellman.stage.stage_answers import settings_readers, variables
 from bellman.syntax import terms as T
 from bellman.syntax.source import comprehension_text, set_text, to_source
 from bellman.syntax.vocabulary import (
     DECISION,
-    PERCH_SIGN,
+    PERCH_MARK,
     PERCH_WORD,
     VALUE_ROLES,
 )
@@ -61,7 +51,7 @@ from bellman.typing.typed_expressions import UNDECLARED_SET_TEXT
 # configure, each with the test of its presence and the stopping-point word
 # each initial segment reaches; a stage is methodized when an operator's
 # signature carries a method component, a handler alone leaving it symbolic
-# (`places.is_methodized`; specification 0.7, decision S7-W7)
+# (`places.is_methodized`)
 _BINDING_ORDER = (
     ("calibration", lambda stage: stage.bindings.calibration is not None, "calibrated"),
     ("methods", is_methodized, "methodized"),
@@ -72,27 +62,30 @@ _BINDING_ORDER = (
 def binding_entries(stage, at=None):
     """The (label, content) entries of the stage sheet's bindings section:
     the calibration, the components by place and the settings, each absent
-    one naming the verb that supplies it (`records.Bindings.entries`,
+    one naming the call that supplies it (`records.Bindings.entries`,
     `records.method_lines`). `at` is the column the content begins at, which
     breaks a wide settings entry under its third column."""
     calibration, settings = stage.bindings.entries(settings_readers(stage), at)
-    return [calibration, ("methods", method_lines(components_by_place(stage))), settings]
+    methods = method_lines(
+        components_by_place(stage), methods_bound(stage), stage.bindings.settings is not None
+    )
+    return [calibration, ("methods", methods), settings]
 
 
 def stage_sheet(stage) -> str:
-    """The stage sheet (AMD-SG-015 §3), what `str` of an `ElaboratedStage`
+    """The stage sheet, what `str` of an `ElaboratedStage`
     returns: the title block naming the file and calling the object what it is,
-    with the version as its stamp; the perches with the fields at each and
-    their roles; the same fields by role; the blocks in file order with their
+    with the version as its stamp; the perches with the variables at each and
+    their roles; the same variables by role; the blocks in file order with their
     direction, their inputs, the coordinate they are read at and their outputs;
     the definitions table by kind, with the records of each kind in file order;
     the graphs as present or refused; the three bindings, ruled with dashes
     until every one is made; and the directions the two initial diagrams
     answer."""
     source = stage.provenance.get("path") or stage.provenance.get("origin")
-    table = fields(stage)
+    table = variables(stage)
     bound = all(present(stage) for _, present, _ in _BINDING_ORDER)
-    # the entries of the perches, the fields, the blocks and the graphs are
+    # the entries of the perches, the variables, the blocks and the graphs are
     # written once: the column the five upper sections share is read from
     # them, and the sections are set from them; the bindings are written whole
     # for the column and again broken at it
@@ -112,7 +105,7 @@ def stage_sheet(stage) -> str:
                 "PERCHES",
                 sheets.label_columns(perches, upper, separation=2),
             ),
-            ("FIELDS", sheets.label_columns(by_role, upper, separation=2)),
+            ("VARIABLES", sheets.label_columns(by_role, upper, separation=2)),
             ("BLOCKS", sheets.label_columns(blocks, upper, separation=2)),
             ("DEFINITIONS", _definition_table(stage)),
             ("GRAPHS", sheets.label_columns(graphs, upper, separation=2)),
@@ -133,10 +126,8 @@ def stage_sheet(stage) -> str:
 
 
 def _perch_entries(stage, table):
-    """The perches section: each perch's fields with their roles; then one
-    line per edge that draws a shock, saying which shocks it draws and
-    between which two perches, since a shock belongs to no perch and is
-    known only at the later one (AMD-SG-021 §4.1)."""
+    """The perches section: each perch's fields with their roles; then one line
+    per edge that draws a shock, saying which shocks it draws."""
     entries = []
     for perch, word in PERCH_WORD.items():
         named = [
@@ -144,11 +135,11 @@ def _perch_entries(stage, table):
             for identity, sort in table.items()
             if sort.perch == perch
         ]
-        entries.append((f"{PERCH_SIGN[perch]} {word}", ", ".join(named) if named else "none"))
+        entries.append((f"{PERCH_MARK[perch]} {word}", ", ".join(named) if named else "none"))
     for (source, target), identities in _shocks_by_edge(table).items():
         entries.append(
             (
-                f"{PERCH_SIGN[source]} → {PERCH_SIGN[target]}",
+                f"{PERCH_MARK[source]} → {PERCH_MARK[target]}",
                 f"{_shocks_drawn(stage, identities)} drawn after {PERCH_WORD[source]}, "
                 f"before {PERCH_WORD[target]}",
             )
@@ -158,8 +149,7 @@ def _perch_entries(stage, table):
 
 def _shocks_by_edge(table):
     """The shocks each edge draws, by the pair of perches of that edge, in the
-    order `fields()` gives them: the one place the sheet groups the shocks
-    (AMD-SG-021 §4.1)."""
+    order `variables()` gives them."""
     found = {}
     for identity, edge in table.edges.items():
         found.setdefault(edge, []).append(identity)
@@ -167,13 +157,8 @@ def _shocks_by_edge(table):
 
 
 def _shocks_drawn(stage, identities):
-    """The shocks of one edge in the words the sheet writes them: their names
-    in declaration order, `Ψ, θ`; a shock whose own law reads another written
-    `Ψ given ν` and joined to it by `then`, `ν then Ψ given ν`, so that the
-    line says in which order the two are drawn (AMD-SG-021 §4.1; the
-    terminology row **shock probability distribution**). Empty where the edge
-    draws none. A shock no block reads stands on the edge of the shock whose
-    law reads it."""
+    """The shocks of one edge in the words the sheet writes them, `Ψ, θ`, or
+    `ν then Ψ given ν` where the law of Ψ reads ν, or empty."""
     names = [identity.field for identity in identities]
     if not names:
         return ""
@@ -192,11 +177,10 @@ def _shocks_drawn(stage, identities):
 
 
 def _shock_parents(stage, names):
-    """The shocks of `names` that each shock's own law reads, by name, read
-    from the coordinates of the distribution declaration whose subjects hold
-    it: `Ψ ~ LogNormal(ν, σ_Ψ)` of `sa_savings.bl` gives `Ψ` the parent `ν`."""
+    """The shocks of `names` that each shock's own law reads, by name, from the
+    coordinates of the distribution declaration whose subjects hold it."""
     found = {}
-    for definition in stage.definitions.values():
+    for definition in stored(stage, "definitions").values():
         if definition.kind != "distribution":
             continue
         read = [name for name, _ in definition.coordinates if name in names]
@@ -241,9 +225,8 @@ def _field_entries(stage, table):
 
 
 def _block_lines(stage):
-    """The blocks section: the five blocks in file order with their direction,
-    their inputs, the coordinate they are read at and their outputs (§5 item
-    6k). The header as the author wrote it stays on the block's own sheet."""
+    """The blocks section: the blocks in file order with their direction, their
+    inputs, the coordinate they are read at and their outputs."""
     ports = header_wire_sorts(stage)
     entries = []
     for box in blocks_in_file_order(stage):
@@ -281,16 +264,10 @@ _GRAPH_DIRECTION_COLUMN = 11
 
 
 def _graph_entries(stage):
-    """The graphs section: the initial diagrams present or refused, each with
-    the rule a refused one does not satisfy; then each builders graph's
-    mapping, its inputs to its outputs named as its card names its wires,
-    `(𝑉≻, 𝑑𝑉≻) ↦ (𝑉≺, 𝑑𝑉≺), 𝑐(m_d)`, one direction to a line, as FIELDS
-    summarizes `fields()` (AMD-SG-021 §4.3), spelled as the card spells it.
-    The mapping is read from
-    the graph's signature, which is the card's, without building the card. A
-    refused graph of either level reads `refused under <rule>`, the words the
-    DIRECTIONS section and the stage's own denotation use for the same fact,
-    so that the section says one fact in one form."""
+    """The graphs section: the initial diagrams present or refused, then each
+    builders graph's mapping of its inputs to its outputs, or its refusal."""
+    # a refused graph reads `refused under <rule>`, the words the DIRECTIONS
+    # section and the stage's own denotation use for the same fact
     said = []
     for direction in DIRECTIONS:
         refusal = graph_refusal(stage, "initial", direction)
@@ -334,16 +311,14 @@ _RECORD_WORDS = {
 
 def _definition_table(stage):
     """The definitions table of the stage sheet: a header row, a hairline,
-    right-aligned counts, and in the last column the records of each kind in
-    file order, the laws of motion and the aggregators by their rules so that
-    the table says what the model is."""
+    right-aligned counts, and the records of each kind in file order."""
     kinds, records = 19, 45
     lines = [
         "  " + "kind".ljust(kinds) + "  " + "count".rjust(5) + "   " + "in file order",
         "  " + "─" * kinds + "  " + "─" * 5 + "   " + "─" * records,
     ]
     for kind in DEFINITION_KINDS_TABLE:
-        items = [d for d in stage.definitions.values() if d.kind == kind]
+        items = [d for d in stored(stage, "definitions").values() if d.kind == kind]
         if not items:
             continue
         parts, separator = _records_of_kind(stage, kind, items)
@@ -356,27 +331,19 @@ def _definition_table(stage):
 
 def _records_of_kind(stage, kind, items):
     """The records of one kind in file order, as the definitions table of the
-    stage sheet prints them (AMD-SG-015 §3), and the separator between two of
-    them: the sets, the parameters and the settings as declared, the derived
-    parameters as their definitions write them, the plain functions grouped
-    by the set they are defined on, the correspondences as maps between sets,
-    the laws of motion and the value aggregators by their rules so that the
-    table says what the model is, and the block lines by their addresses.
-
-    The records are answered one by one, so that the table breaks between two
-    of them and never inside one, a declared set such as `(1, inf)` containing
-    a space (§2). A parameter's declared set is written as a declaration
-    writes it, a base and its bounds as `(0, 1) @ (0, R)`, and a named set
-    as its definition writes it, with a bar where it has conditions
-    (`_set_source`). A semicolon separates two parameters, since a comma
-    stands inside an interval (AMD-SG-019 §5a item 5)."""
+    stage sheet prints them, and the separator between two of them."""
+    # the records are answered one by one, so that the table breaks between
+    # two of them and never inside one: a declared set such as `(1, inf)`
+    # contains a space
     if kind == "set":
         return [f"{d.identity.field} := {_set_source(d.equations[0])}" for d in items], ", "
     if kind == "derived_parameter":
-        # a derived parameter as its definition writes it, `h := 1/(1 - Γ/R)`
-        # (AMD-MT-003, build contract §5), with the set the definition
+        # a derived parameter as its definition writes it, `h := 1/(1 - Γ/R)`,
+        # with the set the definition
         # declares, `q : (0, 1) := (β*R)^(1/ρ)/R`
         return [derived_parameter_text(d) for d in items], ", "
+    # a semicolon separates two parameters, since a comma stands inside an
+    # interval
     if kind in ("parameter", "setting"):
         return [
             f"{d.identity.field} : "
@@ -400,8 +367,9 @@ def _records_of_kind(stage, kind, items):
 
 def _functions_on(items):
     """The plain functions, consecutive ones on one set written together,
-    `𝑢, 𝑑𝑢, 𝑑𝑢𝑖𝑛𝑣 on ℝ₊₊`. A plain function declares no range and prints `on`
-    its domain until the grammar has a place for one (AMD-SG-015 §2)."""
+    `𝑢, 𝑑𝑢, 𝑑𝑢𝑖𝑛𝑣 on ℝ₊₊`."""
+    # a plain function declares no range and prints `on` its domain until the
+    # grammar has a place for one
     groups = []
     for item in items:
         name = italic(item.identity.field)
@@ -429,10 +397,8 @@ def _declared_sets_of(core):
 
 
 def _correspondence_signature(stage, definition):
-    """A correspondence as a map between sets with the double arrow ⇉ of a
-    set-valued map (AMD-SG-015 §2): its domain the declared sets of its
-    arguments, its range the declared set of the control it constrains, read
-    from the binder that applies it."""
+    """A correspondence as a map ⇉ between sets: the declared sets of its
+    arguments to the declared set of the control it constrains."""
     name = definition.identity.field
     declared = _declared_sets_of(definition.equations[0])
     use = _correspondence_use(stage, name)
@@ -440,7 +406,7 @@ def _correspondence_signature(stage, definition):
     if use is not None:
         into = (
             _declared_text(
-                stage, Identity("field", stage=stage.name, perch=DECISION, field=use[0])
+                stage, Identity("field", stage=stage.name, perch=DECISION, field=use)
             )
             or UNDECLARED_SET_TEXT
         )
@@ -448,11 +414,9 @@ def _correspondence_signature(stage, definition):
 
 
 def _correspondence_use(stage, name):
-    """The control a correspondence constrains and the binder that applies it:
-    `('c', 'cp : Γ(m_d)', 'policy.optimality')` on `cons.bl`, or None where no
-    line binds it. The range of a correspondence is an inference from the
-    object, and the sheet states it as such (AMD-SG-015 §6 item 9)."""
-    for definition in stage.definitions.values():
+    """The control a correspondence constrains, or None where no line binds
+    it."""
+    for definition in stored(stage, "definitions").values():
         if definition.kind != "line":
             continue
         for node in term_nodes(definition.equations):
@@ -466,13 +430,13 @@ def _correspondence_use(stage, name):
                     continue
                 controls = _controls_defined(stage, definition)
                 if controls:
-                    return controls[0], f"{binder.var} : {text}", definition.address
+                    return controls[0]
     return None
 
 
 def _controls_defined(stage, definition):
     """The names of the controls a line defines on its left side."""
-    table = fields(stage)
+    table = variables(stage)
     found = []
     for equation in definition.equations:
         if not isinstance(equation, T.Equation):
@@ -494,28 +458,15 @@ def _controls_defined(stage, definition):
 
 
 def _declared_text(stage, identity):
-    """The declared set of a field, as the source writes it, or None: a named
-    set by its name, an anonymous one by its expression, a set declared by
-    comprehension by its expression. Read from the definitions table, kept
-    nowhere but the memo of this version."""
-    texts = kept_answer(stage, "declared sets", dict)
-    if identity not in texts:
-        ctx = StageNames(stage)
-        # the context of the fold is built once and dropped: what is kept is
-        # the text of each declared set, which is what this query reads, and
-        # not the context, which holds the stage (AMD-SG-018 §4)
-        for wanted in (identity,) + tuple(fields(stage)):
-            if wanted not in texts:
-                texts[wanted] = _set_source(ctx.declared_set(wanted))
-    return texts[identity]
+    """The declared set of a field, as the source writes it, or None."""
+    return _set_source(StageNames(stage).declared_set(identity))
 
 
 def _set_source(declared):
-    """The source of a declared set, or None where the declaration names none.
-    A declaration writes a set with conditions as several sets with `@`
-    between them, `ℝ @ [0, 1]`, a spelling that has no place inside a
-    product or after `:=`; the type line and the stage sheet write the set
-    with a bar instead."""
+    """The source of a declared set, with a bar where the set has conditions;
+    None where the declaration names none."""
+    # a declaration's spelling of a set with conditions, `ℝ @ [0, 1]`, has no
+    # place inside a product or after `:=`
     return (
         None
         if declared is None
@@ -527,28 +478,18 @@ def _set_source(declared):
 
 def _law_rule(stage, definition):
     """A law of motion by its rule, `a = m_d - c`."""
+    table = stored(stage, "definitions")
     return (
         "; ".join(
-            to_source(stage.definitions[address].equations[0])
+            to_source(table[address].equations[0])
             for address in definition.equations
-            if isinstance(address, str) and address in stage.definitions
+            if isinstance(address, str) and address in table
         )
         or definition.address
     )
 
 
-_COUNT_WORDS = {
-    1: "one",
-    2: "two",
-    3: "three",
-    4: "four",
-    5: "five",
-    6: "six",
-    7: "seven",
-    8: "eight",
-    9: "nine",
-    10: "ten",
-}
+_COUNT_WORDS = dict(enumerate("one two three four five six seven eight nine ten".split(), 1))
 
 
 def _aggregator_rules(stage, definition):
@@ -559,31 +500,23 @@ def _aggregator_rules(stage, definition):
         for row in builder_rows_of(stage, definition.address).closed
         if row.kind == "Aggregation"
     ]
+    table = stored(stage, "definitions")
     lines = [
         address
         for address in definition.equations
-        if isinstance(address, str) and address in stage.definitions
+        if isinstance(address, str) and address in table
     ]
     if len(rows) > 1:
         return f"{definition.address}, {_COUNT_WORDS.get(len(rows), len(rows))} kernels"
     return (
-        ", ".join(to_source(stage.definitions[address].equations[0]) for address in lines)
+        ", ".join(to_source(table[address].equations[0]) for address in lines)
         or definition.address
     )
 
 
 def _direction_entries(stage):
-    """The chains the two initial diagrams answer, as label and content pairs.
-    The pairs come from `direction_entries`, which knows the word and the wires
-    apart; the sheet never recovers them from a joined line.
-
-    A diagram the construction refused has no chains. It takes one line under
-    its own direction word, saying that it is refused and under which rule, so
-    that the sheet of a stage that elaborates prints whether or not every graph
-    was built: a refused diagram is a fact the sheet states, as the graphs
-    section states it (AMD-SG-015 §3). The refusal is read from the record that
-    holds it, `graph_refusal`, and not from an exception
-    of `direction_entries`."""
+    """The chains the two initial diagrams answer, as label and content pairs,
+    and for a refused diagram one line naming its rule."""
     entries = []
     for direction in ("forward", "backward"):
         refusal = graph_refusal(stage, "initial", direction)
@@ -595,10 +528,8 @@ def _direction_entries(stage):
 
 
 def _version_stamp(stage):
-    """The stamp of a stage sheet (§2): SYMBOLIC when nothing is bound; the
-    stopping-point word CALIBRATED, METHODIZED or SPECIFIED when the bindings
-    present are an initial segment of the order calibrate, methodize,
-    configure; otherwise the bindings present, listed in that order."""
+    """The stamp of a stage sheet: SYMBOLIC, CALIBRATED, METHODIZED, SPECIFIED,
+    or the bindings present."""
     return sheets.stamp("VERSION", version_word(stage).upper())
 
 
@@ -619,14 +550,14 @@ def version_word(stage) -> str:
 
 
 def direction_entries(stage, direction):
-    """The directions of an initial diagram as pairs (AMD-SG-015 §2), the word
+    """The directions of an initial diagram as pairs, the word
     naming a chain and the wires it joins: one pair per chain of blocks in the
     diagram, each block's input wires grouped by perch on one side of the
     direction's arrow and its output wires on the other, two perch groups on
     one side joined by `and`. A shock prints on the arrow of the edge that
     draws it, `→ y drawn →`, and in no perch group, so that the line says what
     is known when: a shock is supplied on an edge between two perches and is
-    available at the later one (AMD-SG-021 §4.1). A control read as a
+    available at the later one. A control read as a
     coordinate is no wire and does not appear.
 
     The word and the content are answered apart: the sheet sets them in its two
@@ -634,7 +565,7 @@ def direction_entries(stage, direction):
     column is never run into the content."""
     _, direction = stored_graph_name("initial", direction)
     graph = graph_of(stage, "initial", direction, "builder")
-    table = fields(stage)
+    table = variables(stage)
     drawn_on = _shocks_by_edge(table)
     arrow = "→" if direction == "forward" else "←"
     entries, used = [], set()
@@ -644,7 +575,7 @@ def direction_entries(stage, direction):
         made = [(at, text) for at, text in (_perch_groups(table, side) for side in sides) if text]
         groups = [text for _, text in made]
         # the shocks of the edge between two consecutive sides, read from the
-        # two perches those sides stand at (AMD-SG-021 §4.1)
+        # two perches those sides stand at
         shocks = [
             _shocks_drawn(stage, drawn_on.get((made[place][0], made[place + 1][0]), ()))
             for place in range(len(made) - 1)
@@ -662,15 +593,14 @@ def direction_entries(stage, direction):
 
 
 def _perch_groups(table, sorts):
-    """The perch of one side of a chain and its wires grouped by perch, two
-    groups joined by `and`. A shock is no member of a group: it stands on the
-    arrow of the edge that draws it."""
+    """The perch of one side of a chain and its wires other than shocks grouped
+    by perch, two groups joined by `and`."""
     named, at = [], None
     for sort in sorts:
         field = table.get(sort.identity)
         if field is not None and field.role == "shock":
             continue
-        mark = PERCH_SIGN.get(field.perch, "") if field is not None else ""
+        mark = PERCH_MARK.get(field.perch, "") if field is not None else ""
         at = at if at is not None else (field.perch if field is not None else None)
         named.append((mark, wire_spelling(sort.identity)))
     parts, seen = [], {}
@@ -683,15 +613,15 @@ def _perch_groups(table, sorts):
     return at, "  and  ".join(f"{mark} {', '.join(words)}".strip() for mark, words in parts)
 
 
-# the label column of the directions, eleven characters as AMD-SG-014 §1 fixes
-# the label column of a card
+# the label column of the directions, eleven characters, the width of the
+# label column of a card
 _DIRECTION_COLUMN = 11
 
 
 def directions(stage, direction):
     """The directions of an initial diagram, one line per chain, which the
     diagram's own sheet prints under DIRECTIONS and the stage sheet prints for
-    both diagrams together (AMD-SG-020 §3.2 item 3): the word of the chain in
+    both diagrams together: the word of the chain in
     the label column and the wires it joins after it. It joins the pairs of
     `direction_entries` once, and is the only place they are joined."""
     return tuple(
@@ -701,8 +631,7 @@ def directions(stage, direction):
 
 def _chains(graph):
     """The chains of blocks of one initial diagram: each maximal run of blocks
-    in which one block's outputs are the next block's inputs, in the order of
-    the graph's boxes."""
+    in which one block's outputs are the next block's inputs."""
     producer = {}
     for index, (_, outs) in enumerate(graph.box_wires):
         for wire in outs:
@@ -724,10 +653,9 @@ def _chains(graph):
 
 
 def _chain_word(stage, graph, chain, direction, used):
-    """The word naming one chain: `policy` for the chain that produces a
-    control, the diagram's own direction for the value or state chain, and the
-    first block's name where two chains would take one word."""
-    ports = fields(stage)
+    """The word naming one chain: `policy` for a chain that produces a control,
+    the diagram's direction otherwise, and the first block's name if taken."""
+    ports = variables(stage)
     produces_control = any(
         ports[sort.identity].role == "control"
         for index in chain
@@ -742,11 +670,10 @@ def _chain_word(stage, graph, chain, direction, used):
 
 
 def definitions_listing(stage, table):
-    """The definitions listing of AMD-SG-015 §4.6, which `stage.definitions
+    """The definitions listing, which `stage.definitions
     .list()` answers: the identities of the records of each kind, in the order
     the kinds first appear. A listing is a printed form, so it gives the
-    spelling of each identity and not the record the table is keyed by
-    (AMD-SG-016 §3)."""
+    spelling of each identity and not the record the table is keyed by."""
     found = {}
     for identity, record in table.items():
         found.setdefault(record.kind, []).append(str(identity))
@@ -777,10 +704,10 @@ def definitions_sheet(stage):
     """The keyed definition rows, grouped by kind in retained table order.
 
     Each row is formatted from the detached answer returned by
-    ``definitions.denote`` (`cards.definition_listing`): the key, then the
-    record's entry as the `Defines` section of its card lays it out, from
-    the column after the key, or under the key where it would pass the
-    width there. It therefore uses the definition card's derived types,
+    ``definitions[identity].math`` (`cards.definition_listing`): the key,
+    then the record's entry as the `Defines` section of its card lays it
+    out, from the column after the key, or under the key where it would
+    pass the width there. It therefore uses the definition card's derived types,
     expressions, conditions and generated set declarations instead of
     reconstructing a second mathematical description here.
     """
@@ -788,7 +715,7 @@ def definitions_sheet(stage):
     for kind in DEFINITION_KINDS_TABLE:
         items = [
             (identity, definition)
-            for identity, definition in stage.definitions.items()
+            for identity, definition in stored(stage, "definitions").items()
             if definition.kind == kind
         ]
         if not items:
@@ -798,13 +725,13 @@ def definitions_sheet(stage):
         made = tuple(
             line
             for key, (identity, _) in zip(keys, items)
-            for line in definition_listing(stage.definitions.denote(identity), key, key_width)
+            for line in definition_listing(stage.definitions[identity].math, key, key_width)
         )
         sections.append((f"{_RECORD_WORDS[kind].upper()} {len(items)}", made))
     return sheets.sheet(
         address_of(stage, "DEFINITIONS"),
         sections,
-        stamp=sheets.stamp("RECORDS", len(stage.definitions)),
+        stamp=sheets.stamp("RECORDS", len(stored(stage, "definitions"))),
     )
 
 

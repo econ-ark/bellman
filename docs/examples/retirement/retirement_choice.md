@@ -14,9 +14,9 @@ topic: [applications]
 
 ## 1 The model
 
-An agent lives from date 0 to date $T$. She holds assets $a \ge 0$, which earn the gross return $R$, consumes $c > 0$ with utility $\log c$, and discounts the future by $\beta$. In a period of work she earns the wage $y$ and bears the utility cost $\delta$ of working. She may retire, and retirement is permanent: a retiree never returns to work. There is no income risk and no taste shock, so every quantity is deterministic given the state.
+An agent lives from date 0 to date $T$. She holds assets $a \ge 0$, which earn the gross return $R$, consumes $c > 0$ with utility $\log c$, and discounts the future by $\beta$. In a period of work she earns the wage $y$ and bears the utility cost $\delta$ of working. She may retire, and retirement is permanent: a retiree never returns to work. There is no income risk and no taste shock, so all variables are deterministic given the state and choices.
 
-Iskhakov, Jørgensen, Rust and Schjerning (2017) solve this model with the endogenous grid method for discrete-continuous choice, which computes consumption by inverting the Euler equation on a grid of savings, and Dobrescu and Shanker make it the first application of their fast upper envelope scan (FUES), whose code's retirement example supplies the calibration and settings of §7. The option to retire later makes the worker's continuation value non-concave: it is the upper envelope of concave values, one for each future sequence of work and retirement. The Euler equation then has several solutions at some levels of wealth, and a method that inverts it must select among the candidate solutions by their value.
+Iskhakov, Jørgensen, Rust and Schjerning (2017) solve this model with the endogenous grid method for discrete-continuous choice, which computes candidate consumption at each point of a grid of savings by inverting the Euler equation, and Dobrescu and Shanker make it the first application of their fast upper envelope scan (FUES), whose code's retirement example supplies the calibration and settings of §7. The option to retire later makes the worker's continuation value non-concave: it is the upper envelope of concave values, one for each future sequence of work and retirement. The Euler equation then has several solutions at some levels of wealth, and a method that inverts it must select among the candidate solutions by their value.
 
 In the stage files the choice made at the start of a period governs that period: the wage enters that period's cash on hand, and the cost $\delta$ is charged in that period's choice. In the two papers the choice made at a date governs the next date's wage. The two recursions describe the same model when the papers' cost of work equals $\beta\delta$; the application's `economics.md` sets out the comparison.
 
@@ -38,7 +38,7 @@ A worker's savings $Ra + y - c$ are the assets with which she begins the next da
 
 ## 3 The stages of one period
 
-A **stage** is one step of the recursion, written as one file with three perches, the information sets at arrival, at the decision and at continuation ([Stage tutorial](../../Bellman-Sym/01-stage.md)). One period of this model has three stages, and none of them has a shock:
+A **stage** is one step of the recursion, written as one file with three named perches, arrival, decision and continuation ([Stage tutorial](../../Bellman-Sym/01-stage.md)). One period of this model has three stages, and none of them has a shock:
 
 | Stage | Arrival | Decision | Continuation |
 |---|---|---|---|
@@ -101,7 +101,7 @@ policy.handler : "fues-retirement:dcsn_mover"
 }
 ```
 
-The forward block `dcsn_to_cntn` holds one nested block for each label of the control `d`, and each writes its own branch's field: `a_w` on the work branch and `a_r` on the retire branch. A **branch** is one alternative of the choice, with its own continuation ([branch](../../wiki/branch.md)). The value statement `V = …` selects, by the tuple indexed by `d`, the worker's value less the cost of work or the retiree's value; the derivative line `D_{a_d}V = …` of the methods file selects the derivative in assets of the chosen branch's value, in the same order; and the policy statement `d = argmax_{d}(…)` chooses a label whose entry of the same tuple is largest. [Branching](../../Bellman-Sym/05-branching.md) reads this file line by line. The package's queries `kind`, `branches` and `combination` answer, for this stage:
+The forward block `dcsn_to_cntn` holds one nested block for each label of the control `d`, and each writes its branch’s continuation assets: `a_w` on the work branch and `a_r` on the retire branch. A **branch** is one alternative of the choice, with its own continuation ([branch](../../wiki/branch.md)). The value statement `V = …` selects, by the tuple indexed by `d`, the worker's value less the cost of work or the retiree's value; the derivative line `D_{a_d}V = …` of the methods file selects the derivative in assets of the chosen branch's value, in the same order; and the policy statement `d = argmax_{d}(…)` chooses a label whose entry of the same tuple is largest. [Branching](../../Bellman-Sym/05-branching.md) reads this file line by line. The package's queries `kind`, `branches` and `combination` answer, for this stage:
 
 ```text
 kind(stage)          branching
@@ -151,38 +151,39 @@ y : ℝ₊₊          :: ["wage paid in a period of work"]
 }
 ```
 
-Its methods file, `applications/retirement-choice/declaration/stages/worker_cons/methods.bl`, types the policy builder with the endogenous grid method, its grid of savings and its handler, writes the steps of the method in its block `policy`, types the operator `upper_env` of the last of them with the fast upper envelope scan, appends the derivative lines of the two values to the two value blocks, and represents the arrival value on the asset grid (§6):
+Its methods file, `applications/retirement-choice/declaration/stages/worker_cons/methods.bl`, types the policy builder with the endogenous grid method and its grid of savings, names `asva:make_egm_1d` at the three candidate lines, and names `dcsmm:EGM_UE` at the operator `upper_env` with the fast upper envelope scan. The file appends the derivative lines of the two values to the two value blocks and represents the arrival value on the asset grid (§6):
 
 ```bl
 @methods: worker_cons
 # The methods of the worker's consumption stage, written as an addition to
 # worker_cons.bl beside this file: the endogenous grid method on the policy
-# builder with its grid of savings and its handler, and the four lines of the
-# method, the inverted Euler relation, the endogenous grid of cash on hand,
-# the candidate value and the upper envelope that gives c from the
-# candidates; the fast upper envelope scan, FUES, on the operator upper_env
-# of the last of them, with its threshold m_bar; the envelope line of the
-# decision value and the derivative line of the arrival value; and one linear
-# representation of the arrival value and of its stated derivative on the
-# asset grid. The four settings the file reads are declared at the top with
-# their sets. Each grid is its own typing entry at its place, one factor
+# builder with its grid of savings; the handler make_egm_1d at the inverted
+# Euler relation, the endogenous grid of cash on hand and the candidate value;
+# and the upper envelope that gives c from the candidates. The fast upper
+# envelope scan, FUES, applies at upper_env, with its threshold m_bar. The
+# methods file also adds the derivative lines of the decision and arrival
+# values, and one linear representation of the arrival value and its stated
+# derivative on the asset grid. The four settings the file reads are declared
+# at the top with their sets. Each grid is its own typing entry at its place, one factor
 # keyed by its coordinate: the savings b, the continuation state on which
 # !egm builds its grid and which the policy builder's signature does not
 # list, and the assets a_w at the arrival builder's Evaluation, both on the
 # bounds and the count of the settings file's asset grid.
 #
-# With the solution method !egm on the policy builder, the four lines stand
-# in place of the declared maximization at the operative level, and the
-# declared level keeps the stage file's line, so the line envelope, which
-# defines c, meets no second definition, and the entry on upper_env names the
-# operator of that line.
+# With the solution method !egm on the policy builder, the four lines are
+# lines of the policy block in the methodized stage, and the stage file's
+# maximization stays in the block as a line marked !doc, so the line
+# envelope, which defines c, meets no second definition, and the entry on
+# upper_env names the operator of that line.
 
 n_a : ℕ              :: ["number of points of the asset grid"]
 a_min : Xa           :: ["lower bound of the asset grid"]
 a_max : Xa           :: ["upper bound of the asset grid"]
 m_bar : ℝ₊₊          :: ["jump-detection threshold of the upper envelope scan"]
 
-[id=policy, method : !egm | grid : !Cartesian(b=(a_min, a_max, n_a)) | handler : "asva:make_egm_1d"
+[id=policy, method : !egm | grid : !Cartesian(b=(a_min, a_max, n_a))
+    | InvEuler.handler : "asva:make_egm_1d" | endoggrid.handler : "asva:make_egm_1d"
+    | cand_value.handler : "asva:make_egm_1d"
     | upper_env.method : !FUES(m_bar=m_bar) | upper_env.handler : "dcsmm:EGM_UE"] {
     c[>] <= 𝑑𝑢𝑖𝑛𝑣(β*D_{b}V[>])                 :: [id=InvEuler]
     w[>] = b + c[>]                            :: [id=endoggrid]
@@ -200,7 +201,7 @@ m_bar : ℝ₊₊          :: ["jump-detection threshold of the upper envelope s
 }
 ```
 
-Cash on hand is `w = R*a_w + y`, and consumption lies in `Γ(w) = (0, w]`. The value statement adds the discounted continuation value to the utility of consumption, and the policy block states the maximization, which also declares the feasible set of consumption. The derivative line `D_{w}V = 𝑑𝑢(c)` appended to `cntn_to_dcsn` states the derivative of the value in cash on hand, `1/c`, and the line appended to `dcsn_to_arvl` multiplies it by `R`, the factor of the law `w = R*a_w + y`, to state the derivative of the arrival value in assets. The block `policy` of the methods file writes the steps of the endogenous grid method as equations, which stand in place of the maximization at the operative level while the declared level keeps the maximization. The inverse Euler inequality `c[>] <= 𝑑𝑢𝑖𝑛𝑣(β*D_{b}V[>])`, which reads the derivative of the continuation value in savings, gives the candidate consumption at each level of savings. It carries no complementary-slackness clause `⟂ b >= 0`, which would pair the Euler equation with the borrowing limit, so it is read as the equation `c[>] = 𝑑𝑢𝑖𝑛𝑣(β*D_{b}V[>])`: at every level of savings the candidate is the interior value, at which the Euler equation holds with equality ([Constraints](../../Bellman-Sym/10-constraints.md#43-the-clause-on-the-candidate-line) §4.3). The endogenous grid is `w[>] = b + c[>]`, the value of each candidate is `v[>]`, and the upper envelope `upper_env(w[>], c[>], v[>])` keeps, at each level of cash on hand, the candidate of largest value. The worker needs the upper envelope because her continuation value is not concave.
+Cash on hand is `w = R*a_w + y`, and consumption lies in `Γ(w) = (0, w]`. The value statement adds the discounted continuation value to the utility of consumption, and the policy block states the maximization, which also declares the feasible set of consumption. The derivative line `D_{w}V = 𝑑𝑢(c)` appended to `cntn_to_dcsn` states the derivative of the value in cash on hand, `1/c`, and the line appended to `dcsn_to_arvl` multiplies it by `R`, the factor of the law `w = R*a_w + y`, to state the derivative of the arrival value in assets. The block `policy` of the methods file writes the steps of the endogenous grid method as equations. In the methodized stage, the stage that methodization gives, they are the lines of the policy block, and the maximization stays in the block as a documentation line, marked `!doc` ([Methodization](../../Bellman-Sym/04-methodization.md) §5). The inverse Euler inequality `c[>] <= 𝑑𝑢𝑖𝑛𝑣(β*D_{b}V[>])`, which reads the derivative of the continuation value in savings, gives the candidate consumption at each level of savings. It carries no complementary-slackness clause `⟂ b >= 0`, which would pair the Euler equation with the borrowing limit, so it is read as the equation `c[>] = 𝑑𝑢𝑖𝑛𝑣(β*D_{b}V[>])`: at every level of savings the candidate is the interior value, at which the Euler equation holds with equality ([Constraints](../../Bellman-Sym/10-constraints.md#43-the-clause-on-the-candidate-line) §4.3). The endogenous grid is `w[>] = b + c[>]`, the value of each candidate is `v[>]`, and the upper envelope `upper_env(w[>], c[>], v[>])` keeps, at each level of cash on hand, the candidate of largest value. The worker needs the upper envelope because her continuation value is not concave.
 
 ### 3.3 The retiree's consumption
 
@@ -257,9 +258,9 @@ Its methods file, `applications/retirement-choice/declaration/stages/retiree_con
 # the savings b_ret, the continuation state on which !egm builds its grid,
 # and the assets a_ret at each of the two Evaluations of the arrival builder.
 #
-# With the solution method !egm on the policy builder, the three lines stand
-# in place of the declared maximization at the operative level, and the
-# declared level keeps the stage file's line.
+# With the solution method !egm on the policy builder, the three lines are
+# lines of the policy block in the methodized stage, and the stage file's
+# maximization stays in the block as a line marked !doc.
 
 n_a_ret : ℕ          :: ["number of points of the retiree's asset grid"]
 a_ret_min : Xa       :: ["lower bound of the retiree's asset grid"]
@@ -282,7 +283,7 @@ a_ret_max : Xa       :: ["upper bound of the retiree's asset grid"]
 }
 ```
 
-Cash on hand is `w_ret = R*a_ret`, with no wage. The block `policy` of the methods file writes the inverse Euler inequality and the endogenous grid as the worker's does, and then the **identification** `c = c[>]`, which equates the policy at the cash on hand of each level of savings with the candidate there. The package forms from the policy block the **policy builder**, the operator whose output is the policy. With the solution method on the builder, the builder's operations are the lines of that block, and `stage.dcsn.builder.policy.denote()` prints its card, a statement of its operations, with the maximization of the stage file under `Declared`. The card gives the identification as the operation `cons_choice:Pullback`, the policy composed with the cash on hand at each level of savings, with the rule `𝑐(𝑤_ret≻(b_ret)) = 𝑐≻(b_ret)` on `𝑤_ret≻(Xa)`, the set of cash on hand that the candidates reach. The inverse Euler inequality carries no clause, so the policy is stated on that set and not below it, where the borrowing limit binds ([Constraints](../../Bellman-Sym/10-constraints.md#43-the-clause-on-the-candidate-line) §4.3). The retiree's continuation value is concave, so the block needs no upper envelope. At zero assets the feasible set `(0, w_ret]` is empty, as the description of `Γ` in the file records.
+Cash on hand is `w_ret = R*a_ret`, with no wage. The block `policy` of the methods file writes the inverse Euler inequality and the endogenous grid as the worker's does, and then the **identification** `c = c[>]`, which equates the policy at the cash on hand of each level of savings with the candidate there. The package forms from the policy block the **policy builder**, the operator whose output is the policy. With the solution method on the builder, the builder's operations in the methodized stage are the lines of that block, and `stage.dcsn.builder.policy.math` prints its card, a statement of its operations, with the maximization of the stage file, a documentation line of the block, under `Declared`. The card gives the identification as the operation `cons_choice:Pullback`, the policy composed with the cash on hand at each level of savings, with the rule `𝑐∼(w_ret) = 𝑐≻(b_ret)` at `w_ret = 𝑤_ret≻(b_ret), b_ret ∈ Xa`, the cash on hand that the candidate at each level of savings reaches. The inverse Euler inequality carries no clause, so the policy is stated on that set and not below it, where the borrowing limit binds ([Constraints](../../Bellman-Sym/10-constraints.md#43-the-clause-on-the-candidate-line) §4.3). The retiree's continuation value is concave, so the block needs no upper envelope. At zero assets the feasible set `(0, w_ret]` is empty, as the description of `Γ` in the file records.
 
 ## 4 The period
 
@@ -294,11 +295,11 @@ name: retirement_period
 
 # One period of the retirement model: the choice between work and retirement,
 # then consumption on the branch that choice selects. The order of the stages
-# is derived from their fields, not from this list. The work branch joins the
+# follows their connections. The work branch joins the
 # worker's arrival assets by name (a_w); the retire branch connects to the
 # retiree's arrival assets. The terminal period, which adds the bequest, is
 # written out in trellis.yml, since its connector names the bequest's arrival
-# field and a connector to a stage absent from a period is refused.
+# assets and a connector to a stage absent from a period is refused.
 stages:
   - ret_choice
   - worker_cons
@@ -307,7 +308,7 @@ connectors:
   - {a_r: a_ret}
 ```
 
-A **connector** connects a continuation field of one stage to an arrival field of another ([Periods](../../Bellman-Sym/06-period.md#2-connectors) §2). The work branch's `a_w` has one compatible reading occurrence, the worker's arrival field, so the package infers that connection. The connector `{a_r: a_ret}` selects the retire branch's continuation and the retiree's arrival assets without changing either local name. These two endpoints are unique, so no stage prefix is needed. The package derives the order of the stages from the selected connections; the order of the list in the file carries no meaning:
+A **connector** pairs a continuation output of one stage with an arrival input of another ([Periods](../../Bellman-Sym/06-period.md#2-connectors) §2). The work branch's `a_w` has one compatible reading occurrence, the worker's arrival assets, so the package infers that connection. The connector `{a_r: a_ret}` selects the retire branch's continuation and the retiree's arrival assets without changing either local name. These two endpoints are unique, so no stage prefix is needed. The package derives the order of the stages from the selected connections; the order of the list in the file carries no meaning:
 
 ```text
 period_joins(period)["joins"]
@@ -321,7 +322,7 @@ computable_together(period)
   2  retiree_cons, worker_cons
 ```
 
-`computable_together` lists the stages in layers, each layer computable once the layers before it are: in forward time the choice stage comes first and the two consumption stages follow it, and value is computed backward, from the two consumption stages to the choice. The savings `b` and `b_ret` are the fields that leave the period. In the figure, workers begin the period at `a`, the choice stage's arrival assets, and retirees of the date before begin it at `a_ret`, the retiree stage's arrival assets, which also receive the workers who retire.
+`computable_together` lists the stages in layers, each layer computable once the layers before it are: in forward time the choice stage comes first and the two consumption stages follow it, and value is computed backward, from the two consumption stages to the choice. The period’s outputs are savings `b` and `b_ret`. In the figure, workers begin the period at `a`, the choice stage's arrival assets, and retirees of the date before begin it at `a_ret`, the retiree stage's arrival assets, which also receive the workers who retire.
 
 <div markdown="0">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 280" style="max-width:680px;width:100%;">
@@ -349,7 +350,7 @@ computable_together(period)
   <circle class="dag-stg" cx="548" cy="27" r="3.5"/>
   <text class="dag-legend" x="555" y="30">stage</text>
   <circle class="dag-perch" cx="600" cy="27" r="3.5"/>
-  <text class="dag-legend" x="607" y="30">perch field</text>
+  <text class="dag-legend" x="607" y="30">state at a perch</text>
   <circle class="dag-perch" cx="68" cy="105" r="6"/>
   <text class="dag-field" x="68" y="88" text-anchor="middle">a</text>
   <text class="dag-ptag" x="68" y="124" text-anchor="middle">&#x227A;</text>
@@ -381,7 +382,7 @@ computable_together(period)
 
 ## 5 The trellis
 
-A trellis is a diagram of periods joined by connections. Repeated uses of a period retain the same declarations and calibration sources in a [modular model](../../bellman-calculus/APPX-H-MODULARITY.md). The user supplies terminal data for every backward field when realizing the model; this application declares no age field.
+A trellis is a diagram of periods joined by connections. Repeated uses of a period retain the same declarations and calibration sources in a [modular model](../../bellman-calculus/APPX-H-MODULARITY.md). The user supplies terminal data for every required backward input when realizing the model; this application does not use age.
 
 The Python representation lists the periods backward from the last date: `periods[0]` is the terminal period, and `periods[h+1]` is the period one date before `periods[h]` ([Trellis syntax](../../Bellman-Sym/07-trellis.md)). The trellis file is `applications/retirement-choice/declaration/trellis.yml`:
 
@@ -395,7 +396,7 @@ name: retirement_lifecycle
 # The terminal period is written out, since its connector names the bequest,
 # which no other period holds: it adds the bequest, the terminal value as a
 # stage, and the connector from both consumption stages to its
-# arrival field a_bq, a name of its own, since the savings left after the last
+# arrival assets a_bq, a name of its own, since the savings left after the last
 # date begin no further date. The nineteen earlier periods repeat the template.
 periods:
   - stages: [ret_choice, worker_cons, retiree_cons, bequest]
@@ -434,7 +435,7 @@ The terminal period adds the bequest stage, `applications/retirement-choice/decl
 # consume all resources at the last date, so the savings left after the
 # terminal period have no value (economics.md, "The terminal continuation
 # value"). V[>] is the terminal boundary data, zero, supplied at
-# realization. The arrival field is a_bq and not a
+# realization. The arrival state is a_bq, distinct from a
 # or a_ret, the names at which ret_choice and retiree_cons of the terminal
 # period arrive: the savings left after the last date begin no further date.
 
@@ -466,7 +467,7 @@ Its methods file, `applications/retirement-choice/declaration/stages/bequest/met
 }
 ```
 
-Its arrival field `a_bq` receives the savings of both consumption stages of the terminal period, through the connector `{b: a_bq, b_ret: a_bq}`. Its value is the continuation value `V[>]`, boundary data equal to zero, since the papers' agent consumes all her resources at the last date, and the derivative line `D_{x}V = 0` of its methods file states that the derivative of its value in wealth is zero. The state-field connections are:
+Its arrival assets `a_bq` receive the savings of both consumption stages of the terminal period, through the connector `{b: a_bq, b_ret: a_bq}`. Its value is the continuation value `V[>]`, boundary data equal to zero, since the papers' agent consumes all her resources at the last date, and the derivative line `D_{x}V = 0` of its methods file states that the derivative of its value in wealth is zero. The connections between states are:
 
 ```text
 period_joins(periods[0])["joins"]
@@ -476,7 +477,7 @@ period_joins(periods[0])["joins"]
   worker_cons:b → bequest:a_bq
 ```
 
-The join check compares value fields alone. The terminal stage states the
+The join check compares only the value variables on the two sides of a connection, not their derivatives. The terminal stage states the
 derivative of its value in wealth, zero, by the line its methods file appends, and the law
 of its arrival block, `x = a_bq`, is the identity, so the stated derivative
 passes through to the arrival value, which both consumption stages of the
@@ -490,9 +491,9 @@ preserve the route that keeps a retiree retired.
 
 ## 6 Methods
 
-A methods file is an addition to a stage file: a `.bl` file that opens with `@methods:` and the stage's name, which the package reads with the stage file ([Methodization](../../Bellman-Sym/04-methodization.md)). A block of the methods file names a block of the stage by its id and adds to it. A typing entry in its bracket types a component of the builder's signature: `method : !egm` the method, `grid : !Cartesian(b=(a_min, a_max, n_a))` the grid, one factor for each coordinate it discretizes, keyed by the coordinate's name, with the lower bound, the upper bound and the count as declared settings, and `handler : "asva:make_egm_1d"` the handler, the routine outside the language that executes the method, written as a quoted string. An entry whose path names an operator of the block, `upper_env.method : !FUES(m_bar=m_bar)`, types that operator, and a keyword argument of a method word names a setting by its name. The block's lines are appended to the stage block's lines; where the block's method is a solution method, as `!egm` is, its lines stand in place of the stage block's maximization at the operative level, and the declared level keeps the maximization. A file-level entry with a full path, `policy.method : !max`, types the place the path names, and an Evaluation that stores a value and its stated derivative takes one entry for both, `evaluate.method`, or one for each stored object, `evaluate[V[<]].method` and `evaluate[D_{a_ret}V[<]].method`, as the worker's and the retiree's files write them. Every setting a grid or a method reads is declared at the top of the file with its set, `n_a : ℕ`, and valued by the settings file of §7. The four methods files are quoted in §3 and §5.
+A methods file is an addition to a stage file: a `.bl` file that opens with `@methods:` and the stage's name, which the package reads with the stage file ([Methodization](../../Bellman-Sym/04-methodization.md)). A block of the methods file names a block of the stage by its id and adds to it. A typing entry in its bracket types a component of the builder's signature: `method : !egm` the method, `grid : !Cartesian(b=(a_min, a_max, n_a))` the grid, one factor for each coordinate it discretizes, keyed by the coordinate's name, with the lower bound, the upper bound and the count as declared settings, and a handler entry names the program computing its operator, written as a quoted string ([Handlers](../../Bellman-Sym/04a-handlers.md)). The worker's file names `asva:make_egm_1d` at each of its three candidate lines and `dcsmm:EGM_UE` at `upper_env`; the retiree's file names `asva:make_egm_1d` at the whole policy builder. An entry whose path names an operator of the block, `upper_env.method : !FUES(m_bar=m_bar)`, types that operator, and a keyword argument of a method word names a setting by its name. The block's lines are appended to the stage block's lines; where the block's method is a solution method, as `!egm` is, its lines are the lines of the block in the methodized stage, and the stage block's maximization stays in the block as a documentation line marked `!doc`. A file-level entry with a full path, `policy.method : !max`, types the place the path names, and an Evaluation that stores a value and its stated derivative takes one entry for both, `evaluate.method`, or one for each stored object, `evaluate[V[<]].method` and `evaluate[D_{a_ret}V[<]].method`, as the worker's and the retiree's files write them. Every setting a grid or a method reads is declared at the top of the file with its set, `n_a : ℕ`, and valued by the settings file of §7. The four methods files are quoted in §3 and §5.
 
-The recipe names each stage's methods file in the stage's methods list, and `elaborate_trellis` reads it with the stage file at every occurrence of the stage, so that the trellis holds the methods without a binding step: `methodize_trellis` changes nothing. After `calibrate_trellis` and `configure_trellis` the occurrences print as
+The recipe names each stage's methods file in the stage's methods list, and `elaborate_trellis` reads it with the stage file at every occurrence of the stage, so that the trellis holds the methods without a layering step. Each trellis verb returns a new trellis and leaves the trellis it is called on unchanged, and `methodize_trellis` binds nothing, since each occurrence already holds its methods. In the trellis that `calibrate_trellis`, `methodize_trellis` and `configure_trellis` return, called in that order, the occurrences of the terminal period print as
 
 ```text
 ret_choice      ElaboratedStage('ret_choice', specified)
@@ -505,11 +506,14 @@ The bequest's methods file types no method, so its occurrence carries no method 
 
 ```text
 dcsn_to_arvl.evaluate   !Linear   !Cartesian(a_w=(a_min, a_max, n_a))   "dcsmm:interp_as_2"
-policy                  !egm   !Cartesian(b=(a_min, a_max, n_a))   "asva:make_egm_1d"
+policy                  !egm   !Cartesian(b=(a_min, a_max, n_a))
+policy.InvEuler         "asva:make_egm_1d"
+policy.endoggrid        "asva:make_egm_1d"
+policy.cand_value       "asva:make_egm_1d"
 policy.upper_env        !FUES(m_bar=m_bar)   "dcsmm:EGM_UE"
 ```
 
-one row for each place that carries a component: the Evaluation of the arrival value builder, which represents the arrival value and its stated derivative alike by linear interpolation on the asset grid; the policy builder, solved by the endogenous grid method on the grid of savings `b`; and the operator `upper_env` of its line `envelope`, the fast upper envelope scan with its threshold `m_bar`. The retiree's file names the two stored objects of its arrival Evaluation separately, which say the same here, and its methods print as
+one row for each place that carries a component: the Evaluation of the arrival value builder, which represents the arrival value and its stated derivative alike by linear interpolation on the asset grid; the policy builder, solved by the endogenous grid method on the grid of savings `b`; its three candidate lines, computed by `asva:make_egm_1d`; and the operator `upper_env` of its line `envelope`, the fast upper envelope scan with its threshold `m_bar`. The retiree's file names the two stored objects of its arrival Evaluation separately, which say the same here, and its methods print as
 
 ```text
 dcsn_to_arvl.evaluate[V[<]]            !Linear   !Cartesian(a_ret=(a_ret_min, a_ret_max, n_a_ret))   "dcsmm:interp_as_3"

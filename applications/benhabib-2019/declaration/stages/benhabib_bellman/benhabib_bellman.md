@@ -45,9 +45,10 @@ described in `economics.md`. A walkthrough of this stage is still to be written.
   grid of savings `!Cartesian(a=(a_min, a_max, n_a))` and the legacy's
   handler, and writes the endogenous-grid form of the portfolio corpus, the
   inverse Euler line, the endogenous grid
-  `m[>] = c[>] + (a - wage_fn[age[>]][tau]) / R_vec[r_type]`, and `c = c[>]`, which
-  stand in place of the maximization at the operative level while the
-  declared level keeps it; the two coincide where the Euler equation
-  characterizes the optimum.
+  `m[>] = c[>] + (a - wage_fn[age[>]][tau]) / R_vec[r_type]`, and `c = c[>]`. In
+  the methodized stage, the stage that methodization gives, these lines are
+  the lines of the policy block, and the maximization stays in the block as
+  a documentation line marked `!doc`; the lines give the policy that the
+  maximization defines where the Euler equation characterizes the optimum.
 - The derivative of the decision value in wealth, `D_{m}V = c^(-σ)`, is
   stated by the line the methods file appends to the block `cntn_to_dcsn`.

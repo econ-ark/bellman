@@ -15,8 +15,7 @@ sim_seed : ℕ         :: ["seed of the simulation"]
 [id=policy, policy.method : !time_iteration
     | policy.handler : "cons-port:share_search"
     | policy.grid : !Cartesian(ς=(Γ_ς, n_ς))
-    | E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)
-    | E_Ψ_θ.handler : "cons-port:gauss_hermite"] {
+    | E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)] {
     ς = solve_{ς}(E_{Ψ,θ}(D_{w}V[>]*(Ψ - R)))       :: [id=euler]
 }
 

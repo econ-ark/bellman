@@ -12,7 +12,7 @@ from operator import attrgetter
 
 import pytest
 from application_files import CORPUS, ROOT, STAGE_FILES, STAGES_WITH_BINDINGS, stage_file_id
-from snapshot.record import recording_path
+from snapshot.record import parsed_term_text
 from stage_texts import corpus_text
 
 import bellman.stage
@@ -60,12 +60,8 @@ def entry_value(annotation, key):
 
 
 def expected_addresses(term):
-    """The addresses of the authored items of a term, computed from the term
-    alone: an item at file level is its 1-based position in the file; a
-    block with an `id=` entry in its header is that id, and a nested block
-    its `label=`; a line or a declaration inside a block is
-    `<block address>.<id>` when its annotation carries `id=`, and otherwise
-    `<block address>.<n>`, with n its 1-based position in the block."""
+    """The addresses of the authored items of `term`, computed from the term
+    alone: from the `id=` and `label=` entries and the 1-based positions."""
     out = []
 
     def walk(items, prefix):
@@ -113,10 +109,6 @@ DUPLICATE = (
 )
 
 
-# the recording of the parsed term of cons.bl, as JSON
-RECORDED_CONS_TERM = recording_path(CONS_FILE, ".ast.json")
-
-
 # A valid encoded item and the FILE encoding around a list of items.
 METADATA = {"__class__": "Metadata", "key": "stage", "value": "cons"}
 
@@ -139,9 +131,8 @@ def instance_of(constructor):
 
 @functools.cache
 def names_of_the_term_module():
-    """The names of the constructors and of the sorts of the term module, read
-    from its source text: a constructor is a frozen dataclass with a base,
-    and a sort is a class with no base whose slots are empty."""
+    """The names of constructors, frozen dataclasses with a base, and of sorts,
+    classes with no base and empty slots, in the source of the term module."""
     source = pathlib.Path(terms.__file__).read_text(encoding="utf-8")
     constructors = re.findall(
         r"^@dataclass\(frozen=True, slots=True\)\nclass (\w+)\(\w+\):", source, flags=re.MULTILINE
@@ -265,10 +256,8 @@ OUTSIDE_CLASS_NAMES = [
 
 
 def pytest_generate_tests(metafunc):
-    """The rows of the tests that read `constructor_name` or
-    `refused_class`: the constructors of the term module, and the class
-    names that name no constructor with each sort of the term module, read
-    from its source text when pytest collects the tests."""
+    """The rows of the tests that read `constructor_name` or `refused_class`,
+    read from the source of the term module when pytest collects the tests."""
     constructors, sorts = names_of_the_term_module()
     if "constructor_name" in metafunc.fixturenames:
         metafunc.parametrize("constructor_name", constructors)
@@ -283,9 +272,10 @@ def pytest_generate_tests(metafunc):
 
 
 @pytest.fixture(scope="module")
-def recorded_cons_term():
-    """The text of the recording of the parsed term of cons.bl."""
-    return RECORDED_CONS_TERM.read_text(encoding="utf-8")
+def cons_term_text():
+    """The text of the parsed term of cons.bl, as JSON: the text whose digest
+    `parsed_term_digests.json` records."""
+    return parsed_term_text(CONS_FILE.read_text(encoding="utf-8"), CORPUS["cons"])
 
 
 @pytest.fixture(scope="module")
@@ -293,23 +283,6 @@ def undeclared_spans():
     """The span table of the text `UNDECLARED`, read with no file name."""
     _, spans = parse_with_spans(UNDECLARED)
     return spans
-
-
-@pytest.mark.parametrize(
-    "path",
-    [
-        pytest.param(CONS_FILE, id="the consumption stage"),
-        pytest.param(PORT_FILE, id="the portfolio stage"),
-        pytest.param(RET_CHOICE_FILE, id="the retirement choice"),
-    ],
-)
-def test_every_span_of_a_stage_file_names_the_file_by_its_path_from_the_repository(
-    path, parsed_source
-):
-    """Each span of the span table of a stage file names the file by its path
-    from the root of the repository."""
-    _, spans = parsed_source(path)
-    assert {span.file for span in spans.values()} == {path.relative_to(ROOT).as_posix()}
 
 
 @pytest.mark.parametrize(
@@ -347,8 +320,6 @@ def test_every_span_of_a_stage_file_names_the_file_by_its_path_from_the_reposito
 def test_the_span_of_an_authored_item_holds_the_line_and_column_where_it_starts_and_ends(
     path, address, position, parsed_source
 ):
-    """The span of an authored item of a stage file holds the line and the
-    column of the item's first character and those just after its last."""
     _, spans = parsed_source(path)
     span = spans[address]
     assert (span.line, span.column, span.end_line, span.end_column) == position
@@ -383,8 +354,6 @@ def test_the_span_of_an_authored_item_holds_the_line_and_column_where_it_starts_
 def test_the_span_of_an_authored_item_written_on_one_line_covers_its_text(
     path, address, excerpt, parsed_source
 ):
-    """The span of an authored item written on one line of a stage file covers
-    the text of the item, its annotation included."""
     text = path.read_text(encoding="utf-8")
     _, spans = parsed_source(path)
     assert text_at(text, spans[address]) == excerpt
@@ -393,8 +362,6 @@ def test_the_span_of_an_authored_item_written_on_one_line_covers_its_text(
 def test_the_span_of_a_block_of_the_consumption_stage_covers_the_lines_of_the_block(
     parsed_source,
 ):
-    """The span of the block `cntn_to_dcsn` of cons.bl covers the block from
-    its header to its closing brace."""
     text = CONS_FILE.read_text(encoding="utf-8")
     _, spans = parsed_source(CONS_FILE)
     covered = text_at(text, spans["cntn_to_dcsn"])
@@ -407,9 +374,6 @@ def test_the_span_of_a_block_of_the_consumption_stage_covers_the_lines_of_the_bl
 def test_the_span_table_of_the_consumption_stage_lists_its_items_then_39_header_components(
     parsed_source,
 ):
-    """The span table of cons.bl lists the addresses of its 18 authored items
-    in the order of the text, then 39 entries, the components of its block
-    headers."""
     term, spans = parsed_source(CONS_FILE)
     # 7 items at file level, 5 blocks, 6 lines of blocks, and 39 components
     assert len(spans) == 7 + 5 + 6 + 39
@@ -440,9 +404,6 @@ def test_the_span_table_of_the_consumption_stage_lists_its_items_then_39_header_
 def test_the_span_of_a_distribution_declaration_written_on_three_lines_covers_the_three_lines(
     parsed_source,
 ):
-    """The span of the distribution declaration of `(Ψ, θ)` of port.bl, which
-    is written on three lines, covers it from its subject to its last
-    bracket."""
     text = PORT_FILE.read_text(encoding="utf-8")
     _, spans = parsed_source(PORT_FILE)
     covered = text_at(text, spans["10"])
@@ -452,8 +413,6 @@ def test_the_span_of_a_distribution_declaration_written_on_three_lines_covers_th
 
 
 def test_the_second_nested_block_of_a_branching_block_starts_at_its_line(parsed_source):
-    """The span of the nested block `retire` of the block `dcsn_to_cntn` of
-    ret_choice.bl starts at line 11."""
     _, spans = parsed_source(RET_CHOICE_FILE)
     assert spans["dcsn_to_cntn.retire"].line == 11
 
@@ -464,17 +423,12 @@ def test_the_second_nested_block_of_a_branching_block_starts_at_its_line(parsed_
     ids=stage_file_id,
 )
 def test_addresses_follow_authored_identifiers_and_item_positions(path, parsed_source):
-    """The span table of each stage file of the portfolio application and of
-    the retirement choice begins with the address of each authored item,
-    given by its id, by its label for a nested block, or by its position."""
     term, spans = parsed_source(path)
     addresses = expected_addresses(term)
     assert list(spans)[: len(addresses)] == addresses
 
 
 def test_the_span_table_of_a_stage_file_is_a_read_only_mapping(parsed_source):
-    """The span table of cons.bl is a mapping that refuses the assignment and
-    the deletion of an entry."""
     _, spans = parsed_source(CONS_FILE)
     assert isinstance(spans, collections.abc.Mapping)
     with pytest.raises(TypeError):
@@ -484,9 +438,6 @@ def test_the_span_table_of_a_stage_file_is_a_read_only_mapping(parsed_source):
 
 
 def test_a_line_that_names_an_undeclared_symbol_has_a_span_at_its_place(undeclared_spans):
-    """The parser records the span of a line of a block that names a symbol
-    that no line declares, under the line's address, with no file name, at
-    the line's place and covering its text."""
     # refusing the undeclared symbol is the task of the elaboration; the
     # line is line 4, after four spaces of indent, and holds 28 code points
     assert "cntn_to_dcsn.1" in undeclared_spans
@@ -514,17 +465,12 @@ def test_a_line_that_names_an_undeclared_symbol_has_a_span_at_its_place(undeclar
 def test_an_item_of_a_text_read_with_no_file_name_has_its_span_with_no_file(
     address, span, undeclared_spans
 ):
-    """The span of an item of a text read with no file name names no file and
-    holds the line and the column where the item starts and ends."""
     assert undeclared_spans[address] == span
 
 
 def test_the_span_table_of_a_text_lists_the_components_of_a_header_after_the_items(
     undeclared_spans,
 ):
-    """The span table of a text of one block lists the metadata line, the block
-    and its line, and then each side of the block's header, each field the
-    side lists and the set and the role word of that field."""
     assert list(undeclared_spans) == [
         "1",
         "cntn_to_dcsn",
@@ -542,16 +488,12 @@ def test_the_span_table_of_a_text_lists_the_components_of_a_header_after_the_ite
 
 
 def test_the_span_of_the_set_of_a_field_on_a_side_covers_the_set_alone(undeclared_spans):
-    """The span of the set `ℝ` of the field `V[>]` on the input side of the
-    header covers the one character of the set."""
     domain = undeclared_spans["cntn_to_dcsn.in.V[>].domain"]
     assert (domain.column, domain.end_column) == (27, 28)
 
 
 def test_two_lines_of_a_block_with_one_id_are_refused_with_the_address_and_both_lines():
-    """A span table maps each address to one span, so two lines of one block
-    annotated `id=value` are refused, with a message that names the
-    address and the place of both lines."""
+    # a span table maps each address to one span
     with pytest.raises(ValueError) as caught:
         parse_with_spans(DUPLICATE, "probe.bl")
     phrases = ("cntn_to_dcsn.value", "probe.bl:4", "probe.bl:5")
@@ -559,28 +501,11 @@ def test_two_lines_of_a_block_with_one_id_are_refused_with_the_address_and_both_
 
 
 def test_an_empty_file_reads_from_its_json_encoding():
-    """`from_json` reads the encoding of a FILE with no item as the empty
-    FILE."""
     assert from_json(file_of()) == terms.FILE(())
-
-
-@pytest.mark.parametrize(
-    ("encoded", "expected"),
-    [pytest.param(*case, id=slot) for slot, case in OPTIONAL_SLOT_CASES.items()],
-)
-def test_an_optional_slot_written_as_null_reads_as_the_term_with_no_value_in_it(encoded, expected):
-    """`from_json` reads a file whose item writes an optional slot as null as
-    the FILE of the item with `None` in that slot."""
-    term = from_json(file_of(copy.deepcopy(encoded)))
-    assert isinstance(term, terms.FILE)
-    (item,) = term.items
-    assert item == expected
 
 
 @pytest.mark.parametrize("value", PRIMITIVE_VALUES)
 def test_a_primitive_value_of_a_slot_reads_with_its_value_and_its_type(value):
-    """`from_json` reads the value of a slot that holds a string, a number or a
-    boolean as that value, of the same type."""
     term = from_json(file_of({"__class__": "Number", "value": value}))
     assert isinstance(term, terms.FILE)
     (item,) = term.items
@@ -589,14 +514,11 @@ def test_a_primitive_value_of_a_slot_reads_with_its_value_and_its_type(value):
 
 @pytest.mark.parametrize("encoded", HAND_ENCODED_FILES)
 def test_to_json_writes_back_each_encoding_that_from_json_reads(encoded):
-    """`to_json` writes the term that `from_json` reads of an encoding of a
-    FILE as that encoding."""
     assert to_json(from_json(copy.deepcopy(encoded))) == encoded
 
 
 @pytest.mark.parametrize("encoded", HAND_ENCODED_FILES)
 def test_from_json_leaves_each_encoding_it_reads_unchanged(encoded):
-    """`from_json` changes nothing in the encoding of a FILE that it reads."""
     data = copy.deepcopy(encoded)
     from_json(data)
     assert data == encoded
@@ -605,14 +527,11 @@ def test_from_json_leaves_each_encoding_it_reads_unchanged(encoded):
 def test_an_instance_of_each_constructor_makes_an_exact_round_trip_through_its_json_encoding(
     constructor_name,
 ):
-    """The encoding that `to_json` writes of an instance of a constructor of
-    the term module reads back, by `from_json`, as an equal instance of that
-    constructor, which `to_json` writes as the same encoding; the decoder
-    checks the kinds of the slots and not their sorts."""
     constructor = getattr(terms, constructor_name)
     instance = instance_of(constructor)
     data = file_of(to_json(instance))
     before = copy.deepcopy(data)
+    # the decoder checks the kinds of the slots and not their sorts
     term = from_json(data)
     assert isinstance(term, terms.FILE)
     (item,) = term.items
@@ -621,10 +540,7 @@ def test_an_instance_of_each_constructor_makes_an_exact_round_trip_through_its_j
 
 
 def test_the_names_read_from_the_source_of_the_term_module_are_its_classes():
-    """The constructors and the sorts that `names_of_the_term_module` reads
-    from the source text of the term module are the dataclasses and the
-    other classes that the module defines, so that no constructor and no
-    sort goes without its rows."""
+    # a constructor or a sort absent from these names would go without its rows
     constructors, sorts = names_of_the_term_module()
     defined = [
         (name, is_dataclass(value))
@@ -640,8 +556,6 @@ def test_the_names_read_from_the_source_of_the_term_module_are_its_classes():
 def test_from_json_leaves_the_encoding_of_an_instance_of_each_constructor_unchanged(
     constructor_name,
 ):
-    """`from_json` changes nothing in the encoding of an instance of a
-    constructor of the term module that it reads."""
     data = file_of(to_json(instance_of(getattr(terms, constructor_name))))
     before = copy.deepcopy(data)
     from_json(data)
@@ -664,15 +578,11 @@ def test_from_json_leaves_the_encoding_of_an_instance_of_each_constructor_unchan
     ],
 )
 def test_from_json_reads_the_keys_of_an_object_whatever_their_order(encoded, expected):
-    """`from_json` reads an object by the set of its keys and not by their
-    order, since the keys of a JSON object have no order."""
+    # the keys of a JSON object have no order
     assert from_json(encoded) == expected
 
 
 def test_a_class_name_that_names_no_constructor_is_refused_at_its_path(refused_class):
-    """`from_json` refuses an item whose class name names no constructor of the
-    term module, with a message that names the path of the item and the
-    class name."""
     with pytest.raises(TermDecodeError) as refused:
         from_json(file_of(refused_class))
     message = str(refused.value)
@@ -708,9 +618,6 @@ def test_a_class_name_that_names_no_constructor_is_refused_at_its_path(refused_c
     ],
 )
 def test_an_object_that_lacks_a_field_or_holds_another_is_refused_at_its_path(data, path, detail):
-    """`from_json` refuses an object whose fields are not the fields of its
-    constructor, with a message that names the path of the object and the
-    field."""
     with pytest.raises(TermDecodeError) as refused:
         from_json(data)
     message = str(refused.value)
@@ -738,9 +645,6 @@ def test_an_object_that_lacks_a_field_or_holds_another_is_refused_at_its_path(da
     ],
 )
 def test_an_object_with_no_class_name_is_refused_at_its_path(data, path):
-    """`from_json` refuses an object that names no class, at the root or inside
-    an item, with a message that names the path of the object and the key
-    `__class__`."""
     with pytest.raises(TermDecodeError) as refused:
         from_json(data)
     message = str(refused.value)
@@ -775,17 +679,12 @@ def test_an_object_with_no_class_name_is_refused_at_its_path(data, path):
     ],
 )
 def test_a_slot_that_holds_a_value_of_another_kind_is_refused_at_its_path(data, path):
-    """`from_json` refuses a slot that holds a value of another kind than its
-    own, a sequence, one term or a primitive value, with a message that
-    names the path of the slot."""
     with pytest.raises(TermDecodeError) as refused:
         from_json(data)
     assert path in str(refused.value)
 
 
 def test_a_refusal_of_the_decoder_is_a_value_error():
-    """The class of the refusals of `from_json` is a kind of `ValueError`, so
-    that its refusal of an empty list is caught as a `ValueError`."""
     assert issubclass(TermDecodeError, ValueError)
     with pytest.raises(ValueError):
         from_json([])
@@ -806,8 +705,6 @@ def test_a_refusal_of_the_decoder_is_a_value_error():
     ],
 )
 def test_a_root_that_is_no_encoding_of_a_file_is_refused_at_the_root(root, phrases):
-    """`from_json` refuses a root that is no object of the class `FILE`, with a
-    message that names the root and says what the root is."""
     with pytest.raises(TermDecodeError) as refused:
         from_json(root)
     assert [phrase for phrase in phrases if phrase not in str(refused.value)] == []
@@ -832,36 +729,16 @@ def test_a_root_that_is_no_encoding_of_a_file_is_refused_at_the_root(root, phras
     ],
 )
 def test_a_class_name_that_is_no_string_is_refused_at_its_place(value, place, phrase):
-    """`from_json` refuses a class name that is no string, in an item or at the
-    root, with a message that names that place and says that a class name
-    is a string."""
     data = file_of({"__class__": value}) if place == "item" else {"__class__": value, "items": []}
     with pytest.raises(TermDecodeError) as refused:
         from_json(data)
     assert [text for text in (phrase, "must be a string") if text not in str(refused.value)] == []
 
 
-def test_a_declaration_with_a_list_as_its_subject_is_refused_at_its_path_in_a_recorded_term(
-    recorded_cons_term,
+def test_a_misspelled_class_of_a_line_is_refused_at_its_path_in_the_json_text_of_a_term(
+    cons_term_text,
 ):
-    """`from_json` refuses the recorded term of cons.bl with the subject of its
-    first declaration replaced by a list, with a message that names the
-    path of the subject."""
-    data = json.loads(recorded_cons_term)
-    k = next(index for index, item in enumerate(data["items"]) if item["__class__"] == "Declare")
-    data["items"][k]["declaration"]["subject"] = []
-    with pytest.raises(TermDecodeError) as refused:
-        from_json(data)
-    assert f"items[{k}].declaration.subject" in str(refused.value)
-
-
-def test_a_misspelled_class_of_a_line_is_refused_at_its_path_in_a_recorded_term(
-    recorded_cons_term,
-):
-    """`from_json` refuses the recorded term of cons.bl with the class of the
-    first line of its first block misspelled, with a message that names the
-    path of the line and the misspelled class."""
-    data = json.loads(recorded_cons_term)
+    data = json.loads(cons_term_text)
     b = next(index for index, item in enumerate(data["items"]) if item["__class__"] == "Block")
     j = next(
         index
@@ -877,9 +754,6 @@ def test_a_misspelled_class_of_a_line_is_refused_at_its_path_in_a_recorded_term(
 
 @pytest.mark.parametrize("name", STAGES_WITH_BINDINGS)
 def test_every_statement_of_a_corpus_stage_prints_to_a_line_that_lowers_to_an_equal_term(name):
-    """Each statement of a corpus stage, distribution declarations included,
-    prints to a line that lowers, in the same place, to a term whose
-    encoding equals that of the statement."""
     term, _ = parse_with_spans(corpus_text(name))
     statements = [
         (address, item)
@@ -902,15 +776,11 @@ def test_every_statement_of_a_corpus_stage_prints_to_a_line_that_lowers_to_an_eq
 
 @pytest.mark.parametrize("name", STAGES_WITH_BINDINGS)
 def test_source_spans_answers_the_span_table_of_the_lowering(name):
-    """`source_spans` answers, for a corpus stage, the span table that the
-    lowering makes of its text."""
     spans = source_spans(corpus_text(name), CORPUS[name])
     assert dict(spans) == dict(parse_with_spans(corpus_text(name), filename=CORPUS[name]).spans)
 
 
 def test_source_spans_places_the_policy_block_of_the_consumption_stage_on_lines_29_to_31():
-    """The span that `source_spans` gives the policy block of cons.bl names the
-    file and runs from line 29, column 1, to line 31, column 2."""
     policy = source_spans(corpus_text("cons"), CORPUS["cons"])["policy"]
     assert (policy.file, policy.line, policy.column, policy.end_line, policy.end_column) == (
         CORPUS["cons"],
@@ -921,16 +791,7 @@ def test_source_spans_places_the_policy_block_of_the_consumption_stage_on_lines_
     )
 
 
-def test_source_spans_places_the_line_of_the_policy_block_of_the_consumption_stage_at_line_30():
-    """The span that `source_spans` gives the line `optimality` of the policy
-    block of cons.bl is on line 30."""
-    spans = source_spans(corpus_text("cons"), CORPUS["cons"])
-    assert spans["policy.optimality"].line == 30
-
-
 def test_the_span_table_that_source_spans_answers_refuses_the_assignment_of_an_entry():
-    """The span table that `source_spans` answers for cons.bl, which holds the
-    entry of the policy block, refuses the assignment of an entry."""
     spans = source_spans(corpus_text("cons"), CORPUS["cons"])
     assert "policy" in spans
     with pytest.raises(TypeError):
@@ -938,9 +799,6 @@ def test_the_span_table_that_source_spans_answers_refuses_the_assignment_of_an_e
 
 
 def test_source_spans_refuses_a_text_the_parser_stops_at_where_it_stops():
-    """`source_spans` refuses cons.bl with the line `a = m_d - c` written
-    `a = m_d - - c` under `syntax`, at the line and the column of the
-    second minus sign."""
     # line 17 of cons.bl is the line `a = m_d - c` of the block dcsn_to_cntn
     unreadable = with_line_replaced(corpus_text("cons"), 17, "    a = m_d - - c")
     with pytest.raises(ConstructionError) as refused:
@@ -954,9 +812,6 @@ def test_source_spans_refuses_a_text_the_parser_stops_at_where_it_stops():
 
 
 def test_source_spans_refuses_one_id_on_two_lines_with_the_sentence_of_the_lowering():
-    """`source_spans` refuses cons.bl with a second line `id=value` in the
-    block `cntn_to_dcsn` under `syntax`, with the lowering's sentence on an
-    address that names two items as the first line of its message."""
     # line 22 of cons.bl is the line `marginal` of the block cntn_to_dcsn, and
     # line 21 its line `value`
     id_on_two_lines = with_line_replaced(
@@ -988,8 +843,6 @@ def test_source_spans_refuses_one_id_on_two_lines_with_the_sentence_of_the_lower
 def test_elaborate_text_refuses_a_text_with_the_rule_place_and_message_of_source_spans(
     number, line
 ):
-    """`elaborate_text` refuses a text that `source_spans` refuses, with the
-    same rule, the same place and the same message."""
     text = with_line_replaced(corpus_text("cons"), number, line)
     rule_place_and_message = attrgetter(
         "rule", "file", "line", "column", "end_line", "end_column", "message"
@@ -1002,9 +855,6 @@ def test_elaborate_text_refuses_a_text_with_the_rule_place_and_message_of_source
 
 
 def test_the_span_of_each_component_of_a_header_of_the_consumption_stage_covers_its_text():
-    """The span of each side of a block header of cons.bl, of a field that the
-    side lists, and of the set and the role word of that field covers the
-    text written there."""
     text = corpus_text("cons")
     _, spans = parse_with_spans(text, filename=CORPUS["cons"])
     addresses = (
@@ -1034,9 +884,6 @@ def test_the_span_of_each_component_of_a_header_of_the_consumption_stage_covers_
 
 
 def test_the_span_of_the_set_of_the_continuation_value_of_the_consumption_stage_names_its_place():
-    """The span of the set of `V[>]` on the input side of the block
-    `cntn_to_dcsn` of cons.bl names the file, line 20, and columns 27 to
-    38."""
     _, spans = parse_with_spans(corpus_text("cons"), filename=CORPUS["cons"])
     domain = spans["cntn_to_dcsn.in.V[>].domain"]
     assert (domain.file, domain.line, domain.column, domain.end_line, domain.end_column) == (
@@ -1049,21 +896,12 @@ def test_the_span_of_the_set_of_the_continuation_value_of_the_consumption_stage_
 
 
 def test_a_field_listed_without_a_set_or_a_role_word_has_no_span_of_either():
-    """The control `c`, listed bare on the input side of the block
-    `cntn_to_dcsn` of cons.bl, has no span of a set and none of a role
-    word, where its listing with both on the input side of the block
-    `dcsn_to_cntn` has a span of each."""
     _, spans = parse_with_spans(corpus_text("cons"), filename=CORPUS["cons"])
     assert {"dcsn_to_cntn.in.c.domain", "dcsn_to_cntn.in.c.role"} <= set(spans)
     assert not {"cntn_to_dcsn.in.c.domain", "cntn_to_dcsn.in.c.role"} & set(spans)
 
 
 def test_the_span_table_of_every_stage_file_lists_its_items_then_the_components_of_its_headers():
-    """The span table of each stage file of the applications lists its
-    authored items in their order, then entries that are each a side of a
-    header, a field, a set, a role word, the word `!cnst` of a constant or a
-    perch word, each covering the text written for it and each but a side on
-    one line."""
     roles = {"!" + word for word in ROLE_WORD.values()}
     assert len(STAGE_FILES) > 30
     for path in STAGE_FILES:

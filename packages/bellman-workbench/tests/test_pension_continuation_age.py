@@ -15,6 +15,7 @@ from workbench_support import (
     pensions_copy,
     pensions_life_cycle,
 )
+from bellman.stage.binding_verbs import calibrate
 
 
 @pytest.fixture(
@@ -41,11 +42,7 @@ def zero_value(*state):
 
 
 def aggregation_output(builder, field):
-    (piece,) = (
-        piece for piece in builder.output_kernels["Aggregation"].values()
-        if piece.outputs == (field,)
-    )
-    return piece
+    return builder["Aggregation"][field]
 
 
 def test_pension_fixtures_take_terminal_age(pension_trellis):
@@ -53,11 +50,12 @@ def test_pension_fixtures_take_terminal_age(pension_trellis):
     terminal = trellis["periods"][0]["stages"]["bequest_pa"]
     assert len(trellis["periods"]) == periods
     assert sum(len(period["stages"]) for period in trellis["periods"]) == occurrences
-    with pytest.raises(ConstructionError, match="missing 'age'"):
-        terminal.check_inputs({"V[>]": zero_value})
-    with pytest.raises(ConstructionError, match="Continuation field age"):
-        terminal.check_inputs({"V[>]": zero_value, "age": 102})
-    terminal.check_inputs({"V[>]": zero_value, "age": terminal_age})
+    value, age = terminal.cntn["V"].func, terminal.cntn["age"].func
+    with pytest.raises(ConstructionError, match=r'missing stage\.cntn\["age"\]\.func'):
+        terminal.check_inputs({value: zero_value})
+    with pytest.raises(ConstructionError, match="Continuation input age"):
+        terminal.check_inputs({value: zero_value, age: 102})
+    terminal.check_inputs({value: zero_value, age: terminal_age})
 
     for period in source["periods"]:
         stages = period["stages"]
@@ -106,7 +104,7 @@ def test_backward_age_transition_reaches_the_authored_periods(pension_trellis):
     next_age = terminal_age
     payout_ages = []
     for period in trellis["periods"][1:]:
-        next_age = age.function(next_age, next_age, next_age)
+        next_age = age.func(next_age, next_age, next_age)
         if "payout" in period["stages"]:
             payout_ages.append(next_age)
 
@@ -121,13 +119,17 @@ def test_survival_builders_select_the_same_law_at_the_supplied_age(pension_trell
     baseline = source["periods"][1]["stages"]["survival"]["calibration"]["p_s"]
     probabilities = list(baseline)
     probabilities[65 - 17], probabilities[66 - 17] = 0.75, 0.6
-    survival = survival.calibrate({"calibration": {"p_s": probabilities}})
+    survival = calibrate(survival, {"calibration": {"p_s": probabilities}})
 
     for age, probability in [(65.0, 0.75), (66.0, 0.6)]:
-        inputs = {"age_sv": age, "V_sv[>]": zero_value, "V[>]": zero_value}
+        inputs = {
+            survival.cntn["age_sv"].func: age,
+            survival.cntn["V_sv"].func: zero_value,
+            survival.cntn["V"].func: zero_value,
+        }
         forward = survival.builder["dcsn", "cntn"].kernels(inputs=inputs)
         backward = survival.builder["cntn", "dcsn"].kernels(inputs=inputs)
-        extension = forward.laws["DistributionExtension:s"]
+        extension = forward.laws["ShockDraw:s"]
         assert backward.laws
         for law in (extension, *backward.laws.values()):
             (declaration,) = law.declarations
@@ -139,6 +141,6 @@ def test_survival_builders_select_the_same_law_at_the_supplied_age(pension_trell
             )
 
         value = aggregation_output(backward, "V")
-        assert "p_s[age_sv]" in value.kernel
-        assert value.arguments == ("age_sv", "V_sv≻", "V≻")
-        assert value.function(age, 10.0, 0.0, *value.parameter_values) == pytest.approx(10 * probability)
+        assert "p_s[age_sv≻]" in value.math
+        assert value.arguments == ("age_sv≻", "V_sv≻", "V≻")
+        assert value.func(age, 10.0, 0.0) == pytest.approx(10 * probability)

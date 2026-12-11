@@ -1,78 +1,12 @@
 """The operations over the author's trellis diagram, held as a dictionary.
 
-Positions identify occurrences and select recipe bindings. They are not
-implicit inputs to the stage operators.
-
-`specify_trellis` answers the trellis that `elaborate_trellis` and the three
-trellis verbs make, and copies each stage occurrence once: it constructs each
-distinct stage text once, places the stage at each of its positions without
-a copy, binds each occurrence by the inner forms of the stage verbs
-(`bellman.stage.binding_verbs`), which copy nothing, and `accrete` copies the
-occurrence when it appends its period. `assemble_trellis` is
-`specify_trellis` of the syntactic trellis `load_recipe` reads.
-`respecify_trellis` answers what `specify_trellis` answers for a syntactic
-trellis whose records changed, from the trellis specified before them: it
-keeps each occurrence whose record is unchanged and constructs, binds and
-copies the others alone.
-`elaborate_trellis` constructs each distinct stage text once, places a full
-copy of its stage at each of its positions and builds the result period by
-period through `accrete`, which appends one period. The three trellis verbs
-are `_bind` with one kind each; `_bind` copies each occurrence once, after
-binding it.
-
-The stages of one period share the parameters they declare under one name
-(`bellman.factory.period_parameters`), and the connections between the
-stage occurrences are selected once per reading
-(`bellman.factory.connections`). The order of a reading,
-written in `specify_trellis` and `respecify_trellis` and kept by
-`elaborate_trellis` and `accrete`, is: place the occurrences
-(`_placed`); reconcile the period parameters' declarations
-(`shared_parameters`) and select the connections on the symbolic
-occurrences, one `select_connections` over every period, which resolves
-the authored endpoints, groups the candidates of inference, checks the
-compatibility of each pair and selects the unique admissible ones,
-certifies the complete routes and checks the cycles (`_check_periods`,
-through `joins.checked_selection`), refusing an entry of no admitted shape
-and retaining connection conflicts on the draft; reconcile the
-values the records supply for the shared parameters and settings
-(`period_calibrations`, `period_settings`); bind every occurrence's
-calibration, then its methods, then its settings (`_bound_in_order`);
-accrete (`_accreted`); and select again under the bound values
-(`_rechecked`), the one reading at which a comparison reads a value, so
-that a claim that depends on a value is made at the value bound and not
-at a value requested. Nothing of the selection is written on the
-dictionary: every public query selects again from the occurrences and
-the entries it is given (`bellman.factory.joins`), and
-`connections.connection_report` presents the selection of a trellis.
-`AGENTS.md` lists the stage steps as elaborate, methodize, calibrate,
-configure; the trellis verbs bind in the order calibrate, methodize,
-configure (`_ORDER`, decision D36), and the stage verbs admit the
-calibration before or after the methods, so the two orders agree on what
-is bound and differ in the order of two steps the stage admits either
-way; neither is reordered here.
-
-One body binds one stage occurrence under one kind, `_bound_occurrence`, and
-one loop applies it, `_bound_in_order`, every position under one kind before
-the next, in the order calibrate, methodize, configure; `_bind` and
-`specify_trellis` both bind through that loop. The body applies the stage
-verb with the mapping the syntactic trellis holds at the position, the
-calibration and the settings with the period's values for the shared
-parameters and settings, once for each distinct version and mapping, and
-places the result, with the provenance of its own position, at the other
-positions of that version and mapping. The methods of an occurrence are the
-additions its record names, unioned with the stage text when the occurrence
-is constructed (`_constructed`), since the connectors of a trellis read the
-unioned stage (specification 0.7, F42 and F43): the methods verb finds every
-occurrence holding its record's additions and binds nothing, and a record
-whose additions changed is another construction, which `elaborate_trellis`
-and `respecify_trellis` make anew. Before the body applies a verb for a new
-version and mapping, it gives a version it makes of that version the answers
-an earlier one holding the very same records kept, so that the answers the
-graphs of one construction determine are computed once and not once for
-each mapping. `changed_positions` lists the positions a verb bound, a copy
-of a binding among them, since it is a new version of its position. Neither
-dictionary holds a graph; the joins of a period are read from its stages by
-`bellman.factory.joins`.
+Positions identify occurrences and select recipe bindings; they are not
+implicit inputs to the stage operators. A reading places the occurrences,
+reconciles the shared parameters' declarations, selects the connections on
+the symbolic occurrences, reconciles the values the records supply, binds
+the calibration, then the methods, then the settings, appends each period,
+and selects again under the bound values, the one reading at which a
+comparison reads a value. No dictionary holds a graph or a selection.
 """
 
 from __future__ import annotations
@@ -81,9 +15,11 @@ import hashlib
 from collections.abc import Mapping
 from copy import deepcopy
 from typing import NamedTuple
+from weakref import ref
 
 from bellman.factory.elaboration import (
     construct_stage,
+    latest_level,
     settings_files,
     stage_occurrence,
     stage_text_of,
@@ -102,9 +38,17 @@ from bellman.native.hypergraphs import copy_native
 from bellman.native.provenance import binding_provenance, grammar_versions, source_description
 from bellman.native.versions import carry_answers, replace_stage, same_records
 from bellman.refusals import FactoryError
-from bellman.stage.binding_verbs import calibrated_version, configured_version
+from bellman.stage.binding_verbs import calibrate, configured_version
 from bellman.stage.elaborated import ElaboratedStage
 from bellman.stage.levels import addition_records, holds_additions, load_additions
+from bellman.stage.results import (
+    carry_results,
+    discard_at,
+    has_results,
+    record_trellis_dependencies,
+    require_same_run,
+    supply_at,
+)
 from bellman.stage.sources import load_calibration, load_settings
 
 __all__ = [
@@ -115,12 +59,14 @@ __all__ = [
     "changed_positions",
     "configure_trellis",
     "copy_trellis",
+    "discard_trellis",
     "elaborate_trellis",
     "already_bound",
     "methodize_trellis",
     "positions",
     "respecify_trellis",
     "specify_trellis",
+    "supply_trellis",
 ]
 
 
@@ -184,7 +130,7 @@ def respecify_trellis(specified, before, syntactic, kinds=KINDS):
     record changed alone. `specified` is the trellis
     `specify_trellis(before, None, kinds)` answered for the syntactic
     trellis `before`, or that this function answered for it, with the same
-    `kinds` (model interface specification 0.4, unit L, Task 20). A
+    `kinds`. A
     position whose record `syntactic` writes as `before` writes it, by the
     SHA-256 of each as `repr` writes it, keeps the stage occurrence
     `specified` holds there, the same object; every other position is
@@ -277,6 +223,8 @@ def respecify_trellis(specified, before, syntactic, kinds=KINDS):
                     {
                         key: _at_position(copy_native(stage), h, key)
                         if (h, key) in bound
+                        else _without_result(stage)
+                        if bound
                         else stage
                         for key, stage in stages.items()
                     }
@@ -292,15 +240,14 @@ def respecify_trellis(specified, before, syntactic, kinds=KINDS):
     rest = _copy_without(syntactic, "periods", "inter_connectors")
     result = {**rest, "inter_connectors": inter_connectors, "periods": periods}
     _rechecked(result, _trellis_file(syntactic))
+    if not bound and any(has_results(stage) for stage in kept.values()):
+        return _carried(result, "respecify_trellis")
     return result
 
 
 def _check_same_frame(before, syntactic):
     """Refuses under `trellis-file-shape` two syntactic trellises that differ
-    in anything but the records at their positions: an entry of the trellis
-    besides `periods`, or a period's own entries, the keys of its stages in
-    their order among them, each compared as `repr` writes it. The refusal
-    names the first entry that differs."""
+    in anything but the records at their positions."""
 
     def frame(trellis):
         return {
@@ -334,8 +281,7 @@ def _without(mapping, *names):
 
 def _same_record(earlier, record):
     """Whether a position's record is unchanged: the very same stage object
-    where either is one, and otherwise the same SHA-256 of the two records as
-    `repr` writes them."""
+    where either is one, and otherwise the same digest."""
     if isinstance(earlier, ElaboratedStage) or isinstance(record, ElaboratedStage):
         return earlier is record
     return _record_digest(earlier) == _record_digest(record)
@@ -348,12 +294,10 @@ def _record_digest(record):
 
 def _check_kept_kinds(kept, found, renewed, order):
     """Refuses under `record-shape` a kept position whose record is a mapping
-    and whose occurrence is no stage, or holds a calibration or a settings
-    binding of a kind not in `order`, or none of such a kind in it, since
-    `specify_trellis` binds such a position under the kinds of `order` alone.
-    The methods of an occurrence are its construction's and no binding, so
-    the kind `methods` is not compared."""
+    and whose occurrence is no stage or not bound under `order` alone."""
     renewed_at = {(place.h, place.key) for place in renewed}
+    # the methods of an occurrence are its construction's and no binding, so
+    # the kind `methods` is not compared
     valued = tuple(kind for kind in order if kind in _VERBS)
     for place in found:
         if (place.h, place.key) in renewed_at or isinstance(place.stage, ElaboratedStage):
@@ -377,9 +321,7 @@ def _check_kept_kinds(kept, found, renewed, order):
 
 def _at_position(stage, h, key):
     """`stage` with `position` in its provenance set to `{"h": h, "key":
-    key}`, the place of the other entries kept, as `accrete` records the
-    position of each stage occurrence it appends. This position is the
-    occurrence's address, not an economic input."""
+    key}`, as `accrete` records the position of each occurrence it appends."""
     position = {"h": h, "key": key}
     return replace_stage(stage, provenance=freeze({**stage.provenance, "position": position}))
 
@@ -388,11 +330,11 @@ def elaborate_trellis(syntactic, previous=None):
     """The elaborated trellis of a syntactic trellis, no calibration and no
     settings bound. Each distinct stage text, with the additions its record
     names unioned into it, is constructed once for each origin and each
-    selection of additions (specification 0.7, D3), and a full copy of its
+    selection of additions, and a full copy of its
     stage is placed at each of its positions, its address in its provenance,
     so that no two positions share an object; the connectors therefore read
     the unioned stage, so that an addition which adds a coordinate or an
-    arrival builder changes what a connector joins (F42, F43). A position
+    arrival builder changes what a connector joins. A position
     that already holds a stage is copied, the copy at its new position. With
     `previous`, a position whose record's text and additions, by their
     digests and origins, are those of the stage `previous` holds at the same
@@ -417,13 +359,10 @@ def elaborate_trellis(syntactic, previous=None):
 
 
 def _accreted(syntactic, by_period, mappings):
-    """The trellis built period by period from the stage occurrences
-    `by_period` holds, by period and key, with the mapping of `mappings`
-    between each pair of adjacent periods and every other key of
-    `syntactic` copied by `deepcopy`: each period's shape is checked
-    (`_check_appended_period`) and the period appended (`_appended`), which
-    copies each stage occurrence once. The connections were selected by
-    `_check_periods` before, so no period is selected again here."""
+    """The trellis built period by period from the stage occurrences that
+    `by_period` holds and the mappings `mappings` between adjacent periods."""
+    # each period was checked, and the connections selected, by
+    # `_check_periods` before, so no period is checked or selected again here
     result = {
         **_copy_without(syntactic, "periods", "inter_connectors"),
         "periods": [],
@@ -432,24 +371,15 @@ def _accreted(syntactic, by_period, mappings):
     for h, period in enumerate(syntactic["periods"]):
         built = {**_copy_without(period, "stages"), "stages": by_period.get(h, {})}
         mapping = None if h == 0 else mappings[h - 1]
-        _check_appended_period(built, mapping, h)
         result = _appended(result, built, mapping)
     return result
 
 
 def _check_periods(syntactic, by_period, mappings):
-    """Refuses the periods of `syntactic`, with the stage occurrences
-    `by_period` holds by period and key, before anything is bound: each
-    period's shape and an inter-period mapping of `mappings` that is no
-    mapping (`_check_appended_period`), the declarations of the parameters
-    the stages of a period share (`shared_parameters`), and the one
-    selection of the connections over every period on the symbolic
-    occurrences (`joins.checked_selection`), which refuses an entry of no
-    admitted shape and retains duplicate claims and cycles as diagnostics
-    on the draft. A refusal names the trellis
-    file where the provenance of `syntactic` holds its path.
-    `elaborate_trellis`, `specify_trellis` and `respecify_trellis` check
-    their periods here, so that the three refuse a trellis alike."""
+    """Checks the periods of `syntactic`, with the stage occurrences that
+    `by_period` holds, before anything is bound."""
+    # `elaborate_trellis`, `specify_trellis` and `respecify_trellis` check
+    # their periods here, so that the three refuse a trellis alike
     file = _trellis_file(syntactic)
     periods = []
     for h, period in enumerate(syntactic["periods"]):
@@ -468,19 +398,19 @@ def _check_periods(syntactic, by_period, mappings):
 
 def _rechecked(trellis, file):
     """The selection of the connections of `trellis` under the values its
-    occurrences hold, refused as `_check_periods` refuses the symbolic
-    selection: the recheck after the binding, at which a comparison reads a
-    value, the one reading of the construction that does."""
+    occurrences hold, refused as `_check_periods` refuses the symbolic one."""
     checked_selection(
-        trellis["periods"], trellis["inter_connectors"], 0, file,
+        trellis["periods"],
+        trellis["inter_connectors"],
+        0,
+        file,
         rules=("connector-shape",),
     )
 
 
 def _elaborated(period):
     """Whether every stage of a period is an `ElaboratedStage`, so that its
-    fields are read; a period holding a record is checked when
-    `elaborate_trellis` constructs it."""
+    fields are read."""
     return all(isinstance(stage, ElaboratedStage) for stage in period["stages"].values())
 
 
@@ -498,9 +428,8 @@ def _trellis_file(syntactic):
 
 
 def _inter_period_mappings(syntactic):
-    """The list `inter_connectors` of a syntactic trellis, which holds one
-    mapping per adjacent pair of periods; another length is refused under
-    `trellis-file-shape`."""
+    """The list `inter_connectors` of a syntactic trellis, refused under
+    `trellis-file-shape` unless it has one entry for each adjacent pair."""
     mappings, pairs = syntactic["inter_connectors"], max(len(syntactic["periods"]) - 1, 0)
     if len(mappings) != pairs:
         raise FactoryError(
@@ -514,14 +443,8 @@ def _inter_period_mappings(syntactic):
 
 
 def _sorted_positions(found, previous):
-    """The positions `found` sorted into three: a position holding a stage
-    keeps it; a position whose record's text and origin are those of the
-    stage `previous` holds there takes that stage; any other record's text is
-    to be constructed. Answers `(h, key, address, stage or record, the key
-    of its text or None)` for each position, and the texts to construct,
-    each once, by `(digest, origin)`, with the addresses of the positions
-    that hold it. A record `stage_text_of` refuses gains the note naming its
-    position; two texts of one digest are refused under `record-shape`."""
+    """`(h, key, address, stage or record, the key of its text or None)` for
+    each position of `found`, and the texts to construct, each once."""
     inventory, texts = [], {}
     for h, key, address, occurrence in found:
         if isinstance(occurrence, ElaboratedStage):
@@ -571,8 +494,7 @@ def _unchanged_stage_at(previous, h, key, source):
 
 def _construction_of(stage):
     """What the construction of a stage version depended on, as its provenance
-    records it: the digest and the origin of its text and those of each
-    addition read into it, comparable with `StageText.construction`."""
+    records it, comparable with `StageText.construction`."""
     provenance = stage.provenance
     return (provenance.get("sha256"), provenance.get("origin")) + tuple(
         (addition["sha256"], addition["path"]) for addition in provenance.get("additions", ())
@@ -595,11 +517,7 @@ def _constructed(texts):
 
 
 def _placed(inventory, constructed, version_record):
-    """The stage at each position of `inventory`, by period and key: a stage
-    kept or taken from the earlier trellis as it is, and for a record the
-    version of its constructed stage whose provenance `stage_occurrence`
-    writes, its position among it; a refusal gains the note naming the
-    position."""
+    """The stage at each position of `inventory`, by period and key."""
     by_period = {}
     for h, key, address, occurrence, construction in inventory:
         try:
@@ -633,11 +551,11 @@ def _copy_without(mapping, *names):
 def accrete(trellis, period, inter_connector=None, *, file=None):
     """The trellis with `period` appended at the end of `periods`, the period
     earlier in time, and `inter_connector`, the mapping from its continuation
-    fields to the arrival fields of the period appended before it, written at
+    variables to the arrival variables of the period appended before it, written at
     `inter_connectors[len(periods) - 2]`, the entry that joins the appended
     period to the one before it, `{}` when none is given. The terminal period,
     appended first, takes no mapping. In backward evaluation the appended
-    period reads fields returned by the period already present.
+    period reads variables returned by the period already present.
     The result is a new dictionary: the
     earlier periods' stage objects are the same objects under copied period
     dictionaries, and the appended period is copied, its stages by
@@ -651,21 +569,21 @@ def accrete(trellis, period, inter_connector=None, *, file=None):
     Duplicate claims, cycles and unresolved or ambiguous endpoints remain
     as diagnostics of the selection; order and transport operations check
     their own requirements. A period that holds records is checked when
-    `elaborate_trellis` constructs it. No existing record is rewritten."""
+    `elaborate_trellis` constructs it. A `MakeStage` among the stages enters
+    as the level it made last. No existing record is rewritten."""
     positions(trellis)
     n = len(trellis["periods"])
     _check_appended_period(period, inter_connector, n)
-    result = _appended(trellis, period, inter_connector)
+    # a `MakeStage` enters the period as the level it made last
+    stages = {key: latest_level(stage) for key, stage in period["stages"].items()}
+    result = _appended(trellis, {**period, "stages": stages}, inter_connector)
     _checked_joins(result, n, file)
     return result
 
 
 def _appended(trellis, period, inter_connector):
     """`accrete`'s result before its checks: the trellis with `period`
-    appended, copied, its stages by `copy_native` and each at its new
-    position, and `inter_connector`, `{}` where none is given, written at
-    the end of `inter_connectors` where the trellis holds a period
-    already."""
+    appended, copied, and `inter_connector`, `{}` where none is given."""
     n = len(trellis["periods"])
     appended = copy_trellis({**period, "connectors": list(period.get("connectors") or [])})
     for key, stage in appended["stages"].items():
@@ -675,7 +593,11 @@ def _appended(trellis, period, inter_connector):
     # `connectors` lists are copied, so that a write into the result changes no
     # argument; the stage objects they hold are the same objects
     earlier = [
-        {**held, "stages": dict(held["stages"]), "connectors": list(held["connectors"])}
+        {
+            **held,
+            "stages": {key: _without_result(stage) for key, stage in held["stages"].items()},
+            "connectors": list(held["connectors"]),
+        }
         for held in trellis["periods"]
     ]
     result = {
@@ -691,15 +613,8 @@ def _appended(trellis, period, inter_connector):
 
 
 def _checked_joins(trellis, n, file):
-    """Where every stage of `periods[n]` of `trellis`, the period appended
-    last, is an `ElaboratedStage`: reconciles the declarations of the
-    parameters its stages share, refusing two whose sets have no
-    intersection the package reads (`shared_parameters`), and selects the
-    connections of the period and, where every stage of `periods[n - 1]` is
-    an `ElaboratedStage` too, of the mapping `inter_connectors[n - 1]`
-    between the two (`joins.checked_selection`), refusing an entry of no
-    admitted shape and retaining duplicate claims and cycles on the draft; a
-    refusal names `file`, the trellis file, where it is given."""
+    """Reconciles the shared parameters and selects the connections of
+    `periods[n]`, the period appended last, where its stages are elaborated."""
     periods = trellis["periods"]
     appended = periods[n]
     if not _elaborated(appended):
@@ -707,7 +622,10 @@ def _checked_joins(trellis, n, file):
     shared_parameters(appended["stages"], f"periods[{n}]", file)
     if n > 0 and _elaborated(periods[n - 1]):
         checked_selection(
-            [periods[n - 1], appended], [trellis["inter_connectors"][n - 1]], n - 1, file,
+            [periods[n - 1], appended],
+            [trellis["inter_connectors"][n - 1]],
+            n - 1,
+            file,
             rules=("connector-shape",),
         )
     else:
@@ -716,9 +634,7 @@ def _checked_joins(trellis, n, file):
 
 def _check_appended_period(period, inter_connector, n):
     """Refuses under `trellis-file-shape` a period to be appended at index
-    `n` that is no mapping with `stages` or holds `connectors` that are no
-    list, a mapping given with the terminal period, the first appended, and
-    an inter-period connector that is no mapping."""
+    `n`, or its `inter_connector`, of no admitted shape."""
     if not isinstance(period, Mapping) or not isinstance(period.get("stages"), Mapping):
         raise FactoryError(
             "a period is a mapping with its stage occurrences "
@@ -788,25 +704,26 @@ def configure_trellis(elaborated, syntactic):
     return _bind(elaborated, syntactic, ("settings",))
 
 
-# the inner form of the stage verb that binds each kind of binding source a
-# verb binds at the trellis, which copies nothing; its caller copies the
-# version once. The methods of an occurrence are read at its construction.
+# the operator, or for the settings its inner form `configured_version`,
+# that binds each kind of binding source a verb binds at the trellis; each
+# returns a new version, which its caller copies once. The methods of an
+# occurrence are read at its construction.
 # The settings bind with the record's settings files (`_bound_once`).
 _VERBS = {
-    "calibration": calibrated_version,
+    "calibration": calibrate,
     "settings": configured_version,
 }
 
-# the kinds in the order the bindings are made, calibrate, methodize,
-# configure (D36)
+# the kinds in the order of the layers, parameters, methods, settings, in
+# which the operators `calibrate`, `methodize` and `configure` are applied
 _ORDER = ("calibration", "methods", "settings")
 
 
 def _in_order(kinds):
     """The kinds `kinds` names, in the order the bindings are made,
-    calibration, methods, settings, whatever order `kinds` writes them in. A
-    kind that is none of the three is refused with a ValueError, which names
-    `kinds` as written, so that a string, read as its characters, is seen."""
+    calibration, methods, settings, whatever order `kinds` writes them in."""
+    # the refusal names `kinds` as written, so that a string, read as its
+    # characters, is seen
     written, kinds = kinds, tuple(kinds)
     unknown = [kind for kind in kinds if kind not in _ORDER]
     if unknown:
@@ -817,18 +734,8 @@ def _in_order(kinds):
 
 
 def _bind(elaborated, syntactic, kinds=KINDS):
-    """The trellis with the stage verbs of `kinds`, all three by default,
-    applied at every position whose mapping in the syntactic trellis differs
-    from what the stage occurrence holds, in the order calibrate, methodize,
-    configure whatever order `kinds` writes, every position bound under one
-    kind before the next (`_bound_in_order`); a position whose mapping is
-    bound already, or where the syntactic trellis holds a stage object,
-    which has no mapping to bind, keeps its version. Each position's version
-    is then copied once, by `copy_native`, so that no two positions share an
-    object. A refusal of a stage verb gains the notes naming the position and
-    the kind. Where the calibration is bound, the connections are selected
-    again under the bound values (`_rechecked`), as `specify_trellis`
-    selects them after its binding."""
+    """The trellis with the operators of `kinds` applied at every position
+    whose mapping in `syntactic` differs from what its occurrence holds."""
     order = _in_order(kinds)
     found = _stages_with_records(elaborated, syntactic)
     by_period = {}
@@ -859,22 +766,16 @@ _PERIOD_SUPPLIES = (("calibration", period_calibrations), ("settings", period_se
 
 def _period_values(order, found, by_period, file):
     """The mapping to bind at each position of `found`, by kind, for the
-    calibration and for the settings, as `period_calibrations` and
-    `period_settings` answer them for the stage occurrences `by_period`
-    holds, each where `order` binds its kind and nothing otherwise; the
-    methods are each record's own."""
-    places = [(h, key, address, record) for h, key, address, record in found]
+    calibration and the settings where `order` binds the kind, else `{}`."""
     return {
-        kind: supply(places, by_period, file) if kind in order else {}
+        kind: supply(found, by_period, file) if kind in order else {}
         for kind, supply in _PERIOD_SUPPLIES
     }
 
 
 def _supplied_changed(stage, supplied, position):
-    """Whether a mapping the period supplies for the kept `position`, its
-    calibration or its settings in `supplied`, differs from the one its
-    occurrence `stage` holds: a mapping that `already_bound` finds unbound;
-    None, a stage object's position, differs from nothing."""
+    """Whether a mapping, not None, that the period supplies in `supplied` for
+    the kept `position` is not `already_bound` in its occurrence `stage`."""
     return any(
         mapping is not None and not already_bound(stage, kind, mapping)
         for kind, mappings in supplied.items()
@@ -883,48 +784,25 @@ def _supplied_changed(stage, supplied, position):
 
 
 def _bound_in_order(order, found, by_period, supplied):
-    """`by_period`, the stage occurrences by period and key, with each kind of
-    `order` bound in turn at every position of `found`, `(h, key, address,
-    record)`, the record read from the syntactic trellis, the calibration
-    and the settings with the mapping `supplied` holds for the position
-    under their kind, the record's own with the period's values for the
-    parameters and the settings the stage shares (`period_calibrations`,
-    `period_settings`): the version `by_period` holds at a position is
-    replaced by the one `_bound_occurrence` answers. Every position is bound
-    under one kind before the next, so that a refusal is the one the trellis
-    verbs, applied one after the other, raise. No version is copied; the
-    caller copies each position once."""
+    """Places in `by_period`, the stage occurrences by period and key, the
+    new version that each kind of `order` binds, in turn at every position
+    of `found`, no version copied; the methods, read at the construction,
+    bind nothing."""
     for kind in order:
+        if kind not in _VERBS:
+            continue
         bound = {}
         for h, key, address, record in found:
-            mapping = (
-                supplied[kind][h, key]
-                if kind in supplied
-                else None
-                if isinstance(record, ElaboratedStage)
-                else record[kind]
-            )
             by_period[h][key] = _bound_occurrence(
-                kind, by_period[h][key], record, mapping, address, bound
+                kind, by_period[h][key], record, supplied[kind][h, key], address, bound
             )
-    return by_period
 
 
 def _bound_occurrence(kind, stage, record, mapping, address, bound):
-    """The version of `stage`, the stage occurrence at `address`, that binds
-    `mapping`, the mapping of `kind` its record holds, before its copy:
-    `stage` itself where `mapping` is None, as at a position whose `record`
-    is a stage object, which has no mapping to bind, where `stage` holds
-    that binding already (`already_bound`), or under the kind `methods`,
-    whose additions the occurrence was constructed with; and otherwise the
-    version `_bound_once` binds, which carries, under
-    `provenance["source_lists"]`, the record's list for the kind bound, the
-    fill it holds marked bound, beside the elaboration's lists for the other
-    kinds. `bound` holds the versions the stage verb of `kind` bound, by
-    `_pair`. A refusal gains the note naming the position and the note
-    naming the kind."""
+    """The version of `stage` at `address` that binds `mapping` of `kind`, or
+    `stage` itself where `mapping` is None or bound already."""
     try:
-        if kind not in _VERBS or mapping is None or already_bound(stage, kind, mapping):
+        if mapping is None or already_bound(stage, kind, mapping):
             return stage
         return _with_source_list(_bound_once(kind, stage, mapping, bound, record), record, kind)
     except Exception as error:
@@ -934,15 +812,8 @@ def _bound_occurrence(kind, stage, record, mapping, address, bound):
 
 
 def _stages_with_records(elaborated, syntactic):
-    """`(h, key, address, stage occurrence, record)` at every position of the
-    first trellis, the record read from the second by `(h, key)`, since the
-    order of the keys of a period carries no meaning: refused under
-    `trellis-file-shape` where the two hold different positions, under
-    `record-shape` where a position of the first holds a record, a position of
-    the second holds neither a record nor a stage, a record's calibration or
-    settings is no mapping, or a record's text or additions differ from the
-    held version's, which `elaborate_trellis(syntactic, elaborated)`
-    constructs again."""
+    """`(h, key, address, stage occurrence, record)` at every position of
+    `elaborated`, the record read from `syntactic` by `(h, key)`."""
     left, right = positions(elaborated), positions(syntactic)
     held = {(position.h, position.key) for position in left}
     given = {(position.h, position.key) for position in right}
@@ -956,6 +827,7 @@ def _stages_with_records(elaborated, syntactic):
             write="the syntactic trellis the elaborated one "
             "was made from, or one of the same periods and keys",
         )
+    # the order of the keys of a period carries no meaning
     records = {(position.h, position.key): position.stage for position in right}
     for h, key, address, occurrence in left:
         record = records[h, key]
@@ -1031,34 +903,23 @@ def already_bound(stage, kind, mapping):
 
 
 def _bound_once(kind, stage, mapping, bound, record):
-    """The version the stage verb of `kind` binds of `stage` with `mapping`,
-    before its copy, the verb's inner form applied once for each key of
-    `_pair`: at the first position of a key the inner form's version, kept in
-    `bound`; at each later position that version with the provenance
-    `binding_provenance` records for `stage`. Before the inner form is
-    applied at the first position of a key, a version this call makes of
-    `stage` (`replace_stage`) is given the answers kept by a version in
-    `bound` that holds the very same records (`versions.carry_answers`), and
-    the inner form is applied to that version: the occurrences of one stage
-    text hold its construction's records, so the answers its graphs
-    determine are computed once for the text and not once for each key.
-    `stage` itself keeps its own answers. `record`, the occurrence's record,
-    supplies the settings files `configured_version` reads for the related
-    locations of a refused setting (`settings_files`), as `elaborate_stage`
-    and `bind_stage` pass them; the calibration takes none. The caller
-    copies the version once."""
+    """The version the operator of `kind` binds of `stage` with `mapping`,
+    the operator, or for the settings its inner form, applied once for each key
+    of `_pair`."""
     loaded = SOURCE_READERS[kind](mapping)
     pair = _pair(stage, loaded)
     if pair in bound:
         first = bound[pair]
         provenance = binding_provenance(stage, first.provenance["operation"], mapping, loaded)
         return replace_stage(first, provenance=provenance)
+    # the occurrences of one stage text hold its construction's records, so
+    # the answers its graphs determine are computed once for the text and
+    # not once for each key
     earlier = next((version for version in bound.values() if same_records(version, stage)), None)
-    # the inner form binds in place a version this call makes, which holds
-    # the records of `stage`, since `stage` can be an object of the caller's
-    # (specification 0.6 §4.1)
-    stage = replace_stage(stage)
     if earlier is not None:
+        # the answers are given to a version this call makes, which holds
+        # the records of `stage`; `stage` can be an object of the caller's
+        stage = replace_stage(stage)
         carry_answers(earlier, stage)
     # the settings bind with the record's settings files, so that a setting
     # refused outside its set carries its key's position in its file and an
@@ -1069,19 +930,15 @@ def _bound_once(kind, stage, mapping, bound, record):
 
 
 def _pair(stage, loaded):
-    """The key of a version and the loaded mapping a verb binds to it, under
-    which `_bound_once` applies the verb once: the version's text by its
-    digest and origin, the package and grammar that constructed it and the
-    sources of its three mappings, as its provenance records them; and its
-    three bindings and the loaded mapping as `repr` writes them
-    (`written_bindings`), which keeps the order of each mapping's keys and
-    the type of each value. Two versions of one key hold the same graphs and
-    bindings written alike, so the verb makes of both the same version,
-    written alike, apart from its provenance; a version prints each binding
-    in the order its keys are written."""
+    """The key of a version and the loaded mapping an operator binds to it,
+    under which `_bound_once` applies the operator once."""
+    # two versions of one key hold the same graphs and bindings written alike,
+    # so the operator makes of both the same version, apart from provenance
     recorded = {
         name: stage.provenance.get(name) for name in ("sha256", "origin", "versions", "sources")
     }
+    # `repr` keeps the order of each mapping's keys and the type of each value;
+    # a version prints each binding in the order its keys are written
     written = written_bindings(stage) + [plain_python(loaded)]
     return source_description(recorded)["sha256"], repr(written)
 
@@ -1104,9 +961,8 @@ def written_bindings(stage):
 
 
 def _with_source_list(version, record, kind):
-    """`version` with the record's source list of `kind` under
-    `provenance["source_lists"]`, beside the lists it holds, where the record
-    holds one."""
+    """`version` with the record's source list of `kind` added under
+    `provenance["source_lists"]`, where the record holds one."""
     lists = record.get("provenance", {}).get("source_lists", {})
     if kind not in lists:
         return version
@@ -1208,6 +1064,162 @@ def positions(trellis):
                 TrellisPosition(h=h, key=key, address=f"{where}.stages[{key!r}]", stage=occurrence)
             )
     return found
+
+
+def supply_trellis(trellis, objects=None, *, record=None):
+    """The trellis with the objects of the mapping `objects` attached to
+    private occurrences. Each key is `(period, stage key, reading)`, the
+    reading as `stage.supply` takes it, read on the stage at that position or
+    on another version of it. The input trellis is never updated.
+
+    See `docs/Bellman-Sym/API/factory/trellis-factory.md` §10.
+    """
+    return _carried(trellis, "supply_trellis", objects, record)
+
+
+def discard_trellis(trellis, *keys):
+    """The trellis with the objects that `keys` name discarded on private
+    occurrences, each key `(period, stage key, reading)` as `supply_trellis`
+    takes it. The input trellis is never updated.
+
+    See `docs/Bellman-Sym/API/factory/trellis-factory.md` §10.
+    """
+    result = _carried(trellis, "discard_trellis")
+    found = {(place.h, place.key): place for place in positions(result)}
+    grouped = _at_trellis_positions(found, dict.fromkeys(keys), "discard_trellis")
+    for position, readings in grouped.items():
+        discard_at(found[position].stage, readings, verb="discard_trellis")
+    return result
+
+
+def _carried(trellis, verb, objects=None, record=None):
+    """The trellis with a private occurrence at each position, which holds the
+    run the occurrence there held and the objects `objects` names for that
+    position; `verb` is the operation called, which a refusal names."""
+    found = {(place.h, place.key): place for place in positions(trellis)}
+    grouped = _at_trellis_positions(found, objects, verb)
+    stages = {}
+    checked = set()
+    for key, place in found.items():
+        stage = place.stage
+        if not isinstance(stage, ElaboratedStage):
+            raise FactoryError(
+                f"{verb} attaches numerical objects to the occurrences of an elaborated trellis.",
+                rule="record-shape",
+                address=place.address,
+            )
+        if grouped:
+            require_same_run(stage, record, verb)
+        private = _at_position(stage, place.h, place.key)
+        if stage.provenance.get("position") == private.provenance["position"]:
+            carry_results(stage, private, trellis, checked, verb)
+        if key in grouped:
+            supply_at(private, grouped[key], record=record, verb=verb)
+        stages[key] = private
+    result = {
+        **_copy_without(trellis, "periods"),
+        "periods": [
+            {
+                **_copy_without(period, "stages"),
+                "stages": {key: stages[h, key] for key in period["stages"]},
+            }
+            for h, period in enumerate(trellis["periods"])
+        ],
+    }
+
+    attached = [stage for stage in stages.values() if has_results(stage)]
+    if attached:
+        check = _trellis_dependency_check(result, stages)
+        for stage in attached:
+            record_trellis_dependencies(stage, check)
+    return result
+
+
+def _trellis_dependency_check(trellis, stages):
+    """The check for changes to a run's trellis inputs."""
+    held = {key: (ref(stage), stage.bindings, stage.provenance) for key, stage in stages.items()}
+    within = deepcopy([period["connectors"] for period in trellis["periods"]])
+    between = deepcopy(trellis["inter_connectors"])
+
+    def first_change(candidate):
+        try:
+            return _changed_dependency(candidate, held, within, between)
+        except (TypeError, AttributeError, ValueError, RuntimeError):
+            return "the trellis structure"
+
+    return first_change
+
+
+def _changed_dependency(trellis, held, within, between):
+    """The first change in the trellis inputs of the run, or None."""
+    periods = trellis.get("periods", ())
+    if len(periods) != len(within):
+        return "the number of periods"
+    if trellis.get("inter_connectors") != between:
+        return "the inter-period connectors"
+    seen = set()
+    for h, period in enumerate(periods):
+        if period.get("connectors") != within[h]:
+            return f"the connectors in period {h}"
+        for key, current in period.get("stages", {}).items():
+            position = (h, key)
+            seen.add(position)
+            entry = held.get(position)
+            where = f"stage {key!r} in period {h}"
+            if entry is None:
+                return f"an added {where}"
+            stage, bindings, provenance = entry
+            if current is None or current is not stage():
+                return f"the occurrence of {where}"
+            if current.bindings.calibration != bindings.calibration:
+                return f"the calibration of {where}"
+            if current.bindings.settings != bindings.settings:
+                return f"the settings of {where}"
+            if current.provenance.get("additions") != provenance.get("additions"):
+                return f"the methods of {where}"
+            if current.bindings is not bindings or current.provenance is not provenance:
+                return f"the binding record of {where}"
+    missing = next((position for position in held if position not in seen), None)
+    if missing is not None:
+        h, key = missing
+        return f"the missing stage {key!r} in period {h}"
+    return None
+
+
+def _at_trellis_positions(found, objects, verb):
+    """The objects of the mapping `objects` grouped by position, each group a
+    mapping from the reading to its object."""
+    grouped = {}
+    if objects is None:
+        return grouped
+    if not isinstance(objects, Mapping):
+        raise FactoryError(
+            f"{verb} takes the supplied objects in a mapping.",
+            rule="record-shape",
+            address=verb,
+        )
+    for key, value in objects.items():
+        if (
+            not isinstance(key, tuple)
+            or len(key) != 3
+            or type(key[0]) is not int
+            or key[:2] not in found
+        ):
+            raise FactoryError(
+                f"{verb} finds no trellis position at {key!r}; a key is "
+                "(period, stage key, reading).",
+                rule="record-shape",
+                address=verb,
+            )
+        grouped.setdefault(key[:2], {})[key[2]] = value
+    return grouped
+
+
+def _without_result(stage):
+    """The stage with its attachments omitted after a revision."""
+    if isinstance(stage, ElaboratedStage) and has_results(stage):
+        return copy_native(stage)
+    return stage
 
 
 def copy_trellis(value):

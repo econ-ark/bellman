@@ -1,26 +1,12 @@
 """The identity of a wire, a box, a definition and a condition.
 
 An identity is one small frozen record, made by the constructor of `Identity`
-and read by its attributes. Its printed form is its spelling: `cons:dcsn:c`
-for a field wire, `cons:function:cntn:V` for a function wire,
-`cons:g:dcsn_to_cntn` for a law of motion, `cntn_to_dcsn:Expectation:1` for a
-primitive operator box. Where DisCoPy needs a string, the name of an `Ob` or
-of a `Box`, it is given `str(identity)`, and no other code writes a spelling.
-A reader takes the kind, the perch, the field, the occurrence or the owner of
-an identity from its attributes and never splits its spelling, so that a
-field named `result` or a stage name holding a colon cannot be misread. A
-name that would collide with the spelling is refused here, under the rule
-`identity-collision` of `refusals.RULES`.
-
-The namespaces of the record are the wires, the boxes, the definitions and
-the identities a condition names. The record also spells the two set names of
-the typing pass whose second segment is one of its namespaces:
-`<stage>:set:<address>:<position>`, the anonymous set written at a position
-of the text, and `primitive:set:<name>`. The pass's other names,
-`<identity>:domain`, `<identity>:domain-site:<n>`, `<identity>:subjects`,
-`unresolved:<address>:…` and `opaque:<identity>`, name a set term and no
-wire, box, definition or condition; their segments belong to no namespace of
-the record, and they are plain strings.
+and read by its attributes. Its printed form is its spelling, `cons:dcsn:c`
+for a field wire. Where DisCoPy needs a string, it is given `str(identity)`,
+and no other code writes a spelling. A reader takes the kind, the perch, the
+field, the occurrence or the owner of an identity from its attributes and
+never splits its spelling, so that a field named `result` or a stage name
+holding a colon cannot be misread.
 """
 
 from __future__ import annotations
@@ -40,11 +26,12 @@ STAGE_KINDS = (
     "field",  # <stage>:<perch>:<field>
     "function",  # <stage>:function:<perch>:<field>[:g][:<owner>]; <stage>:function:<name>
     "choice",  # <stage>:choice:<perch>:<field>[:<owner>]
+    "var",  # <stage>:var:<perch>:<field>, the population variable of an initial wire
     "measure",  # <stage>:measure:<perch>[:<label>][:<mark>][:<subjects>]
     "alias",  # <stage>:alias:<address>:<field>
     "set",  # <stage>:set:<name>
     "parameter",  # <stage>:parameter:<name>
-    "derived",  # <stage>:derived:<name>, a derived parameter (AMD-MT-003, build contract §5)
+    "derived",  # <stage>:derived:<name>, a derived parameter
     "setting",  # <stage>:setting:<name>, a numerical setting a methods file declares
     "multiplier",  # <stage>:multiplier:<name>
     "distribution",  # <stage>:distribution:<subjects>
@@ -67,10 +54,10 @@ OPERATOR_KINDS = (
     "Expectation",
     "Evaluation",
     "Argmax",
-    "DistributionExtension",
+    "ShockDraw",
     "PolicyInsertion",
     "Pushforward",
-    "distribution-extended-measure",
+    "measure-with-shock",
 )
 
 # The kinds spelled without a stage and without an address.
@@ -95,7 +82,7 @@ RESERVED_TAILS = ("result", "declared", "merged")
 MARKS = {
     "function": ("g",),
     "choice": ("g",),
-    "measure": ("with-policy", "with-distribution"),
+    "measure": ("with-policy", "with-shock"),
     "external": ("result",),
     "primitive": ("set",),
 }
@@ -103,7 +90,7 @@ MARKS = {
 # written where the spelling writes its own, would spell two identities alike,
 # so the constructor refuses it there: equality is by the spelling, which the
 # constructor keeps injective on the fields it admits.
-QUALIFIERS = ("g", "with-policy", "with-distribution") + RESERVED_TAILS
+QUALIFIERS = ("g", "with-policy", "with-shock") + RESERVED_TAILS
 
 # The separator of the segments of a spelling. An authored name containing it
 # would add a segment, so the constructor refuses it.
@@ -121,9 +108,9 @@ class Identity:
     (`policy.InvEuler`) or the source address at which the identity is made:
     the first segment of an operator box's name, the last segment of a law
     of motion's, an aggregator's and an alias's.
-    `perch` is the information set of a wire: `arvl`, `dcsn`, `cntn`, or
-    `shck` for a shock. `field` is the name of the field, the parameter, the
-    set or the function the identity carries, and on a measure the label of
+    `perch` identifies the wire’s stage node (`arvl`, `dcsn`, `cntn`).
+    A shock uses the marker `shck`. `field` names the variable, parameter,
+    set or function the identity carries, and on a measure the label of
     the branch it stands on (`keep`). `owner` holds a name, the block or the
     `!node` that reads an occurrence where several read one statement, or a
     nested identity, the function a formal parameter belongs to. `subjects`
@@ -132,14 +119,14 @@ class Identity:
     aggregation within its statement, or counts the merged boxes of one
     owner. `mark` is the last
     qualifier: `g` for a function composed with a law of motion,
-    `with-policy` and `with-distribution` for a measure, and the three
+    `with-policy` and `with-shock` for a measure, and the three
     reserved words `result`, `declared` and `merged`. Rows write `result` on
     an occurrence's result wire and `merged` on a merged box, and readers
     test for both. No row writes `declared` and no module reads it since the
     `Selection` kind retired; the word stays in `RESERVED_TAILS` only because
     the identity-collision refusal text of `refuse_colliding_name` names the
     three words, and a refusal text changes only in a re-recording AAS
-    approves (DR-0798).
+    approves.
 
     `str(identity)` is the spelling, and `repr` is the repr of the spelling,
     so that a message that prints an identity with `!r` prints its spelling
@@ -150,7 +137,7 @@ class Identity:
 
     `mark` writes three things, which the constructor tells apart by the
     kind: the last qualifier of a wire or a box (`g`, `with-policy`,
-    `with-distribution`, `result`, `declared`, `merged`); the segment after
+    `with-shock`, `result`, `declared`, `merged`); the segment after
     `primitive` of a primitive set, the `set` of `primitive:set:<name>`; and
     the position of the text at which an anonymous set of the typing pass is
     written, the `('domain', 'β')` of `<stage>:set:<address>:<position>`. The
@@ -223,10 +210,8 @@ class Identity:
     # -- the spelling is injective on the fields admitted --------------------
 
     def _one_middle_segment(self):
-        """A primitive operator box writes one of `field`, `occurrence` and
-        `subjects` after its kind, so no two of them may be set: `field` and
-        `occurrence` would otherwise spell alike, `dcsn_to_arvl:Pullback:1`
-        standing for the field `1` and for the first box of the owner."""
+        """Refuse an operator box that sets more than one of `field`,
+        `occurrence` and `subjects`, or whose `field` is a number."""
         if self.kind not in OPERATOR_KINDS:
             return
         written = [
@@ -252,11 +237,8 @@ class Identity:
             )
 
     def _one_word_per_segment(self):
-        """No field writes a word the spelling writes for itself. `mark` takes
-        the qualifier of its kind and nothing else, and a name standing where a
-        qualifier stands — the owner of a function wire, a subject of a
-        measure — is refused, so that `<stage>:function:<perch>:<field>:g` is
-        the composition with the law of motion and never a block named `g`."""
+        """Refuse a `mark` other than the qualifiers of its kind, and an owner
+        or a subject that is a word the spelling writes for itself."""
         admitted = RESERVED_TAILS if self.kind in OPERATOR_KINDS else MARKS.get(self.kind, ())
         if (
             self.mark is not None
@@ -271,8 +253,7 @@ class Identity:
             raise IdentityCollision(
                 f"the block {self.owner!r} is one of the words {', '.join(QUALIFIERS)}, which the "
                 f"spelling writes for itself where a block stands; "
-                f"write another name for the block",
-                name=self.owner,
+                f"write another name for the block"
             )
         for subject in self.subjects:
             if not subject:
@@ -283,8 +264,7 @@ class Identity:
                 raise IdentityCollision(
                     f"the shock {subject!r} is one of the words {', '.join(QUALIFIERS)}, "
                     f"which the spelling writes for itself where a subject stands; "
-                    f"write another name for the shock",
-                    name=subject,
+                    f"write another name for the shock"
                 )
 
     # -- the spelling -------------------------------------------------------
@@ -293,6 +273,8 @@ class Identity:
         kind, mark = self.kind, self.mark
         if kind == "field":
             return (self.stage, self.perch, self.field)
+        if kind == "var":
+            return (self.stage, kind, self.perch, self.field)
         if kind in ("function", "choice"):
             head = (self.stage, kind) + ((self.perch, self.field) if self.perch else (self.field,))
             return (
@@ -326,7 +308,7 @@ class Identity:
             return (self.stage, kind, self.address)
         if kind == "typing":
             # a typing entry, by the place it types and the component, `method`,
-            # `grid` or `handler` (specification 0.7 §4)
+            # `grid` or `handler`
             return (self.stage, kind, self.address, self.field)
         if kind == "external":
             return ("external", self.field) + ((mark,) if mark else ())
@@ -497,16 +479,14 @@ def refuse_colliding_name(name, what):
         raise IdentityCollision(
             f"the {what} {name!r} contains {SEPARATOR!r}, the separator of the segments of an "
             f"identity, so the identity it is written into would read as one segment more than "
-            f"it has; write the {what} without a colon",
-            name=name,
+            f"it has; write the {what} without a colon"
         )
     if name in RESERVED_TAILS:
         raise IdentityCollision(
             f"the {what} {name!r} is one of the reserved words {', '.join(RESERVED_TAILS)}, "
             f"by which a reader knows an occurrence's result wire, a declared wire "
             f"and a merged box from the last segment of an identity; "
-            f"write another name for the {what}",
-            name=name,
+            f"write another name for the {what}"
         )
 
 
@@ -517,13 +497,15 @@ COLLISION_RULE = "identity-collision"
 class IdentityCollision(ValueError):
     """An authored name that would collide with the spelling of an identity: a
     name containing the separator, or a name equal to one of the reserved
-    trailing tokens. It carries the rule name and the offending name, and the
-    caller that has a source position turns it into a `ConstructionError` at
-    that position."""
+    trailing tokens. It carries the rule name and the message, and the caller
+    that has a source position turns it into a `ConstructionError` at that
+    position."""
 
-    def __init__(self, message, *, name, rule=COLLISION_RULE):
+    rule = COLLISION_RULE
+
+    def __init__(self, message):
         super().__init__(message)
-        self.message, self.name, self.rule = message, name, rule
+        self.message = message
 
 
 def _joined(subjects):
@@ -549,5 +531,5 @@ def box_identity(box):
     except AttributeError:
         raise AttributeError(
             f"the box {box.name!r} carries no identity: every box of a constructed stage is named "
-            f"by one (AMD-SG-016 §3), and a box built outside the package is not read here"
+            f"by one, and a box built outside the package is not read here"
         ) from None

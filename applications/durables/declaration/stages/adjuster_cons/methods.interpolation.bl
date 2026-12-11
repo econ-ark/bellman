@@ -1,0 +1,4 @@
+@methods: adjuster_cons
+# The default recipe names one interpolation routine for both stored functions.
+cntn_to_dcsn.evaluate[V].handler : "dcsmm:interp_as_3"
+cntn_to_dcsn.evaluate[D_{m}V].handler : "dcsmm:interp_as_3"

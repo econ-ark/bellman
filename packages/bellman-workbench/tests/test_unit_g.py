@@ -24,6 +24,7 @@ from workbench_support import (
     BOX_DRAWN_JS,
     CONS,
     DURABLES,
+    ENTRY_ROWS_JS,
     active_line,
     attribute_of,
     click_line,
@@ -32,12 +33,8 @@ from workbench_support import (
     property_color,
     select_node,
     wait_until,
-    ELK_SHA256,
-    FLOW_FILES,
-    FLOW_README,
     PORTFOLIO_CHOICE,
     SOLARA_CDN,
-    SOLARA_CDN_README,
     fonts_drawn,
     free_port,
     installed_environment,
@@ -54,7 +51,6 @@ from workbench_support import (
     RECIPE_FILE,
     WORKBENCH,
     kept_binding_entry,
-    build_record,
     every_namespace,
     expected_layout,
     graph_named,
@@ -138,43 +134,13 @@ def boundary_markers(records: dict) -> list[str]:
 def test_item_5_the_bundle_rebuilds_and_the_installed_page_draws_offline_in_bundled_fonts(
     browser, tmp_path, monkeypatch
 ):
-    """Item 5: every file js/flow/build.sh writes is the file the record of
-    js/flow/README.md names, by its size and its SHA-256, so that the files
-    served are those the recorded sources rebuild (G-D15); elk.bundled.js is
-    elkjs 0.12.0's file unchanged; LICENSES.txt holds the notice of every
-    package of the lockfile, and ELK's license and the mathematics font's
-    license stand beside the files they cover. The installed page serves its
-    assets offline and draws every label in the bundled faces (G-D12)."""
-    record = build_record(FLOW_README)
-    assert set(record) == set(FLOW_FILES.values())
-    for relpath, (size, digest) in record.items():
-        data = (WORKBENCH / relpath).read_bytes()
-        assert (len(data), hashlib.sha256(data).hexdigest()) == (size, digest), relpath
-    assert record[FLOW_FILES["elk"]][1] == ELK_SHA256
-    lock = json.loads((WORKBENCH / "js/flow/package-lock.json").read_text(encoding="utf-8"))
-    notices = (WORKBENCH / FLOW_FILES["notices"]).read_text(encoding="utf-8")
-    for key, entry in lock["packages"].items():
-        if key.startswith("node_modules/"):
-            name = key[len("node_modules/") :]
-            assert f"\n{name} {entry['version']}\nlicense: " in notices, key
-    elk_license = (WORKBENCH / FLOW_FILES["elk license"]).read_text(encoding="utf-8")
-    assert elk_license.startswith("# Eclipse Public License - v 2.0")
-    stix_license = (WORKBENCH / FLOW_FILES["stix license"]).read_text(encoding="utf-8")
-    assert "SIL Open Font License, Version 1.1" in stix_license
-
-    # Solara's own interface files are those the record names, with their
-    # notices, and the server is pointed at them
+    """Item 5: the installed page serves its assets offline and draws every
+    label in the bundled faces (G-D12). The files of the graph's bundle and
+    Solara's own interface files are checked against the records of their
+    builds in `test_built_files.py`."""
+    # the server is pointed at Solara's own interface files
     from bellman_workbench import command
 
-    record = build_record(SOLARA_CDN_README)
-    held = {p.relative_to(WORKBENCH).as_posix() for p in SOLARA_CDN.rglob("*") if p.is_file()}
-    assert set(record) == held
-    for relpath, (size, digest) in record.items():
-        data = (WORKBENCH / relpath).read_bytes()
-        assert (len(data), hashlib.sha256(data).hexdigest()) == (size, digest), relpath
-    licenses = (SOLARA_CDN / "LICENSES.txt").read_text(encoding="utf-8")
-    for folder in ("requirejs@2.3.6", "font-awesome@4.5.0", "@widgetti/solara-vuetify3-app@5.2.0"):
-        assert f"\n\n{folder}\nlicense: " in licenses, folder
     monkeypatch.setenv("SOLARA_ASSETS_PROXY_CACHE_DIR", str(tmp_path / "inherited-cache"))
     served = command.server_environment(tmp_path)["SOLARA_ASSETS_PROXY_CACHE_DIR"]
     assert served == str(SOLARA_CDN.resolve())
@@ -382,26 +348,26 @@ def test_item_2_a_box_shows_its_symbol_and_mark_and_the_links_hold(
     binds it and with the operative builders shown, every box of the
     backward graph prints its label as `node_label` writes it, whole
     inside the box, the symbol in ice and the mark from ` · !` in ice-3,
-    `𝑉(m_d) · !Linear` among them at the Evaluation the addition types,
-    while the Evaluation of policy prints `𝑐(m_d)` and no mark, since
+    `𝑉∼(m_d) · !Linear` among them at the Evaluation the addition types,
+    while the Evaluation of policy prints `𝑐∼(m_d)` and no mark, since
     `!egm` is typed on the block `policy` and opens its builder
     (specification 0.7 §4, D8; S7-U7), and no box prints its kind; the
     kind `Evaluation` stands in the head of policy:Evaluation in the panel
     and its rows are those of the box's Details (unit K, Task 5;
     `app.box_rows`), the row `method` `!Linear` among those of
     cntn_to_dcsn:Evaluation and no such row among those of
-    policy:Evaluation, no kernel among them; the three backward boxes and
-    the two forward boxes of AMD-MI-001's item 3 alone are lined in the
-    accent, and the box selected carries the ring 5 px outside it; the
-    boxes of the policy layer stand in one column where ELK's options give
-    it (the plan's Task 3). Selection links the panel, editor and Fields
-    rows; Escape clears the selection without changing the editor (spec
-    0.4 §2.5). The legend gives each mark its words and colors each swatch
-    by its custom property (§2.1)."""
+    policy:Evaluation, no kernel among them; the three Evaluations of the
+    backward graph and the two Pushforwards of the forward graph alone are
+    lined in the accent, and the box selected carries the ring 5 px outside
+    it; the boxes of the policy layer stand in one column where ELK's
+    options give it (the plan's Task 3). Selection links the panel, editor
+    and Fields rows; Escape clears the selection without changing the
+    editor (spec 0.4 §2.5). The legend gives each mark its words and colors
+    each swatch by its custom property (§2.1)."""
     stage = bound_as_the_recipe_binds(model_folder, original, CONS)
     collection = model.collection(stage)
     open_cons(page, server)
-    ice, ice_3 = property_color(page, "--bl-ice"), property_color(page, "--bl-ice-3")
+    ice = property_color(page, "--bl-ice")
     accent = property_color(page, "--bl-graph-output")
     ring = property_color(page, "--bl-graph-ring")
 
@@ -420,16 +386,14 @@ def test_item_2_a_box_shows_its_symbol_and_mark_and_the_links_hold(
     drawn = page.evaluate(BOX_DRAWN_JS)
     for node in graph_named(collection, "backward")["nodes"]:
         box = drawn[node["id"]]
-        _, bound, tag = node["label"].partition(" · !")
-        assert box["text"] == node["label"] and box["whole"], node["id"]
+        symbol, _, _ = node["label"].partition(" · !")
+        assert box["text"] == symbol and box["whole"], node["id"]
         assert box["symbolColor"] == ice, node["id"]
-        assert box["mark"] == (f" · !{tag}" if bound else None), node["id"]
-        if bound:
-            assert box["markColor"] == ice_3, node["id"]
+        assert box["mark"] is None, node["id"]
         kind = attribute_of(node, "kind")
         assert not kind or kind not in box["text"], node["id"]
-    assert drawn["cntn_to_dcsn:Evaluation"]["text"] == "𝑉(m_d) · !Linear"
-    assert drawn["policy:Evaluation"]["text"] == "𝑐(m_d)"
+    assert drawn["cntn_to_dcsn:Evaluation"]["text"] == "𝑉∼(m_d)"
+    assert drawn["policy:Evaluation"]["text"] == "𝑐∼(m_d)"
     lined = {node_id for node_id, box in drawn.items() if box["border"] == accent}
     assert lined == {"cntn_to_dcsn:Evaluation", "dcsn_to_arvl:Evaluation", "policy:Evaluation"}
 
@@ -478,7 +442,7 @@ def test_item_2_a_box_shows_its_symbol_and_mark_and_the_links_hold(
     piece = model.piece(stage, "backward", "cntn_to_dcsn:Evaluation", collection)
     rows = dict(app.box_rows(piece.attributes))
     assert rows["method"] == "!Linear"
-    wait_until(lambda: rows.items() <= shown_rows().items(), 10.0, "the Evaluation's rows")
+    wait_until(lambda: ["Method", "!Linear"] in page.evaluate(ENTRY_ROWS_JS), 10.0, "the Evaluation's rows")
     select_node(page, "policy:Evaluation", "backward")
     piece = model.piece(stage, "backward", "policy:Evaluation", collection)
     rows = dict(app.box_rows(piece.attributes))
@@ -540,17 +504,13 @@ def test_item_2_a_box_shows_its_symbol_and_mark_and_the_links_hold(
     wait_until(lambda: "𝑉≻ ∘ 𝑔≻" in svg_texts(page), 15.0, "the backward graph")
     marks = '.bl-legend-group[data-group="marks"]'
     texts = page.locator(f"{marks} .bl-legend-text").all_text_contents()
-    assert texts == ["· !tag", "at 𝑐", "𝑔≺, 𝑔≻"]
+    assert texts == ["Handler's boxes", "at 𝑐∼", "𝑔≺, 𝑔≻"]
     # the words after a mark in sentence case (design pass 13 §3; C12)
-    assert page.locator(f"{marks} .bl-legend-sentence").all_text_contents() == [
-        "Bound method",
-        "At a policy",
-        "Law of motion",
-    ]
+    assert page.locator(f"{marks} .bl-legend-sentence").all_text_contents() == ["At a policy", "Law of motion"]
     swatches = page.locator('.bl-legend-swatch[data-level]').evaluate_all(
         "(all) => all.map((s) => [s.dataset.level, getComputedStyle(s).backgroundColor])"
     )
-    assert [level for level, _ in swatches] == ["builder", "operator", "output"]
+    assert [level for level, _ in swatches] == ["builder", "operator", "output", "operator"]
     assert dict(swatches)["builder"] == property_color(page, "--bl-graph-builder")
 
 

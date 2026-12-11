@@ -12,18 +12,18 @@ $$
 V(a,y,\theta)=\max\{V_e(a,y,\theta),\,V_w(a,y,\theta)\},
 $$
 
-where $V_e$ is the value of running a business this year (the stage `young_entrepreneur`) and $V_w$ the value of working (the stage `worker`). The choice changes no quantity: the household continues into one of the two problems with its assets and abilities unchanged. The stage is written in the form of the retirement choice of the corpus, `applications/retirement-choice/declaration/stages/ret_choice/ret_choice.bl`: a control over a finite set of labels, one nested block per label, a value selected by the control, and a policy that compares the same values in the same order. `economics.md` describes the whole model and the year the stage belongs to.
+where $V_e$ is the value of running a business this year (the stage `young_entrepreneur`) and $V_w$ the value of working (the stage `worker`). The individual enters the chosen occupation with the same assets and abilities. The stage is written in the form of the retirement choice of the corpus, `applications/retirement-choice/declaration/stages/ret_choice/ret_choice.bl`: a control over a finite set of labels, one nested block per label, a value selected by the control, and a policy that compares the same values in the same order. `economics.md` describes the whole model and the year the stage belongs to.
 
 ## Perches
 
-A perch is one of the stage's three information sets; a field is a named quantity at a perch.
+A perch is a named node of the stage with an associated information set.
 
-| Perch | Fields | What they are |
+| Perch | State coordinates | Economic meaning |
 |---|---|---|
 | Arrival | `a_yc`, `y_yc`, `θ_yc` | The assets and this year's abilities of a household that is young this year: a young household that did not age, or the offspring of a household that died. |
-| Decision | `a`, `y`, `θ` | The same quantities; nothing is learned between arrival and decision. |
-| Continuation, entrepreneur | `a_ye`, `y_ye`, `θ_ye` | The arrival fields of `young_entrepreneur`, joined by their names. |
-| Continuation, worker | `a_yc_wk`, `y_yc_wk`, `θ_yc_wk` | Joined to the arrival fields `a_wk`, `y_wk`, `θ_wk` of `worker`. |
+| Decision | `a`, `y`, `θ` | Assets and both abilities retain their arrival values. The individual observes no new shock before choosing an occupation. |
+| Continuation, entrepreneur | `a_ye`, `y_ye`, `θ_ye` | Assets and both abilities enter `young_entrepreneur` under these same names. |
+| Continuation, worker | `a_yc_wk`, `y_yc_wk`, `θ_yc_wk` | The worker enters with assets `a_wk`, working ability `y_wk` and entrepreneurial ability `θ_wk`. |
 
 ## Declarations
 
@@ -37,7 +37,7 @@ Assets are nonnegative. Working ability takes the values of a grid whose number 
 
 ## Blocks and equations
 
-The arrival block copies the three quantities to the decision perch.
+The arrival block carries assets and both abilities to decision.
 
 ```bl
 [id=arvl_to_dcsn, (a_yc : Xa, y_yc : Y, θ_yc : Θ) : !arvl -> (a : Xa, y : Y, θ : Θ) : !dcsn] {
@@ -47,7 +47,7 @@ The arrival block copies the three quantities to the decision perch.
 }
 ```
 
-The decision block declares the control `d` on the labels `{entrepreneur, worker}` and has an empty output side. Its body holds one labelled block per occupation, each copying the decision state into that occupation's continuation fields. The two sets of fields have distinct names because each is the arrival state of a different stage.
+The decision block declares the control `d` on the labels `{entrepreneur, worker}` and has an empty output side. Each labelled block copies the decision state into the continuation state for the chosen occupation. The two branches use distinct coordinate names to connect to their respective successor stages.
 
 ```bl
 [id=dcsn_to_cntn, (a, y, θ, d : !ctrl @ {entrepreneur, worker}) : !dcsn -> ()] {

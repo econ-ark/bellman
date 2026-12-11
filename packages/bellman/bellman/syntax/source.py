@@ -1,45 +1,11 @@
 """The normalized `.bl` text of a term, which the refusals and the printed
 forms of a stage quote.
 
-`to_source(term)` writes an expression or a set expression of a stage — a
-function body, the right side of a statement, a declared domain — as `.bl`
-text that lowers back to an equal term. The text is for display: nothing in
-the package parses it again, and the elaboration reads the terms. The form is
-normalized. Whitespace and the choice among spellings the grammar treats alike
-are not kept: `**` prints as `^`, the glyph `∞` as `inf`, the signs `∪` and
-`∖` as `\\/` and `\\`, and the decision mark `x[~]` as the bare `x`.
-Parentheses are the fewest the grammar's precedence allows
-(`grammars/stage.lark`): a sum is a sum of products, a product a product of
-molecules, a power a power of two atoms, and a unary minus applies to a
-product. A set with conditions that bound its own name
-prints as a declaration writes it, the base and one interval for each bound
-with `@` between them (`Tau @ [1, 10]`). A coupled condition prints with its
-binder and base set, as a correspondence body
-(`{u : ℝ × ℝ | u[1] + u[2] < x}`). A union prints with `\\/` between its
-members and a difference with `\\` between its two sides
-(`(0, 1) \\/ (1, inf)`, `ℝ₊₊ \\ {1}`).
-
-A top-level statement prints as the grammar writes it: a distribution
-declaration as its subject or tuple of subjects, a tilde, and the family call
-(`θ ~ LogNormal(μ_θ, σ_θ)`; `(Ψ, θ) ~ N((μ_Ψ, μ_θ), (…))`, the joint
-distribution of the portfolio return and the income shock with its covariance
-matrix as nested tuples); a function
-definition as its name, its typed parameters, `:=`, and its body
-(`𝑢(c : ℝ₊₊) := c^(1 - ρ)/(1 - ρ)`); a correspondence definition likewise with
-a set body (`Γ(x : ℝ₊) := (0, x]`); an assignment as its name, `:=`, and its
-value, a reserved set glyph (`Y := ℝ₊`), a finite set (`D := {work, retire}`),
-a comprehension (`H := {i : ℤ | i >= 0, i <= 1}`), or an expression
-(`𝑑𝑢 := D_{c}(𝑢)`).
-
-The parts of a typing entry print as the entry writes them: the path of a
-component (`policy.evaluate[V[<]].method`), a word with its keyword arguments
-(`!egm(tol=tol_v)`), a grid as its one outer grid word with its arguments
-(`!Cartesian(a=(a_min, a_max, n_a, !expmult))`, `!Points(nodes=P)`,
-`!Fibred(base=!Points(nodes=B), fibre=!Cartesian(c=(Γ_c, n_c)))`), the
-predicate words after `require` printed last, and the method or the grid
-classifier as that word or grid.
-
-The forms printed are those the corpus under `applications/` uses. A generated
+The text lowers back to an equal term and is for display: nothing in the
+package parses it again, and the elaboration reads the terms. Whitespace and
+the choice among spellings the grammar treats alike are not kept, and
+parentheses are the fewest the grammar's precedence allows. The forms
+printed are those the corpus under `applications/` uses; a generated
 constructor outside them raises `NotImplementedError` naming the constructor.
 """
 
@@ -50,7 +16,7 @@ import math
 from itertools import zip_longest
 
 from bellman.syntax import terms as T
-from bellman.syntax.vocabulary import CONSTANCY_WORD, EXTENDED_REAL, PRIMITIVE_SETS
+from bellman.syntax.vocabulary import CONSTANCY_WORD, EXTENDED_REAL, PRIMITIVE_SETS, ROLE_WORD
 
 # The precedence levels of the grammar's expression ladder, lowest first: a
 # position that requires at least a product parenthesizes a sum, and so on.
@@ -116,6 +82,22 @@ def to_source(term) -> str:
 # --- the parts of a typing entry ---
 
 
+def typing_text(domain=None, role=None, *, constant=False, perch=None) -> str:
+    """The typing of a name as a block header writes it after the colon,
+    `ℝ @ !vlu @ !cnst @ !cntn`: the set as written, the role word, `!cnst`
+    for a constant and the perch word, each where given, joined by `@`; the
+    empty string where none is given. A role that has no word in the
+    language is written as its name, `!aux`."""
+    parts = [domain] if domain is not None else []
+    if role is not None:
+        parts.append("!" + ROLE_WORD.get(role, role))
+    if constant:
+        parts.append("!" + CONSTANCY_WORD)
+    if perch is not None:
+        parts.append("!" + perch)
+    return " @ ".join(parts)
+
+
 def _path(path) -> str:
     """The path of a component as written, `policy.evaluate[V[<]].method`:
     its segments joined by dots, each with its selectors in brackets."""
@@ -159,9 +141,7 @@ def _argument(value) -> str:
 
 def _grid(grid) -> str:
     """A grid as its one outer grid word with its arguments, the predicate
-    words after `require` last: `!Cartesian(a=(a_min, a_max, n_a))`,
-    `!Points(nodes=P)`, `!Points` alone for the empty grid, and
-    `!Fibred(base=!Points(nodes=B), fibre=!Cartesian(c=(Γ_c, n_c)))`."""
+    words after `require` last."""
     if isinstance(grid, T.Cartesian):
         arguments = [_factor(factor) for factor in grid.factors]
     elif isinstance(grid, T.PointGrid):
@@ -264,9 +244,8 @@ def _ordered(relation) -> bool:
 
 
 def _slack_clause(statement) -> str:
-    """The complementary-slackness clause of a `Slack`, ` ⟂ left <relation>
-    right` or ` ⟂ lower <relation> middle <relation> upper`, which follows the
-    core the statement holds."""
+    """The complementary-slackness clause of a `Slack`, ` ⟂ ` and its bound,
+    which follows the core the statement holds."""
     if not isinstance(statement.core, (T.Equation, T.Inequality)):
         raise NotImplementedError(
             f"a Slack whose core is a {type(statement.core).__name__} has no "
@@ -290,9 +269,8 @@ def _clause(bound) -> str:
 
 
 def _complementary(term) -> str:
-    """A multiplier declared in a block body with its clause, `μ[>] : ℝ₊ ⟂ a
-    >= 0` (grammar rule `block_declaration`): one coordinate, bare or marked,
-    typed by one set, then the clause."""
+    """A multiplier declared in a block body with its clause: one coordinate,
+    bare or marked, typed by one set, then the clause."""
     declaration = term.declaration
     coordinates = (
         declaration.subject.coordinates
@@ -337,9 +315,7 @@ def distribution_subject_text(subjects) -> str:
 
 
 def _parameters(definition) -> str:
-    """The typed parameters of a definition, `c : ℝ₊₊` each (grammar rule
-    `function_parameter`: a name and its typing; a definition lists
-    at least one)."""
+    """The typed parameters of a definition, `c : ℝ₊₊` each."""
     name, params = definition.name, definition.params
     if not params:
         raise NotImplementedError(
@@ -370,20 +346,9 @@ def _parameters(definition) -> str:
 
 def _correspondence_body(body) -> str:
     """The set body of a correspondence definition: an interval other than
-    the open-open one, a finite set, a product or a comprehension (grammar
-    rule `function_body`)."""
+    the open-open one, a finite set, a product or a comprehension."""
     if isinstance(body, T.Interval):
-        bounds = body.bounds
-        if (
-            isinstance(bounds, T.Range)
-            and isinstance(bounds.left, T.Open)
-            and isinstance(bounds.right, T.Open)
-        ):
-            raise NotImplementedError(
-                "an open-open interval body of a correspondence has no "
-                "spelling (the grammar reads `(a, b)` as a tuple)"
-            )
-        return _range(bounds)
+        return _set_body_range(body.bounds, "body of a correspondence")
     if isinstance(body, (T.FiniteSet, T.Product)):
         return set_text(body)
     if isinstance(body, T.Comprehension):
@@ -433,35 +398,18 @@ def _assignment_target(target) -> str:
 
 def _assignment_value(value) -> str:
     """The value of an assignment: a primitive set by its own spelling, a
-    finite set as a set, an interval other than the open-open one, or a
-    comprehension as `{i : ℤ | i >= 0, i <= 1}` (grammar rule
-    `assigned_value`), otherwise an expression. A comprehension is written by
-    `comprehension_text`, as a correspondence body is; `set_text` writes it
-    as a declaration does, as several sets with `@` between them, which no
-    assignment admits.
-
-    The spellings the grammar's tokens `BBSET` and `RPLUS` admit are the keys
-    of `vocabulary.PRIMITIVE_SETS`, and this test reads that table, so the
-    thirteen spellings stand in one place."""
+    finite set, an interval or a comprehension, or else an expression."""
     if isinstance(value, T.Space):
         if isinstance(value.set, T.Named) and value.set.name in PRIMITIVE_SETS:
             return value.set.name
         if isinstance(value.set, T.FiniteSet):
             return set_text(value.set)
+        # `set_text` writes a comprehension as a declaration does, several sets
+        # with `@` between them, which no assignment admits
         if isinstance(value.set, T.Comprehension):
             return comprehension_text(value.set)
         if isinstance(value.set, T.Interval):
-            bounds = value.set.bounds
-            if (
-                isinstance(bounds, T.Range)
-                and isinstance(bounds.left, T.Open)
-                and isinstance(bounds.right, T.Open)
-            ):
-                raise NotImplementedError(
-                    "an open-open interval as the body of a named set has no "
-                    "spelling (the grammar reads `(a, b)` as a tuple)"
-                )
-            return _range(bounds)
+            return _set_body_range(value.set.bounds, "as the body of a named set")
         raise NotImplementedError(
             f"an assignment of a {type(value.set).__name__} set has no spelling in "
             f"`to_source`, which writes a reserved set glyph, a finite set, an "
@@ -472,6 +420,20 @@ def _assignment_value(value) -> str:
     raise NotImplementedError(
         f"an Assignment whose value is a {type(value).__name__} has no spelling"
     )
+
+
+def _set_body_range(bounds, where) -> str:
+    """The interval `bounds` as a set body, refused where both ends open."""
+    if (
+        isinstance(bounds, T.Range)
+        and isinstance(bounds.left, T.Open)
+        and isinstance(bounds.right, T.Open)
+    ):
+        raise NotImplementedError(
+            f"an open-open interval {where} has no spelling "
+            "(the grammar reads `(a, b)` as a tuple)"
+        )
+    return _range(bounds)
 
 
 # --- expressions ---
@@ -541,7 +503,7 @@ def _expression_text(expression) -> str:
             and isinstance(argument.symbol, T.Variable)
         ):
             # a derivative of a perch-marked field is printed as written,
-            # `D_{a}V[>]` (AMD-MB-001 §4.2, D2); a bare name may be a function,
+            # `D_{a}V[>]`; a bare name may be a function,
             # `D_{c}(𝑢)`, and keeps its parentheses
             return f"{expression.head}_{{{subscripts}}}{to_source(argument)}"
         return f"{expression.head}_{{{subscripts}}}({_arguments(expression.args)})"
@@ -573,9 +535,8 @@ def _arguments(items) -> str:
 
 
 def _number(value) -> str:
-    """A number as the lowering's `number_value` reads it: an int prints as
-    an int, a float as Python's shortest repr, which the NUMBER terminal
-    reads back."""
+    """A number as the lowering's `number_value` reads it: an int as an int, a
+    float as Python's shortest repr, which the NUMBER terminal reads back."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise NotImplementedError(f"a Number holding a {type(value).__name__} has no spelling")
     if value < 0 or (isinstance(value, float) and not math.isfinite(value)):
@@ -598,12 +559,14 @@ def _symbol(symbol) -> str:
         if isinstance(symbol.when, T.At):
             if isinstance(symbol.when.side, T.Arrival):
                 return f"{symbol.name}[<]"
+            if isinstance(symbol.when.side, T.Decision):
+                return f"{symbol.name}[~]"
             if isinstance(symbol.when.side, T.Continuation):
                 return f"{symbol.name}[>]"
         raise NotImplementedError(
             f"a Variable indexed by {type(symbol.when).__name__} "
             f"({symbol.name!r}) has no spelling in the stage grammar; a field is "
-            f"written bare at the decision perch and marked [<] or [>]"
+            f"written bare or marked [<], [~] or [>]"
         )
     raise NotImplementedError(
         f"to_source has no rule for the symbol constructor "
@@ -636,9 +599,7 @@ def _selector(sel) -> str:
 
 def _factor_text(set_expression) -> str:
     """The text of a set standing as a factor of a product or as the set the
-    members of a listed set lie in: a set of functions, a union and a
-    difference have no spelling at that place, since the arrow and the two
-    signs bind looser than the product and parentheses do not group sets."""
+    members of a listed set lie in."""
     if isinstance(set_expression, (T.Functions, T.SetUnion, T.SetDifference)):
         raise NotImplementedError(
             f"a {type(set_expression).__name__} set has no spelling as a factor of a product "
@@ -649,11 +610,7 @@ def _factor_text(set_expression) -> str:
 
 
 def _operand_text(set_expression, first) -> str:
-    """The text of a member of a union or of a side of a difference. The two
-    signs are read from left to right and parentheses do not group sets, so
-    a union or a difference has a spelling as an operand only where it
-    stands `first`, and a set of functions has none: the arrow binds looser
-    than the two signs."""
+    """The text of a member of a union or of a side of a difference."""
     nested = isinstance(set_expression, (T.SetUnion, T.SetDifference)) and not first
     if nested or isinstance(set_expression, T.Functions):
         raise NotImplementedError(
@@ -762,22 +719,8 @@ def bound_name(subject):
 
 
 def _intersection_text(comprehension) -> str:
-    """A declared set with conditions as a declaration writes it, several
-    sets with `@` between them (AMD-GRAM-004 §3; `intersection_of_sets` in
-    bellman.syntax.lower): `{x ∈ B | x ≥ 1, x ≤ 10}` is written `B @ [1, 10]`
-    after `x :`.
-
-    The base is written first, then one interval for each bound. The lower
-    bounds and the upper bounds are paired in their order. A bound left
-    without a partner is the interval from it to the base's own endpoint on
-    the other side, with the base's bracket; where the base is no interval,
-    to `-inf` or `inf`, with a closed bracket where the base may hold that
-    infinity, since an open one would exclude it. The lowering reads no
-    condition from such an endpoint, and it reads the endpoints of each side
-    whatever intervals hold them, so the text of a set the lowering keeps is
-    read back as the same term. A condition that is no ordered comparison of
-    the bound name with a term has no interval, and the set is then written
-    with a bar by `comprehension_text`."""
+    """A declared set with conditions as a declaration writes it, its base and
+    its bounds paired in intervals, with a bar where a condition has none."""
     name = bound_name(comprehension.bound)
     base = comprehension.base
     if name is None or base is None:
@@ -792,6 +735,8 @@ def _intersection_text(comprehension) -> str:
     held = base.bounds if is_interval(base) else None
     infinity = T.Sym(T.Constant("inf"))
 
+    # a free side of a base that is no interval ends at `-inf` or `inf`, closed
+    # where the base may hold that infinity, since an open one would exclude it
     def free(negative):
         """The endpoint and the bracket of a side that a bound leaves free."""
         if held is not None:
@@ -825,7 +770,7 @@ def may_hold_infinity(set_expression, negative) -> bool:
     `inf`. An interval may hold it where it is closed at that side and its
     endpoint there is that infinity, or the bare name of a parameter or of a
     derived parameter, since the value of such a name at a calibration may
-    be that infinity and the endpoint is then read as it (AMD-GRAM-006). An
+    be that infinity and the endpoint is then read as it. An
     extended real set holds it where it reaches that side, `ℝ̄` or `ℝ_{+∞}`.
     A real set, an integer set, a range of integers and a list of finite
     numbers hold neither infinity. A union may hold it where one of its
@@ -875,17 +820,7 @@ def may_hold_infinity(set_expression, negative) -> bool:
 
 def _excludes_infinity(condition, name, negative) -> bool:
     """Whether a condition of a set with conditions excludes `-inf`, with
-    `negative`, or `inf` from the set by its form. `name` is the term of the
-    name that the set binds (`bound_name`), None where it binds no one name.
-
-    A condition excludes `inf` where it bounds the name from above strictly,
-    `x < e`, whatever `e` is, since no value is greater than `inf`; or
-    weakly by a finite number as written, `x <= 5`. It excludes `-inf` in
-    mirror image, by `x > e` and by `x >= -5`. A condition that writes the
-    name on its right side, `5 > x`, is read as `x < 5`. A weak bound that
-    is no number, `x <= T` or `x <= inf`, excludes neither infinity, since
-    the value of `T` at a calibration may be that infinity; and neither does
-    an equality or any other form."""
+    `negative`, or `inf` from the set by its form."""
     if name is None or not isinstance(condition, T.Rel) or not _ordered(condition.op):
         return False
     if condition.left == name:
@@ -896,6 +831,9 @@ def _excludes_infinity(condition, name, negative) -> bool:
         return False
     if below != negative:
         return False
+    # a strict bound excludes the infinity whatever it is, since no value is
+    # greater than `inf`; a weak bound that is no number, `x <= T`, does not,
+    # since the value of `T` at a calibration may be that infinity
     if isinstance(bracket_of(condition.op), T.Open):
         return True
     number = bound.operand if isinstance(bound, T.Neg) else bound
@@ -928,11 +866,10 @@ def union_of(members):
 
 def _printed_order(setterm):
     """The key that orders the members of a union: the printed text of a
-    member, each number that equals an integer written as that integer, so
-    that two equal members, `(0, 2)` and `(0, 2.0)`, have one key. Where the
-    member holds a number that has no spelling, `1e400`, the key is the text
-    of its constructors."""
+    member, each number that equals an integer written as that integer."""
     plain = _with_integers(setterm)
+    # where the member holds a number that has no spelling, `1e400`, the key is
+    # the text of its constructors
     try:
         return to_source(plain), repr(plain)
     except NotImplementedError:
@@ -940,9 +877,8 @@ def _printed_order(setterm):
 
 
 def _with_integers(value):
-    """A term, or a value a term holds, with each float that equals an
-    integer replaced by that integer: `Number(2.0)` becomes `Number(2)`,
-    which is an equal term."""
+    """A term, or a value a term holds, with each float that equals an integer
+    replaced by that integer."""
     if isinstance(value, float) and value.is_integer():
         return int(value)
     if isinstance(value, tuple):

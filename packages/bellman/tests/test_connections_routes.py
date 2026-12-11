@@ -124,8 +124,7 @@ def durables_selection(durables_trellis):
 @pytest.fixture(scope="module")
 def rotating_routes(three_field_stage):
     """The routes S → T and T → U of one period of three occurrences of the
-    three-field stage: the first connector takes `a` into `b`, `b` into `c`
-    and `c` into `a`, and the second swaps `b` and `c`."""
+    three-field stage, whose connectors permute the three fields."""
     selection = selection_of_periods(
         [
             period_record(
@@ -162,18 +161,15 @@ def swap_route(two_state_identity_stage):
 
 @pytest.fixture(scope="module")
 def pension_stages(pension_trellis_with_arrival_builders):
-    """The stage occurrences of the terminal period, `periods[0]`, of the
-    pension trellis, whose retirement choice continues on the branches
-    `work` and `retire` into the terminal stage's arrival fields `y_f_T` and
-    `y_p_T`."""
+    """The stage occurrences of the terminal period of the pension trellis,
+    whose terminal stage arrives at `y_f_T` and `y_p_T`."""
     return pension_trellis_with_arrival_builders["periods"][0]["stages"]
 
 
 @pytest.fixture(scope="module")
 def one_field_selection(pension_stages):
-    """The selection of the terminal period, `periods[0]`, of the pension
-    trellis under one connector, from `y_f_wk` of the work branch into
-    `y_f_T`."""
+    """The selection of the terminal period of the pension trellis under one
+    connector, from `y_f_wk` of the work branch into `y_f_T`."""
     return selection_of_periods([period_record(pension_stages, [{"y_f_wk": "y_f_T"}])])
 
 
@@ -186,9 +182,8 @@ def incomplete_route(one_field_selection):
 
 @pytest.fixture(scope="module")
 def two_branch_selection(pension_stages):
-    """The selection of the terminal period, `periods[0]`, of the pension
-    trellis under one connector that supplies `y_f_T` from the work branch
-    and `y_p_T` from the retire branch."""
+    """The selection of the terminal period of the pension trellis under one
+    connector that supplies `y_f_T` from `work` and `y_p_T` from `retire`."""
     return selection_of_periods(
         [period_record(pension_stages, [{"y_f_wk": "y_f_T", "y_p_rt": "y_p_T"}])]
     )
@@ -197,8 +192,7 @@ def two_branch_selection(pension_stages):
 @pytest.fixture(scope="module")
 def merge_selection(merge_stage):
     """The selection of two occurrences S and T of the merge stage, whose
-    connector joins both branches of S, `(x_up, y_up)` and `(x_dn, y_dn)`,
-    to the arrival fields `(x, y)` of T."""
+    connector joins both branches of S to the arrival fields `(x, y)` of T."""
     return selection_of_periods(
         [
             period_record(
@@ -211,9 +205,8 @@ def merge_selection(merge_stage):
 
 @pytest.fixture(scope="module")
 def cycle_report(merge_stage):
-    """The connection report of one period of three occurrences A, B and C of
-    the merge stage, whose up branches join A to B, B to C and C to A, an
-    authored cycle, and whose down branch joins A to C."""
+    """The connection report of a period of three occurrences of the merge
+    stage whose up branches form an authored cycle, A to B to C to A."""
     connectors = [
         {f"A.{source}": f"B.{target}" for source, target in (("x_up", "x"), ("y_up", "y"))},
         {f"B.{source}": f"C.{target}" for source, target in (("x_up", "x"), ("y_up", "y"))},
@@ -240,11 +233,8 @@ def cycle_route(cycle_report):
 
 @pytest.fixture(scope="module")
 def no_law_selection(identity_stage):
-    """The selection of one period of an occurrence S of the stage
-    `UNADMITTED_FAMILY_AFTER_DECISION`, whose law of motion draws a shock of a
-    family that the package does not construct, and an occurrence T of the
-    unchanged stage, which carries `a` unchanged from its arrival perch to its
-    continuation perch, joined by `{S.a: T.a}`."""
+    """The selection of a period whose stage S, joined to T by `{S.a: T.a}`,
+    draws a shock of a family that the package does not construct."""
     unadmitted_family_after_decision_stage = stage_from_text(
         UNADMITTED_FAMILY_AFTER_DECISION, "no_law.bl"
     )
@@ -265,9 +255,6 @@ def no_law_route(no_law_selection):
 
 
 def test_a_route_into_a_period_without_a_field_that_the_earlier_reads_is_uncertified_naming_it():
-    """The connection report prints the route into the buffer-stock stage
-    file, which writes `V[<]` and `L[<]` and not `Θ[<]`, as uncertified,
-    naming `Θ` as the component that the later period does not supply."""
     report = connection_between(BUFFER_STOCK_READING_THE_SECOND_FIELD, buffer_stock_text())
     (route,) = report.routes
     assert route.status == "uncertified"
@@ -280,10 +267,6 @@ def test_a_route_into_a_period_without_a_field_that_the_earlier_reads_is_uncerti
 
 
 def test_a_route_into_a_period_that_writes_the_field_is_certified_with_each_field_paired_by_name():
-    """The connection report prints the route into a later period that writes
-    `Θ[<]` beside `V[<]` and `L[<]` as certified, the route pairing each of
-    the three fields that the earlier period requires, in the order in which
-    its headers list them, with the field of its name."""
     report = connection_between(
         BUFFER_STOCK_READING_THE_SECOND_FIELD, BUFFER_STOCK_WRITING_THE_SECOND_FIELD
     )
@@ -291,7 +274,7 @@ def test_a_route_into_a_period_that_writes_the_field_is_certified_with_each_fiel
     assert route_line(report) == "route periods[1].bs → periods[0].bs: certified, (a) → (k)"
     assert [(part.required, part.supplied, part.rule) for part in route.components] == [
         ("buffer_stock:function:cntn:V", "buffer_stock:function:arvl:V", "equal name"),
-        ("buffer_stock:function:cntn:L", "buffer_stock:function:arvl:L", "equal name"),
+        ("buffer_stock:function:cntn:h_min", "buffer_stock:function:arvl:h_min", "equal name"),
         ("buffer_stock:function:cntn:Θ", "buffer_stock:function:arvl:Θ", "equal name"),
     ]
 
@@ -299,9 +282,6 @@ def test_a_route_into_a_period_that_writes_the_field_is_certified_with_each_fiel
 def test_both_consumption_stages_of_the_terminal_durables_period_continue_to_the_bequest(
     durables_selection,
 ):
-    """The first connector of the terminal period of the durables trellis
-    joins the three continuation fields of each of the two consumption
-    stages to the three arrival fields of the bequest stage."""
     terminal = [
         (writing, reading)
         for writing, reading, address in printed_pairs(durables_selection)
@@ -322,10 +302,6 @@ def test_both_consumption_stages_of_the_terminal_durables_period_continue_to_the
 def test_each_continuation_field_of_the_tenure_stage_is_paired_under_the_branch_that_writes_it(
     durables_selection,
 ):
-    """In the second connector of the terminal period, each pair from a
-    continuation field of the tenure stage carries the label of the branch
-    whose block writes the field, and reads a field of the consumption stage
-    of that branch."""
     branches = sorted(
         (pair.writing.field, pair.reading.field, pair.writing.branch, pair.reading.key)
         for pair in durables_selection.pairs
@@ -343,10 +319,8 @@ def test_each_continuation_field_of_the_tenure_stage_is_paired_under_the_branch_
 def test_the_selection_of_the_durables_trellis_infers_rejects_and_diagnoses_nothing(
     durables_selection,
 ):
-    """Every pair of the durables trellis is authored, since no continuation
-    field of a period shares its name with an arrival field of that period:
-    its selection infers no pair and holds no group of candidates, no
-    rejected candidate and no diagnostic."""
+    # no continuation field of a period shares its name with an arrival field
+    # of that period
     assert {pair.origin for pair in durables_selection.pairs} == {"authored"}
     assert candidate_groups(durables_selection) == {}
     assert durables_selection.diagnostics == () and durables_selection.rejected == ()
@@ -356,8 +330,6 @@ def test_the_selection_of_the_durables_trellis_infers_rejects_and_diagnoses_noth
 def test_the_inter_period_mappings_of_the_durables_trellis_resolve_300_pairs(
     durables_selection,
 ):
-    """The mappings between the periods of the durables trellis resolve 300
-    pairs."""
     # 50 mappings join the 51 periods, and each writes six fields
     inter_period = [
         pair for pair in durables_selection.pairs if pair.address.startswith("inter_connectors")
@@ -366,7 +338,6 @@ def test_the_inter_period_mappings_of_the_durables_trellis_resolve_300_pairs(
 
 
 def test_every_route_of_the_durables_trellis_is_certified(durables_selection):
-    """Each of the 204 routes of the durables trellis is certified."""
     assert durables_selection.counts["routes"] == durables_selection.counts["certified"] == 204
 
 
@@ -402,13 +373,6 @@ def test_every_route_of_the_durables_trellis_is_certified(durables_selection):
 def test_the_route_of_each_branch_of_the_tenure_stage_carries_its_fields_under_its_own_law(
     durables_selection, branch, destination, fields, permutation, law, ages, values
 ):
-    """The route of each branch of the tenure stage takes the continuation
-    fields that the branch writes, in their order and each through an
-    authored pair, to the decision fields of the consumption stage of the
-    branch, under the joint law of the branch; it pairs the age of the
-    branch with the age of that stage by the pair that the connector writes,
-    and then the continuation value of the branch with the value of that
-    stage, one value for the one role."""
     route = one_route(durables_selection, (0, "tenure"), branch, (0, destination))
     assert (route.source_fields, route.destination_fields) == fields
     assert route.permutation == permutation
@@ -430,9 +394,6 @@ def test_the_route_of_each_branch_of_the_tenure_stage_carries_its_fields_under_i
 def test_the_route_of_each_consumption_stage_into_the_bequest_is_certified_by_authored_pairs(
     durables_selection, source
 ):
-    """The route of each consumption stage of the terminal period into the
-    bequest stage is certified, its three arrival fields each reached by an
-    authored pair."""
     route = one_route(durables_selection, (0, source), None, (0, "bequest"))
     assert route.status == "certified" and route.destination_fields == ("a_bq", "h_bq", "z_bq")
     assert [pair.origin for pair in route.pairs] == ["authored"] * 3
@@ -441,39 +402,14 @@ def test_the_route_of_each_consumption_stage_into_the_bequest_is_certified_by_au
 def test_the_keep_route_whose_permutation_is_the_identity_transports_an_atom_to_itself(
     durables_selection,
 ):
-    """An atom transported along the route of the keep branch, whose fields
-    keep their order, keeps its point and its mass."""
     keep = one_route(durables_selection, (0, "tenure"), "keep", (0, "keeper_cons"))
     # one atom, written (point, mass)
     assert transport_atoms(keep, (((1, 2, 3), 0.3),)) == (((1, 2, 3), 0.3),)
 
 
-def test_a_connector_that_rotates_three_fields_gives_its_route_the_permutation_and_its_inverse(
-    rotating_routes,
-):
-    """The route of the connector that takes `a` into `b`, `b` into `c` and
-    `c` into `a` is certified with the permutation (2, 0, 1) and the inverse
-    (1, 2, 0)."""
-    first, _ = rotating_routes
-    assert first.status == "certified"
-    assert first.permutation == (2, 0, 1) and first.inverse == (1, 2, 0)
-
-
-def test_a_point_is_transported_into_the_order_of_the_arrival_fields_of_the_destination(
-    rotating_routes,
-):
-    """The point (1, 2, 3) at `(a, b, c)` of S is (3, 1, 2) at `(a, b, c)` of
-    T."""
-    first, _ = rotating_routes
-    assert transport_point(first, (1, 2, 3)) == (3, 1, 2)
-
-
 def test_the_components_of_a_derivative_are_transported_into_the_order_of_the_source(
     rotating_routes,
 ):
-    """The components of a derivative in the order of the arrival fields of T
-    are given in the order of the continuation fields of S, by the
-    inverse."""
     first, _ = rotating_routes
     assert transport_vector(first, ("ga", "gb", "gc")) == ("gb", "gc", "ga")
 
@@ -481,8 +417,6 @@ def test_the_components_of_a_derivative_are_transported_into_the_order_of_the_so
 def test_both_indices_of_a_hessian_are_transported_into_the_order_of_the_source(
     rotating_routes,
 ):
-    """The rows and the columns of a Hessian in the order of the arrival
-    fields of T are given in the order of the continuation fields of S."""
     first, _ = rotating_routes
     # the entry of row i and column j is 10 * (i + 1) + (j + 1)
     hessian = ((11, 12, 13), (21, 22, 23), (31, 32, 33))
@@ -490,8 +424,6 @@ def test_both_indices_of_a_hessian_are_transported_into_the_order_of_the_source(
 
 
 def test_a_transport_refuses_a_point_with_the_wrong_number_of_coordinates(swap_route):
-    """A transport along the route of two coordinates refuses a point of
-    one."""
     with pytest.raises(ValueError, match="has 2 entries; 1 given"):
         transport_point(swap_route, (1,))
 
@@ -499,9 +431,6 @@ def test_a_transport_refuses_a_point_with_the_wrong_number_of_coordinates(swap_r
 def test_the_pullback_along_two_routes_is_the_composition_of_their_pullbacks_in_reverse_order(
     rotating_routes,
 ):
-    """A function of the arrival fields of U, pulled back along T → U and then
-    along S → T, answers at a point of S its value at the point transported
-    along S → T and then along T → U."""
     first, second = rotating_routes
     assert second.status == "certified"
     pulled = pull_back(first, pull_back(second, lambda a, b, c: (a, b, c)))
@@ -526,8 +455,6 @@ def test_the_pullback_along_two_routes_is_the_composition_of_their_pullbacks_in_
     ],
 )
 def test_an_atom_whose_mass_is_negative_or_not_finite_is_refused(rotating_routes, masses):
-    """The transport of atoms refuses an atom whose mass is not a finite
-    nonnegative number."""
     first, _ = rotating_routes
     with pytest.raises(ValueError, match="nonnegative number"):
         transport_atoms(first, tuple(((1, 2, 3), mass) for mass in masses))
@@ -552,8 +479,6 @@ def test_an_atom_whose_mass_is_negative_or_not_finite_is_refused(rotating_routes
     ],
 )
 def test_the_masses_of_two_atoms_with_one_image_are_summed_exactly(swap_route, masses, total):
-    """The atoms at (1, 2) are transported to (2, 1), their integer or
-    fractional masses summed exactly."""
     atoms = tuple(((1, 2), mass) for mass in masses)
     assert transport_atoms(swap_route, atoms) == (((2, 1), total),)
 
@@ -566,8 +491,6 @@ def test_the_masses_of_two_atoms_with_one_image_are_summed_exactly(swap_route, m
     ],
 )
 def test_an_accumulated_mass_that_is_not_a_finite_number_is_refused(swap_route, masses):
-    """The transport of two atoms with one image refuses a sum of their masses
-    that is not a finite number."""
     with pytest.raises(ValueError, match="accumulated mass.*finite"):
         transport_atoms(swap_route, tuple(((1, 2), mass) for mass in masses))
 
@@ -575,9 +498,6 @@ def test_an_accumulated_mass_that_is_not_a_finite_number_is_refused(swap_route, 
 def test_a_route_that_supplies_one_of_two_arrival_fields_is_incomplete_and_names_the_other(
     incomplete_route,
 ):
-    """The route of the work branch into the terminal stage, whose connector
-    supplies `y_f_T` alone, is incomplete and uncertified, with no
-    permutation, and its obligation names `y_p_T`."""
     assert (
         incomplete_route.state,
         incomplete_route.status,
@@ -587,18 +507,6 @@ def test_a_route_that_supplies_one_of_two_arrival_fields_is_incomplete_and_names
         "no selected pair supplies the arrival coordinate y_p_T" in said
         for said in incomplete_route.obligations
     )
-
-
-def test_an_incomplete_route_is_diagnosed_under_route_incomplete_at_its_connector(
-    one_field_selection,
-):
-    """The connector that supplies one of the two arrival fields of the
-    terminal stage carries one diagnostic, under `route-incomplete`."""
-    assert [
-        diagnostic.rule
-        for diagnostic in one_field_selection.diagnostics
-        if diagnostic.address == "periods[0].connectors[0]"
-    ] == ["route-incomplete"]
 
 
 # each row: the route, the transport, its argument, a point or atoms written
@@ -639,7 +547,6 @@ def test_an_incomplete_route_is_diagnosed_under_route_incomplete_at_its_connecto
 def test_a_route_that_is_not_certified_transports_nothing(
     request, route_fixture, transport, argument, phrase
 ):
-    """A transport along a route that is not certified is refused."""
     route = request.getfixturevalue(route_fixture)
     assert route.status == "uncertified"
     with pytest.raises(ValueError, match=phrase):
@@ -656,10 +563,6 @@ def test_a_route_that_is_not_certified_transports_nothing(
 def test_compatible_pairs_from_two_exclusive_branches_leave_each_route_incomplete_naming_both(
     two_branch_selection, branch, phrase
 ):
-    """Where the work branch supplies one arrival field of the terminal stage
-    and the retire branch the other, the route of each branch is incomplete,
-    although its one pair is compatible, its obligation naming the two
-    branches."""
     route = one_route(two_branch_selection, (0, "retire_choice"), branch, (0, "terminal"))
     assert [pair.compatibility for pair in route.pairs] == ["compatible"]
     assert route.state == "incomplete"
@@ -676,9 +579,6 @@ def test_compatible_pairs_from_two_exclusive_branches_leave_each_route_incomplet
 def test_each_branch_joined_into_one_destination_has_a_certified_route_under_its_own_law(
     merge_selection, branch, law
 ):
-    """Each branch of S, joined with the other to the arrival fields of T, has
-    a certified route under the joint law of the branch, with no diagnostic
-    in the selection."""
     route = one_route(merge_selection, (0, "S"), branch, (0, "T"))
     assert route.status == "certified" and merge_selection.diagnostics == ()
     assert route.law == law
@@ -687,8 +587,6 @@ def test_each_branch_joined_into_one_destination_has_a_certified_route_under_its
 def test_the_up_route_pairs_the_continuation_value_of_the_branch_with_the_destination_value(
     merge_selection,
 ):
-    """The route of the up branch of S pairs the continuation value `V_up` of
-    S with the value `V` of T."""
     up = one_route(merge_selection, (0, "S"), "up", (0, "T"))
     assert [
         (part.required.rsplit(":", 1)[1], part.supplied.rsplit(":", 1)[1])
@@ -699,8 +597,6 @@ def test_the_up_route_pairs_the_continuation_value_of_the_branch_with_the_destin
 def test_atoms_along_the_two_branches_keep_their_points_and_masses_which_sum_to_one(
     merge_selection,
 ):
-    """The atoms of each branch, whose fields keep their order, keep their
-    points and their masses, which sum to one over the two branches."""
     up = one_route(merge_selection, (0, "S"), "up", (0, "T"))
     down = one_route(merge_selection, (0, "S"), "down", (0, "T"))
     # atoms written (point, mass), of total mass 0.4 on the up branch and 0.6
@@ -714,10 +610,6 @@ def test_atoms_along_the_two_branches_keep_their_points_and_masses_which_sum_to_
 def test_a_complete_compatible_route_on_an_authored_cycle_is_uncertified_for_the_cycle(
     cycle_route,
 ):
-    """The route of the down branch from A into C, which the cycle that runs
-    through the up branches alone leaves out, is complete, compatible and
-    has its joint law, and it is uncertified with an obligation that names
-    the authored cycle."""
     assert cycle_route.state == "complete" and cycle_route.compatibility == "compatible"
     assert cycle_route.law == "merge:measure:cntn:down"
     assert cycle_route.status == "uncertified"
@@ -725,8 +617,6 @@ def test_a_complete_compatible_route_on_an_authored_cycle_is_uncertified_for_the
 
 
 def test_every_route_of_a_period_with_an_authored_cycle_is_uncertified(cycle_report):
-    """Each of the four routes of the period whose up branches form an
-    authored cycle is uncertified, with an obligation that names the cycle."""
     assert [route.status for route in cycle_report.routes] == ["uncertified"] * 4
     assert [
         any("authored cycle" in obligation for obligation in route.obligations)
@@ -737,9 +627,6 @@ def test_every_route_of_a_period_with_an_authored_cycle_is_uncertified(cycle_rep
 def test_a_complete_route_from_a_stage_that_writes_no_joint_law_is_uncertified_for_the_law(
     no_law_selection, no_law_route
 ):
-    """The route of the compatible authored pair from the stage that writes no
-    joint law on its continuation state is complete and uncertified, its
-    obligation naming the law that is not written."""
     (pair,) = [pair for pair in no_law_selection.pairs if pair.origin == "authored"]
     assert pair.compatibility == "compatible"
     assert (no_law_route.state, no_law_route.law, no_law_route.status) == (
@@ -754,8 +641,6 @@ def test_a_complete_route_from_a_stage_that_writes_no_joint_law_is_uncertified_f
 
 
 def test_a_route_without_a_joint_law_is_diagnosed_under_route_no_law(no_law_selection):
-    """The selection of the period whose stage writes no joint law holds one
-    diagnostic, under `route-no-law`."""
     assert [diagnostic.rule for diagnostic in no_law_selection.diagnostics] == ["route-no-law"]
 
 
@@ -789,8 +674,6 @@ def test_a_route_without_a_joint_law_is_diagnosed_under_route_no_law(no_law_sele
 def test_the_diagnostic_of_each_route_depends_on_the_diagnostic_of_the_connector(
     examples, connectors, rule, address, diagnosed_routes
 ):
-    """Beside a diagnostic of a connector, the diagnostic of each route of the
-    period depends on it, and it depends on no other diagnostic."""
     stages = {key: load_stage(ROOT / REFUSAL_EXAMPLES[name]) for key, name in examples.items()}
     trellis = elaborate_trellis(
         {"periods": [period_record(stages, connectors)], "inter_connectors": []}

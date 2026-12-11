@@ -5,7 +5,7 @@ topic: [applications]
 ---
 # Formal MDP: Consumption Choice Stage (`OwnerConsumptionChoice`)
 
-> Source: the stage file `housing_owner_only_doloplus/stages/consumption_choice.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository.
+> Source: the stage file `housing_owner_only_doloplus/stages/consumption_choice.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository. The current stage file, `applications/housing-owner/declaration/stages/consumption_choice/consumption_choice.bl`, writes the same utility and budget, begins at the decision perch and has no arrival perch.
 
 ## Rosetta Stone
 
@@ -28,7 +28,7 @@ $$
 \Gamma(w) \coloneqq \{c \in \mathbb{R}_+ : 0 < c \leq w\}.
 $$
 
-**No shocks.**  There are no exogenous shocks in this stage; the arrival-to-decision transition is identity.
+**No shocks.**  There are no exogenous shocks in this stage; the arrival-to-decision transition is the identity.
 
 **Transitions.**  The decision-to-continuation transition is
 
@@ -44,17 +44,17 @@ $$
 u(c, H') \coloneqq \frac{\bigl(c^\theta \, (\kappa\, H' + \iota)^{1-\theta}\bigr)^{1-\gamma}}{1-\gamma},
 $$
 
-where $\theta \in (0,1)$ is the consumption weight, $\kappa > 0$ scales housing services, $\iota > 0$ ensures positive housing services at $H' = 0$, and $\gamma > 0$ is the CRRA coefficient.  The discount factor is $\beta \in (0,1)$.
+where $\theta \in (0,1)$ is the consumption weight, $\kappa > 0$ scales housing services, $\iota > 0$ ensures positive housing services at $H' = 0$, and $\gamma > 0$, $\gamma \neq 1$, is the CRRA coefficient.  The discount factor is $\beta \in (0,1)$.
 
 ## Bellman Equation
 
-Since the arrival-to-decision transition is identity and there are no shocks, the arrival and decision value functions coincide.  The Bellman equation is:
+Since the arrival-to-decision transition is the identity and there are no shocks, the arrival and decision value functions coincide.  The Bellman equation is:
 
 $$
 v(w, H', y) = \max_{c \in \Gamma(w)} \left\{ \frac{\bigl(c^\theta\,(\kappa\,H' + \iota)^{1-\theta}\bigr)^{1-\gamma}}{1-\gamma} + \beta\, v_{\succ}(w - c,\, H',\, y) \right\},
 $$
 
-subject to $0 < c \leq w$.  The optimal policy is $c^*(w, H', y) \coloneqq \operatorname*{arg\,max}_{c \in \Gamma(w)} \{ \cdots \}$.  The arrival value function is the identity:
+subject to $0 < c \leq w$.  The optimal policy is $c^*(w, H', y) \coloneqq \operatorname*{arg\,max}_{c \in \Gamma(w)} \{ \cdots \}$.  The arrival value function equals the decision value function:
 
 $$
 v_{\prec}(w, H', y) = v(w, H', y).
@@ -70,24 +70,24 @@ $$
 
 The EGM exploits this by working on the continuation grid.  Given $v'_{\succ}(a, H', y)$ for each grid point $a$ and each discrete pair $(H', y)$:
 
-1. **Inverse Euler.**  Recover consumption on the continuation grid:
+1. **Inverse Euler.**  Compute candidate consumption at each savings point $a$:
 
 $$
-\hat{c}(a, H', y) = \left(\frac{\beta\, v'_{\succ}(a, H', y)}{\theta\, (\kappa\, H' + \iota)^{(1-\theta)(1-\gamma)}}\right)^{-1/(\theta(1-\gamma) + \gamma - 1)}.
+\hat{c}(a, H', y) = \left(\frac{\beta\, v'_{\succ}(a, H', y)}{\theta\, (\kappa\, H' + \iota)^{(1-\theta)(1-\gamma)}}\right)^{1/(\theta(1-\gamma) - 1)}.
 $$
 
-2. **Reverse transition.**  Recover the endogenous decision-grid point:
+2. **Reverse transition.**  Compute the endogenous decision-grid point, the cash on hand at which saving $a$ is chosen:
 
 $$
 \hat{w}(a, H', y) = a + \hat{c}(a, H', y).
 $$
 
-This produces pairs $(\hat{w}(a), \hat{c}(a))$ for each $(H', y)$ on an endogenous grid.  A FUES-style upper-envelope step is applied before interpolating onto a regular $w$-grid.
+The candidate $\hat{c}$ is a function of savings, and the policy $c^*$ is a function of cash on hand. This produces pairs $(\hat{w}(a), \hat{c}(a))$ for each $(H', y)$ on an endogenous grid. Where the Euler equation has several solutions, a FUES-style upper-envelope step keeps the pairs that attain the maximum; the retained pairs give the policy values $c^*(\hat{w}(a), H', y) = \hat{c}(a, H', y)$ and are interpolated onto a regular $w$-grid to obtain $c^*$.
 
-**Shadow value.**  After obtaining the policy, the marginal value on the continuation grid is
+**Shadow value.**  By the envelope condition, the marginal value at decision at each endogenous grid point is
 
 $$
-v'_{\succ}(a, H', y) = \theta\, \hat{c}(a, H', y)^{\,\theta(1-\gamma)-1}\, (\kappa\, H' + \iota)^{(1-\theta)(1-\gamma)}.
+v'\bigl(\hat{w}(a, H', y), H', y\bigr) = \theta\, \hat{c}(a, H', y)^{\,\theta(1-\gamma)-1}\, (\kappa\, H' + \iota)^{(1-\theta)(1-\gamma)}.
 $$
 
 ## Forward Operator (Population Dynamics)

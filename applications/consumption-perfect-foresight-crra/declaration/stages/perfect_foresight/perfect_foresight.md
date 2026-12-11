@@ -6,7 +6,7 @@ topic: [applications]
 ---
 # The perfect foresight stage
 
-The stage describes one consumption decision with known income growth. Human wealth is the present value of income. It is a constant field at each perch: its value does not depend on that perch's state. [The economics](../../../economics.md) gives the stationary solution and its conditions.
+The stage describes one consumption decision with known income growth. Human wealth is the present value of income. At each perch its value is independent of the state. [The economics](../../../economics.md) gives the stationary solution and its conditions.
 
 <a id="the-derived-parameters"></a>
 <a id="the-utility-and-the-feasible-set"></a>
@@ -22,7 +22,7 @@ The continuation input `h[>]` determines feasible consumption, `c < m + h[>]`. T
 @stage: perfect_foresight
 
 # Perfect foresight consumption with human wealth sent backward.
-# The decision field h includes this period's income; h[>] is the present
+# Human wealth h at decision includes this period's income; h[>] is the present
 # value of the next period's human wealth. The stage sends h*Γ/R backward.
 # The last period takes in zero. Feasibility reads h[>], with bound -h[>].
 
@@ -149,6 +149,6 @@ a_max : Xa           :: ["upper bound of the savings grid"]
 
 ## Numerical inputs
 
-The module `code/closed_form_check.py` constructs each stage through `elaborate`, `methodize`, `calibrate`, and `configure`. It supplies both `V[>]` and `h[>]` to `check_inputs` before requesting kernels or grids, including under the explicit methods.
+The module `code/closed_form_check.py` constructs each stage through elaboration and the three [layering steps](../../../../../docs/Bellman-Sym/API/stage/09-binding-verbs.md), parameterization, methodization and settingization. It supplies both `V[>]` and `h[>]` to `check_inputs` before requesting kernels or grids, including under the explicit methods.
 
 The closed form and its value kernels use `h[>] = h_lim - 1`. The gridded route computes `h[>]` step by step from `0`, by the stage's lines, and reads `h_lim - 1` only to refuse a grid of savings that starts at or below the limit. `gridded_step` accepts a finite supplied continuation mapping and its marginal value. It remains usable when `Γ >= R`, where the stationary routes refuse finite human wealth. Each result retains unresolved callable conditions as `input_conditions`.

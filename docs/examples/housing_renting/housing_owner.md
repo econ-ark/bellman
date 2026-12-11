@@ -12,7 +12,7 @@ topic: [applications]
 
 This example demonstrates two compositions:
 
-1. **Owner-only period** (sequential): a discrete housing adjustment followed by continuous consumption, with connections between their stage-local fields.
+1. **Owner-only period** (sequential): a discrete housing adjustment followed by continuous consumption, with connections between their outputs and inputs.
 2. **Tenure-choice period** (branching): a branching stage fans out to owner and renter paths, each with its own housing and consumption stages.
 
 ## 1 Model overview
@@ -22,30 +22,32 @@ This example demonstrates two compositions:
 | **Stages** | 2 (housing_choice → consumption_choice) |
 | **Period** | HousingOwnerPeriod |
 | **Shocks** | Markov income process |
-| **Solution** | Discrete choice + EGM with upper envelope (FUES-style) |
+| **Solution** | Discrete choice + EGM (the earlier dolo-plus form added a FUES upper envelope, §8.4) |
 
 ## 2 Economic problem
 
-The agent solves a two-stage problem each period:
+The agent solves a two-stage problem each period. The stage files state
 
 **Stage 1 (Housing Choice):**
 $$
-V^H(a, H, y) = \mathbb{E}_{y'|y} \left[ \max_{H'} V^C(w, H', y') \right]
+V^H(b, H, y_\text{pre}) = \mathbb{E}_{y|y_\text{pre}} \left[ \max_{H'} V^C(w_c, H', y) \right]
 $$
 
 **Stage 2 (Consumption Choice):**
 $$
-V^C(w, H', y) = \max_c \left\{ u(c, H') + \beta V^H(a', H', y) \right\}
+V^C(w_c, H', y) = \max_{0 < c \le w_c} \left\{ u(c, H') + \beta V^H(a', H', y) \right\}
 $$
 
 where:
-- `a` = beginning-of-period assets
+- `b` = beginning-of-period assets
 - `H` = current housing stock
-- `y` = income state (Markov)
+- `y_pre` = last period's income state, and `y` = this period's income state, drawn from a Markov chain given `y_pre`
 - `H'` = chosen housing (discrete)
-- `w` = cash-on-hand after housing adjustment
+- `w = R*b + z_vals[y]` = cash on hand after the income draw, with `R` the gross return
+- `w_c = w + H - (1 + φ*1[H' ≠ H])*H'` = cash on hand after housing adjustment, with `φ` the proportional transaction cost
 - `c` = consumption
-- `a'` = end-of-period assets
+- `a' = w_c - c` = end-of-period assets
+- $u(c, H) = \bigl(c^{\theta}(\kappa H + \iota)^{1-\theta}\bigr)^{1-\gamma}/(1-\gamma)$, with $\gamma \neq 1$: utility of consumption and housing services
 
 ## 3 Period structure
 
@@ -67,7 +69,7 @@ where:
         housing_choice                    consumption_choice
 ```
 
-- $(b, H, y_\text{pre}) \xrightarrow{y} (w, H, y)$: income shock realized, $w = (1+r)b + z[y]$
+- $(b, H, y_\text{pre}) \xrightarrow{y} (w, H, y)$: income shock realized, $w = Rb + z[y]$, with $R$ the gross return (the earlier YAML of §6 writes $1 + r$)
 - $(w, H, y) \xrightarrow{H'} (w, H_\text{nxt}, y)$: housing adjustment, $w \mapsto w + H - (1+\phi\cdot\mathbb{1})H'$
 - $(w, H_\text{nxt}, y) \xrightarrow{c} (a_\text{nxt}, H_\text{nxt}, y)$: consumption, $a_\text{nxt} = w - c$
 
@@ -264,7 +266,7 @@ V[<] = E_{y|y_pre}(V)
 
 ### 8.4 FUES upper envelope
 
-Stage 2 uses FUES-style upper envelope to handle non-convexities from the discrete housing choice. The `ue_kwargs` setting configures the envelope algorithm.
+In the earlier dolo-plus form, Stage 2 used a FUES-style upper envelope, configured by the setting `ue_kwargs`, because the discrete housing choice of the next period makes the continuation value non-concave. The current methods file of the consumption stage, `declaration/stages/consumption_choice/methods.bl`, types the endogenous grid method and writes no upper envelope.
 
 ## 9 A period with tenure choice
 
@@ -304,11 +306,14 @@ The branching stage (`tenure_choice`) fans out to two paths. Each path has its o
   - $(w_\text{rent}, y) \xrightarrow{h'} (w_\text{rc}, h, y)$: rent housing, $w_\text{rc} = w_\text{rent} - p \cdot h'$
   - $(w_\text{rc}, h, y) \xrightarrow{c} (a_\text{nxt}, y)$: consumption
 
-The intermediate cash-on-hand fields have distinct names (`w_own`, `w_oc`, `w_rent`, `w_rc`) in this historical example. Current stage files may reuse a local name across stages; a connection selects the particular writing and reading occurrences.
+> [!warning] Resources counted twice
+> As written, this historical sketch counts two resources twice. On the own branch, `w_own = a + H` already includes the house, and the owner housing stage of §9.4 adds `H` again in `w_oc = w_own + H - (1 + phi*(H_choice != H))*H_choice`. On the rent branch, `a = (1+r)*b + z_vals[y]` already includes the return and income, and `w_rent = (1+r)*a + H` applies the return a second time. The [tenure-choice model](index.md) adds each once: its own branch passes the assets to the owner housing stage, which adds the return, income and the house, and its rent branch forms $(1+r)a + z[y] + H$ once.
+
+The intermediate cash-on-hand variables have distinct names (`w_own`, `w_oc`, `w_rent`, `w_rc`) in this historical example. Current stage files may reuse a local name across stages; a connection selects the particular writing and reading occurrences.
 
 ### 9.3 Tenure choice
 
-The tenure-choice stage declares two continuation branches (`own` and `rent`) with different state spaces. The backward builder combines the two branch values via `max_d{…}`. Both branches belong to the same stage, so different quantities need different local names, such as `w_own` and `w_rent`. This is a stage rule; it does not make field names unique throughout the period.
+The tenure-choice stage declares two continuation branches (`own` and `rent`) with different state spaces. The backward builder combines the two branch values via `max_d{…}`. Both branches belong to the same stage, so different variables need different local names, such as `w_own` and `w_rent`. This is a stage rule; it does not make variable names unique throughout the period.
 
 ```yaml
 name: TenureChoice
@@ -374,7 +379,7 @@ equations:
 
 Key points:
 
-- `poststates` is **branch-keyed** in this historical YAML: `own` has fields `(w_own, H, y)`, `rent` has fields `(w_rent, y)`. In current stage files, branch-specific quantities have distinct names within the stage; equal spelling in another stage identifies a separate field.
+- `poststates` is **branch-keyed** in this historical YAML: `own` has states `(w_own, H, y)`, `rent` has states `(w_rent, y)`. In current stage files, branch-specific variables have distinct names within the stage; equal spelling in another stage identifies a separate declaration.
 - `dcsn_to_cntn_transition` is also branch-keyed: the `own` branch computes owner cash-on-hand `w_own = a + H`; the `rent` branch liquidates housing `w_rent = (1+r)*a + H`.
 - `V_cntn` is declared as a **branch-indexed family** with keys matching the `poststates` keys.
 - The Bellman equation uses `max_d{…}` over the branch continuation values.
@@ -588,7 +593,7 @@ equations:
 
 ### 9.6 Period template
 
-This historical period sketch intends the connections listed below. The current rules check stage-local fields and complete routes; equal names alone do not establish that these connections can all be inferred.
+This historical period sketch intends the connections listed below. The current rules check the declarations in each stage and the complete routes; equal names alone do not establish that these connections can all be inferred.
 
 ```yaml
 name: HousingTenurePeriod
@@ -603,11 +608,11 @@ stages:
 
 **Wiring explanation:**
 
-| Connection | Namespace fields |
+| Connection | Connected names |
 |---|---|
 | `tenure_choice.own` → `owner_housing` | `(w_own, H, y)` match by name |
 | `tenure_choice.rent` → `renter_housing` | `(w_rent, y)` match by name |
 | `owner_housing` → `owner_cons` | `(w_oc, H_nxt, y)` match by name |
 | `renter_housing` → `renter_cons` | `(w_rc, h, y)` match by name |
 
-The distinct cash-on-hand names (`w_own`, `w_oc`, `w_rent`, `w_rc`) make the intended paths readable. If a bare connector endpoint has several eligible stages, write its stage key, for example `owner_housing.w_oc`; this selects an occurrence and leaves the field's local name unchanged.
+The distinct cash-on-hand names (`w_own`, `w_oc`, `w_rent`, `w_rc`) make the intended paths readable. If a bare connector endpoint has several eligible stages, write its stage key, for example `owner_housing.w_oc`; this selects an occurrence and leaves the variable's local name unchanged.

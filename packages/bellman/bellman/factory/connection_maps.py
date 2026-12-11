@@ -1,39 +1,12 @@
-"""The pure transport along a certified route (AMD-COMP-001 §5): the
-coordinate permutation a route's selected pairs give, applied to a point,
-to the atoms of a finite measure, to the components of a derivative and to
-both indices of a Hessian, and the pullback of a function.
+"""The pure transport along a certified route: the coordinate permutation a
+route's selected pairs give, applied to a point, to the atoms of a finite
+measure, to the components of a derivative and to both indices of a Hessian,
+and the pullback of a function.
 
-A certified `Route` of `bellman.factory.connections` holds the ordered
-continuation state tuple of its source branch, `source_fields`, the
-ordered arrival state tuple of its destination, `destination_fields`, and
-the `permutation` its pairs give: `permutation[i]` is the index in
-`source_fields` of the source coordinate whose image is destination index
-`i`, and `inverse[j]` the destination index that is the image of source
-coordinate `j`.
-For the crossed pair `{S.a: T.b, S.b: T.a}` the permutation is `(1, 0)`
-and sends `(a, b)` to `(b, a)`.
-
-Two directions are kept apart. A point and the atoms of a measure are
-transported forward, from the source's order to the destination's: the
-pushforward of a finite measure given by atoms is the atoms at their
-images, each with its mass, the masses of atoms that land on one tuple
-summed. A function on the destination's tuple is pulled back to the
-source's by composition with the map, `(P*v)(x) = v(P x)`, and the
-pullback of a composition of two routes is the composition of the
-pullbacks in reverse order. The components of a derivative the
-destination supplies, a gradient in the destination's order, and both
-indices of an authored Hessian are transported to the source's order by the
-inverse: `(P*v)` has the partial derivative in source coordinate `j` that
-`v` has in destination coordinate `inverse[j]`, and the second derivative
-in `(j, k)` that `v` has in `(inverse[j], inverse[k])`. For the swap the
-authored Hessian `[[2, 1], [1, 4]]` becomes `[[4, 1], [1, 2]]`.
-
-These operations create no choice, law of motion, derivative or solver:
-they reorder what is given. A route that is not certified, a tuple of
-another length than the route's and an atom without a number for its
-mass are refused with a ValueError naming the obligation, so that a
-partial tuple, an unspecified joint law or an uncertified route uses none
-of them.
+In a certified `Route` of `bellman.factory.connections`, `permutation[i]` is
+the index in `source_fields` of the source coordinate whose image is
+destination index `i`, and `inverse[j]` the destination index that is the
+image of source coordinate `j`; these operations reorder what is given.
 """
 
 from __future__ import annotations

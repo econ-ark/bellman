@@ -1,0 +1,17 @@
+!trellis
+name: perfect_foresight
+# One period of the perfect foresight stage. Joined to itself, it is the
+# stationary model whose solution the closed form of methods.bl states: the
+# savings `a` with which a period ends are the capital `k` with which the next
+# begins. A trellis of one period has no pair of periods for the package to
+# join, so it keeps no inter-period mapping; the mapping below records the
+# join that the application's Rosetta stone to HARK assumes.
+periods:
+  - stages:
+      perfect_foresight:
+        stage: stages/perfect_foresight/perfect_foresight.bl
+        calibration: calibration/perfect_foresight.yml
+        methods: stages/perfect_foresight/methods.bl
+    connectors: []
+inter_connectors:
+  - {a: k}

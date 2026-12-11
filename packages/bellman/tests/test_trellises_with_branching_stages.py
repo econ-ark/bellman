@@ -1,5 +1,6 @@
 """Trellises with branching stages: the registries of four applications and of
-the childbearing model elaborated as whole trellises with their joins, a
+the childbearing model elaborated as whole trellises with their joins, the
+cards of two stages of the childbearing model against its example page, a
 period of the model of Cagetti and De Nardi (2006), which this file calls the
 Cagetti–De Nardi model afterwards, with its entrepreneur stages stood in, and
 periods of one branching stage placed by hand."""
@@ -26,11 +27,11 @@ from printed_text import (
     flat,
     operations_entries,
 )
+from two_sets import ASSEMBLED_DURABLES_GROUP
 
 from bellman.factory.trellis import positions
 from bellman.period import computable_together, period_joins
 from bellman.stage import elaborate_stage, load_stage
-from bellman.stage.stage_answers import fields
 from bellman.trellis import (
     accrete,
     assemble_trellis,
@@ -84,13 +85,23 @@ HOUSING_WITHIN = [
 ]
 
 
-# for each registry: the number of periods and of stage occurrences; the joins
-# and the layers of the terminal period; the joins, the outputs and the layers
-# of each period other than the terminal period; and the inter-period joins of
-# each pair of periods
+CHILDBEARING_WITHIN = [
+    "attempt:a_try → fecundity:a_fec",
+    "attempt:age_try → fecundity:age_fec",
+    "cons_wait:age_c → attempt:age_att",
+    "cons_wait:b_wait → attempt:a_att",
+    "fecundity:a_chl → cons_childless:a_childless",
+    "fecundity:a_mth → cons_mother:a_mother",
+]
+
+
+# for each registry: the number of periods and of stage occurrences; the joins,
+# the outputs and the layers of the terminal period; the joins, the outputs and
+# the layers of each period other than the terminal period; and the
+# inter-period joins of each pair of periods
 REGISTRIES = [
     pytest.param(
-        "durables_trellis_configured",
+        "assembled_durables_trellis",
         dict(
             n=51,
             occurrences=154,
@@ -102,6 +113,7 @@ REGISTRIES = [
                 ]
             )
             + DURABLES_WITHIN,
+            terminal_outputs=[],
             layers=[["tenure"], ["adjuster_cons", "keeper_cons"], ["bequest"]],
             within=DURABLES_WITHIN,
             outputs=[
@@ -120,6 +132,7 @@ REGISTRIES = [
             ],
         ),
         id="durables",
+        marks=pytest.mark.xdist_group(ASSEMBLED_DURABLES_GROUP),
     ),
     pytest.param(
         "housing_frictions_trellis",
@@ -134,6 +147,7 @@ REGISTRIES = [
                 ]
                 + HOUSING_WITHIN
             ),
+            terminal_outputs=[],
             layers=[["house_choice"], ["adjuster_saving", "keeper_saving"], ["terminal"]],
             within=HOUSING_WITHIN,
             outputs=[
@@ -152,70 +166,123 @@ REGISTRIES = [
         ),
         id="housing-frictions",
     ),
+    pytest.param(
+        "childbearing_trellis",
+        dict(
+            n=36,
+            occurrences=183,
+            terminal=sorted(
+                CHILDBEARING_WITHIN
+                + [
+                    "attempt:a_next → terminal_wait:a_tw",
+                    "attempt:age_next → terminal_wait:age_tw",
+                    "cons_childless:b_childless → terminal_childless:a_tc",
+                    "cons_mother:b_mother → terminal_mother:a_tm",
+                ]
+            ),
+            # the boundary data of the three routes
+            terminal_outputs=[
+                ("terminal_childless", "b_tc"),
+                ("terminal_mother", "b_tm"),
+                ("terminal_wait", "age_twc"),
+                ("terminal_wait", "b_tw"),
+            ],
+            layers=[
+                ["cons_wait"],
+                ["attempt"],
+                ["fecundity", "terminal_wait"],
+                ["cons_childless", "cons_mother"],
+                ["terminal_childless", "terminal_mother"],
+            ],
+            within=CHILDBEARING_WITHIN,
+            outputs=[
+                "attempt:a_next",
+                "attempt:age_next",
+                "cons_childless:b_childless",
+                "cons_mother:b_mother",
+            ],
+            later=[["cons_wait"], ["attempt"], ["fecundity"], ["cons_childless", "cons_mother"]],
+            inter=[
+                "attempt:a_next → cons_wait:a_wait",
+                "attempt:age_next → cons_wait:age",
+                "cons_mother:b_mother → cons_mother:a_mother",
+                "cons_childless:b_childless → cons_childless:a_childless",
+            ],
+        ),
+        id="childbearing",
+    ),
+    pytest.param(
+        "retirement_choice_trellis",
+        dict(
+            n=20,
+            occurrences=61,
+            terminal=RETIREMENT_WITHIN
+            + ["retiree_cons:b_ret → bequest:a_bq", "worker_cons:b → bequest:a_bq"],
+            terminal_outputs=[],
+            layers=[["ret_choice"], ["retiree_cons", "worker_cons"], ["bequest"]],
+            within=RETIREMENT_WITHIN,
+            outputs=["retiree_cons:b_ret", "worker_cons:b"],
+            later=[["ret_choice"], ["retiree_cons", "worker_cons"]],
+            inter=["worker_cons:b → ret_choice:a", "retiree_cons:b_ret → retiree_cons:a_ret"],
+        ),
+        id="retirement-choice",
+    ),
+    pytest.param(
+        "pension_trellis",
+        dict(
+            n=15,
+            occurrences=46,
+            terminal=[
+                f"retire_choice:y_{a}_{b} → terminal:y_{a}_T"
+                for a, b in (("f", "rt"), ("f", "wk"), ("p", "rt"), ("p", "wk"))
+            ]
+            + [
+                "retiree_saving:y_f_ret → terminal:y_f_T",
+                "retiree_saving:y_p_ret → terminal:y_p_T",
+            ]
+            + PENSION_WITHIN,
+            terminal_outputs=[],
+            layers=[["retiree_saving", "worker_saving"], ["retire_choice"], ["terminal"]],
+            within=PENSION_WITHIN,
+            outputs=[
+                "retire_choice:y_f_rt",
+                "retire_choice:y_f_wk",
+                "retire_choice:y_p_rt",
+                "retire_choice:y_p_wk",
+                "retiree_saving:y_f_ret",
+                "retiree_saving:y_p_ret",
+            ],
+            later=[["retiree_saving", "worker_saving"], ["retire_choice"]],
+            inter=[
+                "retire_choice:y_f_wk → worker_saving:y_f_w",
+                "retire_choice:y_p_wk → worker_saving:y_p_w",
+                "retire_choice:y_f_rt → retiree_saving:y_f_r",
+                "retire_choice:y_p_rt → retiree_saving:y_p_r",
+                "retiree_saving:y_f_ret → retiree_saving:y_f_r",
+                "retiree_saving:y_p_ret → retiree_saving:y_p_r",
+            ],
+        ),
+        id="pension-retirement",
+    ),
 ]
 
 
-# the same for the two registries whose rows carry a strict mark of expected
-# failure
-WHOLE = {
-    "retirement-choice": dict(
-        n=20,
-        occurrences=61,
-        terminal=RETIREMENT_WITHIN
-        + ["retiree_cons:b_ret → bequest:a_bq", "worker_cons:b → bequest:a_bq"],
-        layers=[["ret_choice"], ["retiree_cons", "worker_cons"], ["bequest"]],
-        within=RETIREMENT_WITHIN,
-        outputs=["retiree_cons:b_ret", "worker_cons:b"],
-        later=[["ret_choice"], ["retiree_cons", "worker_cons"]],
-        inter=["worker_cons:b → ret_choice:a", "retiree_cons:b_ret → retiree_cons:a_ret"],
-    ),
-    "pension-retirement": dict(
-        n=15,
-        occurrences=46,
-        terminal=[
-            f"retire_choice:y_{a}_{b} → terminal:y_{a}_T"
-            for a, b in (("f", "rt"), ("f", "wk"), ("p", "rt"), ("p", "wk"))
-        ]
-        + ["retiree_saving:y_f_ret → terminal:y_f_T", "retiree_saving:y_p_ret → terminal:y_p_T"]
-        + PENSION_WITHIN,
-        layers=[["retiree_saving", "worker_saving"], ["retire_choice"], ["terminal"]],
-        within=PENSION_WITHIN,
-        outputs=[
-            "retire_choice:y_f_rt",
-            "retire_choice:y_f_wk",
-            "retire_choice:y_p_rt",
-            "retire_choice:y_p_wk",
-            "retiree_saving:y_f_ret",
-            "retiree_saving:y_p_ret",
-        ],
-        later=[["retiree_saving", "worker_saving"], ["retire_choice"]],
-        inter=[
-            "retire_choice:y_f_wk → worker_saving:y_f_w",
-            "retire_choice:y_p_wk → worker_saving:y_p_w",
-            "retire_choice:y_f_rt → retiree_saving:y_f_r",
-            "retire_choice:y_p_rt → retiree_saving:y_p_r",
-            "retiree_saving:y_f_ret → retiree_saving:y_f_r",
-            "retiree_saving:y_p_ret → retiree_saving:y_p_r",
-        ],
-    ),
-}
+# the rows of `REGISTRIES` for the two tests of the joins within a period, in
+# which the row of the pension registry is a strict expected failure
+PENSION_JOINS_FAILURE = pytest.mark.xfail(
+    strict=True,
+    reason="The test expects each period of `pension-retirement` to join the fields y_f and "
+    "y_p of `worker_saving` to the fields y_f and y_p of `retire_choice`. Today each period "
+    "joins them to the fields y_f_d and y_p_d of `retire_choice`.",
+)
 
 
-WHOLE_KNOWN_FAILURES = {
-    "retirement-choice": pytest.mark.xfail(
-        strict=True,
-        reason="The test expects each entry of `methods` of the stage `worker_cons` of "
-        "`retirement-choice` to carry the attribute `tag`. Today each entry is a record of the "
-        "method, the grid and the handler typed at one place, which has no attribute `tag`, so "
-        "the row stops in `whole_trellis` before it reads the trellis.",
-    ),
-    "pension-retirement": pytest.mark.xfail(
-        strict=True,
-        reason="The test expects the terminal period of `pension-retirement` to join the fields "
-        "y_f and y_p of `worker_saving` to the fields y_f and y_p of `retire_choice`. Today it "
-        "joins them to the fields y_f_d and y_p_d of `retire_choice`.",
-    ),
-}
+REGISTRIES_WITH_THE_KNOWN_FAILURE = [
+    pytest.param(*row.values, id=row.id, marks=PENSION_JOINS_FAILURE)
+    if row.id == "pension-retirement"
+    else row
+    for row in REGISTRIES
+]
 
 
 # the placeholder values of the pension registry's `$fill`, inside the
@@ -234,36 +301,19 @@ PENSION_FILL = {
 }
 
 
-def whole_trellis(key):
-    """The trellis of a registry of `WHOLE`: the registry of
-    `retirement-choice` elaborated, calibrated and methodized, after a check
-    that the one method of the stage `worker_cons` whose tag is `egm` stands
-    at the place `policy:Evaluation` with the handler `asva:make_egm_1d`; or
-    the registry of `pension-retirement` assembled with `PENSION_FILL`."""
-    if key == "retirement-choice":
-        syntactic = load_recipe(RETIREMENT, "spec.yml")
-        methodized = methodize_trellis(
-            calibrate_trellis(elaborate_trellis(syntactic), syntactic), syntactic
-        )
-        worker = methodized["periods"][0]["stages"]["worker_cons"]
-        assert [
-            (str(place), method.handler)
-            for place, method in worker.methods.items()
-            if method.tag == "egm"
-        ] == [("policy:Evaluation", "asva:make_egm_1d")]
-        return methodized
-    return assemble_trellis(PENSION, "spec.yml", fill=PENSION_FILL)
+@pytest.fixture(scope="module")
+def retirement_choice_trellis():
+    """The trellis of the retirement-choice application of 20 periods, its
+    recipe elaborated, then calibrated and methodized."""
+    syntactic = load_recipe(RETIREMENT, "spec.yml")
+    return methodize_trellis(calibrate_trellis(elaborate_trellis(syntactic), syntactic), syntactic)
 
 
 @pytest.fixture(scope="module")
-def durables_trellis_configured():
-    """The trellis of the durables application of 51 periods, its recipe
-    loaded, then elaborated, calibrated, methodized and configured."""
-    syntactic = load_recipe(DURABLES, "spec.yml")
-    return configure_trellis(
-        methodize_trellis(calibrate_trellis(elaborate_trellis(syntactic), syntactic), syntactic),
-        syntactic,
-    )
+def pension_trellis():
+    """The trellis of the pension application of 15 periods, as
+    assemble_trellis makes it with `PENSION_FILL`."""
+    return assemble_trellis(PENSION, "spec.yml", fill=PENSION_FILL)
 
 
 @pytest.fixture(scope="module")
@@ -273,83 +323,50 @@ def housing_frictions_trellis():
     return assemble_trellis(HOUSING, "spec.yml")
 
 
-# each row elaborates a registry whole, so the test runs only with --complete;
-# both rows carry a strict mark of expected failure
+@pytest.fixture(scope="module")
+def childbearing_trellis():
+    """The trellis of the childbearing model of 36 periods, as
+    assemble_trellis makes it with `CHILDBEARING_FILL`."""
+    return assemble_trellis(CHILDBEARING, "spec.yml", fill=CHILDBEARING_FILL)
+
+
 @pytest.mark.complete_set
-@pytest.mark.parametrize(
-    "key", [pytest.param(key, marks=WHOLE_KNOWN_FAILURES.get(key, ())) for key in WHOLE]
-)
-def test_the_retirement_and_pension_registries_elaborate_as_whole_trellises_with_their_joins(key):
-    """The trellis of each of the registries of `retirement-choice` and
-    `pension-retirement` has the periods and the stage occurrences of its
-    registry, the joins, the outputs and the layers written for its terminal
-    period and for each other period, the inter-period joins written for each
-    pair of periods, and each continuation state field joined to exactly one
-    arrival field."""
-    expected = WHOLE[key]
-    trellis = whole_trellis(key)
-    periods, mappings = trellis["periods"], trellis["inter_connectors"]
-    assert (len(periods), len(positions(trellis))) == (expected["n"], expected["occurrences"])
-    terminal = period_joins(periods[0])
-    assert [arrow(join) for join in terminal["joins"]] == expected["terminal"] and terminal[
-        "outputs"
-    ] == []
-    assert computable_together(periods[0]) == expected["layers"]
-    for h in range(1, expected["n"]):
-        within = period_joins(periods[h])
-        assert [arrow(join) for join in within["joins"]] == expected["within"]
-        assert [f"{k}:{f}" for k, f in within["outputs"]] == expected["outputs"]
-        assert computable_together(periods[h]) == expected["later"]
-        assert [
-            arrow(join) for join in inter_period_joins(mappings[h - 1], periods[h], periods[h - 1])
-        ] == expected["inter"]
-    # every continuation state field of every occurrence joins exactly one
-    # arrival field, within its period or across its pair of periods
-    sources = Counter(
-        (h, join["from"])
-        for h in range(expected["n"])
-        for join in period_joins(periods[h])["joins"]
+def test_the_worker_of_the_retirement_registry_names_handlers_for_its_policy_parts(
+    retirement_choice_trellis,
+):
+    worker = retirement_choice_trellis["periods"][0]["stages"]["worker_cons"]
+    assert worker.methods["policy"].word == "!egm"
+    assert worker.methods["policy"].handler is None
+    assert tuple(worker.builder["policy"].handlers()) == (
+        {"place": "policy.InvEuler", "handler": "asva:make_egm_1d"},
+        {"place": "policy.endoggrid", "handler": "asva:make_egm_1d"},
+        {"place": "policy.cand_value", "handler": "asva:make_egm_1d"},
+        {"place": "policy.upper_env", "handler": "dcsmm:EGM_UE"},
     )
-    sources += Counter(
-        (h + 1, join["from"])
-        for h in range(expected["n"] - 1)
-        for join in inter_period_joins(mappings[h], periods[h + 1], periods[h])
-    )
-    continuations = sum(
-        1
-        for period in periods
-        for stage in period["stages"].values()
-        for sort in fields(stage).values()
-        if sort.perch == "cntn" and sort.role == "state"
-    )
-    assert set(sources.values()) == {1} and len(sources) == continuations
 
 
 @pytest.mark.complete_set
 @pytest.mark.parametrize(("trellis_name", "expected"), REGISTRIES)
-def test_a_registry_elaborates_to_its_periods_and_stage_occurrences(
+def test_a_registry_elaborates_to_its_periods_inter_period_mappings_and_stage_occurrences(
     trellis_name, expected, request
 ):
-    """The trellis of a registry has the number of periods and of stage
-    occurrences of its registry."""
     trellis = request.getfixturevalue(trellis_name)
-    assert (len(trellis["periods"]), len(positions(trellis))) == (
-        expected["n"],
-        expected["occurrences"],
-    )
+    counts = len(trellis["periods"]), len(trellis["inter_connectors"]), len(positions(trellis))
+    assert counts == (expected["n"], expected["n"] - 1, expected["occurrences"])
 
 
 @pytest.mark.complete_set
-@pytest.mark.parametrize(("trellis_name", "expected"), REGISTRIES)
-def test_the_terminal_period_of_a_registry_joins_its_stages_and_leaves_no_output(
-    trellis_name, expected, request
-):
-    """The terminal period of a registry makes the joins written for it, so
-    that every continuation field joins a stage of the period and none leaves
-    it."""
+@pytest.mark.parametrize(("trellis_name", "expected"), REGISTRIES_WITH_THE_KNOWN_FAILURE)
+def test_the_terminal_period_of_a_registry_joins_its_stages(trellis_name, expected, request):
     terminal_joins = period_joins(request.getfixturevalue(trellis_name)["periods"][0])
     assert [arrow(join) for join in terminal_joins["joins"]] == expected["terminal"]
-    assert terminal_joins["outputs"] == []
+
+
+@pytest.mark.complete_set
+@pytest.mark.parametrize(("trellis_name", "expected"), REGISTRIES)
+def test_the_terminal_period_of_a_registry_leaves_its_outputs(trellis_name, expected, request):
+    terminal_joins = period_joins(request.getfixturevalue(trellis_name)["periods"][0])
+    assert terminal_joins["outputs"] == expected["terminal_outputs"]
 
 
 @pytest.mark.complete_set
@@ -357,29 +374,32 @@ def test_the_terminal_period_of_a_registry_joins_its_stages_and_leaves_no_output
 def test_the_terminal_period_of_a_registry_is_computed_in_its_layers(
     trellis_name, expected, request
 ):
-    """The stages of the terminal period of a registry stand in the layers that
-    its joins order."""
     terminal_period = request.getfixturevalue(trellis_name)["periods"][0]
     assert computable_together(terminal_period) == expected["layers"]
 
 
 @pytest.mark.complete_set
-@pytest.mark.parametrize(("trellis_name", "expected"), REGISTRIES)
-def test_each_period_of_a_registry_but_the_terminal_one_joins_its_stages_and_leaves_its_outputs(
+@pytest.mark.parametrize(("trellis_name", "expected"), REGISTRIES_WITH_THE_KNOWN_FAILURE)
+def test_each_period_of_a_registry_but_the_terminal_one_joins_its_stages(
     trellis_name, expected, request
 ):
-    """Each period of a registry other than the terminal period joins the
-    branch fields to the stages they enter, and the continuation fields of its
-    last stages leave the period."""
     periods = request.getfixturevalue(trellis_name)["periods"]
-    number_of_other_periods = expected["n"] - 1
     found = [period_joins(period) for period in periods[1:]]
     assert [[arrow(join) for join in joins["joins"]] for joins in found] == [
         expected["within"]
-    ] * number_of_other_periods
+    ] * (expected["n"] - 1)
+
+
+@pytest.mark.complete_set
+@pytest.mark.parametrize(("trellis_name", "expected"), REGISTRIES)
+def test_each_period_of_a_registry_but_the_terminal_one_leaves_its_outputs(
+    trellis_name, expected, request
+):
+    periods = request.getfixturevalue(trellis_name)["periods"]
+    found = [period_joins(period) for period in periods[1:]]
     assert [[f"{key}:{field}" for key, field in joins["outputs"]] for joins in found] == [
         expected["outputs"]
-    ] * number_of_other_periods
+    ] * (expected["n"] - 1)
 
 
 @pytest.mark.complete_set
@@ -387,8 +407,6 @@ def test_each_period_of_a_registry_but_the_terminal_one_joins_its_stages_and_lea
 def test_the_stages_of_each_period_but_the_terminal_one_stand_in_the_layers_that_its_joins_order(
     trellis_name, expected, request
 ):
-    """The stages of each period of a registry other than the terminal period
-    stand in the layers that its joins order."""
     periods = request.getfixturevalue(trellis_name)["periods"]
     assert [computable_together(period) for period in periods[1:]] == [expected["later"]] * (
         expected["n"] - 1
@@ -400,9 +418,6 @@ def test_the_stages_of_each_period_but_the_terminal_one_stand_in_the_layers_that
 def test_each_pair_of_periods_of_a_registry_is_joined_by_its_inter_period_joins(
     trellis_name, expected, request
 ):
-    """The inter-period mapping of each pair of periods of a registry joins the
-    continuation fields of the earlier period to the arrival fields of the
-    later one."""
     trellis = request.getfixturevalue(trellis_name)
     periods, mappings = trellis["periods"], trellis["inter_connectors"]
     joined = [
@@ -414,12 +429,9 @@ def test_each_pair_of_periods_of_a_registry_is_joined_by_its_inter_period_joins(
 
 @pytest.mark.complete_set
 @pytest.mark.parametrize(("trellis_name", "expected"), REGISTRIES)
-def test_each_continuation_state_of_a_registry_joins_exactly_one_arrival_field(
+def test_each_continuation_state_but_the_terminal_outputs_joins_exactly_one_arrival_field(
     trellis_name, expected, request
 ):
-    """Every continuation state field of every stage occurrence of a registry
-    joins exactly one arrival field, within its period or across its pair of
-    periods."""
     trellis = request.getfixturevalue(trellis_name)
     periods, mappings, n = trellis["periods"], trellis["inter_connectors"], expected["n"]
     sources = Counter(
@@ -434,21 +446,35 @@ def test_each_continuation_state_of_a_registry_joins_exactly_one_arrival_field(
         1
         for period in periods
         for stage in period["stages"].values()
-        for sort in stage.fields().values()
+        for sort in stage.variables().values()
         if sort.perch == "cntn" and sort.role == "state"
     )
-    assert set(sources.values()) == {1} and len(sources) == continuations
+    outputs = len(expected["terminal_outputs"])
+    assert set(sources.values()) == {1} and len(sources) == continuations - outputs
 
 
 @pytest.mark.complete_set
-def test_the_durables_recipe_assembles_with_the_income_tables_of_its_calibration():
-    """assemble_trellis gives the recipe of the durables application its 51
-    periods, and each tenure occurrence binds the income level Y and the
-    retirement income y_R of the calibration file `wage_schedule.yml`."""
+@pytest.mark.xdist_group(ASSEMBLED_DURABLES_GROUP)
+def test_the_four_verbs_in_turn_make_of_the_durables_recipe_the_trellis_of_assemble_trellis(
+    assembled_durables_trellis,
+):
+    syntactic = load_recipe(DURABLES, "spec.yml")
+    by_the_verbs = configure_trellis(
+        methodize_trellis(calibrate_trellis(elaborate_trellis(syntactic), syntactic), syntactic),
+        syntactic,
+    )
+    assert by_the_verbs == assembled_durables_trellis
+
+
+@pytest.mark.complete_set
+@pytest.mark.xdist_group(ASSEMBLED_DURABLES_GROUP)
+def test_the_durables_recipe_assembles_with_the_income_tables_of_its_calibration(
+    assembled_durables_trellis,
+):
     tables = yaml.safe_load(
         (DURABLES / "calibration/wage_schedule.yml").read_text(encoding="utf-8")
     )["calibration"]
-    periods = assemble_trellis(DURABLES, "spec.yml")["periods"]
+    periods = assembled_durables_trellis["periods"]
     assert len(periods) == 51
     assert {
         (period["stages"]["tenure"].par["Y"].value, period["stages"]["tenure"].par["y_R"].value)
@@ -460,75 +486,6 @@ def test_the_durables_recipe_assembles_with_the_income_tables_of_its_calibration
 # across women and does not report: a value inside its declared set and no
 # calibration of the model
 CHILDBEARING_FILL = {"calibration": {"ω": 1.0}}
-
-
-# the title of a card by the direction and the name of its builder
-TITLE = {
-    "backward/cntn_to_dcsn": "BACKWARD BUILDER cntn_to_dcsn",
-    "forward/dcsn_to_cntn": "FORWARD BUILDER dcsn_to_cntn",
-    "backward/policy": "POLICY BUILDER policy",
-}
-
-
-# the joins, outputs and layers of the childbearing registry: within a period
-# other than the terminal period, in the terminal period, and between two
-# periods
-WITHIN = [
-    "attempt:a_try → fecundity:a_fec",
-    "attempt:age_try → fecundity:age_fec",
-    "cons_wait:age_c → attempt:age_att",
-    "cons_wait:b_wait → attempt:a_att",
-    "fecundity:a_chl → cons_childless:a_childless",
-    "fecundity:a_mth → cons_mother:a_mother",
-]
-
-
-TERMINAL = sorted(
-    WITHIN
-    + [
-        "attempt:a_next → terminal_wait:a_tw",
-        "attempt:age_next → terminal_wait:age_tw",
-        "cons_childless:b_childless → terminal_childless:a_tc",
-        "cons_mother:b_mother → terminal_mother:a_tm",
-    ]
-)
-
-
-INTER = [
-    "attempt:a_next → cons_wait:a_wait",
-    "attempt:age_next → cons_wait:age",
-    "cons_mother:b_mother → cons_mother:a_mother",
-    "cons_childless:b_childless → cons_childless:a_childless",
-]
-
-
-OUTPUTS = [
-    ("attempt", "a_next"),
-    ("attempt", "age_next"),
-    ("cons_childless", "b_childless"),
-    ("cons_mother", "b_mother"),
-]
-
-
-# the outputs of the terminal period, the boundary data of the three routes
-OUTPUTS_0 = [
-    ("terminal_childless", "b_tc"),
-    ("terminal_mother", "b_tm"),
-    ("terminal_wait", "age_twc"),
-    ("terminal_wait", "b_tw"),
-]
-
-
-LAYERS = [["cons_wait"], ["attempt"], ["fecundity"], ["cons_childless", "cons_mother"]]
-
-
-LAYERS_0 = [
-    ["cons_wait"],
-    ["attempt"],
-    ["fecundity", "terminal_wait"],
-    ["cons_childless", "cons_mother"],
-    ["terminal_childless", "terminal_mother"],
-]
 
 
 # the rules that the aggregation of the decision card of fecundity prints: the
@@ -553,113 +510,170 @@ FECUNDITY_CASE = (
 )
 
 
-# This test elaborates the childbearing registry whole, 183 stage occurrences
+# the cards of the branching stages of the childbearing model that the example
+# page shows and that the tests compare whole: the stage, the direction and
+# the builder, and the title of the card on the page
+CHILDBEARING_CARDS = [
+    pytest.param(
+        "attempt",
+        "bwd",
+        "cntn_to_dcsn",
+        "BACKWARD BUILDER cntn_to_dcsn",
+        id="attempt-decision",
+        marks=pytest.mark.xfail(
+            strict=True,
+            reason="The test expects the printed card of the decision builder `cntn_to_dcsn` "
+            "of the stage `attempt` of the childbearing model to state what the example page "
+            "shows. Today the card differs from the page in its signature, in its sections "
+            "`Where`, `Conditions` and `Source`, and in the rules of its operations.",
+        ),
+    ),
+    pytest.param(
+        "attempt", "fwd", "dcsn_to_cntn", "FORWARD BUILDER dcsn_to_cntn", id="attempt-forward"
+    ),
+    pytest.param(
+        "attempt",
+        "bwd",
+        "policy",
+        "POLICY BUILDER policy",
+        id="attempt-policy",
+        marks=pytest.mark.xfail(
+            strict=True,
+            reason="The test expects the printed card of the policy builder of the stage "
+            "`attempt` of the childbearing model to state what the example page shows. Today "
+            "the card differs from the page in its section `Source`, which cites the line "
+            "`n = argmax_{n}(V_try[>], V_wait[>])` at line 40 of attempt.bl, where the page "
+            "cites it at line 41.",
+        ),
+    ),
+    pytest.param(
+        "fecundity", "fwd", "dcsn_to_cntn", "FORWARD BUILDER dcsn_to_cntn", id="fecundity-forward"
+    ),
+]
+
+
+@pytest.fixture(scope="module")
+def attempt():
+    """The symbolic stage `attempt` of the childbearing model, elaborated from
+    its stage file."""
+    return elaborate_stage(load_stage(CHILDBEARING / "stages" / "attempt.bl"))
+
+
+@pytest.fixture(scope="module")
+def fecundity_decision_cards(fecundity):
+    """The printed card of the decision builder `cntn_to_dcsn` of `fecundity`
+    and the card that the example page shows for it."""
+    page = card_shown_on_the_page(
+        CHILDBEARING_EXAMPLE, "STAGE fecundity / BACKWARD BUILDER cntn_to_dcsn"
+    )
+    return str(fecundity.builder.bwd["cntn_to_dcsn"]), page
+
+
+# This test assembles the childbearing registry whole, 183 stage occurrences
 # over 36 periods, so it runs only with --complete.
 @pytest.mark.complete_set
-@pytest.mark.xfail(
-    strict=True,
-    reason="The test expects the printed card of the decision builder `cntn_to_dcsn` of the "
-    "stage `attempt` of the childbearing model to state what the example page shows. Today "
-    "the card differs from the page in several of its sections, its signature among them.",
-)
-def test_the_childbearing_registry_elaborates_as_a_whole_trellis_with_its_joins_and_cards():
-    """`assemble_trellis` refuses the childbearing registry without a value of
-    the taste for children ω and, with one, makes a trellis with the periods,
-    the stage occurrences, the joins, the outputs, the layers and the
-    inter-period joins written for it, and the five cards of its branching
-    stages state what the example page shows."""
+def test_the_childbearing_registry_is_refused_without_a_value_of_the_taste_for_children():
     with pytest.raises(ValueError, match="'ω'"):
         assemble_trellis(CHILDBEARING, "spec.yml")
-    trellis = assemble_trellis(CHILDBEARING, "spec.yml", fill=CHILDBEARING_FILL)
-    periods, mappings = trellis["periods"], trellis["inter_connectors"]
-    assert (len(periods), len(mappings), len(positions(trellis))) == (36, 35, 183)
-    terminal = period_joins(periods[0])
-    assert [arrow(join) for join in terminal["joins"]] == TERMINAL and terminal[
-        "outputs"
-    ] == OUTPUTS_0
-    assert computable_together(periods[0]) == LAYERS_0
-    for h in range(1, 36):
-        within = period_joins(periods[h])
-        assert [arrow(join) for join in within["joins"]] == WITHIN and within["outputs"] == OUTPUTS
-        assert computable_together(periods[h]) == LAYERS
-        assert [
-            arrow(join) for join in inter_period_joins(mappings[h - 1], periods[h], periods[h - 1])
-        ] == INTER
-    # every continuation state field joins one arrival field, apart from the
-    # four outputs of the terminal period, `OUTPUTS_0`
-    sources = Counter(
-        (h, join["from"]) for h in range(36) for join in period_joins(periods[h])["joins"]
-    )
-    sources += Counter(
-        (h + 1, join["from"])
-        for h in range(35)
-        for join in inter_period_joins(mappings[h], periods[h + 1], periods[h])
-    )
-    continuations = sum(
-        1
-        for period in periods
-        for stage in period["stages"].values()
-        for sort in fields(stage).values()
-        if sort.perch == "cntn" and sort.role == "state"
-    )
-    assert set(sources.values()) == {1} and len(sources) == continuations - len(OUTPUTS_0)
-    # the five cards of the branching stages that the example page shows: the
-    # three cards of `attempt` and the forward card of `fecundity`, compared
-    # whole, then the decision card of `fecundity`, compared in parts
-    stages = {
-        name: elaborate_stage(load_stage(CHILDBEARING / "stages" / f"{name}.bl"))
-        for name in ("attempt", "fecundity")
-    }
-    for name, key in (
-        ("attempt", "backward/cntn_to_dcsn"),
-        ("attempt", "forward/dcsn_to_cntn"),
-        ("attempt", "backward/policy"),
-        ("fecundity", "forward/dcsn_to_cntn"),
-    ):
-        direction, builder = key.split("/")
-        graph = {"backward": stages[name].builder.bwd, "forward": stages[name].builder.fwd}[
-            direction
-        ]
-        assert (
-            differing_card_sections(
-                graph[builder],
-                card_shown_on_the_page(CHILDBEARING_EXAMPLE, f"STAGE {name} / {TITLE[key]}"),
-            )
-            == []
-        ), (name, key)
-    # the decision card of `fecundity`: the keys of its operations, its
-    # signature and its sections `Where` and `Source` as the example page
-    # shows them, the rules of its Aggregation, and the weighted sum that the
-    # definition of its aggregator states
-    decision = stages["fecundity"].builder.bwd["cntn_to_dcsn"]
-    card, drawn = (
-        str(decision),
-        card_shown_on_the_page(
-            CHILDBEARING_EXAMPLE, "STAGE fecundity / BACKWARD BUILDER cntn_to_dcsn"
-        ),
-    )
+
+
+@pytest.mark.parametrize(("name", "direction", "builder", "title"), CHILDBEARING_CARDS)
+def test_a_card_of_a_childbearing_stage_states_what_the_example_page_shows(
+    name, direction, builder, title, request
+):
+    graph = getattr(request.getfixturevalue(name).builder, direction)[builder]
+    page = card_shown_on_the_page(CHILDBEARING_EXAMPLE, f"STAGE {name} / {title}")
+    assert differing_card_sections(graph, page) == []
+
+
+def test_the_decision_card_of_fecundity_lists_two_pullbacks_an_aggregation_and_an_evaluation(
+    fecundity,
+):
+    decision = fecundity.builder.bwd["cntn_to_dcsn"]
     assert [str(key) for key in decision.primitives.list()] == [
         "Pullback:mother",
         "Pullback:childless",
         "Aggregation",
         "Evaluation",
     ]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="The test expects the lines of the signature of the printed card of the decision "
+    "builder `cntn_to_dcsn` of the stage `fecundity` of the childbearing model to be those "
+    "that the example page shows. Today the card lists 𝑉_mth≻ and 𝑉_chl≻ in and 𝑉 out, "
+    "and the page also lists 𝑑𝑉_mth≻, 𝑑𝑉_chl≻ and 𝑑𝑉.",
+)
+def test_the_signature_of_the_decision_card_of_fecundity_states_what_the_example_page_shows(
+    fecundity_decision_cards,
+):
+    card, page = fecundity_decision_cards
     assert {flat(line) for line in card_section_lines(card, "Signature")[1:]} == {
-        flat(line) for line in card_section_lines(drawn, "Signature")[1:]
+        flat(line) for line in card_section_lines(page, "Signature")[1:]
     }
-    for heading in ("Where", "Source"):
-        assert flat("\n".join(card_section_lines(card, heading))) == flat(
-            "\n".join(card_section_lines(drawn, heading))
-        ), heading
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        pytest.param("Where", id="Where"),
+        pytest.param(
+            "Source",
+            id="Source",
+            marks=pytest.mark.xfail(
+                strict=True,
+                reason="The test expects the section `Source` of the printed card of the "
+                "decision builder `cntn_to_dcsn` of the stage `fecundity` of the childbearing "
+                "model to be the one that the example page shows. Today the card cites line 39 "
+                "of fecundity.bl as `D_{a_fecd}V = E_{s}((D_{a_mth}V_mth[>], "
+                "D_{a_chl}V_chl[>])[s])`, and the page cites it as "
+                "`dV = E_{s}((dV_mth[>], dV_chl[>])[s])`.",
+            ),
+        ),
+    ],
+)
+def test_a_section_of_the_decision_card_of_fecundity_states_what_the_example_page_shows(
+    fecundity_decision_cards, heading
+):
+    card, page = fecundity_decision_cards
+    assert flat("\n".join(card_section_lines(card, heading))) == flat(
+        "\n".join(card_section_lines(page, heading))
+    )
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="The test expects the rule of the operation `Aggregation` on the printed card of "
+    "the decision builder `cntn_to_dcsn` of the stage `fecundity` of the childbearing model "
+    "to state the expectation over s of the branch values for 𝑉 and for its derivative 𝑑𝑉. "
+    "Today the rule states it for 𝑉 alone.",
+)
+def test_the_aggregation_on_the_decision_card_of_fecundity_states_the_value_and_its_derivative(
+    fecundity_decision_cards,
+):
+    card, _ = fecundity_decision_cards
     [aggregation] = [
         entry
         for entry in operations_entries(card_section_lines(card, "Operations")[1:])
         if entry["key"] == "Aggregation"
     ]
     assert flat("\n".join(aggregation["rule"])) == flat(FECUNDITY_RULES)
-    assert flat(FECUNDITY_CASE) in flat(
-        str(stages["fecundity"].definitions.denote("fecundity:G:cntn_to_dcsn"))
-    )
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="The test expects the definition of the value aggregator "
+    "`fecundity:G:cntn_to_dcsn` of the childbearing model to state the pair of the weighted "
+    "sum of the branch values and the weighted sum of their derivatives dV_mth≻ and dV_chl≻. "
+    "Today it defines 𝐺≻ as the weighted sum of the branch values alone, "
+    "𝜋(age_fecd) · (V_mth≻ + ω) + (1 − 𝜋(age_fecd)) · V_chl≻.",
+)
+def test_the_aggregator_of_fecundity_is_defined_as_the_weighted_sums_of_values_and_derivatives(
+    fecundity,
+):
+    denoted = fecundity.definitions["fecundity:G:cntn_to_dcsn"].math
+    assert flat(FECUNDITY_CASE) in flat(str(denoted))
 
 
 # the two entrepreneur stages, which the package refuses since the block
@@ -766,9 +780,6 @@ def cagetti_de_nardi_joins():
 def test_each_cagetti_de_nardi_period_with_the_entrepreneurs_stood_in_has_its_joins_and_outputs(
     cagetti_de_nardi_joins,
 ):
-    """The terminal period of the Cagetti–De Nardi registry makes 40 joins and
-    leaves no output, and each of the two other periods, `periods[1]` and
-    `periods[2]`, makes 31 and leaves 9."""
     assert [(len(joins["joins"]), len(joins["outputs"])) for joins in cagetti_de_nardi_joins] == [
         (40, 0),
         (31, 9),
@@ -779,10 +790,6 @@ def test_each_cagetti_de_nardi_period_with_the_entrepreneurs_stood_in_has_its_jo
 def test_several_branch_fields_join_one_arrival_field_in_each_cagetti_de_nardi_period(
     cagetti_de_nardi_joins,
 ):
-    """In each of the three periods of the Cagetti–De Nardi registry, four
-    branch fields join each arrival field of the young's choice and of the
-    retiree, and two join each arrival field of the old's choice and of the
-    worker."""
     counted = [
         Counter(f"{join['to'][0]}:{join['to'][1]}" for join in joins["joins"])
         for joins in cagetti_de_nardi_joins
@@ -806,9 +813,6 @@ def test_several_branch_fields_join_one_arrival_field_in_each_cagetti_de_nardi_p
 def test_a_period_of_one_branching_stage_placed_by_hand_leaves_its_branch_fields(
     name, outputs, request
 ):
-    """A period of one elaborated branching stage, accreted by hand, is
-    elaborated, and its outputs are the branch fields at the continuation
-    perch."""
     trellis = accrete(
         {"periods": [], "inter_connectors": []},
         {"stages": {name: request.getfixturevalue(name)}, "connectors": []},

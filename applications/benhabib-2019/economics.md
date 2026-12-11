@@ -51,9 +51,9 @@ $$
 
 ## The stages
 
-A stage is one decision step with three information sets, or perches: arrival,
-decision and continuation. The within-life stage has no arrival perch: it is
-entered at its decision perch.
+A stage is one decision step. Its named nodes, called perches, indicate where
+arrival, decision and continuation occur and what information is available
+at each. The within-life stage omits a separate arrival node and starts at decision.
 
 | Stage | File | What happens in it |
 |---|---|---|
@@ -68,7 +68,7 @@ stage's names, with `V[>]` added to the value
 as in the durables bequest. The weight $A/\beta$ makes the stage of age 60,
 which discounts what it reads by $\beta$, receive $e(a)$ undiscounted. The
 bequest's own `V[>]` is the terminal boundary data, zero, supplied at
-realization, the step after configuration that builds the numerical model, as
+realization, the step after [settingization](../../docs/Bellman-Sym/API/stage/09-binding-verbs.md) that builds the numerical model, as
 for the bequest of the durables model.
 
 ## The period and the trellis
@@ -83,7 +83,7 @@ is the first. `trellis.yml` writes one inter-period mapping for each adjacent
 pair: `inter_connectors[h]` joins the wealth `a` of `periods[h + 1]` to the
 wealth with which `periods[h]` is entered, the bequest's arrival wealth
 `a_pre` for `h = 0`, `{a: a_pre}`, and the within-life stage's decision
-wealth `m` for every other `h`, `{a: m}`. Both value fields, the continuation value and the age, pair by name.
+wealth `m` for every other `h`, `{a: m}`. The backward calculation pairs continuation value and age by name on each connection. Age is the same for every individual at a given date.
 
 ## The age brackets
 
@@ -172,9 +172,10 @@ entry of the legacy's `bellman_methods.yml`, `!egm` on the policy builder, with
 the legacy's handler, `"dolo:egm_backward"`, a placeholder that no callable
 realizes yet, and with the grid of savings `!Cartesian(a=(a_min, a_max, n_a))`,
 whose three settings the file declares with their sets. Its block `policy`
-writes the inverse Euler line, the endogenous grid and `c = c[>]`, which stand
-in place of the stage file's maximization at the operative level while the
-declared level keeps the maximization, and its block `cntn_to_dcsn` appends the
+writes the inverse Euler line, the endogenous grid and `c = c[>]`, which are
+the lines of the policy block in the methodized stage, the stage that
+methodization gives; the stage file's maximization stays in the block as a
+documentation line marked `!doc`. Its block `cntn_to_dcsn` appends the
 derivative line `D_{m}V = c^(-σ)`. Three parts of the legacy file are not
 written:
 

@@ -2,14 +2,10 @@
 builders by that pair, and the word of each direction in the paths that read
 a builders graph.
 
-Held apart from :mod:`bellman.stage.pieces`, which builds `stage.builder`
-from `builder_pairs`, and from :mod:`bellman.stage.denotations`, which reads
-a builder's pair for its card's title: `pieces` already imports
-`denotations`, since a builder's `denote()` composes its record there, so a
-module either of them imports back would close a cycle. This module
-imports neither of them, so both may import it, and so may
-:mod:`bellman.stage.inventory`, which `pieces` imports and which reads a
-builders graph by the word of its direction.
+Held apart from :mod:`bellman.stage.pieces` and
+:mod:`bellman.stage.denotations`, which both read a builder's pair: `pieces`
+already imports `denotations`, so a module either of them imports back would
+close a cycle. This module imports neither of them.
 """
 
 from __future__ import annotations

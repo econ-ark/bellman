@@ -107,8 +107,8 @@ the stage elaborates and its methods file binds as well.
 ## Transitions and value equations
 
 Each block header lists its inputs and outputs and marks each side with a
-perch, one of the stage's three information sets: arrival, decision or
-continuation, written `!arvl`, `!dcsn` and `!cntn`. The forward
+perch. A perch is a named node (arrival, decision or continuation) with an
+associated information set. The corresponding perch words are `!arvl`, `!dcsn` and `!cntn`. The forward
 transitions state the budget.
 
 ```bl
@@ -121,15 +121,14 @@ transitions state the budget.
 }
 ```
 
-The arrival field is named `a_w`, the name of the work branch of the
-choice stage, so that the two join within the period without a rename.
+Arrival assets are named `a_w`, as on the choice stage's work branch, so the two stages join by name.
 Because `b` is declared on `Xa = ℝ₊`, consumption must satisfy `c ≤ w`:
 the domains of the transition state the borrowing constraint, and the
 feasible set `Γ(w) = (0, w]` in the policy block states the same
 restriction where the control is chosen.
 
-The first backward block defines the decision value. The value fields
-are typed on the half-open interval `[-inf, inf)`: a bracket includes its
+The first backward block defines the decision value. The declared range of the value function
+is the half-open interval `[-inf, inf)`: a bracket includes its
 endpoint and a parenthesis excludes it, so the type admits minus infinity
 and excludes plus infinity. The lower endpoint must be admitted because
 log utility is unbounded below.
@@ -198,10 +197,11 @@ The policy block states how consumption is chosen:
 ```
 
 and the block `policy` of the methods file, whose bracket types the builder
-with `!egm`, its grid on the savings `b` and its handler, and the operator
-`upper_env` of its last line with the fast upper envelope scan and its
-threshold `m_bar`, states how the endogenous grid method computes it; the
-four settings the file reads are declared above it with their sets:
+with `!egm` and its grid on the savings `b`, states the four lines of the
+endogenous grid method. The handler `asva:make_egm_1d` computes the first
+three lines; `dcsmm:EGM_UE` computes `upper_env`, the operator of the last
+line, with the fast upper envelope scan and its threshold `m_bar`. The four
+settings the file reads are declared above it with their sets:
 
 ```bl
 n_a : ℕ              :: ["number of points of the asset grid"]
@@ -209,7 +209,9 @@ a_min : Xa           :: ["lower bound of the asset grid"]
 a_max : Xa           :: ["upper bound of the asset grid"]
 m_bar : ℝ₊₊          :: ["jump-detection threshold of the upper envelope scan"]
 
-[id=policy, method : !egm | grid : !Cartesian(b=(a_min, a_max, n_a)) | handler : "asva:make_egm_1d"
+[id=policy, method : !egm | grid : !Cartesian(b=(a_min, a_max, n_a))
+    | InvEuler.handler : "asva:make_egm_1d" | endoggrid.handler : "asva:make_egm_1d"
+    | cand_value.handler : "asva:make_egm_1d"
     | upper_env.method : !FUES(m_bar=m_bar) | upper_env.handler : "dcsmm:EGM_UE"] {
     c[>] <= 𝑑𝑢𝑖𝑛𝑣(β*D_{b}V[>])                 :: [id=InvEuler]
     w[>] = b + c[>]                            :: [id=endoggrid]
@@ -230,8 +232,9 @@ consumptions.
 The policy block's one statement is the definition of the control:
 consumption maximizes current utility plus discounted continuation value
 over the feasible set `Γ(w) = (0, w]`. The four statements of the methods
-file's block are one realization of it, which stand in place of the
-maximization at the operative level while the declared level keeps it; the
+file's block are one realization of it. In the methodized stage, the stage
+that methodization gives, they are the lines of the policy block, and the
+maximization stays in the block as a documentation line marked `!doc`; the
 stage records the condition under which they reach it as the obligation
 `egm-eligibility`, which nothing checks.
 
@@ -264,8 +267,8 @@ the handler the same file binds on the operator `upper_env`.
 
 The methods file `declaration/stages/worker_cons/methods.bl` types the
 policy builder with the endogenous grid method, whose four lines form the
-policy builder's operations, with its grid of savings and its handler;
-types the envelope operation of its last line with the fast upper envelope
+policy builder's operations, with its grid of savings and a handler at each
+of the first three lines; types the envelope operation of its last line with the fast upper envelope
 scan, with the jump-detection threshold `m_bar` as its keyword argument;
 appends the two derivative lines to the two value blocks; and represents the
 arrival value and its stated derivative on the asset grid by linear

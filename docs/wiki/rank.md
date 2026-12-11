@@ -36,7 +36,7 @@ Terminology varies by source. Goguen, Thatcher, Wagner and Wright (1977), §2, p
 
 ## Model and numerical types
 
-A [[signature]] declares operation profiles. The interpreted operation acts on the corresponding chosen carrier sets, while the type of a [[field]] also names its role, its declared set and, unless it is a shock, its [[perch]]. The input/output profile of one operation is not a complete description of the model's typing context.
+A [[signature]] declares operation profiles. The interpreted operation acts on the corresponding chosen carrier sets, while the type of a [[field|variable]] also names its role, its declared set and, unless it is a shock, its [[perch]]. The input/output profile of one operation is not a complete description of the model's typing context.
 
 A numerical method may approximate the same mathematical operation using grids or other representations. Equal mathematical ranks do not make numerical arrays interchangeable or guarantee equal answers. State the numerical domains, comparison maps and approximation conditions; see [[adequacy]] and [Operator algebra](../bellman-calculus/APPX-F-OPERATOR-ALGEBRA.md#7-types-and-identities).
 

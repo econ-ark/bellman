@@ -1089,8 +1089,7 @@ METHOD_SELECT = '.bl-values-row[data-name="{}"] select.bl-values-method'
 def test_task_10_the_methods_tab_offers_at_policy_the_tags_the_package_admits_there(
     browser, server_on, scratch_folder
 ):
-    """Task 10 (the usability walkthrough §4 item 10 and §5; AMD-MI-002 §5
-    rule 5), with the offer of unit L's Task 18 (K-I150). On a copy of the
+    """Task 10, with the offer of unit L's Task 18 (K-I150). On a copy of the
     portfolio model with `cons.bl` open, the BellmanType panel's Methods tab
     names the addition that the recipe names for `cons`. The select of the
     row `policy` offers the words the package admits at that place,
@@ -1811,11 +1810,11 @@ NO_PERIOD_HOLDS_DISC = (
 M_D_LINE = 14
 # the retirement model's branching stage, the pullback of its branch `work`
 # and the kernel Details prints for it, the package's kernel of that
-# branch's section, which names no output of a section of one output
-# (usability walkthrough §4 item 14; decision K-I203)
+# branch's section: the signature of its law and its one line, which names
+# the section's one output
 RET_CHOICE = "declaration/stages/ret_choice/ret_choice.bl"
 WORK_PULLBACK = "cntn_to_dcsn:Pullback:work"
-WORK_KERNEL = "𝑔 of dcsn_to_cntn: 𝑔_work≻(a_d) = a_d"
+WORK_KERNEL = "𝑔_work≻ : (a_d : ℝ₊) → ℝ₊\na_w = 𝑔_work≻(a_d) = a_d"
 # the label of the name under the cursor as the browser renders it, and
 # whether it stands before the fold `cursor`, None where either is absent
 NAME_ORDER_JS = """
@@ -1858,7 +1857,7 @@ def test_task_14_paths_from_the_folder_the_name_as_written_and_the_kernel_of_one
     path. With the cursor on m_d at line 14, Details prints `name
     m_d`, the name as written, above the fold `cursor`. On the retirement
     model's ret_choice.bl, the pullback of the branch `work` selected,
-    `kernel` prints that branch's kernel, `𝑔_work≻(a_d) = a_d`, and no
+    `kernel` prints that branch's kernel, `a_w = 𝑔_work≻(a_d) = a_d`, and no
     `unused d`, and the package's dependence record, the block's record
     and the builder's signature, stands in the fold `cursor`, closed."""
     period_file = scratch_folder / "declaration/period.yml"
@@ -2235,7 +2234,7 @@ def printed_name(label: str, field: bool) -> str:
     if not field:
         return label
     branch, _, name = label.partition(": ") if ": " in label else ("", "", label)
-    name = name.rstrip("≺≻")
+    name = name.rstrip("≺∼≻")
     return f"{branch}: {name}" if branch else name
 
 
@@ -2603,7 +2602,7 @@ NO_STAGE_FILE = [["Stage", False, False, True, NO_STAGE_HOVER], TRELLIS_SHOWN[1]
 def test_task_18_the_switch_shows_the_stage_or_the_trellis_and_each_choice_is_a_place(
     browser, server_on, model_folder
 ):
-    """Task 18 (design pass 2 §4 and §10; K-D20; AMD-MI-002 §3 rule 4). The
+    """Task 18. The
     portfolio model's recipe opened from the tree shows its trellis with
     `declaration/spec.yml` in the editor: the graph's header holds the
     switch `stage │ trellis`, `trellis` marked and `stage` disabled with
@@ -2849,9 +2848,9 @@ RECIPE_HEAD_HOVERS = [
 # the hover of a column the recipe writes nothing for (design pass 9 §3)
 NOTHING_WRITTEN = "The recipe writes none"
 DURABLES_SLOTS_WRITTEN = {"$fill"}
-# the documentation's paragraph on the recipe in the panel under the editor,
-# by the words it opens with (unit M, Task 10)
-RECIPE_PARAGRAPH = "**The recipe in the panel under the editor.** "
+# the documentation's paragraph on the recipe in the Inspector, by the words
+# it opens with (unit M, Task 10; the panel renamed the Inspector)
+RECIPE_PARAGRAPH = "**The recipe in the Inspector.** "
 
 
 def one_sentence(text: str) -> bool:
@@ -2879,9 +2878,10 @@ def test_task_20_the_recipe_s_words_slots_and_select_say_what_they_are(
     file it writes; no row holds a word on a button; and each periods field
     names the periods the trellis lists the stage in, as each periods text
     of a row at rest does. Each hover is one sentence. The
-    paragraph "The recipe in the panel under the editor" of
-    `docs/overview/07-workbench.md` holds four sentences and names the
-    select, `New file` and the slot."""
+    paragraph "The recipe in the Inspector" of
+    `docs/overview/07-workbench.md` holds nine sentences, says that the open
+    row shows a select in place of each name, and names `New file` and the
+    slot."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -2934,9 +2934,10 @@ def test_task_20_the_recipe_s_words_slots_and_select_say_what_they_are(
     (paragraph,) = [line for line in page.splitlines() if line.startswith(RECIPE_PARAGRAPH)]
     sentences = re.split(r"(?<=\.)\s+", paragraph[len(RECIPE_PARAGRAPH) :].strip())
     print(f"task 20: the paragraph's sentences: {sentences}")
-    assert len(sentences) == 4
+    assert len(sentences) == 9
     assert all(sentence.endswith(".") for sentence in sentences)
-    assert "Each entry is a select" in paragraph and "`New file`" in paragraph
+    # a row at rest is text, and the open row draws each entry as a select
+    assert "shows a select in place of each name" in paragraph and "`New file`" in paragraph
     assert "slot" in paragraph
 
 

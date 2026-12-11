@@ -1,236 +1,12 @@
 """The semgraph of a stage or of a trellis as the graph Google's Model
-Explorer draws.
+Explorer draws, the interactive reading of the drawing of `diagram()`.
 
-`to_model_explorer(stage)` answers the viewer's `GraphCollection`: four
-graphs, first the two initial diagrams, `backward initial diagram` and
-`forward initial diagram`, the authored surface, and then `backward` and
-`forward`, the builders graphs at the primitive grain. An initial diagram is
-drawn as the field diagram of the calculus is drawn (`docs/bellman-calculus/
-04-fields, functions and types.md` §2; AAS, 1 October 2026: the nodes of a
-field diagram are the fields): each perch that holds a field of the diagram
-is a layer named by the perch's word, `arvl`, `dcsn` or `cntn`, every field
-wire is a node inside the layer of its perch, named by the wire's identity,
-labeled as the drawing labels the wire, `V≻`, `m_d`, and holding the field's
-kind, perch, role, declared set and the line of the header that first lists
-it (`field_attributes`), a shock, which belongs to no perch, standing outside
-the layers; and every block is a node outside the layers, labeled by its
-block id, with its header, its statements and its lines as its attributes
-(`block_attributes`), an edge from each field it reads and an edge to each
-field it writes. The layers and the root are laid out left to right, so that
-the forward diagram reads arrival, decision, continuation and the backward
-one continuation, decision, arrival, and the fields of one perch stand one
-under another. The diagram has no nodes `Inputs` and `Outputs`: a field no
-block writes is one the diagram takes, and a field no block reads one it
-gives (`_initial_graph`). The diagram carries no method. In a builders graph
-every primitive operator is a node whose namespace names the builder and
-the sub-builder that hold it, so that the viewer shows each builder as a
-layer that opens to its sub-builders and then to its primitives. Every wire
-is an edge from the box that writes it to each box that reads it, its port
-id the wire's identity string at both ends, and the two ends carry the
-wire's label, its perch where it stands at one, its role where it has one,
-and its type, or for a field its declared set (`_port_item`); an attribute
-that would hold nothing is not written. A builders graph's own inputs and
-outputs are the ports of two nodes of this module, `Inputs` and `Outputs`,
-whose attributes `inputs` and `outputs` print the graph's signature as its
-handle prints it, the wires as one object.
-
-The edges that cross a layer's border are the wires its primitives read and
-write. A wire of a builder's signature that none of its primitives reads is
-therefore no edge of its layer: the policy builder of `cons.bl` takes 𝑉≻ and
-𝑑𝑉≻, and its primitives read 𝑑𝑉≻ alone. The signature itself, as the
-builder's `signature()` prints it, stands in the layer's attributes `inputs`
-and `outputs`, which the side panel shows when the layer is selected. The
-layer of a builder, and not of a sub-builder, also holds what its
-primitives share (`_builder_attributes`): `where`, the rows of the `Where`
-section of the builder's card, the local abbreviations of their rules; on a
-policy builder's layer `feasible set`, the definition of each feasible set
-its policy names, `Γ(x : ℝ₊₊) := (0, x]`; `parameter`, each parameter the
-primitives read, as `stage.par` prints it with its declared set and, on a
-calibrated version, its value; and `setting`, every setting the version
-binds, as `stage.settings` prints it, whether or not a method names it.
-
-Selecting a primitive shows the rows of its card and its kernel in the side
-panel, each attribute one line, in the order an economist reads them
-(`box_attributes`): `kind`; `rule`, the rules of the card's `Rule` section,
-each on one line with the region it holds on after it (`cards.rule_rows`),
-where an evaluation, whose kernel is the identity, lists only its typing
-rows and no rule of the box before it; `kernel`, the lines the box's
-`kernel()` prints, the function from which the card's `Where` and `Rule`
-sections are written; the method bound within the box; and `lines`, the
-file and the numbers of the lines the card's `Source` section quotes,
-`cons.bl 22–23` (`cards.source_lines`). A kernel of one line and a section
-of one row are one attribute named by its word, `rule`, and several lines
-or rows are numbered from one, `rule 1`, `rule 2` (`_numbered`). The rules
-and the lines are read from the card's record by the card module, so no
-printed card is read back. The rows of the card's `Conditions` are not
-shown (AAS, 30 September 2026), and those of its `Where` stand on the
-builder's layer. A primitive within which a method is bound also shows
-`method`, its tag, `handler`, `option`, the rows of the card's `Options`
-section, and `setting`, each setting those options name as the version's
-settings print it, numbered in the same way. A method bound at a builder,
-and at none of its primitives, stands in the attributes of the builder's
-layer. The node's rows, its label and the layer read a piece's method in
-one way (`_bound_method`).
-
-`perch_overlays(stage)` gives the three edge overlays, arrival, decision and
-continuation, each in its perch's color (`PERCH_COLORS`) and each an edge,
-with no label, for every edge of the view whose wire lives at its perch.
-The graphs do not carry them, so the view opens without them: the viewer
-draws an overlay edge as a straight line between the borders of its two
-nodes, not along the graph's edge, and neither an overlay nor its edges has
-a field that asks for the graph's route (AAS, 30 September 2026). They
-stand in the second file of a view, which a reader loads through the
-viewer's panel of edge overlays. They are read from the edges of the
-collection's graphs, so that no overlay names a node or an edge the view
-lacks.
-
-`to_model_explorer(trellis)`, given the dictionary `elaborate_trellis`
-answers or one the trellis verbs bound, answers the two builders graphs of
-the trellis, and since design pass 14 §7 its two initial diagrams as well
-(`_trellis_initial_graph`). Each period is a layer `periods[h]`, the
-periods side by side as the trellis drawing places them, labelled by position;
-each stage occurrence is a layer
-`periods[h]/<key>` inside its period, the stages of a period in their forward
-order, holding the occurrence's builders exactly as the stage view does,
-every id and every namespace prefixed by the occurrence's address; and each
-join of the trellis, a pair of the trellis's one selection of its
-connections (`factory.connections`, AMD-COMP-001 §3), is an edge at the
-grain of the wire, from the node of one occurrence that writes the wire the
-join carries to each node of the other occurrence that reads it, labeled on
-the reading port by its attribute `join` with the text of the trellis
-drawing, `m_next → m` or `inter_connectors[0] a → k`. The wires a join
-carries are those the selection's route between its two occurrences
-establishes (`_route_pairs`): forward, the joint law the source's branch
-writes on the route's state tuple supplies the destination's arrival
-measure; backward, the arrival value and marginal values the destination
-supplies answer the continuation value and marginal values the source's
-branch requires, each paired as the route's backward component records
-it, by a pair that the connector writes (`connections.EXPLICIT_PAIR`), by
-equal names, or by the one wire left on each side
-(`connections.PAIRING_RULES`), and the reading
-port of a backward join names that rule in its attribute `paired by` and,
-where the component is not compatible, its status in `compatibility`, so
-that a pairing by equal names and an uncertified pair are never silent. No
-rule of pairing is the view's own. Each edge of a join carries, under its
-attribute `route`, the record of the route that establishes it, read from
-the native `Route` (`_route_record`): its branch, its two occurrences, the
-two state tuples in the route's order, its pairs with their origin and
-address, its status and its law (design pass 10 §6; unit N, Task 6). A
-join whose route leaves a wire unpaired, as a crossed pair leaves two
-marginal values whose names declare no coordinate, or whose source's
-branch writes no joint law on the route's tuple, refuses the graph of its
-direction, each such join on a row of the refusing node
-(`_unpaired_attributes`). The trellis has no `Inputs` and no `Outputs` of
-its own: a wire no join supplies enters the graph at a boundary node of
-kind `start`, and a wire no join reads leaves it at one of kind `end`, each
-a node at the graph's root labeled by the word of its role and the wire's
-label, `starting data μ≺`, `terminal μ`, `terminal condition 𝑉≻()` or
-`result 𝑉≺(a, h, z)` (`_boundary_node`, `BOUNDARY_WORDS`; decision N-D7); a
-wire a join supplies that no primitive of its occurrence reads ends at the
-occurrence's own `Inputs`, a node inside its layer, so that the join is
-drawn, and an occurrence's policy ends at its own `Outputs` inside its
-layer, so that no edge of a policy crosses the periods.
-
-`to_model_explorer(trellis, periods=…, stages=…)` restricts the view to the
-occurrences of the periods and the stage keys given, the periods selected as
-`diagram_trellis` selects them (`_selection`); a join that leaves the
-occurrences held is no edge, and the wire it carries enters or leaves the
-graph at a boundary node of kind `outside` for each occurrence outside the
-view that such joins reach, labeled with that occurrence's address, which
-its attribute `target` holds; the wire's port names the join in `join` and
-those occurrences in `outside` (`_leaving`). `unpaired_joins`
-answers the rows `join n` of a refused backward graph as records, each
-join's connector and the header line that declares each wire it leaves
-unpaired among them, so that a page links them to the files.
-
-`to_model_explorer(trellis, unjoined=True)` adds to the forward graph one
-port for each state field of a stage occurrence at its arrival and its
-continuation perch: an arrival field among the inputs of its stage
-occurrence's own `Inputs`, `periods[h]/<key>/GraphInputs`, and a
-continuation field among the outputs of its own `Outputs`,
-`periods[h]/<key>/GraphOutputs`, each port named by the field's identity
-and carrying no wire, so that a drag in Bellman Workbench can name one
-field where the joint measure wire names none (model interface spec 0.4
-§3.4; `_with_field_ports`). A field that no join of the whole trellis
-reaches (`joins.unjoined_fields`, read before a view is restricted), the
-two ends of the trellis among them, is marked `unjoined`; an arrival field
-that joins reach counts them in `sources`, since an arrival field takes
-several sources; and a continuation field of a branching stage carries its
-branch's label in its own, `keep: w_kp≻`, the ports grouped by branch (unit
-J's decisions J-D41 to J-D43). The ports are added after the stage views
-are read from the cache and are never written into a cached stage view,
-and with the keyword off, the default, the view is unchanged.
-
-The view writes no mathematics of its own. The node of a primitive shows
-two short lines (`node_label`): the kind of its operator, with the policies
-its row is held at, `Pullback at 𝑐`, and the head of the symbol the drawing
-shows for the box (`box_symbol`), in which no law and no aggregator is
-written out at a policy and a law of motion is named as the box's card
-names it, `𝑉≻ ∘ 𝑔≻`, followed by the tag of a method bound within the box,
-`𝑉(m_d), 𝑑𝑉(m_d) · !Linear`; the arguments stand in the box's `rule`
-rows. A block of an initial diagram shows the drawing's symbol on one line.
-A port's label is the wire's label in the drawing (`wire_label`). The
-symbol and the port's label are read from what the drawing of the graph
-reads (`label_sources`), and a port's type is the type the signature prints
-for the wire (`carriers.wire_type`). A shorter form the study of 30
-September 2026 proposed, a result wire labeled by the function it carries
-at its coordinates, changes labels the drawing shares and waits for AAS's
-decision behind the module's switch `SHORT_LABELS`, which defaults to the
-recorded form.
-
-The view's colors are the brand's, each a token of `PALETTE`, whose values
-are those of `docs/_stylesheets/bellman.css`, and they tell the levels of
-the structure apart: navy for every border and every label, white and three
-steps of the ice for the fills, ultramarine for what a builder delivers,
-and orange for a refusal. A node is white with a navy border and a navy
-label (`NODE_STYLE`), `Inputs`, `Outputs` and the nodes of an initial
-diagram among them. The node of a primitive operator that writes a wire
-read outside its builder's layer, by another builder, by `Outputs` or by a
-join of a trellis, has an ultramarine border (`OUTPUT_STYLE`, `_style`),
-since the viewer colors no edge and no port. The one node of a refused
-graph has an orange border (`REFUSAL_STYLE`). The border of a node under
-the pointer is ultramarine, and navy for a node in the output style, whose
-border is ultramarine already. A layer's fill names its level
-(`LAYER_COLORS`), each layer with a navy border and a navy label: a period
-of a trellis is white, a stage occurrence stands on the first step of the
-ice, a builder on the second and a sub-builder on the third; the perch
-layers of an initial diagram stand on the first. The kind of a box's
-operator stands on the first line of its label and has no color. The color
-of a node's label and the colors of a layer are fields the viewer's page
-reads and its Python classes do not declare, so the view writes a node's
-style and a layer's configuration as records of this module, `_NodeStyle`
-and `_LayerConfig`, whose fields are the page's.
-
-`write_model_explorer(stage, folder)` writes a view to two JSON files named
-by the collection's label, each in the form the viewer loads: the collection,
-which the viewer's JSON adapter reads as a model file; and the three perch
-overlays as one `EdgeOverlaysData`, which the viewer's edge-overlay panel
-reads from a file. The collection is built once and the overlays are read
-from it. Each file holds ASCII alone, every other character written as the
-JSON escape of its code point: the viewer's server opens a file without
-naming an encoding, so that Python reads it in the system's default
-encoding, and ASCII is read alike under any code page.
-`layers_to_open`, `node_place` and `wire_counts` read a view back, from the
-collection or from the document of its graph file: the layers a page opens,
-the occurrence and the block of a node, and the distinct wires of each
-builders graph.
-`serve(graph_path)` answers the address of a page on the viewer's server
-that shows the graph file with chosen layers opened, located on a chosen
-layer where one is named. Every view is served from one port, 8080 unless
-another is given, since the browser keeps the viewer's settings, the text
-renderer among them, for each address and port; a server that already
-answers there is used, whichever process started it, and otherwise one is
-started in a daemon thread, which the caller waits for only until it
-answers, `SERVER_WAIT_SECONDS` and at most one second more.
-`explore(stage)` writes the files and opens the view in the default
-browser, from a daemon thread as well, a trellis located on its first
-period after the terminal one (`LOCATED_PERIOD`).
-
-The viewer is the extra `explore` of the package (`pip install -e
-"packages/bellman[explore]"`); this module imports it when first asked and
-refuses in one sentence where it is missing. The Graphviz drawing of
-`diagram()` remains the recorded picture of a graph; this is its interactive
-reading.
+A view is a `GraphCollection` of the package's copy of the viewer's classes
+(`graph_records`), so that a view is built and written with no viewer
+installed. The view writes no mathematics and no rule of pairing of its own:
+its labels are read from what the drawing reads, and its joins from the
+trellis's selection of its connections. In a stage view a port's id is the
+wire's identity string at both ends, and an empty attribute is not written.
 """
 
 from __future__ import annotations
@@ -260,25 +36,26 @@ from urllib.parse import quote, unquote
 from discopy.frobenius import Bubble
 
 from bellman.display.cards import (
-    card_body_lines,
+    Wire,
     card_sections,
     header_line,
     rule_rows,
     source_lines,
 )
 from bellman.display.drawing import (
-    _operator_kind,
     box_symbol,
     drawn_sorts,
     wire_label,
 )
 from bellman.display.printed_records import SIDE_WORDS
+from bellman.factory import graph_records as graph_builder
 from bellman.factory.connections import (  # noqa: F401, PAIRING_RULES keeps its name here
     AUTHORED,
     COMPATIBLE,
     PAIRING_RULES,
     trellis_selection,
 )
+from bellman.factory.elaboration import latest_level
 from bellman.factory.joins import forward_order, unjoined_fields
 from bellman.factory.trellis import written_bindings
 from bellman.factory.trellis_drawings import chosen_periods, join_label
@@ -287,32 +64,32 @@ from bellman.fold.conditions import parameters_named
 from bellman.native.identity import SEPARATOR, Identity, box_identity
 from bellman.native.labels import (
     function_field,
+    function_name,
     function_wire_name,
     is_wiring,
-    italic,
+    operator_kind,
     value_aggregations_of,
 )
 from bellman.native.provenance import package_version, source_file
 from bellman.native.records import setting_names
-from bellman.native.versions import kept_answer
+from bellman.native.versions import kept_answer, stored
 from bellman.refusals import ConstructionError, FactoryError, NotConstructed
 from bellman.stage.boxes import boxes_inside, piece_named, row_of
 from bellman.stage.builder_pairs import DIRECTION_WORDS
-from bellman.stage.carriers import wire_type
+from bellman.stage.carriers import perch_states_of_constant, wire_type
 from bellman.stage.denotations import box_signature
-from bellman.stage.grains import DIRECTIONS, bound_blocks, graph_of, wire_table
-from bellman.stage.kernels import kernel
-from bellman.stage.levels import declared_version
+from bellman.stage.grains import DIRECTIONS, graph_of, wire_table
+from bellman.stage.kernels import kernel_of
 from bellman.syntax import terms as T
 from bellman.stage.pieces import drawing_arguments
 from bellman.stage.places import is_methodized
-from bellman.stage.stage_answers import branches, entry_perch, fields
+from bellman.stage.stage_answers import branches, entry_perch, variables
 from bellman.syntax.source import to_source
 from bellman.syntax.vocabulary import (
-    PERCH_SIGN,
+    PERCH_MARK,
     PERCHES,
     VALUE,
-    WRITTEN_MARK,
+    spelled_name,
 )
 from bellman.typing import typed_expressions as S
 
@@ -327,9 +104,9 @@ OPENED_GRAPH = "backward"
 # The label form the study of 30 September proposed (line 6) and AAS has
 # not yet ruled on, since the drawing shares it (`_short_names`,
 # `port_label`): False, the recorded form, a result wire labeled by the
-# expression it denotes, `m_d ↦ 𝑢(𝑐(m_d)) + 𝑉≻(𝑔(m_d, 𝑐(m_d)))`; True, the
+# expression it denotes, `m_d ↦ 𝑢(𝑐∼(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))`; True, the
 # proposed form, a result wire that carries a function by the function at
-# its coordinates, `𝑉(m_d)`, a candidate set keeping its expression.
+# its coordinates, `𝑉∼(m_d)`, a candidate set keeping its expression.
 SHORT_LABELS = False
 # the words by which a reading port of a forward join names what supplies
 # its measure: the joint law the route's source branch writes on the route's
@@ -341,16 +118,16 @@ LAW_RULE = "joint law"
 # module's. An initial diagram has neither: its fields are its nodes.
 BOUNDARY_IDS = ("GraphInputs", "GraphOutputs")
 # The kinds of the boundary nodes of a trellis graph, which stand at its root
-# in place of the trellis's own `Inputs` and `Outputs` (design pass 10 §6;
-# unit N, Task 6): `start`, a wire that enters the graph and that no join
+# in place of the trellis's own `Inputs` and `Outputs`: `start`, a wire
+# that enters the graph and that no join
 # supplies; `end`, a wire that leaves it and that no join reads; and
 # `outside`, the wires that the joins between one occurrence of a restricted
-# view and one occurrence outside it carry, each wire a port of the node
-# (design pass 12 §2). The node's attribute `kind` holds one of them.
+# view and one occurrence outside it carry, each wire a port of the node.
+# The node's attribute `kind` holds one of them.
 BOUNDARY_KINDS = ("start", "end", "outside")
 # The word of each role of a `start` and an `end` node by direction, which
-# its label writes before the label of its wire, `starting data μ≺` (design
-# pass 10 §6; decision N-D7). An `outside` node is labeled by the occurrence
+# its label writes before the label of its wire, `starting data μ≺`. An
+# `outside` node is labeled by the occurrence
 # it reaches.
 BOUNDARY_WORDS = {
     "forward": {"start": "starting data", "end": "terminal"},
@@ -389,31 +166,20 @@ TRELLIS_LABEL = "trellis"
 JOINED_ROLES = {"backward": (VALUE,), "forward": ("measure",)}
 
 
-def _imported(names):
-    """The modules of the viewer and its dependencies named, imported by name
-    when first asked, so that the package imports without them and no module
-    of the package imports inside a function; refused in one sentence where
-    one of them is missing."""
+def _viewer_server():
+    """The viewer's two modules that start its server and write the address
+    of a page, `apis` and `config`, imported when first asked, or refused in
+    one sentence where one of them is missing."""
+    # imported by name, so that the package imports without them and no
+    # module of the package imports inside a function
     try:
-        return tuple(import_module(name) for name in names)
+        return import_module("model_explorer.apis"), import_module("model_explorer.config")
     except ImportError as missing:
         raise ImportError(
             "The interactive view needs Google's Model Explorer, the extra `explore` of the "
             'package: pip install -e "packages/bellman[explore]" (or pip install '
             "ai-edge-model-explorer)."
         ) from missing
-
-
-def _viewer():
-    """The viewer's module of data classes, `graph_builder` (`_imported`)."""
-    (graph_builder,) = _imported(("model_explorer.graph_builder",))
-    return graph_builder
-
-
-def _viewer_server():
-    """The viewer's two modules that start its server and write the address
-    of a page, `apis` and `config` (`_imported`)."""
-    return _imported(("model_explorer.apis", "model_explorer.config"))
 
 
 # --- the colors ---
@@ -441,7 +207,7 @@ PALETTE = {
 
 @dataclasses.dataclass(frozen=True)
 class _NodeStyle:
-    """The style of a node as the viewer's page reads it: the three fields
+    """The style of a node as the viewer's page reads it: the three attributes
     of the viewer's `GraphNodeStyle` and `textColor`, the color of the
     node's label, which the page reads (its `types.ts`) and that class does
     not declare. The page reads a style on the nodes of operators alone,
@@ -473,11 +239,10 @@ class _LayerConfig:
 @dataclasses.dataclass
 class _RouteEdge:
     """An edge of a trellis graph that a route of the trellis's selection
-    establishes (unit N, Task 6): the three fields of the viewer's
-    `IncomingEdge` and `attrs`, the viewer's `KeyValue` pairs, which hold
-    the route's record under `ROUTE_KEY` (`_route_record`). The viewer's
-    classes declare no attribute of an edge and its page reads none; Bellman
-    Workbench reads this one."""
+    establishes: the three fields of `IncomingEdge` and
+    `attrs`, `KeyValue` pairs, which hold the route's record under
+    `ROUTE_KEY` (`_route_record`). The viewer's classes declare no attribute
+    of an edge and its page reads none; Bellman Workbench reads this one."""
 
     sourceNodeId: str
     sourceNodeOutputId: str
@@ -486,9 +251,8 @@ class _RouteEdge:
 
 
 def _node_style(fill, ink, label=None):
-    """The style of a node (`_NodeStyle`): its fill, its border in `ink`,
-    its label in `label` or else in `ink`, and its border in ultramarine
-    while the pointer is over it."""
+    """The `_NodeStyle` of fill `fill`, border `ink`, label `label` or else
+    `ink`, and an ultramarine border while the pointer is over it."""
     return _NodeStyle(
         backgroundColor=fill,
         borderColor=ink,
@@ -556,7 +320,6 @@ def to_model_explorer(
     unjoined=False,
     selection=None,
     initial=False,
-    declared=False,
 ):
     """The `GraphCollection` of a stage version or of a trellis dictionary:
     its two builders graphs at the primitive grain, `backward` and
@@ -572,8 +335,8 @@ def to_model_explorer(
     labeled with the stage's name and the bindings the version holds,
     `cons` or `cons calibrated`. A trellis dictionary, a mapping, answers
     the two builders graphs of the trellis and, with `initial`, its two
-    initial diagrams after them (`_trellis_initial_graph`; design pass 14
-    §7; S-D30), which the page asks for once its Initial view is chosen,
+    initial diagrams after them (`_trellis_initial_graph`), which the page
+    asks for once its Initial view is chosen,
     since those of a long trellis are large (`_trellis_collection`);
     `periods`, indices of its periods, and
     `stages`, keys of its stages, restrict that view to the occurrences
@@ -586,27 +349,13 @@ def to_model_explorer(
     at its arrival and its continuation perch, on the occurrence's own
     `Inputs` or `Outputs` and carrying no wire, a field that no join of the
     whole trellis reaches marked `unjoined` and an arrival field that joins
-    reach counting them in `sources` (model interface spec 0.4 §3.4; unit
-    J's decisions J-D41 to J-D43; `_with_field_ports`); a stage version
+    reach counting them in `sources` (`_with_field_ports`); a stage version
     given it is refused with a TypeError, as one given a selection is.
     `selection` reuses the connections selected for this exact trellis
-    version, including on a restriction-only redraw. With `declared`, a
-    stage version answers its declared builders, `stage.declared`, in place
-    of its operative builders, `stage.builder` (specification 0.6 §§7 and
-    9; decision SE-8): the builders graphs of the version the stage file
-    declares, under the stage's own label, the layer of each builder a bound
-    method block opens holding the row `method`, the binding as the card's
-    `Method` section prints it without its site, `!egm   block
-    methods/cons_egm.bl` (`_opened_lines`); for a stage no block opens it
-    answers the collection it answers without `declared`. A trellis
-    dictionary given `declared` is refused with a TypeError."""
-    graph_builder = _viewer()
+    version, including on a restriction-only redraw. A `MakeStage` is read
+    as the level it made last."""
+    stage_or_trellis = latest_level(stage_or_trellis)
     if isinstance(stage_or_trellis, Mapping):
-        if declared:
-            raise TypeError(
-                "the declared builders are exported for a stage version; give the stage "
-                "version of an occurrence of the trellis"
-            )
         return _trellis_collection(
             graph_builder, stage_or_trellis, periods, stages, unjoined, selection, initial
         )
@@ -626,40 +375,16 @@ def to_model_explorer(
             "join reaches is a fact of a trellis; give the trellis that holds the stage"
         )
     stage = stage_or_trellis
-    shown = declared_version(stage) if declared else stage
-    opened = _opened_lines(stage) if shown is not stage else {}
     return graph_builder.GraphCollection(
         label=_collection_label(stage),
-        graphs=[_initial_graph(graph_builder, shown, direction) for direction in DIRECTIONS]
-        + [_graph(graph_builder, shown, direction, opened) for direction in DIRECTIONS],
+        graphs=[_initial_graph(graph_builder, stage, direction) for direction in DIRECTIONS]
+        + [_graph(graph_builder, stage, direction) for direction in DIRECTIONS],
     )
-
-
-def _opened_lines(stage):
-    """The line of each method block bound to `stage`, by the builder it
-    opens: the binding as the operative builder's card prints it in its
-    `Method` section, without the site at its margin, `!egm   block
-    methods/cons_egm.bl` (`card_body_lines` of the record's method clause
-    with no address), which the declared builder's layer shows as its row
-    `method` (specification 0.6 §9: the declared builders with the bound
-    method)."""
-    directions = wire_table(stage).direction
-    lines = {}
-    for block in bound_blocks(stage):
-        graph = getattr(stage.builder, DIRECTION_WORDS[directions[block.builder]])
-        for clause in graph[block.builder].denote().method:
-            if getattr(clause, "block", ""):
-                unsited = dataclasses.replace(clause, address=None)
-                lines[block.builder] = card_body_lines(unsited)[0]
-    return lines
 
 
 def _collection_label(stage):
     """The label of the collection: the stage's name followed by a word for
-    each binding the version holds, `cons` or `cons calibrated`. The version
-    is methodized where an operator's signature carries a method component,
-    a handler alone leaving it symbolic (`places.is_methodized`, decision
-    S7-W7 of specification 0.7)."""
+    each binding the version holds, `cons` or `cons calibrated`."""
     bound = [
         word
         for word, held in (
@@ -672,25 +397,9 @@ def _collection_label(stage):
     return " ".join([stage.name, *bound])
 
 
-def _graph(graph_builder, stage, direction, opened=None):
-    """One builders graph at the primitive grain as a viewer `Graph`, or the
-    graph of one node that states the refusal of a direction the
-    construction refused, labeled with the direction and the rule the
-    refusal names. The edges that cross a layer's border are the wires its
-    primitives read and write, and a layer's attributes hold its builder's
-    signature (`_layer_attributes`), whose wires no primitive reads among
-    them, and on a builder's layer what its primitives share: the local
-    abbreviations of their rules, the feasible sets of a policy, the
-    parameters they read and the version's settings. A builder's layer
-    stands on the second step of the ice and a sub-builder's on the third
-    (`LAYER_COLORS`), and the node of a primitive operator that writes a
-    wire read outside its builder's layer has an ultramarine border
-    (`_style`). The perch overlays are read from its edges
-    (`perch_overlays`) and are not carried in it. `opened` gives, by the
-    builder a bound method block opens, the row `method` its layer holds in
-    the declared builders graph (`_opened_lines`). An input of such a
-    builder that no operation inside it reads is named under `unread` on a
-    reading port inside it (`_unread_inputs`)."""
+def _graph(graph_builder, stage, direction):
+    """The builders graph of `direction` at the primitive grain as a viewer
+    `Graph`, or a graph of one node that states the construction's refusal."""
     try:
         hypergraph = graph_of(stage, "builders", direction, grain="primitive")
     except NotConstructed as refusal:
@@ -744,9 +453,6 @@ def _graph(graph_builder, stage, direction, opened=None):
         target for box in wiring.boxes for target in piece_handle(stage, direction, box).methods
     }
     rows = _layer_attributes(stage, direction, holders, held, wiring.boxes)
-    for builder, line in (opened or {}).items():
-        if builder in rows:
-            rows[builder] = {**rows[builder], "method": line}
     return graph_builder.Graph(
         id=direction,
         nodes=nodes,
@@ -756,20 +462,11 @@ def _graph(graph_builder, stage, direction, opened=None):
 
 
 def _unread_inputs(stage, holders, wiring):
-    """The inputs of each builder a bound method block opens that no
-    operation inside it reads, as a block may leave an input of its header
-    unread, as the endogenous-grid block leaves `V[>]` (specification 0.6
-    §4.1), by the reading port that names them: the port of the first
-    operation inside the builder that reads a wire of the same writer, by
-    `(node id, port id)`, each input `<writer>::<identity>` and several
-    joined by `; `. The graph's layout draws such an input among the wires
-    of that port's line, so that the line entering the opened builder is
-    the bundle of the wires its header lists (the controller's first ruling
-    on design pass 15; SE-19)."""
-    opened = {block.builder for block in bound_blocks(stage)}
+    """The inputs of each builder that no operation inside it reads, joined
+    by `; ` under the reading port that names them."""
     found = {}
     for address, holder in holders.items():
-        if holder.within is not None or address not in opened:
+        if holder.within is not None:
             continue
         inside = [box for box in wiring.boxes if box_identity(box).block == address]
         read = {ob.identity for box in inside for ob in box.dom.inside}
@@ -777,6 +474,9 @@ def _unread_inputs(stage, holders, wiring):
             if ob.identity in read:
                 continue
             writer = wiring.writers.get(ob.identity)
+            # the layout draws an input among the wires of its port's line, so
+            # that the line entering the opened builder is the bundle of the
+            # wires its header lists
             port = next(
                 (
                     (str(box_identity(box)), str(wire.identity))
@@ -793,9 +493,8 @@ def _unread_inputs(stage, holders, wiring):
 
 
 def _with_unread(graph_builder, items, unread, node_id):
-    """The metadata items of the reading ports `items` of the node
-    `node_id`, each port that `unread` names holding the inputs it names
-    under the attribute `unread` (`_unread_inputs`)."""
+    """The metadata items `items` of the reading ports of the node `node_id`,
+    each port `unread` names holding its inputs in the attribute `unread`."""
     for item in items:
         named = unread.get((node_id, item.id))
         if named:
@@ -804,11 +503,8 @@ def _with_unread(graph_builder, items, unread, node_id):
 
 
 def _refused_graph(graph_builder, graph_id, label, attributes):
-    """The graph `graph_id` of one node that states why it is refused: the
-    node's id is `<graph id>:refused`, its label `label`, and its attributes
-    `attributes`, one line each, the refusal's sentence under `refusal` and,
-    for a trellis graph whose joins leave wires unpaired, each such join on a
-    row of its own (`_unpaired_attributes`)."""
+    """The graph `graph_id` of one node, `<graph id>:refused`, labeled `label`,
+    that states why it is refused in its attributes `attributes`."""
     return graph_builder.Graph(
         id=graph_id,
         nodes=[
@@ -823,20 +519,15 @@ def _refused_graph(graph_builder, graph_id, label, attributes):
 
 
 def _refused_label(direction, refusal, level="builders"):
-    """The label of the node that states the refusal of a graph, `backward
-    builders graph refused (not-constructed)` or `backward initial diagram
-    refused (…)`: the graph's name, by its direction and its level, and the
-    rule the refusal names (`ConstructionError.rule`), the word its text
-    closes with; the name alone where the refusal names no rule. The whole
-    text stands in the node's attribute `refusal`."""
+    """The label of the node that states a graph's refusal: the graph's name,
+    `refused`, and the rule `refusal` names, if it names one."""
     rule = getattr(refusal, "rule", None)
     name = INITIAL_IDS[direction] if level == "initial" else f"{direction} builders graph"
     return f"{name} refused" + (f" ({rule})" if rule else "")
 
 
 def _key_values(graph_builder, attributes):
-    """The attributes of a node as the viewer's `KeyValue` pairs, in the
-    order given."""
+    """The attributes of a node as `KeyValue` pairs, in the order given."""
     return [graph_builder.KeyValue(key=key, value=value) for key, value in attributes.items()]
 
 
@@ -853,10 +544,7 @@ def _edges(graph_builder, wiring, wires):
 
 def _boundary_nodes(graph_builder, stage, hypergraph, wiring, nodes, inputs, outputs):
     """The nodes of one graph of the view: `Inputs`, whose ports are the
-    graph's own inputs and whose attributes are `inputs`; the nodes of the
-    boxes, `nodes`; and `Outputs`, whose ports are the graph's own outputs,
-    each with an edge from the node that writes it, and whose attributes are
-    `outputs`."""
+    graph's own inputs, `nodes`, and `Outputs`, whose ports are its outputs."""
     return [
         graph_builder.GraphNode(
             id=BOUNDARY_IDS[0],
@@ -886,40 +574,10 @@ PERCH_ORDER = {"forward": PERCHES, "backward": tuple(reversed(PERCHES))}
 
 
 def _initial_graph(graph_builder, stage, direction):
-    """One initial diagram as a viewer `Graph`, `INITIAL_IDS[direction]`, the
-    authored surface, drawn as the field diagram of the calculus draws it:
-    the fields are the nodes and the blocks relate them (AAS, 1 October
-    2026). Each perch that holds a field of the diagram is a layer named by
-    the perch's word, `arvl`, `dcsn` or `cntn`, in the order the direction
-    reads them (`PERCH_ORDER`), on the first step of the ice, the step of a
-    stage occurrence, since the perches divide one stage, with a navy border
-    and a navy label (`LAYER_COLORS["stage"]`); a field is a node inside the
-    layer of its perch (`_field_nodes`), a shock, which belongs to no perch,
-    a node outside the layers; and each block is a node outside the layers,
-    between the perches it joins as the chapter's arrows are, named and
-    labeled by its block id, the symbol the drawing shows for a block
-    (`box_symbol`), white with a navy border and a navy label as every node
-    of the diagram is (`NODE_STYLE`), with the block's header, its
-    statements and its lines as its attributes
-    (`block_attributes`), an edge from the node of each field it reads
-    (`_field_edge`) and an edge into the node of each field it writes, the
-    port ids the wire's identity at both ends. The layers and the root are
-    laid out left to right (`_layer_config(".*", LEFT_RIGHT, …)`), so that
-    the forward diagram reads arrival, decision, continuation and the
-    backward one continuation, decision, arrival, and the fields of one
-    perch, which no edge joins, stand one under another.
-
-    The diagram has no nodes `Inputs` and `Outputs`: a field no block writes
-    is one the diagram takes, and a field no block reads one it gives, which
-    is what the boundary of the hypergraph states. Its signature, as
-    `stage.initial.backward.signature()` prints it, `V≻ : {V≻}`, restates
-    each field's label and stands on no layer: the attributes `inputs` and
-    `outputs` of a layer are, everywhere else in the view, the layer's own
-    signature, and the diagram's on the layer of one perch would list the
-    fields of the other perches under that perch. The diagram carries no
-    method, which the builders graphs show on the operators. A diagram the
-    construction refused is the graph of one node that states the refusal
-    (`_refused_graph`)."""
+    """The initial diagram of `direction` as a viewer `Graph`, the fields and
+    the blocks as nodes, or a graph of one node that states its refusal."""
+    # the diagram has no nodes `Inputs` and `Outputs`: a field no block writes
+    # is one the diagram takes, and a field no block reads one it gives
     try:
         hypergraph = graph_of(stage, "initial", direction)
     except NotConstructed as refusal:
@@ -955,16 +613,7 @@ def _initial_graph(graph_builder, stage, direction):
 
 def _field_nodes(graph_builder, stage, direction, hypergraph, wiring):
     """The nodes of the fields of one initial diagram, perch by perch in the
-    order the direction reads the perches (`PERCH_ORDER`), the shocks, which
-    belong to no perch, after them, and within a perch in the order the
-    diagram meets the fields, its own inputs first and then the outputs of
-    each block: each named by the wire's identity, `cons:dcsn:m_d`, labeled
-    as the drawing labels the wire (`port_label`), `m_d`, in the layer of its
-    perch, with the field's attributes (`field_attributes`), an edge from
-    the block that writes it where one does (`_edge`) and otherwise none,
-    the field being one the diagram takes, and the port of the wire
-    (`_port_item`) on its input side where a block writes it and on its
-    output side where a block reads it."""
+    order `direction` reads the perches, the shocks after them."""
     read = {ob.identity for box in wiring.boxes for ob in box.dom.inside}
     met = dict.fromkeys(
         [ob.identity for ob in hypergraph.dom.inside]
@@ -975,7 +624,7 @@ def _field_nodes(graph_builder, stage, direction, hypergraph, wiring):
     for identity in met:
         perches[identity.perch if identity.perch in PERCH_NAMES else None].append(identity)
     listed = _listing_lines(stage)
-    edges = fields(stage).edges
+    edges = variables(stage).edges
     nodes = []
     for perch, identities in perches.items():
         for identity in identities:
@@ -1003,11 +652,11 @@ def _field_nodes(graph_builder, stage, direction, hypergraph, wiring):
 
 def field_attributes(sort, listed, edges) -> dict:
     """The attributes a field's node shows in the side panel, each one line,
-    in the order the fields table prints a field's row (`stage.fields()`):
+    in the order the fields table prints a field's row (`stage.variables()`):
     `kind`, `field`; `perch`, the perch the field belongs to, or for a shock,
     which belongs to none, `edge`, the pair of perches of the transition that
     draws it as the fields table prints it, `∼→≻` (`edges`, the table's
-    `edges`); `role`, where the sort carries one (`_role`); `set`, the
+    `edges`); `role`, where the sort carries one; `set`, the
     field's declared set as the fields table prints it (`to_source` of the
     sort's domain), where a header declares one; and `lines`, the file and
     the line of the header that first lists the field (`listed`,
@@ -1018,9 +667,9 @@ def field_attributes(sort, listed, edges) -> dict:
     if identity.perch in PERCH_NAMES:
         shown["perch"] = identity.perch
     elif edges.get(identity):
-        shown["edge"] = "→".join(PERCH_SIGN[perch] for perch in edges[identity])
-    if _role(sort):
-        shown["role"] = _role(sort)
+        shown["edge"] = "→".join(PERCH_MARK[perch] for perch in edges[identity])
+    if sort.role:
+        shown["role"] = sort.role
     if sort.domain is not None:
         shown["set"] = to_source(sort.domain)
     line = listed.get(identity)
@@ -1031,13 +680,7 @@ def field_attributes(sort, listed, edges) -> dict:
 
 def _listing_lines(stage):
     """The line of the header that first lists each field, by the field's
-    identity, as a `SourceLine`, read in the order of the file
-    (`blocks_in_file_order`) from the headers the blocks of the two initial
-    diagrams retain (`header_of`, the declared inputs with the controls among
-    them and the outputs) and from the position each block's record holds
-    beside its header (`header_line`): the order in which the fields table
-    lists the fields. A block of a refused diagram, whose record no handle
-    reaches, and a header at no position list no field here."""
+    identity, as a `SourceLine`, read in the order of the file."""
     holders = {}
     for direction in DIRECTIONS:
         try:
@@ -1051,7 +694,7 @@ def _listing_lines(stage):
     for box in blocks_in_file_order(stage):
         if box.name not in holders:
             continue
-        line = header_line(getattr(stage.initial, holders[box.name])[box.name].denote())
+        line = header_line(getattr(stage.initial, holders[box.name])[box.name].math)
         if line is None:
             continue
         declared_in, declared_out = header_of(box)
@@ -1061,9 +704,8 @@ def _listing_lines(stage):
 
 
 def _field_edge(graph_builder, identity):
-    """The edge of one field into a block that reads it, from the node of the
-    field, the wire's identity string the node's id and the port id at both
-    ends."""
+    """The edge of one field into a block that reads it, from the field's node,
+    the wire's identity string the node's id and the port id at both ends."""
     return graph_builder.IncomingEdge(
         sourceNodeId=str(identity),
         sourceNodeOutputId=str(identity),
@@ -1074,7 +716,7 @@ def _field_edge(graph_builder, identity):
 def block_attributes(stage, direction, box) -> dict:
     """The attributes a block's node shows in the side panel, each one line,
     read from the block's record, `stage.initial.backward["cntn_to_dcsn"]
-    .denote()`: `kind`, `block`; `header`, the block's header as the file
+    .math`: `kind`, `block`; `header`, the block's header as the file
     writes it after the id, the fields it reads and writes with their
     declared sets and roles and the control it is read at; `statement`, each
     authored line of the block as the card's `Source` section quotes it,
@@ -1082,7 +724,7 @@ def block_attributes(stage, direction, box) -> dict:
     and `lines`, the file and the numbers of the header's line and the
     quoted lines, `cons.bl 21–23` (`_line_numbers`), by which a block's node
     returns to its header as a builder's box returns to its block."""
-    record = getattr(stage.initial, direction)[box.name].denote()
+    record = getattr(stage.initial, direction)[box.name].math
     shown = {"kind": record.kind, "header": record.header[0]}
     shown.update(_numbered("statement", _rows(card_sections(record), "source")))
     header = header_line(record)
@@ -1099,9 +741,8 @@ _Wiring = namedtuple("_Wiring", "boxes sources writers reads")
 
 
 def _wiring(stage, hypergraph):
-    """The boxes of one graph of the view, the operators of a builders graph
-    or the blocks of an initial diagram, its label sources, the writer of
-    each wire and the wires each node reads, as a `_Wiring`."""
+    """The `_Wiring` of one graph of the view: its boxes, operators or blocks,
+    its label sources, each wire's writer and the wires each node reads."""
     boxes = [box for box in hypergraph.boxes if not is_wiring(box)]
     return _Wiring(
         boxes=boxes,
@@ -1112,24 +753,18 @@ def _wiring(stage, hypergraph):
 
 
 def _reads(hypergraph, boxes):
-    """Each wire a node of the view reads, as the pair of the node's id and
-    the wire's identity, in the order of the nodes and of their ports: the
-    inputs of each box, then the graph's outputs, which the `Outputs` node
-    of a builders graph reads and an initial diagram gives from the nodes of
-    its fields."""
+    """Each wire a node of the view reads, as (node id, wire identity) pairs:
+    the inputs of each box, then the outputs under `BOUNDARY_IDS[1]`."""
     return [(str(box_identity(box)), ob.identity) for box in boxes for ob in box.dom.inside] + [
         (BOUNDARY_IDS[1], ob.identity) for ob in hypergraph.cod.inside
     ]
 
 
 def _writers(hypergraph, boxes):
-    """The id of the node that writes each wire, by the wire's identity: the
-    `Inputs` node for a wire the graph takes, which in an initial diagram
-    stands for no node, since the field's own node is the source there, and
-    otherwise the box whose output it is. A wire of a hypergraph has one
-    writer, and every wire that a box or the graph's outputs read is
-    written; a graph that breaks either is refused, since the view would
-    otherwise show some of its edges and omit others without saying so."""
+    """The id of the node that writes each wire, by its identity: `Inputs` for
+    a wire the graph takes, and otherwise the box whose output it is."""
+    # in an initial diagram `Inputs` stands for no node, since the field's own
+    # node is the source there
     written = {ob.identity: BOUNDARY_IDS[0] for ob in hypergraph.dom.inside}
     for box in boxes:
         name = str(box_identity(box))
@@ -1168,13 +803,8 @@ _Holder = namedtuple("_Holder", "namespace bubble within")
 
 
 def _holders(stage, direction):
-    """Each builder and sub-builder of one builders graph by its address,
-    with the namespace of its layer, its bubble and the address it stands
-    in: a builder's namespace is its block id, and a sub-builder's is its
-    builder's followed by its key within the builder (`piece_named`),
-    `cntn_to_dcsn/risk_ce`. They are read from the bubbles of the stored
-    graph, the builder grain, in which a sub-builder stands inside its
-    builder."""
+    """Each builder and sub-builder of one builders graph by its address, as a
+    `_Holder`, read from the bubbles of the graph at the builder grain."""
     found = {}
 
     def walk(boxes, holder):
@@ -1191,32 +821,21 @@ def _holders(stage, direction):
 
 
 def _namespace(box, holders):
-    """The namespace of a primitive, `policy` or `cntn_to_dcsn/risk_ce`: the
-    namespace of the innermost builder or sub-builder its identity is rooted
-    at (`Identity.key_within`). An address names the statement a box is born
-    at even where that statement is no sub-builder, `policy.InvEuler` in
-    `cons.bl`; such a box stands directly in its builder."""
+    """The namespace of a primitive: that of the innermost builder or
+    sub-builder its identity is rooted at (`Identity.key_within`)."""
+    # an address names the statement a box is born at even where that
+    # statement is no sub-builder; such a box stands directly in its builder
     identity = box_identity(box)
     rooted = [address for address in holders if identity.key_within(address) is not None]
     return holders[max(rooted, key=len)].namespace if rooted else ""
 
 
+# the edges that cross a layer's border are the wires its primitives read and
+# write, so a wire of the signature that no primitive reads is no edge, and
+# the signature stands in the layer's attributes
 def _layer_attributes(stage, direction, holders, held, boxes):
-    """The attributes of each layer by its namespace, which the side panel
-    shows when the layer is selected: `inputs` and `outputs`, the two sides
-    of its builder's signature as the builder's `signature()` prints them
-    (`box_signature`), each on one line, its entries separated by `, ` and an
-    entry the printing breaks at the width of a card with its lines joined
-    by one space (`_one_line`); on the layer of a builder, and not of a
-    sub-builder, what its primitives `boxes` share (`_builder_attributes`);
-    and the attributes of the method bound at the builder or the sub-builder
-    itself (`_method_attributes`), read from its card: a binding within it
-    that no primitive of the graph holds (`held`, the targets bound within
-    the primitives) and no deeper layer holds. The viewer labels a layer
-    by its namespace, so such a method stands in the layer's attributes
-    alone. A builder's layer then lists every setting the version binds
-    (`_version_settings`), so the method bound at the builder lists none of
-    its own."""
+    """The attributes of each layer by its namespace: its signature's sides, on
+    a builder's layer what its primitives share, and its own bound method."""
     found = {}
     for address, holder in holders.items():
         found[holder.namespace] = _signature_sides(box_signature(stage, holder.bubble))
@@ -1247,10 +866,8 @@ def _layer_attributes(stage, direction, holders, held, boxes):
 
 
 def _signature_sides(signature):
-    """The two sides of a signature as two attributes, `inputs` and
-    `outputs`, as the signature prints them, each on one line, its entries
-    separated by `, ` and an entry the printing breaks at the width of a
-    card with its lines joined by one space (`_one_line`)."""
+    """The two sides of `signature` as the attributes `inputs` and `outputs`,
+    each on one line, its entries separated by `, ` (`_one_line`)."""
     return {
         side: ", ".join(
             _one_line(str(line).split("\n"))
@@ -1262,19 +879,13 @@ def _signature_sides(signature):
 
 
 def _builder_attributes(stage, direction, namespace, boxes):
-    """The attributes of a builder's layer that its primitives `boxes`
-    share, each one line and numbered where there are several
-    (`_numbered`): `where`, the rows of the `Where` section of the builder's
-    card, the local abbreviations its primitives' rules write, each once and
-    on none of the primitives (`_rows`); `feasible set`, on the layer of a
-    policy builder, the definition of each feasible set its policy names
-    (`_feasible_sets`); and `parameter`, each parameter the primitives read
-    (`_parameter_lines`). A builder's record holds the local abbreviations
-    its pieces introduce (`Composite.where`), so its card is read only where
-    the record of one of its primitives holds one."""
+    """The attributes of a builder's layer that its primitives `boxes` share:
+    `where` rows, a policy's `feasible set`, and each `parameter` they read."""
     handle = _layer_handle(stage, direction, namespace)
-    introduced = any(piece_handle(stage, direction, box).denote().where for box in boxes)
-    rows = _rows(card_sections(handle.denote()), "where") if introduced else []
+    # a builder's record holds the local abbreviations its pieces introduce,
+    # so its card is read only where the record of a primitive holds one
+    introduced = any(piece_handle(stage, direction, box).math.where for box in boxes)
+    rows = _rows(card_sections(handle.math), "where") if introduced else []
     shown = _numbered("where", rows)
     if direction == "backward" and namespace in wire_table(stage).policy_blocks:
         shown.update(_numbered("feasible set", _feasible_sets(stage, handle)))
@@ -1283,43 +894,34 @@ def _builder_attributes(stage, direction, namespace, boxes):
 
 
 def _feasible_sets(stage, handle):
-    """The definition of each correspondence the record of a policy builder
-    reaches (`Composite.definitions`), the feasible sets its controls are
-    chosen from, as the stage's definitions table holds it and `to_source`
-    writes it, `Γ_c(x : Xa) := [0, x]`, in the order of the file."""
+    """The definition of each correspondence the record of the policy builder
+    `handle` reaches, its feasible sets, as `to_source` writes it."""
     return [
         to_source(equation)
-        for denoted in handle.denote().definitions
+        for denoted in handle.math.definitions
         if getattr(denoted.identity, "kind", None) == "correspondence"
-        for equation in stage.definitions[denoted.identity].equations
+        for equation in stored(stage, "definitions")[denoted.identity].equations
     ]
 
 
 def _parameter_lines(stage, boxes):
-    """Each parameter the primitives `boxes` read, named by the retained
-    terms of their rows directly or through the functions those terms call
-    (`conditions.parameters_named`), in the order the file declares them, as
-    the version prints it (`stage.par`): `β = 0.97 : (0,1)` where a
-    calibration binds its value and `β : (0,1), unbound` where none does."""
+    """Each parameter that the rows of `boxes` read, directly or through the
+    functions they call, as `stage.par` prints it, in declaration order."""
     named = set(parameters_named(stage, [row_of(stage, box) for box in boxes]))
     parameters = stage.par
     return [str(parameters[name]) for name in parameters if name in named]
 
 
 def _version_settings(stage):
-    """Every setting the version binds, in binding order, as the version
-    prints it (`stage.settings`), `n_a = 300`, with the places and the
-    methods that read it after it where a method names it; none on a
-    version no configuration has bound."""
+    """Every setting the version binds, in binding order, as `stage.settings`
+    prints it, `n_a = 300`; none on a version no configuration has bound."""
     configured = stage.settings
     return [str(configured[name]) for name in configured]
 
 
 def _layer_handle(stage, direction, namespace):
-    """The handle of a builder or a sub-builder by the namespace of its
-    layer, `cntn_to_dcsn/risk_ce`, read from the builders graph of its
-    direction one segment at a time, as a reader reaches it:
-    `stage.builder.bwd["cntn_to_dcsn"]["risk_ce"]`."""
+    """The handle of a builder or a sub-builder by the namespace of its layer,
+    read from the builders graph of `direction` one segment at a time."""
     handle = getattr(stage.builder, DIRECTION_WORDS[direction])
     for segment in namespace.split("/"):
         handle = handle[segment]
@@ -1357,12 +959,8 @@ def label_sources(stage, hypergraph) -> LabelSources:
 
 
 def _short_names(stage, sorts):
-    """The proposed label of each result wire that carries a function, by
-    the wire's identity (line 6 of the study of 30 September): the function
-    at its coordinates, `𝑉(m_d)`, the form the drawing gives a wire the stage
-    names otherwise (`wire_label` with no name), the left side of the rule
-    the operator states on it. A result that carries a set of candidate
-    policies, `𝒫(…)`, is absent and keeps its expression."""
+    """The proposed label of each result wire that carries a function, by the
+    wire's identity: the function at its coordinates, `𝑉∼(m_d)`."""
     return {
         identity: wire_label(sort)
         for identity, sort in sorts.items()
@@ -1379,13 +977,13 @@ def node_label(stage, direction, sources, box) -> str:
     names, so that no law and no aggregator is written out at a policy,
     `𝑉≻ ∘ 𝑔≻`, `𝐺`, `𝑔≺∗μ`, followed, where a method is bound within the box,
     by ` · ` and its tag as its `method` row reads it (`_bound_method`),
-    `𝑉(m_d), 𝑑𝑉(m_d) · !Linear`. The kind of the operator and the
+    `𝑉∼(m_d), 𝑑𝑉∼(m_d) · !Linear`. The kind of the operator and the
     policies its row is held at are not written on the box (AAS, 4 October
     2026: "use clean symbols"); they stand in the box's `kind` and `policy`
     rows, which the card and the panel print, and the legend names the marks.
     A box that applies no primitive operator, a block of an initial diagram,
     shows the symbol the drawing shows."""
-    kind = _operator_kind(box)
+    kind = operator_kind(box)
     if kind is None:
         return box_symbol(box, sources.value_aggregations)
     row = row_of(stage, box)
@@ -1399,25 +997,9 @@ def node_label(stage, direction, sources, box) -> str:
 
 
 def _drawn_law(stage, direction, sources, box, row):
-    """The law the head of a box's symbol names on the box's node
-    (`node_label`), the box's row being `row`. For a pullback or a
-    push-forward at a label, the section `sources.laws` gives, `𝑔_keep≻`;
-    for one whose row's `definition` is a law of motion, the name the
-    card's record gives that law among the definitions of
-    `piece_handle(stage, direction, box).denote()`, `𝑔≻` for
-    `cons:g:dcsn_to_cntn`, so that the backward pullback and the forward
-    push-forward that read one law name it alike (AMD-SG-001 §5). None for
-    every other box, which references no map (ruling MI1-K2): an
-    aggregation, which shows `𝐺`; a pullback or a push-forward whose row's
-    `definition` is no law of motion, as an identification references its
-    block's G, whose node then shows the drawing's own symbol with no law
-    given, as `diagram()` shows the box; and a box of any other kind. Two
-    inconsistencies within one stage are refused with a ValueError, each
-    in its own sentence: a law of motion the record holds no definition of,
-    named with the box, and a label whose section `sources.laws` does not
-    hold; the node would otherwise show the bare `𝑔` that the name
-    replaces."""
-    if _operator_kind(box) not in ("Pullback", "Pushforward"):
+    """The law a pullback or push-forward names on its node, the section that
+    `sources.laws` gives or its card's name of its law of motion; else None."""
+    if operator_kind(box) not in ("Pullback", "Pushforward"):
         return None
     if row.section is not None:
         law = sources.laws.get(box_identity(box))
@@ -1430,7 +1012,9 @@ def _drawn_law(stage, direction, sources, box, row):
         return law
     if getattr(row.definition, "kind", None) != "g":
         return None
-    definitions = piece_handle(stage, direction, box).denote().definitions
+    # the card's name, so that the backward pullback and the forward
+    # push-forward that read one law name it alike
+    definitions = piece_handle(stage, direction, box).math.definitions
     named = [held.symbol for held in definitions if held.identity == row.definition]
     if not named:
         raise ValueError(
@@ -1446,35 +1030,28 @@ def port_label(sources, identity) -> str:
     """The label the drawing gives a wire, `𝑉≻(a)` or `μ≺`: its
     `wire_label`, with the name the stage gives the wire where it gives
     one; with `SHORT_LABELS`, a result wire that carries a function takes
-    the proposed name `𝑉(m_d)` (`_short_names`)."""
+    the proposed name `𝑉∼(m_d)` (`_short_names`)."""
     if SHORT_LABELS and identity in sources.short_names:
         return sources.short_names[identity]
     return wire_label(sources.sorts[identity], sources.names.get(identity))
 
 
 def _port_item(graph_builder, stage, sources, identity):
-    """The metadata item of one port, whose id is the wire's identity string,
-    the same item at the two ends of the wire: the wire's label as
-    `__tensor_tag`, the key under which the viewer names an input, and again
-    as `label`; then its perch, where it stands at one; its role, where its
-    sort carries one; and its type as the signature prints it, or, for a
-    field wire of an initial diagram, `set`, the field's declared set as the
-    fields table prints it (`to_source` of the sort's domain), where the
-    header declares one. An attribute that would hold nothing is not
-    written, since a row with no fact is no row. The side panel names an
-    output that one node reads by that node's label, and lists no key of an
-    output that begins with two underscores, so an output shows the wire's
-    label under `label` alone."""
+    """The metadata item of the port of wire `identity`, the same at its two
+    ends: its label, perch, role, and type or, for a field, declared set."""
     sort = sources.sorts[identity]
     label = port_label(sources, identity)
+    # `__tensor_tag` is the key under which the viewer names an input; the
+    # side panel lists no key of an output that begins with two underscores,
+    # so the label stands again under `label`
     shown = {"__tensor_tag": label, "label": label}
     if identity.perch:
         shown["perch"] = identity.perch
-    if _role(sort):
-        shown["role"] = _role(sort)
+    if sort.role:
+        shown["role"] = sort.role
     if getattr(sort, "derivatives", ()):
         # the coordinates in which the value carries its derivative by a
-        # stated line (AMD-MB-001 §5.1), which the port's hover lists
+        # stated line, which the port's hover lists
         shown["derivatives"] = ", ".join(coordinate.field for coordinate in sort.derivatives)
     if getattr(sort, "kind", None) == "field":
         if sort.domain is not None:
@@ -1485,31 +1062,22 @@ def _port_item(graph_builder, stage, sources, identity):
 
 
 def _type_text(stage, sort):
-    """The type of a wire as the signature of a builder prints it, the
-    carrier `wire_type` derives, `Xa → [−∞, ∞)`, `finite measure on Xm`, on
-    one line: a carrier the printing breaks at the width of a card stands
-    with its lines joined by one space (`_one_line`)."""
-    return _one_line(str(wire_type(stage, sort)).split("\n"))
-
-
-def _role(sort):
-    """The role of a wire as its sort carries it, which the wire table
-    gives: `value`, `control` or `state`, the role of the
-    field the wire carries, or `measure`; empty where the sort carries
-    none."""
-    return sort.role or ""
+    """The type of a wire as a builder's signature prints it, the carrier
+    `wire_type` derives with the arguments of a function named, on one line
+    (`_one_line`): the `type` of the wire's record."""
+    record = Wire(
+        str(sort.identity),
+        sort.identity,
+        sort,
+        mathematical_type=wire_type(stage, sort),
+        perch_states=perch_states_of_constant(stage, sort),
+    )
+    return _one_line(record.type.split("\n"))
 
 
 def _style(box, wiring):
-    """The style of the node of `box`, a primitive operator of the builders
-    graph whose wiring is `wiring`: the output style, `OUTPUT_STYLE`, where
-    the box writes a wire read outside its builder's layer, by a box of
-    another builder or by `Outputs`, and the node style, `NODE_STYLE`,
-    otherwise. The builder of a box is the block its identity names
-    (`Identity.block`). A view of a trellis keeps the style of each node of
-    an occurrence, and a join reads a wire of the occurrence's own outputs,
-    which `Outputs` reads in the stage's view, so the box whose output a
-    join reads has the output style there too."""
+    """The style of the node of `box`: `OUTPUT_STYLE` where it writes a wire
+    read by another builder or by `Outputs`, and `NODE_STYLE` otherwise."""
     builder = box_identity(box).block
     builders = {str(box_identity(other)): box_identity(other).block for other in wiring.boxes}
     written = {ob.identity for ob in box.cod.inside}
@@ -1520,9 +1088,8 @@ def _style(box, wiring):
 
 
 def _layer_config(pattern, direction, colors=None):
-    """The configuration of the layers whose namespace `pattern` matches
-    (`_LayerConfig`): their layout direction and, where `colors` gives them,
-    their fill, border and label (`LAYER_COLORS`)."""
+    """The `_LayerConfig` of the layers whose namespace `pattern` matches, with
+    layout `direction` and the fill, border and label of `colors`, if given."""
     fill, border, label = colors or (None, None, None)
     return _LayerConfig(
         namespaceRegex=pattern,
@@ -1539,7 +1106,7 @@ def _layer_config(pattern, direction, colors=None):
 def piece_handle(stage, direction, box):
     """The handle of a primitive, read from the builders graph of its
     direction at the primitive grain by its whole name,
-    `stage.builder.bwd.primitives["cntn_to_dcsn:Pullback"]`: its `denote()`
+    `stage.builder.bwd.primitives["cntn_to_dcsn:Pullback"]`: its `math`
     answers the box's card, and its `methods` the methods bound within the
     box."""
     return getattr(stage.builder, DIRECTION_WORDS[direction]).primitives[str(box_identity(box))]
@@ -1548,12 +1115,12 @@ def piece_handle(stage, direction, box):
 def box_attributes(stage, direction, box) -> dict:
     """The attributes a primitive's node shows in the side panel, each one
     line, by key: `kind`, the kind of its operator; `policy`, the policies its
-    row is held at, where it is held at any; `kernel`, the lines its
-    `kernel()` prints, from which the card's `Where` and `Rule` sections are
-    written; `rule`, the rules of the card's `Rule` section, each on one
+    row is held at, where it is held at any; `kernel`, the lines of the
+    `math` of its kernel, from which the card's `Where` and `Rule` sections
+    are written; `rule`, the rules of the card's `Rule` section, each on one
     line with the region it holds on after it (`cards.rule_rows`); `lines`,
     the file and the numbers of the lines the card's `Source` section quotes
-    (`_line_numbers`), `benhabib_bellman.bl 27–28`, where it quotes one; and
+    (`_line_numbers`), `benhabib_bellman.bl 26–27`, where it quotes one; and
     the attributes of the method bound within the box
     (`_method_attributes`). An evaluation, whose kernel is the identity,
     lists under `rule` only the rules its card holds that no box writing a
@@ -1565,16 +1132,18 @@ def box_attributes(stage, direction, box) -> dict:
     (AAS, 30 September 2026). The rules and the lines are those the card
     module answers from the box's record, so no printed card is read back."""
     handle = piece_handle(stage, direction, box)
-    record = handle.denote()
-    shown = {"kind": _operator_kind(box) or ""}
-    held = ", ".join(italic(policy.field) for policy in row_of(stage, box).policy)
+    record = handle.math
+    shown = {"kind": operator_kind(box) or ""}
+    held = ", ".join(
+        function_name(policy.field, policy.perch) for policy in row_of(stage, box).policy
+    )
     if held:
-        # the policies the box's row is held at, `𝑐`: the box applies its
-        # operator with the control set to the policy (AMD-MI-001)
+        # the policies the box's row is held at, `𝑐∼`: the box applies its
+        # operator with the control set to the policy
         shown["policy"] = held
-    copied = _copied_rules(stage, direction, box) if _operator_kind(box) == "Evaluation" else ()
+    copied = _copied_rules(stage, direction, box) if operator_kind(box) == "Evaluation" else ()
     shown.update(_numbered("rule", rule_rows(record, copied)))
-    shown.update(_numbered("kernel", str(kernel(stage, box)).split("\n")))
+    shown.update(_numbered("kernel", kernel_of(stage, box).math.split("\n")))
     shown.update(_method_attributes(_bound_method(stage, handle)))
     lines = _line_numbers(source_lines(record))
     if lines:
@@ -1583,31 +1152,25 @@ def box_attributes(stage, direction, box) -> dict:
 
 
 def _copied_rules(stage, direction, box):
-    """The rules of the boxes before `box`, those of its builders graph that
-    write a wire it reads, each a `Rule` record their cards hold on their
-    outputs (`Wire.rules`): the rules an evaluation's card repeats. The
-    records are compared, not their printing, since the card of the
-    evaluation may spell a local abbreviation that its own record does not
-    define otherwise than the card of the box before it, `𝐴≻,𝑝𝑜𝑙𝑖𝑐𝑦` for
-    `A≻,policy` in `cons_obs.bl`."""
+    """The `Rule` records that the cards of the boxes writing a wire `box`
+    reads hold on their outputs: the rules an evaluation's card repeats."""
+    # the records are compared, not their printing, since the card of an
+    # evaluation may spell a local abbreviation otherwise than the card of the
+    # box before it
     graph = graph_of(stage, "builders", direction, grain="primitive")
     read = {ob.identity for ob in box.dom.inside}
     return {
         rule
         for other in graph.boxes
         if not is_wiring(other) and read.intersection(ob.identity for ob in other.cod.inside)
-        for wire in piece_handle(stage, direction, other).denote().outputs
+        for wire in piece_handle(stage, direction, other).math.outputs
         for rule in wire.rules
     }
 
 
 def _line_numbers(quoted):
-    """The file and the numbers of the authored lines a card's `Source`
-    section quotes (`cards.source_lines`), `benhabib_bellman.bl 27–28`: each
-    file once, in the order the section quotes its lines, followed by their
-    numbers (`_runs`), two files separated by `; `. A line that holds no
-    position has neither a file nor a number and is left out, so a card
-    that quotes no positioned line answers the empty text."""
+    """The file and the numbers of the authored lines `quoted`, each file once
+    in the order quoted with its numbers (`_runs`), files separated by `; `."""
     files = {}
     for line in quoted:
         if line.file is not None:
@@ -1617,8 +1180,7 @@ def _line_numbers(quoted):
 
 def _runs(numbers):
     """Line numbers as runs, `18–19, 22`: each run of consecutive numbers as
-    its first and its last joined by an en dash, a run of one number as that
-    number, the runs in order and separated by `, `."""
+    its first and last joined by an en dash, the runs in order."""
     runs = []
     for number in sorted(set(numbers)):
         if runs and number == runs[-1][1] + 1:
@@ -1643,9 +1205,8 @@ def _rows(sections, label):
 
 
 def _numbered(word, values):
-    """One attribute to a value, in order: named by the word alone where
-    there is one value, `rule`, and numbered from one where there are
-    several, `rule 1`, `rule 2`; none where there is no value."""
+    """One attribute to each of `values`, named `word` where there is one and
+    numbered from one where there are several, `rule 1`, `rule 2`."""
     if len(values) == 1:
         return {word: values[0]}
     return {f"{word} {number}": value for number, value in enumerate(values, 1)}
@@ -1662,19 +1223,14 @@ _BoundMethod = namedtuple("_BoundMethod", "tag grid handler options settings")
 
 
 def _bound_method(stage, handle, targets=None):
-    """The components typed within a piece (`_the_methods`), read from the
-    piece's handle and its card, as one `_BoundMethod`: their method words
-    joined by `, `, `!Linear, !pchip` for an Evaluation whose two stored
-    objects are represented apart (specification 0.7 D4), their grids and
-    their handlers likewise, and their options and settings in order; None
-    where nothing is typed. `targets` restricts the places read to these,
-    as a layer reads the places within it that no primitive holds. A
-    primitive's rows, its label (`node_label`) and a builder's layer read a
-    piece's methods here, so the three cannot disagree."""
+    """The components typed within a piece, at `targets` where given, read from
+    `handle` and its card as one `_BoundMethod`; None if nothing is typed."""
+    # a primitive's rows, its label and a builder's layer read a piece's
+    # methods here, so the three cannot disagree
     within = [target for target in handle.methods if targets is None or target in targets]
     if not within:
         return None
-    record = handle.denote()
+    record = handle.math
     bindings = [
         bound
         for bound in _bindings(record, card_sections(record))
@@ -1707,10 +1263,8 @@ _Bound = namedtuple("_Bound", "clause options")
 
 
 def _bindings(record, sections):
-    """The bindings within a piece, each method clause of its card's record
-    with the rows of its `Options` section, in the order the card prints
-    them: a `Method` section for each clause, followed by an `Options`
-    section where the clause names options."""
+    """Each method clause of the card's record with the rows of its `Options`
+    section, in the order the card prints them, as `_Bound` pairs."""
     groups = []
     for section in sections:
         if section.label == "method":
@@ -1727,11 +1281,8 @@ def _bindings(record, sections):
 
 
 def _the_methods(bound):
-    """The distinct components among the method clauses within a piece,
-    each a `MethodClause` holding `method`, `grid` and `handler`, in the
-    order of its card; none where nothing is typed. Two places of the piece
-    typed alike, an operator head and its occurrences among them, are one
-    entry."""
+    """The method clauses of `bound` distinct in `method`, `grid` and
+    `handler`, in the order of its card; places typed alike are one entry."""
     found = []
     for method in bound:
         written = (method.method, method.grid, method.handler)
@@ -1741,12 +1292,8 @@ def _the_methods(bound):
 
 
 def _method_attributes(method):
-    """The attributes of the components typed within a piece
-    (`_bound_method`), each one line: `method`, the method word; `grid`;
-    `handler`; `option`, the rows of the card's `Options`; and `setting`,
-    the settings the components name, each numbered where there are several,
-    `option 1`, `option 2` (`_numbered`). A component the piece does not
-    hold is left out, and nothing is shown where nothing is typed."""
+    """The attributes of `method`, the components typed within a piece: each
+    component it holds, one line each, options and settings numbered."""
     if method is None:
         return {}
     shown = {
@@ -1764,11 +1311,8 @@ def _method_attributes(method):
 
 
 def _setting_lines(stage, clause):
-    """Each setting the components of a method clause name
-    (`setting_names`), the keyword arguments of its method word and the
-    factors of its grid, in the order they name them, as the version's
-    settings print it, `stage.settings[name]`; a setting the version does
-    not configure is left out."""
+    """Each setting that the method word and the grid of `clause` name, in
+    the order they name them, as the version's settings print it."""
     configured = stage.settings
     return [
         str(configured[name])
@@ -1788,6 +1332,9 @@ def _attribute(item, key):
     return next((pair.value for pair in item.attrs if pair.key == key), "")
 
 
+# the graphs do not carry the overlays, so the view opens without them: the
+# viewer draws an overlay edge as a straight line between the borders of its
+# two nodes, not along the graph's edge
 def perch_overlays(stage_or_trellis):
     """The three perch overlays of a stage version or a trellis, arrival,
     decision and continuation, in the perches' colors (`PERCH_COLORS`): each
@@ -1798,22 +1345,14 @@ def perch_overlays(stage_or_trellis):
     the view do not carry the overlays; `write_model_explorer` writes them
     to a file of their own, which a reader loads through the viewer's panel
     of edge overlays."""
-    graph_builder = _viewer()
     return _collected_overlays(graph_builder, to_model_explorer(stage_or_trellis))
 
 
 def _collected_overlays(graph_builder, collection):
-    """The three perch overlays of a view, each in its perch's color
-    (`PERCH_COLORS`): for each edge into a port whose wire lives at a perch,
-    the port's attribute `perch`, an overlay edge from the node it leaves to
-    the node it enters, in the order of the graphs, of their nodes and of
-    the nodes' edges, so that the overlays paint edges of the view alone. A
-    wire at no perch, a shock or the result of an operation, is in none, and
-    a refused graph, whose one node reads no wire, adds none. An overlay
-    edge has no label (AAS, 30 September 2026): the viewer draws an edge's
-    label with a renderer that cannot draw the mathematical letters, and a
-    name in ASCII, `V at continuation`, named the pulled-back wire 𝑉≻ ∘ 𝑔 as
-    𝑉≻; the wire's label stands on its ports."""
+    """The three perch overlays of the view `collection`, each in its perch's
+    color with an edge for each edge into a port at its perch."""
+    # an overlay edge has no label: the viewer draws an edge's label with a
+    # renderer that cannot draw the mathematical letters
     found = {perch: [] for perch in PERCH_NAMES}
     for graph in collection.graphs:
         for node in graph.nodes:
@@ -1853,24 +1392,12 @@ _Join = namedtuple("_Join", "source field target arrival label connector")
 def _trellis_collection(
     graph_builder, trellis, periods=None, stages=None, unjoined=False, selection=None, initial=False
 ):
-    """The `GraphCollection` of a trellis dictionary: its two builders
-    graphs, `backward` and `forward` (`_trellis_graph`), and, with
-    `initial`, the initial diagrams of the two directions after them
-    (`_trellis_initial_graph`; design pass 14 §7; S-D30), of the
-    occurrences the
-    selection holds (`_selection`), labeled with the dictionary's `name`
-    where it holds one and `trellis` otherwise, since the loaders drop the
-    name a trellis file writes. The connections of the trellis are selected
-    once here (`connections.trellis_selection`), and the occurrences'
-    order, the joins, the wires they carry and the fields no join reaches
-    are all read from that one selection. With `unjoined`, the state fields
-    no join reaches are read from the whole trellis
-    (`joins.unjoined_fields`) before the selection of the view restricts
-    it, so that a field whose join leaves the view is never taken for one
-    no join reaches, and are given to the forward graph alone (model
-    interface spec 0.4 §3.4)."""
+    """The `GraphCollection` of the selected occurrences of a trellis: its two
+    builders graphs and, with `initial`, its initial diagrams after them."""
     if selection is None:
         selection = trellis_selection(trellis)
+    # read from the whole trellis before the view restricts it, so that a
+    # field whose join leaves the view is never taken for one no join reaches
     marked = unjoined_fields(trellis, selection) if unjoined else None
     occurrences, joins, crossing = _selection(trellis, periods, stages, selection)
     return graph_builder.GraphCollection(
@@ -1899,20 +1426,9 @@ def _trellis_collection(
     )
 
 
-def _selection(trellis, periods=None, stages=None, selection=None):
-    """The occurrences of a trellis a view holds, the joins between two of
-    them and the joins that leave them, each list in the order of
-    `_occurrences` and `_joins`, read from `selection`, the trellis's
-    selection of its connections, selected here where the caller holds
-    none. With neither `periods` nor `stages`, every occurrence and every
-    join, and no join leaves. Otherwise the occurrences of the periods
-    `periods` lists, every period where it is None, whose key `stages`
-    lists, every key where it is None: an index the trellis does not hold
-    is refused as `diagram_trellis` refuses it (`chosen_periods`), and a
-    key no period selected holds, and a selection of no occurrence, under
-    `trellis-file-shape`, each in one sentence."""
-    if selection is None:
-        selection = trellis_selection(trellis)
+def _selection(trellis, periods, stages, selection):
+    """The occurrences of the trellis that `periods` and `stages` select, the
+    joins between two of them and the joins that leave them."""
     occurrences, joins = _occurrences(trellis, selection), _joins(selection, trellis)
     if periods is None and stages is None:
         return occurrences, joins, []
@@ -1951,17 +1467,8 @@ def _selection(trellis, periods=None, stages=None, selection=None):
 
 
 def _leaving(crossing, hypergraphs, direction, entries, selection):
-    """The wires the joins that leave a restricted view carry at the end the
-    view holds, by that occurrence's address and the port id of the wire,
-    each with the join's label and the address of the occurrence at the
-    other end, outside the view. A join carries the wires of the roles of
-    `JOINED_ROLES` whose coordinates hold its field (`_carried`): backward,
-    the occurrence it leaves reads them at continuation and the occurrence
-    it reaches writes them at its entry perch, `entries[address]`, the
-    arrival perch where the stage declares one and the decision perch
-    otherwise (AMD-MB-001, the plan's P2); forward, the other way. A wire
-    the view's occurrence reads enters the graph at an `outside` node, and
-    one it writes leaves the graph at one (`_boundary_node`)."""
+    """The wires that the joins `crossing` carry at the end the view holds, by
+    occurrence and port id, each with the join's label and the other end."""
     found = {}
     roles = JOINED_ROLES[direction]
     backward = direction == "backward"
@@ -1991,10 +1498,8 @@ def _leaving(crossing, hypergraphs, direction, entries, selection):
 
 
 def _occurrences(trellis, selection):
-    """The stage occurrences of a trellis in the order the trellis drawing
-    places them: the periods from the last index to the first, `periods[0]`
-    being the last period in time, and the stages of a period in their
-    forward order (`forward_order`), read from `selection`."""
+    """The stage occurrences of a trellis in the order its drawing places them,
+    the periods from the last index to the first, read from `selection`."""
     periods = trellis["periods"]
     return [
         _Occurrence(h, key, periods[h]["stages"][key], f"periods[{h}]/{key}")
@@ -2004,11 +1509,8 @@ def _occurrences(trellis, selection):
 
 
 def _joins(selection, trellis):
-    """The joins of a trellis in the order of time, each a selected pair of
-    `selection`: for each period, from the last index to the first, the
-    pairs the mapping `inter_connectors[h]` writes into it from
-    `periods[h + 1]`, in the mapping's order, then the pairs within it,
-    sorted as `period_joins` sorts them."""
+    """The joins of a trellis in the order of time, each a selected pair: for
+    each period from the last index, the pairs into it, then within it."""
     found = []
     for h in reversed(range(len(trellis["periods"]))):
         found += [
@@ -2028,10 +1530,8 @@ def _joins(selection, trellis):
 
 
 def _join(pair):
-    """The `_Join` of a selected pair: the addresses of its two occurrences,
-    its two fields, its label, the drawing's text (`join_label`) after the
-    mapping's address for a pair between periods, and the address of the
-    entry that writes it, the empty text for an inferred pair."""
+    """The `_Join` of the selected `pair`; the label follows the mapping's
+    address between periods, and an inferred pair has an empty connector."""
     writing, reading = pair.writing, pair.reading
     label = join_label({"from": (writing.key, writing.field), "to": (reading.key, reading.field)})
     return _Join(
@@ -2055,10 +1555,10 @@ def _join(pair):
 # is computed and written after (`_kept_view`); the hypergraphs are kept in
 # memory alone. The name of the folder of the views covers the package's
 # version and source files, Python's major and minor version and the
-# installed versions of the package's pinned dependencies and of the viewer,
-# as they stand when this module is imported (`_source_version`); it does
-# not cover a module the process loaded before a change of those files, the
-# viewer's modules, loaded at the first export, or any other distribution.
+# installed versions of the package's pinned dependencies, as they stand
+# when this module is imported (`_source_version`); it does not cover a
+# module the process loaded before a change of those files, or any other
+# distribution.
 # The name of an entry covers its version key, its direction and the value
 # of the switch `SHORT_LABELS` (`_view_entry`). The folder can be removed at
 # any time: the one cost is that the first export of each version computes
@@ -2074,7 +1574,8 @@ _GRAMMAR_FOLDER = _PACKAGE_FOLDER / "syntax" / "grammars"
 _VIEWS_FOLDER = ("bellman-workbench", "views")
 # The distributions whose code computes a stage view, by the names
 # `importlib.metadata` reads: the package's run-time dependencies as its
-# `pyproject.toml` pins them, and the viewer, whose classes hold a view. A
+# `pyproject.toml` pins them. The classes that hold a view are the package's
+# own (`graph_records`), so the viewer's distribution is not among them. A
 # change of a pin or an upgrade leaves every source file of the package
 # unchanged, so their installed versions, as a process finds them when it
 # imports this module, enter the name of the folder of the views
@@ -2085,7 +1586,6 @@ _VIEW_DISTRIBUTIONS = (
     "lark",
     "numpy",
     "pyyaml",
-    "ai-edge-model-explorer",
 )
 
 
@@ -2102,14 +1602,8 @@ def _cached(cache, key, make):
 
 
 def _kept_view(graph_builder, key, make):
-    """The stage view whose key in `_VIEW_CACHE` is `key`, a builders graph
-    or an initial diagram of a version in one direction: rebuilt from its
-    entry in the folder of the views (`_read_entry`) where one can be read,
-    and otherwise computed by `make` (`_graph`, or `_initial_graph` for the
-    trellis's initial diagrams, design pass 14 §7) and written to its entry
-    (`_write_entry`). In a process with no folder of the views
-    (`_views_folder`), the view is computed and no entry is read or
-    written."""
+    """The stage view of key `key`, computed by `make` unless its entry in the
+    folder of the views is read, and written there if the process has one."""
     if _views_folder() is None:
         # with no name for the folder, an entry cannot be told to be one
         # computed by this process's files and versions
@@ -2124,23 +1618,10 @@ def _kept_view(graph_builder, key, make):
 
 @functools.cache
 def _source_version():
-    """The package version that names the folder of the views: the version
-    `package_version` answers, a hyphen, and the first twelve hexadecimal
-    digits of a SHA-256 digest that covers the package's source files, every
-    `.py` file under the package's folder and every grammar file, `.lark` or
-    `.asdl`, each by its path relative to that folder and its bytes, in the
-    order of the paths, and then Python's major and minor version and the
-    installed version of each distribution a stage view's computation
-    imports (`_installed_versions`). Computed once in a process, when this
-    module is imported (the call after `_installed_versions`), so that it
-    describes the files and the distributions as they stood at that import;
-    a module the process loaded before a change of the files, and the
-    viewer's modules, loaded at the first export, are not described by it.
-    The version alone has stayed `0.1.0` through development; the digest
-    tells two states of the source, of Python's major or minor version or of
-    those distributions apart. None where a file or a distribution's
-    metadata cannot be read, so that the module still imports; the process
-    then keeps no folder of the views (`_views_folder`)."""
+    """The version that names the folder of the views: the package version and
+    a digest of its source files and the installed versions; else None."""
+    # the version alone has stayed `0.1.0` through development; the digest
+    # tells two states of the source, of Python or of the distributions apart
     try:
         names = sorted(
             path.relative_to(_PACKAGE_FOLDER).as_posix()
@@ -2170,11 +1651,8 @@ def _source_version():
 
 
 def _installed_versions():
-    """The versions a stage view's computation depends on beside the
-    package's source: Python's major and minor version under `python`, and
-    the installed version of each distribution of `_VIEW_DISTRIBUTIONS` as
-    `importlib.metadata.version` reads it, None for a distribution that is
-    not installed."""
+    """Python's major and minor version under `python`, and the installed
+    version of each of `_VIEW_DISTRIBUTIONS`, None for one not installed."""
     versions = {"python": f"{sys.version_info.major}.{sys.version_info.minor}"}
     for name in _VIEW_DISTRIBUTIONS:
         try:
@@ -2194,34 +1672,26 @@ _source_version()
 
 
 def _views_folder():
-    """The folder of the views: `bellman-workbench/views/<package version>`
-    under the user's cache folder, the package version as `_source_version`
-    writes it. The cache folder is the one `XDG_CACHE_HOME` names where that
-    is an absolute path, and `~/.cache` where it is unset, empty or
-    relative, as the XDG Base Directory Specification has it; nothing is
-    written into a model folder or the repository. None where the package
-    version could not be computed (`_source_version`)."""
+    """The folder of the views, `bellman-workbench/views/<package version>`
+    under the user's cache folder; None where `_source_version` is None."""
     version = _source_version()
     if version is None:
         return None
+    # the cache folder as the XDG Base Directory Specification has it
     named = Path(os.environ.get("XDG_CACHE_HOME", ""))
     home = named if named.is_absolute() else Path.home() / ".cache"
     return home.joinpath(*_VIEWS_FOLDER, version)
 
 
 def _view_entry(key):
-    """The entry of the stage view whose key in `_VIEW_CACHE` is `key`: the
-    file of the folder of the views named by the SHA-256 digest of the key
-    as `repr` writes it, a key that holds the package version
-    (`_version_key`), the direction and the value of the switch
-    `SHORT_LABELS` (`_trellis_graph`)."""
+    """The entry of the stage view of key `key`: the file of the folder of the
+    views named by the SHA-256 digest of the key as `repr` writes it."""
     return _views_folder() / f"{hashlib.sha256(repr(key).encode('utf-8')).hexdigest()}.json"
 
 
 def _read_entry(graph_builder, entry):
     """The stage view the file `entry` holds, rebuilt (`_rebuilt_view`); None
-    where the file is absent or unreadable, holds no JSON or holds no stage
-    view, so that the view is then computed and its entry written again."""
+    where the file cannot be read or holds no stage view."""
     try:
         return _rebuilt_view(graph_builder, json.loads(entry.read_text(encoding="utf-8")))
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
@@ -2229,12 +1699,10 @@ def _read_entry(graph_builder, entry):
 
 
 def _write_entry(entry, view):
-    """The stage view `view` written to the file `entry` as plain JSON, the
-    viewer's `Graph` as `dataclasses.asdict` writes it, in ASCII: first to a
-    temporary file in the same folder, which one `os.replace` then puts in
-    the entry's place, so that another process reading the folder finds the
-    whole entry or none. A view that cannot be written, to a folder that
-    cannot be written or as JSON, keeps no entry and raises nothing."""
+    """The stage view `view` written to the file `entry` as plain JSON in
+    ASCII, through a temporary file that one `os.replace` puts in its place."""
+    # one replacement, so that another process reading the folder finds the
+    # whole entry or none
     try:
         text = json.dumps(dataclasses.asdict(view))
         entry.parent.mkdir(parents=True, exist_ok=True)
@@ -2251,19 +1719,15 @@ def _write_entry(entry, view):
 
 
 def _rebuilt_view(graph_builder, document):
-    """The viewer's `Graph` of a stage view rebuilt from the plain JSON of
-    its entry, equal to the one `_graph` computed: each node a `GraphNode`,
-    its attributes `KeyValue` pairs, its edges `IncomingEdge`s, its ports
-    `MetadataItem`s and its style a `_NodeStyle`, and each configuration of
-    the layers a `_LayerConfig`. A field the classes do not declare is
-    refused with a TypeError, and a field missing with a KeyError."""
+    """The `Graph` of a stage view rebuilt from `document`, the plain JSON of
+    its entry, equal to the one `_graph` or `_initial_graph` computed."""
 
     def pairs(entries):
-        """The attributes `entries` as the viewer's `KeyValue` pairs."""
+        """The attributes `entries` as `KeyValue` pairs."""
         return [graph_builder.KeyValue(**pair) for pair in entries]
 
     def items(entries):
-        """The ports `entries` as the viewer's `MetadataItem`s."""
+        """The ports `entries` as `MetadataItem`s."""
         return [
             graph_builder.MetadataItem(**{**item, "attrs": pairs(item["attrs"])})
             for item in entries
@@ -2302,15 +1766,8 @@ def _rebuilt_view(graph_builder, document):
 
 
 def _version_key(stage):
-    """The identity of a stage version among the occurrences of a trellis:
-    the package version (`_source_version`), the digest and origin of its
-    text and its three bindings as `repr` writes them (the key
-    `factory.trellis._pair` binds a verb under), so that two occurrences of
-    one version, which hold the same graphs and bindings, share one stage
-    view and one hypergraph in a trellis view, and the entry of a view kept
-    between processes (`_view_entry`) is read only by a process whose
-    package files and distributions, as they stood when it imported this
-    module, were those of the process that wrote it."""
+    """The identity of a stage version among the occurrences of a trellis: the
+    package version, its text's digest and origin, and its three bindings."""
     recorded = tuple(stage.provenance.get(name) for name in ("sha256", "origin"))
     written = tuple(repr(held) for held in written_bindings(stage))
     return (_source_version(), *recorded, *written)
@@ -2319,75 +1776,16 @@ def _version_key(stage):
 def _trellis_graph(
     graph_builder, trellis, occurrences, joins, direction, selection, crossing=(), unjoined=None
 ):
-    """One graph of a trellis, `backward` or `forward`. Each occurrence's
-    nodes are the nodes of its stage view (`_graph`), every id, port id and
-    namespace prefixed by its address. A wire a join supplies to an
-    occurrence is an edge from the node of the other occurrence that writes
-    the wire it is paired with (`_route_pairs`), in place of the edge from
-    the occurrence's `Inputs`, and the reading port names the joins in its
-    attribute `join`; the edge carries the record of the route that holds
-    the join under its attribute `route` (`_trellis_edge`). A wire a join
-    supplies that no node of the occurrence reads is a port of the
-    occurrence's own node `Inputs`, which stands in its layer with the id
-    `periods[h]/<key>/GraphInputs`, so that the join is drawn. The trellis
-    has no `Inputs` and no `Outputs` of its own (design pass 10 §6; unit N,
-    Task 6): a wire no join supplies enters the graph at a boundary node of
-    its own, and a wire no join reads leaves it at one (`_boundary_node`),
-    except an occurrence's policy (`_policy_ports`), which is a port of the
-    occurrence's own node `Outputs`, `periods[h]/<key>/GraphOutputs`, in
-    its layer, so that no edge of a policy crosses the periods. The wires a
-    join carries are those the routes of `selection`, the trellis's
-    selection of its connections, establish (`_route_pairs`). In a view
-    restricted to some occurrences (`_selection`), the wires that the joins
-    leaving the view carry from or to one of its occurrences enter or leave
-    at one `outside` node for each occurrence outside the view that those
-    joins reach, labeled with that occurrence, each wire a port of the node
-    that names the joins in `join` and the occurrences in `outside`
-    (`_leaving`; design pass 12 §2), so that nothing is lost without a
-    mark; any other such wire enters at a `start` node or leaves at an
-    `end` node. The
-    boundary nodes that wires enter at stand first among the graph's nodes
-    and those they leave at last, each in the order in which the
-    occurrences and their ports first reach it. `unjoined`, given to
-    the forward graph alone, is the answer of `joins.unjoined_fields` for
-    the whole trellis: each state field of an occurrence the graph holds at
-    its arrival and its continuation perch is then a port of the
-    occurrence's own `Inputs` or `Outputs` (`_with_field_ports`), marked
-    `unjoined` where no join reaches it, added to the trellis's nodes of the
-    occurrence after its stage view is read from the cache, so that no
-    cached stage view holds it.
-
-    The layers are the periods, laid out left to right, the occurrences
-    inside them, left to right in the forward order, and the stage view's
-    layers inside those, top to bottom (`_trellis_layers`), each filled by
-    its level (`LAYER_COLORS`): a period white, an occurrence on the first
-    step of the ice, a builder on the second, and a sub-builder, with every
-    layer within one, on the third. The graph is one
-    node stating the refusal where the construction refused an occurrence's
-    graph of the direction, where `fields()` refuses an occurrence's stage
-    under `PAIRING_REFUSAL` as the backward joins read it, or where a join
-    leaves a wire unpaired (`_pairing`)."""
-    refused, hypergraphs, supplied, undetermined = _pairing(
-        occurrences, joins, direction, selection
+    """One graph of a trellis, `backward` or `forward`: the stage view of each
+    occurrence, its ids prefixed by its address, and the joins as edges."""
+    refused, hypergraphs, supplied = _paired_or_refused(
+        graph_builder, occurrences, joins, direction, selection, direction, "builders"
     )
     if refused is not None:
-        address, refusal = refused
-        return _refused_graph(
-            graph_builder,
-            direction,
-            _refused_label(direction, refusal),
-            {"refusal": f"{address}: {refusal}"},
-        )
-    if undetermined:
-        return _refused_graph(
-            graph_builder,
-            direction,
-            _unpaired_label(direction, undetermined),
-            _unpaired_attributes(direction, undetermined),
-        )
+        return refused
     # the entry perch of each occurrence, at which its stage receives the
     # joins: the arrival perch where the stage declares one, the decision
-    # perch otherwise (`stage_answers.entry_perch`; the plan's P2)
+    # perch otherwise (`stage_answers.entry_perch`)
     entries = {occurrence.address: entry_perch(occurrence.stage) for occurrence in occurrences}
     # the wires of the joins that leave a restricted view, at the end it holds
     leaving = _leaving(crossing, hypergraphs, direction, entries, selection)
@@ -2462,7 +1860,7 @@ def _trellis_graph(
         `<writer>::<identity>` of its stage view named by the node and the
         output port of the trellis that write the wire (`sources`), as the
         edges into the port are, several joined by `; `; the stage view's
-        `Inputs`, which the trellis does not hold, is never named (SE-40)."""
+        `Inputs`, which the trellis does not hold, is never named."""
         return "; ".join(
             f"{source}::{output}"
             for named in value.split("; ")
@@ -2521,8 +1919,8 @@ def _trellis_graph(
         boundary nodes (`_boundary_node`): for each occurrence outside the
         view that a join carrying the wire reaches, the `outside` node of
         that occurrence and the occurrence at `address`, which holds the
-        wire's port beside the ports of the other wires those joins carry
-        (design pass 12 §2); and else the wire's own `start` or `end` node.
+        wire's port beside the ports of the other wires those joins carry;
+        and else the wire's own `start` or `end` node.
         A node wires leave at holds the edge from each wire's writer."""
         item = port_item(address, port)
         held = entered if entering else left
@@ -2559,6 +1957,8 @@ def _trellis_graph(
                 for port in node.outputsMetadata:
                     if (address, port.id) not in supplied:
                         boundary(address, port, True)
+                # a wire a join supplies that no node reads ends at the
+                # occurrence's own `Inputs`, so that the join is drawn
                 unread = [
                     port
                     for port in node.outputsMetadata
@@ -2580,6 +1980,8 @@ def _trellis_graph(
                 for port in given:
                     if port.id not in policy:
                         boundary(address, port, False)
+                # the policy ends at the occurrence's own `Outputs`, so that no
+                # edge of a policy crosses the periods
                 own = [port for port in given if port.id in policy]
                 if own:
                     nodes.append(
@@ -2608,20 +2010,12 @@ def _trellis_graph(
                     )
                 )
         if unjoined is not None:
+            # added after the stage view is read from the cache, so that no
+            # cached stage view holds the field ports
             nodes[first:] = _with_field_ports(
                 graph_builder, occurrence, nodes[first:], marked, reached, diagrams
             )
-    nodes = [
-        *(
-            _boundary_node(graph_builder, direction, node_id, *found[:4], None)
-            for node_id, found in entered.items()
-        ),
-        *nodes,
-        *(
-            _boundary_node(graph_builder, direction, node_id, *found)
-            for node_id, found in left.items()
-        ),
-    ]
+    nodes = _with_boundary_nodes(graph_builder, direction, entered, nodes, left)
     left_right = graph_builder.LayoutDirection.LEFT_RIGHT
     top_bottom = graph_builder.LayoutDirection.TOP_BOTTOM
     # one configuration for each level, told apart by the depth of the
@@ -2652,12 +2046,7 @@ def _trellis_graph(
 
 def _join_attributes(graph_builder, feeds, outside, direction):
     """The attributes a port of a trellis graph carries for the joins that
-    supply or read its wire, as `_trellis_graph` and `_trellis_initial_graph`
-    write them: `join`, the labels of the joins of `feeds` (`_Supply`) and
-    of those leaving a restricted view, `outside`, each once; on a backward
-    join `paired by`, the rules that paired the wires (`PAIRING_RULES`);
-    `compatibility`, each status of a route's component or law that is not
-    compatible; and `outside`, the addresses the leaving joins reach."""
+    supply its wire, `feeds`, and those leaving the view, `outside`."""
     attrs = []
     named = dict.fromkeys(supply.label for supplies in feeds.values() for supply in supplies)
     named.update(dict.fromkeys(label for label, _ in outside))
@@ -2683,51 +2072,14 @@ def _join_attributes(graph_builder, feeds, outside, direction):
 def _trellis_initial_graph(
     graph_builder, trellis, occurrences, joins, direction, selection, crossing=()
 ):
-    """The initial diagram of a trellis in one direction, `INITIAL_IDS
-    [direction]` (design pass 14 §7; S-D12, S-D13): for each occurrence of
-    the view its stage's initial diagram of the direction as the stage view
-    draws it (`_initial_graph`, kept in `_VIEW_CACHE` by version), every
-    id, port id and namespace prefixed by the occurrence's address, the
-    perch layers under the occurrence's layer, `periods[h]/<key>/cntn`, and
-    the blocks in the occurrence's layer. A join is a wire from the field
-    it reads to the field it supplies, carrying the route's record under
-    `route` as the builders graph's edges do: backward, from the arrival
-    value field the destination occurrence writes to the continuation value
-    field the source requires, one wire for each function the route pairs
-    (`_route_pairs`; the field of a function wire, `function_field`);
-    forward, from the continuation state field of the source to the arrival
-    state field of the destination, one wire for each pair of the route.
-    The two field nodes carry the wire's port on the side the wire uses,
-    added where the stage's diagram gives none, and the reading port names
-    the joins in `join` (`_join_attributes`). A join that leaves a
-    restricted view enters or leaves at an `outside` node for the
-    occurrence outside the view (`_boundary_node`); no `start` and no `end`
-    node is drawn, a field no join reaches standing as the stage's diagram
-    draws it. The layers are the periods, the occurrences and the perches,
-    the perches on the second step of the ice, every layer laid out left to
-    right as the stage's diagram is. The graph is one node stating the
-    refusal where the construction refused an occurrence's builders graph
-    or its initial diagram, or where a join leaves a wire unpaired, as the
-    builders graph of the direction is."""
+    """The initial diagram of a trellis in `direction`: each occurrence's stage
+    diagram, its ids prefixed by its address, and the joins as field wires."""
     graph_id = INITIAL_IDS[direction]
-    refused, hypergraphs, supplied, undetermined = _pairing(
-        occurrences, joins, direction, selection
+    refused, hypergraphs, supplied = _paired_or_refused(
+        graph_builder, occurrences, joins, direction, selection, graph_id, "initial"
     )
     if refused is not None:
-        address, refusal = refused
-        return _refused_graph(
-            graph_builder,
-            graph_id,
-            _refused_label(direction, refusal, "initial"),
-            {"refusal": f"{address}: {refusal}"},
-        )
-    if undetermined:
-        return _refused_graph(
-            graph_builder,
-            graph_id,
-            _unpaired_label(direction, undetermined),
-            _unpaired_attributes(direction, undetermined),
-        )
+        return refused
     diagrams = {}
     for occurrence in occurrences:
         key = (_version_key(occurrence.stage), graph_id, SHORT_LABELS)
@@ -2841,7 +2193,7 @@ def _trellis_initial_graph(
         return True
 
     # the entry perch of each occurrence, at which its stage receives the
-    # joins (`stage_answers.entry_perch`; the plan's P2)
+    # joins (`stage_answers.entry_perch`)
     entries = {occurrence.address: entry_perch(occurrence.stage) for occurrence in occurrences}
     # the label of each join by its two occurrences and its two fields, for
     # a forward pair's port
@@ -2870,7 +2222,7 @@ def _trellis_initial_graph(
                 )
     # the joins that leave a restricted view, at the end the view holds: the
     # `outside` node of each occurrence outside the view that they reach,
-    # which holds the wires' ports (design pass 12 §2)
+    # which holds the wires' ports
     entered, left = {}, {}
 
     def mark(node_id, inside, where, label, entering):
@@ -2898,6 +2250,8 @@ def _trellis_initial_graph(
         else:
             found[4].append(edge)
 
+    # no `start` and no `end` node is drawn: a field no join reaches stands
+    # as the stage's diagram draws it
     roles = JOINED_ROLES[direction]
     routes = _routes_of_joins(selection)
     for join in crossing:
@@ -2920,17 +2274,7 @@ def _trellis_initial_graph(
             mark(state_field(join.target, entry, join.arrival), join.target, join.source, join.label, True)
         if join.source in sorts and stage_of.get(join.source):
             mark(state_field(join.source, "cntn", join.field), join.source, join.target, join.label, False)
-    ordered = [
-        *(
-            _boundary_node(graph_builder, direction, node_id, *found[:4], None)
-            for node_id, found in entered.items()
-        ),
-        *nodes.values(),
-        *(
-            _boundary_node(graph_builder, direction, node_id, *found)
-            for node_id, found in left.items()
-        ),
-    ]
+    ordered = _with_boundary_nodes(graph_builder, direction, entered, nodes.values(), left)
     left_right = graph_builder.LayoutDirection.LEFT_RIGHT
     layouts = [
         _layer_config(pattern, left_right, colors)
@@ -2949,35 +2293,53 @@ def _trellis_initial_graph(
     )
 
 
+def _paired_or_refused(graph_builder, occurrences, joins, direction, selection, graph_id, level):
+    """The refused graph `graph_id` of `level` where an occurrence's graph is
+    refused or a join leaves a wire unpaired, else None, with the
+    hypergraphs and the supplied wires of the joins' pairing (`_pairing`)."""
+    refused, hypergraphs, supplied, undetermined = _pairing(
+        occurrences, joins, direction, selection
+    )
+    if refused is not None:
+        address, refusal = refused
+        label = _refused_label(direction, refusal, level)
+        attributes = {"refusal": f"{address}: {refusal}"}
+    elif undetermined:
+        label = _unpaired_label(direction, undetermined)
+        attributes = _unpaired_attributes(direction, undetermined)
+    else:
+        return None, hypergraphs, supplied
+    return _refused_graph(graph_builder, graph_id, label, attributes), None, None
+
+
+def _with_boundary_nodes(graph_builder, direction, entered, nodes, left):
+    """The nodes of a trellis graph: the boundary nodes `entered`, `nodes`,
+    then the boundary nodes `left`, each kept as `[kind, target, label,
+    items, edges]`."""
+    return [
+        *(
+            _boundary_node(graph_builder, direction, node_id, *found[:4], None)
+            for node_id, found in entered.items()
+        ),
+        *nodes,
+        *(
+            _boundary_node(graph_builder, direction, node_id, *found)
+            for node_id, found in left.items()
+        ),
+    ]
+
+
 def _boundary_id(kind, held, target=None):
-    """The id of a boundary node of a trellis graph (design pass 10 §6;
-    unit N, Task 6), one of `BOUNDARY_KINDS`: its kind and `held`, for a
-    `start` or an `end` node the id of the wire it marks,
-    `start:periods[50]/tenure/tenure:measure:arvl`, and for an `outside`
-    node the address of the occurrence of the view whose wires it marks,
-    followed by the address of the occurrence it reaches, `target`,
-    `outside:periods[2]/tenure:periods[3]/keeper_cons` (design pass 12
-    §2)."""
+    """The id of a boundary node of a trellis graph: `kind`, then `held`, then
+    for an `outside` node the address `target` of the occurrence it reaches."""
+    # `held` is the id of the wire a `start` or an `end` node marks, and the
+    # address of the occurrence whose wires an `outside` node marks
     return f"{kind}:{held}" if target is None else f"{kind}:{held}:{target}"
 
 
 def _boundary_node(graph_builder, direction, node_id, kind, target, label, items, edges):
-    """The boundary node `node_id` of kind `kind` of a trellis graph of
-    `direction` that stands, at the graph's root, for the wires whose ports
-    are the metadata items `items` (design pass 10 §6; unit N, Task 6;
-    decision N-D7): the one wire of a `start` or an `end` node, and the
-    wires of an `outside` node, which the joins between one occurrence of
-    the view and the occurrence `target` outside it carry (design pass 12
-    §2). Its id, `_boundary_id`'s, is `node_id`. Its label, which its
-    attribute `label` repeats, is the word of its role in the direction
-    (`BOUNDARY_WORDS`) followed by the wire's label `label`, `starting data
-    μ≺` or `result 𝑉≺(a, h, z)`, and for an `outside` node the address of
-    the occurrence it reaches, `target`, which its attribute `target`
-    holds as well; its attribute `kind` is `kind`. The node of wires that
-    enter the graph, `edges` None, holds their ports among its outputs,
-    from which the edges to the wires' readers leave; the node of wires
-    that leave it holds the ports among its inputs, with `edges`, the edges
-    from the wires' writers."""
+    """The boundary node `node_id` at the root of a trellis graph whose ports
+    are `items`, outputs where `edges` is None and else inputs with `edges`."""
     words = target if kind == "outside" else f"{BOUNDARY_WORDS[direction][kind]} {label}"
     shown = {"kind": kind, "label": words}
     if target is not None:
@@ -2997,11 +2359,8 @@ def _boundary_node(graph_builder, direction, node_id, kind, target, label, items
 
 
 def _trellis_edge(graph_builder, source, output, target, route):
-    """An edge of a trellis graph from the port `output` of the node
-    `source` into the port `target`: the viewer's `IncomingEdge` where no
-    route establishes it, `route` None, and otherwise a `_RouteEdge` whose
-    attribute `ROUTE_KEY` holds the route's record (`_route_record`; design
-    pass 10 §6; unit N, Task 6)."""
+    """An edge of a trellis graph from port `output` of node `source` into port
+    `target`, a `_RouteEdge` carrying the record of `route` if not None."""
     if route is None:
         return graph_builder.IncomingEdge(
             sourceNodeId=source, sourceNodeOutputId=output, targetNodeInputId=target
@@ -3019,9 +2378,9 @@ def _trellis_edge(graph_builder, source, output, target, route):
 # and the side of the node that holds the port. A drag goes from a writing
 # port to a reading port, so the continuation field, which writes, stands
 # among the outputs of `Outputs` and the field of the entry perch, which
-# reads, among the inputs of `Inputs` (decision J-D16 of unit J's plan); the
-# entry perch is the arrival perch where the stage declares one and the
-# decision perch otherwise (`stage_answers.entry_perch`; decision MB-U31).
+# reads, among the inputs of `Inputs`; the entry perch is the arrival
+# perch where the stage declares one and the decision perch otherwise
+# (`stage_answers.entry_perch`).
 _FIELD_SIDES = {
     "reading": (BOUNDARY_IDS[0], "Inputs", "inputsMetadata"),
     "writing": (BOUNDARY_IDS[1], "Outputs", "outputsMetadata"),
@@ -3029,32 +2388,13 @@ _FIELD_SIDES = {
 
 
 def _with_field_ports(graph_builder, occurrence, held, marked, reached, diagrams):
-    """The trellis's nodes of one stage occurrence, `held`, with a port for
-    each of its state fields at its entry and its continuation perch
-    (model interface spec 0.4 §3.4; unit J's decisions J-D16, J-D41 to
-    J-D43): a field of the entry perch, the arrival perch where the stage
-    declares one and the decision perch otherwise, an input of the
-    occurrence's own `Inputs`, `periods[h]/<key>/GraphInputs`, and a
-    continuation field an output of its own `Outputs`,
-    `periods[h]/<key>/GraphOutputs` (`_FIELD_SIDES`, `_field_item`). A name
-    `marked[(address, perch)]` holds is a field no join reaches, and
-    `reached[(h, key, field)]` is the number of joins that reach a field of
-    the entry perch. The ports of a perch are ordered by the
-    field's name, except that a branching stage's continuation fields are
-    grouped by branch, in the order of the labels and, within one, of the
-    branch's fields (`bellman.stage.branches`). The ports follow those of
-    an own node that `held` holds, in a copy of that node; an own node the
-    occurrence lacks is made in the occurrence's layer with `NODE_STYLE`
-    and follows its other nodes. No node of `held` is changed in place, and
-    no edge names a port. `diagrams` holds the label sources of the forward
-    initial diagram, the branches and the fields of each stage version by
-    its key (`_version_key`), and those this call computes are added to
-    it."""
+    """The trellis's nodes `held` of one stage occurrence, with a port for each
+    of its state fields at its entry and its continuation perch."""
     stage = occurrence.stage
     sources, branched, sorts = _cached(
         diagrams,
         _version_key(stage),
-        lambda: (_forward_field_labels(stage), _branch_of(stage), fields(stage)),
+        lambda: (_forward_field_labels(stage), _branch_of(stage), variables(stage)),
     )
     found = list(held)
     for end, (boundary, label, side) in _FIELD_SIDES.items():
@@ -3102,13 +2442,8 @@ def _with_field_ports(graph_builder, occurrence, held, marked, reached, diagrams
 
 
 def _forward_field_labels(stage):
-    """The label sources of the forward initial diagram of `stage`
-    (`label_sources`), whose field nodes the stage view labels by
-    `port_label` (`_field_nodes`); None where the construction refused that
-    diagram. The answer is kept for the version (`kept_answer`), so that a
-    trellis view drawn again over the same versions, as after an edit that
-    binds one stage's occurrences alone, computes it once for each version
-    and not once for each view (unit L, Task 20)."""
+    """The label sources of the forward initial diagram of `stage`, kept for
+    the version (`kept_answer`); None where the construction refused it."""
 
     def compute():
         try:
@@ -3120,11 +2455,8 @@ def _forward_field_labels(stage):
 
 
 def _branch_of(stage):
-    """For each continuation field a branch of `stage` writes, by its
-    identity, `(i, j, label)`: the position `i` of the branch's label among
-    the labels `bellman.stage.branches` answers, the field's position `j`
-    among the fields that branch writes, and the label; empty for a stage
-    without branches (unit J's decision J-D43)."""
+    """For each continuation field a branch of `stage` writes, by identity,
+    `(i, j, label)`: the positions of the branch and of the field within it."""
     return {
         identity: (i, j, label)
         for i, (label, written) in enumerate(branches(stage).items())
@@ -3133,20 +2465,8 @@ def _branch_of(stage):
 
 
 def _field_item(graph_builder, occurrence, identity, sort, sources, unjoined, count, branch):
-    """The metadata item of the port of the state field `identity`, whose
-    sort is `sort`, of a stage occurrence (model interface spec 0.4 §3.4;
-    unit J's decisions J-D16, J-D41 to J-D43). Its id is
-    `periods[h]/<key>/unjoined:<identity>` where the field is `unjoined`, no
-    join reaching it, and `periods[h]/<key>/joined:<identity>` otherwise,
-    the field's identity as `str` writes it, `cons:arvl:m`. Its attributes
-    are `label`, the field's label as `port_label` writes it from `sources`,
-    the label sources of the stage's forward initial diagram, `m≺`, or,
-    where that diagram was refused (`sources` None) or holds no wire of the
-    field, as `wire_label` writes the field's sort, preceded by the label of
-    its branch where `branch` names one, `keep: w_kp≻`; `perch`; `role`,
-    `state`; `field`, the name as the stage file writes it, `m`; `unjoined`,
-    `true`, where no join reaches the field; and `sources`, `count`, the
-    number of joins that reach an arrival field that joins reach."""
+    """The metadata item of the port of the state field `identity` of a stage
+    occurrence: its label, perch, role, field, and `unjoined` or `sources`."""
     drawn = (
         port_label(sources, identity)
         if sources is not None and identity in sources.sorts
@@ -3171,10 +2491,8 @@ def _field_item(graph_builder, occurrence, identity, sort, sources, unjoined, co
 
 
 def _trellis_layers(occurrences, views):
-    """The attributes of the layers of a graph of a trellis by namespace: a
-    period's position in its namespace; an occurrence's `stage`, the label of its stage view;
-    and the layers of each occurrence's stage view, `views[address]`, under
-    the occurrence's address."""
+    """The attributes of the layers of a trellis graph by namespace: each
+    occurrence's `stage` and the layers of its view in `views`, under it."""
     layers = {}
     for occurrence in occurrences:
         # the period's index stands in the layer's name, `periods[1]`, and is
@@ -3187,11 +2505,8 @@ def _trellis_layers(occurrences, views):
 
 
 def _policy_ports(stage, graph):
-    """The port ids of the outputs of a builders graph `graph` of `stage`
-    that a policy builder writes, the builders whose outputs are controls
-    (`WireTable.policy_blocks`): the policy, which the box of the policy
-    builder's block writes, `policy:Evaluation`. The forward graph holds
-    none."""
+    """The port ids of the outputs of the builders graph `graph` of `stage`
+    that a policy builder writes; the forward graph holds none."""
     blocks = wire_table(stage).policy_blocks
     given = {ob.identity for ob in graph.cod.inside}
     return {
@@ -3204,20 +2519,10 @@ def _policy_ports(stage, graph):
 
 
 def _pairing(occurrences, joins, direction, selection):
-    """The pairing of the joins of a trellis view in one direction, which
-    `_trellis_graph` draws and `unpaired_joins` answers as records, made by
-    this one function so that the two agree on every refusal: the builders
-    graph of the direction of every occurrence, at the primitive grain;
-    then the wires the routes of `selection` establish for the joins
-    (`_route_pairs`).
-
-    Answers `(refused, hypergraphs, supplied, undetermined)`. `refused` is
-    the address of the first occurrence, in the order of `occurrences`,
-    whose graph the construction refused, with its refusal, and the other
-    three are then None. Otherwise
-    `refused` is None, `hypergraphs` holds the graph of each occurrence by
-    its address, and `supplied` and `undetermined` are those `_route_pairs`
-    answers."""
+    """The pairing of the joins in `direction`: the first occurrence refused,
+    or each occurrence's builders graph with the answer of `_route_pairs`."""
+    # `_trellis_graph` and `unpaired_joins` both pair here, so that the two
+    # agree on every refusal
     hypergraphs = {}
     for occurrence in occurrences:
         key = (_version_key(occurrence.stage), direction)
@@ -3234,34 +2539,8 @@ def _pairing(occurrences, joins, direction, selection):
 
 
 def _route_pairs(joins, hypergraphs, direction, selection):
-    """The wires the joins of a trellis view carry in one direction, as the
-    routes of `selection` establish them, and the joins that leave a wire
-    undetermined. The route of a join is the route of the selection whose
-    pairs hold it, from the join's source occurrence, on its branch, into
-    its target. Backward, each component of the route pairs one function
-    wire the source's branch requires at its continuation perch with the
-    wire the destination supplies at its arrival perch (`Route.components`,
-    `connections._backward`); a component with no supplied wire leaves its
-    required wire unpaired. Forward, the joint law the source's branch
-    writes on the route's state tuple (`Route.law`) supplies each arrival
-    measure of the destination whose coordinates hold the join's field; a
-    route without a law leaves those measures unpaired. A join carries the
-    wires of the roles of `JOINED_ROLES` whose coordinates hold its field,
-    and backward the constants that its route's components name
-    (`_carried`), and is named on them.
-
-    Answers `(supplied, undetermined)`: `supplied` holds, by the reading
-    occurrence's address and the port id of the wire read, the wires that
-    supply it, each by the writing occurrence's address and a port id, with
-    one `_Supply` for each join that carries it, the join's label, the rule
-    that paired the two wires, the status of the route's component or law
-    and the route; `undetermined` holds each join that leaves a reader
-    unpaired, with those readers. A wire read at a continuation perch that
-    two routes supply is unpaired as well, since a value there has one
-    source. The forward direction enters a reader at its entry perch, the
-    perch of the measures its forward graph's domain holds, the arrival
-    perch or, for a stage that declares none, the decision perch
-    (`_entry_perch_of`; the plan's P2)."""
+    """The wires the joins carry in `direction`, as the routes of `selection`
+    establish them, and the joins that leave a wire undetermined."""
     backward, roles = direction == "backward", JOINED_ROLES[direction]
     routes = _routes_of_joins(selection)
     supplied, undetermined = {}, []
@@ -3285,6 +2564,8 @@ def _route_pairs(joins, hypergraphs, direction, selection):
                 feeds.setdefault((writer, component.supplied), []).append(
                     _Supply(join.label, component.rule, component.status, route)
                 )
+                # a value at the continuation perch has one source, so a wire
+                # that two routes supply is unpaired
                 if len(feeds) > 1:
                     unpaired.append(sort)
         else:
@@ -3316,20 +2597,10 @@ _Supply = namedtuple("_Supply", "label rule status route")
 
 
 def _route_record(route):
-    """The record of a route of a trellis's selection that each edge it
-    establishes carries under `ROUTE_KEY` (design pass 10 §6; unit N, Task
-    6), every value read from the native `Route`: `branch`, the label of the
-    source's branch, None for a stage without branches; `source` and
-    `destination`, the addresses of its two occurrences, `periods[2]/tenure`;
-    `source_fields` and `destination_fields`, the source's continuation
-    state tuple and the destination's arrival state tuple in the route's
-    order; `pairs`, each selected pair in the route's order as its two
-    fields, its origin, `authored` or `inferred`, and its address, the entry
-    that writes an authored pair or the period of an inferred one; `status`,
-    `certified` or `uncertified`; and `law`, the joint measure the source's
-    branch writes, None where it writes none. Lists stand for the route's
-    tuples, so that the record is the same in memory and in the JSON
-    document."""
+    """The record of `route` that each edge it establishes carries under
+    `ROUTE_KEY`, every value read from the native `Route`."""
+    # lists stand for the route's tuples, so that the record is the same in
+    # memory and in the JSON document
     return {
         "branch": route.branch,
         "source": f"periods[{route.source[0]}]/{route.source[1]}",
@@ -3351,23 +2622,17 @@ def _route_record(route):
 
 
 def _entry_perch_of(forward_graph):
-    """The entry perch of the stage whose forward builders graph is given,
-    read from the perches of the wires its domain holds: the arrival perch
-    where one of them stands there, else the decision perch where one
-    stands there, for a stage that declares no arrival perch; `arvl` where
-    the domain holds neither (AMD-MB-001, the plan's P2;
-    `stage_answers.entry_perch` answers the same of the stage)."""
+    """The entry perch of the stage of `forward_graph`: `dcsn` where its domain
+    holds a wire at the decision perch and none at arrival, else `arvl`."""
     perches = {sort.identity.perch for sort in forward_graph.dom.inside}
     return "dcsn" if "dcsn" in perches and "arvl" not in perches else "arvl"
 
 
 def _carried(wires, perch, field, roles, named=()):
-    """The wires among `wires` a join carries at `perch` for its field
-    `field`: those at the perch whose role is one of `roles` and whose
-    coordinates hold the field, so that the fields a branch's wires are on
-    choose the branch; and each constant among `named`, the names that the
-    join's route pairs at that end. A constant has no coordinates, so no
-    field of a join chooses it."""
+    """The wires among `wires` at `perch`, of a role in `roles`, whose
+    coordinates hold `field`, and the constants among them `named` names."""
+    # the fields that a branch's wires are on choose the branch; a constant
+    # has no coordinates, so no field of a join chooses it
     return [
         sort
         for sort in wires
@@ -3410,22 +2675,17 @@ def _supplied_names(route):
 
 
 def _unpaired_label(direction, undetermined):
-    """The label of the node that states the refusal of a graph of a trellis
-    whose joins leave wires unpaired, `backward trellis graph refused
-    (unpaired marginal values)`: the direction and the roles of those wires,
-    in the form of `_refused_label`, which labels a refused builders graph,
-    of a stage or of a trellis's stage occurrence."""
+    """The label of the node that states the refusal of a trellis graph whose
+    joins leave wires unpaired, by the direction and the roles of the wires."""
     roles = dict.fromkeys(sort.role for _, unpaired in undetermined for sort in unpaired)
     words = " and ".join(f"{role}s" for role in roles)
     return f"{direction} trellis graph refused (unpaired {words})"
 
 
 def _written_name(sort):
-    """The name of a wire as the stage file writes it, `dV_f_wk[>]`: the
-    name of the field it carries (`function_wire_name`) followed by the mark
-    of its perch, `[>]` at continuation and `[<]` at arrival
-    (`WRITTEN_MARK`)."""
-    return function_wire_name(sort.identity) + WRITTEN_MARK.get(sort.identity.perch, "")
+    """The name of a wire as the stage file writes it, `dV_f_wk[>]`: the name
+    of the field it carries followed by the mark of its perch."""
+    return spelled_name(function_wire_name(sort.identity), sort.identity.perch)
 
 
 class UnpairedWire(namedtuple("UnpairedWire", "occurrence name file line")):
@@ -3489,15 +2749,8 @@ def unpaired_joins(trellis, direction="backward", *, periods=None, stages=None, 
 
 
 def _unpaired_attributes(direction, undetermined):
-    """The attributes of the node that states why a graph of a trellis is
-    refused, one line each: `refusal`, the sentence with the number of joins
-    that leave a wire unpaired, then the rules of `_paired` in their order,
-    and the name by which a marginal value declares its coordinate,
-    `d_<coordinate><value>`, which the first rule reads; then `join`, each
-    such join by its label, the addresses of its two occurrences and the
-    wires it leaves unpaired, each as the stage file writes it, `dV_f_rt[>]`,
-    numbered where there are several (`_numbered`), so that a reader finds
-    each join on a row of its own and not inside one sentence."""
+    """The attributes of the node that states why a trellis graph is refused:
+    the sentence `refusal`, and a row `join` for each of `undetermined`."""
     count = f"{len(undetermined)} join" + ("s" if len(undetermined) > 1 else "")
     shown = {
         "refusal": (
@@ -3508,7 +2761,7 @@ def _unpaired_attributes(direction, undetermined):
             "their names declare, read under the route's coordinate map, then one wire of a "
             "role on each side, then equal names where the route's permutation is the "
             "identity, and a marginal value named `d_<coordinate><value>` declares its "
-            "coordinate (AMD-COMP-001 §3.3; AMD-SG-030 §1 item 4); a measure is supplied by "
+            "coordinate; a measure is supplied by "
             "the joint law the source's branch writes on the route's state tuple, and "
             "separate marginals supply none"
         )
@@ -3531,10 +2784,8 @@ def _unpaired_attributes(direction, undetermined):
 
 
 def _document(collection):
-    """The view as the JSON document its graph file holds: a `GraphCollection`
-    as `dataclasses.asdict` writes it, or, as given, that document as a
-    mapping, which the lessons' helper reads from the file and Bellman
-    Workbench holds."""
+    """The view `collection` as the JSON document its graph file holds: a
+    `GraphCollection` through `dataclasses.asdict`, a mapping as given."""
     return collection if isinstance(collection, Mapping) else dataclasses.asdict(collection)
 
 
@@ -3602,7 +2853,7 @@ def node_place(collection, graph, node_id):
     if graph in INITIAL_IDS.values():
         # the layers of an initial diagram are the perches and its nodes the
         # fields and the blocks: a block's node is its own block, nothing
-        # else has one; in a trellis's initial diagram (design pass 14 §7)
+        # else has one; in a trellis's initial diagram
         # the occurrence is the address the namespace opens with, and a
         # block's id stands under it, `periods[0]/bequest/cntn_to_dcsn`
         kind = (
@@ -3660,7 +2911,6 @@ def write_model_explorer(stage_or_trellis, folder):
 def _write_view(collection, folder):
     """The two files of the view `collection`, written into `folder` as
     `write_model_explorer` describes; answers their paths."""
-    graph_builder = _viewer()
     overlays = graph_builder.EdgeOverlaysData(
         name="perches", overlays=_collected_overlays(graph_builder, collection)
     )
@@ -3696,6 +2946,7 @@ def explore(stage_or_trellis, *, folder=None, open_browser=True, port=VIEWER_POR
     served and the address is None. Where `serve` starts a server, it waits
     for the server to answer, for `SERVER_WAIT_SECONDS` and at most one
     second more, and the call returns as soon as `serve` answers."""
+    stage_or_trellis = latest_level(stage_or_trellis)
     target = _default_folder(stage_or_trellis) if folder is None else folder
     collection = to_model_explorer(stage_or_trellis)
     paths = _write_view(collection, target)
@@ -3720,10 +2971,8 @@ def explore(stage_or_trellis, *, folder=None, open_browser=True, port=VIEWER_POR
 
 
 def _default_folder(stage_or_trellis):
-    """The folder a view is written to when none is given: `model-explorer/`
-    beside the file the stage was elaborated from, where its provenance
-    names a file that exists (`source_file`), and otherwise
-    `model-explorer/` in the working directory, among them for a trellis."""
+    """The default folder of a view: `model-explorer/` beside the stage's file
+    where one exists, and otherwise in the working directory."""
     source = source_file(stage_or_trellis) if hasattr(stage_or_trellis, "provenance") else None
     if source and Path(source).is_file():
         return Path(source).parent / "model-explorer"
@@ -3809,13 +3058,8 @@ def serve(graph_path, *, port=VIEWER_PORT, graph_id=None, layers=(), located=Non
 
 
 def _viewer_answers(port):
-    """Whether the viewer's server answers at `port` of this machine: true
-    where the route `check_health` answers with the text the viewer's server
-    answers there, `VIEWER_HEALTH`, as the viewer itself asks; false where
-    nothing listens at the port. A port at which another program answers is
-    refused in one sentence, since the viewer's server cannot start there,
-    and the viewer, given its default port while another program holds it,
-    would take the next free port without saying so."""
+    """Whether the viewer's server answers at `port`: true where `check_health`
+    answers `VIEWER_HEALTH`, false where nothing listens, else refused."""
     if not _port_in_use(port):
         return False
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -3826,6 +3070,8 @@ def _viewer_answers(port):
     except (OSError, http.client.HTTPException):
         # an error or no answer at all is not the viewer's answer
         pass
+    # the viewer's server cannot start at a port another program holds, and,
+    # given its default port, would take the next free port without saying so
     raise ValueError(
         f"a program other than the viewer's server listens at the port {port}; give the "
         f"view another port with port=, such as port={port + 1}"
@@ -3841,11 +3087,7 @@ def _port_in_use(port):
 
 def _wait_until_answered(page):
     """Whether the server at the address `page` answered, asked again every
-    tenth of a second until `SERVER_WAIT_SECONDS` have passed. Each request
-    is given up to one second, so the request in progress when that time
-    ends adds up to one second to the wait. An answer with a status of error
-    counts as an answer. The request goes to the server directly, not
-    through a proxy."""
+    tenth of a second until `SERVER_WAIT_SECONDS` have passed."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     deadline = time.monotonic() + SERVER_WAIT_SECONDS
     while time.monotonic() < deadline:

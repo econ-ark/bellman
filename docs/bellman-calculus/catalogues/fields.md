@@ -1,6 +1,6 @@
 ---
-title: "Appendix E.1 — Field types"
-short_title: "E.1 Field types"
+title: "Appendix E.1 — Variable types"
+short_title: "E.1 Variable types"
 status: drafted — Phase 1
 tags:
   - bellman-calculus
@@ -13,18 +13,20 @@ audience: user
 type: reference
 ---
 
-# Appendix E.1 — Field types
+<a id="appendix-e1-field-types"></a>
+
+# Appendix E.1 — Variable types
 
 > [!summary]
-> A field is a named random variable with a declared set, a role and, unless it is a shock, a perch. This catalogue lists the domains and fields in the buffer-stock example. The declared set is distinct from a space of random variables and from a representing function's domain.
+> A stage declares each variable’s set and role, and places each variable other than a shock at a perch. This catalogue lists the domains and variables in the buffer-stock example. The declared set is distinct from a space of random variables and from a representing function's domain.
 
 > [!info]- Relationship with other documents
-> **Builds on** — [Fields, functions and types](../04-fields,%20functions%20and%20types.md) states the field-to-function representation conditions.
-> **Formal account** — [Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §5 classifies fields by role, perch and declared set.
-> **Used by** — Bellman-SYM's [Appendix C](../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md) gives the `.bl` rules that declare these fields.
+> **Builds on** — [Variables, functions and types](../04-fields,%20functions%20and%20types.md) states the conditions under which a function of the state represents a variable.
+> **Formal account** — [Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §5 classifies variables by role, perch and declared set.
+> **Used by** — Bellman-SYM's [Appendix C](../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md) gives the `.bl` rules that declare these variables.
 > **See also** — [Function types](./functions.md) lists the representing functions.
 
-A **field** at perch $p$ is a random variable measurable with respect to the information set $\mathcal F_p$. A declaration states its role and its **declared set**, the set in which its realized values lie ([Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §5); the headings of this page call that set a value domain. A file writes a field's type after a colon: a role word, a perch word, sets, or several of these with `@` between them. [Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §3 states the sort that such a type names, and §2 of Bellman-SYM's Appendix C gives the `.bl` rules. Shock declarations require their transition timing and law, rather than an inferred native perch.
+In a compatible realization ([Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §6) a state coordinate, a control and, under the conditions of P12, a **variable** of value type at perch $p$ are measurable with respect to the information set $\mathcal F_p$. A declaration states its role and its **declared set**, the set in which its realized values lie ([Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §5); the headings of this page call that set a value domain. A file writes a variable's type after a colon: a role word, a perch word, sets, or several of these with `@` between them. [Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §3 states the sort that such a type names, and §2 of Bellman-SYM's Appendix C gives the `.bl` rules. A shock declaration states the transition on which the shock is drawn and its law; a shock has no perch classification ([Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §5).
 
 <a id="carriers-the-object-sorts-a-field-can-inhabit"></a>
 
@@ -35,25 +37,27 @@ A **field** at perch $p$ is a random variable measurable with respect to the inf
 | $\mathsf X_\prec,\mathsf X_\sim,\mathsf X_\succ$ | arrival, decision, continuation states | spaces of declared state vectors |
 | $\mathsf A$ | actions | action domain, with feasible actions $a\in\Gamma(x)$ at decision state $x$ |
 | $\mathsf Z_\zeta,\mathsf Z_\eta$ | shock realizations | pre- and post-decision shock spaces with specified conditional laws |
-| $\mathsf L$ | values | the declared set of a value field, such as $\mathbb R$ or extended reals where all operations are defined |
+| $\mathsf L$ | values | the declared set of a value variable, such as $\mathbb R$ or extended reals where all operations are defined |
 
-These are domains for realized coordinates and vectors. The field itself belongs to a space of measurable random variables. A declared set of real numbers does not imply finite expectation or finite second moment; expectations and derivatives require their separate assumptions. Unbounded utility does not by itself require infinite values or determine a suitable value-function space.
+These are domains for realized coordinates and vectors. In a realization, the variable itself is a population variable: a measurable map from the population space into its declared set, taken up to almost-sure equality ([Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §6). A declared set of real numbers does not imply finite expectation or finite second moment; expectations and derivatives require their separate assumptions. Unbounded utility does not by itself require infinite values or determine a suitable value-function space.
 
 <a id="field-types-buffer-stock"></a>
 
-## 2. Buffer-stock fields
+<a id="2-buffer-stock-fields"></a>
+
+## 2. Buffer-stock variables
 
 Here $k$ is arrival assets, $y$ is income, $m$ is resources, $c$ is consumption, and $a$ is assets after consumption.
 
-| Field | Perch or transition | Role | Declared set |
+| Variable | Perch or transition | Role | Declared set |
 |---|---|---|---|
 | $k$ | arrival | state | $\mathbb R_+$ |
 | $y$ | arrival to decision | shock | $\mathsf Z_\zeta\subseteq\mathbb R_{++}$ |
 | $m$ | decision | state | $\mathbb R_{++}$ |
-| $c$ | decision | control | $\mathbb R_{++}$, with $c\leq m$ |
+| $c$ | decision | control | $\mathbb R_{++}$; the bound $c\leq m$ belongs to the feasibility correspondence $\Gamma$ |
 | $a$ | continuation | state | $\mathbb R_+$ |
-| $V_\succ$ | continuation | value | $\mathsf L$ |
+| $\mathrm V_\succ$ | continuation | value | $\mathsf L$ |
 
-The derivative of a value is no field and has no role. It is read by the derivative term `D_{a}V[>]`, the derivative operator applied to the declared continuation value in the continuation coordinate `a`, and a derivative line of the builder that writes a value states what that derivative equals. The derivative operator `D_{x}` and a chosen function name such as `𝑑𝑢` are different objects, and neither the term nor a derivative line proves differentiability or positivity.
+The term `D_{a}V[>]` reads the derivative of the continuation value function with respect to savings. A derivative line in the block producing that value states a formula for the derivative. Neither form introduces another variable declaration. The derivative operator `D_{x}` and a chosen function name such as `𝑑𝑢` are different objects, and neither the term nor a derivative line proves differentiability or positivity.
 
-A perch's state space uses its declared **state coordinates**, not all fields known there. With no joint restriction it is their product; the buffer-stock example has one state coordinate at each perch. If the continuation field is measurable with respect to $\sigma(X_\succ)$, the information generated by the continuation state, it has a measurable representative $V_\succ=\mathrm v_\succ(X_\succ)$ almost surely. Its realization is a value, and $\mathrm v_\succ$ is the function listed in [Function types](./functions.md). Local utility functions and intermediate definitions also retain the sets of their arguments and results.
+A perch's state space uses its declared **state coordinates**, not all variables known there. With no joint restriction it is their product; the buffer-stock example has one state coordinate at each perch. If the continuation variable is measurable with respect to $\sigma(\mathrm X_\succ)$, the information generated by the continuation state, it has a measurable representing function $v_\succ$ on its stated domain, with $\mathrm V_\succ(\omega)=v_\succ(\mathrm X_\succ(\omega))$ almost surely when the continuation state lies in that domain almost surely ([Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §7, P6). The value of the continuation variable at an outcome $\omega$ lies in $\mathsf L$, and $v_\succ$ is the function listed in [Function types](./functions.md). Local utility functions and intermediate definitions also retain the sets of their arguments and results.

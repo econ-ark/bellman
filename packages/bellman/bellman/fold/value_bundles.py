@@ -1,23 +1,12 @@
 """The primitive grain of a builder's rows and the value bundles the rows act
-on (AMD-SG-011).
+on.
 
 A value bundle is the tuple of value wires on one base that one box writes
-and one box reads (§1). It is derived from the rows and stored nowhere; every
-wire keeps its own identity, role and domain. A pullback, an evaluation at a
-policy and an expectation act on the whole bundle in one box whenever every
-component shares the base coordinates and the kernel (§2), which
-`bundled_pullbacks` and the finish of the backward fold emit directly. At the
-primitive grain, the parallel boxes that separate authored lines produce are
-merged by `merged_in_parallel` under the same condition (§3), which also pairs
-the pointwise segment before a merged expectation into one G, the identity on
-a component it leaves alone.
-
-A merge never crosses a sub-builder. The holder of a row is the builder or the
-authored `!node` that holds it: the marker is the author's instrument for
-keeping two computations apart, a method attaches to a node, and a navigation
-key reaches a box through one bubble, so a box spanning two bubbles would have
-no address. `holder_of_each_row` reads each row's holder before the primitive
-grain clears the mark, and `merged_in_parallel` carries the map through.
+and one box reads; it is stored nowhere, and every wire keeps its own
+identity, role and domain. A pullback, an evaluation at a policy and an
+expectation act on the whole bundle in one box whenever every component
+shares the base coordinates and the kernel. A merge never crosses a
+sub-builder: the holder of a row is the builder or the `!node` that holds it.
 """
 
 from __future__ import annotations
@@ -32,7 +21,7 @@ from bellman.native.identity import Identity
 
 
 def primitive_grain_rows(rows):
-    """The rows of the primitive grain (AMD-SG-008 §5, AMD-SG-011 §3): the
+    """The rows of the primitive grain: the
     sub-builders opened, their evaluations retained, and each aggregation whose
     one output only one aggregation reads merged into that reader by
     composition of their terms. No sequential merge crosses an expectation or
@@ -94,7 +83,7 @@ def holder_of_each_row(rows):
 
 def bundled_pullbacks(rows):
     """The rows with the pullbacks of one slice that apply one law of motion on
-    one base merged into one box on the value bundle (AMD-SG-011 §2), placed
+    one base merged into one box on the value bundle, placed
     where the first of them stands and named for the slice without a field
     segment, `dcsn_to_arvl:Pullback`. A slice that pulls two bundles back along
     different laws or on different bases keeps two boxes, and each then keeps
@@ -159,10 +148,10 @@ def _field_segment(row, kind):
 
 def pullbacks_after_their_writers(rows):
     """The rows in an order in which every pullback stands after the last box
-    whose output it reads (AMD-SG-017 §5.10). A pullback that reads no box
+    whose output it reads. A pullback that reads no box
     output stands where the merge places it, and a list in which no pullback
     reads a box output is returned unchanged, so the stored order of a builder
-    the rule does not reach is untouched. Where the merge of AMD-SG-011 §2
+    the rule does not reach is untouched. Where `bundled_pullbacks`
     joins the pullback of a header value input with the pullback of a function
     a policy line defines, the merged box reads that line's output, and the
     boxes that read the merged box follow it."""
@@ -203,7 +192,7 @@ def in_dependency_order(pending):
     return ordered
 
 
-# --- the merges of parallel boxes on one value bundle (AMD-SG-011 §3) ---
+# --- the merges of parallel boxes on one value bundle ---
 
 _MERGE_KEY = {
     # the kernel and the base each kind compares: a pullback its law of motion
@@ -225,8 +214,8 @@ _MERGE_KEY = {
 
 def merged_in_parallel(rows, owners=None):
     """The rows of the primitive grain with the parallel boxes of one owner,
-    one kernel and one history merged into one box on the value bundle
-    (AMD-SG-011 §3). The owner is the builder or the authored `!node`, and no
+    one kernel and one history merged into one box on the value bundle.
+    The owner is the builder or the authored `!node`, and no
     merge crosses a sub-builder. Within one owner, by kind: parallel pullbacks,
     evaluations and expectations merge when their kernels and bases are equal,
     an expectation also when it stands behind the same expectations, and in
@@ -253,15 +242,13 @@ def merged_in_parallel(rows, owners=None):
 
 
 def _merged_boxes(rows, owner_of, held):
-    """The rows with the first group of parallel pullbacks, evaluations or
-    expectations of one owner, one kernel and one base, an expectation also
-    behind the same expectations, merged into one box on the value bundle, and
-    whether a group was merged; `held` records the merged box's owner. A row
-    with unknowns, whose rule is a relation in its own output, is never
-    merged, so that two identifications of one block stay two boxes."""
+    """The rows with the first group of parallel boxes of one kind, owner and
+    kernel merged into one box on the value bundle, and whether one was."""
     for kind, key in _MERGE_KEY.items():
         groups = {}
         for row in rows:
+            # a row with unknowns is never merged, so that two identifications
+            # of one block stay two boxes
             if row.kind != kind or row.unknowns:
                 continue
             name = (owner_of(row), key(row))
@@ -287,8 +274,7 @@ def _merged_boxes(rows, owner_of, held):
 
 def _merged_segments(rows, owner_of, held):
     """The rows with the pointwise segment before the first merged expectation
-    that has one made one G on the bundle (`_paired_segment`), and whether one
-    was; `held` records the G's owner."""
+    that has one made one G on the bundle, and whether one was."""
     for row in rows:
         if row.kind != "Expectation" or len(row.inputs) < 2:
             continue
@@ -300,13 +286,10 @@ def _merged_segments(rows, owner_of, held):
 
 
 def _expectations_behind(rows, row):
-    """The expectation boxes a row's inputs depend on through the rows,
-    directly or through another box. AMD-SG-008 §4 defines a result's history
-    as the shocks already integrated on the paths that produce it, with the
-    occurrence that integrated each; no row stores it, so it is read off the
-    graph here. Two parallel expectations integrate under the same
-    conditioning when they integrate the same shocks and stand behind the
-    same expectations."""
+    """The identities of the expectation boxes a row's inputs depend on through
+    the rows, directly or through another box."""
+    # no row stores a result's history, the shocks already integrated on the
+    # paths that produce it, so it is read off the graph here
     return frozenset(
         source.identity
         for source in _rows_behind(_producers(rows), row)
@@ -315,9 +298,8 @@ def _expectations_behind(rows, row):
 
 
 def _rows_behind(produced, row):
-    """The rows a row's inputs depend on, directly or through another row,
-    each once, in the order a depth-first walk from its inputs meets them;
-    `produced` maps each wire to the row that writes it."""
+    """The rows a row's inputs depend on, directly or through another row, each
+    once; `produced` maps each wire to the row that writes it."""
     seen, pending = set(), list(row.inputs)
     while pending:
         source = produced.get(pending.pop())
@@ -346,15 +328,8 @@ def _parallel(rows, group):
 
 
 def _distinct_components(rows, group):
-    """Whether the results of a group are different value objects, which is
-    what a value bundle is a tuple of (AMD-SG-011 §1). The boxes that read them
-    decide it: each result must be read into a different output, as the outside
-    aggregation of `cons_savings_iid.bl` reads the value result into V[<] and
-    the marginal result into dV[<], and as the selection and the solution of
-    `port.bl`'s policy read the objective's integral and the residual's. Two
-    results one kernel reads together are two arguments of that kernel, as the
-    two occurrences of the two-node stage of AMD-SG-008 §2 are two terms of one
-    sum, and the boxes that produce them stay two."""
+    """Whether the results of a group are different value objects: the boxes
+    that read them read each result into a different output."""
     written = {output for row in group for output in row.outputs}
     members = {id(row) for row in group}
     readers = [row for row in rows if id(row) not in members and written & set(row.inputs)]
@@ -378,10 +353,8 @@ def _distinct_components(rows, group):
 
 
 def _combined(group, identity):
-    """One row for a group of rows that apply one kernel on one base: the
-    components' wires in order, each keeping its identity, and the authored
-    statements, references, conditions and parameters of every member, in the
-    order the members stand."""
+    """One row for a group of rows that apply one kernel on one base, holding
+    the wires and the authored statements of every member."""
     inputs = _joined_field(group, "inputs")
     if group[0].kind == "Pullback":
         # A pullback lists each transformed function before its constant inputs.
@@ -410,12 +383,8 @@ def _joined_field(rows, field):
 
 
 def _replacing(rows, group, merged):
-    """The rows with the members of a group replaced by one box on the value
-    bundle, read in an order in which every box stands after the boxes that
-    write its inputs. The merged box takes the place of the first member, and a
-    box that read a later member's result and stood before that place moves
-    after it: on `port.bl`'s policy the selection, which read the objective's
-    integral, follows the merged expectation. None where no order exists."""
+    """The rows with the members of `group` replaced by `merged` at the first
+    member's place, put in dependency order; None where no order exists."""
     members = {id(row) for row in group}
     first = min((place for place, row in enumerate(rows) if id(row) in members), default=0)
     ranked = [(place, row) for place, row in enumerate(rows) if id(row) not in members]
@@ -425,13 +394,8 @@ def _replacing(rows, group, merged):
 
 
 def _paired_segment(rows, expectation, owner, held):
-    """The rows with the pointwise segment before a merged expectation made one
-    G on the bundle (AMD-SG-011 §3): one box whose outputs are the integrands,
-    each keeping its own map and argument list, and the identity on a component
-    whose integrand is the bare result of an earlier box. None where one box
-    already produces every integrand, where no component has a pointwise box of
-    its own, where the components do not share their base, or where one of the
-    aggregations sits in a sub-builder other than the expectation's owner."""
+    """The rows with the pointwise segment before the merged `expectation` made
+    one G on the bundle, or None where the segment cannot be paired."""
     produced = _producers(rows)
     sources, base = [], None
     for wire in expectation.inputs:
@@ -496,18 +460,14 @@ def _paired_segment(rows, expectation, owner, held):
 
 
 def _segment_result(result):
-    """The wire a merged G writes for the component it leaves alone, read from
-    the occurrence's own result wire: the wire the fold gives the inside
-    aggregation of that occurrence, its kind alone differing."""
+    """The wire a merged G writes for the component it leaves alone: the
+    occurrence's result wire `result` with the kind `Aggregation`."""
     return dataclasses.replace(result, kind="Aggregation")
 
 
 def _merged_aggregations(rows, owner_of, held):
-    """The parallel pointwise aggregations of one owner on one base whose
-    outputs one box reads, made one G by pairing their component maps
-    (AMD-SG-011 §3, under the condition of §1 that a bundle is read by one
-    box): two aggregations read by different boxes are two computations, not
-    the components of one bundle."""
+    """The rows with the first parallel aggregations of one owner on one base
+    whose outputs one box reads made one G, and whether one was made."""
     for index, first in enumerate(rows):
         if first.kind != "Aggregation":
             continue
@@ -535,12 +495,9 @@ def _merged_aggregations(rows, owner_of, held):
 
 
 def _one_reader(rows, group):
-    """Whether one box reads every result of a group, or none does and the
-    results are the graph's own outputs. It is the condition on the pairing of
-    parallel pointwise aggregations (AMD-SG-011 §3): two aggregations read by
-    two boxes are two computations that happen to stand side by side, as the
-    documentary objective and the Euler residual of `cons_childless.bl` are,
-    and pairing them would put an objective and a residual in one kernel."""
+    """Whether at most one box outside a group reads the group's results."""
+    # two aggregations read by different boxes are two computations, not the
+    # components of one bundle
     written = {output for row in group for output in row.outputs}
     members = {id(row) for row in group}
     return (
@@ -549,11 +506,8 @@ def _one_reader(rows, group):
 
 
 def _named_merged_boxes(rows, held):
-    """The names of the merged boxes: the owner and the kind, with a counter
-    where that name is already taken at this grain or where the owner holds two
-    merged boxes of one kind, in graph order (AMD-SG-011 §2). The merged
-    pointwise segment of a value block therefore carries one, since the block's
-    outside aggregation holds the plain name."""
+    """The rows with the merged boxes named for their owner and kind, with a
+    counter where that name is taken or the owner has two of one kind."""
     taken = {row.identity for row in rows if not row.identity.is_merged}
     found = {}
     for row in rows:

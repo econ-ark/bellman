@@ -5,11 +5,7 @@ sub-builder open (`primitive_rows`, the primitive grain), the rows of each
 backward block with its sub-builders closed (`sub_builder_rows`), and the
 obligations the conditions raise. `BlockRows` holds the rows of one block at
 those two grains. `OperatorRow` is one row: the operator a box of a builder
-denotes, of a kind in `KINDS`, with its wires, the identities its kind
-references, the statements it realizes, its map as a reduced term, the
-parameters, shocks and policy functions its terms name, and the properties
-attached to its line by a dotted id.
-"""
+denotes, of a kind in `KINDS`."""
 
 from __future__ import annotations
 
@@ -66,7 +62,7 @@ KINDS = (
     "Argmax",
     "Pushforward",
     "PolicyInsertion",
-    "DistributionExtension",
+    "ShockDraw",
 )
 
 
@@ -116,11 +112,11 @@ class OperatorRow:
     given: tuple | None = (
         None  # the shocks its selected conditional conditions on; None outside a value fold
     )
-    policy: tuple = ()  # the policy functions the row is held at (AMD-SG-013 §2)
+    policy: tuple = ()  # the policy functions the row is held at
     section: str | None = None  # the label of the branch whose section a Pullback composes with
     properties: tuple = ()  # the lines attached to the row's line by a dotted id
     # the derivatives of the value an Evaluation writes that the block's derivative
-    # lines state (AMD-MB-001 §4.3, D4): one entry per line, the tuple
+    # lines state: one entry per line, the tuple
     # (coordinate identity, right-side term, line address, source text,
     # function wire of the value the line's left side names)
     derivatives: tuple = ()

@@ -4,9 +4,9 @@ Nardi (2006) example.
 Every expected node below is derived from the surface text of the `.bl`
 files of the model's stage folders, `declaration/stages/<key>/`, the stage
 file `<key>.bl` and the addition `methods.bl` beside it, and from the
-generated term constructors (bellman.sym.terms), not copied from their
-recordings `*.ast.json` under
-`packages/bellman/tests/snapshot/corpus/cagetti-denardi-2006/`. Each file is
+generated term constructors (bellman.sym.terms), not copied from the
+JSON texts of their parsed terms that
+`packages/bellman/tests/snapshot/record.py` writes. Each file is
 parsed fresh through the Lark route (stage.lark, then the ToAst lowering).
 The tests cover the constructs this example adds to the corpus: the
 occupational branches, the repay-or-default branches with the joint

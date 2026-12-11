@@ -3,20 +3,10 @@ the three vocabularies of `bellman.refusals`, the smallest text that breaks
 it, with the way it is provoked, the address or target the refusal names and
 the words its message must hold.
 
-A rule of `RULES` is broken by a stage text, most by a change to one of the
-corpus stages `CORPUS` names; a rule of `TARGET_RULES` by a name read against
-the pieces of `cons.bl`; a rule of `FACTORY_RULES` by the smallest change to
-the registry `REGISTRY_FILES`, by a fill, or by one period of corpus stages.
-`bellman.refusal_catalogue` provokes each and answers every rule with its
-refusal, and the refusal test reads the same table and provokes each. The
-examples therefore stand once, in the package, and the package and its test
-state one fact one way.
-
-Each example also gives the edit that makes it pass, `write`: the fields of
-the example the corrected form replaces. `corrected` applies it, and the
-catalogue runs the corrected example through the operation that refused the
-example, so that every admitted form the table gives is checked and not
-merely printed.
+`bellman.refusal_catalogue` and the refusal test read the same table and
+provoke each example, so the examples stand once, in the package. The
+catalogue also runs each corrected example, which `corrected` makes from the
+edit `write`, through the operation that refused the example.
 """
 
 from __future__ import annotations
@@ -51,8 +41,9 @@ class Example:
     `text` is the stage text, or `corpus` the stage file of the repository the
     example changes and `changes` the pairs of the line as written and the line
     as changed. `origin` is the file name the refusal names. `provokes` says
-    which verb refuses: `elaborate` the stage text itself; `compile_kernel` or
-    `kernel` the box `target` of the built stage; `card` the card of the
+    which read refuses: `elaborate` the stage text itself; `func` the
+    function of the kernel of the operation `target` of the built stage, and
+    `kernel` the kernel of it; `card` the card of the
     target `target` of it; `methodize` the reading of the addition `methods`, a
     mapping holding its text and its origin; `configure-option` the stage
     methodized with the addition `methods` and configured with the settings
@@ -67,7 +58,7 @@ class Example:
     `elaborate_trellis` one period of the corpus stages `stages` names, by
     key, with the connectors `connectors`; `union` the stage text with the
     `additions`, each the origin and the text of a methods file, unioned into
-    it (specification 0.7 §4), the refusal positioned in the file `origin`
+    it, the refusal positioned in the file `origin`
     names; and `same-version` the kernel of a box of the example's own stage.
     `edits` are further (line as written, line as changed) pairs, each applied
     to the one text among the stage text and the additions that holds the
@@ -131,7 +122,7 @@ CORPUS = {
 }
 
 # the inverse Euler form of the consumption stage, whose policy block writes the
-# candidate, the grid line and the identification (AMD-MB-001 §4.1); the corpus
+# candidate, the grid line and the identification; the corpus
 # writes the maximization alone, so the examples of the grid line read this text
 INVERSE_EULER = """@stage: t
 𝑢(c : ℝ₊₊) := c^(1-2)/(1-2)
@@ -170,7 +161,7 @@ def _egm_with_grid(factor):
 
 
 # the settings of the grid of savings, declared as a methods file declares
-# them (specification 0.7, S1), the addition of the two settings examples
+# them, the addition of the two settings examples
 _SAVINGS_SETTINGS = """@methods: t
 n_a : ℕ              :: ["number of points of the savings grid"]
 a_min : ℝ₊           :: ["lower bound of the savings grid"]
@@ -216,8 +207,8 @@ R_n := R/Γ           :: ["the interest factor normalized by growth"]
 
 # The explicit solution of the policy builder of `PERFECT_FORESIGHT`, an
 # addition whose one line defines consumption by its expression, which stands
-# in place of the maximization at the operative level and reads the derived
-# parameter h.
+# in place of the maximization, kept in the block marked `!doc`, and reads the
+# derived parameter h.
 EXPLICIT_POLICY = """@methods: perfect_foresight
 [id=policy, policy.method : !explicit] {
     c = (1 - (R*β)^(1/ρ)/R)*(m - 1 + h)    :: [id=consumption]
@@ -305,9 +296,7 @@ def _two_nodes(**parts):
 
 
 def _changed(text, *changes):
-    """`text` with each (line as written, line as changed) pair applied; a
-    line the text does not hold once is refused, so that a change is never
-    lost."""
+    """`text` with each (line as written, line as changed) pair applied."""
     for written, changed in changes:
         if text.count(written) != 1:
             raise ValueError(f"the example's text does not hold the line {written!r} once")
@@ -414,6 +403,12 @@ def write_registry(directory, files):
 
 # --- the examples of the rules of graph construction ---
 
+_CONTINUATION_BOUND = """@stage: t
+[id=cntn_to_dcsn, (h_min : ℝ₊ @ !vlu @ !cnst) : !cntn -> (B : ℝ @ !vlu @ !cnst) : !dcsn] {
+    B = h_min
+}
+"""
+
 # The smallest text that breaks each rule of `RULES`, by rule name; the
 # examples of `TARGET_RULES` and `FACTORY_RULES` join the table below.
 EXAMPLES = {
@@ -430,13 +425,22 @@ y(_age) ~ N(_age, 1)
 }
 """, provokes="numerical-law", target="arvl_to_dcsn", write={"inputs": {"age": 2}},
     ),
+    "supplied-result": Example(
+        rule="supplied-result", address="supply",
+        words=(
+            "its parameters, its methods and its settings bound",
+            "stage.bind(parameters)",
+            "stage.bind(settings)",
+        ),
+        text=_CONTINUATION_BOUND, provokes="supply", inputs={"h_min": 2},
+        methods={"text": "@methods: t\n[id=cntn_to_dcsn | evaluate.method : !Linear] {\n}\n",
+                 "origin": "methods.bl"},
+        write={"provokes": "specified_supply"},
+    ),
     "continuation-input": Example(
-        rule="continuation-input", address="inputs.L", words=("L", "2", "(-inf, 0]"),
-        text="""@stage: t
-[id=cntn_to_dcsn, (L : (-inf, 0] @ !vlu @ !cnst) : !cntn -> (B : ℝ @ !vlu @ !cnst) : !dcsn] {
-    B = L
-}
-""", provokes="check_inputs", inputs={"L": 2}, write={"inputs": {"L": -2}},
+        rule="continuation-input", address="inputs.h_min", words=("h_min", "-2", "ℝ₊"),
+        text=_CONTINUATION_BOUND, provokes="check_inputs", inputs={"h_min": -2},
+        write={"inputs": {"h_min": 2}},
     ),
     "syntax": Example(
         rule="syntax",
@@ -452,7 +456,7 @@ y(_age) ~ N(_age, 1)
         words=("`]`", "`)`", "`,`"),
         write={"changes": ()},
     ),
-    # a header writing a retired role word (AMD-MB-001 §4.1)
+    # a header writing a retired role word
     "marginal-role-retired": Example(
         rule="marginal-role-retired",
         text="@stage: t\n"
@@ -498,7 +502,7 @@ y(_age) ~ N(_age, 1)
         text="@stage: t\ny(x : ℝ) := x\n"
         "[id=b, (x : ℝ) : !dcsn -> (y : ℝ) : !dcsn] {\n    y = x\n}\n",
         address="b",
-        words=("'y' is a field", "and a function", "another name"),
+        words=("'y' is a variable", "and a function", "another name"),
         write={"edits": (("y(x : ℝ) := x\n", "𝑓(x : ℝ) := x\n"),)},
     ),
     "parameter-or-field": Example(
@@ -564,7 +568,7 @@ y(_age) ~ N(_age, 1)
         rule="constant-dependence",
         text=_VALUE_FIELDS.replace("B : ℝ @ !vlu", "B : ℝ @ !vlu @ !cnst"),
         address="cntn_to_dcsn.2",
-        words=("constant field B", "control c"),
+        words=("constant B", "control c"),
         write={"edits": (("B = c/2", "B = 0"),)},
     ),
     "policy-objective": Example(
@@ -588,9 +592,9 @@ y(_age) ~ N(_age, 1)
             )
         },
     ),
-    # the application writes the grid line in the method block of a block file
-    # (AMD-MB-001 §4.1); the example writes the policy block of the stage file
-    # the explicit way (D7), with a grid line that reads the decision state
+    # the application writes the grid line in the method block of a block
+    # file; the example writes the policy block of the stage file
+    # the explicit way, with a grid line that reads the decision state
     "forward-composite": Example(
         rule="forward-composite",
         corpus="cons_savings_iid",
@@ -649,7 +653,7 @@ y(_age) ~ N(_age, 1)
         write={"edits": (("D_{x,y}(f)", "D_{x}(f)"),)},
     ),
     # the subscript of a derivative of a value names no state of the perch at
-    # which the value is read (AMD-MB-001 §4.2)
+    # which the value is read
     "derivative-coordinate": Example(
         rule="derivative-coordinate",
         text="@stage: t\n𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-2)\n"
@@ -663,7 +667,7 @@ y(_age) ~ N(_age, 1)
     ),
     # a second policy block beside `policy`, both from the continuation perch
     # to the decision perch and both writing the control c: the block file of
-    # benhabib-2019 kept under its own id beside the stage's policy block (F17)
+    # benhabib-2019 kept under its own id beside the stage's policy block
     "one-builder-per-output": Example(
         rule="one-builder-per-output",
         text=INVERSE_EULER
@@ -674,7 +678,7 @@ y(_age) ~ N(_age, 1)
         write={"text": INVERSE_EULER},
     ),
     # the grid line of housing-owner's block file written on `w`, the cash on
-    # hand of another stage, where the stage's decision state is `w_d` (F39);
+    # hand of another stage, where the stage's decision state is `w_d`;
     # here the decision state is m and the line names w
     "candidate-coordinate": Example(
         rule="candidate-coordinate",
@@ -687,7 +691,7 @@ y(_age) ~ N(_age, 1)
         write={"edits": (("    w[>] = a + c[>]", "    m[>] = a + c[>]"),)},
     ),
     # the candidate c[>] of the inverse Euler line with the grid line and the
-    # identification removed, so that no line reads it (F61)
+    # identification removed, so that no line reads it
     "candidate-read": Example(
         rule="candidate-read",
         text=_changed(
@@ -740,7 +744,7 @@ y(_age) ~ N(_age, 1)
     # the grid line of `cons.bl` with the candidate doubled: the law of motion
     # `a = m_d - c` solved for m_d at the candidate gives `m_d[>] = a + c[>]`,
     # and the message names the line as written and the law of motion so
-    # solved (RL5)
+    # solved
     "grid-line-consistency": Example(
         rule="grid-line-consistency",
         text=_changed(INVERSE_EULER, ("    m[>] = a + c[>]        :: [id=grid]", "    m[>] = a + 2*c[>]      :: [id=grid]")),
@@ -757,7 +761,7 @@ y(_age) ~ N(_age, 1)
         rule="identity-collision",
         text="@stage: t\n[id=b, (x : ℝ) : !dcsn -> (result : ℝ) : !dcsn] {\n    result = x\n}\n",
         address="b",
-        words=("the field 'result'", "reserved words", "last segment of an identity"),
+        words=("the variable 'result'", "reserved words", "last segment of an identity"),
         write={"edits": (("(result : ℝ)", "(total : ℝ)"), ("    result = x", "    total = x"))},
     ),
     "readable-form": Example(
@@ -769,8 +773,8 @@ y(_age) ~ N(_age, 1)
     ),
     # two entries type one component of one object: the entry for the whole
     # of an Evaluation beside the entry for the one object it stores, two
-    # keys of the union and one place of the semantics (specification 0.7 §4
-    # rule 4; D4); the second is refused where it is written
+    # keys of the union and one place of the semantics; the second is
+    # refused where it is written
     "component-typed-twice": Example(
         rule="component-typed-twice",
         text="@stage: t\nβ : (0,1)\n"
@@ -785,7 +789,7 @@ y(_age) ~ N(_age, 1)
         write={"edits": ((" | evaluate[V].method : !pchip", ""),)},
     ),
     # the derivative operator admits no typing: nothing is differentiated by
-    # a method (specification 0.7 §5; F44)
+    # a method
     "no-method-for-derivative": Example(
         rule="no-method-for-derivative",
         text="@stage: t\nβ : (0,1)\nD.method : !Linear\n"
@@ -801,7 +805,6 @@ y(_age) ~ N(_age, 1)
         write={"edits": (("D.method : !Linear\n", ""),)},
     ),
     # a representation typed on a builder, a place its row does not admit
-    # (specification 0.7 §5, "Admission")
     "method-admission": Example(
         rule="method-admission",
         corpus="cons",
@@ -846,7 +849,7 @@ y(_age) ~ N(_age, 1)
     # the closed form typed at the Evaluation of a value builder whose method
     # is no `!explicit`, which supplies no complete authored expression: a
     # label without its expression supplies no data to the closed form, and
-    # no other case is selected for it (AMD-MT-003 build contract §3)
+    # no other case is selected for it
     "representation-source": Example(
         rule="representation-source",
         corpus="cons",
@@ -863,7 +866,7 @@ y(_age) ~ N(_age, 1)
         },
     ),
     # a block of explicit formulas appended under `!egm`, which reads no value
-    # input and so states an explicit solution (AMD-MT-003 build contract §5)
+    # input and so states an explicit solution
     "explicit-solution": Example(
         rule="explicit-solution",
         text=PERFECT_FORESIGHT,
@@ -956,7 +959,7 @@ y(_age) ~ N(_age, 1)
         words=("'a_min'", "-1.0", "lies outside", "ℝ₊"),
         write={"settings": {"settings": {"n_a": 30, "a_min": 0.0, "a_max": 20.0}}},
     ),
-    # the union of a stage file and its additions (specification 0.7 §4): the
+    # the union of a stage file and its additions: the
     # consumption stage or the branching stage with one addition, the refusal
     # positioned in the addition
     "declared-twice": Example(
@@ -975,8 +978,8 @@ y(_age) ~ N(_age, 1)
         address="policy.policy.method",
         words=("`method`", "'policy'", "written twice", "`method : !egm`", "`policy.method : !vfi`"),
         # one of the two entries kept; the block of the addition holds the
-        # maximization under an id of its own, which stands at the operative
-        # level in place of the stage file's line
+        # maximization under an id of its own, which stands in the block in
+        # place of the stage file's line, kept there marked `!doc`
         write={"edits": (("method : !egm | policy.method : !vfi", "policy.method : !vfi"),)},
     ),
     "label-not-in-parent": Example(
@@ -1049,7 +1052,7 @@ y(_age) ~ N(_age, 1)
         text="@stage: mismatch\n[id=a, (x : ℝ) : !arvl -> (y : ℝ) : !dcsn] { y = x }\n"
         "[id=b, (y : ℝ₊₊) : !dcsn -> (w : ℝ) : !cntn] { w = y }\n",
         address="a",
-        words=("field y", "'a' on ℝ", "'b' on ℝ₊₊"),
+        words=("y is produced", "'a' on ℝ", "'b' on ℝ₊₊"),
         write={"edits": (("(y : ℝ₊₊) : !dcsn", "(y : ℝ) : !dcsn"),)},
     ),
     # the code 2 lies outside the set and leaves the member 1 without a
@@ -1109,7 +1112,7 @@ y(_age) ~ N(_age, 1)
     ),
     # the continuation state a read directly on the value line, across the
     # edge that draws no shock: the forward block's equation a = x_d supplies
-    # it (AAS's decision BH-4)
+    # it
     "input-perch-state": Example(
         rule="input-perch-state",
         text="@stage: t\n[id=arvl_to_dcsn, (x : ℝ) : !arvl -> (x_d : ℝ) : !dcsn] {\n    x_d = x\n}\n"
@@ -1252,11 +1255,11 @@ y(_age) ~ N(_age, 1)
         write={"text": SHOCK_BRANCHING},
     ),
     # the two rules of a compiled kernel, `kernel-form` here and
-    # `kernel-target` below: the smallest call of `compile_kernel` on a
+    # `kernel-target` below: the smallest read of `func` on a
     # corpus stage that breaks each
     # the application writes the derivative line in a marginal block of a
-    # block file (AMD-MB-001 §4.3); the example writes it in the decision
-    # builder's block of the stage file, the explicit way (D7)
+    # block file; the example writes it in the decision
+    # builder's block of the stage file, the explicit way
     "kernel-form": Example(
         rule="kernel-form",
         corpus="cons_savings_iid",
@@ -1268,11 +1271,11 @@ y(_age) ~ N(_age, 1)
             ),
         ),
         origin=CORPUS["cons_savings_iid"],
-        provokes="compile_kernel",
+        provokes="func",
         target="marginal:Derivative:1",
         address="cntn_to_dcsn.marginal",
         words=(
-            "'marginal:Derivative:1'",
+            "'cntn_to_dcsn.marginal:Derivative:1'",
             "cons_savings_iid:G:cntn_to_dcsn",
             "𝑑𝑢 := D_{c}(𝑢)",
             "not a closed-form function",
@@ -1298,19 +1301,17 @@ y(_age) ~ N(_age, 1)
         rule="kernel-target",
         corpus="cons",
         origin=CORPUS["cons"],
-        provokes="compile_kernel",
+        provokes="func",
         target="cntn_to_dcsn:Evaluation",
         address="cntn_to_dcsn",
-        words=("'cntn_to_dcsn:Evaluation'", "Evaluation box", "kernel(stage, box)"),
+        words=(
+            "'cntn_to_dcsn:Evaluation'",
+            "an Evaluation box",
+            "the operation's kernel at its math",
+        ),
         write={"target": "cntn_to_dcsn:Aggregation"},
     ),
-}
-
-
-# --- the examples of a name that reaches no piece, or two ---
-
-# The three failures of a name read against the pieces of a version.
-_TARGET_EXAMPLES = {
+    # the three failures of a name read against the pieces of a version
     "target-not-found": Example(
         rule="target-not-found",
         corpus="cons",
@@ -1346,15 +1347,11 @@ _TARGET_EXAMPLES = {
         words=(
             "'cntn_to_dcsn:Pullback'",
             "no box of a graph of this version",
-            "versions share no object",
+            "a query reads the boxes of the version it is asked of",
         ),
         write={"provokes": "same-version"},
     ),
 }
-
-for _rule, _example in _TARGET_EXAMPLES.items():
-    EXAMPLES[_rule] = dataclasses.replace(_example, rule=_rule)
-del _rule, _example
 
 # A dotted id `x.y` attaches its line to the line `x` of the block as a
 # property; the inverse Euler form with the ids `argmax.FOC` and `argmax.grid`
@@ -1499,8 +1496,8 @@ _FACTORY_EXAMPLES = {
         write={"connectors": [{"disc.a": "port.k"}]},
     ),
     # a connector written in the keyed form with a key beside from, to and
-    # fields; a connector whose endpoint names no field is no refusal since
-    # AMD-COMP-001 §3: it stands as a diagnostic of the trellis's selection
+    # fields; a connector whose endpoint names no field is no refusal: it
+    # stands as a diagnostic of the trellis's selection
     # of its connections, and the trellis is a draft
     "connector-names-no-field": Example(
         rule="",
@@ -1512,7 +1509,7 @@ _FACTORY_EXAMPLES = {
         write={"connectors": [{"from": "cons", "to": "port", "fields": {"a": "k"}}]},
     ),
     # two stages of one period declaring one parameter name with sets whose
-    # intersection is empty (AMD-COMP-001 §2.3): the registry's period holds
+    # intersection is empty: the registry's period holds
     # the two-node stage, whose `R` lies in ℝ₊₊, beside a copy of it named
     # `other` whose `R` lies in (-inf, 0); the stage texts are parsed and the
     # declarations reconciled, and no value is read

@@ -2,18 +2,18 @@
 name = "bellman-desktop"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.90"
-description = "A desktop window for the installed Bellman Workbench"
+rust-version = "1.94"
+description = "The desktop application of Bellman Workbench, which carries its own Python runtime"
 license = "MIT"
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
-tauri-plugin-deep-link = "2"
-tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
-tauri-plugin-dialog = "2"
+tauri = { version = "2.13.0", features = [] }
+tauri-plugin-deep-link = "2.6.3"
+tauri-plugin-single-instance = { version = "2.5.5", features = ["deep-link"] }
+tauri-plugin-dialog = "2.9.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 url = "2"
@@ -26,3 +26,12 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 
 [dev-dependencies]
 tempfile = "3"
+
+# The release build is stripped of its symbols and optimized across crates
+# in one unit. `panic = "abort"` is not set, since a panic would then end
+# the program without running `impl Drop for Server` (src/server.rs), the
+# code that stops the Workbench's servers when the program exits.
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

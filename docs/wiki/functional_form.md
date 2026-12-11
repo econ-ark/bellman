@@ -32,9 +32,9 @@ These are typed mathematical examples; Backus presents FP on a common object dom
 
 ## In staged problems
 
-After compatible [[connector|connectors]] identify their fields, the [[operator|operators]] of the [[stage|stages]] can be composed into the operator of a [[period]]. The [[operator#Kernels|law of motion]] and the [[aggregation|value aggregator]] remain whole operations in this account. Numerical methods used to implement them belong to [[methodization]].
+After compatible [[connector|connectors]] identify their variables, the [[operator|operators]] of the [[stage|stages]] can be composed into the operator of a [[period]]. The [[operator#Kernels|law of motion]] and the [[aggregation|value aggregator]] remain whole operations in this account. Numerical methods used to implement them belong to [[methodization]].
 
-Backus calls the functions or objects supplied to a form its parameters. In model documentation, reserve the bare word [[parameters]] for quantities defining the economy, and say *arguments of the form* when that distinction matters. [[asdl|ASDL fields]] are a different notion: named positions in a syntax constructor, not the economic [[field|fields]] of a stage.
+Backus calls the functions or objects supplied to a form its parameters. In model documentation, reserve the bare word [[parameters]] for the fixed numbers that define the economy, and say *arguments of the form* when that distinction matters. [[asdl|ASDL fields]] are a different notion: named positions in a syntax constructor, not the economic [[field|variables]] of a stage.
 
 ## Reference
 

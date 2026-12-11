@@ -34,9 +34,8 @@ def rules_in_order():
 
 
 def class_of(rule):
-    """The class of a rule: `author-facing` where the catalogue gives it an
-    operation of the Workbench, `internal` where it gives none, and
-    `public-API` otherwise, where it gives `query`."""
+    """The class of a rule: `author-facing` for an operation of the Workbench,
+    `internal` for no operation, and `public-API` for any other operation."""
     word = operation(rule)
     if not word:
         return "internal"
@@ -50,10 +49,8 @@ def problem_lines(problems):
 
 
 def unchecked_rows():
-    """Every row that states a rule the package does not yet check, as a
-    pair, the words that name the row in a report and then the row: the rows
-    of `SEMANTIC_RULES` with `checked` false, then the rows of
-    `UNCHECKED_ELSEWHERE`."""
+    """Every row that states a rule the package does not yet check, as a pair
+    of the words that name the row in a report and the row."""
     for row in SEMANTIC_RULES:
         if not row.checked:
             yield f"{row.section}, {row.item!r}", row

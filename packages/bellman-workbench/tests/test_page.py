@@ -31,7 +31,7 @@ The tests named `test_item_<n>_*` close the items of stage A:
    sentence, the graph stays dimmed and the file on disk is unchanged; a
    second tab's save and a save after an outside change with the time kept
    meet the choice and write nothing on their own;
-4. a click on a box shows `kernel()` of the piece in the panel and moves
+4. a click on a box shows `kernel.math` of the piece in the panel and moves
    the editor to the block's header line; the cursor entering a block
    selects its boxes in the view.
 
@@ -73,8 +73,8 @@ page stays live, in a conversation named by a digest of the folder's path
 orange on the page (5). Every server of these tests runs the stand-in of
 Matsya's client, `tests/matsya_stub.py`, and no test reaches the service.
 
-The test named `test_amd_mi_001_item_5_*` closes item 5 of AMD-MI-001 (the
-legend of the graph drawn and the selection ring): on `cons.bl` with its
+The test named `test_amd_mi_001_item_5_*` closes the item on the legend
+of the graph drawn and the selection ring: on `cons.bl` with its
 methods, the legend lists the levels, the bound methods and the marks the
 graph holds, the perches while the overlays are on and the roles of a
 field diagram, and the selected box has the ultramarine-light ring.
@@ -105,7 +105,6 @@ import base64
 import hashlib
 import json
 import os
-import re
 import time
 import urllib.request
 from pathlib import Path
@@ -113,6 +112,7 @@ from pathlib import Path
 import pytest
 
 from workbench_support import (
+    ENTRY_ROWS_JS,
     choose_option,
     choose_restriction,
     choose_view,
@@ -248,6 +248,7 @@ from workbench_support import (
 from bellman.stage import elaborate_text, layers_to_open, source_spans
 from bellman.trellis import load_recipe
 from bellman_workbench import matsya_client, model, recipe, trellis
+from bellman.stage.binding_verbs import methodize
 
 # the brand's files the page serves, copied from the site's
 BRAND = ROOT / "packages/bellman-workbench/bellman_workbench/public/brand"
@@ -283,10 +284,10 @@ def test_item_1_labels_drawn(page, server, original, model_folder):
     """The twelve node labels of the backward graph of cons.bl, bound as the
     page binds it, as the occurrence the folder's recipe names where one
     does (`recipe.find_occurrence`, `recipe.bind_occurrence`), so that a
-    method the recipe binds ends its box's label (AMD-MI-001, rule 4), and
+    method the recipe binds ends its box's label, and
     read from `model.collection`, are drawn in the view as SVG text
-    character for character, each line of a label one `tspan` of its text
-    (AMD-MI-001, rule 1), and each as many times as it labels a node; the
+    character for character, each line of a label one `tspan` of its text,
+    and each as many times as it labels a node; the
     only other texts drawn are the names of the three layers the view
     opens. After the `forward` button is clicked, the four labels of the
     forward graph are drawn, and the names of its two layers, which the
@@ -455,7 +456,7 @@ def test_item_3_refusal_placed_and_file_unchanged(page, server, cons_file, origi
     refusal at line 18, column 15, marks the gutter on line 18 and shows the
     package's sentence in the tooltip and in the list under the error mark,
     with the file and line 18 as its link, the panel's refusal naming its
-    place and its rule alone (AMD-MI-002 §6a rule 1); the view keeps its
+    place and its rule alone; the view keeps its
     graph, dimmed, while the refusal stands; the file on disk is unchanged."""
     refused_text = edited(original, 18, "    a = m_d - - c")
     (diagnostic,) = model.elaborate_buffer(refused_text, CONS).diagnostics
@@ -504,11 +505,10 @@ def test_item_3_refusal_placed_and_file_unchanged(page, server, cons_file, origi
 def test_item_3_second_tabs_save_meets_the_choice(page, browser, server, cons_file, original):
     """Two tabs hold cons.bl; B types on line 1; A adds a line and saves;
     B's save meets the compare, overwrite or reload choice, whose sentence
-    stands in the list under the error mark with the file (AMD-MI-002 §6a
-    rule 1); the disk keeps A's text and B's editor keeps its typing;
-    compare prints the unified diff of the two texts; reload puts A's text
-    into B's editor and closes the choice, which leaves the list, the disk
-    still A's."""
+    stands in the list under the error mark with the file; the disk keeps
+    A's text and B's editor keeps its typing; compare prints the unified
+    diff of the two texts; reload puts A's text into B's editor and closes
+    the choice, which leaves the list, the disk still A's."""
     context_b, page_b = new_tab(browser)
     try:
         open_cons(page, server)
@@ -591,7 +591,7 @@ def test_item_3_save_after_utime_meets_the_choice(page, server, cons_file, origi
 
 
 def test_item_4_box_shows_kernel_and_moves_editor(page, server, original):
-    """A click on the box `cntn_to_dcsn:Pullback` shows `str(kernel())` of
+    """A click on the box `cntn_to_dcsn:Pullback` shows `kernel.math` of
     the piece in the panel character for character (its card is copied by
     the button `card`, `test_card_button_copies_the_card`) and moves the
     editor's cursor to the header line of the block `cntn_to_dcsn`; the
@@ -733,10 +733,10 @@ def test_a1_item_2_refused_direction_shows_the_other_graph_and_the_counts(
     `constructed, forward refused` with the counts `model.counts` answers,
     and the panel's refusal at `entrepreneur_death.bl:17:1` under the rule
     word `not constructed by this version`, its sentence standing in the
-    list under the error mark with the file and line 17 (AMD-MI-002 §6a
-    rule 1); the `forward` button shows the one refusing node, whose panel
-    names line 17 and whose `item` button moves the editor to line 17. On
-    cons.bl the status line prints
+    list under the error mark with the file and line 17; the `forward`
+    button shows the one refusing node, whose panel names line 17 and whose
+    `item` button moves the editor to line 17. On cons.bl the status line
+    prints
     `5 blocks (3 backward, 2 forward), 5 builders, 20 wires`, the counts of
     the object: the specification's `3 builders` are the backward graph's,
     and the line prints the builders of both graphs, as
@@ -1178,7 +1178,7 @@ def test_lines_wrap_at_column_78(browser, server, original):
 def test_card_button_copies_the_card(page, server, original):
     """A click on the box `cntn_to_dcsn:Pullback` shows its kernel in the
     panel and not its card; the button `card` writes the card,
-    `str(denote())`, to the clipboard, and where the browser refuses the
+    `str(math)`, to the clipboard, and where the browser refuses the
     clipboard, shows it in the panel in a collapsed block. The clipboard is
     a stand-in installed in the page, which records the text or refuses it,
     so that the machine's clipboard is not touched."""
@@ -1222,7 +1222,9 @@ def test_brand_mark_title_and_favicon(page, server, model_folder):
         assert (BRAND / name).read_bytes() == (SITE_BRAND / name).read_bytes()
     page.goto(server)
     page.wait_for_selector(".bl-tree-file.bl-open", timeout=60_000)
-    assert page.title() == f"{model_folder.name} · Bellman Workbench"
+    # the browser writes the title a moment after it draws the open file's row
+    title = f"{model_folder.name} · Bellman Workbench"
+    wait_until(lambda: page.title() == title, 5.0, "the tab's title")
     mark = page.locator(".bl-main-bar .bl-mark img")
     assert mark.get_attribute("src").endswith("/static/assets/brand/favicon.svg")
     page.wait_for_function("() => document.querySelector('.bl-mark img').naturalWidth > 0")
@@ -1295,7 +1297,7 @@ def test_b_a_folder_whose_trellis_the_factory_refuses_opens_on_the_refusal(
     names its stages by key and the folder holds no recipe: the window opens
     on the trellis view with the mark of the factory's refusal in the
     panel, its rule and its address, the sentence standing in the list
-    under the error mark with the file and line 12 (AMD-MI-002 §6a rule 1),
+    under the error mark with the file and line 12,
     the status line `declaration/trellis.yml · refused`, and the button
     `open at the address` moves the editor to line 12 of that file; the
     stage files still open from the tree with their views (Review Focus
@@ -1339,7 +1341,7 @@ def test_b_the_restriction_input_restricts_the_view_and_shows_a_refusal_in_one_s
     element holding the restricted view `show_trellis` answers, and the
     status line names the restriction; `periods 7` marks the select as
     refused, the package's sentence standing in the list under the error
-    mark (AMD-MI-002 §6a rule 1), and keeps the view; `periods two` puts the
+    mark, and keeps the view; `periods two` puts the
     parser's sentence in its place, the select printing the text as
     written; `all` in the menu shows every occurrence again and clears the
     mark and the sentence (specification §3.1; Review Focus 2; amendment 02
@@ -1589,7 +1591,7 @@ def test_b_item_1_a_methods_file_chosen_for_an_occurrence_binds_it_and_keeps_the
         folder = model.open_folder(scratch_lifecycle)
         whole = trellis.show_trellis(folder, recipe.Source("recipe", RECIPE_FILE)).shown
         own = model.collection(
-            model.elaborate_buffer(stage_texts["cons"], "cons.bl").stage.methodize(
+            methodize(model.elaborate_buffer(stage_texts["cons"], "cons.bl").stage, 
                 str(scratch_lifecycle / "declaration/stages/cons/methods.vfi.bl")
             )
         )
@@ -2057,7 +2059,7 @@ def test_m_item_5_upsilon_is_periwinkle_and_nothing_is_orange_without_a_refusal(
     assert orange_marks(page) == ({"error mark"} if error_count(page) else set())
 
 
-# --- AMD-MI-001, the legend and the colors ---
+# --- The legend and the colors ---
 
 # The legend's groups as the page draws them: each group's key with its
 # entries, each entry's text with the computed fill and border of its
@@ -2276,20 +2278,21 @@ def test_g_a_refused_graph_draws_its_one_node_in_the_refusal_orange(
 def test_amd_mi_001_item_5_the_legend_lists_what_the_graph_holds_and_the_selection_ring_is_ultramarine_light(
     browser, server
 ):
-    """AMD-MI-001 item 5: in the Workbench on `cons.bl` with its addition,
+    """In the Workbench on `cons.bl` with its addition,
     bound as `periods[0] / cons` by the model folder's recipe,
     `declaration/spec.yml`, with its calibration, settings and methods, the
-    legend of `backward` is titled `cons calibrated methodized configured`
-    and, with the operative builders shown, holds the three levels the
+    legend of `backward` is titled `cons calibrated` while the declared
+    builders are shown and `cons calibrated methodized configured` with the
+    operative builders, and then holds the three levels the
     graph draws, each with its swatch, the two methods the addition types
     at their places, `!Linear  cntn_to_dcsn:Evaluation` and `!egm  policy`,
     the block whose builder the solution method opens (specification 0.7
     §4, D8; S7-W8), and the three marks, and no other tag; the declared
-    builders, the stage file elaborated alone, list no method (S7-U7). The
-    perches appear with `perch overlays`, each by its name and colored by
-    its custom property; the levels and the perches in sentence case
+    builders, the stage with its parameter values alone, list no method
+    (S7-U7). The perches appear with `perch overlays`, each by its name and
+    colored by its custom property; the levels and the perches in sentence case
     (design pass 13 §3; C12); the legend of `backward initial diagram`
-    lists `value  V≻, V, V≺`; and a selected box has the ring of
+    lists `value  V≻, V∼, V≺`; and a selected box has the ring of
     `--bl-graph-ring`, as specification §§2.1 and 5.3 prescribe. A
     transparent period swatch in the trellis shows its navy background at
     the center."""
@@ -2297,24 +2300,25 @@ def test_amd_mi_001_item_5_the_legend_lists_what_the_graph_holds_and_the_selecti
     try:
         open_file(tab, server, CONS)
         wait_until(
-            # the version's states after the name, joined by commas (the fix
-            # wave Q3b of unit Q, item 19; C8)
-            lambda: tab.locator(".bl-legend-name").all_text_contents()
-            == ["cons calibrated, methodized, configured"],
+            lambda: tab.locator(".bl-legend-name").all_text_contents() == ["cons calibrated"],
             30.0,
-            "the legend of cons with its methods",
+            "the legend of cons as declared",
         )
         # the declared builders list no method; the layers button shows the
         # operative builders, which list the two the addition types
         assert list(dict(tab.evaluate(LEGEND_GROUPS_JS))) == ["levels", "marks"]
         tab.click(".bl-layers-button")
         wait_until(
-            lambda: "methods" in dict(tab.evaluate(LEGEND_GROUPS_JS)),
+            lambda: tab.locator(".bl-legend-places").count() == 1,
             30.0,
-            "the methods in the legend of the operative builders",
+            "the table of the places in the legend",
         )
+        # the version's states after the name, joined by commas
+        assert tab.locator(".bl-legend-name").all_text_contents() == [
+            "cons calibrated, methodized, configured"
+        ]
         groups = dict(tab.evaluate(LEGEND_GROUPS_JS))
-        assert list(groups) == ["levels", "methods", "marks"]
+        assert list(groups) == ["levels", "marks"]
         assert groups["levels"] == [
             [
                 "Builder",
@@ -2336,17 +2340,12 @@ def test_amd_mi_001_item_5_the_legend_lists_what_the_graph_holds_and_the_selecti
         ]
         assert tab.locator(".bl-legend-swatch[data-level]").evaluate_all(
             "(all) => all.map((swatch) => swatch.dataset.level)"
-        ) == ["builder", "operator", "output"]
+        ) == ["builder", "operator", "output", "operator"]
         assert tab.locator(".bl-legend-swatch[style]").count() == 0
-        assert sorted(text for text, _, _ in groups["methods"]) == [
-            "!Linear  cntn_to_dcsn:Evaluation",
-            "!egm  policy",
-        ]
-        assert [text for text, _, _ in groups["marks"]] == ["· !tag", "at 𝑐", "𝑔≺, 𝑔≻"]
-        # the tags the legend's whole text holds: the two methods' and the
-        # mark's own
-        legend = tab.locator(".bl-legend").text_content()
-        assert set(re.findall(r"!\w[\w-]*", legend)) == {"!egm", "!Linear", "!tag"}
+        assert tab.locator(".bl-legend-places").text_content() == "PlaceMethodHandlercntn_to_dcsn.evaluate!Linearcons-port:_make_interppolicy!egmcons-port:egm"
+        assert [text for text, _, _ in groups["marks"]] == ["Handler's boxes", "at 𝑐∼", "𝑔≺, 𝑔≻"]
+        # the tags of the legend: the two methods of the table of the places
+        assert set(tab.locator(".bl-legend-method").all_text_contents()) == {"!egm", "!Linear"}
 
         tab.click(".bl-overlays-button")
         wait_until(
@@ -2368,7 +2367,7 @@ def test_amd_mi_001_item_5_the_legend_lists_what_the_graph_holds_and_the_selecti
 
         choose_view(tab, "initial", "backward")
         wait_until(
-            lambda: "value  V≻, V, V≺"
+            lambda: "value  V≻, V∼, V≺"
             in [text for text, _, _ in dict(tab.evaluate(LEGEND_GROUPS_JS)).get("roles", [])],
             10.0,
             "the fields of the role value in the legend",
@@ -2605,7 +2604,7 @@ def test_t_item_3_add_field_writes_the_header_the_rule_names(page, server, cons_
     on it selects nothing; one undo returns the file's text, the status
     line reading `constructed`. `c`, declared on line 17, is written
     nowhere: the box is marked as refused and the list under the error mark
-    says where `c` is declared, with the file (AMD-MI-002 §6a rule 1), a
+    says where `c` is declared, with the file, a
     refusal that still stands after the loop's pause."""
     line_13 = "[id=arvl_to_dcsn, (m : Xm) : !arvl -> (m_d : Xm, h : ℝ₊) : !dcsn] {"
     line_17 = "[id=dcsn_to_cntn, (m_d, c : !ctrl @ ℝ₊₊, h) : !dcsn -> (a : Xa) : !cntn] {"
@@ -2693,9 +2692,8 @@ def test_t_item_5_the_set_cell_expands_the_extensions_shortcuts(page, server, or
 def test_t_item_4_the_continuation_table_of_ret_choice_has_one_group_per_branch(
     page, server_on, retirement_folder
 ):
-    """`declaration/stages/ret_choice/ret_choice.bl` of the retirement copy
-    (unit T, item 4; rule 5, T-C12; AMD-MI-002 §5 rule 2, A2-D12): the
-    continuation table holds `work` with a_w and the two values the
+    """`declaration/stages/ret_choice/ret_choice.bl` of the retirement copy:
+    the continuation table holds `work` with a_w and the two values the
     builder joining `cntn` and `dcsn` types on its states, `retire` with
     a_r and its two values, and the group `all branches` with no row,
     each group with its box; `h`, `ℝ₊`, `state` under `work` writes into
@@ -3199,8 +3197,8 @@ def test_g_a_layout_refused_and_a_file_not_loaded_stand_in_the_error_list(page, 
 
 def test_r_a_record_under_the_earlier_key_is_not_read(page, server, model_folder):
     """Review Focus 1 of unit R's plan (R-D16): the browser's storage holds,
-    before the page loads, a record of the sizes under the key AMD-MI-002
-    wrote, `bellman-workbench sizes <folder>`, with a folder of 400 px and
+    before the page loads, a record of the sizes under the earlier key,
+    `bellman-workbench sizes <folder>`, with a folder of 400 px and
     the height of the Matsya window, 250 px; the page does not read it, and
     the folder's column is 170 px wide, frame 7b's width."""
     page.goto(server)
@@ -3687,8 +3685,9 @@ def test_status_categorizes_a_connector_error_with_successful_bindings(
         context.close()
 
 
-def test_status_categorizes_partial_stage_binding(browser, server_on, tmp_path):
-    """A rejected calibration is visible even if the stage has bound methods and settings."""
+def test_status_reads_bindings_refused_for_a_refused_calibration(browser, server_on, tmp_path):
+    """A refused calibration ends the steps: the status line reads
+    `bindings refused`, and the error mark links the calibration source."""
     from workbench_support import PORTFOLIO_CHOICE, open_tree_file
 
     folder = repository_copy(PORTFOLIO_CHOICE, tmp_path / "portfolio-choice")
@@ -3705,7 +3704,7 @@ def test_status_categorizes_partial_stage_binding(browser, server_on, tmp_path):
             30.0, "the calibration error",
         )
         assert "constructed" in status_text(tab)
-        assert "partially bound" in status_text(tab)
+        assert "bindings refused" in status_text(tab)
         button = tab.locator(".bl-error-mark")
         assert "Binding error" in button.inner_text()
         button.click()

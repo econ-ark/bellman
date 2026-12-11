@@ -1,62 +1,13 @@
 """The union of a stage file and its additions, on their parsed trees.
 
-A methods file is an addition to its stage file: a `.bl` file whose first line
-is `@methods: <stage>`, read by the stage grammar, whose items the union adds
-to the items of the stage file (specification 0.7 §4, the eight rules as
-decided on 4 November 2026). `union` takes the parsed stage file and its parsed
-additions, each the pair `(term, spans)` that `parse_with_spans` answers, and
-answers the same pair for the unioned file: one `FILE` term, which the
-construction reads as if every entry and line had been written in the stage
-file, and the span table that names, for every item, the file and the position
-it was written at. That provenance is what defines the declared level of the
-stage, the stage file's own tree, the tables of the parameters and of the
-settings, and the erasure of the additions.
-
-The rules, each on the constructors of the term and on nothing else:
-
-1. The stage file names itself, `@stage: x`, and each addition names that
-   stage, `@methods: x`; the addition's line is consumed, and a metadata line
-   of another key is one with the stage file's line of that key or is refused.
-2. A file-level declaration, assignment, law or function definition of an
-   addition is appended after the stage file's items; an item equal to one an
-   earlier file holds is one item, and a name defined in two files with
-   different content is refused.
-3. A block of an addition whose `id` the union holds merges with that block;
-   a block with an id the union lacks is kept whole; a nested block merges by
-   its `label` under its parent, and a label the parent lacks is refused.
-4. The entries of a header are a keyed collection: a tag by its text, a pair by
-   its key, a typing entry or a handler binding by the path of the component
-   it types, read relative to the block and refused when its first segment
-   names another block, and the signature coordinate by coordinate with
-   identity by field name, the stage's typing kept, a differing type refused,
-   an empty side adding nothing and a perch word on a side agreeing. Two
-   entries with one key and equal content are one; with different content
-   they are refused.
-5. The lines of an addition's block are appended after the block's lines; a
-   line id written twice in one block is refused. The reading of a block
-   under the word of its method component at two levels is the elaborator's
-   (`bellman.stage.levels.operative_level`), so that this module
-   knows no word of the vocabulary.
-6. The erasure: the stage file's own tree is the parsed pair the caller gave,
-   and every item of the union carries its file, so that the items whose
-   file is the stage file's are the stage file's items.
-7. A typing entry or a handler binding written at file level is attached to
-   the annotation of the innermost block its path names, a nested block by its
-   label among them, with the rest of the path relative to that block; one
-   whose first segment names no block stays at file level, keyed by its path.
-8. An entry is appended to the annotation it is attached to; a coordinate is
-   appended to the side of the signature its arrow names.
-
-A typing entry or a handler binding the stage file itself writes, in a header
-or at file level, is kept and attached as an addition's is (rules 7 and 8), the
-explicit way of writing the same entries, and the construction binds it with
-the additions' entries (`bellman.stage.places`).
-The refusals of the union are `ConstructionError`s under `declared-twice`,
-`label-not-in-parent`, `type-conflict` and `metadata-mismatch`, each positioned
-at the item of the later file, naming the position of the earlier item in its
-sentence and carrying that item as a related location under the role
-`original declaration` (Model Interface 0.9 §4).
-"""
+An addition is a `.bl` file whose first line is `@methods: <stage>`.
+The eight rules: (1) an addition names the stage, and its metadata agrees;
+(2) a file-level item is appended, and a name is defined once or identically;
+(3) a block merges by its id, a nested block by its label under its parent;
+(4) the entries of a header are keyed; (5) a block's lines are appended;
+(6) every item carries its file; (7) a typing entry at file level is attached
+to the block its path names; (8) an entry is appended to its annotation.
+The refusals of the union are `ConstructionError`s at the later file's item."""
 
 from __future__ import annotations
 
@@ -66,9 +17,9 @@ from types import MappingProxyType
 
 from bellman.refusals import construction_error, location
 from bellman.syntax import terms as T
-from bellman.syntax.lower import ParsedFile, item_addresses
+from bellman.syntax.lower import ParsedFile, _written_name, is_typing_entry, item_addresses
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import PERCH_OF_SIDE, ROLE_WORD, VALUE_ROLES, WRITTEN_MARK
+from bellman.syntax.vocabulary import PERCH_OF_SIDE, ROLE_WORD, VALUE_ROLES
 
 __all__ = ("ADDITION_KEY", "STAGE_KEY", "is_typing_entry", "union")
 
@@ -434,16 +385,7 @@ class _Union:
         the front of the path; a first segment that names another block is
         refused; a first segment that names a nested block of the block
         descends into it."""
-        segments = list(subject.segments)
-        for prefix in (path, path[-1:] if len(path) > 1 else ()):
-            n = len(prefix)
-            if (
-                n
-                and len(segments) > n
-                and all(s.name == name and not s.selectors for s, name in zip(segments, prefix))
-            ):
-                segments = segments[n:]
-                break
+        segments = _relative_segments(path, list(subject.segments))
         if segments[0].name in self.block_ids and not segments[0].selectors:
             other = self.blocks.get(segments[0].name)
             where = (
@@ -526,15 +468,20 @@ class _Union:
             base, added = getattr(merged, subject), getattr(entry.typing, subject)
             coordinates = list(base.coordinates)
             index = {
-                _written(c): i for i, c in enumerate(coordinates) if isinstance(c, T.Coordinate)
+                _written_name(c): i
+                for i, c in enumerate(coordinates)
+                if isinstance(c, T.Coordinate)
             }
             for coordinate in added.coordinates:
-                if not isinstance(coordinate, T.Coordinate) or _written(coordinate) not in index:
+                if (
+                    not isinstance(coordinate, T.Coordinate)
+                    or _written_name(coordinate) not in index
+                ):
                     coordinates.append(coordinate)
                     if isinstance(coordinate, T.Coordinate):
-                        index[_written(coordinate)] = len(coordinates) - 1
+                        index[_written_name(coordinate)] = len(coordinates) - 1
                     continue
-                at = index[_written(coordinate)]
+                at = index[_written_name(coordinate)]
                 stated = coordinates[at]
                 if not coordinate.classifiers:
                     continue
@@ -544,21 +491,22 @@ class _Union:
                     )
                     continue
                 if not _same_typing(stated.classifiers, coordinate.classifiers):
-                    field = f"{side}.{_written(coordinate)}"
+                    field = f"{side}.{_written_name(coordinate)}"
                     raise self.refuse(
                         "type-conflict",
                         number,
                         f"{address}.{field}",
-                        f"the coordinate {_written(coordinate)!r} on the {_SIDE_WORD[side]} side "
+                        f"the coordinate {_written_name(coordinate)!r} "
+                        f"on the {_SIDE_WORD[side]} side "
                         f"of block {node.address!r} is typed `{_typing_text(stated.classifiers)}` "
                         f"at {self.where(held.source, f'{node.address}.{field}')} and "
-                        f"`{_typing_text(coordinate.classifiers)}` here; the field names "
+                        f"`{_typing_text(coordinate.classifiers)}` here; the variable names "
                         f"determine the signature and the stage's typing is kept, so write the "
                         f"coordinate without a type or with the stage's",
                         related=(self.location(held.source, f"{node.address}.{field}"),),
                         write=(
-                            f"Write `{_written(coordinate)}` without a type, or with the "
-                            f"stage's, `{_written(coordinate)} : "
+                            f"Write `{_written_name(coordinate)}` without a type, or with the "
+                            f"stage's, `{_written_name(coordinate)} : "
                             f"{_typing_text(stated.classifiers)}`"
                         ),
                     )
@@ -711,16 +659,18 @@ def _path_of(block):
     return (block_id,) if block_id is not None else ()
 
 
-def is_typing_entry(typing):
-    """Whether a `Typer`'s typing is a typing entry or a handler binding of
-    specification 0.7, `policy.method : !egm`, `policy.grid : !Cartesian(…)`
-    or `policy.handler : "cons-port:egm"`: a `Handler`, or a `Declaration`
-    whose subject is a `Path`; a signature and a field's declaration are
-    neither. The one predicate, read by the union, the declaration pass, the
-    fold and the writer of the typing entries."""
-    return isinstance(typing, T.Handler) or (
-        isinstance(typing, T.Declaration) and isinstance(typing.subject, T.Path)
-    )
+def _relative_segments(path, segments):
+    """The `segments` of a path less the block's address `path`, or in a
+    nested block its label alone, at their front; all of them otherwise."""
+    for prefix in (path, path[-1:] if len(path) > 1 else ()):
+        n = len(prefix)
+        if (
+            n
+            and len(segments) > n
+            and all(s.name == name and not s.selectors for s, name in zip(segments, prefix))
+        ):
+            return segments[n:]
+    return segments
 
 
 def _is_typing_entry(item):
@@ -729,9 +679,8 @@ def _is_typing_entry(item):
 
 
 def _defined_names(item):
-    """The keys a file-level item defines: each declared name, the target of
-    an assignment, the name of a function or correspondence definition, the
-    subjects of a law; none for an item that defines no name."""
+    """The keys a file-level item defines, by its kind; none for an item that
+    defines no name."""
     if isinstance(item, T.Declare) and isinstance(item.declaration, T.Declaration):
         return tuple(_stems(item.declaration.subject))
     if isinstance(item, T.Statement):
@@ -754,18 +703,9 @@ def _stems(subject):
             yield from _stems(coordinate.inner)
 
 
-def _written(coordinate):
-    """A listed field as the file writes it, its stem with its perch mark,
-    `V[>]`, `V[<]` or `c`, the identity of a coordinate in a signature."""
-    if coordinate.at is None:
-        return coordinate.stem
-    return coordinate.stem + WRITTEN_MARK[PERCH_OF_SIDE[type(coordinate.at.side)]]
-
-
 def _canonical(classifier):
-    """A classifier as the comparison of two typings reads it: a finite set
-    of labels by its members and not by their order, every other classifier
-    as the term it is."""
+    """A classifier as the comparison of two typings reads it: a finite set of
+    labels by its members and not by their order."""
     if isinstance(classifier, T.Domain) and isinstance(classifier.space, T.FiniteSet):
         return ("labels", frozenset(classifier.space.members))
     return classifier

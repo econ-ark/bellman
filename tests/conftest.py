@@ -49,6 +49,8 @@ from shared_stage_fixtures import (  # noqa: E402
 from two_sets import (  # noqa: E402
     pytest_addoption,
     pytest_collection_modifyitems,
+    pytest_configure,
+    pytest_configure_node,
     pytest_report_header,
 )
 
@@ -79,6 +81,8 @@ __all__ = [
     "port",
     "pytest_addoption",
     "pytest_collection_modifyitems",
+    "pytest_configure",
+    "pytest_configure_node",
     "pytest_report_header",
     "retiree_death",
     "sa_savings",

@@ -5,6 +5,9 @@ topic: [applications]
 ---
 # ConsMarkov — Formal MDP Document
 
+> [!note] Status
+> This page is an experimental record of 18 February 2026, written from the HARK model and the earlier dolo-plus file `ConsMarkov_stage.yaml` beside it; it predates the current language, in which a stage is written in a `.bl` stage file with three perches, arrival, decision and continuation, and in which this page's *prestate* is the arrival state, its *twist* is the connector between periods, and the variables it labels *poststate* at the decision perch are decision states.
+
 *Auto-generated from HARK model specification*
 
 ---

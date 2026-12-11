@@ -36,7 +36,7 @@
    each leaving its writer's card at a plug of its own (design pass 12 §2).
    In a stage's builders graph a value is one wire, drawn as a line of its
    own with the arrowhead a stage graph's wire keeps, and nothing is
-   bundled (AMD-MB-001 §5.4): a value carries its derivatives, which a
+   bundled: a value carries its derivatives, which a
    port's hover lists under the wire's label, one per line, `D_{m_d}𝑉`
    for each coordinate the value's stated derivative lines name
    (`derivativeLabels`); a measure, a control or a field wire is likewise
@@ -181,6 +181,30 @@
   G.periodBottom = 16;
   G.periodGap = 40;
   G.rootEdge = 20;
+  // The signs of the methods and the handlers of a stage, every y from the outer top edge of its piece: a handler line, 16 px high; its top in a box, in a closed builder
+  // and in an open frame, and the height it adds to a box and to the head of an open frame; the head of a frame with
+  // a handler line, inside which no wire is drawn; the padding beside the boxes of a frame with a cover line; the
+  // cover line's left edge and top; the handler mark's left edge in an open frame and in a box or a closed builder,
+  // its width and height, and the room after it; the room between two handlers of one line; the greatest width a
+  // handler line asks of its piece; and the width a method mark adds to a box
+  G.handlerLine = 16;
+  G.boxHandlerTop = 29;
+  G.boxHandlerGrow = 20;
+  G.closedHandlerTop = 34;
+  G.headHandlerTop = 32;
+  G.headHandlerGrow = 24;
+  G.headCover = 51;
+  G.coverIndent = 18;
+  G.coverX = 10;
+  G.coverTop = 46;
+  G.handlerMarkX = 9;
+  G.boxHandlerMarkX = 10;
+  G.handlerMarkW = 3;
+  G.handlerMarkH = 11;
+  G.handlerMarkGap = 6;
+  G.handlerGap = 12;
+  G.handlerMax = 260;
+  G.markRoom = 30;
 
   // The word of the control that adds a period, in the gap between two
   // periods, and of the control that adds a stage, in a period's head, each
@@ -379,7 +403,7 @@
   var UNJOINED_FIELD = /\/unjoined:[^/]+$/;
   // The perch's sign at the end of a field's label, which the side of the
   // field's port on a card says (design pass 5 §2).
-  var PERCH_SIGN = /[≺≻]$/;
+  var PERCH_SIGN = /[≺∼≻]$/;
 
   /* The words a card prints for the field whose label the graph JSON
      writes `label` (design pass 5 §2): `branch`, the branch of a branching
@@ -426,12 +450,11 @@
 
   // The one role of a wire that carries a function of the state, as the
   // exporter writes it on a port: the value, the field a stage file marks
-  // `!vlu`; a value's derivatives are a property of the value and no wire
-  // (AMD-MB-001 §3).
+  // `!vlu`; a value's derivatives are a property of the value and no wire.
   var VALUE_ROLES = ['value'];
   // The perch's sign or the opening of the coordinates, which end a
   // function's name in a port's label.
-  var NAME_END = /[≺≻(]/;
+  var NAME_END = /[≺∼≻(]/;
 
   /* The name of the function a join carries into the reading port `port`
      where the port's role is a value role (AAS, L-D26; design pass 7 §3):
@@ -445,8 +468,8 @@
   }
 
   /* The derivatives the value wire read at `port` carries by a stated line,
-     as the port's hover lists them under the wire's label (AMD-MB-001
-     §5.4): the exporter's `derivatives`, the coordinates named, each as
+     as the port's hover lists them under the wire's label:
+     the exporter's `derivatives`, the coordinates named, each as
      `D_{m_d}𝑉`, the operator roman and the function's name as `valueName`
      gives it; none for a port whose value states no derivative. */
   function derivativeLabels(port) {
@@ -833,6 +856,73 @@
   }
 
 
+  /* The two parts of the handler `handler` as a handler line prints them:
+     the text up to its last colon, with that colon, and the text after
+     it; a handler without a colon gives an empty first part. */
+  function handlerParts(handler) {
+    var text = String(handler), cut = text.lastIndexOf(':');
+    return [text.slice(0, cut + 1), text.slice(cut + 1)];
+  }
+
+  /* The width t of the handlers `handlers` of one handler line: for each
+     handler its handler mark, the room after
+     the mark and its two parts in their faces, `handler` and
+     `handler-name`, and G.handlerGap between two handlers. */
+  function handlerWidth(handlers, measure) {
+    return (handlers || []).reduce(function (t, handler, i) {
+      var parts = handlerParts(handler);
+      return t + (i ? G.handlerGap : 0) + G.handlerMarkW + G.handlerMarkGap +
+        (parts[0] ? measure(parts[0], 'handler') : 0) + measure(parts[1], 'handler-name');
+    }, 0);
+  }
+
+  /* The parts of the route `points`, a list of points, that lie outside
+     every rectangle `{x, y, width, height}` of `rects`, each a list of
+     points in the route's order: no wire is drawn inside the head of a
+     frame with a handler line.
+     A part of a segment that runs along a rectangle's edge stays; a part
+     inside a rectangle goes, and the route is cut at the edge. A route
+     outside every rectangle gives itself, as one part. */
+  function outsideHeads(points, rects) {
+    var parts = [], part = null;
+    function same(a, b) { return Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01; }
+    function keep(a, b) {
+      if (same(a, b)) return;
+      if (!part || !same(part[part.length - 1], a)) { part = [a]; parts.push(part); }
+      part.push(b);
+    }
+    for (var i = 1; i < points.length; i++) {
+      var a = points[i - 1], b = points[i], hidden = [];
+      rects.forEach(function (r) {
+        // the parameters t of the points a + t (b - a) inside the rectangle, on each axis in turn; a segment
+        // parallel to an axis lies inside only where its fixed coordinate lies strictly between the two edges
+        var lo = 0, hi = 1, start = [a.x, a.y], step = [b.x - a.x, b.y - a.y], low = [r.x, r.y], high = [r.x + r.width, r.y + r.height];
+        for (var k = 0; k < 2; k++) {
+          if (Math.abs(step[k]) < 1e-9) {
+            if (start[k] <= low[k] || start[k] >= high[k]) { lo = 1; hi = 0; }
+            continue;
+          }
+          var t0 = (low[k] - start[k]) / step[k], t1 = (high[k] - start[k]) / step[k];
+          lo = Math.max(lo, Math.min(t0, t1));
+          hi = Math.min(hi, Math.max(t0, t1));
+        }
+        if (hi - lo > 1e-9) hidden.push([lo, hi]);
+      });
+      // the point of the segment at the parameter t, to a thousandth of a pixel
+      var at = function (t) {
+        return { x: Math.round((a.x + t * (b.x - a.x)) * 1000) / 1000, y: Math.round((a.y + t * (b.y - a.y)) * 1000) / 1000 };
+      };
+      hidden.sort(function (p, q) { return p[0] - q[0]; });
+      var from = 0;
+      hidden.forEach(function (h) {
+        if (h[0] > from) keep(from === 0 ? { x: a.x, y: a.y } : at(from), at(h[0]));
+        from = Math.max(from, h[1]);
+      });
+      if (from < 1) keep(from === 0 ? { x: a.x, y: a.y } : at(from), { x: b.x, y: b.y });
+    }
+    return parts.filter(function (p) { return p.length > 1; });
+  }
+
   /* The size of a box and the places of its ports. `dir` is the direction of
      the layer the box stands in: wires enter at the top and leave at the
      bottom when it is DOWN, enter at the left and leave at the right when RIGHT.
@@ -858,7 +948,17 @@
     if (spec.period && !spec.outputs.some(function (p) { return portLabel(p); })) return periodGeometry(spec, dir, measure);
     if (spec.marker) return markerGeometry(spec, dir, measure);
     if (spec.fields) return fieldsGeometry(spec, dir, measure);
-    var text = measure(spec.label, spec.role || 'label'), cut = !!spec.cut && !spec.toggle && text > G.labelMax;
+    // With the signs of the methods and the handlers (`spec.signs`, the piece's record, empty for a piece without one): the label
+    // is measured without its tag; a method mark adds G.markRoom to a box and G.toggle to a closed builder; a handler
+    // line asks t + 20 of a box and t + 27 of a closed builder, at most G.handlerMax, and adds G.boxHandlerGrow to
+    // a box's height, a closed builder keeping its height
+    var signs = spec.signs || null, tagAt = signs ? String(spec.label).indexOf(' · !') : -1;
+    var marked = !!signs && (spec.toggle ? !!signs.markClosed : !!signs.mark);
+    var markW = marked ? (spec.toggle ? G.toggle : G.markRoom) : 0;
+    var lineW = signs && (signs.handlers || []).length ?
+      Math.min(handlerWidth(signs.handlers, measure) + (spec.toggle ? 27 : 20), G.handlerMax) : 0;
+    var grow = lineW && !spec.toggle ? G.boxHandlerGrow : 0;
+    var text = measure(tagAt < 0 ? spec.label : spec.label.slice(0, tagAt), spec.role || 'label'), cut = !!spec.cut && !spec.toggle && text > G.labelMax;
     // The two one-pixel borders stand outside the measured text and padding.
     var labelW = (cut ? G.labelMax : text) + (spec.toggle ? G.toggle + 6 : 0) + 2;
     var subW = spec.sub ? measure(spec.sub, 'port') + 2 : 0;
@@ -880,15 +980,15 @@
     if (dir === 'DOWN') {
       var slots = outs.map(function (o) { return Math.max(o.w, G.portMin); });
       var rowW = slots.reduce(function (a, b) { return a + b; }, 0) + Math.max(0, outs.length - 1) * G.portGap;
-      w = Math.max(minW, labelW + 2 * G.padX, subW + 2 * G.padX, rowW + 2 * G.padX, ins.length * 14 + 2 * G.padX);
-      h = Math.max(minH, padTop + head + (anyOut ? 3 + G.portH : 0) + padBottom);
+      w = Math.max(minW, labelW + 2 * G.padX + markW, subW + 2 * G.padX, rowW + 2 * G.padX, ins.length * 14 + 2 * G.padX, lineW);
+      h = Math.max(minH, padTop + head + (anyOut ? 3 + G.portH : 0) + padBottom) + grow;
       var x = (w - rowW) / 2;
       outs.forEach(function (o, i) { o.x = Math.round(x + slots[i] / 2); o.y = h; o.side = 'SOUTH'; x += slots[i] + G.portGap; });
       ins.forEach(function (p, i) { p.x = Math.round(w * (i + 1) / (ins.length + 1)); p.y = 0; p.side = 'NORTH'; });
     } else {
       var colW = outs.reduce(function (a, o) { return Math.max(a, o.w); }, 0);
-      w = Math.max(minW, G.padX + Math.max(labelW, subW) + (anyOut ? 14 + colW : 0) + G.padX);
-      h = Math.max(minH, padTop + head + padBottom, (anyOut ? outs.length * G.sideRow : 0) + 10, ins.length * 12 + 10, outs.length * 12 + 10);
+      w = Math.max(minW, G.padX + Math.max(labelW + markW, subW) + (anyOut ? 14 + colW : 0) + G.padX, lineW);
+      h = Math.max(minH, padTop + head + padBottom, (anyOut ? outs.length * G.sideRow : 0) + 10, ins.length * 12 + 10, outs.length * 12 + 10) + grow;
       var top = (h - outs.length * G.sideRow) / 2;
       outs.forEach(function (o, i) { o.x = w; o.y = Math.round(top + i * G.sideRow + G.sideRow / 2); o.side = 'EAST'; });
       ins.forEach(function (p, i) { p.x = 0; p.y = Math.round(h * (i + 1) / (ins.length + 1)); p.side = 'WEST'; });
@@ -923,6 +1023,10 @@
   function build(m, opened, options, measure) {
     options = options || {};
     var override = options.direction || null, records = options.builders || {};
+    // the signs of the methods and the handlers: the mapping `pieces` of the entries record of the graph shown, by node id, or null,
+    // with which the layout is the layout without signs; and the handlers that the piece `id` prints on its line
+    var signs = options.signs || null;
+    function handlersOf(id) { return (signs && signs[id] && signs[id].handlers) || []; }
     function unfolded(ns) {
       return options.unfold === true || (Array.isArray(options.unfold) && options.unfold.indexOf(ns) >= 0);
     }
@@ -959,8 +1063,14 @@
       return childLayers(ns).some(function (k) { return open.has(k) && dirOf(k) !== mine; });
     }
     // the height of the head of the open layer `ns`: a period's of the graph's root, G.periodHeader (M-D15), and
-    // G.layerHeader for every other
-    function headerOf(ns) { return PERIOD.test(ns) && !m.layers[ns].parent ? G.periodHeader : G.layerHeader; }
+    // G.layerHeader for every other, and G.headHandlerGrow more for a layer that prints a handler line
+    function headerOf(ns) {
+      if (PERIOD.test(ns) && !m.layers[ns].parent) return G.periodHeader;
+      return G.layerHeader + (handlersOf(m.layers[ns].id).length ? G.headHandlerGrow : 0);
+    }
+    // whether the open layer `ns` draws a cover line: it prints a handler line and is laid out downward; its boxes
+    // then stand G.coverIndent from each side edge
+    function coverOf(ns) { return handlersOf(m.layers[ns].id).length > 0 && dirOf(ns) === 'DOWN'; }
     function layerOptions(ns, isRoot) {
       var o = {
         'elk.algorithm': 'layered',
@@ -1012,7 +1122,8 @@
         o['elk.padding'] = '[top=' + (headerOf(ns) + G.periodTop) + ',left=' + G.periodLeft + ',bottom=' + G.periodBottom + ',right=' + G.periodRight + ']';
       } else {
         o['elk.portConstraints'] = 'FIXED_SIDE';
-        o['elk.padding'] = '[top=' + (headerOf(ns) + G.layerPad) + ',left=' + G.layerPad + ',bottom=' + G.layerPad + ',right=' + G.layerPad + ']';
+        var side = coverOf(ns) ? G.coverIndent : G.layerPad;
+        o['elk.padding'] = '[top=' + (headerOf(ns) + G.layerPad) + ',left=' + side + ',bottom=' + G.layerPad + ',right=' + side + ']';
       }
       return o;
     }
@@ -1071,6 +1182,11 @@
       // a period's layer of a graph with `add` controls holds `Stage` after the Codicon `add` between its name
       // and its toggle (K-D14; design pass 13 §2, rule 8)
       if (options.adds && PERIOD.test(ns)) least += G.addIcon + G.addGap + measure(STAGE_WORDS, 'small') + 2 * G.addPad + G.stageGap;
+      // with the signs of the methods and the handlers, a method mark adds G.toggle, and a handler line asks
+      // t + 27, at most G.handlerMax
+      var mine = signs ? signs[L.id] || {} : null;
+      if (mine && mine.mark) least += G.toggle;
+      if (mine && handlersOf(L.id).length) least = Math.max(least, Math.min(handlerWidth(mine.handlers, measure) + 27, G.handlerMax));
       least = Math.ceil(Math.max(G.layerW, least));
       // an open layer of the root of a graph `arrange` aligns is as wide as its content, which `arrange` widens
       var minimum = aligned && !L.parent ? 0 : least;
@@ -1080,6 +1196,8 @@
       container(L.parent).children.push(elk);
       boxes[L.id] = { id: L.id, type: 'layer', open: true, namespace: ns, name: L.name, layer: L, parent: L.parent ? L.parent + LAYER_ENDING : null,
                       least: least };
+      // the piece's record of the signs, and whether the layer draws a cover line, with the signs alone
+      if (signs) { boxes[L.id].signs = mine; boxes[L.id].cover = coverOf(ns); }
     });
 
     /* The bundles of AAS's decision L-D25 (design pass 7 §3): the wires
@@ -1121,7 +1239,7 @@
        closed period.
        In a stage's builders graph (`boxed`) no wire belongs to a bundle: a
        value is one wire, and its derivatives are listed in its ports'
-       hovers (AMD-MB-001 §5.4). */
+       hovers. */
     var split = options.split || [];
     var pairBundles = [], pairOf = {};
     var initialRoutes = new Map();
@@ -1156,7 +1274,7 @@
     // bundle holds: within a period, the names of its two cards, and, for a wire that carries a value role,
     // within a period or between two, the names of its two ends and the branch of its route (design pass 12 §2)
     function bundleKey(w, a, b) {
-      // in a stage's builders graph a value is one wire and no wire belongs to a bundle (AMD-MB-001 §5.4)
+      // in a stage's builders graph a value is one wire and no wire belongs to a bundle
       if (boxed) return null;
       var value = carriesValue(w), from = bundleEnd(a, w.from, value), to = bundleEnd(b, w.to, value);
       if (!from || !to || from === to) return null;
@@ -1259,7 +1377,7 @@
         if (b.node) drawnAt(w.to + '::in::' + w.into, tp);
         (hovers[sp] = hovers[sp] || []).push(label);
         (hovers[tp] = hovers[tp] || []).push(label);
-        // the derivatives the value carries by statement, under its label (AMD-MB-001 §5.4)
+        // the derivatives the value carries by statement, under its label
         derivativeLabels(outPort.attrs.derivatives ? outPort : inPort).forEach(function (line) {
           hovers[sp].push(line);
           hovers[tp].push(line);
@@ -1503,6 +1621,7 @@
                    builderNames: held.map(function (k) { return m.layers[k].name; }),
                    builderRecords: held.map(function (k) { return records[k] || null; }),
                    width: (options.widths || {})[ns] || 0 };
+      if (signs) spec.signs = signs[L.id] || {};
       var geom = boxGeometry(spec, dir, measure);
       var elk = { id: L.id, width: geom.width, height: geom.height };
       addPorts(elk, geom, L.id);
@@ -1536,6 +1655,7 @@
       var spec = { label: n.label, cut: stageView,
                    inputs: boxed ? n.inputs.filter(function (p) { return !dropped(id + '::in::' + p.id); }) : n.inputs,
                    outputs: boxed ? n.outputs.filter(function (p) { return !dropped(id + '::out::' + p.id); }) : n.outputs };
+      if (signs) spec.signs = signs[id] || {};
       var type = 'operator';
       if (kind === 'field') { type = 'field'; spec.sub = n.attrs.set || ''; }
       else if (kind === 'block') { type = 'block'; spec.role = 'layer'; }
@@ -1791,10 +1911,13 @@
       function rankOfChild(child) { var b = boxes[child.id]; return rankOf(b && b.type === 'layer' ? b.namespace : ''); }
       frame.children.sort(function (a, b) { return rankOfChild(a) - rankOfChild(b) || given.indexOf(a) - given.indexOf(b); });
     });
-    return { elk: elkRoot, boxes: boxes, wires: wires, bundles: bundles, pairBundles: pairBundles, compact: compact,
+    var out = { elk: elkRoot, boxes: boxes, wires: wires, bundles: bundles, pairBundles: pairBundles, compact: compact,
              initialRoutes: Array.from(initialRoutes.values()).filter(function (u) { return u.wires.length; }),
              samePeriod: Array.from(samePeriod.values()).filter(function (ids) { return ids.length > 1; }),
              stage: aligned ? stageColumn(m, namespaces, boxes, wires) : null };
+    // the signs the layout was given, which `arrange` and `read` read
+    if (signs) out.signs = signs;
+    return out;
   }
 
   /* What `arrange` aligns in a stage's builders graph (AAS, L-D20), from
@@ -2226,6 +2349,48 @@
       });
       answer.width = second.width;
       answer.height = second.height;
+      /* The rule of the widths, with the signs alone: each box
+         of a simple open frame takes the frame's width less its two
+         paddings, G.coverIndent beside a cover line and G.layerPad
+         otherwise. A frame is simple where it holds one box or more and no
+         layer, no two of its boxes overlap in height, so that each of ELK's
+         layers holds one box, and every point of every route inside it lies
+         within 1 px of the frame's axis, the middle of its width. Each box
+         then stands at the padding; each of its ports within 1 px of the
+         axis moves onto the axis, the middle of the box, and every other
+         port keeps its place on the pane; and every route inside the frame
+         becomes one vertical segment on the axis. Another frame keeps its
+         boxes' widths and places. */
+      if (built.signs) (function fill(node, ax) {
+        (node.children || []).forEach(function (frame) {
+          var f = built.boxes[frame.id], x = ax + frame.x;
+          fill(frame, x);
+          if (!f || f.type !== 'layer' || !f.open || f.compact) return;
+          var kids = (frame.children || []).slice().sort(function (a, b) { return a.y - b.y; });
+          var pad = f.cover ? G.coverIndent : G.layerPad, axis = x + frame.width / 2;
+          var simple = kids.length > 0 && kids.every(function (k, i) {
+            var b = built.boxes[k.id];
+            return !!b && b.type !== 'layer' && !!b.geom && (i === 0 || k.y >= kids[i - 1].y + kids[i - 1].height - 0.01);
+          }) && (frame.edges || []).every(function (e) {
+            var pts = pointsOf(e);
+            return pts.length > 1 && pts.every(function (p) { return Math.abs(p.x - axis) <= 1; });
+          });
+          if (!simple) return;
+          kids.forEach(function (k) {
+            var b = built.boxes[k.id], dx = k.x - pad, width = frame.width - 2 * pad;
+            function move(p) { p.x = Math.abs(x + k.x + p.x - axis) <= 1 ? width / 2 : p.x + dx; }
+            (k.ports || []).forEach(move);
+            b.geom.ins.concat(b.geom.outs).forEach(move);
+            k.x = pad;
+            k.width = width;
+            b.geom.width = width;
+          });
+          (frame.edges || []).forEach(function (e) {
+            var pts = pointsOf(e);
+            setPoints(e, [{ x: axis, y: pts[0].y }, { x: axis, y: pts[pts.length - 1].y }]);
+          });
+        });
+      })(answer, 0);
       return answer;
     });
   }
@@ -2767,14 +2932,83 @@
       builders[id] = { x: box.at.x, y: box.at.y, width: box.at.width, height: box.at.height,
                        ax: frame.ax + box.at.x, ay: frame.ay + box.at.y };
     });
-    return { place: place, routes: routes, parts: parts, bundles: bundles, joins: joins, width: width, height: height,
+    var out = { place: place, routes: routes, parts: parts, bundles: bundles, joins: joins, width: width, height: height,
              builders: builders, paint: paint, sharedRuns: sharedRuns, initialRoutes: initialRoutes, initialArrows: initialArrows,
              initialSharedRuns: initialSharedRuns };
+    /* With the signs of the methods and the handlers: `heads`, by the id of each open
+       frame that prints a handler line, the rectangle of its head on the
+       pane, from (x + 1, y + 1), w - 2 wide and G.headCover - 1 high; and
+       `visible`, by the id of each wire whose drawn route crosses a head,
+       the parts of that route outside every head (`outsideHeads`), which
+       the canvas draws in place of the route. */
+    if (built.signs) {
+      var heads = {}, rects = [], visible = {};
+      Object.keys(built.boxes).forEach(function (id) {
+        var b = built.boxes[id], at = place[id];
+        if (!at || b.type !== 'layer' || !b.open || b.compact || !b.signs || !(b.signs.handlers || []).length) return;
+        heads[id] = { x: at.ax + 1, y: at.ay + 1, width: at.width - 2, height: G.headCover - 1 };
+        rects.push(heads[id]);
+      });
+      if (rects.length) built.wires.forEach(function (w) {
+        var lines = (paint[w.id] || parts[w.id] || [routes[w.id]]).filter(function (points) { return points && points.length > 1; });
+        var kept = [];
+        lines.forEach(function (points) { kept.push.apply(kept, outsideHeads(points, rects)); });
+        if (JSON.stringify(kept) !== JSON.stringify(lines)) visible[w.id] = kept;
+      });
+      out.heads = heads;
+      out.visible = visible;
+    }
+    return out;
+  }
+
+  /* The node ids lit for one position of the pointer, `pointed`, on the
+     graph whose pieces are `pieces`, the mapping `pieces` of the graph's
+     entries record: {lines, marks, covered}, three lists. On a handler line,
+     kind `line`, the line, the method marks of its piece and of every piece
+     it covers, and the pieces it covers. On a piece, kind `piece`, the
+     handler line printing the handler that computes the piece. Any other
+     position lights nothing. */
+  function litSigns(pieces, pointed) {
+    var piece = pieces && pointed && Object.prototype.hasOwnProperty.call(pieces, pointed.id) ? pieces[pointed.id] : null;
+    if (!piece) return { lines: [], marks: [], covered: [] };
+    if (pointed.kind === 'line') {
+      return { lines: [pointed.id], marks: [pointed.id].concat(piece.covers), covered: piece.covers.slice() };
+    }
+    if (pointed.kind === 'piece') {
+      return { lines: piece.handlerPiece ? [piece.handlerPiece] : [], marks: [], covered: [] };
+    }
+    return { lines: [], marks: [], covered: [] };
+  }
+
+  /* The place of the popover of a method mark and of its caret, in px from
+     the top-left corner of the region that holds the popover. `anchor` is
+     the rectangle {x, y, width, height} of the piece, or of the head of an
+     open frame, with `glyph`, the x of the center of the method mark's
+     glyph. `size` is the popover's {width, height}. `region` is the
+     region's rectangle. `avoid` is the rectangle of the lit handler line of
+     the piece, or null. The popover stands above the anchor, its bottom
+     edge 10 px above the anchor's top edge, centered on the glyph and kept
+     8 px from each side edge of the region. It stands below the anchor, its
+     top edge 10 px under the anchor's bottom edge, where the place above
+     would start less than 8 px under the region's top edge or would overlap
+     `avoid`. `caret` is the left of the caret, a square of 10 px, inside the
+     popover's border of 1 px, so that the caret's center stands on the
+     vertical line through the glyph's center. */
+  function popoverPlace(anchor, size, region, avoid) {
+    var gap = 10, margin = 8, caretWidth = 10, border = 1;
+    var left = anchor.glyph - size.width / 2;
+    left = Math.max(region.x + margin, Math.min(left, region.x + region.width - margin - size.width));
+    var top = anchor.y - gap - size.height;
+    var over = avoid !== null && left < avoid.x + avoid.width && avoid.x < left + size.width &&
+      top < avoid.y + avoid.height && avoid.y < top + size.height;
+    var below = top < region.y + margin || over;
+    if (below) top = anchor.y + anchor.height + gap;
+    return { left: left, top: top, below: below, caret: anchor.glyph - left - border - caretWidth / 2 };
   }
 
   return { model: model, build: build, arrange: arrange, settle: settle, columnWidths: columnWidths, read: read, shown: shown, chain: chain, configOf: configOf, directionOf: directionOf,
            compactOccurrences: compactOccurrences, cableLabel: cableLabel, BOUNDARY_KINDS: BOUNDARY_KINDS,
            attrsOf: attrsOf, addPeriods: addPeriods, joinLabel: joinLabel, G: G, LAYER_ENDING: LAYER_ENDING, ADD_PERIOD: ADD_PERIOD,
            PERIOD_WORDS: PERIOD_WORDS, STAGE_WORDS: STAGE_WORDS, OCCURRENCE: OCCURRENCE, POLICY: POLICY,
-           PAIR_BUNDLE: PAIR_BUNDLE };
+           PAIR_BUNDLE: PAIR_BUNDLE, litSigns: litSigns, popoverPlace: popoverPlace, handlerParts: handlerParts, handlerWidth: handlerWidth, outsideHeads: outsideHeads };
 });

@@ -5,6 +5,9 @@ topic: [applications]
 ---
 # ConsExtMargMed — Formal MDP Document
 
+> [!note] Status
+> This page is an experimental record of 18 February 2026, written from the HARK model and the earlier dolo-plus file `ConsExtMargMed_stage.yaml` beside it; it predates the current language, in which a stage is written in a `.bl` stage file with three perches, arrival, decision and continuation, and in which this page's *prestate* is the arrival state, its *twist* is the connector between periods, and its post-income perch is not a perch.
+
 *Auto-generated from HARK model specification*
 
 ---

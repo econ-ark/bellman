@@ -8,7 +8,318 @@ search:
 
 The one changelog of the project, published as the Changelog page of the documentation site. Each entry is a dated heading followed by bullets that state what changed and where; the newest entry stands first. An entry of the release names the lane whose work it records, and an entry of the work before the release names its subject. The entries of the release 0.01 stand under its heading, and the entries of the work before it under the heading "Before the release".
 
-## After the release 0.05
+## After the release 0.061
+
+### 2026-12-10 — Methods and handlers on the graph of Bellman Workbench
+
+- With the operative builders shown, a gear marks each box and each builder at which the methods file types a method or a grid. A press on the gear opens the entries of the place: the method, the grid, the settings with their values, and the handler. [Bellman Workbench](overview/07-workbench.md) describes the graph.
+- A line under a name prints the handler named there, and a line beside the boxes of an open builder marks the boxes that the handler computes.
+- Details of a box or of a builder opens with the rows `Inputs`, `Outputs`, `At` and `Rule`, and then prints the entries of each place. The legend lists the places in a table with the columns `Place`, `Method` and `Handler`.
+
+### 2026-12-10 — A warning for a handler inside a handler's place
+
+- A handler entry inside a place already naming a handler binds with a warning. The entry of 9 December below describes the refusal `handler-inside-handler`, which this change replaces. The outer handler computes everything inside its place, and the inner entry is kept as written ([Handlers](Bellman-Sym/04a-handlers.md), §2).
+- The warning is a `UserWarning` at the line of the call that binds the methods file. Its text gives the positions of the two entries. A later read of the stage warns of nothing.
+
+### 2026-12-09 — Handler entries and cover
+
+- [Handlers](Bellman-Sym/04a-handlers.md) brings together the rules for naming a program at an operator's place, the inputs and results of a handler, and its limits.
+- `handlers()` lists the named handlers at the builders of a stage, one graph, one builder or one operation. An operation covered by a handler at a line or builder answers that entry.
+- A handler entry inside a place already naming a handler is refused with `handler-inside-handler`. Application methods retain their inner methods and grids; the worker's consumption stage of retirement-choice names separate handlers for the candidate lines and the upper envelope.
+
+### 2026-12-09 — Reference page on probability distributions
+
+- [Probability distributions](Bellman-Sym/reference/probability-distributions.md) states what each family and each operation of a distribution declaration denotes: its set, its measure and its conditions. It states each operation as the image of a distribution under a function, as a distribution conditional on a set, or as a mixture.
+- Each table of the page names the definitions of the package that it states. In the repository a name is a link to the line of its definition, and `docs/_hooks/reference_pages.py` writes that line. The published page shows the name without the link.
+
+### 2026-12-09 — Download of the desktop application
+
+- A user of a Mac with Apple silicon and macOS 14 or later installs the desktop application of Bellman Workbench from the disk image of a release. [Install Bellman Workbench](overview/00-install.md) §3.1 gives the three steps.
+- The build from the source stands in §3.2 of that page, and §3.3 opens a first model: **File → Open Project…** on a model folder, or **New trellis** in an empty folder.
+- §4 of that page states the update of an application installed from a download, and the table of §5 gains two rows on the first opening of a downloaded copy.
+
+### 2026-12-09 — Grammar files read as UTF-8
+
+- `bellman.syntax.parse` reads the two grammar files of the language as UTF-8 on every system. On Windows it read them in the code page of the system and stopped at the first stage file with a `UnicodeDecodeError`.
+
+### 2026-12-09 — Distributions written as operations
+
+- **Admitted forms.** The right side of a distribution line has one of four forms, and the forms nest. [Shock distributions](Bellman-Sym/reference/laws.md) §1.2 states the forms, and [Appendix D](bellman-calculus/APPX-D-KINDS-AND-SORTS.md#sets-of-values) §2 gives the set of each form and the law it denotes.
+    - A family, such as `LogNormal(μ, σ)`. Two families are added: `Normal(μ, σ)`, which takes the standard deviation, and `PointMass(x)`.
+    - An operation applied to a distribution. Four operations are added: `Truncated(D, l, u)`, `Scaled(D, c)`, `Standardized(D, m, s)` and `MeanOne(D)`. An operation takes its arguments by position only.
+    - `exp` applied to a distribution, `exp(D)`. This form is not one of the operations.
+    - A mixture, `Mixture((w₁, D₁), …)`.
+    - The line `ψ ~ MeanOne(exp(Standardized(Truncated(Normal(0, 1), -2, 2), 0, σ_ψ)))` elaborates, and the package constructs its forward builders graph.
+- **Refused forms.** Seven forms are refused under `readable-form` when the file is read. [Shock distributions](Bellman-Sym/reference/laws.md) §3.1 quotes each refusal.
+    - Arithmetic on a distribution, `2 * N(0, 1)`.
+    - A function of numbers other than `exp` applied to a distribution, `log(N(0, 1))`.
+    - A number where an operation takes a distribution, `Truncated(0.5, 0, 1)`.
+    - A wrong count of arguments of a family or an operation.
+    - A distribution where a family or an operation takes a number, `LogNormal(N(0, 1), 0.1)`.
+    - A call of `exp` that holds a distribution and has more than one argument, `exp(Normal(0, 1), 2)`.
+    - A term that is no distribution where an operation takes one, `Truncated(Invariant(1), 0, 1)`.
+- **Conditions.** The package checks the conditions of the added families and operations. [Shock distributions](Bellman-Sym/reference/laws.md) §3 states them.
+    - The numbers have conditions: σ > 0 and μ, σ finite for `Normal`; x finite for `PointMass`; l < u for `Truncated`; c > 0 finite for `Scaled`; s > 0 and m, s finite for `Standardized`.
+    - A number written as a number is checked when the file is read. A parameter is checked when the parameters are bound. A failure is refused under `distribution-domain`.
+    - Where a number is not written as a number, the stage records the condition among `stage.obligations()` as `distribution-parameters-in-domain`.
+    - The weights of a `Mixture`, a `Categorical` or a `Bernoulli` inside an operation, under `exp` or as a component of a mixture are checked as the weights of a declaration are. The stage records undecided weights as `distribution-weights-are-a-probability-vector`.
+    - Three conditions are defined by an integral, and the package computes no integral. The stage records each as `distribution-parameters-in-domain`.
+        - `Truncated(D, l, u)`: the interval has positive probability under D.
+        - `Standardized(D, m, s)`: D has a finite mean and a finite, positive variance.
+        - `MeanOne(D)`: a draw of D is positive with probability one, and D has a finite mean.
+- **Tree of a distribution.** The read `stage.builder["arvl_to_dcsn"].shocks["ψ"].dist.tree` answers the right side of the line as nested nodes.
+    - The read answers a tree where one declaration states the distribution of the shock alone. For a shock declared jointly with another, or by a line that reads a parent shock, the read answers `None`.
+    - A node is a triple: a name, each argument as the package prints it, and for each argument its number or its node.
+    - `TruncatedNormal` and `TruncatedLogNormal` give the nodes of their newer spellings. A number written as a component of a mixture gives the node of `PointMass`. `N(μ, v)` gives a node named `N`.
+    - The shock record of the forward record of a period gives the tree of every declaration in an eleventh field, `tree`. A program that unpacks the shock record into ten names must take the eleventh.
+- **Existing lines.** A line that the package read before keeps its reading, with two exceptions: a distribution line that calls one of the six new names (fourth item), and the two lines of the last item.
+    - A number or a parameter as a component of a mixture is a point mass at that number.
+    - `N(μ, 0)` and `LogNormal(μ, 0)` are point masses, at μ and at exp(μ).
+    - A right side that begins with a name outside the table of families, such as `Invariant(…)`, builds a stage, and `stage.builder.fwd` holds a refusal under `not-constructed`.
+    - `Normal`, `PointMass`, `Truncated`, `Scaled`, `Standardized` and `MeanOne` are names of the language. Inside a distribution line a call of one of them is the family or the operation, also where the stage file declares a function of that name.
+    - Outside a distribution line a call of one of these names that no definition declares is an external call, listed by `stage.diagnostics()["external_calls"]`.
+    - Two lines that the package accepted by fault are refused. `ψ ~ 2 * N(0, 1)` built a stage with no measure. `ψ ~ LogNormal(N(0, 1), 0.1)` formed a measure with a distribution in the place of a number.
+- **Provisional choices.** Three choices wait for a review by AAS and may change.
+    - The set of `Truncated(D, l, u)` is the set of D, so that the language gains no type depending on a value.
+    - An operation takes its arguments by position only.
+    - The read `dist.tree` and the field `tree` of the shock record of the forward record take the form stated above.
+- **Stage encoding.** The schema of the stage encoding takes version 2.8.
+
+### 2026-12-08 — A failed Matsya job keeps the record of the work done before its failure
+
+- A job of the Matsya service that fails after its work has started keeps a record: the prepared model prose, the written declaration files and the cycles completed before the failure. Before, a failed job returned its failure code and nothing else.
+- `GET /v1/model-iterations/{job_id}` returns the record under `result`, with the status `failed` and the failure code as the reason. The job's state `failed` and its field `error` are unchanged. The record holds no text of the failed call and no error message.
+- A failed job of a session is not current: no later job continues it, and the session's conversation discusses it only once its user selects it.
+- A job that fails before its work starts, and a job that a restart of the service interrupts, keep no record, as before.
+- The client `bellman-matsya` is version 0.13.1. Three commands treat a failed job that holds a record as they treat a job ended `not_converged`.
+    - `job status` prints `The job failed with the code <code>.` and names the provisional files.
+    - `job files` writes the job's prose, report and files into the model folder.
+    - `project pull` with no job named takes the failed job, as the latest ended job of its session that holds a record.
+- Bellman Workbench shows the parts, the failure code and the download of such a job, with no change of its code.
+- The Matsya service is version 0.1.16 (`packages/matsya/tests/test_failed_job_record.py`, `packages/bellman-matsya-client/tests/test_failed_job_record_client.py`, `packages/bellman-workbench/tests/test_failed_job_record_workbench.py`). The service on DigitalOcean still runs 0.1.13 and returns no record for a failed job until the new version is installed there.
+
+### 2026-12-08 — The desktop application with its own Python
+
+- The desktop application of Bellman Workbench holds its own Python 3.12, the packages `bellman` and `bellman-workbench` and the model templates, and needs no Python on the computer. `npm ci` and `npm run build` in `packages/bellman-desktop` build it. [Install Bellman Workbench](overview/00-install.md) §3 gives the steps for a Mac with Apple silicon.
+- **Settings → External Workbench…** runs a Workbench of another Python environment, and **Settings → Built-in Workbench** returns to the application's own. A command saved under the earlier name `workbench_command` is no longer read.
+- Where Git is not installed, **New trellis** writes the new folder without a repository.
+- The About window names the versions of `bellman`, of `bellman-workbench` and of the Python.
+
+### 2026-12-08 — Binding of a stage through `MakeStage` in Bellman Workbench
+
+- Bellman Workbench binds the open stage file through `MakeStage`, by `stage.bind`, and stops at the first step that the package refuses.
+- A stage that declares parameters and has no calibration yet shows as its stage file alone defines it. Where the recipe gives settings or methods for such a stage, the Settings or the Methods tab says that the settings or the methods are bound once the parameters have values.
+- The function `bind_stage` of `bellman.stage` is removed.
+
+### 2026-12-08 — One call, `stage.bind(source)`, for the three layering steps
+
+- **The call.** `stage.bind(source)` takes each of the three layering steps of a stage: parameterization, methodization and settingization. It takes the place of the three methods `stage.calibrate`, `stage.methodize` and `stage.configure`, on `MakeStage` and on a stage version. See [The layering steps](Bellman-Sym/API/stage/09-binding-verbs.md), the page formerly titled "The binding verbs", at the same address.
+- **The order.** The layers are bound in the order parameters, methods, settings, each once, and `bind` binds the first layer that the stage does not hold. No layer is bound after the settings. A stage with nothing to bind at a step takes the empty source, `stage.bind({})` for the parameters and the settings and `stage.bind([])` for the methods. On a stage version `bind` keeps the same order: the former methods of a stage version bind a layer after the settings and replace an earlier binding of the same kind, and `bind` refuses both. Other values, methods or settings are bound on a new `MakeStage`.
+- **The former names.** Code written with the three former methods runs as before, so that a program of an earlier release needs no change. On a stage version each former method applies its operator in any order. On a `MakeStage` each takes its step where that step comes next, and is refused elsewhere with the sentence of `bind` for a source of its layer. The former level names `stage.calibrated` and `stage.configured` answer the levels `parameterized` and `settingized`. Each use gives a `FutureWarning` that names the call or the level to write, and the completion of `stage.` lists no former name. A later release removes the former names. See [The layering steps](Bellman-Sym/API/stage/09-binding-verbs.md) §1.5.
+- **The layer of a source.** The source shows its layer. The path of a `.bl` file, a mapping `{text, origin}` and a list of these show the methods. A YAML file or a mapping shows the parameters under the section `calibration:` or `parameters:` and the settings under the section `settings:`. A mapping without sections, the empty mapping included, and a source with both sections are read as the layer that comes next.
+- **The refusals.** `bind` refuses a source of a later layer and names the call to write first, a source of a layer that the stage holds, any source on a stage that holds its settings, and a flat mapping read as the settings that holds the name of a parameter of the stage. The keyword `files=` is given with the settings alone.
+- **The layers that `supply` requires.** `supply` requires the three layers by the test of `bind`: the methods step taken, also where the methods file types no method, as for the stage `bequest` of the retirement-choice application. Before, `supply` required a typed method.
+- **The levels.** The four levels of a `MakeStage` are `declared`, `parameterized`, `methodized` and `settingized`; the levels `calibrated` and `configured` took the names `parameterized` and `settingized`. The short form reads `MakeStage('cons', settingized)`. The version words that a stage version prints, `symbolic`, `calibrated`, `methodized` and `specified`, are unchanged.
+- **The printed sentences.** The stage sheet prints `stage = stage.bind(parameters)`, `stage = stage.bind(methods)` and `stage = stage.bind(settings)` beside a layer that the stage does not hold. On a stage that holds its settings, to which `bind` adds no layer, the sheet and the refusal of a parameter without a value print `stage = MakeStage(record)`. The refusals and the conditions of the rules that named a step "calibration" or "configuration" name parameterization or settingization, and a setting's value is its bound value.
+- **The functions that stay.** The three operators `calibrate`, `methodize` and `configure` of `bellman.stage.binding_verbs` keep their names as functions, and `bind` applies them. The trellis verbs `calibrate_trellis`, `methodize_trellis` and `configure_trellis`, `elaborate_stage` and `bind_stage` are unchanged.
+- **A second simulation of one policy.** No layer is bound after a solution. [Solutions at the perches](Bellman-Sym/11-solutions-at-the-perches.md) §5.1 shows the two routes to a second simulation of one policy: a copy of the stage, under the same forward method and settings, and a new `MakeStage` bound with other forward settings. Each takes the same policy objects.
+- **The pages.** The pages of the documentation, the lessons, the notebooks of the applications and the package README write `stage.bind` and name the three steps parameterization, methodization and settingization. `tests/test_documentation_content.py` refuses the three former calls, the two former level names and the former name of the steps on a page, in a lesson and in an application.
+
+### 2026-12-08 — A variable read at the stage
+
+- The stage reads a variable by a key and answers the address that the read at its perch answers: `stage["V[<]"]` equals `stage.arvl["V"]`, so that `stage["V[<]"].func` is the arrival value function. Before, `stage[key]` raised `KeyError` for every key. A `MakeStage` answers a key as the stage of its latest level does.
+- A key is the name as the stage file writes it, mark included: on the buffer-stock stage `stage["V[<]"]`, `stage["V"]`, `stage["V[>]"]`, `stage["c"]`, and `stage["a"]` for savings at continuation, which the file writes without a mark. The stage also reads every variable by its name with the mark of its own perch: savings stand at continuation, so that `stage["a[>]"]` equals `stage["a"]`, and consumption stands at decision, so that `stage["c[~]"]` equals `stage["c"]`. A name with the mark of another perch is another variable or none. The name of a variable that blocks keep is read at the perch where the file types it: `applications/life-cycle/declaration/stages/mortality/mortality.bl` types `age` at continuation and keeps it at decision and at arrival, so that `stage["age"]` equals `stage["age[>]"]`, and `stage["age[~]"]` and `stage["age[<]"]` are the addresses at decision and at arrival. A name that the file types for two variables, one of them at decision, is read at decision. On the methodized buffer-stock stage the candidate of the endogenous grid method, `stage["c[>]"]`, equals `stage.cntn["c"]` and is not the control `stage["c"]`.
+- A key is refused with `KeyError`, and the message ends "stage.variables() lists every declared name", in six cases: a mark of a perch at which no variable of that name stands, `stage["c[<]"]`, whose message on the methodized stage gives the keys `stage["c"]` and `stage["c[>]"]`; a name without the mark that the file writes on it at every perch, whose message gives the name with its mark; a name that the file types for two variables, at arrival and at continuation, and for none at decision, whose message gives the name with the mark of each perch; a shock, which is still read at the forward builder that draws it, `stage.builder["arvl_to_dcsn"].shocks["ψ"]`; a parameter, read at `stage.par["β"]`; and a name the stage does not declare.
+- The read at a perch, `stage.cntn["V"]`, is unchanged, and the pages still teach it as the first read. The pages [Variables and functions](Bellman-Sym/API/stage/01a-variables-and-functions.md) §1, [Solutions at the perches](Bellman-Sym/11-solutions-at-the-perches.md) §6 and the API index state the read at the stage, and the row `stage[key]` of the API index prints its answer.
+### 2026-12-04 — Arguments given by name in a call
+
+- A call in a stage file may give its arguments by name, after any it gives by position: `TruncatedNormal(0, 1, l=-3, u=3)` is `TruncatedNormal(0, 1, -3, 3)`, and `LogNormal(σ=0.1, μ=0)` is `LogNormal(0, 0.1)`. The lowering writes the call by position (`syntax/named_arguments.py`), so the term, the stage and every record built from it are those of the call by position.
+- A name is the callee's own: the parameter's name in a function the file defines, or the name of a family's argument in its written call, which `ArgumentShape.parameters` in `distributions/families.py` now holds. An argument takes a name only where its function or its family gives it one: `exp`, `log`, `min`, `max`, `Mixture` and `Categorical` give none.
+- No argument has a default. A call that leaves out an argument, names one its callee does not take, or gives one twice is refused under `syntax`, with the text to write; an argument by position after one by name is refused by the parser.
+- The grammar's rule for a call, in `syntax/grammars/stage.lark`, takes the named arguments; [Equation parsing rules](Bellman-Sym/appendices/12-equation-parsing-rules.md) §3 and [Shock distributions](Bellman-Sym/reference/laws.md) §2 describe them.
+
+### 2026-11-30 — install-dev.sh installs packages/meaning-map-training
+
+- `install-dev.sh` installs `packages/meaning-map-training` in editable mode, after `bellman`, `asva` and `bellman-workbench`. `pytest.ini` collects that package's tests, which could not import the package in an environment made by `install-dev.sh`, so that a plain `pytest` from the repository root stopped at the collection of seven of its test files.
+- The package's `pyproject.toml` pins `sympy` 1.14.0, which its comparator imports, and `networkx` 3.6.1, which pip installs in place of the release that DisCoPy brings in.
+- The README and the header of `requirements.txt` name the package.
+
+### 2026-11-28 — HARK's Rosetta stone for buffer stock on HARK's main branch
+
+- The Rosetta stone `applications/buffer-stock/code/hark_rosetta_buffer_stock.py` gives HARK's transition matrix on HARK's main branch as well as on HARK's release 0.17.2. On the main branch HARK refused the stone's call, and three of the stone's tests failed.
+- HARK's main branch, since its pull request 1822, divides bank balances by Γ in its default matrix, which the release 0.17.2 does not. It also weights each survivor by `LivPrb * PermGroFac / PermGroFacAgg` under the permanent-income-neutral measure and refuses a weight above one. The stage has no death and its permanent income grows at Γ, so on that HARK the stone sets `PermGroFacAgg` to Γ and scales no atom by Γ. The matrix, the ergodic masses, the grid and consumption on the grid are then those that the stone gives under 0.17.2, to the last digit.
+- Both HARKs report the version 0.17.2. The stone tells them apart with `matrix_divides_by_growth()`, which reads the arguments of HARK's `gen_tran_matrix_1D`.
+- The record that `transition_path` returns says which convention HARK's default matrix has, in `native_matrix_has_growth`; where it is true, `native_matrix` is `matrix`. Under the release 0.17.2 the stone gives what it gave before.
+
+### 2026-11-28 — Refusals that give the reads of a name and the key of a supply, and the samples of the shocks in the HARK program
+
+- The refusal of a name read at the stage itself, `stage["c"]`, gives the reads of that name where the stage declares it: the read at each perch of a variable, `stage.dcsn["c"]` and `stage.cntn["c"]` on the methodized buffer-stock stage, and for a shock the read at the forward builder that draws it, `stage.builder["arvl_to_dcsn"].shocks["ψ"]`. A name written with a mark, `stage["V[>]"]`, gives the reads of its name without the mark. The refusal of a name that the stage does not declare is unchanged, and so is the refusal of a read at another perch, `stage.arvl["c"]`, whose rule gives the reads in both refusals.
+- The call of a function or a derivative with nothing supplied, `stage.dcsn["c"].func(2.0)` or `stage.dcsn["V"].d["m"].func(2.0)`, is refused at the path of its read, `stage.dcsn["c"].func`, in place of the identity `buffer_stock:dcsn:c`. After the sentence "No numerical object was supplied at this item." the refusal says that `stage.supply` supplies the object, with that read as the key. For a stage at a position of a trellis, which `stage.supply` refuses, the refusal names `supply_trellis` and the key of that position, `(0, "buffer_stock", stage.cntn["V"].func)`. The refusal after a discard and the refusal of `.val.num` are unchanged.
+- The HARK program of the buffer-stock application, `applications/buffer-stock/code/hark_rosetta_buffer_stock.py`, supplies the samples of the shocks ψ and ξ under `stage.builder["arvl_to_dcsn"].shocks["ψ"].var` and `stage.builder["arvl_to_dcsn"].shocks["ξ"].var`, beside the samples of k, m, c, a and V. Its test reads every sample back at its address. Before, the program supplied no sample of a shock.
+- The pages [Variables and functions](Bellman-Sym/API/stage/01a-variables-and-functions.md) and [Solutions at the perches](Bellman-Sym/11-solutions-at-the-perches.md) print the new messages.
+
+## 0.061, the internal developer release
+
+- The release gathers the work on `main` since the tag `internal-dev-0.06`, whose dated entries stand below. Its principal part is a set of changes to the reads and the prints of a stage.
+    - A shock is read at the forward builder of its edge, with its variable and its law.
+    - Every printed name of a variable or a function at the decision perch carries the mark ∼, and the written mark `[~]` is kept and checked.
+    - Every printed signature of a function names its arguments.
+    - The joint law of a perch is read at the perch, and a state gives its marginal.
+    - A kernel has one record, `Kernel`, with one name for each kernel, argument and output.
+    - The other parts are the listing `stage.variables()`, the places of a function representation, the header of a block written with two colons, and comments without internal codes.
+- The release is the tag `internal-dev-0.061` of 27 November 2026 on `main`, at the commit that records it. The checks ran on that commit, in a clean copy of the repository.
+    - The complete set of the package's tests gave 7,433 tests passed, 20 skipped and 25 expected failures.
+    - The tests of the applications and the lessons gave 275 passed and 4 skipped.
+    - The checks of the documentation gave 270 passed and 3 expected failures.
+    - No test failed, and `mkdocs build --strict` passed.
+    - The check of the package's imports reported six imports that read a later folder, as at the release 0.06.
+    - The check of the document properties reported 12 faults, against 15 at the release 0.06. The check of the decision records reported none, against 63.
+
+### 2026-11-27 — The header of a block written with two colons
+
+- A block written with two colons between its header and its body, `[id=policy, …] :: { … }`, records the header that the file writes, as a block written without them does.
+- Before, the header record of such a block held the whole text of the block, or, where a block inside it was written without the two colons, the text up to the end of the header of the first such block. The Model Explorer showed that text as the header of the block. The terms, the graphs and the printed cards of the stage did not differ. No stage file of the repository writes the two colons, and no recorded encoding changes.
+- The editor of Bellman Workbench draws the two colons before the brace of a body as punctuation. Before, it drew the brace as part of a statement's annotation.
+
+### 2026-11-26 — Shocks at their builder, the decision mark, named arguments and one record of a kernel
+
+- **Shocks.** A shock is read at the forward builder that draws it: `stage.builder["arvl_to_dcsn"].shocks` maps each shock of the edge, in the order of the draws, to its address, with `.var` and `.dist`; `.shocks.dist` is the joint law of the shocks of the edge, and `.shocks["ψ"].dist` its marginal on ψ, which prints the declaration for a shock declared alone. A shock has no `.func`. `stage.arvl["ψ"]` is refused with the read at the builder, and a name that is no shock of the edge is refused with the shocks of the edge. A sample of a shock is supplied under `.shocks["ψ"].var`. See [A builder](Bellman-Sym/API/stage/04-builder.md) §1.
+- **The draw of a shock.** The operation `DistributionExtension` is now `ShockDraw`, as in `arvl_to_dcsn:ShockDraw:ψ`; the mark of its measure wire `with-distribution` is now `with-shock`, its card title `DISTRIBUTION EXTENSION` is now `SHOCK DRAW`, and the anchors `distribution-extension` and `distributionextension` of two reference pages are now `shock-draw` and `shockdraw`. The stage encoding is version 2.7, and a stage saved under version 2.6 is not read. Encoding 2.7 also adds the field `outputs` to `records.Denoted` and `records.BlockDenoted`: the outputs that the rule of a kernel of a law of motion or a value aggregator writes on its left, empty for every other object.
+- **The decision mark.** Every printed name of a variable or a function at the decision perch carries ∼: `𝑉∼`, `𝑐∼`, `m∼ : Ω → Xm` and `μ_m∼`. A point keeps its bare name in a rule and in a named domain, as in `𝑉∼(m)`, and a point bound by a set is bare at every perch, `{k, ψ, ξ ∈ …}`. The LaTeX form writes `\sim`, the SymPy name ends in `_sim`, and the card of a stage no longer prints `unmarked: decision`. In a stage file the mark `[~]` is kept and checked: written on a side marked `!arvl` or `!cntn` it is refused under `field-perch`, and `stage.dcsn["m[~]"]` reads the decision state.
+- **Named arguments.** Every printed signature of a function names its arguments, `𝑉≺ : (k : Xa) → ℝ` in place of `𝑉≺ : Xa → ℝ`. A constant prints the state of its perch with the word `constant`, `ℎ_min≻ : (a : Xa) → ℝ₊,  constant` in place of `ℎ_min≻ : {()} → ℝ₊`. The `type` of a wire of `signature()` and of a port of Model Explorer, an authored function of the definitions table, `𝑢 : (c : ℝ₊₊) → ℝ`, and the law of motion at a branch in a `Where` section name their arguments too. A set of functions that a wire carries names the arguments of its maps as well, as the output of an identification does, `{f ∈ {c ∈ ((m_d : Xm) → ℝ₊₊) | c(m_d) ∈ Γ(m_d)} | …}`, and a long set written by comprehension breaks at its bar, never inside the parentheses of a map. The labels of an identification name the policy with its mark, `𝑐∼ ∘ 𝑚_d≻` and `Pullback of 𝑐∼ along 𝑚_d≻`, and its kernel prints `equation 𝑐∼ = 𝑐≻`. The rule of an endogenous-grid policy names the decision state, `𝑐∼(m) = 𝑐≻(a)  at m = 𝑚≻(a), a ∈ Xa` in place of `𝑐(𝑚≻(a)) = 𝑐≻(a)  on 𝑚≻(Xa)`. With `!node` on the candidate lines of a methods file, `stage.dcsn["c"].func` is still the policy, a function of the decision state, and the stage file `benhabib_bellman.bl` declares `Xm := ℝ₊` for its decision state.
+- **Reads of a stage.** `V.func.supplied` answers the object supplied under `V.func`, and `V.d["a"].func.supplied` the object supplied for a derivative. `stage.cntn.dist` is the joint law of the states of a perch, and `stage.cntn["a_3"].dist` its marginal on one state, in place of the joint measure printed at each state. `stage.cntn.list()` lists every variable of the perch with its role and the status of its function, and the shocks drawn before the perch. See [Variables and functions](Bellman-Sym/API/stage/01a-variables-and-functions.md).
+- **Kernels.** A kernel is one record of class `Kernel` by every route: `stage.builder["dcsn_to_cntn"].g`, the law of motion of a forward builder; `stage.builder["cntn_to_dcsn"].G`, the aggregator of a backward value builder or a node; `operation.kernel`; `stage.dcsn["V"].d["m"].kernel`, the kernel of a derivative line; and `kernels()[key]`. The record answers `.name`, `.math`, `.sort`, `.func`, which evaluates the kernel at the calibration of the stage, and `.func.compiled`, the plain Python function; `K["V"]` is the kernel of one output. Removed, with their replacements: `operation.kernel()` and its option `across_expectation`, now the read `operation.kernel`; `operation.compile_kernel()`, now `.func` and `.func.compiled`; `kernels().output_kernels`, now `K["V"]`; the class `PieceKernel` and the earlier text class `Kernel`, now the one record `Kernel`; the field `function`, now `.func.compiled`; the fields `kernel` and `relative_name`, with no replacement. See [A piece](Bellman-Sym/API/stage/05-piece.md) §2.
+- **Names in a kernel.** A kernel prints under one name, the letter of its family, a subscript for an operation below its builder and the mark of its edge: `𝐺≻` for the aggregation of a value builder, `𝐺_value:1≺` for an integrand, `𝐺_risk_ce≻` for a node and `𝐺_policy.InvEuler≻` for the policy builder, in place of names that two kernels shared. A coordinate is bare and a value carries the mark of its perch, `(V≻, h_min≻, m, c)`; a derivative is `D_{a}V≻` in place of `D_{a}(V≻)`, and `D_a_V_cntn` in the Python text in place of `argument`. A derivative line takes the arguments that its right side reads, `(c)` for `D_{m}V = 𝑑𝑢(c)`, in place of the arguments of the aggregation. The `.math` of no kernel prints `UNRESOLVED`. A kept constant carries the mark of its perch in every kernel, `𝑔≻ : (m : Xm, c : ℝ₊, age≻ : Age)` in place of `age : Age`. An output that the stage names nowhere, an integrand or the objective of a policy, is its printed expression, `(Γ · ψ)^(1 − ρ) · V∼` in place of `(Γ*ψ)^(1 - ρ)*V∼`, and the rule then has no left side; where an output has no declared set, `.math` is one line, `D_{m}V∼ = 𝐺_marginal≻(c) = 𝑑𝑢(c),  c ∈ ℝ₊₊`, in place of a signature ending at its domain. The Python function of a kernel is named from its printed name, `G_cntn` for `𝐺≻` and `g_keep_cntn` for `𝑔_keep≻`, in place of a name that several kernels shared, and `str(K)` and the messages of `.func` print the printed name. A call of `max` or `min` prints as written in `.math`, `max(Θ≻, b)`. `.origins` of an aggregation of several lines names each line.
+- **Laws of motion and constants in print.** Every rule, operation signature, record and label names a law of motion as its kernel is named, with the mark of its edge, in place of a bare `𝑔`: `𝑉∼(m) = 𝑢(𝑐∼(m)) + β · 𝑉≻(𝑔≻(m, 𝑐∼(m)))`, `𝑉≻ ∘ 𝑔≻(·, 𝑐∼)` and `Pullback of 𝑉∼ along the law of motion 𝑔≺`. The law of the shocks of an edge carries the mark of that edge, `μ_{ψ, ξ}≺` for the shocks of `arvl_to_dcsn` in buffer stock. A constant in a rule is written by its value, with no empty parentheses, `h_min∼ = h_min≻`, and a kernel of no argument by its name, `𝐺_marginal≻ = 0`. A name written with the mark of a perch prints with the sign of the perch, `V≻` and `D_{a}V≻`; the kernel lines of an argmax, a relation, a shock draw and an expectation, the rows of a guard and the declared laws print in mathematics, `σ_Ψ²` in place of `σ_Ψ^2`, and a point mass has one form, `(p_zero, 0)`. The frame of a sub-builder in a drawing carries the mark of its perch, `risk_ce → 𝐶𝐸∼(m_d, ν)`. The parser refuses the mark of a perch on a subject of a joint declaration, `(x, z[>]) ~ …`, as it refuses one on a subject declared alone.
+- **Pages.** The pages on a builder, a piece, variables and functions, the definitions table and the solutions at the perches document the new reads, and every page quoting a printed name or signature was brought to the package's print. [Kinds and sorts](bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §6 states that the law of a state coordinate is the marginal of the measure of its perch, and the law of a shock the marginal, on the shock, of the joint measure of the state and the shocks of its edge; no kind and no sort changed.
+
+### 2026-11-26 — Comments, docstrings and messages without internal codes
+
+- The comments, the docstrings and the printed messages of the package `bellman` cite no internal document by a code. The codes removed name an amendment, a specification by its number, a decision or register entry, a task, unit or design pass of a build, or a decision record. A reader of the public code cannot look such a code up. Each sentence keeps the fact it states. No behavior changed.
+- Thirteen printed messages changed, each only by the removal of the citation: the refusals of a backward builder under `definition-order` and under `shock-observed`, the refusal of two sets on a variable listed on a side or in a tuple, the refusal of a bound written after a comma, the refusals of `calibrate` of a parameter without a value, of a value outside its declared set, of a parameter-only condition that the values make false and of a law whose support lies outside its subject's declared set, the sentence of the model explorer on a trellis graph it does not draw, the error of a kernel asked to move an aggregation across an expectation whose map is not affine, and three errors raised by the package's internal records. The lesson `topics/the-native-mathematics` was executed again for the new message, and the reference page of the methods records the new line numbers of `stage/method_rows.py`.
+- Five further printed messages changed in the same way, by the removal of a specification number or a decision code: three refusals of a trellis recipe, the error of `methodize` for a stage without stage text, and the `definition-order` refusal of a derivative of an undefined function.
+- The comments and the docstrings of the Workbench (`bellman-workbench`), of the Matsya service (`matsya`) and of its client (`bellman-matsya-client`) cite no amendment by its code. No shown text, message, name or field of a request changed.
+- The comments of the grammar files changed, so the digests of the grammar files in the provenance of a stage, `stage.provenance["versions"]["grammar"]`, differ from those of the release 0.06. The grammar is unchanged.
+
+### 2026-11-26 — The places of a function representation
+
+- `methodize` refuses a representation, such as `!Linear`, `!pchip` or `!closed_form`, typed at a line not marked `!node`, a line marked `!doc` among them, or at a correspondence, a definition whose body is a set, under the rule `method-admission`. A representation stores a function where the function is evaluated: at a line marked `!node`, at the Evaluation that closes a builder, at an authored `evaluate` occurrence or at a declared function. `admitted_methods` offers no representation at the refused places, and [Method types](Bellman-Sym/reference/methods.md) lists the admitted places of each family. See [Methodization](Bellman-Sym/04-methodization.md) §2 and [Refusals](Bellman-Sym/reference/refusals.md#method-admission).
+
+### 2026-11-26 — Strict and weak bounds of a feasible set
+
+- The page on constraints, §1, now states that `<` and `<=` in a feasibility correspondence differ at the bound, that a maximizer may fail to exist over a set that excludes its bound, and that the package reads both forms as written and does not check that a maximizer exists.
+
+### 2026-11-26 — The listing of a stage's variables
+
+- `stage.fields()` is now `stage.variables()`, and the record it returns, the class `Fields` of `bellman.display.printed_records`, is now `Variables`; the function `fields` of `bellman.stage.stage_answers` is now `variables`. The listing is unchanged: each declared variable of a stage with its perch, its role and its declared set. The earlier names are removed, and the pages, the lessons and the application notebooks use the new ones.
+
+## 0.06, the internal developer release
+
+- The sixth internal release gathers the work on `main` since the tag `internal-dev-0.05`, whose dated entries stand below. Its principal parts are the semantic stage, in which a variable is read at its perch as an address with the readings `.func`, `.dist`, `.var` and `.d[...]`, numerical results are supplied to a stage by one mapping keyed by those readings, and `.math` is the read of every piece; binding verbs that each return a new stage, and the self-contained methodized stage, whose replaced lines stay as lines marked `!doc`; the class `MakeStage`, one object for the declared, calibrated, methodized and configured levels of a stage, by which every listing now binds a stage; the kind `Variable`, the definition of a realization and the role auxiliary in [Kinds and sorts](bellman-calculus/APPX-D-KINDS-AND-SORTS.md); the word *variable* for an economic variable throughout the documentation and the tutorials, with every page read against the package; minimum human wealth in place of the borrowing bound of buffer stock; a smaller installation of Bellman Workbench, with its tests in a workflow of their own; and the tests of the package grouped by process, with digests in place of stored texts.
+- The release is the tag `internal-dev-0.06` of 26 November 2026 on `main`, at the commit that records it. On that commit, checked in a clean copy of the repository, the complete set of the package's tests gave 7,181 tests passed, 20 skipped and 25 expected failures; the tests of the applications and the lessons gave 275 passed and 4 skipped; and the checks of the documentation gave 270 passed and 3 expected failures. No test failed. `mkdocs build --strict` passed. The check of the package's imports reported six imports that read a later folder, in `distributions/families.py`, `fold/conditions.py` and `native/records.py`, against five at the release 0.05. The checks of the document properties and of the decision records reported 15 and 63 faults, against 14 and 62 at the release 0.05.
+
+### 2026-11-26 — Reads at a perch, binding verbs that return a new stage, and the methodized stage
+
+- **Reads.** A variable is read at its perch, `stage.cntn["V"]`, `stage.dcsn["c"]` or `stage.arvl["k"]`, and a key may carry the mark of that perch. The stage itself reads no name: `stage["V[>]"]` and `stage["c"]` raise `KeyError`, and the message gives the read at the perch. The address of a variable is an `ObjectHandle`, in `bellman.stage.objects`, which replaces `QuantityHandle` of `bellman.stage.quantities`. Two addresses of one name on one stage compare equal. The page of the address is [Variables and functions](Bellman-Sym/API/stage/01a-variables-and-functions.md).
+- **Readings.** An address answers `.func`, `.dist`, `.var` and `.d[...]`, each an object with its own reads. `.func` is the one callable. A derivative is an address, `V.d["a"]`, whose callable is `V.d["a"].func`; the direct call `V.d["a"](x)` is removed, and `V.d["a"].d["a"]` is the second derivative. `.var` has a sort of the kind `var` and prints one line, the variable as a map from the population into its declared set; `.var` takes no call. `.disp` gives the symbol of a reading in LaTeX and in SymPy.
+- **The read `.math`.** `.math` is the read of every piece: the stage, a graph, a builder, an operation, a line, an address and its readings, and a definition, `stage.definitions[identity].math`. `denote()` still answers and is no longer taught. `stage.definitions[identity]` answers a handle with `math`, `sympy`, `identity`, `kind` and `record`; a field of the stored record is read through `.record`.
+- **Printed forms.** A declaration prints its name, declared set, role and perch, `V≻ : ℝ @ !vlu @ !cntn`, in place of a set of names in braces. The `.math` of a function prints its retained rule under its signature. A derivative that a line reads and no line states prints its requirement in words. The reading of a forward builder on variables lists its states, its shocks and its fixed inputs.
+- **Binding verbs.** `calibrate`, `methodize` and `configure` each return a new stage and leave the stage they are called on unchanged, so a call keeps its result: `stage = stage.calibrate(source)`. A line that calls a verb and drops the result binds nothing. The trellis verbs follow the same rule. See [The binding verbs](Bellman-Sym/API/stage/09-binding-verbs.md).
+- **One object for the four levels.** `MakeStage(record)` holds the declared, calibrated, methodized and configured levels of one stage under one name, each level a stage as the verbs of `ElaboratedStage` return it. `calibrate`, `methodize` and `configure` on a `MakeStage` are steps, each required and taken once, in that order, with an empty source where a stage has nothing to bind: each keeps the stage its verb returns as the next level and returns the object, and every other read goes to the level made last. A record that holds sources gives its levels in the one call `MakeStage(record)`. Other values, methods or settings are bound on a new `MakeStage`. The listings of the pages, the lessons and the application notebooks bind a stage by `MakeStage`. See [The binding verbs](Bellman-Sym/API/stage/09-binding-verbs.md).
+- **A renamed function.** `make_stage(term, spans)` is now `make_sem_ontology(term, spans)`. The function is unchanged: it builds the `ElaboratedStage` of a parsed stage file. The earlier name is removed, so that no function stands beside the class `MakeStage` under almost the same name.
+- **The methodized stage.** `methodize` returns one self-contained stage, the stage of the stage file together with its methods file. The lines of a solution method are the lines of their block, and each line of the stage file that they replace stays in the block as a documentation line marked `!doc`. A name that a line of a method writes, such as `c[>]`, is a variable of the methodized stage with the role auxiliary, printed `!aux`, and is read as `stage.cntn["c"]`. `stage.declared` is removed: the stage as declared is the stage object before `methodize`. See [Methods](bellman-calculus/06-Methods.md) §9.
+- **Supplied results.** `supply` requires a stage that is methodized, calibrated and configured, takes one mapping keyed by readings, and returns the stage it was called on: `stage.supply({V.func: v, V.d["a"].func: dv, V.var: sample, stage.builder["dcsn_to_cntn"]: matrix})`. The keyword arguments `derivatives`, `samples` and `matrices` are removed, and a written name is no longer a key. `discard` takes the same keys and also releases a sample and a matrix. `check_inputs` takes the function reading of each continuation input, such as `V.func`, as its key. `TransitionMatrix` loses its fields `policy` and `law`, and supply no longer checks finite values, signs or text labels. [Solutions at the perches](Bellman-Sym/11-solutions-at-the-perches.md) §6 lists each earlier call with its replacement.
+- **The Workbench.** The layers button chooses between the stage as declared and the methodized stage, and acts wherever a methods source is bound.
+- **Pages.** The pages of the documentation were read whole against the files and the package they describe: the wiki, the examples, the calculus with its appendices, the language guide, the pages of the API, and the pages of the Workbench, Asva and Matsya. [Kinds and sorts](bellman-calculus/APPX-D-KINDS-AND-SORTS.md) gains the kind `Variable`, the definition of a realization, the population variable of every declared name and the role auxiliary.
+- **Tests.** The Tests workflow installs the symbolic extra and runs the tests of the applications and of the lessons.
+
+### 2026-11-26 — Ripples on the sculling video, a lighter layer over the second section
+
+- The sculling video in the homepage's second section shows, for every stroke on each side, a ring of ripples that spreads on the water from the puddle the oar leaves, stays centred on it as it moves down the frame and keeps spreading for ten seconds, so that the ripples of successive strokes cross. The credit in §4 of [About](about.md) states the adaptation.
+- The navy layer over the second section is lighter, at 0.6 opacity in place of 0.76, so that the market, the sculls and the night lights can be seen behind the three tiles.
+
+### 2026-11-23 — Variables in the documentation and tutorials
+
+- The [language guide](Bellman-Sym/03-field-equations.md#2-equations-definitions-and-dependence) explains the budget equation in terms of resources, consumption and savings. The [variable glossary](wiki/field.md) distinguishes a declaration, its representing function and a value for one individual.
+- The [perch glossary](wiki/perch.md) distinguishes the individual’s growing information history from the state coordinates available to the next module. Tutorial stage tables now label their declarations *Variables*.
+
+### 2026-11-23 — Supplied policies and symbolic derivatives
+
+- Supplying a policy now records its ordered state arguments and the declared result set of the selected control. In a joint decision, each supplied control keeps its own identity and result set. [Variables and functions](Bellman-Sym/API/stage/01a-variables-and-functions.md)
+- Reading a value derivative through `.math.sympy` preserves the coordinate of differentiation. When an authored equation reads a marginal value at the next state, SymPy first differentiates the value function and then evaluates that derivative at the state supplied by the transition. [Variables and functions](Bellman-Sym/API/stage/01a-variables-and-functions.md)
+
+### 2026-11-23 — Minimum human wealth in buffer stock
+
+- The stage takes in nonnegative minimum human wealth as `h_min[>]`. The borrowing limit is its negative. The methods file places the first savings point at `extra_grid - h_min[>]`. A grid bound accepts the sum or difference of a supplied scalar constant and a declared scalar setting. [Buffer-stock consumption](examples/buffer-stock/buffer_stock.md)
+
+### 2026-11-23 — Variable and function access
+
+- `stage.cntn["V"].var` denotes the population variable. `.func.math` gives the value function’s mathematical signature, and `.func(a)` and `.d["a"](a)` evaluate the supplied function and derivative. [Variables and functions](Bellman-Sym/API/stage/01a-variables-and-functions.md)
+- A stage occurrence lists its functions at each perch. A solver can discard a supplied numerical function or derivative while retaining its mathematical description. [Solutions at the perches](Bellman-Sym/11-solutions-at-the-perches.md)
+
+### 2026-11-23 — Semantic stage quantities and numerical results
+
+- A field's written name locates its declaration, representing function and available items on the stage. The quantity handle reads the stored types and symbolic records before a solver supplies any result. [Quantities](Bellman-Sym/API/stage/01a-variables-and-functions.md)
+- A calibrated stage can hold functions, derivatives, samples and transition matrices supplied by a caller. A result belongs to its stage occurrence. Binding a copy allows a different calibration, method or setting, and a saved stage requires a fresh attachment. [Solutions at the perches](Bellman-Sym/11-solutions-at-the-perches.md)
+
+### 2026-11-23 — Shorter code of the package
+
+- 182 clean-ups of the code of `packages/bellman/bellman` are built, and 4 more in part. Code that nothing reached is removed, functions that only forwarded a call are removed, two places that computed the same thing share one function, and work that was done twice is done once.
+- No behaviour changed. No test, no stored text and no table of digests changed, and both sets of the tests pass as before.
+- The code of the package holds 89,385 lines, where it held 90,732.
+- The names of the public namespaces `bellman`, `bellman.stage`, `bellman.period` and `bellman.trellis` are unchanged. Some functions and values of the inner modules that nothing used are gone, among them `calibrated_version` and `methodized_version` of `bellman.stage.binding_verbs`, `typing_entry_at` of `bellman.syntax.typing_entries` and `compose` of `bellman.stage.term_operations`.
+- The reference page of the methods is written again, since its entries cite lines of the package.
+
+### 2026-11-22 — Shorter docstrings in the code of the package
+
+- The docstring of a private function of `packages/bellman/bellman`, a function whose name begins with one underscore, has one sentence of at most two lines, and a module docstring has at most ten lines. 1,085 docstrings in 105 files are shortened, and 410 comment lines keep what the code does not show. The docstrings of classes and of public functions are unchanged, and no code changed.
+- The code of the package holds 90,732 lines, where it held 96,356.
+- The reference page of the methods is written again, since its entries cite lines of the package.
+
+### 2026-11-22 — Tests grouped by process, shared objects and a checked form of the tests
+
+- In a run with `-n`, the cases of one stage file run in one process, and so do the other cases of one test file, except those that the file puts in a named group. `packages/bellman/tests/two_sets.py` gives each case its group, and the run uses the scheduler `loadgroup` of pytest-xdist, so a process elaborates a stage file once. The identifier of a case then ends in `@` and the name of its group.
+- Five costly objects are built once in a process: the trellis of the durables model, the stage of each stage file that tests read and do not bind, the catalogue of refusals, the check of an encoding against the schema, and the solutions of the perfect-foresight application. With four processes on one machine, the complete set took 116 and 120 seconds in two runs, where it took 129 and 146. The default set takes about one minute, as before. No check is removed.
+- The new file `packages/bellman/tests/test_the_form_of_the_tests.py` checks the form of the test files: a test function has no docstring, at most 60 lines and at most 10 assert statements; a file has at most 1,500 lines; the docstring of a fixture, a helper or a class has at most two lines, and a module docstring at most ten; no file imports from a test file; no two test functions have one name. Section 8 of the README of the package states these rules.
+- Every test file follows the form. The tests that chose their code by a parameter are divided, as are the eight tests of more than 60 lines or 10 assert statements, and four long expected failures are divided so that each failing statement is one strict expected failure and each passing statement is a passing test. The complete set holds 7,076 cases, of which 25 are expected failures.
+- The docstrings of the fixtures, helpers and classes of the tests are shortened: 436 docstrings lose 1,000 lines, and 77 comment lines keep what the code does not show. No code changed.
+
+### 2026-11-22 — Digests of the printed texts in the tests
+
+- The tests store the printed text of a stage only for the eight corpus stages, in `packages/bellman/tests/snapshot/corpus/`. For the 44 other stage files that elaborate and for the adjuster stage of the fixtures, the new table `packages/bellman/tests/snapshot/printed_text_digests.json` holds the SHA-256 digests of the printed text: of the whole text, of the stage's own text and of each card. The message of a failing test names the cards that changed. The 45 printed texts are deleted, 2.32 MB.
+- The table `parsed_term_digests.json` holds the digest of the parsed term of all 58 stage files, and the six files `<file>.bl.ast.json` of the refused stage files are deleted, 0.29 MB. The folder `corpus/` holds 16 files, where it held 67.
+- `python tests/snapshot/record.py --corpus`, run from `packages/bellman`, writes the 16 recordings and the two tables. `python tests/snapshot/record.py --corpus FOLDER` writes in FOLDER the parsed term of every stage file and the printed text of every stage file that elaborates, so that the files of two commits can be compared. The README of the package, the page on the layout of a model directory and `applications/README.md` describe the recordings as they now stand.
+
+### 2026-11-22 — A smaller installation of Bellman Workbench, its tests in a workflow of their own and five corrected defects
+
+- `bellman` holds the classes of a view of Model Explorer in the new module `bellman.factory.graph_records`. The module is a copy of part of Google's `model_explorer/graph_builder.py`, version 0.1.33, under its Apache License 2.0. `to_model_explorer`, `perch_overlays` and `write_model_explorer` need no viewer installed, and the files that they write are unchanged. `explore` and `serve` still need the extra `explore`.
+- Bellman Workbench imports nothing of Google's package, so it installs without the extra `explore`: `pip install -e packages/bellman -e packages/bellman-workbench`. On macOS with Python 3.12, a new environment measures 344 MB in place of 845 MB.
+- `bellman-workbench` requires `solara-server[starlette]` and `solara-ui` at version 1.62.1 in place of `solara`. A new environment holds six fewer distributions: `solara`, `watchfiles`, `watchdog`, `Markdown`, `pymdown-extensions` and `cachetools`.
+- The Workbench's page no longer links Font Awesome's stylesheet, and the package no longer holds Font Awesome's files or a second copy of KaTeX's 20 fonts. The preview of a note draws its mathematics in the same faces, from the fonts among Solara's own files.
+- The release build of the desktop program in `packages/bellman-desktop` is stripped, with link-time optimization and one code-generation unit. On macOS the program measures 5.8 MB in place of 32.5 MB.
+- Five defects of the page are corrected. The initial diagrams of a trellis no longer replace a newer reading. Details lists the boxes of the cursor's block for the graph and the level shown. A reload of a file reads the checklist again. A change of folder clears the state of the open file as a change of file does. The package's reader of YAML files reads the checklist and the stage keys of a recipe: it refuses a key written twice, and it reads `on` and `off` as text.
+- A workflow of its own, `Workbench tests`, runs the Workbench's tests that need no browser at each push or pull request that changes a file that these tests read. The 20 slowest of them carry the mark `complete_set` and run on pull requests and on pushes to `main` alone.
+- The page Install gives three routes to install the Workbench: from a checkout, from built wheels, and on a machine without network access. The Workbench's `README.md` describes the package for a developer, and the Workbench guide describes the window.
+
+### 2026-11-22 — Digests of the parsed terms in the tests
+
+- The tests store the parsed term of a stage file as JSON only for the six stage files that the package refuses. For each of the 52 stage files that elaborate, the table `packages/bellman/tests/snapshot/parsed_term_digests.json` holds the SHA-256 digest of the text of the parsed term. The 52 files `<file>.bl.ast.json` of those stage files are deleted, 1.64 MB.
+- `python tests/snapshot/record.py --corpus`, run from `packages/bellman`, writes the recordings and the table. `python tests/snapshot/record.py --corpus FOLDER` writes in FOLDER the recordings and the parsed term of every stage file, so that the terms of two commits can be compared. The message of a changed digest names both commands.
+- The page on the layout of a model directory and the README of the package describe the recordings as they now stand.
+
+### 2026-11-22 — Test functions without docstrings
+
+- A test function of `packages/bellman/tests` has no docstring. Its name states its claim. Where neither the name nor the code shows a reason, or the source of an expected value, one comment states it above the statement that it explains.
+- The 2,009 docstrings of the test functions are removed, 5,630 lines, and 157 comments keep a reason or a source. The code of no test changed. The folder holds 60,617 lines of Python, where it held 66,016.
+
+### 2026-11-20 — Three spellings that dynspec has gained since July
+
+- A block may be written with two colons between its header and its body, `[id=policy, …] :: { … }`, the form in which [Dyno](https://github.com/EconForge/dyno.py) writes a block since its version 0.1.12. The block is the same block with them and without them, and no stage file changes.
+- A plus sign may open the first term of a sum and changes nothing: `+a*b` is `a*b`. A sign written after another sign is refused, as before.
+- A line that holds only spaces or tabs is a blank line. Before, the parser refused a stage file or a methods file that held such a line between two items or between two lines of a block.
+- Every stage file and methods file of the repository is read as before. The table `packages/bellman/tests/snapshot/encoding_digests.json` is recorded again, since each encoding holds the digest of the grammar file, and the encodings change in that digest alone.
+- A refusal of the parser where an expression may begin now lists `+` among the forms that the language admits, and a refusal at the end of a header lists `::`.
+- [Equation parsing rules](Bellman-Sym/appendices/12-equation-parsing-rules.md) §1 and [Expression forms](Bellman-Sym/reference/forms.md) §2 state the three spellings.
 
 ## 0.05, the internal developer release
 

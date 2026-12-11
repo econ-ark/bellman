@@ -1,33 +1,12 @@
 """The typing walk of the construction. The retained term is the parsed
 expression the construction keeps for each item of the file; the walk reads it
 once for every function body, distribution declaration, declared set and
-authored line. It gives each line its kind (`definition`, `relation` or
-`documentation`), its unknowns, the arity and the argument kinds of every
-call, the sets a value is required to lie in, and the typed inputs and outputs
-of its box as `ResolvedName` records, which `graphs/initial_diagrams.py` reads
-when the stored graphs are built.
-
-`type_stage` is the one call the construction makes: the checked declarations,
-the fields and the sorts of the wires give the typing context, and its walk
-returns the typed lines of every builder and the sort of every wire. The walk
-is in source order and refuses where it finds the fault, at the address of the
-item it reads: under `well-typed`, a value used as a number that is none (a
-function, a tuple, a label), a function applied to arguments of another number
-or kind than it declares, `Inv` of anything but one function, a line whose two
-sides are of different kinds or whose left side names another number of fields
-than its right side has results; under `declared-once`, a binder named twice in
-one subscript, and an expectation whose binder is a name already bound where
-it stands, by an enclosing operator or by the parameters of the definition,
-so that it is no subject of its distribution; under `definition-order`, a
-recursive definition; under `not-constructed`, a definition whose right side
-is not a function of the stage; and under `readable-form`, the forms only a
-term decoded from a saved AST can hold. The `KeyError` of a name that resolves
-to no input is no refusal: `_binder_input` and a dynamic selection read it as
-a signal, and the declaration pass has refused a name nothing declares before
-the walk. One condition raises a `ValueError` and names no rule, an input
-that two sub-expressions read at two types. The walk records no condition:
-the conditions of a stage are computed by the fold from the same terms and
-answered by `stage.stage_answers.obligations`.
+authored line, in source order, and refuses where it finds the fault, at the
+address of the item it reads. The `KeyError` of a name that resolves to no
+input is no refusal: `_binder_input` and a dynamic selection read it as a
+signal, and the declaration pass has refused a name nothing declares before
+the walk. The walk records no condition: the conditions of a stage are
+computed by the fold from the same terms.
 """
 
 from __future__ import annotations
@@ -43,6 +22,7 @@ from bellman.refusals import NotConstructed
 from bellman.syntax import terms
 from bellman.syntax.source import comprehension_text, condition_text, to_source
 from bellman.syntax.vocabulary import (
+    AUXILIARY,
     CONTINUATION,
     CONTROL,
     DECISION,
@@ -51,7 +31,7 @@ from bellman.syntax.vocabulary import (
     SHCK,
     SHOCK,
     STATE,
-    WRITTEN_MARK,
+    spelled_name,
 )
 from bellman.typing import sets
 from bellman.typing.declarations import TOP_LEVEL
@@ -83,7 +63,7 @@ def type_stage(*, declarations, fields, wire_sorts, hypergraph) -> TypedStage:
     """
     with construction_typing_table():
         semantics = TypingContext(declarations, fields, wire_sorts)
-        return TypedStage(semantics.typed_builders(hypergraph), dict(semantics.sorts))
+        return TypedStage(semantics.typed_builders(hypergraph), semantics.sorts)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -180,12 +160,11 @@ class TypingContext:
         # the sorts of the wires: the fields, then every local
         # alias as its line is read
         self.sorts = dict(sorts)
-        self.definitions, self.inputs, self.domain_sites = {}, {}, {}
+        self.definitions, self.inputs = {}, {}
         self.pending_domains, self.domain_terms = {}, {}
         self.equations, self.equation_outputs = {}, {}
         self.aliases = {}
         self.address, self.block_id = "stage", None
-        self.local = ()
         self.law_result, self.law_head = None, None
         self.active = set()
         self.expression_roots = {}
@@ -206,7 +185,6 @@ class TypingContext:
                 self.pending_domains[domain_id] = (term, address, ("domain", identity, index), ())
                 self.domain_terms[domain_id] = term
                 sites.append(domain_id)
-            self.domain_sites[identity] = tuple(sites)
             domain_id = f"{identity}:domain" if sites else "primitive:real"
             self.domain_terms[domain_id] = tuple(field.domain_terms)
             self.inputs[identity] = ResolvedName(
@@ -219,11 +197,7 @@ class TypingContext:
             if declarations.declared_as(name) == "parameter":
                 identity = Identity("parameter", stage=declarations.stage, field=name)
                 term = declaration.domain_term
-                domain_id = (
-                    self._domain(term, declaration.address, ("domain", name))
-                    if term
-                    else "primitive:real"
-                )
+                domain_id = self._domain_or_real(term, declaration.address, ("domain", name))
                 self.inputs[identity] = ResolvedName(
                     identity=identity,
                     value_type=self._value_type(term, domain_id, declaration.address),
@@ -241,9 +215,7 @@ class TypingContext:
             if identity not in self.inputs:
                 term = declarations.declared_set_of(name)
                 address = declarations.shock_address(name)
-                domain_id = (
-                    self._domain(term, address, ("domain", name)) if term else "primitive:real"
-                )
+                domain_id = self._domain_or_real(term, address, ("domain", name))
                 self.inputs[identity] = ResolvedName(
                     identity=identity,
                     value_type=ExpressionType(self._value_kind(term), domain_id),
@@ -325,22 +297,26 @@ class TypingContext:
         self.expression_roots[record.address] = (core.rhs, ("rhs",))
         self.calls = []
         rhs = self._typed_expression(core.rhs, address=record.address, position=("rhs",))
-        if isinstance(core, terms.Equation) and derivative_left_side(core.lhs):
-            # a derivative line, `D_{m_d}V = 𝑑𝑢(c)`, states a derivative of the
-            # value the builder writes and defines no field and no unknown
-            # (AMD-MB-001 §4.3): its right side is typed as an expression over
-            # the names in scope, and its left side for its coordinate; the
-            # fold records it at the builder's Evaluation
+
+        def relation_without_output():
+            # the left side typed beside the right side, and no field defined
             left = self._typed_expression(core.lhs, address=record.address, position=("lhs",))
             self.equation_outputs[record.address] = ()
             context = self._with_clause(_merge((left.inputs, rhs.inputs)), item, record.address)
             return _TypedLine(
                 context=context,
-                value_types=(_BOOLEAN,),
                 kind=_line_kind(record.role, relation=True),
                 unknowns=(),
                 calls=tuple(self.calls),
             )
+
+        if isinstance(core, terms.Equation) and derivative_left_side(core.lhs):
+            # a derivative line, `D_{m_d}V = 𝑑𝑢(c)`, states a derivative of the
+            # value the builder writes and defines no field and no unknown:
+            # its right side is typed as an expression over
+            # the names in scope, and its left side for its coordinate; the
+            # fold records it at the builder's Evaluation
+            return relation_without_output()
         spellings = outputs_and_unknowns(
             core.lhs,
             record.address,
@@ -363,16 +339,7 @@ class TypingContext:
             # an inequality whose left side is not a name states a relation and
             # defines no field; both its sides are typed and the line is
             # retained with no output
-            left = self._typed_expression(core.lhs, address=record.address, position=("lhs",))
-            self.equation_outputs[record.address] = ()
-            context = self._with_clause(_merge((left.inputs, rhs.inputs)), item, record.address)
-            return _TypedLine(
-                context=context,
-                value_types=(_BOOLEAN,),
-                kind=_line_kind(record.role, relation=True),
-                unknowns=(),
-                calls=tuple(self.calls),
-            )
+            return relation_without_output()
         if len(spellings) != len(result_types):
             raise self.declarations.error(
                 "well-typed",
@@ -392,7 +359,6 @@ class TypingContext:
             context = self._with_clause(_merge((lhs.inputs, rhs.inputs)), item, record.address)
             return _TypedLine(
                 context=context,
-                value_types=(_BOOLEAN,),
                 kind=_line_kind(record.role, relation=True),
                 unknowns=tuple(output.identity for output in outputs),
                 calls=tuple(self.calls),
@@ -407,18 +373,14 @@ class TypingContext:
         kind = _line_kind(record.role, relation=implicit or isinstance(item.core, terms.Slack))
         return _TypedLine(
             context=context,
-            value_types=lhs.results,
             kind=kind,
             unknowns=tuple(output.identity for output in outputs) if implicit else (),
             calls=tuple(self.calls),
         )
 
     def _output_inputs(self, spellings, result_types, address):
-        """The typed records of the fields a line's left side names, one for
-        each result of its right side: a field the block lists is its
-        declared input; any other name is a local alias, or a field at the
-        perch its mark names, typed by the result it takes, and is recorded
-        as such."""
+        """The typed records of the fields a line's left side names, one per
+        result of its right side; an unlisted name is recorded."""
         outputs = []
         for spelling, value_type in zip(spellings, result_types):
             output_id = listed_identity(
@@ -440,7 +402,7 @@ class TypingContext:
                         field=spelling.stem,
                     )
                 )
-                role = self.declarations.field_roles.get(spelling.stem, "alias")
+                role = AUXILIARY
                 output = ResolvedName(
                     identity=identity, value_type=value_type, role=role, perch=spelling.mark
                 )
@@ -503,14 +465,10 @@ class TypingContext:
                 "definition-order", source.address, f"recursive semantic definition {name!r}"
             )
         self.active.add(identity)
-        with self._walking_at(source.address, local=self.local):
+        with self._walking_at(source.address):
             parameters, local = [], ()
             for i, (param, domain) in enumerate(source.domains):
-                domain_id = (
-                    self._domain(domain, source.address, ("params", i), local=local)
-                    if domain
-                    else "primitive:real"
-                )
+                domain_id = self._domain_or_real(domain, source.address, ("params", i), local)
                 port = ResolvedName(
                     identity=Identity(
                         "function-parameter", owner=identity, occurrence=i, field=param
@@ -522,7 +480,6 @@ class TypingContext:
                 parameters.append(port)
                 local += ((param, port),)
             parameters = tuple(parameters)
-            self.local = local
             method = (
                 self._typed_set_expression
                 if isinstance(source.body, terms.setexpr)
@@ -547,7 +504,7 @@ class TypingContext:
                 # `h := 1/(1 - Γ/R)`: a derived parameter, a constant of the
                 # stage that its definition writes from the parameters, read
                 # as the scalar it writes; the fold checks what it reads and
-                # the calibration evaluates it (AMD-MT-003, build contract §5)
+                # the calibration evaluates it
                 kind = "derived_parameter"
             if kind == "function_alias" and not (
                 len(values) == 1 and values[0].kind == "function"
@@ -581,7 +538,6 @@ class TypingContext:
                 )
             definition = _TypedDefinition(
                 identity=identity,
-                address=source.address,
                 kind=kind,
                 parameters=parameters,
                 context=free,
@@ -645,7 +601,6 @@ class TypingContext:
                 context = tuple(port for port in context if port not in parameters)
             definition = _TypedDefinition(
                 identity=identity,
-                address=address,
                 kind="law",
                 parameters=parameters,
                 context=context,
@@ -659,9 +614,8 @@ class TypingContext:
     @contextlib.contextmanager
     def _walking_at(self, address, **state):
         """The walk at the definition at `address`, in no block and with no
-        call recorded yet, with each field of `state` set; its position, its
-        calls and those fields are restored when the definition is typed. A
-        refusal ends the walk, and nothing is restored then."""
+        call recorded, each field of `state` set, all restored when typed."""
+        # a refusal ends the walk, and nothing is restored then
         saved = {key: getattr(self, key) for key in ("address", "block_id", "calls", *state)}
         self.address, self.block_id, self.calls = address, None, []
         for key, value in state.items():
@@ -679,13 +633,12 @@ class TypingContext:
                 term, address=address, position=position + suffix, local=local
             )
 
-        where = {"address": address, "position": position, "local": local}
         if isinstance(expr, terms.Number):
             return _Typed((), (_REAL_TYPE,))
         if isinstance(expr, terms.Sym):
             return self._typed_symbol(expr, address=address, local=local)
         if isinstance(expr, (terms.Add, terms.Sub, terms.Mul, terms.Div, terms.Pow, terms.Neg)):
-            return self._typed_arithmetic(expr, **where)
+            return self._typed_arithmetic(expr, visit, address=address)
         if isinstance(expr, terms.Tuple):
             args = tuple(visit(item, ("items", i)) for i, item in enumerate(expr.items))
             value = ExpressionType("state", self._domain(expr, address, position, local=local))
@@ -697,9 +650,9 @@ class TypingContext:
             supplied = tuple(visit(arg, ("law-argument", i)) for i, arg in enumerate(arguments))
             return _Typed(_merge((draw.inputs, *(arg.inputs for arg in supplied))), draw.results)
         if isinstance(expr, terms.Select):
-            return self._typed_selection(expr, **where)
+            return self._typed_selection(expr, visit, address=address, local=local)
         if isinstance(expr, terms.Call):
-            return self._typed_call(expr, **where)
+            return self._typed_call(expr, visit, address=address, local=local)
         if isinstance(expr, terms.Operator):
             return self._typed_operator(expr, address=address, position=position, local=local)
         if isinstance(expr, (terms.Space, terms.setexpr)):
@@ -707,7 +660,7 @@ class TypingContext:
                 expr, address=address, position=position, local=local
             )
         if isinstance(expr, (terms.Rel, terms.Between)):
-            return self._typed_relation(expr, **where)
+            return self._typed_relation(expr, visit, address=address)
         if isinstance(expr, terms.Conditional):
             sides = self._numeric_arguments(
                 expr.test,
@@ -745,8 +698,7 @@ class TypingContext:
 
     def _typed_symbol(self, expr, *, address, local):
         """A name: its input, or no input where it names a function or a set;
-        `inf` is an extended real. A variable with a time index or a shift and
-        a symbol that is no name are refused under `readable-form`."""
+        `inf` is an extended real."""
         symbol = expr.symbol
         if isinstance(symbol, terms.Constant) and symbol.name == "inf":
             return _Typed((), (_EXTENDED_REAL,))
@@ -779,15 +731,9 @@ class TypingContext:
             return _Typed((), (port.value_type,))
         return _Typed((port,), (port.value_type,))
 
-    def _typed_arithmetic(self, expr, *, address, position, local):
+    def _typed_arithmetic(self, expr, visit, *, address):
         """An arithmetic operation, whose operands are read as numbers and
         whose result is a real, or an extended real where an operand is one."""
-
-        def visit(term, suffix):
-            return self._typed_expression(
-                term, address=address, position=position + suffix, local=local
-            )
-
         if isinstance(expr, terms.Neg):
             operands = (expr.operand,)
             args = (visit(expr.operand, ("operand",)),)
@@ -803,16 +749,9 @@ class TypingContext:
         )
         return _Typed(_merge(arg.inputs for arg in args), (result,))
 
-    def _typed_selection(self, expr, *, address, position, local):
-        """A selection from a family by a position or by a name: the
-        type of the selected member, and the name that selects,
-        where it is an input."""
-
-        def visit(term, suffix):
-            return self._typed_expression(
-                term, address=address, position=position + suffix, local=local
-            )
-
+    def _typed_selection(self, expr, visit, *, address, local):
+        """A selection from a family by a position or by a name: the type of
+        the selected member, and the selecting name where it is an input."""
         family = visit(expr.family, ("family",))
         if isinstance(expr.sel, terms.Pos):
             if isinstance(expr.family, terms.Tuple):
@@ -853,16 +792,9 @@ class TypingContext:
             ),
         )
 
-    def _typed_call(self, expr, *, address, position, local):
+    def _typed_call(self, expr, visit, *, address, local):
         """A call: the inverse of one function, a numerical operator's result,
-        or the results of the definition it names, recorded as a call of the
-        walk; any other call is external and opaque."""
-
-        def visit(term, suffix):
-            return self._typed_expression(
-                term, address=address, position=position + suffix, local=local
-            )
-
+        or the results of the definition it names; else external and opaque."""
         args = tuple(visit(arg, ("args", i)) for i, arg in enumerate(expr.args))
         types = tuple(value for arg in args for value in arg.results)
         if expr.fun == "Inv":
@@ -909,21 +841,14 @@ class TypingContext:
                     )
         reference, values, external = self._called_definition(expr.fun, types)
         if not external:
-            self._note_call(reference)
+            self.calls.append(reference)
         return _Typed(_merge(arg.inputs for arg in args), values)
 
-    def _typed_relation(self, expr, *, address, position, local):
+    def _typed_relation(self, expr, visit, *, address):
         """A relation or a two-bound clause, which states a truth value; the
         terms of an ordered relation and of a clause are read as numbers."""
         if isinstance(expr, terms.Rel):
-            args = (
-                self._typed_expression(
-                    expr.left, address=address, position=position + ("left",), local=local
-                ),
-                self._typed_expression(
-                    expr.right, address=address, position=position + ("right",), local=local
-                ),
-            )
+            args = (visit(expr.left, ("left",)), visit(expr.right, ("right",)))
             if not isinstance(expr.op, terms.Eq):
                 args = self._numeric_arguments(
                     expr, (expr.left, expr.right), args, address=address
@@ -932,7 +857,7 @@ class TypingContext:
         # a two-bound clause is typed as a relation is: its three terms are
         # numbers and it states a truth value
         args = tuple(
-            self._typed_expression(part, address=address, position=position + (name,), local=local)
+            visit(part, (name,))
             for name, part in (
                 ("lower", expr.lower),
                 ("middle", expr.middle),
@@ -945,9 +870,8 @@ class TypingContext:
         return _Typed(_merge(arg.inputs for arg in args), (_BOOLEAN,))
 
     def _typed_operator(self, expr, *, address, position, local):
-        """One binding operator — an expectation, a root finding, a maximizer
-        or a derivative — with its binders bound and its body typed under
-        them."""
+        """One binding operator, an expectation, a root finding, a maximizer or
+        a derivative, with its binders bound and its body typed under them."""
         if expr.head not in ("E", "solve", "argmax", "D"):
             raise self.declarations.error(
                 "readable-form",
@@ -1088,8 +1012,7 @@ class TypingContext:
 
     def _subscript(self, expr, sub, additions, address):
         """The name one entry of an operator's subscript binds and its set,
-        None where it writes none; an entry that is no name, and a name the
-        subscript binds twice, are refused."""
+        None where it writes none."""
         if isinstance(sub, terms.Var):
             name, domain = sub.name, None
         elif isinstance(sub, terms.In):
@@ -1120,14 +1043,8 @@ class TypingContext:
         return name, domain
 
     def _check_derivative_binder(self, expr, name, template, address):
-        """A derivative names one scalar formal argument of the function it
-        differentiates; a product-valued one is refused under
-        `derivative-scalar-coordinate`. A derivative of a field, `D_{a}V[>]`,
-        names a state coordinate of the perch at which the field is read, and
-        not a discrete one; for the value of a branch, `D_{a_w}V_w[>]`, a
-        state the branch writes, not one of another branch of the same perch.
-        Any other name is refused under `derivative-coordinate`, naming the
-        coordinates of the perch or of the branch (AMD-MB-001 §4.2)."""
+        """A derivative names a scalar formal argument, or for a field a state,
+        not discrete, of its branch for a branch value, else of its perch."""
         perch = self._derivative_field_perch(expr, address)
         if perch is not None:
             field = to_source(expr.args[0])
@@ -1198,10 +1115,7 @@ class TypingContext:
 
     def _derivative_field_perch(self, expr, address):
         """The perch at which the one argument of a derivative term is read,
-        where that argument is a field: the perch its mark names, `V[>]`, or
-        the decision perch for a bare field name, `V`; None where the operator
-        is not `D_` with one argument or the argument is no field, as a
-        declared function `D_{c}(𝑢)` is none."""
+        where it is a field, the decision perch for a bare name; else None."""
         if expr.head != "D" or len(expr.args) != 1 or not isinstance(expr.args[0], terms.Sym):
             return None
         symbol = expr.args[0].symbol
@@ -1226,8 +1140,7 @@ class TypingContext:
 
     def _is_discrete_field(self, name):
         """Whether the set a field is declared on is discrete: a finite set of
-        labels or of points, an integer range, or the integers, read through
-        the named spaces of the stage."""
+        labels or of points, an integer range, or the integers."""
         term = self.declarations.declared_set_of(name)
         seen = set()
         while True:
@@ -1469,9 +1382,8 @@ class TypingContext:
         return ExpressionType(self._value_kind(term), domain_id)
 
     def _value_kind(self, term, active=frozenset()):
-        """The kind of a coordinate's value by its set: `state` for a
-        product or a tuple with a product among its entries, `scalar`
-        otherwise."""
+        """The kind of a coordinate's value by its set: `state` for a product,
+        or a tuple with a product among its entries, `scalar` otherwise."""
         if isinstance(term, tuple):
             return (
                 "state" if any(self._value_kind(t, active) == "state" for t in term) else "scalar"
@@ -1525,6 +1437,10 @@ class TypingContext:
         self.pending_domains[identity] = entry
         self.domain_terms[identity] = term
         return identity
+
+    def _domain_or_real(self, term, address, position, local=()):
+        """The domain of `term`, the real line where no set is written."""
+        return self._domain(term, address, position, local=local) if term else "primitive:real"
 
     def _input_named(self, symbol, local):
         if isinstance(symbol, terms.Constant) and symbol.name in dict(local):
@@ -1589,14 +1505,7 @@ class TypingContext:
 
     def _called_definition(self, name, argument_types):
         """The definition a call names, the types of its results, and whether
-        it is external. The arity and the kind of each argument are checked
-        here; a set inclusion the pass cannot decide is no refusal.
-
-        A parameter required to be opaque is a parameter whose set comes
-        from a function with an external body, or from a derivative or an
-        inverse of one: the file states no set for it, and a scalar argument
-        is admitted there, so that `𝑑𝑢𝑖𝑛𝑣 := Inv(𝑑𝑢)` over an external `𝑢`
-        may be applied."""
+        it is external, a stage function's arity and argument kinds checked."""
         if name == self.law_head and self.law_result is not None:
             return Identity("external", field=name), (self.law_result,), True
         if name in self.declarations.functions:
@@ -1626,6 +1535,8 @@ class TypingContext:
                 ),
             )
         for i, (actual, required) in enumerate(zip(argument_types, expected)):
+            # a parameter whose set comes from an external function, or from a
+            # derivative or an inverse of one, is opaque and admits a scalar
             admitted = (actual.kind, required.kind) == ("scalar", "opaque")
             if actual.kind != required.kind and actual.kind != "opaque" and not admitted:
                 raise self.declarations.error(
@@ -1639,10 +1550,8 @@ class TypingContext:
                 )
 
     def _numeric(self, domain):
-        """Whether the values of a domain are numbers, by the one decision
-        `sets.numeric`: the domain identity is resolved to its
-        set term first, and the sets the stage defines by name resolve a name
-        inside it."""
+        """Whether the values of a domain are numbers, by `sets.numeric`, the
+        domain identity resolved to its set term first."""
         if domain == "primitive:extended-real" or domain in _PRIMITIVE_DOMAINS.values():
             return True
         term = self.domain_terms.get(domain)
@@ -1651,11 +1560,8 @@ class TypingContext:
         return sets.numeric(term, self.declarations.space_terms)
 
     def _require_scalar(self, value_type, operand, expr, address):
-        """The type a numeric use reads the value at: the value's own type
-        where its set holds numbers, the real line where the pass cannot
-        decide. A value in a set of labels carries no arithmetic and is
-        refused under `well-typed`, naming the operand and the expression
-        that reads it."""
+        """The type a numeric use reads `value_type` at: itself where its set
+        holds numbers, the real line where the pass cannot decide."""
         numeric = self._numeric(value_type.domain) if value_type.kind == "scalar" else None
         if numeric is False:
             raise self.declarations.error(
@@ -1703,11 +1609,7 @@ class TypingContext:
             declared = self.declarations.functions[function_name]
             for i, (param, domain) in enumerate(declared.domains):
                 if param == name:
-                    domain_id = (
-                        self._domain(domain, declared.address, ("params", i))
-                        if domain
-                        else "primitive:real"
-                    )
+                    domain_id = self._domain_or_real(domain, declared.address, ("params", i))
                     return ResolvedName(
                         identity=Identity(
                             "function-parameter",
@@ -1799,18 +1701,9 @@ class TypingContext:
             "opaque", _selected_set(value_type.domain, selector.at, self.address)
         )
 
-    def _note_call(self, reference):
-        """Record that the expression under the walk calls a definition of the
-        stage; the interior of a `!node` box follows the record to the inputs
-        the called definition reads."""
-        self.calls.append(reference)
-
     def _numeric_arguments(self, expr, operands, args, *, address):
-        """The typed operands of an arithmetic operation, an ordered
-        comparison, a two-bound clause or an interval, each read as a number
-        (`_require_scalar`). An operand that is no number is refused under
-        `well-typed` where it is read, the refusal naming the operand, what it
-        is, the expression that reads it and what to write instead."""
+        """The typed operands `args` of an arithmetic operation, a comparison,
+        a two-bound clause or an interval, each read as a number."""
         converted = []
         for operand, (context, values) in zip(operands, args):
             if len(values) != 1 or values[0].kind not in ("scalar", "opaque"):
@@ -1834,11 +1727,8 @@ class TypingContext:
         return tuple(converted)
 
     def _cast(self, result, values, address, core, side):
-        """The result of one side of the line `core`, the side `side` names
-        (`left` or `right`), read at the types the other side requires; two
-        sides of different kinds are refused under `well-typed`. For a
-        formula by cases `core`, `side` names one of its two branches
-        (`then` or `else`), read at the types of the other branch."""
+        """The result of side `side` of the line `core`, or of a branch of a
+        formula by cases, read at the types `values` the other one requires."""
         context, old = result
         if old == values:
             return result
@@ -1871,7 +1761,6 @@ class _TypedDefinition:
     functions it names."""
 
     identity: object
-    address: object
     kind: str
     parameters: tuple
     context: tuple
@@ -1882,12 +1771,11 @@ class _TypedDefinition:
 
 @dataclasses.dataclass(frozen=True)
 class _TypedLine:
-    """One typed authored line: the inputs its two sides read, the types of its
-    results, the kind of statement it is, the identities it leaves unknown, and
-    the definitions it calls."""
+    """One typed authored line: the inputs its two sides read, the kind of
+    statement it is, the identities it leaves unknown, and the definitions it
+    calls."""
 
     context: tuple
-    value_types: tuple
     kind: str
     unknowns: tuple = ()
     calls: tuple = ()
@@ -1895,16 +1783,13 @@ class _TypedLine:
 
 def _reading_text(expr):
     """The text of the expression that reads an operand as a number, as a
-    refusal quotes it: a comparison as a condition is written, `d < R` or,
-    for the test of a definition by cases, `d = R`, and any other expression
-    as the source printer writes it."""
+    refusal quotes it: a comparison as a condition is written."""
     return condition_text(expr) if isinstance(expr, terms.Rel) else to_source(expr)
 
 
 def _merge(contexts):
     """Ordered resolved inputs of several sub-expressions, or of the two sides
-    of one line, one entry per identity: an identity is read at one type,
-    and two entries of one identity that disagree have no common type."""
+    of one line, one entry per identity, each identity read at one type."""
     ports = {}
     for context in contexts:
         for port in context:
@@ -1916,18 +1801,15 @@ def _merge(contexts):
 
 def _line_kind(role, *, relation) -> str:
     """The kind of a typed line: `documentation` for a line of the
-    documentation role, otherwise `relation` for a line that states a
-    relation, solves for its unknowns or has a clause after `⟂`, and
-    `definition` for any other."""
+    documentation role, otherwise `relation` or `definition` by `relation`."""
     if role == DOC:
         return "documentation"
     return "relation" if relation else "definition"
 
 
 def _binder_name(address, position, index) -> str:
-    """The name of a binder's own input inside the operator that binds it. The
-    operator's context excludes it, so it names no wire, box or record of the
-    stage; it is written as a sentence, since it is no spelling of a field."""
+    """The name of a binder's own input inside the operator that binds it, a
+    sentence, since it names no wire, box or record and spells no field."""
     return f"binder {index} of {position!r} in {address}"
 
 
@@ -1938,9 +1820,8 @@ def _binder_set(address, position) -> str:
 
 
 def _selected_set(domain, selector, address) -> str:
-    """The name of the set a selection from a family lies in where the family's
-    own set does not fix it. It names a set term and no wire, box or
-    definition."""
+    """The name of the set term a selection from a family lies in where the
+    family's own set does not fix it."""
     return f"the set of member {selector!r} of {domain} in {address}"
 
 
@@ -1949,26 +1830,15 @@ def _selected_set(domain, selector, address) -> str:
 
 def _builder_nodes(box, nodes, *, boundary, declarations, calls, definitions) -> tuple:
     """The authored nodes of one builder, each with the ordered local
-    identities it reads and the identities its own line defines.
-
-    The builder's inputs and outputs are the fields its block's header lists.
-    Parameters and function definitions remain in each line's typed inputs. The
-    order of a node's inputs is the order of the interior's wires: the names of
-    the builder's two sides, then every node's outputs in the order of the
-    nodes, then each unlisted state, shock or decision control read by a
-    node, in the order of first use.
-
-    The checks of the interior stand here, on the records: two nodes producing
-    one identity is refused under `declared-once`, and a node reading an
-    identity that is neither a builder input nor an earlier node output,
-    reading an output before the node that produces it, or reading it at a type
-    differing from its producer's, is refused as unreadable.
-    """
+    identities it reads and the identities its own line defines."""
     lines = {
         record.address: record
         for record in tuple(boundary)
         + tuple(record for node in nodes for record in node.statements)
     }
+    # the order of a node's inputs is that of the interior's wires: the
+    # builder's two sides, then the nodes' outputs, then each unlisted state,
+    # shock or decision control a node reads, in the order of first use
     identities = list(dict.fromkeys(ob.name for ob in box.dom.inside + box.cod.inside))
     known = set(identities)
     inputs = {ob.name for ob in box.dom.inside}
@@ -2041,13 +1911,12 @@ def _builder_nodes(box, nodes, *, boundary, declarations, calls, definitions) ->
 def _written(identity):
     """The name of a field as a line writes it, with the mark of its perch,
     `V[>]` or `c`, for a refusal of an authored node."""
-    return f"{identity.field}{WRITTEN_MARK.get(identity.perch, '')}"
+    return spelled_name(identity.field, identity.perch)
 
 
 def _node_producers(nodes, lines, declarations) -> dict:
     """The node that produces each identity, in the order of the nodes and of
-    their outputs; two nodes that produce one identity are refused under
-    `declared-once`."""
+    their outputs; two nodes that produce one identity are refused."""
     producers = {}
     for node in nodes:
         for output in lines[node.node_id].outputs:
@@ -2064,8 +1933,7 @@ def _node_producers(nodes, lines, declarations) -> dict:
 
 def _check_node_read(node, port, *, producers, lines, inputs, written, declarations) -> None:
     """A node reads a builder input or the output of an earlier node, at the
-    type the node that produces it gives it; any other read is refused as
-    unreadable."""
+    type the node that produces it gives it; any other read is refused."""
     identity = port.identity
     if identity not in inputs and identity not in written:
         raise unreadable_form_refusal(
@@ -2087,15 +1955,8 @@ def _check_node_read(node, port, *, producers, lines, inputs, written, declarati
 
 
 def _node_inputs(node, *, lines, aliases, declarations, calls, definitions) -> tuple:
-    """The inputs one authored node reads, from the typed records of its lines.
-
-    A line reads the inputs its record holds, less the fields it defines
-    itself; an unmarked alias is expanded at every use, so the line that
-    defines it is read in its place; and a line that calls a definition of the
-    stage reads what that definition's body reads, through the definitions it
-    calls in turn. The output of another node is read as it stands and is not
-    expanded; the node's own outputs are not among its inputs.
-    """
+    """The inputs one authored node reads, from the typed records of its lines,
+    an unmarked alias expanded and a called definition's reads followed."""
     result, visited_definitions = {}, set()
 
     def supply(port, active):
@@ -2155,10 +2016,7 @@ def _node_inputs(node, *, lines, aliases, declarations, calls, definitions) -> t
 
 def _refuse_non_parameter_terms(declarations, setexpr, parts, address):
     """A bound of a range or a member of a listed set is a number or arithmetic
-    of parameters, so that its value is decided at calibration and the kernel
-    reads it as an argument: a term that reads a name the stage does not
-    declare is refused under `name-in-scope`, and one that applies a function
-    or reads a field, a shock or a set under `readable-form`."""
+    of parameters; any other term of `parts` is refused."""
     for part in parts:
         names = sets.parameters_read(part)
         undeclared = [name for name in (names or ()) if declarations.declared_as(name) is None]
@@ -2186,14 +2044,8 @@ def _refuse_non_parameter_terms(declarations, setexpr, parts, address):
 
 
 def _refuse_literal_faults(declarations, setexpr, address):
-    """A range or a listed set whose written numbers already break its
-    conditions, a bound that is no integer, an empty range, two members that
-    are one number or a member outside the set the members lie in, is refused
-    under `readable-form` where it is typed; a condition that reads a
-    parameter is recorded by the fold and decided at calibration. An interval
-    whose written endpoints leave it no number, `(2, 1)` or `[1, 1)`, is
-    refused under the same rule, and so is a difference whose left side lies
-    within its right side, `(0, 1) \\ ℝ₊`."""
+    """Refuses a range, a listed set, an interval or a difference whose written
+    numbers already break its conditions, under `readable-form`."""
     interval = isinstance(setexpr, terms.Interval)
     difference = isinstance(setexpr, terms.SetDifference)
     for fault in sets.literal_faults(setexpr, to_source, declarations.space_terms):

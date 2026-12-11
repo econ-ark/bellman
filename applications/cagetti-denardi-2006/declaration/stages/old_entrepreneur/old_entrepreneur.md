@@ -22,14 +22,14 @@ The discounted continuation value $\beta\pi_oEW+\eta\beta(1-\pi_o)EV$ is the arr
 
 ## Perches
 
-A perch is one of the stage's three information sets; a field is a named quantity at a perch.
+A perch is a named node of the stage with an associated information set.
 
-| Perch | Fields | What they are |
+| Perch | State coordinates | Economic meaning |
 |---|---|---|
 | Arrival | `a_oe`, `θ_oe` | Assets and ability of an old household that stays in business. |
-| Decision | `a`, `θ` | The same quantities, at which capital `k`, consumption `c` and repayment `d` are chosen. |
+| Decision | `a`, `θ` | The entrepreneur chooses capital `k`, consumption `c` and repayment `d` given assets and entrepreneurial ability. |
 | Continuation, repay | `a_oe_ed`, `θ_oe_ed` | Assets at the end of the year and this year's ability, joined in the next year to `entrepreneur_death`. |
-| Continuation, default | `a_oe_rt` | The capital kept by an entrepreneur who runs away, joined to the arrival field of `retiree` in the same year. |
+| Continuation, default | `a_oe_rt` | After default, the entrepreneur enters `retiree` in the same year with the capital kept as assets. |
 
 ## Declarations
 

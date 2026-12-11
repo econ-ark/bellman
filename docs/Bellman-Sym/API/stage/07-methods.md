@@ -12,27 +12,29 @@ topic: [stage-object]
 # Methods and places
 
 > [!summary]
-> `stage.places()` answers the places of a stage, the operators at which a methods file may type a method, a grid or a handler, each with its kind. `methods`, asked of the stage, a graph, a builder or an operation, answers the components typed within it, each read by its place's path as the methods file writes it, `stage.methods["policy"]`. Typing a method changes no equation of the model and runs no computation; where the method brings lines, the operative builders hold them and the declared builders keep the stage file's. Every listing is printed by the package from `applications/portfolio-choice/declaration/stages/cons/cons.bl` and its methods file `methods.bl`, the addition beside it.
+> `stage.places()` answers the places of a stage, the operators at which a methods file may type a method, a grid or a handler, each with its kind. `methods`, asked of the stage, a graph, a builder or an operation, answers the components typed within it, each read by its place's path as the methods file writes it, `stage.methods["policy"]`. Typing a method changes no equation of the model and runs no computation. Where a method brings lines, methodization makes the methodized stage, in which those lines are the lines of their block and each line of the stage file that they replace stays in the block as a documentation line marked `!doc`; the stage as declared is the stage object before methodization. Every listing is printed by the package from `applications/portfolio-choice/declaration/stages/cons/cons.bl` and its methods file `methods.bl`, the addition beside it.
 
 > [!info]- Relationship with other documents
-> **Builds on** — [The stage](01-the-stage.md): the object `stage` below; [The binding verbs](09-binding-verbs.md): `methodize`, which reads the methods file with the stage file.
+> **Builds on** — [The stage](01-the-stage.md): the object `stage` below; [The layering steps](09-binding-verbs.md): methodization, which reads the methods file with the stage file.
 > **Used by** — [Parameters and settings](06-par-and-settings.md): the settings the typed methods read.
-> **See also** — [Method types](../../reference/methods.md): every method word, the kinds of place it admits and the keyword arguments the package reads; [Methodization](../../04-methodization.md): the methods file; [API](../index.md) §2.4: every path of the stage object in one table.
+> **See also** — [Handlers](../../04a-handlers.md): the rules for a handler entry and the read of the handlers at the builders; [Method types](../../reference/methods.md): every method word, the kinds of place it admits and the keyword arguments the package reads; [Methodization](../../04-methodization.md): the methods file; [API](../index.md) §2.4: every path of the stage object in one table.
 
-A [method](../../../wiki/methods.md) names a numerical procedure for one operator of a stage, such as the endogenous grid method for the policy builder, a [grid](../../../wiki/grid.md) the points at which the function at the operator is stored, and a [handler](../../../wiki/handler.md) the routine that carries the method out. The methods file types each at a **place**, an operator it can name, written by its path: a [block](../../01-stage.md#3-builder-blocks), the Evaluation that stores the block's result, an operator inside a line, a line, or a definition. The method and the grid are components of the operator's signature and the handler a binding beside them; the signature of a builder prints the three beside the functions it reads and writes, and nothing in the package executes them.
+A [method](../../../wiki/methods.md) names a numerical procedure for one operator of a stage, such as the endogenous grid method for the policy builder, a [grid](../../../wiki/grid.md) the points at which the function at the operator is stored, and a [handler](../../../wiki/handler.md) the program computing the operator and everything inside it. The methods file types each at a **place**, an operator it can name, written by its path: a [block](../../01-stage.md#3-builder-blocks), the Evaluation that stores the block's result, an operator inside a line, a line, or a definition. The method and the grid are components of the operator's signature and the handler a binding beside them; the signature of a builder prints the three beside the functions it reads and writes, and nothing in the package executes them.
+
+The listings hold the consumption stage under one name, `stage`, by `MakeStage`, and bind it by its three **layering steps**, parameterization, methodization and settingization. Each step makes a further **level** of the stage, and every read on `stage` answers the settingized level, the level made last ([The layering steps](09-binding-verbs.md)).
 
 ```python
-from bellman.stage import elaborate_stage, load_stage
+from bellman.stage import MakeStage, load_stage
 
-stage = elaborate_stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
-specified = (stage.calibrate("applications/portfolio-choice/declaration/calibration/portfolio.yml")
-             .methodize("applications/portfolio-choice/declaration/stages/cons/methods.bl")
-             .configure("applications/portfolio-choice/declaration/settings/cons.yml"))
+stage = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+stage.bind("applications/portfolio-choice/declaration/calibration/portfolio.yml")
+stage.bind("applications/portfolio-choice/declaration/stages/cons/methods.bl")
+stage.bind("applications/portfolio-choice/declaration/settings/cons.yml")
 ```
 
 ## 1 The places
 
-`stage.places()` answers one row per place, its path as a methods file writes it in the first column, `address`, and its kind in the second: a builder, by the id of its block; a line, by its address `<block>.<line>`, of the kind `node` where the line is marked `!node` and `statement` otherwise; an operator of one line, `<block>.<line>.<operator>`, of every line of a block, `<block>.<operator>`, or of every line of the stage, by the operator's head alone; and a definition, by its name. After the lines of the policy builder and of each backward value builder stand the places of the [Evaluation](../../reference/operations.md#evaluation) that closes it, of the kind `operator evaluate`, where a representation of what the builder stores is typed: `policy.evaluate` and its one object, the policy, `policy.evaluate[c]`, for the policy builder, and for a backward value builder the Evaluation as a whole, `cntn_to_dcsn.evaluate`, and each object it stores, `cntn_to_dcsn.evaluate[V]` for the value function and `cntn_to_dcsn.evaluate[D_{m_d}V]` for the derivative of it that the stage's derivative line states, so that the value and its derivative may be represented together or each on a grid of its own ([Methodization](../../04-methodization.md) §2). A representation is typed at these places and at no builder. The consumption stage writes no line marked `!node`. The kinds are read from the objects of the stage, whatever is typed at them; the derivative operator `D` is listed and admits no method. The listing reads `stage` after the verbs above have bound it, so the three lines of the methods file's block `policy` stand among the places beside the stage file's maximization.
+`stage.places()` answers one row per place, its path as a methods file writes it in the first column, `address`, and its kind in the second: a builder, by the id of its block; a line, by its address `<block>.<line>`, of the kind `node` where the line is marked `!node` and `statement` otherwise; an operator of one line, `<block>.<line>.<operator>`, of every line of a block, `<block>.<operator>`, or of every line of the stage, by the operator's head alone; and a definition, by its name. After the lines of the policy builder and of each backward value builder stand the places of the [Evaluation](../../reference/operations.md#evaluation) that closes it, of the kind `operator evaluate`, where a representation of what the builder stores is typed: `policy.evaluate` and its one object, the policy, `policy.evaluate[c]`, for the policy builder, and for a backward value builder the Evaluation as a whole, `cntn_to_dcsn.evaluate`, and each object it stores, `cntn_to_dcsn.evaluate[V]` for the value function and `cntn_to_dcsn.evaluate[D_{m_d}V]` for the derivative of it that the stage's derivative line states, so that the value and its derivative may be represented together or each on a grid of its own ([Methodization](../../04-methodization.md) §2). A representation is typed at these places and at no builder. The consumption stage writes no line marked `!node`. The kinds are read from the objects of the stage, whatever is typed at them; the derivative operator `D` is listed and admits no method. The listing reads the settingized level, which holds the methods of the methodized level, so the three lines of the methods file's block `policy` stand among the places after the stage file's maximization, `policy.optimality`, which the methodized stage keeps as a line marked `!doc`. A line so marked forms no operation, so the maximization's `argmax` is no place of the methodized stage.
 
 ```python
 print(stage.places())
@@ -54,16 +56,13 @@ dcsn_to_arvl.evaluate            operator evaluate
 dcsn_to_arvl.evaluate[V[<]]      operator evaluate
 policy                           builder
 policy.optimality                statement
-policy.optimality.argmax         operator argmax
 policy.InvEuler                  statement
 policy.InvEuler.D                operator D
 policy.grid                      statement
 policy.identification            statement
-policy.argmax                    operator argmax
 policy.D                         operator D
 policy.evaluate                  operator evaluate
 policy.evaluate[c]               operator evaluate
-argmax                           operator argmax
 D                                operator D
 𝑢                                definition
 𝑑𝑢                               definition
@@ -75,11 +74,11 @@ A path that names no place is refused when the methods file is read, as is an un
 
 ## 2 The methods typed at a stage
 
-`specified.methods` answers every place at which a component is typed, one line each: the place, the method word with its keyword arguments, the grid where the place has one, and the handler, a quoted string, where one is named. The Evaluation of an [`!explicit`](../../reference/methods.md#explicit) builder at which no entry names a representation is listed with the closed form generated from the builder's entry, printed with that entry, `generated from policy.method` for the policy builder. Before methodization it is empty and prints `none`, as the stage elaborated from `cons.bl` alone shows; the binding verbs bind the stage they are called on, so `stage` and `specified` above name one stage.
+`stage.methods` answers every place at which a component is typed, one line each: the place, the method word with its keyword arguments, the grid where the place has one, and the handler, a quoted string, where one is named. The Evaluation of an [`!explicit`](../../reference/methods.md#explicit) builder at which no entry names a representation is listed with the closed form generated from the builder's entry, printed with that entry, `generated from policy.method` for the policy builder. Before methodization it is empty and prints `none`, as the declared level, `stage.declared`, the stage elaborated from `cons.bl` alone, shows: no step changes a level made before it.
 
 ```python
-print(elaborate_stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl")).methods)
-print(specified.methods)
+print(stage.declared.methods)
+print(stage.methods)
 ```
 
 ```text
@@ -105,8 +104,8 @@ print(Path("applications/portfolio-choice/declaration/stages/cons/methods.bl").r
 # grid of savings and the function egm of cons-port as its handler, and the
 # three lines of the method, the inverted Euler equation with its Kuhn-Tucker
 # clause, the inverted law of motion and the identification c = c[>], which
-# stand in place of the declared maximization at the operative level while
-# the declared level keeps the maximization of cons.bl; one linear
+# are lines of the policy block in the methodized stage, where the
+# maximization of cons.bl stays in the block as a line marked !doc; one linear
 # representation of the decision value and of its stated derivative on the
 # grid of resources; the deterministic arrival builder; and the handler of the
 # forward decision builder, which takes no method word. The block `policy`
@@ -139,16 +138,16 @@ arvl_to_dcsn.method : !deterministic
 dcsn_to_cntn.handler : "cons-port:transition_fwd"
 ```
 
-The block `policy` of the methods file names the stage's policy block by its id. Its bracket types the policy builder's method, `method : !egm`, its grid of savings, `grid : !Cartesian(a=(a_min, a_max, n_a))`, and its handler, `handler : "cons-port:egm"`, by paths relative to the block, and its three lines are the lines of the endogenous grid method, which the operative builder holds in place of the maximization (§3). The five entries after it stand at file level, each with the full path of its place: the representation of the decision value and of its stated derivative at the decision builder's Evaluation, one entry for both, with its grid of resources and its handler; the method of the forward builder from arrival to decision; and the handler of the forward builder from decision to continuation, which has no method word. The settings the two grids name are declared above the block with their sets ([Parameters and settings](06-par-and-settings.md) §2).
+The block `policy` of the methods file names the stage's policy block by its id. Its bracket types the policy builder's method, `method : !egm`, its grid of savings, `grid : !Cartesian(a=(a_min, a_max, n_a))`, and its handler, `handler : "cons-port:egm"`, by paths relative to the block, and its three lines are the lines of the endogenous grid method. In the methodized stage they are the lines of the policy block, and the maximization of `cons.bl` stays in that block as a line marked `!doc` (§3). The five entries after it stand at file level, each with the full path of its place: the representation of the decision value and of its stated derivative at the decision builder's Evaluation, one entry for both, with its grid of resources and its handler; the method of the forward builder from arrival to decision; and the handler of the forward builder from decision to continuation, which has no method word. The settings the two grids name are declared above the block with their sets ([Parameters and settings](06-par-and-settings.md) §2).
 
-One place is read by its path as the methods file writes it: `specified.methods["policy"]` answers the components typed at the policy builder and `specified.methods["cntn_to_dcsn.evaluate"]` those at the decision builder's Evaluation. The answer is the place's record, which prints the word with its arguments, the grid as written and the handler, and holds each under `word`, `grid` and `handler`, with `source`, the data a representation reads, `table`, `pairs`, `expression` or `own nodes` ([Methods](../../../bellman-calculus/06-Methods.md) §5), and `generated_from`, the entry a generated method comes from; a place at which no component is typed is refused with a `KeyError` that names the typed places.
+One place is read by its path as the methods file writes it: `stage.methods["policy"]` answers the components typed at the policy builder and `stage.methods["cntn_to_dcsn.evaluate"]` those at the decision builder's Evaluation. The answer is the place's record, which prints the word with its arguments, the grid as written and the handler, and holds each under `word`, `grid` and `handler`, with `source`, the data a representation reads, `table`, `pairs`, `expression` or `own nodes` ([Methods](../../../bellman-calculus/06-Methods.md) §5), and `generated_from`, the entry a generated method comes from; a place at which no component is typed is refused with a `KeyError` that names the typed places.
 
 ```python
-print(repr(specified.methods["policy"]))
-print(repr(specified.methods["cntn_to_dcsn.evaluate"]))
-print(specified.methods["policy"].handler, specified.methods["dcsn_to_cntn"].word == "")
+print(repr(stage.methods["policy"]))
+print(repr(stage.methods["cntn_to_dcsn.evaluate"]))
+print(stage.methods["policy"].handler, stage.methods["dcsn_to_cntn"].word == "")
 try:
-    specified.methods["cntn_to_dcsn"]
+    stage.methods["cntn_to_dcsn"]
 except KeyError as refusal:
     print(refusal)
 ```
@@ -163,17 +162,17 @@ cons-port:egm True
 The signature of a builder prints the components beside its inputs and outputs: the policy builder's method, grid and handler, and the forward builder's handler alone.
 
 ```python
-print(specified.builder.policy.signature())
-print(specified.builder["dcsn", "cntn"].signature())
+print(stage.builder.policy.signature())
+print(stage.builder["dcsn", "cntn"].signature())
 ```
 
 ```text
-in         𝑉≻ : Xa → [−∞, ∞)
-out        𝑐(m_d) : 𝒫({c ∈ (Xm → ℝ₊₊) | c(m_d) ∈ Γ(m_d)})
+in         𝑉≻ : (a : Xa) → [−∞, ∞)
+out        𝑐∼(m_d) : 𝒫({c ∈ ((m_d : Xm) → ℝ₊₊) | c(m_d) ∈ Γ(m_d)})
 method     !egm
 grid       !Cartesian(a=(a_min, a_max, n_a))
 handler    "cons-port:egm"
-in         μ : finite measure on Xm
+in         μ∼ : finite measure on Xm
 out        μ≻ : finite measure on Xa
 handler    "cons-port:transition_fwd"
 ```
@@ -183,13 +182,13 @@ handler    "cons-port:transition_fwd"
 Every piece answers `methods`, the components typed at it or inside it, read from the typing entries of the stage; no piece keeps a copy. A [builders graph](03-build.md), the backward graph `stage.builder.bwd` or the forward graph `stage.builder.fwd`, answers the components typed within it, and `stage.builder` those typed within both; a builder answers those typed at it or inside it, among them the representation at its Evaluation, which the builder holds under the key `"evaluation"`; and an operation or a line answers the components typed at it.
 
 ```python
-print(specified.builder.bwd.methods)
+print(stage.builder.bwd.methods)
 print()
-print(specified.dcsn.builder.bwd.methods)
+print(stage.dcsn.builder.bwd.methods)
 print()
-print(specified.dcsn.builder.bwd["evaluation"].methods)
+print(stage.dcsn.builder.bwd["evaluation"].methods)
 print()
-print(specified.builder.fwd.methods)
+print(stage.builder.fwd.methods)
 ```
 
 ```text
@@ -204,36 +203,36 @@ arvl_to_dcsn   !deterministic
 dcsn_to_cntn   "cons-port:transition_fwd"
 ```
 
-A solution method that brings lines changes what the operative builder holds. The policy builder of the stage elaborated from `cons.bl` alone holds the maximization of the stage file as three operations and its Evaluation; after methodization, `stage.builder.policy` holds the three lines of the endogenous grid method as its operations, with the maximization kept under `Declared` on its card and in `stage.declared.policy`, the builder as the stage file states it ([The builders graphs](03-build.md) §1; [Methodization](../../04-methodization.md) §5). The card, the printed summary that `denote()` answers, prints the components typed within the builder under `Method`, before the source lines of both files and the definitions the builder refers to.
+A solution method that brings lines gives its block those lines. The policy builder of the declared level, `stage.declared`, the stage as declared, holds the maximization of the stage file as three operations and its Evaluation. The policy builder of `stage`, read on its settingized level, a methodized stage, holds the three lines of the endogenous grid method as its operations; the maximization stays in the policy block as a line marked `!doc`, which no operation reads and which the builder's card prints under `Declared` ([The builders graphs](03-build.md) §1; [Methodization](../../04-methodization.md) §5). The card, the printed record that `.math` answers, prints the components typed within the builder under `Method`, before the source lines of both files and the definitions the builder refers to.
 
 ```python
-print(stage.declared.policy.list())
+print(stage.declared.builder.policy.list())
 print()
-print(specified.builder.policy.list())
+print(stage.builder.policy.list())
 print()
-print(specified.builder.policy.denote())
+print(stage.builder.policy.math)
 ```
 
 ```text
 1  Pullback                primitive
 2  optimality:Aggregation  primitive
-3  optimality:Argmax       primitive  → 𝑐
-4  Evaluation              primitive  → 𝑐
+3  optimality:Argmax       primitive  → 𝑐∼
+4  Evaluation              primitive  → 𝑐∼
 
 1  InvEuler:Aggregation     primitive  → 𝑐≻
 2  grid:Aggregation         primitive  → 𝑚_d≻
-3  identification:Pullback  primitive  → 𝑐
-4  Evaluation               primitive  → 𝑐
+3  identification:Pullback  primitive  → 𝑐∼
+4  Evaluation               primitive  → 𝑐∼
 
 STAGE cons / POLICY BUILDER policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : Xa → [−∞, ∞)
+  in   𝑉≻  : (a : Xa) → [−∞, ∞)
        ──────────────────────────────────────────
-  out  𝑐   : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  out  𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Declared
-  𝑐(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]
+  𝑐∼(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]
 
 Operations
   1  InvEuler:Aggregation
@@ -247,24 +246,25 @@ Operations
      rule: 𝑚_d≻(a) = a + 𝑐≻(a)
 
   3  identification:Pullback
-     in: 𝑐≻, 𝑚_d≻                       out: 𝑐
+     in: 𝑐≻, 𝑚_d≻                       out: 𝑐∼
      ────────────────────────────────────────────
-     rule: 𝑐(𝑚_d≻(a)) = 𝑐≻(a)                                      on 𝑚_d≻(Xa)
+     rule: 𝑐∼(m_d) = 𝑐≻(a)                            at m_d = 𝑚_d≻(a), a ∈ Xa
 
   4  Evaluation
-     in: 𝑐                              out: 𝑐
+     in: 𝑐∼                             out: 𝑐∼
      ────────────────────────────────────────────
-     rule: 𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+     rule: 𝑐∼ : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Conditions
-  grid:Aggregation  𝑚_d≻(a) ∈ Xm
-  policy            egm-eligibility: the construction satisfies the declared
-                      line where the continuation value 𝑉≻ is concave and
-                      continuously differentiable above the savings bound,
-                      with a positive right derivative at the bound, finite or
-                      infinite; an infinite derivative gives zero consumption
-                      as the interpolation endpoint, outside a strictly
-                      positive consumption domain   [required]
+  grid:Aggregation   𝑚_d≻(a) ∈ Xm
+  policy.optimality  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
+  policy             egm-eligibility: the construction satisfies the declared
+                       line where the continuation value 𝑉≻ is concave and
+                       continuously differentiable above the savings bound,
+                       with a positive right derivative at the bound, finite
+                       or infinite; an infinite derivative gives zero
+                       consumption as the interpolation endpoint, outside a
+                       strictly positive consumption domain   [required]
 
 Method
   !egm   !Cartesian(a=(a_min, a_max, n_a))   "cons-port:egm"            policy

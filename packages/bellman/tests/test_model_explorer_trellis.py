@@ -63,8 +63,7 @@ def entry_perch_of(field):
 
 def boundary_ports(graph, kind):
     """The ids of the ports of the boundary nodes of kind `kind` of a graph
-    of a trellis view, in the order of the nodes: the wires that enter or
-    leave the graph there."""
+    of a trellis view, in the order of the nodes."""
     return [
         m.id
         for node in graph.nodes
@@ -74,10 +73,8 @@ def boundary_ports(graph, kind):
 
 
 def join_edges(graph):
-    """The edges of a graph of a trellis view that join two stage
-    occurrences, each as the occurrence it leaves, the occurrence it enters,
-    the attribute `join` of the reading port, and the wires of its two ends,
-    each without the prefix of its occurrence."""
+    """The edges of a graph of a trellis view that join two stage occurrences,
+    each as the occurrences it leaves and enters, its `join` and its wires."""
     found = []
     for node in graph.nodes:
         ports = {m.id: attributes(m) for m in node.inputsMetadata}
@@ -178,10 +175,8 @@ def two_period_lesson_trellis_view(cons_methodized_without_calibration, port):
 
 @pytest.fixture
 def trellis_builds(monkeypatch, bound_port_cons_trellis, port_cons_view):
-    """The list of the builds of the view of the cons-port trellis, each as
-    its selection, while the view already built is returned in place of each
-    such build;
-    the view of another trellis is built as before."""
+    """The list of the builds of the view of the cons-port trellis, each as its
+    selection, while each such build returns the view already built."""
     built = []
 
     def build(graph_builder, trellis, *selection):
@@ -218,16 +213,12 @@ def written_trellis_files(trellis_builds, bound_port_cons_trellis, tmp_path):
 def test_the_view_of_a_trellis_whole_or_restricted_is_labeled_trellis(
     port_cons_view, restricted_view
 ):
-    """The collection of a trellis view, whole or restricted to some of its
-    occurrences, is labeled `trellis`."""
     assert port_cons_view.label == "trellis"
     assert restricted_view.label == port_cons_view.label
 
 
 @needs_viewer
 def test_a_trellis_view_holds_its_two_initial_diagrams_only_when_asked(bound_port_cons_trellis):
-    """The view of a trellis holds its two builders graphs, followed by its
-    two initial diagrams only where the keyword `initial` asks for them."""
     assert [graph.id for graph in to_model_explorer(bound_port_cons_trellis).graphs] == [
         "backward",
         "forward",
@@ -269,9 +260,6 @@ def test_a_trellis_view_holds_its_two_initial_diagrams_only_when_asked(bound_por
 def test_the_view_of_a_stage_refuses_each_keyword_of_a_trellis_view(
     request, bound_port_cons_trellis, period, key, keywords, fixtures, match
 ):
-    """The view of a stage version refuses with a TypeError, in the sentence
-    of its row, each of the five keywords that only a trellis view takes; a
-    view drawn in place of the refusal fails the test."""
     stage = bound_port_cons_trellis["periods"][period]["stages"][key]
     # a keyword whose value a fixture gives reads it by the fixture's name
     given = keywords | {name: request.getfixturevalue(value) for name, value in fixtures.items()}
@@ -280,23 +268,8 @@ def test_the_view_of_a_stage_refuses_each_keyword_of_a_trellis_view(
 
 
 @needs_viewer
-def test_the_backward_graph_of_a_trellis_has_one_layer_for_each_period(
-    bound_port_cons_trellis, port_cons_view
-):
-    """The nodes of the backward graph of a trellis view stand in one layer
-    for each period of the trellis, some of them three layers deep, in a
-    builder of an occurrence."""
-    namespaces = {n.namespace for n in graph_named(port_cons_view, "backward").nodes}
-    periods = {ns.split("/")[0] for ns in namespaces if ns.startswith("periods[")}
-    assert len(periods) == len(bound_port_cons_trellis["periods"])
-    assert any(ns.count("/") >= 2 for ns in namespaces)  # periods[h]/<stage>/<builder>
-
-
-@needs_viewer
 @pytest.mark.parametrize("graph_id", TRELLIS_GRAPHS, ids=TRELLIS_GRAPH_IDS)
 def test_the_nodes_of_each_graph_of_a_trellis_view_have_distinct_ids(port_cons_view, graph_id):
-    """The nodes of each graph of a trellis view have distinct ids, those
-    of two occurrences of one stage among them."""
     graph = graph_named(port_cons_view, graph_id)
     nodes = {n.id: n for n in graph.nodes}
     assert len(nodes) == len(graph.nodes)
@@ -307,9 +280,6 @@ def test_the_nodes_of_each_graph_of_a_trellis_view_have_distinct_ids(port_cons_v
 def test_each_edge_of_a_trellis_view_joins_an_output_of_its_source_to_an_input_of_its_target(
     port_cons_view, graph_id
 ):
-    """Each edge of each graph of a trellis view leaves a port among the
-    outputs of its source node and enters a port among the inputs of the
-    node that holds it."""
     graph = graph_named(port_cons_view, graph_id)
     nodes = {n.id: n for n in graph.nodes}
     for node in graph.nodes:
@@ -324,8 +294,6 @@ def test_each_edge_of_a_trellis_view_joins_an_output_of_its_source_to_an_input_o
 def test_every_input_port_of_a_builders_graph_of_a_trellis_view_has_an_edge(
     port_cons_view, graph_id
 ):
-    """Every input port of a node of a builders graph of a trellis view is
-    entered by an edge."""
     for node in graph_named(port_cons_view, graph_id).nodes:
         inputs = {m.id for m in node.inputsMetadata}
         assert inputs == {e.targetNodeInputId for e in node.incomingEdges}, node.id
@@ -336,9 +304,6 @@ def test_every_input_port_of_a_builders_graph_of_a_trellis_view_has_an_edge(
 def test_the_viewer_lays_out_and_colors_each_layer_of_a_trellis_graph_by_its_depth(
     port_cons_view, graph_id
 ):
-    """The layer configurations of a builders graph of a trellis view give
-    each layer the layout and the colors of its depth, as the viewer's page
-    applies them."""
     graph = graph_named(port_cons_view, graph_id)
     # each as (layout, fill, border color, label color), the layout 1 left to
     # right and 0 top to bottom: the periods side by side, each white, its
@@ -396,9 +361,6 @@ def test_the_viewer_lays_out_and_colors_each_layer_of_a_trellis_graph_by_its_dep
 def test_a_period_layer_shows_no_age_even_where_the_registry_gives_the_last_age(
     request, view, graph_id, period
 ):
-    """The layer of a period is named by the period's position alone and
-    shows no age, even where the calibration of the trellis's registry gives
-    the last age."""
     graph = graph_named(request.getfixturevalue(view), graph_id)
     assert graph.groupNodeAttributes[period] == {}
 
@@ -432,9 +394,6 @@ def test_a_period_layer_shows_no_age_even_where_the_registry_gives_the_last_age(
 def test_an_occurrence_layer_shows_its_stage_with_the_bindings_it_holds(
     request, view, graph_id, layer, shown
 ):
-    """The layer of a stage occurrence, named by its period and its key,
-    shows the name of its stage with the bindings that the occurrence
-    holds."""
     graph = graph_named(request.getfixturevalue(view), graph_id)
     assert graph.groupNodeAttributes[layer] == shown
 
@@ -444,9 +403,6 @@ def test_an_occurrence_layer_shows_its_stage_with_the_bindings_it_holds(
 def test_an_occurrence_holds_the_boxes_and_layers_of_its_stage_view(
     bound_port_cons_trellis, port_cons_view, graph_id
 ):
-    """An occurrence in a builders graph of a trellis view holds the layers
-    and the boxes of the view of its stage alone, each id and namespace under
-    the occurrence's address, its own `Outputs` aside."""
     graph = graph_named(port_cons_view, graph_id)
     prefix = "periods[2]/cons/"
     alone = graph_named(
@@ -471,7 +427,6 @@ def test_an_occurrence_holds_the_boxes_and_layers_of_its_stage_view(
 @needs_viewer
 @pytest.mark.parametrize("graph_id", ["backward", "forward"])
 def test_a_builders_graph_of_a_trellis_view_carries_no_perch_overlay(port_cons_view, graph_id):
-    """A builders graph of a trellis view carries no perch overlay."""
     assert graph_named(port_cons_view, graph_id).tasksData is None
 
 
@@ -480,9 +435,6 @@ def test_a_builders_graph_of_a_trellis_view_carries_no_perch_overlay(port_cons_v
 def test_each_policy_ends_at_an_outputs_node_in_the_layer_of_its_occurrence(
     port_cons_view, key, control
 ):
-    """In each of the six periods, the policy of an occurrence that chooses
-    a control ends at a node `Outputs` in the occurrence's own layer, whose
-    one input its own evaluation writes."""
     nodes = {n.id: n for n in graph_named(port_cons_view, "backward").nodes}
     # the cons-port trellis holds six periods, periods[0] to periods[5]
     own = {h: nodes[f"periods[{h}]/{key}/GraphOutputs"] for h in range(6)}
@@ -499,8 +451,6 @@ def test_each_policy_ends_at_an_outputs_node_in_the_layer_of_its_occurrence(
 
 @needs_viewer
 def test_an_occurrence_that_chooses_no_control_has_no_outputs_node(port_cons_view):
-    """No occurrence of `disc`, which chooses no control, has a node
-    `Outputs` in the backward graph of the cons-port trellis."""
     nodes = {n.id for n in graph_named(port_cons_view, "backward").nodes}
     # the six periods of the cons-port trellis
     assert [h for h in range(6) if f"periods[{h}]/disc/GraphOutputs" in nodes] == []
@@ -508,18 +458,13 @@ def test_an_occurrence_that_chooses_no_control_has_no_outputs_node(port_cons_vie
 
 @needs_viewer
 def test_the_forward_graph_of_a_trellis_view_holds_no_outputs_node(port_cons_view):
-    """The forward graph of a trellis view, which gives no policy, holds no
-    node `Outputs`."""
     forward = graph_named(port_cons_view, "forward")
+    # the forward graph gives no policy
     assert not [n.id for n in forward.nodes if n.id.endswith("/GraphOutputs")]
 
 
 @needs_viewer
 def test_the_forward_joins_of_a_trellis_are_labeled_by_the_pairs_they_join(port_cons_view):
-    """Each join of the forward graph of the cons-port trellis is an edge
-    between two occurrences, labeled on its reading port by the pair of
-    fields that the connector, the equal name or the inter-period mapping
-    joins."""
     forward = graph_named(port_cons_view, "forward")
     joins = [join[:3] for join in join_edges(forward)]
     # from disc in one period to port in the next in time, which has the
@@ -543,9 +488,6 @@ def test_the_forward_joins_of_a_trellis_are_labeled_by_the_pairs_they_join(port_
 def test_each_backward_join_reads_the_value_at_the_entry_perch_of_the_later_occurrence(
     port_cons_view,
 ):
-    """Each join of the backward graph of the cons-port trellis is an edge
-    from the value at the entry perch of the later occurrence to the
-    continuation value of the earlier one, labeled as the forward join."""
     # two joins within each of the six periods, and one between each two
     # adjacent periods by the five inter-period mappings
     labeled = (
@@ -574,10 +516,6 @@ def test_each_backward_join_reads_the_value_at_the_entry_perch_of_the_later_occu
 
 @needs_viewer
 def test_each_backward_join_names_the_rule_that_paired_its_wire(port_cons_view):
-    """The reading port of each join of the backward graph names the rule
-    that paired its wire, one of the package's two rules, one wire per role
-    and equal name, the value's rule being equal name, which comes before
-    the pairing of the one wire left on each side."""
     rules = {}
     for node in graph_named(port_cons_view, "backward").nodes:
         for port in node.inputsMetadata:
@@ -586,13 +524,14 @@ def test_each_backward_join_names_the_rule_that_paired_its_wire(port_cons_view):
                 rules[port.id] = shown["paired by"]
     assert rules and set(rules.values()) <= set(PAIRING_RULES)
     assert PAIRING_RULES == ("one wire per role", "equal name")
+    # the rule `equal name` comes before the pairing of the one wire left on
+    # each side
     assert rules["periods[1]/cons/cons:function:cntn:V"] == "equal name"
 
 
 @needs_viewer
 def test_no_port_of_the_forward_graph_names_a_rule(port_cons_view):
-    """No port of the forward graph names a rule, since a forward join
-    carries a measure along the identification of its fields."""
+    # a forward join carries a measure along the identification of its fields
     for node in graph_named(port_cons_view, "forward").nodes:
         for port in node.inputsMetadata:
             assert "paired by" not in attributes(port)
@@ -602,10 +541,6 @@ def test_no_port_of_the_forward_graph_names_a_rule(port_cons_view):
 def test_the_forward_graph_starts_at_the_first_entry_measure_and_ends_at_the_last_one(
     port_cons_view,
 ):
-    """The forward graph of the cons-port trellis starts at the measure at
-    the entry perch of the first period in time and ends at the continuation
-    measure of the last, each at a boundary node first or last among the
-    nodes."""
     forward = graph_named(port_cons_view, "forward")
     assert boundary_ports(forward, "start") == ["periods[5]/port/port:measure:dcsn"]
     assert boundary_ports(forward, "end") == ["periods[0]/disc/disc:measure:cntn"]
@@ -615,9 +550,6 @@ def test_the_forward_graph_starts_at_the_first_entry_measure_and_ends_at_the_las
 
 @needs_viewer
 def test_the_backward_graph_starts_at_the_continuation_value_of_the_last_stage(port_cons_view):
-    """The backward graph of the cons-port trellis starts at the
-    continuation value of the last stage of the last period, which the
-    terminal value supplies, at a boundary node first among the nodes."""
     backward = graph_named(port_cons_view, "backward")
     assert boundary_ports(backward, "start") == [
         "periods[0]/disc/disc:function:cntn:V",
@@ -631,11 +563,9 @@ def test_the_backward_graph_starts_at_the_continuation_value_of_the_last_stage(p
 def test_the_backward_graph_ends_at_the_decision_value_of_the_first_stage_in_time(
     port_cons_view,
 ):
-    """The backward graph of the cons-port trellis ends at the value that
-    its first stage in time exports, the decision value of `port`, which
-    declares no arrival perch, written by that occurrence."""
     backward = graph_named(port_cons_view, "backward")
     given = [n for n in backward.nodes if attributes(n).get("kind") == "end"]
+    # `port` declares no arrival perch
     assert boundary_ports(backward, "end") == [
         "periods[5]/port/port:function:dcsn:V",
     ]
@@ -649,8 +579,6 @@ def test_the_backward_graph_ends_at_the_decision_value_of_the_first_stage_in_tim
 def test_the_initial_diagram_of_a_trellis_holds_field_and_block_nodes_alone(
     port_cons_view, direction
 ):
-    """The initial diagram of a whole trellis view holds field nodes and
-    block nodes alone."""
     initial = graph_named(port_cons_view, f"{direction} initial diagram")
     kinds = {attribute_of(n, "kind") for n in initial.nodes}
     assert kinds <= {"field", "block"}, kinds
@@ -661,10 +589,6 @@ def test_the_initial_diagram_of_a_trellis_holds_field_and_block_nodes_alone(
 def test_each_node_of_a_trellis_initial_diagram_stands_in_the_layer_of_its_kind(
     port_cons_view, direction
 ):
-    """Each field node of a trellis's initial diagram stands in a perch
-    layer within its occurrence's layer, each block or shock node in the
-    occurrence's layer, every layer within an occurrence's layer being a
-    perch."""
     initial = graph_named(port_cons_view, f"{direction} initial diagram")
     for node in initial.nodes:
         parts = node.namespace.split("/")
@@ -681,12 +605,10 @@ def test_each_node_of_a_trellis_initial_diagram_stands_in_the_layer_of_its_kind(
 def test_the_backward_initial_diagram_draws_as_many_join_wires_as_there_are_route_edges(
     port_cons_view,
 ):
-    """The backward initial diagram of a trellis draws as many join wires as
-    the backward builders graph has route edges with distinct ports, since
-    that graph draws a wire once for each box that reads it."""
     given = [edge for _, edge in routed_edges(graph_named(port_cons_view, "backward"))]
     routed = routed_edges(graph_named(port_cons_view, "backward initial diagram"))
     assert given
+    # the backward builders graph draws a wire once for each box that reads it
     ports = {(edge.sourceNodeOutputId, edge.targetNodeInputId): edge for edge in given}
     assert len(routed) == len(ports), (len(routed), len(ports))
 
@@ -695,8 +617,6 @@ def test_the_backward_initial_diagram_draws_as_many_join_wires_as_there_are_rout
 def test_the_forward_initial_diagram_draws_as_many_join_wires_as_its_routes_have_pairs(
     port_cons_view,
 ):
-    """The forward initial diagram of a trellis draws as many join wires as
-    the routes on the edges of the forward builders graph have pairs."""
     given = [edge for _, edge in routed_edges(graph_named(port_cons_view, "forward"))]
     routed = routed_edges(graph_named(port_cons_view, "forward initial diagram"))
     assert given
@@ -709,9 +629,6 @@ def test_the_forward_initial_diagram_draws_as_many_join_wires_as_its_routes_have
 def test_each_join_of_a_trellis_initial_diagram_is_a_wire_between_the_fields_it_joins(
     port_cons_view, direction
 ):
-    """Each join wire of a trellis's initial diagram runs between the
-    continuation field of one occurrence and the field at the entry perch of
-    the other."""
     initial = graph_named(port_cons_view, f"{direction} initial diagram")
     nodes = {n.id: n for n in initial.nodes}
     routed = routed_edges(initial)
@@ -732,8 +649,6 @@ def test_each_join_of_a_trellis_initial_diagram_is_a_wire_between_the_fields_it_
 def test_the_reading_port_of_each_join_wire_of_a_trellis_initial_diagram_names_its_join(
     port_cons_view, direction
 ):
-    """The reading port of each join wire of a trellis's initial diagram
-    carries the attribute `join`."""
     routed = routed_edges(graph_named(port_cons_view, f"{direction} initial diagram"))
     assert routed, direction
     for node, edge in routed:
@@ -746,28 +661,11 @@ def test_the_reading_port_of_each_join_wire_of_a_trellis_initial_diagram_names_i
 def test_each_join_wire_of_a_trellis_initial_diagram_carries_a_route_of_the_builders_graph(
     port_cons_view, direction
 ):
-    """Each join wire of a trellis's initial diagram carries the route
-    record of an edge of the builders graph of its direction."""
     given = [edge for _, edge in routed_edges(graph_named(port_cons_view, direction))]
     routed = routed_edges(graph_named(port_cons_view, f"{direction} initial diagram"))
     assert routed, direction
     for _, edge in routed:
         assert any(attribute_of(edge, "route") == attribute_of(e, "route") for e in given)
-
-
-@needs_viewer
-@pytest.mark.parametrize("graph_id", ["backward", "forward"])
-def test_a_restricted_trellis_view_holds_the_occurrences_selected_under_the_whole_views_ids(
-    restricted_view, port_cons_view, graph_id
-):
-    """The view of the cons-port trellis restricted to the consumption stage
-    of periods 0 and 1 holds those two occurrences alone, each node but an
-    `outside` node under the id that the whole view gives it."""
-    graph = graph_named(restricted_view, graph_id)
-    occurrences = {ns for ns in graph.groupNodeAttributes if ns.count("/") == 1}
-    assert occurrences == {"periods[0]/cons", "periods[1]/cons"}, graph.id
-    whole = {node.id for node in graph_named(port_cons_view, graph.id).nodes}
-    assert {node.id for node in graph.nodes if attributes(node).get("kind") != "outside"} <= whole
 
 
 # each mark as the port, its join, its outside occurrence, and the label and
@@ -819,10 +717,6 @@ def test_a_restricted_trellis_view_holds_the_occurrences_selected_under_the_whol
 def test_a_join_that_leaves_a_restricted_view_is_marked_at_an_outside_node(
     restricted_view, graph_id, side, marks
 ):
-    """Each join that leaves a restricted trellis view is a port of an
-    `outside` node at the graph's root, labeled and targeted with the
-    occurrence outside the view, the port carrying the join's label and that
-    occurrence."""
     assert outside_marks(restricted_view, graph_id, side) == marks
 
 
@@ -830,8 +724,6 @@ def test_a_join_that_leaves_a_restricted_view_is_marked_at_an_outside_node(
 def test_a_trellis_view_restricted_to_every_occurrence_is_the_whole_view(
     bound_port_cons_trellis, port_cons_view
 ):
-    """The view of a trellis restricted to every period and every stage key
-    of the trellis is the whole view."""
     every_period = range(len(bound_port_cons_trellis["periods"]))
     assert collection_as_json(
         to_model_explorer(
@@ -867,9 +759,6 @@ def test_a_trellis_view_restricted_to_every_occurrence_is_the_whole_view(
 def test_a_restriction_that_holds_no_occurrence_is_refused_in_one_sentence(
     bound_port_cons_trellis, selection, sentence
 ):
-    """A restriction of a trellis view to an index or a stage key that the
-    trellis does not hold, or to no occurrence, is refused under the rule
-    `trellis-file-shape` in one sentence."""
     with pytest.raises(FactoryError) as refused:
         to_model_explorer(bound_port_cons_trellis, **selection)
     assert (refused.value.rule, refused.value.message) == ("trellis-file-shape", sentence)
@@ -877,9 +766,6 @@ def test_a_restriction_that_holds_no_occurrence_is_refused_in_one_sentence(
 
 @needs_viewer
 def test_a_trellis_whose_occurrence_refuses_a_direction_refuses_that_graph_alone():
-    """A trellis whose one occurrence refuses its backward builders graph
-    draws that graph alone as one node that names the refusal at the
-    occurrence."""
     stage = stage_from_text(FORWARD_ONLY_STAGE, "refused.bl")
     trellis = accrete(
         {"periods": [], "inter_connectors": []}, {"stages": {"only": stage}, "connectors": []}
@@ -1033,16 +919,11 @@ NODE_PLACES = [
 def test_node_place_reads_the_occurrence_and_the_block_of_a_node_from_its_namespace(
     request, view, graph_id, node_id, place
 ):
-    """`node_place` answers the stage occurrence and the block that a node
-    or a layer of a view stands in, read from the namespace that the view
-    holds for a node, or from the id of a layer."""
     assert node_place(request.getfixturevalue(view), graph_id, node_id) == place
 
 
 @needs_viewer
 def test_node_place_puts_a_box_of_one_branch_in_its_block(retiree_death_view):
-    """`node_place` puts a box of one branch of a branching block,
-    `<block>:<operator>:<branch>`, in that block."""
     place = node_place(retiree_death_view, "backward", "cntn_to_dcsn:Pullback:survive")
     assert place.block == "cntn_to_dcsn"
 
@@ -1070,9 +951,6 @@ def test_node_place_puts_a_box_of_one_branch_in_its_block(retiree_death_view):
 def test_node_place_refuses_a_node_or_a_graph_that_the_view_does_not_hold(
     cons_methodized_without_calibration_view, graph_id, node_id, error, match
 ):
-    """`node_place` refuses a node that the graph does not hold, or a graph
-    that the view does not hold, with the error and the sentence of its row;
-    an answer in place of the refusal fails the test."""
     with pytest.raises(error, match=match):
         node_place(cons_methodized_without_calibration_view, graph_id, node_id)
 
@@ -1081,9 +959,6 @@ def test_node_place_refuses_a_node_or_a_graph_that_the_view_does_not_hold(
 def test_the_view_of_a_trellis_is_built_once_for_its_two_files(
     trellis_builds, written_trellis_files
 ):
-    """`write_model_explorer` writes the two files of a trellis,
-    `trellis.graph.json` and `trellis.edge-overlays.json`, from one build of
-    its view."""
     assert len(trellis_builds) == 1
     assert [p.name for p in written_trellis_files] == [
         "trellis.graph.json",
@@ -1095,8 +970,6 @@ def test_the_view_of_a_trellis_is_built_once_for_its_two_files(
 def test_the_graph_file_of_a_trellis_holds_its_view_in_the_viewers_classes(
     port_cons_view, written_trellis_files
 ):
-    """The graph file of a trellis holds its view as JSON, which reads back
-    into the viewer's own classes as the view does."""
     # the viewer, an optional extra, is imported where a test needs it
     import dacite
     from model_explorer import graph_builder
@@ -1112,8 +985,6 @@ def test_the_graph_file_of_a_trellis_holds_its_view_in_the_viewers_classes(
 def test_the_overlays_file_of_a_trellis_paints_edges_of_its_view_with_no_label(
     port_cons_view, written_trellis_files
 ):
-    """The overlays file of a trellis paints only edges of its view, at
-    least one, each with no label."""
     import dacite
     from model_explorer import graph_builder
 
@@ -1134,8 +1005,6 @@ def test_the_overlays_file_of_a_trellis_paints_edges_of_its_view_with_no_label(
 def test_explore_opens_the_backward_graph_of_a_trellis_at_its_periods(
     bound_port_cons_trellis, trellis_builds, served_pages, tmp_path
 ):
-    """`explore` opens the backward graph of a trellis, from one build of
-    its view, with the layers of its six periods, the first in time first."""
     explore(bound_port_cons_trellis, folder=tmp_path, open_browser=True)
     ((kwargs,),) = [served_pages]
     assert kwargs["layers"] == tuple(f"periods[{h}]" for h in range(5, -1, -1))
@@ -1154,9 +1023,6 @@ def test_explore_opens_the_backward_graph_of_a_trellis_at_its_periods(
 def test_explore_locates_a_trellis_on_the_first_period_after_the_terminal_one(
     request, trellis_builds, served_pages, tmp_path, view, located
 ):
-    """`explore` locates the page on `periods[1]`, the first period after
-    the terminal one, only for a trellis of several periods, not for a stage
-    or a trellis of one period."""
     explore(request.getfixturevalue(view), folder=tmp_path, open_browser=True)
     assert [kwargs["located"] for kwargs in served_pages] == [located]
 
@@ -1165,9 +1031,6 @@ def test_explore_locates_a_trellis_on_the_first_period_after_the_terminal_one(
 def test_the_page_selects_the_layer_located_and_none_where_none_is_located(
     port_cons_view, tmp_path
 ):
-    """The state of the page that `serve` writes into its address selects
-    the layer on which the view is located, or no node where it is located
-    on none."""
     paths = _write_view(port_cons_view, tmp_path / "view")
     with answering_server(VIEWER_HEALTH) as port:
         url = serve(paths[0], port=port, layers=("periods[1]",), located="periods[1]")

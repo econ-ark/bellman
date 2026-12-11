@@ -1,18 +1,17 @@
 """Creating a model folder from templates of the application corpus, for
-Bellman Workbench (model interface specification 0.3, §4 and §3.3); the
-module imports no Solara.
+Bellman Workbench; the module imports no Solara.
 
 The templates of a stage are stage files of the corpus, each with the
 companion files its application binds it with, read from that
 application's own trellis file or recipe by the package's readers,
-`load_trellis` and `load_recipe` (D6: the corpus is the only source of
+`load_trellis` and `load_recipe` (the corpus is the only source of
 templates, every application offers "open as template", and no separate
 gallery is kept). `template_entries` reads each of the eight stage files
-that `TEMPLATE_SOURCES` lists, chosen once by ruling C-R4 of unit C's plan,
+that `TEMPLATE_SOURCES` lists, chosen once,
 apart from the others, as its template or, where the package refuses a
 file, as a `RefusedTemplate` with the package's sentence and rule, each
 read again only when its files change; `stage_templates` offers those the
-package reads (unit L, Task 13; defect 1 of the UX simulation). The
+package reads. The
 recipe, the period file and the trellis file of a new folder are written
 in the form of the three files of applications/pension-retirement/
 declaration/, with the new model's names, each stage's file named in its
@@ -24,14 +23,14 @@ required.
 `checklist` lists the connectors answers.yml holds required that the
 folder's files leave empty, and the entries answers.yml records for the
 author to check, each at its file, its structural address, its line and
-its column, apart from the factory's refusals (§4); an unsaved text given
-for a file is read in its place (spec 0.4 §3.3). A slot of the recipe is
+its column, apart from the factory's refusals; an unsaved text given for a file
+is read in its place. A slot of the recipe is
 no entry of it: a slot is a parameter of the load, bound by the keyword of
-`load_recipe` that spells its name (unit K's decision K-D29).
+`load_recipe` that spells its name.
 
 `create_trellis` writes a new model folder in the one layout of a model
 folder under a parent folder, which is neither a model folder nor inside
-one, and with no stage where none is chosen (unit L, Task 13): the files
+one, and with no stage where none is chosen: the files
 the factory reads in the
 factory's folder `declaration/` (`model.FACTORY_FOLDER`), each stage in a
 folder of its own, `stages/<key>/`, with its stage file and its
@@ -39,40 +38,39 @@ additions; answers.yml, the .gitignore and README.md at the folder's top. A
 template is copied under its key, its stage file's `@stage:` line and each
 addition's `@methods:` line naming that key, and a stage the form marks for
 the terminal period stands in that period alone, which the trellis file
-then writes out (unit K, Task 12). `brought_files` names the files a
+then writes out. `brought_files` names the files a
 template brings by their paths from its folder, as the forms list them.
 Where no repository holds the parent, it makes the folder a repository
-with its push destination; it commits nothing (§4: the first commit is
+with its push destination; it commits nothing (the first commit is
 offered and not made).
 
 `create_variant` writes a second trellis of a folder's model beside the
-first (§4, new variant; rule 4 of the layout): in the factory's folder, a
+first (rule 4 of the layout): in the factory's folder, a
 copy of a recipe, `spec.<name>.yml`, of the trellis file it names,
 `trellis.<name>.yml`, and of each period file that trellis file names,
 `period.<name>.yml`, each line that names the next file written anew as
 text (`replace_entry` of `bellman.trellis`, a quoted value keeping its
 quotes) and every other character kept; `variant_sources` answers the
 files it copies, and `registry_sources` the sources of the recipe's
-`registry` block, which the copy keeps and the form names (unit L, Task
-13).
+`registry` block, which the copy keeps and the form names.
 
 `add_stage` and `add_period` copy one more stage, or write one more
 period, into a folder that holds a recipe in the factory's folder with the
-trellis file it names, the recipe the Workbench shows (spec 0.4 §3.5,
-§3.6): each edits the recipe, a period file or the trellis file, and
+trellis file it names, the recipe the Workbench shows: each edits the recipe, a
+period file or the trellis file, and
 answers.yml where the folder holds it, as text (`append_to_mapping` and
 `append_to_sequence` of `bellman.trellis`), so that their comments and
-layout are kept (§3.2), each existing file read from the mapping of
+layout are kept, each existing file read from the mapping of
 unsaved texts where it holds the file and from disk otherwise. Neither
 writes a file: each answers an `Added`, the new files with their texts and
 the edited texts of the existing files, which the Workbench writes to disk
-and types into their buffers once every edit has been checked (ruling
-J-P5). `can_add`, `recipe_keys` and `period_files` read the recipe shown
+and types into their buffers once every edit has been checked. `can_add`,
+`recipe_keys` and `period_files` read the recipe shown
 and the texts in the same way.
 
 `folder_template` reads a stage folder of the disk, a folder that holds one
 stage file, another project's `declaration/stages/<key>/` included, or that
-file itself, as a template of the corpus is read (unit K's decision K-D26):
+file itself, as a template of the corpus is read:
 the stage file with the calibration and settings files and the additions of
 the same folder, which `add_stage` copies as it copies a template's, answers.yml
 then
@@ -82,8 +80,7 @@ file the stage brings in place of a template's id.
 `library_folders` and `library_templates` read the library of stages, a
 folder outside every project that the environment variable
 `BELLMAN_STAGE_LIBRARY` names, or several joined by the path separator,
-else `~/.bellman/library/` where that folder exists (AAS, L-D6; the issue
-stage-library-and-import-from-other-folders.md, its form 2): each folder of
+else `~/.bellman/library/` where that folder exists: each folder of
 a library that holds one stage file is a stage of the library, read by
 `folder_template` as a stage folder of the disk is read, keyed by the
 folder's name and titled by its README.md where one stands. A stage of the
@@ -91,7 +88,7 @@ library is copied as such a folder is, and nothing in the library is
 written.
 
 `add_period` adds a period between two periods as well as at the earliest
-end (spec 0.4 §3.6): it splits the entry with `repeat: n` that writes both
+end: it splits the entry with `repeat: n` that writes both
 neighbors (`split_entry`), places the new entry (`insert_in_sequence`),
 gives the two new pairs their inter-period mappings or expands one
 standing mapping to one for each pair, raises by one the recipe's ranges
@@ -100,23 +97,21 @@ chosen for the new period (`range_widened`), splits answers.yml's entry
 and renumbers its required connectors, records there an expansion and the
 ranges and range keys it changed, and answers the text for the
 restriction's input. While answers.yml records an expansion, `checklist`
-lists each mapping of the list that differs from the others (decision 39;
-J-D23), and while it records a range or a range key changed, `checklist`
-names it (spec 0.4 §3.6).
+lists each mapping of the list that differs from the others, and while it
+records a range or a range key changed, `checklist` names it.
 
-`new_stage` and `new_source_file` answer the files of the author's own
-(unit K's decision K-D7): a stage key's empty stage file,
+`new_stage` and `new_source_file` answer the files of the author's own: a stage
+key's empty stage file,
 `stages/<key>/<key>.bl` holding the stage's line and the four block headers
 of the page Stages with no field, each block's body the equation `0 = 0`,
-the smallest the grammar admits (unit L, Task 17), with the stage's row
+the smallest the grammar admits, with the stage's row
 added to the recipe as `add_stage` adds one; and the empty calibration or
 settings file, or the empty addition, of a stage at the folder's conventional
 place (`source_path`), which
-`New file` of the Recipe tab writes and names in a slot's place (design
-pass 9 §3).
+`New file` of the Recipe tab writes and names in a slot's place.
 
 `remove_stage` and `remove_period` are the inverses of `add_stage` and
-`add_period` (unit L, Task 25; AAS, L-D18): a stage's row, its key in
+`add_period`: a stage's row, its key in
 every period's list and answers.yml's records of it taken out, or a
 period's entry taken out with the recipe's ranges lowered, each answered as
 an `Added` whose `deleted` lists the stage's folder, the files only its row
@@ -128,8 +123,8 @@ offer a file another row or entry names.
 
 `record_stages`, `add_record_stage` and `add_record_period` grow a trellis
 file that writes its stages as records and is read with no recipe, as
-applications/cons-port/declaration/trellis.port-cons-vfi.yml is (spec 0.4
-§3.5): the keys any period writes as records; a folder stage added to a
+applications/cons-port/declaration/trellis.port-cons-vfi.yml is: the keys any
+period writes as records; a folder stage added to a
 period as a copy of the record another period writes for it, as the file
 writes it; and a period added as an inline entry whose `stages` are the
 text of a neighbor's and whose `connectors` is one empty mapping, at the
@@ -142,7 +137,7 @@ beside its `declaration/`, `notebooks/<folder>.ipynb` (`notebook_file`),
 from the template `NOTEBOOK_TEMPLATE`: its first cell reads the folder's
 source of a trellis, a recipe or a trellis file, by its path from
 `notebooks/`, and the others print what that trellis holds when the
-notebook is run (model interface specification 0.4, §5.9).
+notebook is run.
 """
 
 from __future__ import annotations
@@ -178,7 +173,15 @@ from bellman.trellis import (
     written_at,
 )
 from bellman_workbench import model
-from bellman_workbench.model import FACTORY_FOLDER, RECIPE, factory_path
+from bellman_workbench.model import (
+    FACTORY_FOLDER,
+    KINDS,
+    OPEN_PERIODS_WHOLE,
+    RECIPE,
+    _read_text,
+    _runs,
+    factory_path,
+)
 
 __all__ = [
     "CORPUS",
@@ -249,10 +252,10 @@ __all__ = [
     "write_notebook",
 ]
 
-# The application corpus, the one source of templates (D6), in the checkout
-# the Workbench is installed from editable (D15); this module stands at
-# packages/bellman-workbench/bellman_workbench/creation.py.
-CORPUS = Path(__file__).resolve().parents[3] / "applications"
+# The application corpus, the one source of templates, in the folder of the
+# Workbench's resources (`model.resources_root`), read when the module is
+# imported.
+CORPUS = model.resources_root() / "applications"
 
 # The corpus files the templates of a stage are read from, each with the
 # stage keys it binds, chosen once (1 October 2026) and brought to the one
@@ -273,30 +276,25 @@ TEMPLATE_SOURCES = (
     ),
 )
 
-# the three binding kinds, in the order a row of the recipe writes them
-KINDS = ("calibration", "settings", "methods")
-
 # The factory's folder of a model folder, `FACTORY_FOLDER`, `declaration/`,
 # the recipe's name in it, `RECIPE`, and `factory_path` are `model`'s,
 # imported above, so that the Workbench's binding reads the recipe where
-# this module writes it (merge note M8 of unit C). Beside the recipe, that
+# this module writes it. Beside the recipe, that
 # folder of a new folder holds the period file and the trellis file of the
-# factory's layout (§3.3); the new folder's top holds the form's own record
-# of its answers (§4).
+# factory's layout; the new folder's top holds the form's own record of its
+# answers.
 PERIOD = "period.yml"
 TRELLIS = "trellis.yml"
 ANSWERS = "answers.yml"
 # the name of a stage's addition in the stage's folder, `stages/<key>/`, a
-# methods file the semantics unions with the stage file (specification 0.7
-# §4; decision S7-W2)
+# methods file the semantics unions with the stage file
 STAGE_METHODS = "methods.bl"
 
 # the binding kinds a recipe may value through a slot, `$<key>_<kind>`: the
 # calibration and the settings; a methods list names additions and no slot
-# (decision S7-F3)
 SLOT_KINDS = ("calibration", "settings")
 
-# The four blocks of an empty stage file (K-D7), each as its id and the
+# The four blocks of an empty stage file, each as its id and the
 # perch words of its two sides, in the order in which the page Stages
 # (docs/Bellman-Sym/01-stage.md §4) writes them: the two forward blocks,
 # then the two backward blocks. The policy block, which a stage without a
@@ -309,7 +307,7 @@ STAGE_BLOCKS = (
 )
 
 # the .gitignore of a new folder: the generated views and the per-user
-# state of the Workbench, which git ignores (§4, §10)
+# state of the Workbench, which git ignores
 GITIGNORE = (
     "# the generated views and the per-user state of Bellman Workbench\n"
     "model-explorer/\n"
@@ -320,7 +318,7 @@ GITIGNORE = (
 def stage_folder(key: str) -> str:
     """The folder of the stage `key`, `stages/<key>`, by its posix path from
     the factory's folder; it holds the stage's file and the additions its
-    template brings (the one layout of a model folder; decision S7-W2)."""
+    template brings (the one layout of a model folder)."""
     return posixpath.join("stages", key)
 
 
@@ -336,7 +334,7 @@ def companion_path(key: str, kind: str, source: Path) -> str:
     `source` of the binding `kind` of a template is copied to for the stage
     `key`: an addition into the stage's folder under its own name,
     `declaration/stages/<key>/methods.bl` or a replacing selection
-    `declaration/stages/<key>/methods.<variant>.bl` (decision S7-W2), and a
+    `declaration/stages/<key>/methods.<variant>.bl`, and a
     calibration or a settings file under its own name into the folder of
     its kind, `declaration/<kind>/<file name>`."""
     if kind == "methods":
@@ -368,8 +366,8 @@ class StageTemplate(NamedTuple):
 
 
 class RefusedTemplate(NamedTuple):
-    """An entry of `TEMPLATE_SOURCES` whose template the package refuses
-    (unit L, Task 13; defect 1 of the UX simulation): `id`, `<corpus
+    """An entry of `TEMPLATE_SOURCES` whose template the package refuses: `id`,
+    `<corpus
     file>#<key>`, as a template's id; `key`, the stage key the entry binds;
     `file`, the file refused, the entry's stage file, or the corpus file
     itself where the package refuses that file; `sentence`, the package's
@@ -385,16 +383,16 @@ class RefusedTemplate(NamedTuple):
 
 def template_entries() -> tuple[StageTemplate | RefusedTemplate, ...]:
     """Each entry of `TEMPLATE_SOURCES`, in its order, as the template of the
-    stage it binds or as the refusal of that template (unit L, Task 13;
-    defect 1 of the UX simulation): each corpus file read by the package's
+    stage it binds or as the refusal of that template: each corpus file read by
+    the package's
     reader, a recipe by `load_recipe` and a trellis file by `load_trellis`,
     each key's record taken from the first period that holds it, and the
     stage file the record names elaborated. A file the package refuses
     refuses its own entries alone, each with the package's sentence and its
     rule, and the other entries are offered; so does a file whose reading
     raises an exception of no class of the package's refusals, as the
-    KeyError of an unresolved semantic input (`_refused`; unit L's final
-    judgment, §6 item 7). A corpus file is read once for
+    KeyError of an unresolved semantic input (`_refused`). A corpus file is
+    read once for
     each state of the files of its folder (`_corpus_records`), and an
     entry's stage file once for each state of the files of the stage's
     folder (`_corpus_entry`), so that a file written correct is read again
@@ -427,7 +425,7 @@ def template_entries() -> tuple[StageTemplate | RefusedTemplate, ...]:
 def stage_templates() -> tuple[StageTemplate, ...]:
     """The templates of a stage the corpus offers: the entries of
     `template_entries` whose stage the package reads, in the order of
-    `TEMPLATE_SOURCES`, an entry it refuses left out (unit L, Task 13). A
+    `TEMPLATE_SOURCES`, an entry it refuses left out. A
     checkout that holds no corpus is refused as `template_entries` refuses
     it."""
     return tuple(entry for entry in template_entries() if isinstance(entry, StageTemplate))
@@ -436,8 +434,7 @@ def stage_templates() -> tuple[StageTemplate, ...]:
 # The most readings that each cache of the corpus's and the library's files
 # keeps (`_corpus_records`, `_corpus_entry`, `_library_template`): a reading
 # is kept under the state of its files, so that each edit of a file adds one,
-# and the readings least recently used beyond this number are dropped (unit
-# L's final judgment, §6 item 12).
+# and the readings least recently used beyond this number are dropped.
 READINGS_KEPT = 128
 
 
@@ -500,7 +497,7 @@ def _refused(template_id: str, key: str, file: Path, error: Exception) -> Refuse
     (`model.is_refusal`), as a KeyError, is the internal failure the one
     conversion makes of it (`model.diagnostic_of`), its sentence as Python
     prints the exception, with no rule, and its traceback written to the
-    page's log, as the loop lists it (Model Interface 0.9 §4)."""
+    page's log, as the loop lists it."""
     if not isinstance(error, OSError) and not model.is_refusal(error):
         failure = model.diagnostic_of(error, "elaborate", str(file))
         return RefusedTemplate(template_id, key, file.resolve(), failure.message, None)
@@ -512,8 +509,7 @@ def _model_title(application: Path) -> str:
     """The `title` of the front matter of an application's page,
     economics.md, else README.md; the folder's name where neither has
     one. A page that cannot be read, or whose front matter does not read
-    as a YAML mapping, as another project's README may hold, has no title
-    (unit K's final judgment, §6 item 1)."""
+    as a YAML mapping, as another project's README may hold, has no title."""
     for page in (application / "economics.md", application / "README.md"):
         if not page.is_file():
             continue
@@ -544,8 +540,8 @@ _YAML_SUFFIXES = (".yml", ".yaml")
 
 
 def folder_template(path: str) -> StageTemplate:
-    """The template of a stage copied from a folder of the disk (unit K's
-    decision K-D26; the plan of unit K, Task 25), read as `stage_templates`
+    """The template of a stage copied from a folder of the disk, read as
+    `stage_templates`
     reads a template of the corpus. `path`, as the author gives it, a full
     path or one from `~`, names a stage folder, a folder that holds one
     stage file `<name>.bl`, another project's `declaration/stages/<key>/`
@@ -555,15 +551,15 @@ def folder_template(path: str) -> StageTemplate:
     (`_model_title`) where the stage's folder stands at
     `<model folder>/declaration/stages/<key>/`, else the title
     `_model_title` reads from the stage's folder itself, its README.md where
-    one stands, as a stage of the library is titled (AAS, L-D6), and the
+    one stands, as a stage of the library is titled, and the
     folder's name where none gives one; `calibration`, the names of the
     parameters the stage declares; and `companions`, for each kind of
     `KINDS`, the files of the same folder of that kind, in name order: the
     YAML files whose one top key among `SLOT_KINDS` names the kind, as the
     factory tells a source file's kind (`_source_kind`), and the additions,
     the `.bl` files whose first line is `@methods:`
-    (`model.is_addition_file`), which a recipe names beside the stage file
-    (decision S7-W2). Refused with
+    (`model.is_addition_file`), which a recipe names beside the stage file.
+    Refused with
     a ValueError: a path that is not full; a path that names nothing, or a
     file that is no `.bl` file, or an addition; a folder that holds no stage
     file, or several; and a stage file the package refuses, in the
@@ -613,15 +609,14 @@ def folder_template(path: str) -> StageTemplate:
 
 
 # The environment variable that names the library of stages, one folder or
-# several joined by the path separator (AAS, L-D6), and the library's folder
+# several joined by the path separator, and the library's folder
 # under the home folder where that variable is unset or empty.
 LIBRARY_VARIABLE = "BELLMAN_STAGE_LIBRARY"
 _LIBRARY_AT_HOME = (".bellman", "library")
 
 
 def library_folders() -> tuple[Path, ...]:
-    """The folders of the library of stages (AAS, L-D6; the issue
-    stage-library-and-import-from-other-folders.md, its form 2), in the
+    """The folders of the library of stages, in the
     order named: the paths `LIBRARY_VARIABLE` names, joined by the path
     separator `os.pathsep`, each read without the spaces around it and from
     `~`, the home folder; where the variable is unset or empty,
@@ -641,7 +636,7 @@ def library_folders() -> tuple[Path, ...]:
 
 
 def library_templates() -> tuple[StageTemplate, ...]:
-    """The stages of the library (AAS, L-D6), in the order of
+    """The stages of the library, in the order of
     `library_folders` and, within a folder of the library, of the names of
     its folders: each folder of the library that holds one stage file
     `<name>.bl`, read by `folder_template` from its full path, which is the
@@ -716,7 +711,7 @@ def _source_kind(path: Path) -> str | None:
     if path.suffix == ".bl":
         return "methods" if model.is_addition_file(path) else None
     try:
-        document = entry_value(_source_text(path))
+        document = entry_value(_read_text(path))
     except (OSError, UnicodeDecodeError, ValueError, KeyError):
         return None
     named = [kind for kind in SLOT_KINDS if isinstance(document, dict) and kind in document]
@@ -727,10 +722,9 @@ def brought_files(template: StageTemplate) -> tuple[str, ...]:
     """The files the template `template` brings, its companions in the
     order of `KINDS`, each by its posix path from the template's folder,
     the folder of the corpus file it is read from, as that file names it:
-    `calibration/portfolio.yml` and `stages/cons/methods.bl` (unit K, Task
-    12; the usability walkthrough §4 item 20); for a stage folder of the
-    disk, the folder that holds the stage file, `methods.bl` (unit K's
-    decision K-D26). The forms that list the templates print them under
+    `calibration/portfolio.yml` and `stages/cons/methods.bl`; for a stage
+    folder of the disk, the folder that holds the stage file, `methods.bl`. The
+    forms that list the templates print them under
     each one."""
     if template.origin is not None:
         folder = template.stage.parent
@@ -759,7 +753,7 @@ def recipe_row(key: str, additions=()) -> str:
     list of `additions`, the stage's own addition by its path from the
     recipe's folder, `stages/<key>/methods.bl` (`addition_names`), in the
     form the package reads, `{all: [...]}`, empty where the stage brings
-    none (decision S7-F3)."""
+    none."""
     bindings = ", ".join(f"{kind}: {{all: [${slot_name(key, kind)}]}}" for kind in SLOT_KINDS)
     # the recipe stands in the factory's folder, so the stage's file is
     # written by its path from that folder, not built by factory_path
@@ -774,7 +768,7 @@ def addition_names(key: str, template: StageTemplate) -> tuple[str, ...]:
     selection the template brings, `methods.<variant>.bl`, is copied beside
     the stage file and named by no row, since a list that names it beside
     `methods.bl` unions the two selections; the author chooses it in the
-    Recipe cell (decision S7-W17)."""
+    Recipe cell."""
     if any(source.name == STAGE_METHODS for source in template.companions["methods"]):
         return (posixpath.join(stage_folder(key), STAGE_METHODS),)
     return ()
@@ -792,7 +786,7 @@ def recipe_text(name: str, stages) -> str:
     row per stage of `stages`, pairs of the key and the additions its row
     lists (`recipe_row`), which names the stage's file by its path from the
     same folder, or, with no stage, the empty mapping `stages: {}` in flow
-    style, to which "new stage" adds a row as text (unit L, Task 13)."""
+    style, to which "new stage" adds a row as text."""
     rows = "".join(f"  {key}: {recipe_row(key, additions)}\n" for key, additions in stages)
     return (
         f"# The recipe of {name}: the trellis and stage files,\n"
@@ -807,7 +801,7 @@ def recipe_text(name: str, stages) -> str:
 def period_text(label: str, keys) -> str:
     """A period file in the form of applications/pension-retirement/
     declaration/period.yml: the period `label`, its stage keys, or with no
-    key the empty list `stages: []` in flow style (unit L, Task 13), and
+    key the empty list `stages: []` in flow style, and
     one empty connector mapping."""
     stages = "".join(f"  - {key}\n" for key in keys)
     return (
@@ -829,9 +823,8 @@ def trellis_text(name: str, repeat: int, terminal=()) -> str:
     repeated `repeat` times, and one empty inter-period mapping, which
     stands for every adjacent pair.
 
-    Where `terminal` names stage keys, two or more periods being written
-    (unit K, Task 12; the usability walkthrough §4 item 7), the terminal
-    period is written out in the form of applications/durables/
+    Where `terminal` names stage keys, two or more periods being written, the
+    terminal period is written out in the form of applications/durables/
     declaration/trellis.yml, its `stages` the keys `terminal` and its
     connectors one empty mapping, and period.yml is repeated `repeat - 1`
     times before it, so that `repeat` counts the periods either way."""
@@ -869,14 +862,13 @@ def answers_text(
     name: str, destination: str | None, label: str, repeat: int, stages, terminal=()
 ) -> str:
     """answers.yml of a new folder: the form's answers, so that a template
-    updated later can be applied again, and under `required`, in the form
-    of decision B-D2 of unit B's plan (C-R12), the name of each slot the
-    form wrote for each stage of `stages`, pairs (key, template id), which
-    the checklist does not read (unit K's decision K-D29), and the
-    connectors the checklist reads, none (decision C-D1).
+    updated later can be applied again, and under `required`, the name of
+    each slot the form wrote for each stage of `stages`, pairs (key,
+    template id), which the checklist does not read, and the connectors the
+    checklist reads, none.
 
     answers.yml stands at the model folder's top and holds paths of two
-    readings, by one rule (merge note M8 of unit C): `periods[].file` is a
+    readings, by one rule: `periods[].file` is a
     period file's name in the factory's folder, as the trellis file's
     `template:` writes it, and is read from that folder (`factory_path`);
     `required.connectors[].file` is a path from the model folder, where
@@ -886,11 +878,11 @@ def answers_text(
 
     `periods` records the entries of the trellis file one for one, as
     `add_period` reads them: where `terminal` names the stage keys of a
-    terminal period written out (`trellis_text`; unit K, Task 12), that
+    terminal period written out (`trellis_text`), that
     period first, `{stages: [<keys>], repeat: 1}`, which names no file, and
     then period.yml with `repeat - 1` periods. With no stage, `stages` and
     `required.slots` are written empty in flow style, `{}` and `[]`, to
-    which "new stage" adds as text (unit L, Task 13)."""
+    which "new stage" adds as text."""
     rows = "".join(
         f"  {key}: {{template: {_quoted(template_id)}}}\n" for key, template_id in stages
     )
@@ -918,11 +910,11 @@ def answers_text(
 
 
 def readme_text(name: str, keys) -> str:
-    """The three-line README.md of the new folder `name` (§4), which
+    """The three-line README.md of the new folder `name`, which
     stands at the folder's top and names the recipe by its path from
     there; it says that the folder was written from templates of the
     application corpus where `keys`, the stages copied, holds any, and that
-    it holds no stage otherwise (unit L, Task 13)."""
+    it holds no stage otherwise."""
     written = "from templates of the application corpus" if keys else "with no stage"
     return (
         f"# {name}\n"
@@ -932,24 +924,23 @@ def readme_text(name: str, keys) -> str:
     )
 
 
-# The body of each block of an empty stage file (K-D7, amended by unit L,
-# Task 17; defect 7 of the UX simulation): the smallest body the grammar
+# The body of each block of an empty stage file: the smallest body the grammar
 # admits. A block's body holds one block item or more (the rule `_body` of
-# packages/bellman/bellman/syntax/grammars/stage.lark), and the smallest
-# item is a statement, an equality of two formulas, each a number at its
-# smallest (the rules `statement`, `equality` and `atom`); it names no field
-# and no parameter.
+# packages/bellman/bellman/syntax/grammars/stage.lark), and the smallest item
+# is a statement, an equality of two formulas, each a number at its smallest
+# (the rules `statement`, `equality` and `atom`); it names no field and no
+# parameter.
 EMPTY_BODY = "0 = 0"
 
 
 def empty_stage_text(key: str) -> str:
-    """The empty stage file of the stage `key` that "new stage" writes
-    (unit K's decision K-D7): the stage's line, `@stage: <key>`, and the
+    """The empty stage file of the stage `key` that "new stage" writes: the
+    stage's line, `@stage: <key>`, and the
     four block headers of `STAGE_BLOCKS`, each with no field on either side,
     `[id=arvl_to_dcsn, () : !arvl -> () : !dcsn]`, and a body that holds
     the one statement `EMPTY_BODY`, the smallest body the grammar admits,
-    since it admits no empty body (unit L, Task 17; defect 7 of the UX
-    simulation). The file parses, and the package constructs it as a stage
+    since it admits no empty body. The file parses, and the package constructs
+    it as a stage
     with no field, so that the Fields tab writes its first fields; its
     builders graphs are refused until a block declares an output."""
     blocks = "".join(
@@ -962,7 +953,7 @@ def empty_stage_text(key: str) -> str:
 def source_path(key: str, kind: str) -> str:
     """The path, relative to the model folder, at which the folder's layout
     places the file of the binding `kind` of the stage `key` that "new
-    file" writes (K-D7): `declaration/calibration/<key>.yml`,
+    file" writes: `declaration/calibration/<key>.yml`,
     `declaration/settings/<key>.yml`, or the stage's addition in its
     folder, `declaration/stages/<key>/methods.bl`, the places to which a
     template's companions are copied (`companion_path`)."""
@@ -972,10 +963,10 @@ def source_path(key: str, kind: str) -> str:
 
 def empty_source_text(key: str, kind: str) -> str:
     """The empty file of the binding `kind` that "new file" writes for the
-    stage `key` (K-D7): the one top key by which the factory tells a
+    stage `key`: the one top key by which the factory tells a
     source's kind, with nothing under it, `calibration: {}` or `settings:
     {}`; for the methods the empty addition, the line `@methods: <key>` that
-    names the stage it is unioned with (specification 0.7 §4 rule 1) and no
+    names the stage it is unioned with and no
     entry."""
     if kind == "methods":
         return f"@methods: {key}\n"
@@ -990,8 +981,8 @@ def _quoted(value) -> str:
 
 class ChecklistEntry(NamedTuple):
     """One entry of the checklist: a connector answers.yml holds required
-    that a file of the folder leaves empty (§4), or an entry answers.yml
-    records for the author to check after a period is added (spec 0.4 §3.6):
+    that a file of the folder leaves empty, or an entry answers.yml records for
+    the author to check after a period is added:
     `file`, its path relative to the folder; `address`, its structural
     address in that file, `inter_connectors[0]` or `stages.port.periods`;
     `line` and `column`, where it stands, counted from one; and `sentence`,
@@ -1005,17 +996,17 @@ class ChecklistEntry(NamedTuple):
 
 
 def checklist(folder, texts=None) -> tuple[ChecklistEntry, ...]:
-    """The entries of the folder `folder` that answers.yml at its top
-    marks, apart from the factory's refusals (§4), read as decision B-D2 of
-    unit B's plan reads them (C-R12): each connector answers.yml lists under
+    """The entries of the folder `folder` that answers.yml at its top marks,
+    apart from the factory's refusals: each connector answers.yml lists under
     `required.connectors`, `{file, address}`, that its file, read from the
     folder by the rule `answers_text` states, writes as an empty mapping. A
-    slot of the recipe, `$<name>`, is no entry, required or not: it is a
-    place for values supplied by the keyword of `load_recipe` that spells
-    its name, and nothing is lacking where a recipe writes one (unit K's
-    decision K-D29; the factory page, §3.3). A file that is not UTF-8 or
-    does not read as YAML gives no entry, its refusal being the factory's to
-    state. A `required.connectors` that is not a list lists no connector.
+    slot of the recipe, `$<name>`, is no entry, required or not: it is a place
+    for values supplied by the keyword of `load_recipe` that spells its name,
+    and nothing is lacking where a recipe writes one (the factory page, §3.3).
+    A file that is not UTF-8 or that the package's reader of YAML files refuses
+    (`entry_value`), a key written twice among its refusals, gives no entry,
+    its refusal being the factory's to state.
+    A `required.connectors` that is not a list lists no connector.
     An entry of `required.connectors` that is not
     a mapping whose `file` and `address` are strings is passed over, and so
     is one whose file lies outside the folder once resolved, symbolic links
@@ -1024,21 +1015,20 @@ def checklist(folder, texts=None) -> tuple[ChecklistEntry, ...]:
 
     Each of answers.yml, the recipe and a required connector's file is read
     from `texts`, the mapping of unsaved texts by a file's resolved path as a
-    string (spec 0.4 §3.1), where it holds that file, and from disk
+    string, where it holds that file, and from disk
     otherwise, so that a connector typed into a buffer and not saved is no
-    longer counted (spec 0.4 §3.3).
+    longer counted.
 
     While answers.yml records that the inter-period list of the trellis
     file the recipe names was expanded from one standing mapping,
-    `expanded: {inter_connectors: true}` (decision 39; J-D23), each mapping
+    `expanded: {inter_connectors: true}`, each mapping
     of that list that differs from the others is listed after them
     (`_differing_mappings`), so that a copy edited alone is seen; the
     author removes the record when the pairs are meant to differ.
 
     Each range and range key of a recipe that answers.yml records under
     `moved`, `{file, address}`, as changed by a period added between two
-    periods (spec 0.4 §3.6, "names every range and key changed in the status
-    line and the checklist"), is listed last, at the place of its value,
+    periods, is listed last, at the place of its value,
     with the sentence `the range <address> was changed by an added period:
     check any schedule keyed by period index`, so that the author checks
     the schedules a renumbering of periods cannot see; the author removes
@@ -1049,8 +1039,8 @@ def checklist(folder, texts=None) -> tuple[ChecklistEntry, ...]:
     texts = texts or {}
     connectors = []
     try:
-        answers = yaml.safe_load(_unsaved_or_disk(folder / ANSWERS, texts))
-    except (OSError, ValueError, yaml.YAMLError):
+        answers = entry_value(_unsaved_or_disk(folder / ANSWERS, texts))
+    except (OSError, ValueError):
         answers = None
     required = answers.get("required") if isinstance(answers, dict) else None
     if isinstance(required, dict):
@@ -1134,7 +1124,7 @@ def _is_mark(item) -> bool:
 
 def _differing_mappings(folder: Path, recipe: str, texts: dict) -> list[ChecklistEntry]:
     """The checklist's entries of an inter-period list expanded from one
-    standing mapping (decision 39; J-D23): in the trellis file the recipe's
+    standing mapping: in the trellis file the recipe's
     text `recipe` names, read from `texts` where it holds it, each mapping
     of `inter_connectors` that differs from the most frequent one, the first
     of the most frequent in the list where two are as frequent, at its line
@@ -1169,7 +1159,7 @@ def _differing_mappings(folder: Path, recipe: str, texts: dict) -> list[Checklis
 
 def _unsaved_or_disk(path: Path, texts: dict) -> str:
     """The text of the file `path`: the text `texts` holds under the file's
-    resolved path, as a string, where it holds one (spec 0.4 §3.1); the
+    resolved path, as a string, where it holds one; the
     file's text on disk otherwise, read as UTF-8 with its line ends as
     written, as `model.read_file` reads a buffer's file."""
     resolved = str(path.resolve())
@@ -1194,8 +1184,8 @@ _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 _KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _LABEL = re.compile(r"[A-Za-z0-9_]+")
 # a variant's name, which stands in the names of its files: a plain word of
-# letters, digits and "-" (§4, new variant); and the name of a period file a
-# variant copies, `period.yml` or `period.<x>.yml` (ruling R25)
+# letters, digits and "-"; and the name of a period file a
+# variant copies, `period.yml` or `period.<x>.yml`
 _VARIANT = re.compile(r"[A-Za-z0-9-]+")
 _PERIOD_FILE = re.compile(r"period(\.[^/\\]+)?\.yml")
 
@@ -1223,9 +1213,8 @@ def create_trellis(
 ) -> Created:
     """The folder `name` written under `parent`, the folder the form "new
     trellis" asks for, by default the folder that holds the open model, so
-    that the new model stands beside it (unit L, Task 13; defect 15 of the
-    UX simulation), in the one layout of a
-    model folder (§3.3, §4): in the factory's folder `declaration/`
+    that the new model stands beside it, in the one layout of a model folder:
+    in the factory's folder `declaration/`
     (`factory_path`), each stage `(key, template id)` of `stages` copied
     from its template into its own folder, `stages/<key>/<key>.bl`, never
     linked back, with the additions the template brings copied beside it
@@ -1239,16 +1228,15 @@ def create_trellis(
     `repeat` times with an empty inter-period mapping; `spec.yml`, one row
     per stage whose calibration and settings are slots and whose methods
     list names the stage's own addition `methods.bl`, a replacing selection
-    copied beside it named by no row (`recipe_row`, `addition_names`;
-    decision S7-W17); and at the folder's top
-    answers.yml,
+    copied beside it named by no row (`recipe_row`, `addition_names`); and at
+    the folder's top answers.yml,
     the .gitignore and a three-line README.md. With no stage, the folder
     holds those files with their lists of stages empty, for "new stage" to
-    fill (unit L, Task 13; defect 1 of the UX simulation).
+    fill.
 
     `terminal` holds the keys of `stages` that stand in the terminal period
-    alone, as a bequest does (unit K, Task 12; the usability walkthrough §4
-    item 7). Where it holds any and `repeat` is two or more, period.yml
+    alone, as a bequest does. Where it holds any and `repeat` is two or more,
+    period.yml
     lists the other keys and `trellis.yml` writes the terminal period out
     with every key before period.yml repeated `repeat - 1` times
     (`trellis_text`); with one period, that period is the terminal one and
@@ -1259,11 +1247,13 @@ def create_trellis(
     nothing. Where no repository holds `parent`, the folder is made a
     repository of its own, with `destination`, where given, as the push
     destination of its branch (`model.init_repository`); nothing is
-    committed (§4). Refused with an `AnswerRefusal`, a ValueError that
-    names the answer it concerns, before anything is written: a parent that
-    is no folder, or that is a model folder or lies in one
-    (`_check_parent`); a name that is no plain folder name or names an
-    existing entry; a key that is no identifier or is given twice, a
+    committed. Where git is absent (`model.git_absent`), the folder is made
+    no repository, and a `destination` refuses the creation with the
+    sentence `model.GIT_ABSENT`. Refused with an `AnswerRefusal`, a
+    ValueError that names the answer it concerns, before anything is
+    written: a parent that is no folder, or that is a model folder or lies
+    in one (`_check_parent`); a name that is no plain folder name or names
+    an existing entry; a key that is no identifier or is given twice, a
     template id `stage_templates` does not list; a label that is not
     letters, digits and "_"; a key, the label or the trellis name, the name
     with each "-" written "_", that YAML reads as an integer, a boolean or
@@ -1283,6 +1273,9 @@ def create_trellis(
     except ValueError as error:
         raise AnswerRefusal("templates", str(error)) from None
     in_repository = model.open_folder(parent).git_root is not None
+    # where git is absent, a model with no push destination is written
+    # with no repository, and a destination refuses it at `init_repository`
+    new_repository = not in_repository and (bool(destination) or not model.git_absent())
     # the keys of the terminal period written out, none where every period
     # is period.yml's
     apart = set(terminal) if repeat > 1 else set()
@@ -1318,7 +1311,7 @@ def create_trellis(
         for relative, text in copies.items():
             (building / relative).parent.mkdir(exist_ok=True)
             (building / relative).write_text(text, encoding="utf-8", newline="")
-        if not in_repository:
+        if new_repository:
             made = model.init_repository(building, destination)
             if not made.ok:
                 raise ValueError(f"git made no repository for {name}: {made.sentence}")
@@ -1331,15 +1324,14 @@ def create_trellis(
         for path in target.rglob("*")
         if path.is_file() and path.relative_to(target).parts[0] != ".git"
     )
-    return Created(target, tuple(files), not in_repository)
+    return Created(target, tuple(files), new_repository)
 
 
 class AnswerRefusal(ValueError):
     """The refusal of one answer of the form "new trellis", a ValueError
     whose sentence names what is wrong, with `field`, the answer it
     concerns: `name`, `periods`, `parent`, `destination`, `label` or
-    `templates`, so that the form draws the sentence under that field
-    (design pass 4 §2; unit L's final judgment, §6 item 10)."""
+    `templates`, so that the form draws the sentence under that field."""
 
     def __init__(self, field: str, sentence: str):
         super().__init__(sentence)
@@ -1351,7 +1343,7 @@ def _check_answers(parent: Path, name, stages, label, repeat, destination, termi
     written, before anything is, with an `AnswerRefusal` that names what is
     wrong and, where that alone does not say it, what to write, and the
     answer it concerns. No stage chosen is no refusal: the folder is then
-    written with none (unit L, Task 13)."""
+    written with none."""
     try:
         _check_parent(parent)
     except ValueError as error:
@@ -1393,7 +1385,7 @@ def _check_answers(parent: Path, name, stages, label, repeat, destination, termi
         raise AnswerRefusal(
             "periods", f"the number of periods is {repeat!r}, not a whole number of one or more"
         )
-    # the stages marked for the terminal period alone (unit K, Task 12)
+    # the stages marked for the terminal period alone
     unknown = next((key for key in terminal if key not in keys), None)
     if unknown is not None:
         raise AnswerRefusal(
@@ -1415,8 +1407,7 @@ def _check_parent(parent: Path) -> None:
     """Refuses, with a ValueError, a parent folder of a new model folder
     that is no folder, or that is a model folder, one that holds the
     factory's folder `declaration/`, or lies in one, so that "new trellis"
-    writes no model inside another model's folder (unit L, Task 13; defect
-    15 of the UX simulation)."""
+    writes no model inside another model's folder."""
     if not parent.is_dir():
         raise ValueError(f"{parent} is no folder")
     holder = next(
@@ -1507,22 +1498,21 @@ _METHODS_LINE = re.compile(r"^(@methods:[ \t]*)(\S+)", re.MULTILINE)
 
 def _stage_copy(template: StageTemplate, key: str) -> str:
     """The text of the copy of the stage file of `template` under the stage
-    key `key` (unit K, Task 12; the usability walkthrough §4 item 17): the
+    key `key`: the
     file's text with the name its `@stage:` line writes replaced by `key`,
     every other character kept, line ends included, so that the stage is
     named by the key the tree and the recipe show; the file's text itself
     where the key is the template's own."""
-    return _STAGE_LINE.sub(lambda found: found[1] + key, _source_text(template.stage), count=1)
+    return _STAGE_LINE.sub(lambda found: found[1] + key, _read_text(template.stage), count=1)
 
 
 def _companion_copy(source: Path, kind: str, key: str) -> str:
     """The text of the copy of the companion file `source`, of the binding
     `kind`, for the stage key `key`: an addition with the name its
     `@methods:` line writes replaced by `key`, every other character kept,
-    since the union refuses an addition that names another stage
-    (specification 0.7 §4 rule 1; unit K, Task 12); a calibration or a
-    settings file as its source writes it."""
-    text = _source_text(source)
+    since the union refuses an addition that names another stage; a calibration
+    or a settings file as its source writes it."""
+    text = _read_text(source)
     if kind != "methods":
         return text
     return _METHODS_LINE.sub(lambda found: found[1] + key, text, count=1)
@@ -1535,7 +1525,7 @@ def variant_sources(folder, from_recipe: str, texts=None) -> tuple[str, ...]:
     each period file that trellis file names, once, in the order it names
     them. The recipe and the trellis file are read from `texts`, the mapping
     of unsaved texts by a file's resolved path as a string, where it holds
-    them (spec 0.4 §3.1), and from disk otherwise. Refused as
+    them, and from disk otherwise. Refused as
     `create_variant` refuses its recipe, trellis file and period files."""
     root = Path(folder).resolve()
     _, trellis, _, templates = _variant_sources(root, from_recipe, texts)
@@ -1547,14 +1537,14 @@ def create_variant(
     folder, name: str, from_recipe: str, *, copy_bindings: bool = False, dirty_paths=()
 ) -> tuple[str, ...]:
     """A second trellis of the model of `folder` written beside the first
-    (§4, new variant; rule 4 of the layout), in the factory's folder: the
+    (rule 4 of the layout), in the factory's folder: the
     recipe `spec.<name>.yml`, a copy of the recipe `from_recipe` of that
     folder whose `trellis:` names `trellis.<name>.yml`; the trellis file
     `trellis.<name>.yml`, a copy of the trellis file the recipe names whose
     `template:` entries name the copies of their period files; and a copy
     of each period file the trellis file names, `period.yml` as
-    `period.<name>.yml` and `period.<x>.yml` as `period.<name>.<x>.yml`
-    (rulings R23 and R25), so that the variant and its source share no file
+    `period.<name>.yml` and `period.<x>.yml` as `period.<name>.<x>.yml`, so
+    that the variant and its source share no file
     that "add stage" or "add period" edits. Each copy is its source's text
     with those entries alone written anew by the package's writer
     `replace_entry`, a quoted value within its quotes, every other
@@ -1563,8 +1553,8 @@ def create_variant(
     (`_copy_variant_bindings`): a calibration or a settings file as
     `<stem>.<name>_<kind>.yml` beside its original, its `parent:` naming
     the copy of its parent, and an addition as text, with nothing
-    rewritten, as `methods.<name>.bl` beside the stage file (decision
-    S7-W2; the plan of Model Interface 0.9, §4). The recipe's source lists
+    rewritten, as `methods.<name>.bl` beside the stage file. The recipe's
+    source lists
     name the copies. Stage declarations and slots stay as written. The
     result lists the recipe, trellis, period files, and any binding
     copies, by their paths from the model folder.
@@ -1642,7 +1632,7 @@ def _copy_variant_bindings(folder: Path, recipe: str, text: str, name: str, dirt
     with its parents, copied once, a calibration or a settings file as
     `<stem>.<name>_<kind>.yml` with its `parent:` naming its parent's copy,
     and an addition as `methods.<name>.bl` beside the stage file, its text
-    as it stands (decision S7-W2). Refused with a ValueError: a source
+    as it stands. Refused with a ValueError: a source
     outside the factory's folder or reached through a symbolic link; a
     source that is neither a YAML file nor an addition; a source the
     recipe's text names at no occurrence; a source with unsaved text."""
@@ -1722,7 +1712,7 @@ def registry_sources(folder, recipe: str = RECIPE, texts=None) -> tuple[str, ...
     recipe and from disk otherwise: a variant copies that block with the
     recipe, and the periods' ages the trellis graph prints are read from
     the registry of the recipe shown, so the form "new variant" names the
-    copy (unit L, Task 13; defect 19 of the UX simulation). No name where
+    copy. No name where
     the recipe holds no such block, or cannot be read as YAML."""
     try:
         registry = entry_value(_text_of(Path(folder), factory_path(recipe), texts), "registry")
@@ -1788,7 +1778,7 @@ def _beside(name: str) -> bool:
 def _text_of(root: Path, relative: str, texts=None) -> str:
     """The text of the file `relative` of the model folder `root`: the text
     `texts`, the mapping of unsaved texts by a file's resolved path as a
-    string, holds for it (spec 0.4 §3.1), else the file's text, read as
+    string, holds for it, else the file's text, read as
     `model.read_file` reads it (`_unsaved_or_disk`); a file that is not
     UTF-8 text is refused with a ValueError naming it."""
     try:
@@ -1819,7 +1809,7 @@ def _named_file(root: Path, text: str, relative: str, address: str) -> str:
 def _period_copy(template: str, name: str) -> str:
     """The name of the copy, for the variant `name`, of the period file
     `template`, `period.yml` or `period.<x>.yml`: `period.<name>.yml` or
-    `period.<name>.<x>.yml` (ruling R25)."""
+    `period.<name>.<x>.yml`."""
     return f"period.{name}{template.removeprefix('period')}"
 
 
@@ -1848,7 +1838,7 @@ def _listed(names: list[str]) -> str:
 def can_add(folder, recipe: str = RECIPE, texts=None) -> bool:
     """Whether "add stage" and "add period" can edit the files of the recipe
     `recipe`, a recipe's name in the factory's folder of `folder`, the
-    recipe the Workbench shows (spec 0.4 §3.5): the recipe stands in that
+    recipe the Workbench shows: the recipe stands in that
     folder and names under `trellis:` a file of it, the recipe read from
     `texts`, the mapping of unsaved texts by a file's resolved path as a
     string, where it holds it. answers.yml is not asked for, since the
@@ -1884,37 +1874,40 @@ def period_files(folder, recipe: str = RECIPE, texts=None, *, inherit_stages=Fal
 def recipe_keys(folder, recipe: str = RECIPE, texts=None) -> tuple[str, ...]:
     """The stage keys of the recipe `recipe` of the folder, in its order,
     the recipe read from `texts` where it holds it; none where the recipe
-    cannot be read, does not read as YAML or holds no `stages` mapping."""
+    cannot be read, the package's reader of YAML files refuses it
+    (`entry_value`), a key written twice among them, or it holds no
+    `stages` mapping. The key `__yaml_tag__`, under which that reader keeps
+    a tag written on the mapping, is no stage key."""
     try:
-        read = yaml.safe_load(_text_of(Path(folder), factory_path(recipe), texts))
-    except (OSError, ValueError, yaml.YAMLError):
+        read = entry_value(_text_of(Path(folder), factory_path(recipe), texts))
+    except (OSError, ValueError):
         return ()
     stages = read.get("stages") if isinstance(read, dict) else None
-    return tuple(stages) if isinstance(stages, dict) else ()
+    if not isinstance(stages, dict):
+        return ()
+    return tuple(key for key in stages if key != "__yaml_tag__")
 
 
 class Added(NamedTuple):
     """What `add_stage`, `add_period`, `add_record_stage` or
-    `add_record_period` answers, having written nothing (spec 0.4 §3.5,
-    §3.6; brief rule 9; rulings J-P5 and J-P6):
+    `add_record_period` answers, having written nothing:
     `new_files`, each file new to the folder, a template's stage file and
     its companions or a period file, as a pair (its path relative to the
     folder, its text), in the order the status line names them; `edits`,
     the new text of each existing file edited, by the file's resolved path
     as a string, the key of the mapping of unsaved texts; `read`, the text
     each edit was made from, by the same paths; `notes`, the parts of the
-    status line in the forms of brief §5, which joined by "; " name the
+    status line, which joined by "; " name the
     file and the entry written, the periods reached, the entry split, the
     inter-period mapping replaced or the list expanded, each range and
     range key of the recipe changed, the new files and, after an insertion,
     the restriction written; `restriction`, the text for the
     restriction's input after a period is added between two periods,
-    `periods 2–4` or the empty text, and None where no index moved (spec
-    0.4 §3.6; plan, Task 12; ruling J-P21); and `deleted`, for
+    `periods 2–4` or the empty text, and None where no index moved; and
+    `deleted`, for
     `remove_stage` and `remove_period`, the files and folders the removal
     deletes from disk once the files that named them are saved, by their
-    paths from the model folder, none for an addition (unit L, Task 25;
-    AAS, L-D18)."""
+    paths from the model folder, none for an addition."""
 
     new_files: tuple
     edits: dict
@@ -1934,10 +1927,10 @@ def add_stage(
     recipe: str = RECIPE,
     texts=None,
 ) -> Added:
-    """One more stage in the folder `folder` (spec 0.3 §4; spec 0.4 §3.5),
+    """One more stage in the folder `folder`,
     answered and not written, from `template`, the id of a template that
     `stage_templates` lists or the template of a stage folder of the disk
-    that `folder_template` answers (unit K's decision K-D26): as new files,
+    that `folder_template` answers: as new files,
     the template's stage file in
     the stage's own folder, `stages/<key>/<key>.bl` in the factory's folder,
     with the additions the template brings beside it, `methods.bl`, and its
@@ -1945,14 +1938,14 @@ def add_stage(
     (`companion_path`), a companion the folder holds with the same contents
     being kept, the stage file's `@stage:` line and each addition's
     `@methods:` line naming the key as "new trellis" writes them
-    (`_stage_copy`, `_companion_copy`; unit K, Task 12); as edits, the row
+    (`_stage_copy`, `_companion_copy`); as edits, the row
     of `key`, its two slots and the stage's own addition (`recipe_row`,
     `addition_names`), added at the end of the `stages`
     of the recipe `recipe`, the key added at the end of the `stages` list
     of the entry `entry` of `period_file`, and, where the folder holds
     answers.yml, the stage with its template's record (`_answers_record`)
     and its slots added to it, each file edited as
-    text, its comments and layout kept (spec 0.3 §3.2), and read from
+    text, its comments and layout kept, and read from
     `texts`, the mapping of unsaved texts by a file's resolved path as a
     string, where it holds it, and from disk otherwise; and as notes,
     `period.yml, stages: <key> written, periods 0–5`, the periods whose
@@ -1972,7 +1965,7 @@ def add_stage(
     the trellis file, and `entry` the address of the period's entry in it,
     as `period_entries` answers it: the empty address for a period file,
     and `periods[0]` for an entry of the trellis file that writes its own
-    stages, whose list is then `periods[0].stages` (spec 0.4 §3.5: a
+    stages, whose list is then `periods[0].stages` (a
     period's list is a period file's `stages` or the `stages` of an inline
     entry of the trellis file)."""
     folder = Path(folder).resolve()
@@ -2015,8 +2008,8 @@ def add_stage(
 
 def new_stage(folder, key: str, *, recipe: str = RECIPE, texts=None,
               period_file: str | None = None) -> Added:
-    """A stage of the author's own in the folder `folder` (unit K's decision
-    K-D7; the plan of unit K, Task 9), answered and not written, as
+    """A stage of the author's own in the folder `folder`, answered and not
+    written, as
     `add_stage` answers a template's stage: as the new file, the stage file
     `stages/<key>/<key>.bl` in the factory's folder, the empty stage
     (`empty_stage_text`); as edits, the row of `key` with its two slots and
@@ -2057,8 +2050,8 @@ def new_stage(folder, key: str, *, recipe: str = RECIPE, texts=None,
 
 def new_source_file(folder, key: str, kind: str) -> tuple[str, str]:
     """The file of the binding `kind` of the stage `key` that `New file` of
-    the Recipe tab writes in place of a slot (unit K's decision
-    K-D7), answered and not written: its path relative to the model folder
+    the Recipe tab writes in place of a slot, answered and not written: its
+    path relative to the model folder
     `folder`, at the folder's conventional place (`source_path`), and its
     text, the empty file of its kind (`empty_source_text`). Refused with a
     ValueError: a kind that is none of `KINDS`; a key that is no identifier
@@ -2083,7 +2076,7 @@ def add_period(
     texts=None,
     standing=None,
 ) -> Added:
-    """One more period (spec 0.3 §4; spec 0.4 §3.6), answered and not
+    """One more period, answered and not
     written: as the new file, the period file `period.<label>.yml` in the
     factory's folder in the form of period.yml with the stage keys `keys`
     and an empty connector mapping; as edits, of the trellis file the
@@ -2106,14 +2099,14 @@ def add_period(
     periods[h−1], raising by one the index of every period on its earlier
     side (`_trellis_with_insertion`): the entry that writes both neighbors
     with `repeat: n` is split around the new entry, its repeat first
-    written into it where it stands in its period file (ruling J-P11); the
+    written into it where it stands in its period file; the
     new entry stands above the comments over the entry after it
     (`_entry_inserted`); the mapping of the pair split is replaced by the
     mappings of the two new pairs, or the one standing mapping kept where
     the new period's stages equal both neighbors' or `standing(at, keys)`,
     given, answers that the package admits it at both new pairs, and
     expanded to one for each pair otherwise (`_insertion`,
-    `_pairs_inserted`; unit L, Task 19); in the recipe every bound of a
+    `_pairs_inserted`); in the recipe every bound of a
     range `periods: [lo, hi]` and every range key `lo-hi` of a binding
     list at or above h is raised by one (`_ranges_raised`); answers.yml's
     entry is split in the
@@ -2121,7 +2114,7 @@ def add_period(
     entry, the addresses of its `required.connectors` in this trellis file
     are renumbered with it, and, where this trellis file is the one the
     folder's recipe names, which the checklist reads, an expansion is
-    recorded as `expanded: {inter_connectors: true}` (J-D23) and each range
+    recorded as `expanded: {inter_connectors: true}` and each range
     and range key the recipe's edit changed is recorded under `moved`, so
     that the checklist names them as the status line does
     (`_with_moved_record`); and `restriction` holds the text for the
@@ -2129,15 +2122,15 @@ def add_period(
 
     At either place, the range of a stage of `keys` that the recipe
     restricts to periods that exclude the new index is widened to include
-    it (`range_widened`; ruling J-P8). The notes are the status line's
-    parts in the forms of brief §5: `trellis.yml, periods: {template:
+    it (`range_widened`). The notes are the status line's
+    parts: `trellis.yml, periods: {template:
     period.<label>.yml, repeat: 1} written, periods 6`, or for a split
     `trellis.yml, periods: repeat 6 split 3, period.mid.yml, 3`; then
     `inter_connectors[2] replaced` or `inter_connectors: one mapping
     expanded to 6`; each range and key changed, `spec.yml,
     stages.housing.periods: [1, 3] now [1, 4]`, the recipe's file named
     before the first; `new: ` and the period file; and after an insertion
-    `restriction periods 2–4` or `restriction emptied` (ruling J-P21).
+    `restriction periods 2–4` or `restriction emptied`.
     Refused with a ValueError before any text is answered: a folder without
     the recipe, or whose recipe names no trellis file of the factory's
     folder; a label that is not letters, digits and "_", or whose period
@@ -2228,7 +2221,7 @@ def range_widened(text: str, key: str, h: int) -> tuple[str, str | None]:
     """The recipe's text `text` with the range `periods: [lo, hi]` of the
     stage `key` widened to include period `h` where it excludes it, so that
     the stage is active at the period it is added to rather than listed and
-    inactive there (spec 0.4 §§3.5, 3.6; ruling J-P8): `lo` lowered to `h`,
+    inactive there: `lo` lowered to `h`,
     or `hi` raised to it, through the package's writer `replace_entry`,
     every other character kept; and the status line's part
     `stages.<key>.periods: [lo, hi] now [lo', hi']`. A stage the recipe
@@ -2279,18 +2272,10 @@ def _entries(trellis: Path, texts) -> list:
         return []
 
 
-def _source_text(path: Path) -> str:
-    """The text of a template's file `path`, read as UTF-8 with its line
-    ends as written, so that the copy written from it holds the same
-    bytes."""
-    with open(path, encoding="utf-8", newline="") as stream:
-        return stream.read()
-
-
 def _edits(folder: Path, edits: dict, texts) -> tuple[dict, dict]:
     """The new text of each file of `edits`, `{path relative to the folder:
     function of its text}`, and the text it was made from, each by the
-    file's resolved path as a string (ruling J-P6); each file read from
+    file's resolved path as a string; each file read from
     `texts` where it holds it and from disk otherwise (`_text_of`). Every
     edit is made before any is answered, so that a refused edit answers
     none; a file whose text its edit leaves as it was is not answered, so
@@ -2311,7 +2296,7 @@ def _edits(folder: Path, edits: dict, texts) -> tuple[dict, dict]:
 
 
 def _written_note(file: str, address: str, text: str, periods) -> str:
-    """One part of the status line in the form of brief §5: the file by its
+    """One part of the status line: the file by its
     name in the factory's folder, the address and the text written, and
     the periods reached, each run of consecutive periods as a range, as the
     connector's note writes them, `period.yml, stages: housing written,
@@ -2322,22 +2307,9 @@ def _written_note(file: str, address: str, text: str, periods) -> str:
 
 def _new_note(new_files) -> str:
     """The part of the status line that names the new files, by their paths
-    from the factory's folder, in the form of brief §5: `new:
+    from the factory's folder: `new:
     stages/housing/housing.bl`."""
     return "new: " + ", ".join(posixpath.relpath(path, FACTORY_FOLDER) for path, _ in new_files)
-
-
-def _runs(periods) -> str:
-    """The periods `periods`, in order, each run of consecutive periods
-    written as a range, `0–5`, and a period alone by its number, `0–2, 4`,
-    as the trellis module of the Workbench writes a connector's note."""
-    runs = []
-    for h in periods:
-        if runs and h == runs[-1][1] + 1:
-            runs[-1][1] = h
-        else:
-            runs.append([h, h])
-    return ", ".join(f"{first}–{last}" if last > first else f"{first}" for first, last in runs)
 
 
 def _trellis_with_period(text: str, name: str) -> str:
@@ -2365,7 +2337,7 @@ def _pair_appended(text: str) -> str:
     return text
 
 
-# --- a period added between two periods (spec 0.4 §3.6; unit J, Task 12) ---
+# --- a period added between two periods ---
 
 # a line break as the YAML reader counts lines, "\r\n" counted once, as
 # `entry_span` counts them
@@ -2383,7 +2355,7 @@ _LISTED_ADDRESS = re.compile(r"(periods|inter_connectors)\[(\d+)\](.*)")
 
 class _Insertion(NamedTuple):
     """What a period added between two periods changes in the trellis file,
-    read before any text is written (spec 0.4 §3.6): `at`, the index the new
+    read before any text is written: `at`, the index the new
     period takes; `count`, the number of periods before the insertion;
     `entry`, the index in the file's `periods` list of the entry that writes
     periods[at]; `split`, the number of that entry's periods on the terminal
@@ -2426,8 +2398,8 @@ def _insertion(
     the order of a period's stages carries no meaning. Where they differ,
     one standing mapping is still kept where `standing(at, keys)`, given,
     answers that the package's check of a standing mapping admits it at
-    both new pairs (`trellis.standing_mapping_joins`; unit L, Task 19;
-    defect 11 of the UX simulation), and expanded otherwise. Refused with a
+    both new pairs (`trellis.standing_mapping_joins`), and expanded otherwise.
+    Refused with a
     ValueError: an `at` that is no whole number from 1 to the number of
     periods less one, the places between two periods; a trellis file the
     factory refuses, in its own sentence."""
@@ -2550,9 +2522,9 @@ def _trellis_of_the_folder(folder: Path, texts) -> Path | None:
 
 def _trellis_with_insertion(text: str, insertion: _Insertion, item: str) -> str:
     """The trellis file's text with the period `item`, its entry, added as
-    periods[at] (spec 0.4 §3.6): the entry that writes both neighbors
+    periods[at]: the entry that writes both neighbors
     first given `repeat: n` where it takes its repeat from its period file
-    (`append_to_mapping`; ruling J-P11) and split around the new period
+    (`append_to_mapping`) and split around the new period
     (`split_entry`), the periods on either side unchanged; the new entry
     placed in the list above the comments over the entry after it
     (`_entry_inserted`); and the inter-period mappings of the two new pairs
@@ -2585,7 +2557,7 @@ def _entry_inserted(text: str, index: int, item: str) -> str:
     above the comment lines that stand directly over that entry, each a line
     of its own at the column of the entry's dash, so that each comment
     stays over the entry it describes and does not come to stand over the
-    new one (unit L, Task 19; defect 11 of the UX simulation). Where the
+    new one. Where the
     list is written in the flow style, or the document read from the moved
     text differs from the one the writer's text reads, the text stands as
     the package's writer wrote it."""
@@ -2608,12 +2580,12 @@ def _entry_inserted(text: str, index: int, item: str) -> str:
 
 def _pairs_inserted(text: str, insertion: _Insertion) -> str:
     """The trellis file's text with the inter-period mappings of an
-    insertion as periods[at] (spec 0.4 §3.6): the old pair (at, at−1) becomes
+    insertion as periods[at]: the old pair (at, at−1) becomes
     two pairs, inter_connectors[at−1] and [at]. For a list of one mapping for
     each pair, both new pairs take a copy of the old pair's mapping where
     the new period's stages equal both neighbors' (`copied`), and an empty
     mapping otherwise (`emptied`), the old mapping written over by `{}`
-    (`_written_over`; ruling J-P3); every other pair keeps its mapping. For
+    (`_written_over`); every other pair keeps its mapping. For
     one standing mapping and stages that differ from a neighbor's
     (`expanded`), the list becomes one mapping for each pair: each existing
     pair a copy of the standing mapping and each new pair an empty mapping,
@@ -2672,7 +2644,7 @@ def _answers_with_insertion(
     moved: list,
 ) -> str:
     """answers.yml's text after a period, recorded as `item`, is added as
-    periods[at] of the trellis file `trellis` (spec 0.4 §3.6; J-D23). Where
+    periods[at] of the trellis file `trellis`. Where
     `records` holds, that trellis file being the one the folder's recipe
     names, and answers.yml's `periods` record its entries one for one, the
     same file and the same number of periods each, the entry is split and
@@ -2740,8 +2712,8 @@ def _renumbered(address: str, insertion: _Insertion) -> str:
 def _with_expansion_record(text: str, document: dict) -> str:
     """answers.yml's text, whose document is `document`, recording that the
     inter-period list was expanded from one standing mapping, as the
-    top-level entry `expanded: {inter_connectors: true}` (decision 39;
-    J-D23): appended where the file writes no `expanded`, the key added
+    top-level entry `expanded: {inter_connectors: true}`: appended where the
+    file writes no `expanded`, the key added
     or its value written `true` where `expanded` is a mapping without it;
     a record that stands is kept."""
     held = document.get("expanded")
@@ -2758,7 +2730,7 @@ def _with_moved_record(text: str, document: dict, folder: Path, recipe: str, mov
     """answers.yml's text, whose document is `document`, recording the
     ranges and range keys of the recipe `recipe`, its path from the model
     folder `folder`, that a period added between two periods changed, so
-    that the checklist names them as the status line does (spec 0.4 §3.6):
+    that the checklist names them as the status line does:
     the top-level list `moved` of `{file, address}`, each address the one
     the recipe writes after the insertion, `moved` holding for each change
     its address before and after. An entry that names a range key the
@@ -2796,7 +2768,7 @@ def _with_moved_record(text: str, document: dict, folder: Path, recipe: str, mov
 
 def _recipe_for_period(text: str, h: int | None, keys, *, raised: bool) -> str:
     """The recipe's text for a new period at index `h` with the stage keys
-    `keys` (spec 0.4 §3.6): where `raised`, the period being added between
+    `keys`: where `raised`, the period being added between
     two periods, every range and range key at or above `h` raised by one
     (`_ranges_raised`); then the range of each of `keys` widened to include
     `h` (`range_widened`). The text as given where `h` is None, the trellis
@@ -2815,8 +2787,8 @@ def _ranges_raised(text: str, h: int) -> str:
     and every range key `lo-hi` of its binding lists, `calibration`,
     `settings` and `methods`, that lies at or above `h` raised by one, so
     that each binding keeps the periods it bound after a period is added as
-    periods[h] (spec 0.4 §3.6): a bound through `replace_entry`, a key through
-    `_written_over` (ruling J-P3), the keys of one list from the highest
+    periods[h]: a bound through `replace_entry`, a key through `_written_over`,
+    the keys of one list from the highest
     down, so that no key is written while another holds it. Only the recipe
     is read; no calibration file is."""
     stages = entry_value(text, "stages")
@@ -2856,21 +2828,20 @@ def _bounds(value) -> tuple[int, int] | None:
 
 
 def _range_note(path: tuple, old, new) -> str:
-    """The status line's part of a range changed, in the form of brief §5:
+    """The status line's part of a range changed:
     `stages.housing.periods: [1, 3] now [1, 4]`."""
     return f"{_dotted(path)}: [{old[0]}, {old[1]}] now [{new[0]}, {new[1]}]"
 
 
 def _moved(before: str, after: str) -> list[tuple[str, str, str]]:
-    """The ranges and the range keys of the recipe that its new text
-    `after` changed from its text `before`, in the recipe's order (spec 0.4
-    §3.6, "names every range and key changed in the status line and the
-    checklist"): for each, its address in `before` and its address in
-    `after`, which differ for a range key raised,
-    `stages.cons.calibration.3-5` and `stages.cons.calibration.4-6`, and the
-    status line's part, each range written once from the range read to the
-    range written: `stages.housing.periods: [1, 3] now [1, 4]` for a range
-    and `stages.cons.calibration: 3-5 now 4-6` for a range key."""
+    """The ranges and the range keys of the recipe that its new text `after`
+    changed from its text `before`, in the recipe's order: for each, its
+    address in `before` and its address in `after`, which differ for a range
+    key raised, `stages.cons.calibration.3-5` and
+    `stages.cons.calibration.4-6`, and the status line's part, each range
+    written once from the range read to the range written:
+    `stages.housing.periods: [1, 3] now [1, 4]` for a range and
+    `stages.cons.calibration: 3-5 now 4-6` for a range key."""
     old, new = entry_value(before, "stages"), entry_value(after, "stages")
     if not isinstance(old, dict) or not isinstance(new, dict):
         return []
@@ -2899,8 +2870,8 @@ def _moved(before: str, after: str) -> list[tuple[str, str, str]]:
 
 
 def _split_note(file: str, insertion: _Insertion, name: str) -> str:
-    """The status line's part of the trellis file after an insertion, in
-    the form of brief §5: `trellis.yml, periods: repeat 6 split 3,
+    """The status line's part of the trellis file after an insertion:
+    `trellis.yml, periods: repeat 6 split 3,
     period.mid.yml, 3` where an entry was split around the new period
     `name`, and `trellis.yml, periods: {template: period.mid.yml, repeat: 1}
     written, periods 3` where the new entry stands between two entries."""
@@ -2912,7 +2883,7 @@ def _split_note(file: str, insertion: _Insertion, name: str) -> str:
 
 def _pairs_note(insertion: _Insertion) -> str | None:
     """The status line's part of the inter-period mappings after an
-    insertion, in the form of brief §5: `inter_connectors[2] replaced`
+    insertion: `inter_connectors[2] replaced`
     where the mapping of the pair split was replaced by those of the two new
     pairs, `inter_connectors: one mapping expanded to 6` where one standing
     mapping was expanded; None where the list was kept."""
@@ -2925,15 +2896,11 @@ def _pairs_note(insertion: _Insertion) -> str | None:
 
 def _restriction_after(insertion: _Insertion) -> str:
     """The text for the restriction's input after an insertion, since the
-    indices a restriction names have moved (spec 0.4 §3.6): the new period
+    indices a restriction names have moved: the new period
     and the periods beside it in the new numbering, `periods 2–4` for
     periods[3], where the trellis then holds more than the periods the
     trellis load opens whole (`trellis.OPEN_PERIODS_WHOLE`, six), as it
     opens a longer trellis on part of it; the empty text otherwise."""
-    # imported here, not at the module's top, so that the module trellis.py
-    # may import this one without a cycle (unit J's plan, Task 14)
-    from bellman_workbench.trellis import OPEN_PERIODS_WHOLE
-
     if insertion.count + 1 > OPEN_PERIODS_WHOLE:
         return f"periods {insertion.at - 1}–{insertion.at + 1}"
     return ""
@@ -2946,7 +2913,7 @@ def _written_over(text: str, path: tuple, written: str, *, key: bool = False) ->
     that holds that value written over by the key `written`, within the
     key's quotes where it is quoted. It writes the two edits of an insertion
     that no writer of the package writes, a mapping replaced by another and
-    a range key raised (ruling J-P3; J-D27). The result is accepted only
+    a range key raised. The result is accepted only
     where the package's reader (`entry_value`) reads it as the document read
     before with that one value, or that one key, changed and every other
     entry as it was; otherwise, and where the text does not read, a
@@ -3039,8 +3006,8 @@ def _answers_with_stage(text: str, key: str, record: str) -> str:
 def _answers_record(template: StageTemplate) -> str:
     """The record of the template a stage is copied from, which answers.yml
     holds under the stage's key, in flow style: for a template of the
-    corpus, its id, `{template: "<id>"}`; for a stage folder of the disk
-    (unit K's decision K-D26), the path the author gave and the SHA-256 of
+    corpus, its id, `{template: "<id>"}`; for a stage folder of the disk, the
+    path the author gave and the SHA-256 of
     each file the stage brings, its stage file and then its companions in
     the order of `KINDS`, each by its name in that folder and read as it
     stands now, `{origin: "<path>", sha256: {"port.bl": "<digest>",
@@ -3059,13 +3026,13 @@ def _answers_record(template: StageTemplate) -> str:
 def _answers_with_slots(text: str, key: str) -> str:
     """answers.yml's text with the names of the two slots of the stage
     `key` added to `required.slots`, the record of the slots written, which
-    the checklist does not read (unit K's decision K-D29)."""
+    the checklist does not read."""
     for kind in SLOT_KINDS:
         text = append_to_sequence(text, "required.slots", slot_name(key, kind))
     return text
 
 
-# --- a stage, a period or a file removed (unit L, Task 25; AAS, L-D18) ---
+# --- a stage, a period or a file removed ---
 
 # the words of the status line's part that names the files and folders a
 # removal deletes from disk once the files that named them are saved
@@ -3130,7 +3097,7 @@ def _record_files(base: Path, record) -> list[Path]:
 
 def named_files(folder, texts=None) -> frozenset:
     """Every file the model folder `folder` names in the files its trellis
-    is read from (unit L, Task 25; AAS, L-D18), each a resolved path, read
+    is read from, each a resolved path, read
     from `texts`, the mapping of unsaved texts by a file's resolved path as
     a string, where it holds a file and from disk otherwise: in each recipe
     of the factory's folder (`model._role`), the trellis file under
@@ -3210,8 +3177,7 @@ def _unnamed(root: Path, candidates, named) -> tuple[str, ...]:
     that lie within `root`, are not `root` itself, and that none of the
     files `named` is or lies within, each once, in their order. A file
     outside the folder is never listed or deleted, since `named_files` does
-    not read the files of other folders that may name it (unit L, Task 25;
-    L-I360)."""
+    not read the files of other folders that may name it."""
     found = [
         Path(os.path.relpath(path, root)).as_posix()
         for path in candidates
@@ -3226,8 +3192,8 @@ def deletable(folder, paths, texts=None) -> tuple[str, ...]:
     """The paths of `paths`, files and folders relative to the model folder
     `folder`, that stand on disk, resolve within the folder, and that no
     file of the folder names, read both from `texts`, the mapping of the
-    unsaved texts, and from disk (`named_files`): those a save may delete
-    (unit L, Task 25; AAS, L-D18), since neither a buffer nor the disk then
+    unsaved texts, and from disk (`named_files`): those a save may delete,
+    since neither a buffer nor the disk then
     names them, so that a file another row names is never deleted, though
     the removal that listed it stands unsaved in another file. A path that
     resolves outside the folder, through `..` or a symbolic link, is never
@@ -3240,7 +3206,7 @@ def deletable(folder, paths, texts=None) -> tuple[str, ...]:
 
 def removable_files(folder, texts=None) -> tuple[str, ...]:
     """The files and folders of the factory's folder of `folder` that the
-    tree offers to delete (unit L, Task 25; AAS, L-D18), by their paths from
+    tree offers to delete, by their paths from
     the model folder: each period file, `period.yml` or `period.<x>.yml`,
     that no trellis file names, and each stage folder, `stages/<name>/`,
     within which no file of the folder names a file, in name order, read
@@ -3289,8 +3255,7 @@ def without_stage(text: str, address: str, key: str) -> str | None:
     mapping of that key alone (`remove_from_sequence`), or the key of a
     mapping of the list that writes other keys too. None where those stages
     hold no `key`. A writer's refusal is its ValueError, and an address the
-    text no longer holds a KeyError (unit K's decision K-D14; unit L, Task
-    25)."""
+    text no longer holds a KeyError."""
     value = entry_value(text, address)
     if isinstance(value, dict):
         return remove_from_mapping(text, address, key) if key in value else None
@@ -3337,8 +3302,8 @@ def _answers_without_stage(text: str, key: str) -> str:
 
 
 def remove_stage(folder, key: str, *, recipe: str = RECIPE, texts=None) -> Added:
-    """The stage `key` removed from the model of the folder `folder` (unit
-    L, Task 25; AAS, L-D18; spec 0.4 §3.5 by its inverse), answered and not
+    """The stage `key` removed from the model of the folder `folder`, answered
+    and not
     written: as edits, the row of `key` taken out of the `stages` of the
     recipe `recipe` (`remove_from_mapping`), the key taken out of every
     period's list that holds it, the trellis file's entries and the period
@@ -3359,7 +3324,7 @@ def remove_stage(folder, key: str, *, recipe: str = RECIPE, texts=None) -> Added
     edits stand (`named_files`, `_unnamed`), the
     variants of the folder and the other rows included; the Workbench
     deletes them when the files that named them are saved. The notes are
-    the status line's parts in the form of J-D39: `spec.yml, stages: port
+    the status line's parts: `spec.yml, stages: port
     removed`, each list's `period.yml, stages: port removed, periods 0–5`,
     answers.yml's records, and last `deleted on save: stages/port/,
     settings/port.yml`. Refused with a ValueError: a folder without the
@@ -3435,8 +3400,8 @@ def _row_removal(folder: Path, key: str, recipe: str, texts) -> tuple[object, di
 def without_row(folder, key: str, *, recipe: str = RECIPE, texts=None) -> Added:
     """The row of the stage `key` taken out of the recipe `recipe` of the
     model folder `folder`, answered and not written, for the removal of a
-    stage occurrence from the last period list that holds the stage (unit
-    N, Task 5; N-D8): the recipe then names no stage that no period holds,
+    stage occurrence from the last period list that holds the stage: the recipe
+    then names no stage that no period holds,
     which the factory refuses under `recipe-template-agreement`
     (`spec-factory.md` §2.6). The edits are the recipe's row and, where the
     folder holds answers.yml, its records of the stage (`_row_removal`),
@@ -3477,7 +3442,7 @@ def _lists(text: str, address: str, key: str) -> bool:
 
 class _Removal(NamedTuple):
     """What a period removed from the trellis file changes, read before any
-    text is written (unit L, Task 25): `h`, the index of the period removed;
+    text is written: `h`, the index of the period removed;
     `count`, the number of periods before the removal; `entry`, the index in
     the file's `periods` list of the entry that writes periods[h]; `repeat`,
     the number of periods that entry writes, so that the entry goes where it
@@ -3543,11 +3508,11 @@ def _removal(folder: Path, trellis: Path, h, texts) -> _Removal:
 
 
 def _trellis_without_period(text: str, removal: _Removal) -> str:
-    """The trellis file's text with periods[h] removed (unit L, Task 25):
+    """The trellis file's text with periods[h] removed:
     the entry that writes it taken out of `periods` where it writes the one
     period (`remove_from_sequence`), and otherwise its `repeat` lowered by
     one, written into the entry where it takes its repeat from its period
-    file (`replace_entry`, `append_to_mapping`; ruling J-P11); and the
+    file (`replace_entry`, `append_to_mapping`); and the
     mapping of the pair that goes taken out of `inter_connectors`
     (`_Removal.pair`)."""
     address = ("periods", removal.entry)
@@ -3563,8 +3528,8 @@ def _trellis_without_period(text: str, removal: _Removal) -> str:
 
 
 def _ranges_lowered(text: str, h: int) -> str:
-    """The recipe's text after periods[h] is removed (unit L, Task 25; spec
-    0.4 §3.6 in reverse, `_ranges_raised`): each bound of a stage's
+    """The recipe's text after periods[h] is removed (the reverse of
+    `_ranges_raised`): each bound of a stage's
     `periods: [lo, hi]` above `h`, and its upper bound at `h`, lowered by
     one, so that each range keeps the periods it held but the one removed,
     through `replace_entry`; a range that held periods[h] alone is left as
@@ -3636,7 +3601,7 @@ def _answers_without_period(
     text: str, removal: _Removal, folder: Path, trellis: Path, records: bool
 ) -> str:
     """answers.yml's text after periods[h] is removed from the trellis file
-    `trellis` (unit L, Task 25; spec 0.4 §3.6 in reverse,
+    `trellis` (the reverse of
     `_answers_with_insertion`): where `records` holds, that trellis file
     being the one the folder's recipe names, and answers.yml's `periods`
     record its entries one for one, the same file and the same number of
@@ -3702,14 +3667,12 @@ def _renumbered_after(address: str, removal: _Removal) -> str | None:
 
 def _restriction_after_removal(removal: _Removal) -> str:
     """The text for the restriction's input after a removal, since the
-    indices a restriction names have moved (spec 0.4 §3.6 in reverse,
+    indices a restriction names have moved (the reverse of
     `_restriction_after`): the periods on either side of the place of the
     period removed, in the new numbering, `periods 2–3` for periods[3] or
     `periods 0` for the terminal one, where the trellis then holds more
     than the periods the trellis load opens whole
     (`trellis.OPEN_PERIODS_WHOLE`, six); the empty text otherwise."""
-    from bellman_workbench.trellis import OPEN_PERIODS_WHOLE
-
     if removal.count - 1 <= OPEN_PERIODS_WHOLE:
         return ""
     lo, hi = max(removal.h - 1, 0), min(removal.h, removal.count - 2)
@@ -3718,8 +3681,8 @@ def _restriction_after_removal(removal: _Removal) -> str:
 
 def remove_period(folder, h: int, *, recipe: str = RECIPE, texts=None) -> Added:
     """Period `h` removed from the trellis file the recipe `recipe` of the
-    folder `folder` names (unit L, Task 25; AAS, L-D18; spec 0.4 §3.6 by its
-    inverse), answered and not written: as edits, of the trellis file, the
+    folder `folder` names, answered and not written: as edits, of the trellis
+    file, the
     entry that writes the period taken out, or its repeat lowered where it
     writes several periods, and the mapping of a pair that goes where the
     file writes one mapping for each adjacent pair (`_removal`,
@@ -3795,7 +3758,7 @@ def remove_period(folder, h: int, *, recipe: str = RECIPE, texts=None) -> Added:
     return Added((), made, read, tuple(notes), restriction, deleted)
 
 
-# --- a trellis written as records (spec 0.4 §3.5; unit J, Task 13) ---
+# --- a trellis written as records ---
 
 
 def record_stages(trellis_file, texts=None) -> tuple[str, ...]:
@@ -3804,7 +3767,7 @@ def record_stages(trellis_file, texts=None) -> tuple[str, ...]:
     settings: …, methods: …}` in a `stages` mapping, each once, in the
     order of the periods and then of the file: the folder's own stages,
     which the stage list offers for a trellis written as records with no
-    recipe (spec 0.4 §3.5). Each period's `stages` are read where the
+    recipe. Each period's `stages` are read where the
     package's `written_at` places them (`_stage_places`), from `texts`, the
     mapping of unsaved texts by a file's resolved path as a string, where it
     holds the file, and from disk otherwise; a period whose `stages` are a
@@ -3821,7 +3784,7 @@ def record_stages(trellis_file, texts=None) -> tuple[str, ...]:
 
 def add_record_stage(trellis_file, key: str, h: int, texts=None) -> Added:
     """The folder stage `key` added to period `h` of the trellis file
-    `trellis_file`, a trellis written as records (spec 0.4 §3.5), answered
+    `trellis_file`, a trellis written as records, answered
     and not written: the record that the first period writing `key` writes
     for it, the stage file and its bindings, copied as the file writes it,
     the characters `entry_span` answers, so that its paths and its layout
@@ -3835,7 +3798,7 @@ def add_record_stage(trellis_file, key: str, h: int, texts=None) -> Added:
     unsaved texts by a file's resolved path as a string, where it holds it,
     and from disk otherwise. The `Added` holds no new file, the edited text
     by the file's resolved path, the text it was made from, and the status
-    line's part in the form of brief §5, `trellis.port-cons.yml,
+    line's part, `trellis.port-cons.yml,
     periods[0].stages: disc written, periods 0`; where that mapping holds
     `key` already, it holds no edit and no note. No recipe and no
     answers.yml is read or written. Refused with a ValueError: a folder
@@ -3877,12 +3840,12 @@ def add_record_stage(trellis_file, key: str, h: int, texts=None) -> Added:
 
 def add_record_period(trellis_file, at: int | None = None, texts=None) -> Added:
     """One more period of the trellis file `trellis_file`, a trellis
-    written as records (spec 0.4 §§3.5, 3.6), answered and not written: an
+    written as records, answered and not written: an
     inline entry of `periods` whose `stages` are the text of a neighbor's,
     `stages:` followed by the neighbor's own lines (`_stages_item`), and
     whose `connectors` is one empty mapping, `connectors: [{}]`, which a
-    drag then fills; no label is asked, since no period file is written
-    (J-D24). The file is read from `texts`, the mapping of unsaved texts by
+    drag then fills; no label is asked, since no period file is written. The
+    file is read from `texts`, the mapping of unsaved texts by
     a file's resolved path as a string, where it holds it, and from disk
     otherwise.
 
@@ -3901,14 +3864,14 @@ def add_record_period(trellis_file, at: int | None = None, texts=None) -> Added:
     recipe restricts one.
 
     The `Added` holds no new file, the edited text by the file's resolved
-    path, the text it was made from, and the status line's parts in the
-    forms of brief §5: `trellis.port-cons.yml, periods: an entry with the
+    path, the text it was made from, and the status line's parts:
+    `trellis.port-cons.yml, periods: an entry with the
     stages of periods[5] written, periods 6`, or for a split
     `trellis.port-cons.yml, periods: repeat 6 split 3, an entry with the
     stages of periods[2], 3`; then `inter_connectors[2] replaced` or
     `inter_connectors: one mapping expanded to 6`; and after an insertion
     `restriction periods 2–4` or `restriction emptied`, with `restriction`
-    the text for the restriction's input (ruling J-P21). No recipe and no
+    the text for the restriction's input. No recipe and no
     answers.yml is read or written. Refused with a ValueError: a folder
     without the trellis file; an `at` that is no place between two periods;
     a trellis file the factory refuses; an entry that a writer cannot
@@ -4048,7 +4011,7 @@ def _not_extended(address: str) -> ValueError:
     )
 
 
-# --- the notebook beside the Workbench (spec 0.4 §5.9) ---
+# --- the notebook beside the Workbench ---
 
 # The template of the notebook `write_notebook` writes: a notebook of format
 # 4 with five code cells, the first cell in two forms, each marked in its
@@ -4074,8 +4037,8 @@ def write_notebook(folder, source: str, kind: str) -> str | None:
     """Writes the notebook `notebook_file(folder)` under the model folder
     `folder` where none exists, and answers its path relative to the
     folder; answers None and writes nothing where the file exists, since
-    the notebook is the economist's from then on (spec 0.4 §5.9; brief
-    rule 7; review 11; R-D41). The notebook is `NOTEBOOK_TEMPLATE` with the
+    the notebook is the economist's from then on. The notebook is
+    `NOTEBOOK_TEMPLATE` with the
     form of its first cell for a source of the kind `kind`, `recipe` or
     `trellis` (`recipe.Source`), whose placeholder is replaced by the path
     of the source `source`, given relative to the folder, from

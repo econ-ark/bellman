@@ -30,12 +30,12 @@ type: concept
 > A **Matsya collection** is one of the five groups into which the list of indexed sources divides the files of Matsya's retrieval index: this project's repository, the private literature, the journal articles gathered for the iteration of the meaning map [Υ](upsilon.md), HARK and Buffer Stock Theory. Matsya is the project's service that writes a model's description in prose, named BellmanStageProse, and its Bellman-SYM declaration from source material, and answers questions with passages retrieved from that index. A search names the collections it reads, each collection carries one ranking weight, and a user reads a private collection only under a grant.
 
 > [!info]- Relationship with other documents
-> **Used by** — [[bellman_sym_writer|Prose-to-Bellman-Sym]]: the passages sent to Prose-to-Bellman-Sym, and to the Model-prose-writer, the role that prepares the description from the source material, come from searches and requests that read every collection the user may read (§4).
-> **See also** — [[prose_writer|Prose writer]] and [[judge|Judge]]: the two other maps of the Matsya service recorded in this wiki; [[handler|Handler]]: the Rosetta-stone term, which names a solver and has nothing to do with a collection.
+> **Used by** — [[bellman_sym_writer|Bellman-SYM writer]]: the passages sent to the Bellman-SYM writer, and to the source preparer, the role that prepares the description from the source material, come from searches and requests that read every collection the user may read (§4).
+> **See also** — [[prose_writer|Prose writer]] and [[judge|Judge]]: the two other maps of the Matsya service recorded in this wiki; [[handler|Handler]]: the executable implementation of a numerical method, which has nothing to do with a collection.
 
 ## 1 The five collections
 
-| Collection | What it holds | Access |
+| Collection | Contents | Access |
 |---|---|---|
 | `repository` | The public pages of this project's repository, and a private part of its development notes | public, with a private part under grant |
 | `literature` | The private literature collection: books and papers on dynamic programming, category theory and computation | grant |
@@ -47,7 +47,9 @@ The list of indexed sources, selected on 7 October 2026 and renewed on 9 October
 
 The index also records, within each collection, each admitted document with the sections its headings open, the links its authors wrote and the tags it carries. A link resolves only to an admitted document of its own collection read from the same checkout: a destination that names a document of another collection, as when an article text names a note of the literature collection kept in the same checkout, is recorded as unavailable for that reason, and a link is never followed to read the file it names. Two documents are associated through a shared tag only when the tag is on their collection's list of usable topic tags: nineteen tags that name objects of the language for the repository, twenty-two topic tags of its notes for the literature, and none for the articles, HARK and Buffer Stock Theory. The two operations that read these records, `related` and `read`, apply the permissions a search applies, by collection and access class, to every document they would name.
 
-## 2 What a collection does in a search
+<a id="2-what-a-collection-does-in-a-search"></a>
+
+## 2 Collections in a search
 
 A request names the collections to read; when the request omits that field, the service reads the repository and Buffer Stock Theory, and an empty list is refused. Every candidate passage is scored by one formula,
 

@@ -1,4 +1,4 @@
-"""load_stage, elaborate_stage, elaborate_text and make_stage: what each
+"""load_stage, elaborate_stage, elaborate_text and make_sem_ontology: what each
 accepts, refuses and returns, with and without binding the sources of a
 record, and how often a stage is copied."""
 
@@ -18,8 +18,8 @@ from application_files import (
     FIRST_CALIBRATIONS,
     STAGES_WITH_BINDINGS,
 )
-from snapshot.record import recording_path
-from stage_builders import differing_graph_triples, without_addresses
+from snapshot.record import parsed_term_text
+from stage_builders import differing_graph_triples, origin_of, without_addresses
 from stage_texts import UNADMITTED_FAMILY_AT_ARRIVAL, corpus_text
 
 from bellman.factory.trellis import positions
@@ -28,7 +28,8 @@ from bellman.native.identity import Identity
 from bellman.native.provenance import source_description
 from bellman.native.records import DEFINITION_KINDS_AT_TOP_LEVEL, Sort, construction_typing_table
 from bellman.refusals import FactoryError, NotConstructed
-from bellman.stage import elaborate_stage, elaborate_text, load_stage, make_stage
+from bellman.stage import elaborate_stage, elaborate_text, load_stage, make_sem_ontology
+from bellman.stage.binding_verbs import calibrate, methodize
 from bellman.stage.levels import methods_source
 from bellman.stage.sources import load_calibration, load_settings
 from bellman.syntax.decode import from_json
@@ -71,9 +72,9 @@ def parameter_address(stage, name):
     """The address of the record of the parameter `name` in the definitions
     table of `stage`."""
     return next(
-        record.address
-        for record in stage.definitions.values()
-        if record.kind == "parameter" and record.identity.field == name
+        held.record.address
+        for held in stage.definitions.values()
+        if held.kind == "parameter" and held.identity.field == name
     )
 
 
@@ -93,9 +94,8 @@ def consumption_settings():
 
 @pytest.fixture(scope="module")
 def consumption_addition():
-    """The addition of the consumption stage of the portfolio-choice
-    application, its file `methods.bl`, as a record holds it: its text and
-    its origin."""
+    """The file `methods.bl` of the consumption stage of the portfolio-choice
+    application, as a record holds an addition: its text and its origin."""
     return {"text": CONS_METHODS.read_text(encoding="utf-8"), "origin": str(CONS_METHODS)}
 
 
@@ -149,28 +149,27 @@ def cons_calibrated_by_its_record(portfolio_calibration):
 @pytest.fixture(scope="module")
 def bound_and_chained(record_with_three_sources, portfolio_calibration, consumption_settings):
     """Two stages of the record with three sources: the one `elaborate_stage`
-    binds, and the one the three binding verbs make of the symbolic stage
-    from the same sources."""
+    binds, and the one the three operators make of its symbolic stage."""
     bound = elaborate_stage(record_with_three_sources)
     chained = (
         elaborate_stage(record_with_three_sources, bind=False)
-        .calibrate(portfolio_calibration)
-        .methodize(str(CONS_METHODS))
-        .configure(consumption_settings)
+        .bind(portfolio_calibration)
+        .bind(str(CONS_METHODS))
+        .bind(consumption_settings)
     )
     return bound, chained
 
 
 @pytest.fixture(scope="module")
 def decoded_stage(corpus_path):
-    """`decoded_stage(name)`: the stage that `make_stage` constructs, with no
-    source positions, from the saved syntax tree of the corpus stage file
-    `name`, made once for each name."""
+    """`decoded_stage(name)`: the stage without source positions that
+    `make_sem_ontology` constructs from the syntax tree of `name` as JSON."""
 
     @functools.cache
     def make(name):
-        saved = recording_path(corpus_path(name), ".ast.json").read_text(encoding="utf-8")
-        return make_stage(from_json(json.loads(saved)), None)
+        path = corpus_path(name)
+        saved = parsed_term_text(path.read_text(encoding="utf-8"), origin_of(path))
+        return make_sem_ontology(from_json(json.loads(saved)), None)
 
     return make
 
@@ -205,8 +204,7 @@ def faulty_records(record_with_three_sources):
 @pytest.fixture
 def copies(monkeypatch):
     """The name of the type of each value that `copy_native` copies during the
-    test, counted by replacing the function in every module of the package
-    that holds it."""
+    test, counted by replacing it in each module of `bellman` that holds it."""
     copied = []
     original = hypergraphs.copy_native
 
@@ -223,9 +221,6 @@ def copies(monkeypatch):
 def test_load_stage_reads_a_stage_file_into_a_record_with_empty_sources_its_origin_and_digest(
     corpus_path,
 ):
-    """`load_stage` reads a stage file alone into a record of five keys with
-    empty sources, whose origin is the file's path and whose digest is that
-    of the text it holds."""
     record = load_stage(corpus_path("cons"))
     assert set(record) == {"stage", "calibration", "settings", "methods", "provenance"}
     # the methods of a record are its additions, none for a stage file alone
@@ -241,9 +236,6 @@ def test_load_stage_reads_a_stage_file_into_a_record_with_empty_sources_its_orig
 def test_the_stage_of_the_record_of_a_stage_file_has_the_graphs_and_definitions_of_its_text(
     cons_from_load_stage, cons
 ):
-    """The stage that `elaborate_stage` makes of the record of a stage file has
-    the graphs and, apart from the addresses, the definitions of the stage
-    elaborated from the file's text."""
     assert (
         differing_graph_triples(cons_from_load_stage, cons),
         without_addresses(cons_from_load_stage.definitions) == without_addresses(cons.definitions),
@@ -253,9 +245,6 @@ def test_the_stage_of_the_record_of_a_stage_file_has_the_graphs_and_definitions_
 def test_the_provenance_of_the_stage_of_a_stage_file_names_the_file_and_each_empty_source(
     cons_from_load_stage, corpus_path
 ):
-    """The provenance of the stage of a stage file read alone names the file,
-    no position in a trellis, and each of the three empty sources by the
-    digest of the empty mapping."""
     stage = cons_from_load_stage
     assert (
         stage.provenance["origin"] == str(corpus_path("cons"))
@@ -284,9 +273,6 @@ def test_the_provenance_of_the_stage_of_a_stage_file_names_the_file_and_each_emp
 def test_the_record_of_a_parameter_is_addressed_by_the_file_name_its_caller_gave_and_the_line(
     cons_from_load_stage, cons, corpus_path
 ):
-    """The record of a parameter is addressed by the name of the file that the
-    caller of the elaboration gave and the line of the parameter, here the
-    path in the file system and the path in the repository."""
     assert (parameter_address(cons_from_load_stage, "ρ"), parameter_address(cons, "ρ")) == (
         f"{corpus_path('cons')}:6",
         "applications/portfolio-choice/declaration/stages/cons/cons.bl:6",
@@ -294,8 +280,6 @@ def test_the_record_of_a_parameter_is_addressed_by_the_file_name_its_caller_gave
 
 
 def test_load_stage_refuses_a_file_that_is_not_a_stage_file_naming_its_path(tmp_path):
-    """`load_stage` refuses a file whose name does not end in `.bl` under the
-    rule `readable-file`, with the file's path in the refusal."""
     with pytest.raises(FactoryError, match=r"\.bl") as refused:
         load_stage(tmp_path / "stage.yaml")
     assert (
@@ -305,8 +289,6 @@ def test_load_stage_refuses_a_file_that_is_not_a_stage_file_naming_its_path(tmp_
 
 
 def test_load_stage_refuses_a_missing_stage_file_naming_the_file_written(tmp_path):
-    """`load_stage` refuses a stage file that does not exist under the rule
-    `readable-file`, with the name of the file as what was written."""
     with pytest.raises(FactoryError, match="missing.bl") as refused:
         load_stage(tmp_path / "missing.bl")
     assert (refused.value.rule, refused.value.written) == ("readable-file", "missing.bl")
@@ -315,8 +297,6 @@ def test_load_stage_refuses_a_missing_stage_file_naming_the_file_written(tmp_pat
 def test_elaborate_stage_refuses_a_stage_text_that_does_not_parse_naming_its_file_and_line(
     tmp_path,
 ):
-    """`elaborate_stage` refuses the record of a stage file that the parser
-    cannot read under the rule `syntax`, naming the file and the line."""
     broken = tmp_path / "broken.bl"
     broken.write_text("@stage: broken\n[id=step] { y = }\n", encoding="utf-8")
     with pytest.raises(ValueError) as refused:
@@ -331,9 +311,6 @@ def test_elaborate_stage_refuses_a_stage_text_that_does_not_parse_naming_its_fil
 
 
 def test_elaborate_stage_refuses_a_path_string_and_says_to_write_load_stage_of_the_path():
-    """`elaborate_stage` refuses a path string in place of a record under the
-    rule `record-shape`, and its refusal says to write
-    `elaborate_stage(load_stage(path))`."""
     with pytest.raises(FactoryError) as refused:
         elaborate_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl")
     assert (refused.value.rule, refused.value.write) == (
@@ -372,8 +349,6 @@ def test_elaborate_stage_refuses_a_path_string_and_says_to_write_load_stage_of_t
 def test_elaborate_stage_refuses_a_record_of_the_wrong_shape_naming_its_fault(
     faulty_records, fault, phrase
 ):
-    """`elaborate_stage` refuses a record of the wrong shape under the rule
-    `record-shape`, with a message that names the fault."""
     with pytest.raises(FactoryError) as refused:
         elaborate_stage(faulty_records[fault])
     assert refused.value.rule == "record-shape"
@@ -381,12 +356,9 @@ def test_elaborate_stage_refuses_a_record_of_the_wrong_shape_naming_its_fault(
 
 
 @pytest.mark.parametrize("name", STAGES_WITH_BINDINGS)
-def test_a_stage_from_a_saved_syntax_tree_has_the_graphs_and_definitions_of_the_stage_of_its_text(
+def test_a_stage_from_a_decoded_term_has_the_graphs_and_definitions_of_the_stage_of_its_text(
     request, decoded_stage, name
 ):
-    """The stage that `make_stage` constructs from the saved syntax tree of a
-    corpus stage file has the graphs and, apart from the addresses, the
-    definitions of the stage elaborated from the file's text."""
     stage, fixture = decoded_stage(name), request.getfixturevalue(name)
     assert (
         differing_graph_triples(stage, fixture),
@@ -395,17 +367,14 @@ def test_a_stage_from_a_saved_syntax_tree_has_the_graphs_and_definitions_of_the_
 
 
 @pytest.mark.parametrize("name", STAGES_WITH_BINDINGS)
-def test_a_stage_from_a_saved_syntax_tree_addresses_each_top_level_record_by_its_term_position(
+def test_a_stage_from_a_decoded_term_addresses_each_top_level_record_by_its_term_position(
     request, decoded_stage, corpus_path, name
 ):
-    """Each record of a top-level item of a stage made from a saved syntax
-    tree, which holds no source positions, is addressed by its position in
-    the term, where the stage of the text names the file and the line."""
     stage, fixture = decoded_stage(name), request.getfixturevalue(name)
     top_level = [
-        (record.address, fixture.definitions[identity].address)
-        for identity, record in stage.definitions.items()
-        if record.kind in DEFINITION_KINDS_AT_TOP_LEVEL
+        (held.record.address, fixture.definitions[identity].record.address)
+        for identity, held in stage.definitions.items()
+        if held.kind in DEFINITION_KINDS_AT_TOP_LEVEL
     ]
     assert top_level and all(
         decoded.isdigit() and f"/{corpus_path(name).name}:" in written
@@ -414,10 +383,7 @@ def test_a_stage_from_a_saved_syntax_tree_addresses_each_top_level_record_by_its
 
 
 def test_a_stage_from_a_term_without_source_positions_refuses_naming_the_term_position_alone():
-    """The refusal that a stage made from a term without source positions
-    gives when it lists its forward builders names the rule and the position
-    in the term, and no line or file."""
-    without_spans = make_stage(
+    without_spans = make_sem_ontology(
         from_json(to_json(parse_with_spans(UNADMITTED_FAMILY_AT_ARRIVAL).term)), None
     )
     with pytest.raises(NotConstructed) as refused:
@@ -431,10 +397,6 @@ def test_a_stage_from_a_term_without_source_positions_refuses_naming_the_term_po
 
 
 def test_two_constructions_open_at_once_keep_separate_tables_of_typings():
-    """A construction validates each sort against its own table of typings,
-    which refuses a second role of an identity within the construction and
-    not the role that another construction, open at the same time in
-    another thread, has given that identity."""
     identity = Identity("field", stage="s", perch="arvl", field="a")
     first_has_built, second_has_built, first_has_finished = (threading.Event() for _ in range(3))
     refusals = []
@@ -479,9 +441,6 @@ def test_two_constructions_open_at_once_keep_separate_tables_of_typings():
 def test_a_record_holding_the_values_of_a_calibration_file_gives_the_stage_calibrated_by_them(
     cons_calibrated_by_its_record,
 ):
-    """A record whose calibration holds the values of
-    `calibration/portfolio.yml` gives the calibrated stage, whose `ρ` is the
-    file's 6.0."""
     assert repr(cons_calibrated_by_its_record) == "ElaboratedStage('cons', calibrated)"
     assert cons_calibrated_by_its_record.par.ρ == 6.0
 
@@ -489,9 +448,6 @@ def test_a_record_holding_the_values_of_a_calibration_file_gives_the_stage_calib
 def test_a_stage_calibrated_by_its_record_records_one_binding_of_the_values_held_in_memory(
     cons_calibrated_by_its_record, portfolio_calibration
 ):
-    """The provenance of a stage calibrated by its record records one binding,
-    `calibrate`, of a source held in memory whose digest is that of the
-    values."""
     assert recorded_bindings(cons_calibrated_by_its_record) == [
         (
             "calibrate",
@@ -500,13 +456,9 @@ def test_a_stage_calibrated_by_its_record_records_one_binding_of_the_values_held
     ]
 
 
-def test_a_record_with_three_sources_gives_the_stage_that_the_three_binding_verbs_make(
+def test_a_record_with_three_sources_gives_the_stage_that_the_three_operators_make(
     bound_and_chained,
 ):
-    """The stage of a record with a calibration, settings and an addition
-    equals in its graphs, definitions, bindings and tables of parameters,
-    settings and methods the stage that `calibrate`, `methodize` and
-    `configure` make of the symbolic stage from the same sources."""
     bound, chained = bound_and_chained
     assert repr(bound) == repr(chained) == "ElaboratedStage('cons', specified)"
     assert (
@@ -523,11 +475,8 @@ def test_a_record_with_three_sources_gives_the_stage_that_the_three_binding_verb
 def test_a_stage_bound_by_its_record_records_no_methodize_and_the_same_additions_as_the_verbs(
     bound_and_chained,
 ):
-    """The provenance of the stage of a record with three sources records
-    `configure` and `calibrate` alone, where the stage that the three binding
-    verbs make records `methodize` too, and the same additions as that stage,
-    since the record's additions are read with the stage text."""
     bound, chained = bound_and_chained
+    # the additions of the record are read with the stage text
     assert (
         [verb for verb, _ in recorded_bindings(bound)],
         [verb for verb, _ in recorded_bindings(chained)],
@@ -544,24 +493,14 @@ SYMBOLIC_STAGES = [
 
 @pytest.mark.parametrize("symbolic", SYMBOLIC_STAGES)
 def test_a_symbolic_stage_leaves_its_parameter_unbound_and_makes_no_binding(request, symbolic):
-    """The stage of a record given `bind=False`, the stage of the record that
-    `load_stage` returns and the stage of `elaborate_text` are symbolic: the
-    stage's one parameter is unbound and no binding is made."""
     stage = request.getfixturevalue(symbolic)
     assert repr(stage) == "ElaboratedStage('cons', symbolic)"
     assert str(stage.par["ρ"]) == "ρ : [1, inf), unbound"
-    assert (stage.bindings.calibration, stage.bindings.blocks, stage.bindings.settings) == (
-        None,
-        None,
-        None,
-    )
+    assert (stage.bindings.calibration, stage.bindings.settings) == (None, None)
 
 
 @pytest.mark.parametrize("symbolic", SYMBOLIC_STAGES)
 def test_the_provenance_of_a_symbolic_stage_records_its_elaboration_alone(request, symbolic):
-    """The provenance of a symbolic stage holds the origin, the digest, the
-    sources, the text and the versions of its elaboration, and no addition
-    read."""
     stage = request.getfixturevalue(symbolic)
     assert "additions" not in stage.provenance
     assert sorted(stage.provenance) == ["origin", "sha256", "sources", "text", "versions"]
@@ -570,9 +509,6 @@ def test_the_provenance_of_a_symbolic_stage_records_its_elaboration_alone(reques
 def test_a_stage_elaborated_with_bind_false_describes_each_source_of_its_record_by_its_digest(
     cons_with_bind_false, record_with_three_sources
 ):
-    """The provenance of the stage of a record given `bind=False` describes
-    each of the record's three sources by its digest, the additions by the
-    path of the addition and the other two as held in memory."""
     record = record_with_three_sources
     described = {
         kind: dict(held) for kind, held in cons_with_bind_false.provenance["sources"].items()
@@ -594,26 +530,17 @@ def test_a_stage_elaborated_with_bind_false_describes_each_source_of_its_record_
 
 
 def test_elaborate_text_gives_the_stage_that_elaborate_stage_makes_of_a_record_of_the_text(cons):
-    """`elaborate_text` gives the stage that `elaborate_stage` makes of a
-    record of the same text and origin with empty sources, the corpus stage
-    that the fixture builds."""
     assert elaborate_text(corpus_text("cons"), CORPUS["cons"]) == cons
 
 
 def test_elaborate_stage_copies_a_stage_once_where_its_record_binds_three_sources(
     copies, record_with_three_sources
 ):
-    """`elaborate_stage` copies the stage once where its record binds a
-    calibration, settings and an addition."""
     elaborate_stage(record_with_three_sources)
     assert copies == ["ElaboratedStage"]
 
 
 def test_elaborate_trellis_given_an_earlier_trellis_copies_each_of_its_occurrences_once(copies):
-    """`elaborate_trellis` of `trellis.reference-port-cons-vfi.yml`, given the
-    specified trellis of `trellis.reference-port-cons.yml`, copies each of
-    the 18 stage occurrences once, the six consumption stages that it
-    constructs anew with the replacing method among them."""
     syntactic = load_trellis(CONS_PORT / "trellis.reference-port-cons.yml")
     specified = configure_trellis(
         methodize_trellis(calibrate_trellis(elaborate_trellis(syntactic), syntactic), syntactic),
@@ -630,8 +557,6 @@ def test_elaborate_trellis_given_an_earlier_trellis_copies_each_of_its_occurrenc
 def test_assemble_trellis_copies_each_stage_occurrence_of_the_two_stage_durables_recipe_once(
     copies,
 ):
-    """`assemble_trellis` copies each of the 103 stage occurrences of the
-    durables application's two-stage recipe once."""
     # no recipe assembles the trellis of the cons-port application, so the
     # test assembles the durables application's
     assembled = assemble_trellis(DURABLES, DURABLES_RECIPE_WITHOUT_TENURE)
@@ -641,13 +566,13 @@ def test_assemble_trellis_copies_each_stage_occurrence_of_the_two_stage_durables
 
 
 @pytest.mark.parametrize(
-    ("name", "kind", "source", "verb", "words"),
+    ("name", "kind", "source", "operator", "words"),
     [
         pytest.param(
             "ez_savings",
             "calibration",
             EZ_SAVINGS_WITHOUT_BETA,
-            "calibrate",
+            calibrate,
             "supplies no value for it",
             id="a-calibration-without-beta",
         ),
@@ -656,7 +581,7 @@ def test_assemble_trellis_copies_each_stage_occurrence_of_the_two_stage_durables
             "cons",
             "calibration",
             {"ρ": 0.5},
-            "calibrate",
+            calibrate,
             "lies outside the declared set",
             id="a-value-outside-its-declared-set",
         ),
@@ -664,18 +589,15 @@ def test_assemble_trellis_copies_each_stage_occurrence_of_the_two_stage_durables
             "cons",
             "methods",
             UNKNOWN_METHOD,
-            "methodize",
+            methodize,
             "names the method `!no_such_method`, which no row of the catalogue holds",
             id="an-unknown-method",
         ),
     ],
 )
-def test_elaborate_stage_refuses_a_faulty_source_with_the_refusal_that_its_binding_verb_gives(
-    name, kind, source, verb, words
+def test_elaborate_stage_refuses_a_faulty_source_with_the_refusal_that_its_operator_gives(
+    name, kind, source, operator, words
 ):
-    """`elaborate_stage` refuses a record with a faulty source with the type
-    and the text of the refusal that the source's binding verb gives on the
-    symbolic stage."""
     record = {
         "stage": {"text": corpus_text(name), "origin": CORPUS[name]},
         "calibration": {},
@@ -688,9 +610,9 @@ def test_elaborate_stage_refuses_a_faulty_source_with_the_refusal_that_its_bindi
     with pytest.raises((ValueError, LookupError)) as bound:
         elaborate_stage(record)
     with pytest.raises((ValueError, LookupError)) as chained:
-        getattr(elaborate_stage(record, bind=False), verb)(source)
+        operator(elaborate_stage(record, bind=False), source)
     assert (type(bound.value), str(bound.value)) == (type(chained.value), str(chained.value))
-    assert words in str(bound.value), (verb, str(bound.value))
+    assert words in str(bound.value), (operator.__name__, str(bound.value))
 
 
 @pytest.mark.parametrize(
@@ -704,9 +626,7 @@ def test_elaborate_stage_refuses_a_faulty_source_with_the_refusal_that_its_bindi
 def test_elaborate_stage_refuses_a_bind_that_is_not_true_or_false_before_it_reads_the_record(
     written,
 ):
-    """`elaborate_stage` refuses a `bind` that is not `True` or `False` with a
-    sentence that says what to write, before it reads the record, here a path
-    string that it refuses otherwise."""
+    # the record is a path string, which `elaborate_stage` refuses otherwise
     with pytest.raises(TypeError) as refused:
         elaborate_stage(
             "applications/portfolio-choice/declaration/stages/cons/cons.bl", bind=written

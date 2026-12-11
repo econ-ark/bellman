@@ -1,26 +1,11 @@
 """The two builders graphs of a stage, and the four graphs its construction
 stores.
 
-`construct_graphs` builds the four stored graphs when the stage is constructed:
-the backward and the forward initial diagram, cut from the undirected graph of
-the whole stage with every block a bubble around its statement graph, and the
-builder grain of the backward and of the forward builders graph, each a
-`Refusal` where it cannot be constructed. The undirected graph and the
-construction table are not stored. The other grains of a builders graph,
-primitive, sub-builder (`node`), combined and factored, are built by
-`builders_graph_by_grain` when the graph queries ask for them, from the
-construction table folded again from the definitions table.
-
 A box of a builders graph is a row of the table, named by the row's identity,
 carrying the references its kind takes and wired to the other boxes by the
 identities of the wires it reads and writes. A builder is a `Builder` bubble
-around its rows, with data `()`; an authored `!node` of a backward block is a
-bubble around the rows the fold marks with its address, closed at the
-sub-builder grain and open at the primitive grain; an authored node of a
-forward or policy block is a bubble around the rows of its statements.
-`interior_at` gives one piece of either kind of graph at a grain as the bubble
-of its kind, and `bundles` the value bundles of a graph. A function that reads
-the wire table of `wire_sorts.py` takes it as its first argument, `wires`.
+around its rows, with data `()`. A function that reads the wire table of
+`wire_sorts.py` takes it as its first argument, `wires`.
 """
 
 from __future__ import annotations
@@ -42,6 +27,7 @@ from bellman.graphs.wire_sorts import (
     captures,
     connect,
     group_inputs_outputs,
+    named_bubble,
     needed,
     wired_boxes,
 )
@@ -51,7 +37,7 @@ from bellman.native.labels import is_wiring
 from bellman.native.records import Builders, InitialDiagrams, Refusal, with_identity
 from bellman.refusals import NotConstructed
 from bellman.syntax.lower import span_at
-from bellman.syntax.vocabulary import ARRIVAL, VALUE_ROLES
+from bellman.syntax.vocabulary import VALUE_ROLES
 
 # --- the four stored graphs ---
 
@@ -98,9 +84,8 @@ def construct_graphs(stage, table: ConstructionTable, spans=None):
 
 
 def _facts(error, spans):
-    """The facts a `Refusal` records of the refusal `error`: its message,
-    stage, address and rule, and its file position, read from `spans` where
-    they hold the refusal's address."""
+    """The facts a `Refusal` records of `error`: message, stage, address, rule
+    and file position, read from `spans` where they hold its address."""
     facts = {
         name: getattr(error, name)
         for name in (
@@ -187,10 +172,8 @@ def builders_graph_by_grain(wires, direction, grains=GRAINS):
 
 
 def _forward_inputs_outputs(signatures):
-    """The inputs and outputs of the forward builders graph, from the inputs
-    and outputs of its builders: every input of a builder but a measure
-    another builder writes, and every measure written at the last perch the
-    builders reach."""
+    """The inputs and outputs of the forward builders graph, from those of its
+    builders in `signatures`."""
     produced_measures = {m for _, cod in signatures.values() for m in cod}
     inputs = tuple(
         dict.fromkeys(
@@ -214,27 +197,8 @@ def _forward_inputs_outputs(signatures):
 
 def _backward_inputs_outputs(wires, per_builder, signatures):
     """The inputs and outputs of the backward builders graph: those of the
-    backward initial diagram as the wires the graph carries, then the
-    captures of its builders; among the outputs, after the arrival values,
-    the arrival marginal values a bound marginal block adds (specification
-    0.6 §7, addition 3)."""
+    backward initial diagram, the inputs followed by the builders' captures."""
     declared_in, declared_out = initial_diagram_inputs_and_outputs(wires, "backward")
-    added = tuple(
-        identity
-        for outputs in wires.added_outputs.values()
-        for identity in outputs
-        if identity.perch == ARRIVAL and identity not in declared_out
-    )
-    if added:
-        at = max(
-            (
-                place + 1
-                for place, identity in enumerate(declared_out)
-                if identity.perch == ARRIVAL
-            ),
-            default=0,
-        )
-        declared_out = (*declared_out[:at], *added, *declared_out[at:])
     # a control among the diagram's inputs is no input wire of the builders
     # graph; a control the policy builder writes stays among the outputs
     declared_in = wires.backward_inputs(declared_in)
@@ -251,16 +215,7 @@ def _builder_bubble(wires, name, inside, *, inputs, outputs):
     around the boxes `inside`, on the wires `inputs` and `outputs`."""
     interior = connect(wires, inside, inputs=inputs, outputs=outputs)
     return WiredBox(
-        with_identity(
-            Builder(
-                interior.to_diagram(),
-                name=name,
-                dom=wires.tensor_of_sorts(inputs),
-                cod=wires.tensor_of_sorts(outputs),
-                data=(),
-            ),
-            piece_identity(name),
-        ),
+        named_bubble(wires, Builder, interior.to_diagram(), name, inputs, outputs),
         inputs,
         outputs,
     )
@@ -369,7 +324,7 @@ def interior_at(wires, level, identity, *, inputs, outputs, graph, builder_graph
     that write a wire none of the boxes taken from the graph writes are
     added back, so that the node's own output and its identity evaluation
     stand inside it. The boxes are the graph's own objects, so a box of a
-    derived bubble answers `denote()` and `kernel()` as the graph's
+    derived bubble answers `math` and `kernel` as the graph's
     boxes do.
 
     `graph` is the whole graph at that grain and `builder_graph` the same
@@ -389,23 +344,21 @@ def interior_at(wires, level, identity, *, inputs, outputs, graph, builder_graph
     # `header` line and its `coordinate` lines read the same there
     stored = next((box for box in blocks_of(wires.stage) if box.name == name), None)
     header = getattr(stored, "data", None) if level == "initial" and made is Block else None
-    return with_identity(
-        made(
-            interior.to_diagram(),
-            name=name,
-            dom=wires.tensor_of_sorts(inputs),
-            cod=wires.tensor_of_sorts(outputs),
-            data=header if header is not None else (),
-        ),
-        identity,
+    return named_bubble(
+        wires,
+        made,
+        interior.to_diagram(),
+        name,
+        inputs,
+        outputs,
+        data=header if header is not None else (),
+        identity=identity,
     )
 
 
 def _absorbed(name, entries, builder_graph):
-    """The primitive boxes the piece `name` stores that write a wire none
-    of `entries` writes, in stored order: what a merge of the finer graph
-    took out of the piece. A bubble is opened rather than taken, so that
-    only primitive boxes are added."""
+    """The primitive boxes the piece `name` stores that write a wire none of
+    `entries` writes, in stored order."""
     written = {wire for _, _, outs in entries for wire in outs}
     held = next(
         (

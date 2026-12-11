@@ -18,9 +18,8 @@ INSTRUCTIONS = {
 
 
 def require_package(name, extra=None):
-    """The module `name`, imported; where the package itself is absent, a
-    skip of the test whose reason names the extra `extra` of the package, or
-    the instruction of `INSTRUCTIONS`, that installs it."""
+    """The module `name`, imported; where its package is absent, a skip whose
+    reason names the extra `extra` or the instruction of `INSTRUCTIONS`."""
     # pytest reports the skip at the line that called this function
     __tracebackhide__ = True
     package = name.split(".")[0]
@@ -51,8 +50,7 @@ def require_git_checkout():
 
 def environment_without_git_variables():
     """The environment of this process without the variables whose names
-    begin with `GIT_`, for a call of git in a test, so that git reads the
-    repository that the call names."""
+    begin with `GIT_`, for a call of git in a test."""
     # a run started from a git hook holds GIT_DIR, GIT_WORK_TREE and others of
     # these variables, and git reads the repository that they name in place of
     # the folder that the call names with -C or as its working folder

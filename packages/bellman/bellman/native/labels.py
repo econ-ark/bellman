@@ -3,18 +3,15 @@ printed listing of a graph.
 
 A label is read from the box, its name, its references and the sorts of its
 wires, and, for an aggregation, from the Evaluation it feeds in the graph that
-holds it (`value_aggregations_of`), so that the card, the listing and the
-drawing show one label for one box. `graph_text` is what `str` of a stored or
-a derived graph returns. `italic` is the one mapping from a letter to its
-mathematical italic: a function's name is written in italic, and everything
-else in roman. `is_wiring` says whether a box is a spider, a swap, a cup or a
-cap, which no label names and no listing shows.
+holds it, so that the card, the listing and the drawing show one label for one
+box. A function's name is written in italic, and everything else in roman. The
+wiring, a spider, a swap, a cup or a cap, has no label and is not listed.
 """
 
 from discopy import frobenius
 
 from bellman.native.identity import Identity, box_identity
-from bellman.syntax.vocabulary import PERCH_MARK, VALUE_ROLES
+from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, CONTROL, PERCH_MARK, VALUE_ROLES
 
 
 def graph_text(graph) -> str:
@@ -30,10 +27,8 @@ def graph_text(graph) -> str:
 
 
 def _boxes_in_order(part, depth=0):
-    """(depth, box) for every box of a graph or a diagram, in the order of the
-    diagram `to_diagram` makes of the graph, a bubble followed by the boxes
-    inside it one level deeper; the wiring, a spider, a swap, a cup or a cap,
-    is not listed."""
+    """(depth, box) for every box of `part` but the wiring, in the order of its
+    diagram, a bubble followed by the boxes inside it one level deeper."""
     boxes = part.to_diagram().boxes if isinstance(part, frobenius.Hypergraph) else part.boxes
     for box in boxes:
         if is_wiring(box):
@@ -69,7 +64,7 @@ def value_aggregations_of(graph) -> frozenset:
         evaluations = [
             reader
             for reader in readers.get(ob.identity, ())
-            if _operator_kind(reader) == "Evaluation"
+            if operator_kind(reader) == "Evaluation"
         ]
         return bool(evaluations) and all(
             getattr(field, "perch", None) is not None
@@ -81,13 +76,13 @@ def value_aggregations_of(graph) -> frozenset:
     return frozenset(
         box_identity(box)
         for box in boxes
-        if _operator_kind(box) == "Aggregation"
+        if operator_kind(box) == "Aggregation"
         and box.cod.inside
         and all(evaluated(ob) for ob in box.cod.inside)
     )
 
 
-def _operator_kind(box):
+def operator_kind(box):
     """The kind of the primitive operator a box applies, read from its
     identity, or None for a bubble, a statement box or a wiring box."""
     if isinstance(getattr(box, "data", None), tuple) and box_identity(box).kind not in (
@@ -139,23 +134,42 @@ def function_name(field: str, perch=None) -> str:
     """A function's printed name with its perch mark: the letters before a
     subscript in italic, the subscript after the underscore as the file
     writes it, since `d` has no subscript glyph, and the perch mark directly
-    after: `𝑉≻`, `𝑚_d≻`, `𝑐`, `𝑑𝑢𝑖𝑛𝑣`, `𝐺_value≻`."""
+    after: `𝑉≻`, `𝑚_d≻`, `𝑐∼`, `𝑑𝑢𝑖𝑛𝑣`, `𝐺_value≻`."""
     head, underscore, tail = field.partition("_")
     return italic(head) + underscore + tail + PERCH_MARK.get(perch, "")
 
 
+def perch_of_name(sort):
+    """The perch whose mark the printed name of the wire of `sort` carries:
+    the perch of its identity, and for the result of the Evaluation of a
+    policy builder, whose identity names no perch, the decision perch at
+    which its control stands."""
+    identity = sort.identity
+    if identity.perch is None and getattr(sort, "role", None) == CONTROL:
+        return sort.perch
+    return identity.perch
+
+
 # the italic letters the printed forms are built from, spelled once
 LAW_OF_MOTION_LETTER, AGGREGATOR_LETTER, EXPECTATION_LETTER = italic("g"), italic("G"), "E"
-_ALONG_G = f"along the law of motion {LAW_OF_MOTION_LETTER}"
 
 
-# The labels of the operator kinds that take no name from the box: the
-# terminology table's description of the operator, in the register of the
-# other labels.
-_KIND_LABELS = {
-    "PolicyInsertion": "Insertion of the policy",
-    "Pushforward": f"Push-forward through the law of motion {LAW_OF_MOTION_LETTER}",
-}
+def law_of_motion_name(box) -> str:
+    """The name of the law of motion that a pullback or a push-forward box
+    applies, as its kernel is named: the letter with the mark of the edge of
+    the box, the perch beside the decision perch at which its wires or their
+    coordinates stand, `𝑔≻`; the letter alone where they stand at no such
+    perch."""
+    perches = (
+        perch
+        for ob in box.dom.inside + box.cod.inside
+        for perch in (
+            ob.identity.perch,
+            *(coordinate.perch for coordinate in getattr(ob, "coordinates", ())),
+        )
+    )
+    mark = next((PERCH_MARK[perch] for perch in perches if perch in (ARRIVAL, CONTINUATION)), "")
+    return LAW_OF_MOTION_LETTER + mark
 
 
 def box_label(box, value_aggregations) -> str:
@@ -169,37 +183,41 @@ def box_label(box, value_aggregations) -> str:
 
     A builder's bubble is labeled by its block id; a sub-builder's bubble by
     its statement's identifier and the function it makes, `risk_ce →
-    𝐶𝐸(m_d, ν)`, or in an initial diagram the field it makes, `risk_ce → CE`;
+    𝐶𝐸∼(m_d, ν)`, or in an initial diagram the field it makes, `risk_ce → CE`;
     a statement box of an initial diagram by its address. An operator box is
     labeled by its kind, through the table `_OPERATOR_LABELS`: `Pullback of
-    𝑉≻ along the law of motion 𝑔`, naming the function pulled back, and for
+    𝑉≻ along the law of motion 𝑔≻`, naming the function pulled back and the
+    law by the name of its kernel (`law_of_motion_name`), and for
     a pullback that references no law of motion, the identification of a
-    policy block, `Pullback of 𝑐 along 𝑚_d≻`, naming the map it pulls back
+    policy block, `Pullback of 𝑐∼ along 𝑚_d≻`, naming the map it pulls back
     along; for an aggregation, `Value aggregation 𝐺` where the Evaluation it
     feeds writes value functions at a perch, and `Apply 𝐺` otherwise, for the
     map inside an occurrence, whose result an expectation reads, and for the
     kernel of a policy builder, which yields a candidate control or a
     coordinate; for the other kinds, the terminology table's description of
     the operator in the same register: `Expectation under the distribution of
-    Ψ_θ`, `Evaluation of 𝑉`, `Argmax of the statement objective`, `Extension
+    Ψ_θ`, `Evaluation of 𝑉∼`, `Argmax of the statement objective`, `Extension
     of the measure by the distribution of Ψ_θ`, `Insertion of the policy`,
-    `Push-forward through the law of motion 𝑔`. The wiring, a spider, a swap,
+    `Push-forward through the law of motion 𝑔≺`. The wiring, a spider, a swap,
     a cup or a cap, keeps its own name and is not listed."""
     if is_wiring(box):
         return box.name
     if isinstance(box, frobenius.Bubble):
         return _bubble_label(box)
-    label = _OPERATOR_LABELS.get(_operator_kind(box))
+    label = _OPERATOR_LABELS.get(operator_kind(box))
     return box.name if label is None else label(box, value_aggregations)
 
 
 def _bubble_label(box) -> str:
     """A sub-builder bubble's label, its statement's identifier and what the
-    statement makes; a builder's or a block's bubble, its block id."""
+    statement makes, a function with the mark of its perch, as the listing
+    of its builder names it, `risk_ce → 𝐶𝐸∼(m_d, ν)`; a builder's or a
+    block's bubble, its block id."""
     if box_identity(box).kind != "line":  # a builder or a block
         return box.name
     made = ", ".join(
-        f"{italic(function_wire_name(ob.identity))}({', '.join(a.stem for a in ob.coordinates)})"
+        f"{function_name(function_wire_name(ob.identity), ob.identity.perch)}"
+        f"({', '.join(a.stem for a in ob.coordinates)})"
         if getattr(ob, "kind", None) == "function"
         else ob.identity.stem
         for ob in box.cod.inside
@@ -209,36 +227,37 @@ def _bubble_label(box) -> str:
 
 def pulled_back_along(box) -> tuple:
     """The input wires a pullback box is pulled back along where it references
-    no law of motion: the coordinate functions among its inputs, the wires
-    whose role is a state, `𝑚_d≻` of the identification `𝑐 ∘ 𝑚_d≻ = 𝑐≻` of a
-    policy block, whose output is the function pulled back. Empty for a
-    pullback along a law of motion, which references its law, and for any
-    other box."""
+    no law of motion: the coordinate functions among its inputs, each the
+    function of a coordinate at which its output is read, `𝑚_d≻` of the
+    identification `𝑐∼ ∘ 𝑚_d≻ = 𝑐≻` of a policy block, whose output `𝑐∼` is
+    the function pulled back and is read at `m_d`. Empty for a pullback along
+    a law of motion, which references its law, and for any other box."""
     references = getattr(box, "data", None)
     if not isinstance(references, tuple) or any(
         isinstance(ref, Identity) and ref.kind == "g" for ref in references
     ):
         return ()
-    return tuple(ob for ob in box.dom.inside if getattr(ob, "role", None) == "state")
+    read_at = {
+        coordinate.field for ob in box.cod.inside for coordinate in getattr(ob, "coordinates", ())
+    }
+    return tuple(ob for ob in box.dom.inside if ob.identity.field in read_at)
 
 
 def italic_wire_name(ob) -> str:
     """The name of a wire an operator reads or writes, in mathematical
-    italic: the field of an occurrence's or a builder's result, `𝑐`; the
-    field with its perch mark of any other wire, `𝑉≻`, `𝑚_d≻`."""
+    italic: the field of an occurrence's or a builder's result with the mark
+    of the perch its name carries (`perch_of_name`), `𝑐∼` for the policy the
+    identification of a policy block writes; the field with its perch mark of
+    any other wire, `𝑉≻`, `𝑚_d≻`."""
     identity = ob.identity
-    return italic(
-        identity.field
-        if identity.is_result and identity.field is not None
-        else wire_spelling(function_field(identity))
-    )
+    if identity.is_result and identity.field is not None:
+        return function_name(identity.field, perch_of_name(ob))
+    return italic(wire_spelling(function_field(identity)))
 
 
 def _pullback_label(box, value_aggregations) -> str:
-    """`Pullback of 𝑉≻ along the law of motion 𝑔`, or `along 𝑔 at 𝑐` at a
-    policy; `Pullback of 𝑐 along 𝑚_d≻` for a pullback along the coordinate
-    functions it reads (`pulled_back_along`), naming its output, the
-    function pulled back, and the map."""
+    """`Pullback of 𝑉≻ along the law of motion 𝑔≻`, or `along 𝑔≻ at 𝑐∼` at a
+    policy; `Pullback of 𝑐∼ along 𝑚_d≻` along coordinate functions it reads."""
     along = pulled_back_along(box)
     if along:
         pulled = ", ".join(italic_wire_name(ob) for ob in box.cod.inside)
@@ -247,10 +266,10 @@ def _pullback_label(box, value_aggregations) -> str:
     policies = _policies(box)
     if policies:
         return (
-            f"Pullback of {acted} along {LAW_OF_MOTION_LETTER} at "
-            f"{', '.join(italic(ref.field) for ref in policies)}"
+            f"Pullback of {acted} along {law_of_motion_name(box)} at "
+            f"{', '.join(function_name(ref.field, ref.perch) for ref in policies)}"
         )
-    return f"Pullback of {acted} {_ALONG_G}"
+    return f"Pullback of {acted} along the law of motion {law_of_motion_name(box)}"
 
 
 def _aggregation_label(box, value_aggregations) -> str:
@@ -298,7 +317,7 @@ def _expectation_label(box, value_aggregations) -> str:
 
 
 def _evaluation_label(box, value_aggregations) -> str:
-    """`Evaluation of 𝑉, 𝑑𝑉`, naming the evaluated outputs."""
+    """`Evaluation of 𝑉∼, 𝑑𝑉∼`, naming the evaluated outputs."""
     return f"Evaluation of {', '.join(italic_wire_name(ob) for ob in box.cod.inside)}"
 
 
@@ -309,26 +328,21 @@ def _argmax_label(box, value_aggregations) -> str:
     return "Argmax" if statement is None else f"Argmax of the statement {statement}"
 
 
-def _extension_label(box, value_aggregations) -> str:
-    """`Extension of the measure by the distribution of Ψ_θ`."""
-    return f"Extension of the measure by the distribution of {box_identity(box).stem}"
+def _shock_draw_label(box, value_aggregations) -> str:
+    """`Draw of the shock Ψ_θ`."""
+    return f"Draw of the shock {box_identity(box).stem}"
 
 
 def _pushforward_label(box, value_aggregations) -> str:
-    """`Push-forward through the law of motion 𝑔`, or `through 𝑔 at 𝑐` at a
+    """`Push-forward through the law of motion 𝑔≺`, or `through 𝑔≻ at 𝑐∼` at a
     policy."""
     policies = _policies(box)
     if policies:
         return (
-            f"Push-forward through {LAW_OF_MOTION_LETTER} at "
-            f"{', '.join(italic(ref.field) for ref in policies)}"
+            f"Push-forward through {law_of_motion_name(box)} at "
+            f"{', '.join(function_name(ref.field, ref.perch) for ref in policies)}"
         )
-    return _KIND_LABELS["Pushforward"]
-
-
-def _named_label(box, value_aggregations) -> str:
-    """The label of a kind that takes no name from the box (`_KIND_LABELS`)."""
-    return _KIND_LABELS[_operator_kind(box)]
+    return f"Push-forward through the law of motion {law_of_motion_name(box)}"
 
 
 # The label of each operator kind, which `box_label` reads; a kind absent
@@ -339,8 +353,8 @@ _OPERATOR_LABELS = {
     "Expectation": _expectation_label,
     "Evaluation": _evaluation_label,
     "Argmax": _argmax_label,
-    "DistributionExtension": _extension_label,
-    "PolicyInsertion": _named_label,
+    "ShockDraw": _shock_draw_label,
+    "PolicyInsertion": lambda box, value_aggregations: "Insertion of the policy",
     "Pushforward": _pushforward_label,
 }
 

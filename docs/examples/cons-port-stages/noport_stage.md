@@ -5,12 +5,14 @@ topic: [applications]
 ---
 # noport_stage
 #no-port-cons
+> Source: the stage file `port-with-shocks/library/noport_stage.yaml` of the [earlier dolo-plus YAML design](../index.md), abridged, with the file's word `mover` written as `builder`; the file is no longer in the repository. The recorded YAML of the fixed reference is `applications/cons-port/reference/legacy/syntax/stages/noport/noport_stage.yaml`, and the current stage file, `applications/cons-port/declaration/stages/noport/noport.bl`, begins at the decision perch with capital `k` and has no arrival perch.
+
 **Shock realization stage with no decision.**
 
-This stage models the realization of an income shock without any choice by the agent. It's used as:
+This stage states the realization of an income shock without any choice by the agent. It is used:
 
-- A "no-portfolio" period (noport → cons)
-- A bridge when converting from post-consumption assets `a` to cash-on-hand `m`
+- in a "no-portfolio" period (noport → cons);
+- to convert post-consumption assets, received as investable assets `k`, into cash on hand `m`.
 
 ## Stage Structure
 
@@ -98,6 +100,6 @@ dolo_plus:
 
 ## Key Features
 
-1. **No decision**: The `cntn_to_dcsn_builder` is pure expectation (no `max` or `argmax`)
+1. **No decision**: The `cntn_to_dcsn_builder` is a pure expectation (no `max` or `argmax`)
 2. **Shock timing**: Income shock `θ` is realized *after* the trivial decision
-3. **Slot map**: Defines how this stage connects to others (`k` in, `m` out)
+3. **Slot map**: The `slot_map` of the `dolo_plus` block names the states by which this stage connects to others (`k` in, `m` out)

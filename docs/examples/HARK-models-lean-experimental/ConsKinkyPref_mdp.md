@@ -5,6 +5,9 @@ topic: [applications]
 ---
 # ConsKinkyPref — Formal MDP Document
 
+> [!note] Status
+> This page is an experimental record of 18 February 2026, written from the HARK model and the earlier dolo-plus file `ConsKinkyPref_stage.yaml` beside it; it predates the current language, in which a stage is written in a `.bl` stage file with three perches, arrival, decision and continuation, and in which this page's *twist* is the connector between periods.
+
 *Auto-generated from HARK model specification*
 
 ---
@@ -118,7 +121,7 @@ The sequential budget constraints are:
 4. **Next period capital** (for survivors):
    $$k_{t+1} = a_t$$
 
-The normalization by permanent income $p_t$ converts all nominal quantities to growth-adjusted terms, making the problem stationary despite permanent income growth.
+The normalization by permanent income $p_t$ expresses nominal variables in growth-adjusted terms, making the problem stationary despite permanent income growth.
 
 ## 3. Bellman Equation
 

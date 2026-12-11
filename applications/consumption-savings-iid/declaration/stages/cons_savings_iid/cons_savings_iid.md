@@ -78,8 +78,8 @@ refuses a value outside that set.
 ## Transitions and value equations
 
 Each block header lists its inputs and outputs and marks each side with a
-perch. A **perch** is one of the stage's three information sets: arrival,
-decision, or continuation. In `(b : ℝ₊, y) : !arvl`, the set applies
+perch. A **perch** is a named node (arrival, decision or continuation) with an
+associated information set. In `(b : ℝ₊, y) : !arvl`, the set applies
 to `b`, while the vocabulary word `!arvl` locates the side at
 arrival. The shock `y` is data on
 the arrival-to-decision edge and is observed when the decision state is
@@ -174,15 +174,14 @@ stage's statement of the choice.
 ```
 
 The mark `[~]` on the left of the last line names the decision perch
-explicitly; a bare `c` means the same, since a field at the decision perch
-is written bare in a stage file, and either spelling gives the same term.
+explicitly. Both `c[~]` and `c` denote consumption at the decision perch.
 
 The first line applies inverse marginal utility to `β` times the
 derivative of the continuation value at the saving `a`, read by the term
 `D_{a}V[>]`; the second obtains the corresponding cash on
-hand `w[>] = a + c[>]`. The `[>]` mark identifies both as quantities indexed
-by the continuation state `a`: consumption and cash on hand as functions of
-savings, not of the decision state.
+hand `w[>] = a + c[>]`. The `[>]` mark on `c[>]` and `w[>]` indicates
+that candidate consumption and its implied cash on hand are both functions
+of savings `a`, the continuation state.
 
 The third line, `c[~] = c[>]`, is the policy statement. It identifies
 consumption at the decision perch with the candidate consumption at the

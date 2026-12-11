@@ -346,7 +346,7 @@ def _click(rendered, class_: str) -> None:
 
 
 def test_item_5_a_job_s_result_shows_its_five_parts_apart_and_its_files_are_reached_from_it(
-    matsya_durables, app_state, matsya_state
+    matsya_durables, open_in_app
 ):
     """Acceptance item 5, first part (amendment 06 §2 items 3, 20, 22, 23
     and 25). In a folder connected to Matsya, a job unit G2's adapter
@@ -374,7 +374,7 @@ def test_item_5_a_job_s_result_shows_its_five_parts_apart_and_its_files_are_reac
         "paper_source_check": [{"comment": "The prose names no borrowing limit."}],
     }
     stub_job(job)
-    app_state(folder.root)
+    open_in_app(folder.root)
     _, rendered = solara.render(
         matsya_window.MatsyaWindow(
             app._session(),
@@ -387,7 +387,7 @@ def test_item_5_a_job_s_result_shows_its_five_parts_apart_and_its_files_are_reac
         handle_error=False,
     )
     try:
-        wait_until(lambda: job["id"] in matsya_state.jobs.value, 20.0, "the job read")
+        wait_until(lambda: job["id"] in matsya_window.jobs.value, 20.0, "the job read")
         message = rendered.find(ipyvue.Html, class_="bl-matsya-job").wait_for(timeout=10)
         assert message.widget.attributes["data-job"] == job["id"]
         parts = rendered.find(ipyvue.Html, class_="bl-matsya-part")
@@ -406,11 +406,11 @@ def test_item_5_a_job_s_result_shows_its_five_parts_apart_and_its_files_are_reac
             "Which transition probabilities does the paper give?",
         ]
         _click(rendered, "bl-text-button bl-matsya-discuss-job")
-        assert matsya_state.discussed.value == job["id"]
+        assert matsya_window.discussed.value == job["id"]
         chips = rendered.find(ipyvue.Html, tag="li", class_="bl-matsya-chip bl-code-small")
         assert "job" in [widget.attributes["data-kind"] for widget in chips.widgets]
         _click(rendered, "bl-text-button bl-matsya-download")
-        view = matsya_state.jobs.value[job["id"]]
+        view = matsya_window.jobs.value[job["id"]]
         assert view.copy is not None and (folder.root / view.copy / CALIBRATION).is_file()
         rendered.find(
             ipyvue.Html, tag="button", class_="bl-text-button bl-matsya-replace"
@@ -441,11 +441,10 @@ def test_item_5_a_job_s_result_shows_its_five_parts_apart_and_its_files_are_reac
         print(f"unit G4 item 5: {job['id']} parts {values}, copy {view.copy}")
     finally:
         rendered.close()
-        matsya_state.clear_conversation()
 
 
 def test_item_5_a_citation_opens_its_destination_or_names_it_unavailable(
-    scratch_durables, matsya_state
+    scratch_durables
 ):
     """Acceptance item 5, second part (amendment 06 §2 item 6). A path of
     the model folder opens that file at the line its location names; a
@@ -502,7 +501,7 @@ def test_item_5_a_citation_opens_its_destination_or_names_it_unavailable(
     from bellman_workbench import app
 
     names = (f"{tenure}", "literature/stokey-lucas-prescott-1989.txt — 9.2", elsewhere["path"])
-    matsya_state.exchanges.value = (
+    matsya_window.exchanges.value = (
         matsya_window.Exchange(
             "Which line takes the expectation?",
             "Line 41.",
@@ -543,7 +542,7 @@ TENURE = "declaration/stages/tenure/tenure.bl"
 
 
 def test_a_build_is_two_steps_the_request_and_then_the_reviewed_material_with_one_action(
-    matsya_durables, app_state, matsya_state, tmp_path, monkeypatch
+    matsya_durables, open_in_app, tmp_path, monkeypatch
 ):
     """Review the prompt and a saved file version before sending either."""
     from bellman_workbench import app
@@ -552,7 +551,7 @@ def test_a_build_is_two_steps_the_request_and_then_the_reviewed_material_with_on
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_LOG", str(log))
     folder = model.open_folder(matsya_durables)
     _connected(folder)
-    app_state(folder.root)
+    open_in_app(folder.root)
     disk = (folder.root / TENURE).read_text(encoding="utf-8")
     app.buffers.value = {TENURE: {"text": disk + "\n", "digest": _sha256(disk)}}
     _, rendered = solara.render(
@@ -567,18 +566,18 @@ def test_a_build_is_two_steps_the_request_and_then_the_reviewed_material_with_on
         handle_error=False,
     )
     try:
-        matsya_state.set_kind(matsya_window.BUILD)
-        matsya_state.set_target("Recipe")
-        matsya_state.send("Lower the housing cost τ to 0.08")
+        matsya_window.set_kind(matsya_window.BUILD)
+        matsya_window.set_target("Recipe")
+        matsya_window.send("Lower the housing cost τ to 0.08")
         wait_until(
-            lambda: matsya_state.builds.value.get(0, matsya_window.BuildView()).prepared,
+            lambda: matsya_window.builds.value.get(0, matsya_window.BuildView()).prepared,
             20.0,
             "the build prepared",
         )
         calls = [entry for entry in stub_calls(log) if isinstance(entry, list)]
         assert not any(call[:2] in (["session", "add"], ["job", "submit-prepared"])
                        for call in calls), calls
-        prepared = matsya_state.builds.value[0].prepared
+        prepared = matsya_window.builds.value[0].prepared
         assert prepared.record is None and TENURE in prepared.differences, prepared
         # the column is drawn again by the task's thread once the build is
         # prepared, so that its buttons are waited for
@@ -591,7 +590,7 @@ def test_a_build_is_two_steps_the_request_and_then_the_reviewed_material_with_on
             "Displayed text",
         ]
         choices.widgets[1].fire_event("click", {})
-        record = matsya_state.builds.value[0].prepared.record
+        record = matsya_window.builds.value[0].prepared.record
         assert record is not None and record["choice"] == "saved version", record
         assert _texts_of(rendered, "bl-small")[-1] == "Build declaration · Recipe"
         what = _texts_of(rendered, "bl-matsya-build-what bl-code-small")
@@ -599,20 +598,19 @@ def test_a_build_is_two_steps_the_request_and_then_the_reviewed_material_with_on
         assert not any(call[:2] == ["job", "submit-prepared"] for call in calls)
         _click(rendered, "bl-text-button bl-matsya-submit")
         wait_until(
-            lambda: any(view.job for view in matsya_state.builds.value.values()),
+            lambda: any(view.job for view in matsya_window.builds.value.values()),
             20.0, "the submitted job",
         )
         calls = [entry for entry in stub_calls(log) if isinstance(entry, list)]
         assert [call[:2] for call in calls].count(["session", "add"]) == 1, calls
         assert [call[:2] for call in calls].count(["job", "submit-prepared"]) == 1, calls
-        job = matsya_state.builds.value[0].job
-        assert job in matsya_state.jobs.value
-        assert [exchange.kind for exchange in matsya_state.exchanges.value] == ["build", "job"]
+        job = matsya_window.builds.value[0].job
+        assert job in matsya_window.jobs.value
+        assert [exchange.kind for exchange in matsya_window.exchanges.value] == ["build", "job"]
         assert (folder.root / TENURE).read_text(encoding="utf-8") == disk
         print(f"unit G4 build: {what}, {job} submitted once")
     finally:
         rendered.close()
-        app.buffers.value = {}
 
 
 # --- Search sources and Connect this folder to Matsya ---
@@ -637,7 +635,7 @@ def _column(app):
 
 
 def test_search_sources_starts_no_turn_and_no_job_and_a_passage_is_discussed_in_chat(
-    scratch_durables, app_state, matsya_state, tmp_path, monkeypatch
+    scratch_durables, open_in_app, tmp_path, monkeypatch
 ):
     """Amendment 06 §2 item 8. `Search sources` in the collection
     `literature` runs the client's `search` alone, with no turn and no job:
@@ -651,13 +649,15 @@ def test_search_sources_starts_no_turn_and_no_job_and_a_passage_is_discussed_in_
 
     log = tmp_path / "calls.jsonl"
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_LOG", str(log))
-    app_state(model.open_folder(scratch_durables).root)
+    open_in_app(model.open_folder(scratch_durables).root)
     _, rendered = solara.render(_column(app), handle_error=False)
     try:
-        matsya_state.set_kind(matsya_window.SEARCH)
-        matsya_state.set_collection("literature")
-        matsya_state.send("Euler equation with a borrowing constraint")
-        wait_until(lambda: matsya_state.exchanges.value[-1].answer is not None, 20.0, "the search")
+        matsya_window.set_kind(matsya_window.SEARCH)
+        matsya_window.set_collection("literature")
+        matsya_window.send("Euler equation with a borrowing constraint")
+        wait_until(
+            lambda: matsya_window.exchanges.value[-1].answer is not None, 20.0, "the search"
+        )
         # the task's thread draws the column again once the search answered
         rendered.find(ipyvue.Html, tag="button", class_="bl-text-button bl-matsya-cited").wait_for(
             timeout=10
@@ -683,16 +683,16 @@ def test_search_sources_starts_no_turn_and_no_job_and_a_passage_is_discussed_in_
             "literature · literature/deaton-1991.txt · p. 1225"
         ]
         _click(rendered, "bl-text-button bl-matsya-discuss")
-        assert matsya_state.kind.value == matsya_window.ASK
-        assert matsya_state.draft.value.startswith("“When the constraint binds")
-        assert matsya_state.draft.value.endswith("(literature/deaton-1991.txt — 2 The model) ")
+        assert matsya_window.kind.value == matsya_window.ASK
+        assert matsya_window.draft.value.startswith("“When the constraint binds")
+        assert matsya_window.draft.value.endswith("(literature/deaton-1991.txt — 2 The model) ")
         print(f"unit G4 search: {calls[0][:4]}, {names}")
     finally:
         rendered.close()
 
 
 def test_connect_this_folder_to_matsya_writes_the_client_s_project_files_and_names_the_session(
-    scratch_durables, app_state, matsya_state, tmp_path, monkeypatch
+    scratch_durables, open_in_app, tmp_path, monkeypatch
 ):
     """Amendment 06 §2 items 3, 9 and 14; D-1. A folder not connected
     shows `Connect this folder to Matsya` at the head of the conversation,
@@ -706,7 +706,7 @@ def test_connect_this_folder_to_matsya_writes_the_client_s_project_files_and_nam
     log = tmp_path / "calls.jsonl"
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_LOG", str(log))
     folder = model.open_folder(scratch_durables)
-    app_state(folder.root)
+    open_in_app(folder.root)
     _, rendered = solara.render(_column(app), handle_error=False)
     try:
         sent = _texts_of(rendered, "bl-matsya-connect-sent bl-code-small")
@@ -738,7 +738,7 @@ def test_connect_this_folder_to_matsya_writes_the_client_s_project_files_and_nam
 
 
 def test_a_job_that_has_not_ended_is_followed_until_its_result_stands(
-    matsya_durables, app_state, matsya_state
+    matsya_durables, open_in_app
 ):
     """Amendment 06 §2 items 18 and 20. A job submitted and still queued
     stands as a message with its state and no part; the column reads it
@@ -749,10 +749,10 @@ def test_a_job_that_has_not_ended_is_followed_until_its_result_stands(
     folder = model.open_folder(matsya_durables)
     session = _connected(folder)
     number = _submitted(folder, session)
-    app_state(folder.root)
+    open_in_app(folder.root)
     _, rendered = solara.render(_column(app), handle_error=False)
     try:
-        wait_until(lambda: f"job-{number}" in matsya_state.jobs.value, 20.0, "the job read")
+        wait_until(lambda: f"job-{number}" in matsya_window.jobs.value, 20.0, "the job read")
         rendered.find(ipyvue.Html, class_="bl-matsya-job").wait_for(timeout=10)
         assert not rendered.find(ipyvue.Html, class_="bl-matsya-part").widgets
         before = sorted(path for path in folder.root.rglob("*") if path.is_file())
@@ -766,7 +766,6 @@ def test_a_job_that_has_not_ended_is_followed_until_its_result_stands(
         print(f"unit G4 following: job-{number} read again until its result stood")
     finally:
         rendered.close()
-        matsya_state.clear_conversation()
 
 
 def test_item_2_the_ground_and_the_hairline_hold_with_a_conversation_and_in_the_build_mode(
@@ -824,7 +823,7 @@ def test_item_2_the_ground_and_the_hairline_hold_with_a_conversation_and_in_the_
 
 
 def test_a_question_of_a_connected_folder_is_a_turn_of_its_project_session(
-    scratch_durables, app_state, matsya_state, tmp_path, monkeypatch
+    scratch_durables, open_in_app, tmp_path, monkeypatch
 ):
     """SG4-25 (D-1; amendment 06 §2 items 14, 17 and 18). In a folder not
     connected a question goes to unit M's conversation, the client's
@@ -841,12 +840,12 @@ def test_a_question_of_a_connected_folder_is_a_turn_of_its_project_session(
     folder = model.open_folder(scratch_durables)
     requests = folder.root / matsya_work.REQUESTS_FOLDER
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_REQUESTS", str(requests))
-    app_state(folder.root)
+    open_in_app(folder.root)
     _, rendered = solara.render(_column(app), handle_error=False)
     try:
-        matsya_state.send("What is a stage?")
+        matsya_window.send("What is a stage?")
         wait_until(
-            lambda: matsya_state.exchanges.value[-1].answer is not None, 20.0, "unit M's answer"
+            lambda: matsya_window.exchanges.value[-1].answer is not None, 20.0, "unit M's answer"
         )
         calls = [entry for entry in stub_calls(log) if isinstance(entry, list)]
         assert [call[:2] for call in calls] == [
@@ -855,7 +854,7 @@ def test_a_question_of_a_connected_folder_is_a_turn_of_its_project_session(
         ]
         log.unlink()
         session = _connected(folder)
-        matsya_state.send("What is a perch?")
+        matsya_window.send("What is a perch?")
         wait_until(
             lambda: (requests.is_dir() and any(requests.glob("*.json"))), 20.0, "the record"
         )
@@ -872,7 +871,7 @@ def test_a_question_of_a_connected_folder_is_a_turn_of_its_project_session(
             session.id,
             "What is a perch?",
         )
-        assert matsya_state.exchanges.value[-1].answer is None
+        assert matsya_window.exchanges.value[-1].answer is None
         stub_turn(
             {
                 "id": record["accepted"],
@@ -888,9 +887,9 @@ def test_a_question_of_a_connected_folder_is_a_turn_of_its_project_session(
             }
         )
         wait_until(
-            lambda: matsya_state.exchanges.value[-1].answer is not None, 20.0, "the turn's answer"
+            lambda: matsya_window.exchanges.value[-1].answer is not None, 20.0, "the turn's answer"
         )
-        answered = matsya_state.exchanges.value[-1]
+        answered = matsya_window.exchanges.value[-1]
         assert (answered.answer, answered.passages) == (
             "An information set of a stage.",
             ("docs/overview/03-language.md",),

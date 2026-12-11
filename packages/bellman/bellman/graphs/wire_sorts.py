@@ -2,25 +2,8 @@
 its wires.
 
 `WireTable` reads one stage, the working stage while it is constructed or a
-stage version, with its construction table: the sort of every field and shock
-wire (`ports`) and of every other wire, the blocks with the direction of each,
-the policy builders, the lines of each authored node, the row that writes each
-wire, the wires whose functions take a set of values at each point
-(`correspondence_wires`), and, for each builder, the rows of its operators
-with the wires they read and write (`WiredRow`), and the builder's inputs and
-outputs. The sort of a wire a row writes is made once, when the wire is first
-asked for.
-
-`connect` wires boxes into a graph by the identities of their wires, one
-spider per identity: the one wiring of every graph of the semgraph. A box it
-wires is a `WiredBox`, the box with the identities of the wires it reads and
-writes, as `wired_boxes` reads them back from a graph. `needed` keeps the
-boxes on a path to an output, the combined grain of either kind of graph;
-`group_inputs_outputs` gives the inputs and outputs of the bubble around a
-group of boxes, and `captures` the wires a builder reads that none of its rows
-writes and its declaration does not list. The functions of
-`initial_diagrams.py` and `builders_graphs.py` build the four graphs and their
-grains from the table, each taking it as its first argument, `wires`.
+stage version, with its construction table. `connect` is the one wiring of
+every graph of the semgraph.
 """
 
 from __future__ import annotations
@@ -31,7 +14,12 @@ from typing import NamedTuple
 
 from discopy.frobenius import Ty
 
-from bellman.distributions.families import FAMILY_ARGUMENTS
+from bellman.distributions.families import (
+    EXPONENTIAL,
+    FAMILY_ARGUMENTS,
+    OPERATIONS,
+    is_law_expression,
+)
 from bellman.fold.block_lines import (
     block_direction,
     blocks,
@@ -46,8 +34,8 @@ from bellman.fold.conditions import parameters_named
 from bellman.fold.stage_names import branches_of, lines_of
 from bellman.fold.wire_terms import wires_read
 from bellman.native.hypergraphs import BellmanHypergraph
-from bellman.native.identity import Identity
-from bellman.native.records import Sort
+from bellman.native.identity import Identity, piece_identity
+from bellman.native.records import Sort, with_identity
 from bellman.refusals import NotConstructed
 from bellman.syntax import terms as T
 from bellman.syntax.vocabulary import VALUE_ROLES
@@ -59,7 +47,7 @@ from bellman.syntax.vocabulary import VALUE_ROLES
 BOUND_ROLES = ("state", "shock")
 # the operator kinds of a forward builder, which the rows of a backward builder
 # leave out
-MEASURE_KINDS = ("DistributionExtension", "PolicyInsertion", "Pushforward")
+MEASURE_KINDS = ("PolicyInsertion", "Pushforward", "ShockDraw")
 
 
 class WiredRow(NamedTuple):
@@ -105,17 +93,6 @@ class WireTable:
             except NotConstructed as error:
                 self.refusals[box.name] = error
         self.box_of = {box.name: box for box in self.blocks}
-        # the fields a bound block's header adds to a builder's outputs, by
-        # builder (`add_outputs`); none under AMD-MB-001, whose blocks add no
-        # field to a builder
-        self.added_outputs = {}
-        # the continuation fields of each branch of each block, keyed by
-        # (block, label), the key `_function_sort` reads from a pullback's row
-        self.sections = {
-            (box.name, label): fields
-            for box in self.blocks
-            for label, fields in branches_of(stage, box)
-        }
         # the policy builders: the backward blocks whose outputs are controls
         self.policy_blocks = {
             box.name
@@ -139,32 +116,6 @@ class WireTable:
                     self.produced.setdefault(o, op)
         # the wires whose functions take a set of values at each point
         self.correspondences = correspondence_wires(table.primitive_rows)
-
-    def add_ports(self, sorts):
-        """The table with the sorts `sorts` of fields no stage file header
-        lists, which the header of a bound method block declares
-        (`dV[>] : ℝ₊₊ @ !mrgnvl`), among the sorts of its field wires; a
-        field the stage file lists keeps its own sort. The two mappings are
-        made anew, so that no mapping another answer holds is written."""
-        added = {sort.identity: sort for sort in sorts if sort.identity not in self.ports}
-        if added:
-            self.ports = {**self.ports, **added}
-            self.sorts = {**self.sorts, **added}
-
-    def add_outputs(self, builder, sorts):
-        """The table with the fields among `sorts` that stand at the perch of
-        the outputs of the backward builder `builder` among its outputs, the
-        fields a bound block's header adds, none under AMD-MB-001, whose
-        marginal block adds no field (specification 0.6 §5). The
-        mapping is made anew, so that no mapping another answer holds is
-        written."""
-        box = self.box_of.get(builder)
-        if box is None:
-            return
-        perch = perches_of(box, self.ports)[1]
-        added = tuple(sort.identity for sort in sorts if sort.perch == perch)
-        if added:
-            self.added_outputs = {**self.added_outputs, builder: added}
 
     def for_version(self, stage, copier):
         """This wire table for `stage`, a version holding the records of the
@@ -224,7 +175,7 @@ class WireTable:
             sort = self._function_sort(identity, producer, arguments)
         elif identity.kind == "measure":
             sort = Sort(identity, "measure", perch=identity.perch, role="measure")
-        elif identity.kind == "distribution-extended-measure":
+        elif identity.kind == "measure-with-shock":
             sort = Sort(identity, "measure", role="measure")
         elif identity.is_result:
             sort = self._result_sort(identity, producer, arguments)
@@ -234,21 +185,19 @@ class WireTable:
         return sort
 
     def _function_sort(self, identity, producer, arguments):
-        """The sort of a function wire at a perch: the role and the declared
-        set of the field it carries, free in `arguments`, the bound
-        coordinates of the row that writes it."""
-        declared = self.ports.get(
-            Identity("field", stage=identity.stage, perch=identity.perch, field=identity.field)
+        """The sort of a function wire at a perch, with the role of the
+        variable it carries and the declared set of the field it carries
+        (`field_of`)."""
+        variable = Identity(
+            "field", stage=identity.stage, perch=identity.perch, field=identity.field
         )
+        declared = self.ports.get(variable)
         field = declared or self.field_of(identity.stage, identity.perch, identity.field)
         if declared is not None and declared.role in VALUE_ROLES and identity.mark is None:
             arguments = declared.coordinates
         elif producer is None:
-            arguments = tuple(
-                i for i, sort in self.ports.items()
-                if sort.perch == identity.perch and sort.role == "state"
-            )
-        role = field.role if field is not None else self.role_of(identity)
+            arguments = self.perch_states(identity.perch)
+        role = self.role_of(identity)
         return Sort(
             identity,
             "function",
@@ -258,7 +207,7 @@ class WireTable:
             coordinates=arguments,
             constant=field.constant if field is not None else False,
             # the coordinates in which the writing Evaluation records a stated
-            # derivative of the value (AMD-MB-001 §5.1): the entries whose
+            # derivative of the value: the entries whose
             # line names this wire's value, and no entry of another value
             # the Evaluation writes
             derivatives=tuple(
@@ -269,9 +218,8 @@ class WireTable:
         )
 
     def _result_sort(self, identity, producer, arguments):
-        """The sort of a result wire: a control of the same name where a
-        policy builder writes it, else a function with the role `role_of`
-        reads back, free in `arguments`."""
+        """The sort of a result wire: a control of the same name where a policy
+        builder writes it, else a function with the role `role_of` gives."""
         field = next(
             (
                 field
@@ -322,7 +270,14 @@ class WireTable:
         if field is None:
             if identity.kind in ("function", "choice") and identity.perch is not None:
                 named = True
-                field = self.field_of(identity.stage, identity.perch, identity.field)
+                variable = Identity(
+                    "field", stage=identity.stage, perch=identity.perch, field=identity.field
+                )
+                # the variable a line of a block writes at the perch has the
+                # role `aux`, whatever field of its name another perch holds
+                field = self.sorts.get(variable) or self.field_of(
+                    identity.stage, identity.perch, identity.field
+                )
         producer = self.produced.get(identity)
         if field is not None:
             role = field.role
@@ -340,10 +295,8 @@ class WireTable:
         return role
 
     def _value_reads(self, identity, producer):
-        """The wires whose roles give the role of `identity`, a wire
-        `producer` writes: the inputs of the row, or, where the row writes one
-        result per component of a value bundle, the inputs of that result's
-        own component."""
+        """The wires whose roles give the role of `identity`, a wire `producer`
+        writes: the inputs of the row, or of the result's own component."""
         reads = getattr(producer, "inputs", ())
         kind = getattr(producer, "kind", None)
         if (
@@ -415,7 +368,7 @@ class WireTable:
                 self.add_measure_sort(nxt, perch_from, coordinates)
                 rows.append(WiredRow(op, (current,), (nxt,)))
                 current = nxt
-            elif op.kind == "DistributionExtension":
+            elif op.kind == "ShockDraw":
                 self.check_distribution(op)
                 coordinates = coordinates + tuple(op.inputs)
                 # the extension's output is named by its input and the
@@ -425,7 +378,7 @@ class WireTable:
                     "measure",
                     stage=self.name,
                     perch=perch_from,
-                    mark="with-distribution",
+                    mark="with-shock",
                     subjects=op.identity.subjects,
                     owner=current,
                 )
@@ -468,23 +421,32 @@ class WireTable:
         )
 
     def check_distribution(self, op):
-        """The check that the distribution the extension `op` extends by is
-        written with a family of `FAMILY_ARGUMENTS`, whose result set is
-        declared; any other family is refused under the rule
-        `not-constructed`. A call among the family's arguments does not change
-        the family: a `LogNormal` component inside a `Mixture` is an argument
-        of the mixture, and the mixture is the family."""
+        """The check that the distribution the extension `op` extends by is a
+        law expression (`is_law_expression`): a call of a family, of an
+        operation or of a mixture of `FAMILY_ARGUMENTS`, whose result set is
+        declared, or `exp` applied to one; any other call is refused under the
+        rule `not-constructed`. A call among the family's arguments does not
+        change the family: a `LogNormal` component inside a `Mixture` is an
+        argument of the mixture, and the mixture is the family."""
         declaration = next(
             (d for d in self.table.definitions if d.identity == op.distribution), None
         )
         for equation in declaration.equations if declaration is not None else ():
             equation = equation.law if isinstance(equation, T.Law) else equation
-            if isinstance(equation, T.Call) and equation.fun not in FAMILY_ARGUMENTS:
+            if isinstance(equation, T.Call) and not is_law_expression(equation):
+                families = ", ".join(name for name in FAMILY_ARGUMENTS if name not in OPERATIONS)
+                operations = ", ".join(OPERATIONS)
+                written = (
+                    "as `exp` applied to a term that is no law"
+                    if equation.fun == EXPONENTIAL
+                    else f"with the family {equation.fun!r}, whose result set is not declared"
+                )
                 raise NotConstructed(
                     f"the forward measures are not constructed: the distribution of "
-                    f"{', '.join(i.field for i in op.inputs)} is written with the family "
-                    f"{equation.fun!r}, whose result set is not declared; the forward measure "
-                    f"is constructed only for the families {', '.join(FAMILY_ARGUMENTS)}",
+                    f"{', '.join(i.field for i in op.inputs)} is written {written}; "
+                    f"the forward measure "
+                    f"is constructed only for the families {families}, for the operations "
+                    f"{operations} on a law, and for `exp` applied to a law",
                     stage=self.name,
                     address=(
                         declaration.address
@@ -494,7 +456,8 @@ class WireTable:
                     rule="not-constructed",
                     write=(
                         f"Write the distribution of {', '.join(i.field for i in op.inputs)} with "
-                        f"one of the families {', '.join(FAMILY_ARGUMENTS)}, or read the "
+                        f"one of the families {families}, with one of the operations "
+                        f"{operations} on a law, or with `exp` applied to a law, or read the "
                         f"backward builders graph, which does not use it"
                     ),
                 )
@@ -530,7 +493,6 @@ class WireTable:
             )
         declared_inputs = tuple(ob.identity for ob in box.dom.inside)
         declared_outputs = tuple(ob.identity for ob in box.cod.inside)
-        declared_outputs += self.added_outputs.get(box.name, ())
         if direction == "backward":
             # the value functions of the declared fields, the wires of the
             # backward builders graph (`backward_inputs`, `backward_outputs`)
@@ -585,12 +547,17 @@ class WireTable:
         """The wire of the policy a policy builder returns for the function
         `identity`, the output of the builder's evaluation with the same field
         name, as distinct from the policy function the builder reads;
-        `identity` itself where no such output is."""
+        `identity` itself where no such output is. The function of a line
+        marked `!node` that writes the same name at another perch, the
+        candidate `c[>]`, is not the policy."""
         if identity.kind == "function":
             for row in self.table.primitive_rows:
                 if row.kind == "Evaluation" and row.builder in self.policy_blocks:
                     for output in row.outputs:
-                        if output.field == identity.field:
+                        if output.field == identity.field and output.perch in (
+                            None,
+                            identity.perch,
+                        ):
                             return output
         return identity
 
@@ -619,16 +586,14 @@ class WireTable:
 
 
 def _rebuilt(value, copier):
-    """One entry of a wire table made for another version
-    (`WireTable.for_version`): a dict, a list, a set and a tuple rebuilt of the
-    same type from their entries, since the table fills some of them as it is
-    read; a refusal copied without its notes, since a caller adds a note naming
-    its own position to the refusal it catches and the copy begins a list of
-    its own; every other value made by `copier`."""
+    """An entry of a wire table for another version: a container rebuilt of
+    its entries, a refusal copied without notes, else made by `copier`."""
     if type(value) is dict:
         return {copier(key): _rebuilt(item, copier) for key, item in value.items()}
     if type(value) in (list, set, tuple):
         return type(value)(_rebuilt(item, copier) for item in value)
+    # a caller adds a note naming its own position to the refusal it catches,
+    # and the copy begins a list of its own
     if isinstance(value, BaseException):
         made = copy.copy(value)
         made.__dict__.pop("__notes__", None)
@@ -675,9 +640,7 @@ def correspondence_wires(rows):
 
 def _admits_a_set(op):
     """Whether a row is the `Aggregation` of a relational line written with a
-    clause: a row whose output is its own unknown, with one output, one map,
-    the explicit side of its relation, and one equation, the line, a clause
-    statement."""
+    clause."""
     return (
         op.kind == "Aggregation"
         and bool(op.unknowns)
@@ -690,10 +653,7 @@ def _admits_a_set(op):
 
 def _set_valued_outputs(op, found):
     """The outputs of a row that carry a correspondence, given the wires
-    `found` to carry one: the output of a relational line written with a
-    clause; each output of a `Pullback` whose input at its place carries one;
-    and each output of an `Aggregation` whose map reads one. A row whose
-    output is its own unknown otherwise has none."""
+    `found` to carry one."""
     if _admits_a_set(op):
         return tuple(op.outputs)
     if op.unknowns or op.kind not in ("Aggregation", "Pullback"):
@@ -739,6 +699,24 @@ def connect(wires, boxes, *, inputs, outputs):
         boxes=tuple(b for b, _, _ in boxes),
         wires=(dom_wires, box_wires, cod_wires),
     )
+
+
+# the default identity of `named_bubble`: an explicit None stays None
+_PIECE = object()
+
+
+def named_bubble(wires, kind, diagram, name, inputs, outputs, *, data=(), identity=_PIECE):
+    """The bubble of the class `kind` named `name` around `diagram`, on the
+    sorts of the wires `inputs` and `outputs`, carrying `data` and named by
+    `identity`, by default the identity of the piece `name` names."""
+    made = kind(
+        diagram,
+        name=name,
+        dom=wires.tensor_of_sorts(inputs),
+        cod=wires.tensor_of_sorts(outputs),
+        data=data,
+    )
+    return with_identity(made, piece_identity(name) if identity is _PIECE else identity)
 
 
 def needed(boxes, outputs):

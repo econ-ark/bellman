@@ -5,7 +5,7 @@ topic: [applications]
 ---
 # Formal MDP: Consumption Stage (`cons_stage`)
 #no-port-cons
-> Source: the stage file `port-with-shocks/library/cons_stage.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository.
+> Source: the stage file `port-with-shocks/library/cons_stage.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository. The current consumption stage of the portfolio–consumption model, `applications/cons-port/declaration/stages/cons/cons.bl`, differs from this page: it begins at the decision perch with resources $m$, has no arrival perch, and carries no discount factor, since discounting is the separate stage `disc`, whose value is $\beta$ times its continuation value.
 
 ## Rosetta Stone
 
@@ -13,7 +13,7 @@ topic: [applications]
 |---|---|
 | Stage name | `cons_stage` |
 | Arrival state $x_{\prec}$ | $m$ |
-| Decision state $x$ | $m$ |
+| Decision state $x$ | $m_d$ (equal to $m$) |
 | Continuation state $x_{\succ}$ | $a$ |
 | Control | $c$ |
 | Exogenous shock | (none) |
@@ -38,19 +38,19 @@ $$
 
 ## Bellman Equation
 
-Since the arrival-to-decision transition is identity and there are no shocks, the arrival and decision value functions coincide.  The Bellman equation for this stage is:
+Since the arrival-to-decision transition is the identity and there are no shocks, the arrival and decision value functions coincide.  The Bellman equation for this stage is:
 
 $$
 v(m) = \max_{c \in \Gamma(m)} \left\{ \frac{c^{1-\rho}}{1-\rho} + \beta \, v_{\succ}(m-c) \right\},
 $$
 
-where $v_{\succ} \colon \mathbb{R}_+ \to \mathbb{R}$ is the continuation value function (supplied by the next stage or the next-period arrival value through inter-stage wiring).  The optimal policy is
+where $v_{\succ} \colon \mathbb{R}_+ \to \mathbb{R}$ is the continuation value function (supplied by the next stage, or by the next period's arrival value through a [connector](../../wiki/connector.md)).  The optimal policy is
 
 $$
 c^*(m) \coloneqq \operatorname*{arg\,max}_{c \in \Gamma(m)} \left\{ \frac{c^{1-\rho}}{1-\rho} + \beta \, v_{\succ}(m-c) \right\}.
 $$
 
-The arrival value function is the identity:
+The arrival value function equals the decision value function:
 
 $$
 v_{\prec}(m) = v(m).
@@ -62,7 +62,7 @@ $$
 v'(m) = \bigl(c^*(m)\bigr)^{-\rho}.
 $$
 
-Since the arrival transition is identity, $v'_{\prec}(m) = v'(m)$.
+Since the arrival transition is the identity, $v'_{\prec}(m) = v'(m)$.
 
 ## First-Order Conditions and EGM Representation
 
@@ -74,19 +74,19 @@ $$
 
 The endogenous grid method (EGM) exploits this by working on the continuation grid.  Given $v'_{\succ}(a)$ for each grid point $a$:
 
-1. **Inverse Euler.**  Recover consumption on the continuation grid:
+1. **Inverse Euler.**  Compute candidate consumption at each savings point $a$:
 
 $$
 \hat{c}(a) = \bigl(\beta \, v'_{\succ}(a)\bigr)^{-1/\rho}.
 $$
 
-2. **Reverse transition.**  Recover the endogenous decision-grid point:
+2. **Reverse transition.**  Compute the endogenous decision-grid point, the cash-on-hand at which saving $a$ is chosen:
 
 $$
 \hat{m}(a) = a + \hat{c}(a).
 $$
 
-This produces pairs $(\hat{m}(a), \hat{c}(a))$ on an endogenous grid, which are interpolated onto a regular $m$-grid to obtain $c^*(m)$.
+The candidate $\hat{c}$ is a function of savings, and the policy $c^*$ is a function of cash-on-hand. At each savings point where the Euler equation holds, the pair $(\hat{m}(a), \hat{c}(a))$ gives the policy value $c^*(\hat{m}(a)) = \hat{c}(a)$; these pairs on the endogenous grid are interpolated onto a regular $m$-grid to obtain $c^*(m)$.
 
 ## Forward Operator (Population Dynamics)
 

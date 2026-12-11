@@ -9,15 +9,14 @@ topic: [user-interface]
 
 ## The sources
 
-These files are the local copies of the three packages named by Solara 1.62.1's page template for its Vue 3 application. Each archive is refused unless its SHA-512 integrity matches the value below, recorded from the npm registry on 4 October 2026.
+These files are the local copies of the two packages that Solara 1.62.1's page template names for its Vue 3 application and that the Workbench's page loads. Each archive is refused unless its SHA-512 integrity matches the value below, recorded from the npm registry on 4 October 2026.
 
 | Package folder | Archive | SHA-512 integrity |
 |---|---|---|
 | `requirejs@2.3.6` | [https://registry.npmjs.org/requirejs/-/requirejs-2.3.6.tgz](https://registry.npmjs.org/requirejs/-/requirejs-2.3.6.tgz) | `sha512-ipEzlWQe6RK3jkzikgCupiTbTvm4S0/CAU5GlgptkN5SO6F3u0UD0K18wy6ErDqiCyP4J4YYe1HuAShvsxePLg==` |
-| `font-awesome@4.5.0` | [https://registry.npmjs.org/font-awesome/-/font-awesome-4.5.0.tgz](https://registry.npmjs.org/font-awesome/-/font-awesome-4.5.0.tgz) | `sha512-XGGY8CN/NT8e5fKOC/K7CESNQ3+2oYOfZqwZcKgEMtcmTiHtFIH+XZWRoU0HtcdwhtSkpWXLfTIUlTdJ4PhX8A==` |
 | `@widgetti/solara-vuetify3-app@5.2.0` | [https://registry.npmjs.org/@widgetti/solara-vuetify3-app/-/solara-vuetify3-app-5.2.0.tgz](https://registry.npmjs.org/@widgetti/solara-vuetify3-app/-/solara-vuetify3-app-5.2.0.tgz) | `sha512-9UMyjf9KASR9PucZ7848upx1gqOqlUnG5Hh5or5CTaN/Um+AxAHQGwv8x4fFJzco/OaccsWdtsqb3bmYAnBo+Q==` |
 
-The selection covers ipywidgets 8. It holds the files named in `solara/server/templates/solara.html.j2` at lines 20, 27, 249, 251 and 286, every file their stylesheets name with `url()`, and the application's additional script chunks and license file. Two groups of files are left out, and a section below describes each: the files for ipywidgets 7, and the font sources that no browser able to run the page requests. The Font Awesome path is the default in `solara/server/settings.py`. The Workbench requires Vue 3 and runs Solara in production mode. This selection implements unit G's G-D12 and C15.
+The selection covers ipywidgets 8. It holds the files named in `solara/server/templates/solara.html.j2` at lines 20, 249, 251 and 286, every file their stylesheets name with `url()`, and the application's additional script chunks and license file. Two groups of files are left out, and a section below describes each: the files for ipywidgets 7, and the font sources that no browser able to run the page requests. The Workbench requires Vue 3 and runs Solara in production mode. This selection implements unit G's G-D12 and C15.
 
 ## The version of ipywidgets
 
@@ -31,9 +30,9 @@ If the page ran under ipywidgets 7, it would ask for those files. Solara would t
 
 A stylesheet offers each font face in two to five formats. A browser requests the first source whose format it reads.
 
-Since 15 November 2026 the function `fallback_sources` of `fetch.py` leaves out the sources that no browser able to run the page requests. They are 55 files, 4,097,656 bytes, in the Embedded OpenType, TrueType, WOFF and SVG formats.
+Since 15 November 2026 the function `fallback_sources` of `fetch.py` leaves out the sources that no browser able to run the page requests. They are 51 files, 3,435,573 bytes, in the Embedded OpenType, TrueType and WOFF formats.
 
-In each of the 35 `@font-face` rules of the three stylesheets the source that stays is in the WOFF2 format. It is a file in 29 rules, and data written in the stylesheet in 6.
+In each of the 34 `@font-face` rules of the two stylesheets the source that stays is in the WOFF2 format. It is a file in 28 rules, and data written in the stylesheet in 6.
 
 Leaving the other sources out is safe because every browser that can run the page reads WOFF2. Solara's scripts use the optional chaining operator `?.`. Chrome and Edge read that operator from version 80, Firefox from 74 and Safari from 13.1, and each of those versions reads WOFF2.
 
@@ -41,9 +40,9 @@ No stylesheet is rewritten, so each still names the files left out. If a client 
 
 ## The command
 
-From the repository root, run `venv/bin/python packages/bellman-workbench/js/solara-cdn/fetch.py`. It fetches the three pinned archives, checks their integrity, replaces only `bellman_workbench/solara-cdn/`, writes its notices, and prints the record below. The script reads the existing Solara distribution's license and the STIX Two Math notice from the graph's package assets; it fetches no license from another site.
+From the repository root, run `venv/bin/python packages/bellman-workbench/js/solara-cdn/fetch.py`. It fetches the two pinned archives, checks their integrity, replaces only `bellman_workbench/solara-cdn/`, writes its notices, and prints the record below. The script reads the license of the installed Solara distribution; it fetches no license from another site.
 
-## The record of the fetch of 15 November 2026
+## The record of the fetch of 22 November 2026
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
@@ -81,15 +80,13 @@ From the repository root, run `venv/bin/python packages/bellman-workbench/js/sol
 | `bellman_workbench/solara-cdn/@widgetti/solara-vuetify3-app@5.2.0/dist/main8.css` | 1,024,101 | `189800ae3ca8b00ac15080ef80f5de89fb7f283584a9c6afb9d51b97dfd02b1f` |
 | `bellman_workbench/solara-cdn/@widgetti/solara-vuetify3-app@5.2.0/dist/solara-vuetify-app8.min.js` | 3,898,817 | `7992f32ba41c3d3c4f4221429f404c07b84e226354e62e431c8ffbdaa7cd4fcd` |
 | `bellman_workbench/solara-cdn/@widgetti/solara-vuetify3-app@5.2.0/dist/solara-vuetify-app8.min.js.LICENSE.txt` | 3,835 | `0bb98850bf294a4a80b411b27194cb3ae8ae8b33da240a7bbbe697ef6c81d553` |
-| `bellman_workbench/solara-cdn/LICENSES.txt` | 8,259 | `9de630c062601c83ef386e6f5288d7cff4021ba9f350dd4b7cafd4a43e6da9e7` |
-| `bellman_workbench/solara-cdn/font-awesome@4.5.0/css/font-awesome.min.css` | 27,466 | `ddd92f10ad162c7449eff0acaf40598c05b1111739587edb75e5326b6697c5d5` |
-| `bellman_workbench/solara-cdn/font-awesome@4.5.0/fonts/fontawesome-webfont.woff2` | 66,624 | `ff82aeed6b9bb6701696c84d1b223d2e682eb78c89117a438ce6cfea8c498995` |
+| `bellman_workbench/solara-cdn/LICENSES.txt` | 2,820 | `e528c2dd271f209faa56bae598493e7b035a89a9931ec8963c0da426865e1ab3` |
 | `bellman_workbench/solara-cdn/requirejs@2.3.6/require.js` | 86,483 | `9485f0917f97fcf4f63a5ea365200ffd57f123f451382a2f9a1ad2e2fd51ac9b` |
 
-38 files, 6,675,593 bytes. Of these, 37 are selected package files totaling 6,667,334 bytes; `LICENSES.txt` is 8,259 bytes.
+36 files, 6,576,064 bytes. Of these, 35 are selected package files totaling 6,573,244 bytes; `LICENSES.txt` is 2,820 bytes.
 
-The fetch of 5 October 2026 copied 98 files, 15,912,488 bytes. Of the 38 files of this record, 37 hold the same bytes as on that day. `LICENSES.txt` differs in one sentence, which names the one license file that now stands beside the application's scripts. The other 60 files of that day are now left out: the 55 font sources and the five files for ipywidgets 7.
+The fetch of 5 October 2026 copied 98 files, 15,912,488 bytes. Of the 36 files of this record, 35 hold the same bytes as on that day. `LICENSES.txt` differs: one sentence names the one license file that now stands beside the application's scripts, and the notices are those of two packages. The other 62 files of that day are now left out: 55 font sources, the five files for ipywidgets 7, and the stylesheet and the font of a third package that the page no longer loads.
 
 ## The notices
 
-`LICENSES.txt` names each package folder and its declared license. It preserves the author and license comments of RequireJS and Font Awesome, the MIT text from the installed `solara-ui` distribution, and the SIL Open Font License 1.1 text from the STIX Two Math notice for Font Awesome's fonts. The Solara application's `LICENSE.txt` file stands beside its scripts and retains the notices of the packages they include. The archives contain no separate top-level license file. These local notices and the fetch record accompany the installed files.
+`LICENSES.txt` names each package folder and its declared license. It preserves the author and license comments of RequireJS and the MIT text from the installed `solara-ui` distribution. The Solara application's `LICENSE.txt` file stands beside its scripts and retains the notices of the packages they include. The archives contain no separate top-level license file. These local notices and the fetch record accompany the installed files.

@@ -1,5 +1,4 @@
 -- stage.asdl — the stage additions (typing) to the core.
--- Commentary: spec_0.3-dynsym.md §3.2.
 
 entry     += Typer(typer typing)              -- the attachment
 index     += At(perch)                        -- placement open
@@ -90,9 +89,9 @@ classifier += Method(word m)                  -- policy.method : !egm(tol=tol_v)
 classifier += Grid(grid g)                    -- policy.grid : !Cartesian(a=(a_min, a_max, n_a)),
                                               -- !Points(nodes=P) or !Fibred(base=…, fibre=…)
 classifier += Constancy
-argument   += ExpressionArgument(expr value)  -- a grid argument given by a sum
+argument   += ExpressionArgument(expr value)  -- the sum or difference of a constant and a setting
 
--- The grid of a place is one outer grid word (AMD-MT-003 build contract §2).
+-- The grid of a place is one outer grid word.
 -- Each constructor carries the predicate words written after `require`, by
 -- their names, `require=!UniformCartesian` or `require=(!Empty, !Cartesian)`;
 -- the words are predicates on the resulting grid, not components, and

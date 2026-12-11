@@ -15,7 +15,13 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "app",
+      "dmg",
+      "nsis",
+      "appimage",
+      "deb"
+    ],
     "category": "Education",
     "shortDescription": "Read Bellman models beside their source files",
     "fileAssociations": [
@@ -29,7 +35,8 @@
       }
     ],
     "macOS": {
-      "minimumSystemVersion": "11.0"
+      "signingIdentity": "-",
+      "minimumSystemVersion": "14.0"
     },
     "linux": {
       "deb": {

@@ -1,104 +1,12 @@
 """The selection of the connections between the stage occurrences of a
-trellis: the one operation that resolves the endpoints
-an author writes, groups the candidates of inference, establishes the
-compatibility of each pair, selects the unique admissible inferred pairs
-and certifies the complete routes, from the placed stage occurrences, the
-authored connectors of each period, the indexed inter-period mappings and
-the effective period bindings.
+trellis: the authored pairs resolved, the unique admissible inferred pairs
+selected, and the complete routes certified.
 
-A field of a stage occurrence is identified by its period, its stage key,
-its perch and its local name: `cons.a` and `port.a` are two fields. A
-**use** eligible for a connection is a state field at the continuation
-perch, which leaves its stage, or at the entry perch, which enters it.
-An authored connector may also pair a continuation value requirement
-with a value supplied at the entry perch. An authored endpoint resolves to exactly one
-eligible use: a bare name `a` where one use of that name stands at the
-perch in the period, a qualified name `cons.a` naming the exact stage key
-before the final dot, a keyed connector `{from: cons, to: port, fields:
-{a: b}}` naming the two stages. An endpoint with no use or several is a
-diagnostic naming the address and the candidates, and makes no pair; a
-type makes no bare endpoint unambiguous. The authored pairs are resolved as
-one group, before any inference, and claim their uses; an inferred
-candidate is a same-name pair of uses no authored pair claims, in the
-forward direction within a period, kept with every other candidate of the
-same destination stage.
-
-**Compatibility** (§3.3) is established for each pair from the declared
-sets of its two uses, each read through the sets its own stage defines by
-name: the set the continuation use writes lies in the set the arrival use
-reads where the two resolved terms are one term, or where the package
-decides the pair, a real set, an integer set or an interval with numeric
-endpoints against another (`typing.sets.within`), or products of such sets
-coordinate by coordinate. A set written with one condition that compares
-the name it binds with a bound, `{x : ℝ | x > 0}`, is decided as the
-interval with that bound, `(0, inf)`, within the set that the condition
-restricts (`_one_bound`). A bound written as a parameter name is one bound
-on both sides where the two stages stand in one period, since a parameter
-name names one parameter of the period (§2.3); the same spelling in two
-periods names two parameters and proves nothing, and the comparison is
-then made at the values the effective bindings supply, the result naming
-the bindings it read. A bound that names a derived parameter is read at
-the value its definition takes at those bindings. A set with category codes
-(`typing.category_codes.coded_meaning`: a set marked `!categories`, a
-restriction of one, or a product with such a coordinate) is compared by its
-codes, read before any name is resolved: the pair is compatible only where
-each code the writing set may hold is a member of the reading set and
-stands there for the same category, coordinate by coordinate, and a set with
-codes and a set without them are incompatible. Every other
-comparison, a set with several conditions or with a condition of another
-form, a finite set or a bound without a value among them, is **not
-established**: it is never accepted by optimism. An
-authored pair that is incompatible or not established stands among the
-pairs with its reason and a diagnostic, and certifies no complete route.
-
-**Inference** selects a candidate pair only where its compatibility is
-established and the choice is unique in a globally consistent set: one
-compatible candidate for the arrival use, that continuation use the unique
-candidate of one arrival use, and no cycle among the selected pairs: every
-inferred pair whose two stages lie in one strongly connected component of
-the graph of the authored and the selected pairs is withdrawn, whatever
-the order the pairs were read in. Where two candidates compete, or two
-directions close a cycle, the pairs stay unresolved with the reason
-recorded, and no tie is broken.
-
-**A route** is the set of selected pairs from one source stage, on one
-branch where the source branches, into one destination stage. It is
-certified where it carries the complete ordered state tuple, every arrival
-coordinate of the destination supplied once by a continuation coordinate of
-the source's branch and every coordinate of that branch mapped, so that the
-pairs give a coordinate permutation; where every pair is compatible; where
-the source's forward builders graph writes the joint law of that branch on
-those coordinates, the finite measure that holds the branch's mass; and
-where the backward components agree: the arrival value functions the
-destination supplies answer the continuation value functions the source's
-branch requires, each required component paired with a supplied one of its
-role. Explicit pairs are resolved first, then equal names with perch marks
-removed, and finally a sole remaining pair when the required field is
-not kept. The supplied function may depend only on states that the state
-pairs associate with permitted coordinates of the required field. Its
-result set must lie in the required set. An authored cycle that includes a route, or a second authored claim
-on one of its continuation fields, withholds its certificate. A
-nonnegative marginal value admits zero and so
-does not satisfy a strictly positive requirement. One coordinate from each
-of two mutually exclusive branches supplies no jointly available state;
-separate marginals supply no joint law. Nothing is differentiated and no
-kernel is executed.
-
-`select_connections` constructs no stage, binds no value, reads no file
-and changes nothing it is given; it answers one immutable `Selection`,
-from which the public joins (`bellman.factory.joins`), the drawings, the
-Model Explorer view and the source writer (`file_entries.connector_entry`)
-project their answers, so that no second rule decides a pair.
-`trellis_selection` is the selection of an elaborated or specified
-trellis, read from its periods, its inter-period mappings and the
-calibration each occurrence holds; `connection_report` presents it, with
-the diagnostics of the authored connectors that resolve to no certified
-pair, from the occurrences of the same reading and no other, so that a
-trellis whose connector resolves to no pair is a draft, a trellis answered
-with the diagnostics of its selection standing, and no second set of
-stage graphs is made for the report. Nothing is
-written on the trellis dictionary: a change of a connector or of a bound
-value changes the next reading's selection and no occurrence.
+A **use** is a state field eligible for a connection: at the continuation
+perch, which leaves its stage, or at the entry perch, which enters it. A
+**route** is the set of selected pairs from one source stage, on one branch,
+into one destination stage. A comparison the package does not decide is not
+established, and never counts as compatible.
 """
 
 from __future__ import annotations
@@ -114,13 +22,14 @@ from bellman.fold.block_lines import blocks_in_file_order, header_of, parameter_
 from bellman.fold.derived_parameters import derived_order, derived_value
 from bellman.fold.stage_fold import stage_blocks_of
 from bellman.fold.stage_names import StageNames, lines_of
+from bellman.fold.wire_terms import term_nodes
 from bellman.native.identity import Identity
 from bellman.native.records import Condition
 from bellman.native.provenance import source_description
-from bellman.native.versions import StageVersion
+from bellman.native.versions import StageVersion, stored
 from bellman.refusals import Diagnostic, FactoryError, written_kind
 from bellman.stage.grains import graph_of, graph_refusal
-from bellman.stage.stage_answers import branches, entry_perch, fields
+from bellman.stage.stage_answers import branches, entry_perch, variables
 from bellman.syntax import terms as T
 from bellman.syntax.source import bound_name, bracket_of, to_source
 from bellman.syntax.vocabulary import DOC, VALUE_ROLES
@@ -148,7 +57,7 @@ __all__ = [
 # the two sides of a connector an eligible use stands on, named by the
 # perch of the usual case: a use at the continuation perch writes, a use at
 # the stage's entry perch reads, the arrival perch or, for a stage that
-# declares none, the decision perch (`_side`; AMD-MB-001 P2)
+# declares none, the decision perch (`_side`)
 WRITING, READING = "cntn", "arvl"
 # the origin of a pair
 AUTHORED, INFERRED = "authored", "inferred"
@@ -162,7 +71,7 @@ _KEYED = ("from", "to", "fields")
 # supplied one where no connector writes its pair (`EXPLICIT_PAIR`):
 # `_paired` takes a written pair first, then equal names, then the one
 # field left on each side; the pairing by the coordinates two marginal
-# values' names declared is retired with the marginal roles (AMD-MB-001 R2)
+# values' names declared is retired with the marginal roles
 PAIRING_RULES = ("one wire per role", "equal name")
 EXPLICIT_PAIR = "explicit connector"
 # A constructed draft retains semantic conflicts. Operations that require a
@@ -174,8 +83,8 @@ class FieldUse(NamedTuple):
     """One eligible use of a state field: the period `h`, the stage `key`,
     the `perch`, `cntn` for a field that leaves the stage and the entry
     perch for one that enters it, `arvl` or, for a stage that declares no
-    arrival perch, `dcsn` (AMD-MB-001 P2), the local `field` name and the `branch`, the label of
-    the branch whose block writes a continuation field, None elsewhere."""
+    arrival perch, `dcsn`, the local `field` name and the `branch`, the label
+    of the branch whose block writes a continuation field, None elsewhere."""
 
     h: int
     key: str
@@ -381,24 +290,12 @@ def select_connections(periods, inter_connectors, calibrations=None, *, first=0)
                     _sources(p for a, b in zip(cycle, cycle[1:]) for p in edges[a][b]),
                 )
             )
-    cyclic_components = (
-        _components(edges)
+    component_of = (
+        _component_of(edges)
         if any(d.rule in ("authored-cycle", "selected-cycle") for d in diagnostics)
-        else ()
+        else {}
     )
-    component_of = {
-        node: component
-        for component in cyclic_components
-        if len(component) > 1
-        for node in component
-    }
-    cyclic_pairs = {
-        pair
-        for pair in selected
-        if component_of.get((pair.writing.h, pair.writing.key)) is not None
-        and component_of[pair.writing.h, pair.writing.key]
-        is component_of.get((pair.reading.h, pair.reading.key))
-    }
+    cyclic_pairs = {pair for pair in selected if _on_cycle(pair, component_of)}
     routes = []
     built = _routes(selected, types, value_pairs, diagnostics)
     for route, depends_on in _conflicted_routes(built, diagnostics, cyclic_pairs):
@@ -444,12 +341,8 @@ def _sources(pairs):
 
 
 def _conflicted_routes(routes, diagnostics, cyclic_pairs):
-    """Withhold route certificates affected by a duplicate source claim or
-    an authored cycle, including edges omitted from a cycle witness. Other
-    routes retain their own certificate. Answers each route paired with the
-    address of the diagnostic its withholding rests on, the cycle's or the
-    claim's, which the route's own diagnostic names as `depends_on`, and
-    with None where the route keeps its certificate."""
+    """Each route, its certificate withheld where a duplicate claim or an
+    authored cycle affects it, with the address of that diagnostic or None."""
     claimed_twice = {
         pair.writing: diagnostic.address
         for diagnostic in diagnostics
@@ -487,11 +380,10 @@ def _conflicted_routes(routes, diagnostics, cyclic_pairs):
 
 
 def _digest(stage):
-    """The key under which the readings of one construction are kept: the
-    text's digest with the digest of each addition read into it, since two
-    occurrences of one text with different additions declare different
-    fields (specification 0.7, F42); the object itself where the stage holds
-    no digest."""
+    """The key of the readings of one construction: the text's digest with the
+    digest of each addition, or the stage's id where it holds no digest."""
+    # two occurrences of one text with different additions declare different
+    # fields
     provenance = stage.provenance
     if not provenance.get("sha256"):
         return id(stage)
@@ -499,11 +391,8 @@ def _digest(stage):
 
 
 def _uses(periods, first=0):
-    """Every eligible use of the trellis, in period, key and header order,
-    the periods numbered from `first`: the state fields at the continuation
-    and the arrival perch of each stage occurrence, a continuation field
-    with the label of the branch whose block writes it; and the declared
-    set of each use, by `(h, key, perch, field)`."""
+    """Every eligible use of the trellis, in period, key and header order, and
+    the declared set of each use, by `(h, key, perch, field)`."""
     found, domains, readings = [], {}, {}
     for h, period in enumerate(periods, first):
         for key, stage in period["stages"].items():
@@ -523,7 +412,7 @@ def _uses(periods, first=0):
                     for label, written in branches(stage).items()
                     for identity in written
                 }
-                readings[digest] = fields(stage), labels, entry_perch(stage)
+                readings[digest] = variables(stage), labels, entry_perch(stage)
             table, labels, entry = readings[digest]
             for identity, sort in table.items():
                 if sort.role != "state" or sort.perch not in (WRITING, entry):
@@ -553,8 +442,7 @@ def _value_uses(types):
 
 def _side(perch):
     """The side of a connector a use at `perch` stands on: `WRITING` at the
-    continuation perch, `READING` at the entry perch, the arrival perch or,
-    for a stage that declares none, the decision perch (AMD-MB-001 P2)."""
+    continuation perch, `READING` at the entry perch."""
     return WRITING if perch == WRITING else READING
 
 
@@ -592,12 +480,8 @@ class _Index:
 
 
 def _authored_connections(periods, inter_connectors, index, *, first=0):
-    """Resolve authored entries against an existing index of eligible uses.
-
-    Return the pairs, diagnostics and set of reserved endpoints.
-    Each writing use is claimed at most once; a resolved endpoint stays
-    reserved when its other endpoint fails. No type or route is checked.
-    """
+    """The authored pairs resolved against the index of eligible uses, with the
+    diagnostics and the reserved endpoints; no type or route is checked."""
     pairs, diagnostics, claimed, reserved = [], [], {}, set()
     value_pairs = {}
     for h, period in enumerate(periods, first):
@@ -642,13 +526,8 @@ def _authored(
     *,
     value_pairs,
 ):
-    """The pairs the connector at `address` writes, from the continuation
-    uses of `periods[h_from]` to the arrival uses of `periods[h_to]`,
-    appended to `pairs`, each writing use claimed once; an endpoint that
-    resolves to no use or several, a keyed connector of another shape and
-    a writing use claimed twice are appended to `diagnostics`. Each resolved
-    endpoint is reserved against inference even when its other endpoint
-    fails, so inference cannot replace the requested arrow."""
+    """The pairs the connector at `address` writes from `periods[h_from]` to
+    `periods[h_to]`, appended to `pairs`, and its faults to `diagnostics`."""
     what = "inter-period mapping" if between else "connector"
     if not isinstance(connector, Mapping):
         diagnostics.append(
@@ -697,23 +576,22 @@ def _authored(
         source_entry = (source_address, str(source), str(target))
         owner, role = index, "state"
         source_name, target_name = str(source), str(target)
-        if index.values is not None:
-            values = index.values
-            state_from = index.resolve(source_name, h_from, WRITING, from_key)
-            state_to = index.resolve(target_name, h_to, READING, to_key)
-            value_from = values.resolve(_bare_field(source_name), h_from, WRITING, from_key)
-            value_to = values.resolve(_bare_field(target_name), h_to, READING, to_key)
-            if state_from and state_to and value_from and value_to:
-                diagnostics.append(Diagnostic(
-                    "endpoint-ambiguous", address,
-                    f"{source!r} and {target!r} name both state and value pairs; "
-                    "qualify the fields with their stage keys",
-                    tuple(state_from + state_to + value_from + value_to), (source_entry,),
-                ))
-                continue
-            if not (state_from and state_to) and (value_from or value_to):
-                owner, role = values, "value"
-                source_name, target_name = _bare_field(source_name), _bare_field(target_name)
+        values = index.values
+        state_from = index.resolve(source_name, h_from, WRITING, from_key)
+        state_to = index.resolve(target_name, h_to, READING, to_key)
+        value_from = values.resolve(_bare_field(source_name), h_from, WRITING, from_key)
+        value_to = values.resolve(_bare_field(target_name), h_to, READING, to_key)
+        if state_from and state_to and value_from and value_to:
+            diagnostics.append(Diagnostic(
+                "endpoint-ambiguous", address,
+                f"{source!r} and {target!r} name both state and value pairs; "
+                "qualify the fields with their stage keys",
+                tuple(state_from + state_to + value_from + value_to), (source_entry,),
+            ))
+            continue
+        if not (state_from and state_to) and (value_from or value_to):
+            owner, role = values, "value"
+            source_name, target_name = _bare_field(source_name), _bare_field(target_name)
         writing = _one(
             owner,
             source_name,
@@ -738,6 +616,8 @@ def _authored(
             source_entry,
             role=role,
         )
+        # a resolved endpoint is reserved against inference even when its other
+        # endpoint fails, so that inference cannot replace the requested arrow
         if role == "state":
             reserved.update(use for use in (writing, reading) if use is not None)
         elif writing is not None and reading is None:
@@ -794,8 +674,7 @@ def _bare_field(token):
 
 def _one(index, token, h, perch, key, address, diagnostics, between, source_entry, *, role="state"):
     """The one use the endpoint `token` names, or None with a diagnostic
-    appended: `endpoint-unresolved` for no use, `endpoint-ambiguous` for
-    several, which names them."""
+    appended, `endpoint-unresolved` or `endpoint-ambiguous`."""
     found = index.resolve(token, h, perch, key)
     side = "continuation" if perch == WRITING else "arrival"
     where = f"periods[{h}]" if key is None else f"{key} in periods[{h}]"
@@ -834,8 +713,8 @@ def _one(index, token, h, perch, key, address, diagnostics, between, source_entr
             Diagnostic(
                 "endpoint-unresolved",
                 address,
-                f"{token!r} names no {side} {role} field of {where}{pair}; the {side} "
-                f"{role} fields {there} are {', '.join(held) or 'none'}",
+                f"{token!r} names no {side} {role} of {where}{pair}; the {side} "
+                f"{role}s {there} are {', '.join(held) or 'none'}",
                 source_entries=(source_entry,),
             )
         )
@@ -844,9 +723,9 @@ def _one(index, token, h, perch, key, address, diagnostics, between, source_entr
         Diagnostic(
             "endpoint-ambiguous",
             address,
-            f"{token!r} names {len(found)} {side} {role} fields of {where}{pair}: "
+            f"{token!r} names {len(found)} {side} {role}s of {where}{pair}: "
             + ", ".join(f"{use.key}.{use.field}" for use in found)
-            + "; write the stage key before the field, `<key>.<field>`",
+            + "; write the stage key before the name, `<key>.<name>`",
             tuple(found),
             (source_entry,),
         )
@@ -858,9 +737,8 @@ def _one(index, token, h, perch, key, address, diagnostics, between, source_entr
 
 
 def _edges(pairs):
-    """The dependency graph the pairs within each period form, from the
-    writing stage to the reading stage: `{position: {position: [pairs]}}`,
-    a pair between periods and a pair from a stage to itself left out."""
+    """The dependency graph the pairs within each period form, from the writing
+    stage to the reading stage: `{position: {position: [pairs]}}`."""
     edges = {}
     for pair in pairs:
         if pair.writing.h != pair.reading.h or pair.writing.key == pair.reading.key:
@@ -873,8 +751,7 @@ def _edges(pairs):
 
 def _cycles(edges):
     """The cycles of the graph `edges`, one per back edge of a depth-first
-    walk, each as the closed path of positions it runs through; the walk
-    keeps its own stack and recurses nowhere."""
+    walk, each as the closed path of positions it runs through."""
     state, path, found = {}, [], []
     for start in list(edges):
         if start in state:
@@ -902,11 +779,8 @@ def _cycles(edges):
 
 
 def _authored_cycles(pairs, diagnostics):
-    """The cycles among the authored pairs within each period, each appended
-    to `diagnostics` as `authored-cycle`. The dependency runs from the
-    writing stage to the reading stage; two authored pairs in opposite
-    directions between two stages are a cycle, two in one direction are
-    not."""
+    """The cycles among the authored pairs within each period, each appended to
+    `diagnostics` as `authored-cycle`."""
     edges = _edges(pairs)
     for cycle in _cycles(edges):
         named = "; ".join(
@@ -928,13 +802,8 @@ def _authored_cycles(pairs, diagnostics):
 
 
 def _candidates(periods, index, pairs, reserved, first=0):
-    """The candidate groups of inference, one per destination stage that
-    has a candidate, and the number of same-name pairs excluded: a
-    candidate is a continuation use of one stage and an arrival use of
-    another stage of the same period with the same name, neither reserved by
-    an authored endpoint, from a source the destination does not reach through
-    the authored pairs; a self-pair is no candidate. The periods are
-    numbered from `first`."""
+    """The candidate groups of inference, one per destination stage that has a
+    candidate, and the number of same-name pairs excluded."""
     reached = _reach(pairs)
     groups, excluded = [], 0
     for h, period in enumerate(periods, first):
@@ -974,12 +843,7 @@ def _candidates(periods, index, pairs, reserved, first=0):
 def _reach(pairs):
     """The positions each position reaches through the authored pairs
     within its period, transitively."""
-    edges = {}
-    for pair in pairs:
-        if pair.writing.h == pair.reading.h and pair.writing.key != pair.reading.key:
-            edges.setdefault((pair.writing.h, pair.writing.key), set()).add(
-                (pair.reading.h, pair.reading.key)
-            )
+    edges = _edges(pairs)
     reached = {}
     for start in edges:
         seen, stack = set(), list(edges[start])
@@ -1015,34 +879,33 @@ class _Text:
     digest), the names of its parameters, the
     continuation state fields of each branch and of the stage, the state
     fields of its entry perch (`entry`, the arrival perch or, for a stage
-    that declares none, the decision perch; AMD-MB-001 P2), the joint
+    that declares none, the decision perch), the joint
     measures its forward builders graph writes at the continuation perch
     by branch label, the function wires its backward builders graph
     requires at the continuation perch and supplies at the entry perch,
     and the reason either graph is not constructed."""
 
     def __init__(self, stage):
-        self.name = stage.name
         self.entry = entry_perch(stage)
         self.definitions = {
             definition.identity.field: definition.equations[0]
-            for definition in stage.definitions.values()
+            for definition in stored(stage, "definitions").values()
             if definition.kind == "set" and definition.equations
         }
         self.functions = {
             definition.identity.field: definition.equations[0]
-            for definition in stage.definitions.values()
+            for definition in stored(stage, "definitions").values()
             if definition.kind == "function" and definition.equations
             and isinstance(definition.equations[0], T.FuncDef)
         }
         self.categories = {
             definition.identity.field: definition.categories
-            for definition in stage.definitions.values()
+            for definition in stored(stage, "definitions").values()
             if definition.kind == "set" and definition.categories is not None
         }
         self.digest = stage.provenance.get("sha256")
         self.parameters = frozenset(parameter_sets(stage))
-        table = fields(stage)
+        table = variables(stage)
         self.writing_fields = tuple(
             identity.field
             for identity, sort in table.items()
@@ -1157,7 +1020,7 @@ class _Types:
         gives its name no value and is refused nowhere."""
         if position not in self._derived:
             mapping, found = self.calibrations.get(position) or {}, {}
-            for definition in derived_order(self.stage(position).definitions):
+            for definition in derived_order(stored(self.stage(position), "definitions")):
                 try:
                     found[definition.identity.field] = derived_value(
                         definition.equations[0], {**mapping, **found}
@@ -1220,10 +1083,8 @@ class _Types:
 
 
 def _bounds(term):
-    """The names a set term writes as bounds, `a_min` in `[a_min, inf)`:
-    every constant symbol inside it but the infinity and, inside a set with
-    conditions, the name that the set binds, the `x` of `{x : ℝ | x >
-    a_min}`, which is the variable of the conditions."""
+    """The names a set term writes as bounds, `a_min` in `[a_min, inf)`: every
+    constant symbol in it but `inf` and the names its comprehensions bind."""
     found = set()
 
     def walk(value, bound=frozenset()):
@@ -1272,9 +1133,8 @@ def _interval_calls(term, functions, endpoint=False, active=frozenset()):
 
 
 def _valued(term, values):
-    """The set term with each bound named in `values` replaced by its
-    number, `[a_min, inf)` at `a_min = 1` being `[1, inf)` and at
-    `a_min = -1` being `[-1, inf)`."""
+    """The set term with each bound named in `values` replaced by its number,
+    `[a_min, inf)` at `a_min = 1` being `[1, inf)`."""
     if (
         isinstance(term, T.Sym)
         and isinstance(term.symbol, T.Constant)
@@ -1285,9 +1145,7 @@ def _valued(term, values):
             # an integral value is written as the integer, as
             # `sets.set_of_bounds` writes an endpoint
             value = int(value) if float(value).is_integer() else float(value)
-        # the grammar writes a sign as the negation of a magnitude
-        number = T.Number(abs(value))
-        return T.Neg(number) if value < 0 else number
+        return _number_term(value)
     if dataclasses.is_dataclass(term) and not isinstance(term, type):
         changes = {}
         for field in dataclasses.fields(term):
@@ -1303,22 +1161,8 @@ def _valued(term, values):
 
 
 def _within(inner, outer, inner_values=None, outer_values=None):
-    """Whether the resolved set `inner` lies in the resolved set `outer`,
-    each read at its occurrence's parameter values: True or False where the
-    package decides the pair, a real set, an
-    integer set or an interval with numeric endpoints against another
-    (`typing.sets.within`), two products of equal length coordinate by
-    coordinate, two finite index sets by their members, where a field valued
-    in the set connects whenever every member of the writing set is a member
-    of the reading set, and two sets of functions, where a field valued in
-    functions on an index set connects only when the two index sets have the
-    same members in the same order, since an array passed unchanged would
-    exchange values at keys otherwise, and the entry sets are included. A
-    set with one condition that compares the name it binds with a bound is
-    decided as the interval it denotes at the values (`_one_bound`). None
-    otherwise, a set with other conditions or a product against a scalar set
-    among the undecided, unless the two are one term whose conditions read
-    numbers and names alone (`_conditions_in_names`)."""
+    """Whether the resolved set `inner` lies in the resolved set `outer`, each
+    read at its occurrence's parameter values; None where not decided."""
     inner_values, outer_values = inner_values or {}, outer_values or {}
     if inner == outer and inner_values == outer_values and _conditions_in_names(inner):
         return True
@@ -1331,6 +1175,9 @@ def _within(inner, outer, inner_values=None, outer_values=None):
             for a, b in zip(inner.factors, outer.factors)
         ]
         return False if False in answers else (True if all(answers) else None)
+    # a field valued in functions on an index set connects only where the two
+    # index sets have the same members in the same order, since an array
+    # passed unchanged would exchange values at keys otherwise
     if isinstance(inner, T.Functions) or isinstance(outer, T.Functions):
         if not (isinstance(inner, T.Functions) and isinstance(outer, T.Functions)):
             return False
@@ -1390,16 +1237,8 @@ def _conditions_in_names(term):
 
 
 def _one_bound(term, values=None):
-    """The set that a set with one condition denotes at the parameter values
-    `values`, where the condition compares the name that the set binds with
-    a bound that is a number at the values, and the set that it restricts is
-    a real set or an interval with numeric endpoints: `{x : ℝ | x > a_min}`
-    at `a_min = 0` is `(0, inf)`, and `{x : ℝ₊ | x < 5}` is `[0, 5)`, the
-    members of the restricted set that lie in the interval from the bound
-    (`typing.sets.meet`). Every other term is answered as it is: a set with
-    several conditions, a condition of another form, a bound without a
-    value, a restricted set of another form, and a set that holds no
-    number."""
+    """The set at `values` of a set whose one condition compares the name it
+    binds with a bound, `{x : ℝ | x > 0}` as `(0, inf)`; others as they are."""
     if not isinstance(term, T.Comprehension) or term.base is None or len(term.conds) != 1:
         return term
     name, (condition,) = bound_name(term.bound), term.conds
@@ -1433,8 +1272,7 @@ def _one_bound(term, values=None):
 
 def _domain_members(functions, values):
     """The members of each index set of a collection's domain at the values,
-    one tuple per factor in the domain's order, so that two collections are
-    compared key by key; None where a factor's members are not decided."""
+    one tuple per factor, or None where a factor's members are undecided."""
     domain = functions.domain
     factors = domain.factors if isinstance(domain, T.Product) else (domain,)
     members = tuple(sets.finite_members(factor, values, {}) for factor in factors)
@@ -1445,8 +1283,7 @@ def _domain_members(functions, values):
 
 def _order_detail(inner, outer, inner_values=None, outer_values=None):
     """The words added to the reason of an incompatible pair of collections
-    whose index sets hold the same members in another order: an array passed
-    unchanged would exchange values at keys."""
+    whose index sets hold the same members in another order, or nothing."""
     if not (isinstance(inner, T.Functions) and isinstance(outer, T.Functions)):
         return ""
     writing = _domain_members(inner, inner_values or {})
@@ -1472,8 +1309,7 @@ def _order_detail(inner, outer, inner_values=None, outer_values=None):
 
 def _evaluated(term):
     """A set term with every bound or member written as arithmetic of numbers
-    replaced by its number, read through the one arithmetic interpretation,
-    so that `{0, …, J − 1}` at `J = 3` is compared as `{0, …, 2}`."""
+    replaced by its number."""
     if isinstance(term, (T.Add, T.Sub, T.Mul, T.Div, T.Pow, T.Neg)):
         value = sets.number_at(term, {}).value
         if value is not None:
@@ -1502,9 +1338,8 @@ def _evaluated(term):
 
 
 def _number_term(value):
-    """The term of a number a bound or a member evaluates to: an integer as
-    the integer, a ratio as its double, a negative number as the negation of
-    its magnitude, which is how the grammar writes a sign."""
+    """The term of a number a bound or a member evaluates to, a negative number
+    as the negation of its magnitude, as the grammar writes a sign."""
     if not isinstance(value, (int, float)):
         value = int(value) if value.denominator == 1 else float(value)
     number = T.Number(abs(value))
@@ -1514,21 +1349,8 @@ def _number_term(value):
 def _included(
     types, inner_position, inner_term, outer_position, outer_term, inner_said, outer_said
 ):
-    """Whether the set `inner_term`, declared at `inner_position`, lies in
-    the set `outer_term`, declared at `outer_position`: `(status, reason,
-    basis)`. Each term is read through the sets its own stage defines by
-    name. Two resolved terms that are one term are one set where they
-    write no bound, and where they write bounds that name parameters both
-    stages of one period declare, one parameter of the period each (§2.3);
-    the same spelling in two periods proves nothing. A term that writes a
-    bound is otherwise compared at the values the effective bindings
-    supply, a derived parameter at the value of its definition there
-    (`_Types.derived`), and the result names them; without a value the
-    comparison is not established. The name that a set with conditions
-    binds is no bound (`_bounds`), and a term with a condition that calls a
-    function or selects an entry is one set with no other use of it
-    (`_conditions_in_names`). Terms without bounds are decided by
-    `_within`."""
+    """Whether the set `inner_term` at `inner_position` lies in the set
+    `outer_term` at `outer_position`, as `(status, reason, basis)`."""
     if inner_term is None or outer_term is None:
         return (
             NOT_ESTABLISHED,
@@ -1542,6 +1364,9 @@ def _included(
     one_term = inner == outer and _conditions_in_names(inner)
     if one_term and not inner_bounds:
         return COMPATIBLE, f"{inner_said} and {outer_said} are one set, {to_source(inner)}", ()
+    # a bound that names a parameter both stages of one period declare names
+    # one parameter of the period; the same spelling in two periods proves
+    # nothing
     if (
         one_term
         and inner_position[0] == outer_position[0]
@@ -1624,30 +1449,10 @@ def _coded_included(
     outer_said,
     restriction=None,
 ):
-    """Whether values of the set `inner_term`, declared at `inner_position`
-    with the category codes `writing`, may be copied into the set
-    `outer_term`, declared at `outer_position` with the codes `reading`:
-    `(status, reason, basis)`, as `_included` answers it. The codes are
-    those `_Types.codes` reads: a `category_codes.CodedMeaning`, a tuple of
-    a product's coordinates, or None for a set without codes.
-
-    `_included` decides a pair where neither set has codes or a set is
-    not declared. Two sets with codes are decided by
-    `category_codes.compared`, and neither `_bounds` nor `_within` is read,
-    since a comprehension's binder is no parameter: compatible where every
-    code the writing set may hold is a member of the reading set with the
-    same category, incompatible where a code it holds is no member or
-    stands for another category, and not established where the answer
-    depends on members a restriction leaves undetermined, except that two
-    uses of one restriction of one coded set are one set where its
-    conditions read only parameters of one period (`_one_restriction`, as
-    `_included` decides one bounded set). Two products of
-    equal length are decided coordinate by coordinate and the answers
-    combined by `_together`; a pair of coordinates without codes is decided
-    by `_included`, and is not established under the `restriction` of a
-    product by a comprehension, which `_within` does not decide. A set with
-    codes against a set without codes, or against a set of another shape,
-    is incompatible."""
+    """Whether values of the set `inner_term`, with the codes `writing`, may be
+    copied into the set `outer_term`, with the codes `reading`."""
+    # `writing` and `reading` are what `_Types.codes` reads: a `CodedMeaning`,
+    # a tuple of a product's coordinates, or None for a set without codes
     if writing is None and reading is None and restriction is not None:
         return (
             NOT_ESTABLISHED,
@@ -1730,14 +1535,8 @@ def _coded_included(
 
 
 def _one_restriction(types, inner_position, inner_term, outer_position, outer_term):
-    """The parameters the conditions of one restriction of a coded set read,
-    sorted, where `inner_term` and `outer_term`, resolved through their own
-    texts, are one term whose conditions compare terms written in numbers,
-    its binders and parameters both texts declare, and, where they read a
-    parameter, the two positions stand in one period, a parameter name
-    naming one parameter of the period (§2.3); None otherwise, a condition
-    that calls a function or selects an entry included, since the names
-    alone do not fix its value."""
+    """The sorted parameters read by a coded set's restriction, if the terms
+    are one and `_condition_names` reads one period's parameters; else None."""
     inner_text, outer_text = types.text(inner_position), types.text(outer_position)
     inner = sets.resolved(inner_term, inner_text.definitions)
     if inner != sets.resolved(outer_term, outer_text.definitions):
@@ -1755,11 +1554,8 @@ def _one_restriction(types, inner_position, inner_term, outer_position, outer_te
 
 
 def _condition_names(term):
-    """The names the conditions of a restriction read, through the
-    comprehensions it is built on: each condition a comparison of two terms
-    written in numbers and names (`sets.parameters_read`). None where a
-    condition reads anything else, a call or a selection among them, or the
-    restriction stands on a set that is neither a comprehension nor a name."""
+    """The names the conditions of a named set's restrictions read, each a
+    comparison of two terms in numbers and names; None for any other term."""
     if isinstance(term, T.Named):
         return frozenset()
     if not isinstance(term, T.Comprehension) or term.base is None:
@@ -1778,29 +1574,20 @@ def _condition_names(term):
 
 def _binders(term):
     """The names the comprehensions inside a set term bind."""
-    found = set()
-
-    def walk(value):
-        if isinstance(value, T.Comprehension) and isinstance(value.bound, T.Subject):
-            found.update(c.stem for c in value.bound.coordinates if isinstance(c, T.Coordinate))
-        if dataclasses.is_dataclass(value) and not isinstance(value, type):
-            for field in dataclasses.fields(value):
-                walk(getattr(value, field.name))
-        elif isinstance(value, tuple):
-            for item in value:
-                walk(item)
-
-    walk(term)
-    return frozenset(found)
+    return frozenset(
+        c.stem
+        for node in term_nodes(term)
+        if isinstance(node, T.Comprehension) and isinstance(node.bound, T.Subject)
+        for c in node.bound.coordinates
+        if isinstance(c, T.Coordinate)
+    )
 
 
 def _coordinates(term, text, active=()):
-    """The factors of the product set `term` and the comprehension that
-    restricts it, `(factors, restriction)`, the restriction None where none
-    does: `term` read through each name `text` defines without category
-    codes, as `category_codes.coded_meaning` reads it, so that the factors
-    stand in the order of the codes it answers. None for a set that is no
-    product, and for a name whose chain of definitions returns to it."""
+    """The factors and the restriction of the product set `term`, read through
+    each name `text` defines without category codes; None for no product."""
+    # `term` is read as `category_codes.coded_meaning` reads it, so that the
+    # factors stand in the order of the codes it answers
     if isinstance(term, T.Space):
         return _coordinates(term.set, text, active)
     if isinstance(term, T.Named):
@@ -1820,9 +1607,8 @@ def _coordinates(term, text, active=()):
 
 
 def _codes_in_words(codes):
-    """The category codes of a set, in words: none, the map
-    `category_codes.describe` writes, or the coordinates of a product that
-    have codes."""
+    """The category codes of a set, in words: none, their description, or the
+    coordinates of a product that have codes."""
     if codes is None:
         return "has no category codes"
     if isinstance(codes, category_codes.CodedMeaning):
@@ -1851,20 +1637,14 @@ def _verb(decided):
 
 def _inferred(groups, authored, types):
     """The inferred pairs selected among the candidate groups, and the
-    rejections: a candidate pair is selected where its compatibility is
-    established, it is the one candidate of its arrival use the package
-    does not exclude, its continuation use is the one such candidate of one
-    arrival use alone, and its two stages lie in no one strongly connected
-    component of the graph of the authored and the selected pairs within
-    its period, where every pair is on a cycle; otherwise it is rejected
-    with the reason, and no tie is broken. A candidate the package does not
-    decide competes as a compatible one does, since at a value it may be
-    compatible; an incompatible one is excluded."""
+    rejections, each with its reason; no tie is broken."""
     offers, rejected = {}, []
     for group in groups:
         for candidate in group.candidates:
             for writing, reading in candidate.pairs:
                 pair = types.checked(Pair(writing, reading, INFERRED, f"periods[{reading.h}]"))
+                # a candidate the package does not decide competes as a
+                # compatible one does, since at a value it may be compatible
                 if pair.compatibility == INCOMPATIBLE:
                     rejected.append(
                         Rejection(writing, reading, "candidate-incompatible", pair.reason)
@@ -1916,19 +1696,8 @@ def _inferred(groups, authored, types):
     # cycle, and every such pair is withdrawn, whatever the order the pairs
     # were read in, since no direction among them is chosen; what remains
     # has no cycle through an inferred pair
-    component_of = {
-        node: component
-        for component in _components(_edges(authored + kept))
-        if len(component) > 1
-        for node in component
-    }
-    withdrawn = [
-        pair
-        for pair in kept
-        if component_of.get((pair.writing.h, pair.writing.key)) is not None
-        and component_of[pair.writing.h, pair.writing.key]
-        is component_of.get((pair.reading.h, pair.reading.key))
-    ]
+    component_of = _component_of(_edges(authored + kept))
+    withdrawn = [pair for pair in kept if _on_cycle(pair, component_of)]
     kept = [pair for pair in kept if pair not in withdrawn]
     for pair in withdrawn:
         stages = ", ".join(
@@ -1957,10 +1726,28 @@ def _candidates_named(pairs):
     )
 
 
+def _component_of(edges):
+    """The component of each position on a cycle of the graph `edges`."""
+    return {
+        node: component
+        for component in _components(edges)
+        if len(component) > 1
+        for node in component
+    }
+
+
+def _on_cycle(pair, component_of):
+    """Whether the two stages of `pair` lie in one component on a cycle."""
+    return (
+        component_of.get((pair.writing.h, pair.writing.key)) is not None
+        and component_of[pair.writing.h, pair.writing.key]
+        is component_of.get((pair.reading.h, pair.reading.key))
+    )
+
+
 def _components(edges):
-    """The strongly connected components of the graph `edges`, each a
-    frozenset of positions, by a depth-first walk that keeps its own stack
-    (Tarjan's walk); a position with no edge is a component of its own."""
+    """The strongly connected components of the graph `edges`, each a frozenset
+    of positions, by Tarjan's depth-first walk with its own stack."""
     index, low, on_stack, stack, found, counter = {}, {}, set(), [], [], 0
     nodes = list(edges) + [target for source in edges for target in edges[source]]
     for root in dict.fromkeys(nodes):
@@ -2136,9 +1923,7 @@ def _explicit_names(explicit, destination):
 
 def _route(source, branch, destination, found, into, types, explicit, suppliers, missing_values):
     """The route of the pairs `found` from `source` on `branch` into
-    `destination` certified or not: the complete ordered state tuple, the
-    compatibility of the pairs, the joint law of the branch and the
-    backward components, each failure an obligation."""
+    `destination`, certified or not, each failure an obligation."""
     text_s, text_d = types.text(source), types.text(destination)
     source_fields = (
         text_s.branch_fields.get(branch, ()) if branch is not None else text_s.writing_fields
@@ -2251,10 +2036,8 @@ def _route(source, branch, destination, found, into, types, explicit, suppliers,
 
 
 def _missing(field, source, branch, destination, into):
-    """The obligation of an arrival coordinate no pair of the route
-    supplies: who supplies it instead, another branch of the same source,
-    which supplies no jointly available state with this one, or another
-    stage, or nobody."""
+    """The obligation of an arrival coordinate no pair of the route supplies:
+    who supplies it instead, another branch, another stage, or nobody."""
     others = [pair for pair in into if pair.reading.field == field]
     if not others:
         return f"no selected pair supplies the arrival coordinate {field} of {_at(destination)}"
@@ -2459,11 +2242,8 @@ def _together(statuses):
 
 
 def _route_diagnostic(route, depends_on=None):
-    """The diagnostic of a route not certified: its rule the first that
-    applies of incomplete, incompatible, no law, not established. A route
-    affected by a conflicting authored claim is not established as a
-    transport even when its own field comparison succeeded; `depends_on` is
-    then the address of the cycle's or the claim's diagnostic."""
+    """The diagnostic of a route not certified, under the first rule that
+    applies of incomplete, incompatible, no law and not established."""
     if route.state == "incomplete":
         rule = "route-incomplete"
     elif INCOMPATIBLE in (route.compatibility, route.backward):
@@ -2698,11 +2478,8 @@ def _initial_law(external):
 
 
 def _chosen(trellis, periods, stages):
-    """The positions `(h, key)` a report covers: those of the periods
-    `periods` lists, every period where it is None, whose key `stages`
-    lists, every key where it is None; an index the trellis does not hold,
-    a key no chosen period holds and a choice of no position are refused
-    under `trellis-file-shape`."""
+    """The positions `(h, key)` a report covers, in the periods `periods` and
+    of the keys `stages`, every period or key where these are None."""
     held = trellis["periods"]
     indices = list(range(len(held))) if periods is None else list(periods)
     for h in indices:
@@ -2744,9 +2521,8 @@ def _chosen(trellis, periods, stages):
 
 
 def _periods_of(address):
-    """The indices of the periods an entry's address concerns:
-    `periods[h]...` the period `h`, `inter_connectors[h]` the periods `h`
-    and `h + 1`."""
+    """The indices of the periods an entry's address concerns, `h` and `h + 1`
+    for `inter_connectors[h]`."""
     head, _, rest = address.partition("[")
     number = rest.partition("]")[0]
     if not number.isdigit():
@@ -2803,7 +2579,7 @@ def report_lines(report):
     for scope, sides in (report.unjoined or {}).items():
         for side, fields in sides.items():
             for h, key, field in fields:
-                lines.append(f"unjoined {scope} {side} state field: periods[{h}].{key}.{field}")
+                lines.append(f"unjoined {scope} {side} state: periods[{h}].{key}.{field}")
     for condition in report.obligations:
         lines.append(f"{condition.status} {condition.condition}: {condition.explanation}")
     return lines

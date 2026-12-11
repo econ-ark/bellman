@@ -1,17 +1,11 @@
-"""The typing entries of a `.bl` text, located and written as text (specification
-0.7 §6: the writer of the `.bl` declaration that Bellman Workbench calls).
+"""The typing entries of a `.bl` text, located and written as text.
 
 A typing entry types one component of one place, `policy.method : !egm`,
 `cntn_to_dcsn.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_m))` or the
 handler binding `dcsn_to_cntn.handler : "cons-port:transition_fwd"`, at file
-level or in a block's header, where its path is read relative to the block
-(the union's rule 7). `typing_entry_at` answers one entry with its place in
-the text, and `write_typing_entry` answers the text with the entry's value
-replaced, every other character kept, or with the entry added at file level
-where the text writes none; the result is parsed again, so that a value the
-grammar does not read is refused before anything is written. Both read the
-text through the one grammar and its span table (`parse_with_spans`) and
-keep nothing.
+level or in a block's header, where its path is read relative to the block.
+`typing_entries` and `write_typing_entry` read the text through the one
+grammar and its span table (`parse_with_spans`) and keep nothing.
 """
 
 from __future__ import annotations
@@ -24,9 +18,9 @@ from bellman.refusals import ConstructionError
 from bellman.syntax import terms as T
 from bellman.syntax.lower import SourceSpan, item_addresses, parse_with_spans
 from bellman.syntax.source import to_source
-from bellman.syntax.union import is_typing_entry
+from bellman.syntax.union import _is_typing_entry, _relative_segments, is_typing_entry
 
-__all__ = ["TypingEntry", "typing_entries", "typing_entry_at", "write_typing_entry"]
+__all__ = ["TypingEntry", "typing_entries", "write_typing_entry"]
 
 # the separator of a statement's annotation, which may follow a file-level
 # entry, `policy.handler : "cons-port:egm" :: ["the program"]`
@@ -61,7 +55,7 @@ def typing_entries(text, origin=None):
     addresses = dict(item_addresses(term))
     found = {}
     for address, item in addresses.items():
-        if isinstance(item, T.Declare) and is_typing_entry(item.declaration):
+        if _is_typing_entry(item):
             typing = item.declaration
             found[to_source(typing.subject)] = _entry(text, typing, spans.get(address))
         elif isinstance(item, T.Block):
@@ -76,14 +70,6 @@ def typing_entries(text, origin=None):
     return found
 
 
-def typing_entry_at(text, origin, place, component):
-    """The typing entry of the `.bl` text `text` that types the `component`,
-    `method`, `grid` or `handler`, of the place `place`, as a `TypingEntry`;
-    None where the text writes none. A text the grammar does not read is
-    refused with the parser's refusal."""
-    return typing_entries(text, origin).get(f"{place}.{component}")
-
-
 def write_typing_entry(text, origin, place, component, value):
     """The `.bl` text `text` with the `component` of the place `place` typed
     as `value`, the value's text as an author writes it, `!vfi`,
@@ -96,7 +82,7 @@ def write_typing_entry(text, origin, place, component, value):
     read is refused with the parser's refusal and nothing stands written.
     Refused with a ValueError where the entry's place in the text is
     unrecorded (`TypingEntry.span`)."""
-    held = typing_entry_at(text, origin, place, component)
+    held = typing_entries(text, origin).get(f"{place}.{component}")
     if held is None:
         joined = text if not text or text.endswith("\n") else text + "\n"
         written = f"{joined}{place}.{component} : {value}\n"
@@ -118,9 +104,7 @@ def write_typing_entry(text, origin, place, component, value):
 
 def _parsed(text, origin):
     """The parsed `.bl` text with its span table; a text the grammar or the
-    lowering does not read is refused with a `ConstructionError` under the
-    rule `syntax`, at the line and the column the parser names, so that a
-    caller meets the package's refusal and no parser's exception."""
+    lowering does not read raises a `ConstructionError` (rule `syntax`)."""
     try:
         return parse_with_spans(text, origin)
     except LarkError as error:
@@ -136,9 +120,8 @@ def _parsed(text, origin):
 
 
 def _entry(text, typing, span):
-    """The `TypingEntry` of a typing or a handler binding: its value read
-    from the text at its span, the annotation after it left out, and from
-    the term where the span is unrecorded."""
+    """The `TypingEntry` of a typing or a handler binding: its value is read
+    from the term if `span` is None, else from `text` less its annotation."""
     subject = to_source(typing.subject)
     if span is None:
         if isinstance(typing, T.Handler):
@@ -154,27 +137,15 @@ def _entry(text, typing, span):
 
 
 def _absolute(block, subject):
-    """The address a header entry's path names, as the union resolves it:
-    the block's address, or in a nested block its label alone, taken from
-    the path's front where the path writes it, and the block's address put
-    before the rest."""
-    parts = block.split(".")
-    segments = tuple(subject.segments)
-    for prefix in (parts, parts[-1:] if len(parts) > 1 else []):
-        n = len(prefix)
-        if (
-            n
-            and len(segments) > n
-            and all(s.name == name and not s.selectors for s, name in zip(segments, prefix))
-        ):
-            return f"{block}.{to_source(T.Path(segments[n:]))}"
-    return f"{block}.{to_source(subject)}"
+    """The address a header entry's path `subject` names: `block`, then the
+    path less the block's address, or a nested block's label, at its front."""
+    segments = _relative_segments(block.split("."), tuple(subject.segments))
+    return f"{block}.{to_source(T.Path(segments))}"
 
 
 def _offsets(text, span):
-    """The start and end indices in `text` of the characters a span covers,
-    from its 1-based line and code-point column to the position after its
-    last character."""
+    """The start and end indices in `text` of the characters `span` covers,
+    read from its 1-based line and code-point column; the end is exclusive."""
     starts = [0]
     for line in text.splitlines(keepends=True):
         starts.append(starts[-1] + len(line))

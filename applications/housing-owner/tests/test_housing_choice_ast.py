@@ -6,7 +6,7 @@ stage file, read against the three canonical ASDL listings (dynsym.asdl,
 dynsym_new.asdl, stage.asdl; merged in dynspec_full.asdl). The test
 parses the example fresh through the Lark route (stage.lark + ToAst) and
 compares statement by statement against the hand-built constructor
-trees; it does not read the stored .ast.json.
+trees; it reads no stored recording.
 
 Constructs particular to this file, asserted deliberately: the move
 indicator I(H_choice, H_d), which the file's own grammar notes announce

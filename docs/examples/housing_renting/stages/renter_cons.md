@@ -5,7 +5,9 @@ topic: [applications]
 ---
 # Stage 5: Renter Consumption
 
-Same EGM structure as owner consumption, but utility uses rental services $S$ instead of owned housing.  The poststate $H_r = 0$ ensures renters arrive at the next period with no housing stock.
+> Source: the stage in the earlier dolo-plus YAML of the FUES housing-renting model, which no file of the repository holds. The stage file `applications/housing-renting/declaration/stages/renter_cons/renter_cons.bl` writes the corresponding stage of a related model; [Housing tenure-choice model](../index.md) states the differences.
+
+Same EGM structure as owner consumption, but utility uses rental services $S$ instead of owned housing.  The continuation state $H_r = 0$ ensures renters arrive at the next period with no housing stock.
 
 ## Bellman calculus
 
@@ -92,7 +94,7 @@ equations:
 
 ## Methodization
 
-EGM with FUES upper envelope.  The discrete rental grid creates non-concavities analogous to the owner path.
+EGM with FUES upper envelope.  As on the owner path, the discrete tenure and housing choices of the next period make the continuation value non-concave, and FUES removes the candidate points that do not lie on the upper envelope.
 
 ```yaml
 stage: RenterConsumptionChoice

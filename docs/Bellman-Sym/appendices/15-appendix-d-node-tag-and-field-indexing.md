@@ -2,41 +2,46 @@
 audience: user
 type: reference
 ---
-# Appendix D — Nodes and field indexing
+<a id="appendix-d-nodes-and-field-indexing"></a>
+
+# Appendix D — Nodes and indexing
 
 > [!summary]
 > A statement's equations determine its mathematical meaning; `!node`
 > marks a statement as an authored node, a computation that can be named
 > and addressed separately.
-> Perch marks identify fields in their information context, while other
-> bracket selections require a declared collection or family. This appendix
-> explains how these distinctions preserve composition in both the field
-> diagram and the functional diagram that Appendix C reads.
+> A perch mark is a convention of spelling from which the language reads
+> the perch of a variable, while other bracket selections require a
+> declared collection or family. This appendix
+> explains how these distinctions preserve composition in the initial diagrams and their interpretations in Appendix C.
 
 > [!info]- Relationship with other documents
-> **Formal account** — [Fields, functions and types](../../bellman-calculus/04-fields%2C%20functions%20and%20types.md): field and functional diagrams; [Operators and builders](../../bellman-calculus/05-Operators%20and%20builders.md): operations within a block.
-> **Builds on** — [Appendix C](14-appendix-c-syntax-to-semantics.md): the declared context, substitution, and the conditions for interpreting equations as functions or relations; [Perch tagging rules](13-perch-tagging-rules.md): the information sets of fields.
+> **Formal account** — [Variables, functions and types](../../bellman-calculus/04-fields%2C%20functions%20and%20types.md): initial diagrams and their interpretations; [Operators and builders](../../bellman-calculus/05-Operators%20and%20builders.md): operations within a block.
+> **Builds on** — [Appendix C](14-appendix-c-syntax-to-semantics.md): the declared context, substitution, and the conditions for interpreting equations as functions or relations; [Perch tagging rules](13-perch-tagging-rules.md): the information sets of variables.
 > **Used by** — [Methodization](../04-methodization.md): numerical methods address the computations identified here.
 
-## 1 What the marks describe
+<a id="1-what-the-marks-describe"></a>
+
+## 1 Headers, annotations and perch marks
 
 The rules concern a `.bl` stage file. A **typing context** collects the
 declared domains, roles, perches, the typed arguments of the declared
-functions, and shock laws. A
-**perch** is an information set, and a **field** is a random variable
-measurable at its declared perch. Representing that field by a function of
+functions, and shock laws. A **perch** is a named stage node with an associated information set. In a compatible realization a variable at that node is measurable with respect to the individual’s history there. Representing the variable by a function of
 the declared state requires the sufficiency assumptions of
 [Appendix C](14-appendix-c-syntax-to-semantics.md) §1.2 and R5.
 
 Three pieces of syntax answer different questions:
 
 - A block's header, with its typed inputs and outputs, states which
-  quantities it relates. Its equations determine the relation or operator.
+  variables it relates. Its equations determine the relation or operator.
 - An annotation such as `:: [id=shift, !node]` names a statement and marks
   it as an authored node: a computation to inspect or realize as a unit
   within the block.
-- A perch mark such as `[>]` identifies a field at continuation. It does
-  not supply a state space, a representative function, or a numerical grid.
+- A perch mark such as `[>]` is a convention of spelling: the language reads
+  from it the perch type `!cntn`, and the perch type places the variable at
+  continuation ([Appendix C](14-appendix-c-syntax-to-semantics.md) §2.2).
+  The mark does not supply a state space, a representing function, or a
+  numerical grid.
 
 For example, this transition fragment has one real input and two real
 outputs. The intermediate result `y` is also a declared output:
@@ -58,20 +63,23 @@ The statement mark is `!node`, written inside the annotation after `::`.
 Methods remain in a separate methods file, and neither a block identifier nor
 a method name selects the block's mathematical formula.
 
-## 2 What an equation determines
+<a id="2-what-an-equation-determines"></a>
+
+## 2 Explicit and implicit equations
 
 An explicit definition such as `y = 2 + a` gives a function when its
 arguments, domains, and dependencies are established. In §1, with
-$a\in\mathbb R$, its representative is
-$\mathrm g:\mathbb R\to\mathbb R$, $\mathrm g(a)=2+a$.
-The field equation and the function equation are related as Appendix C
+$a\in\mathbb R$, its functional form is
+$g:\mathbb R\to\mathbb R$, $g(a)=2+a$.
+The equation among variables and its functional form are related as Appendix C
 specifies; they are not the same kind of object.
 
 An implicit equation instead states a relation. For example, suppose the
-stage declares $a=w-c$ and the continuation candidate
-$c_\succ=\mathrm f(a)$. The policy equation `c = c[>]` then gives
+stage's law of motion is $a=w-c$ and a line of its policy block defines the
+continuation candidate $c_\succ=f(a)$, an auxiliary variable, which no
+header lists and which is not the control. The policy equation `c = c[>]` then gives
 $$
-\{(w,c):c=\mathrm f(w-c),\ (w,c)\text{ is feasible}\}.
+\{(w,c):c=f(w-c),\ (w,c)\text{ is feasible}\}.
 $$
 It defines a policy only where a unique solution, or a specified selection
 from its solutions, meets the required measurability conditions. Adding
@@ -79,7 +87,7 @@ from its solutions, meets the required measurability conditions. Adding
 existence nor uniqueness and does not make a root an optimizer
 ([Appendix C](14-appendix-c-syntax-to-semantics.md) R8 and R10).
 
-An **alias** is an explicit definition of an intermediate quantity that
+An **alias** is an explicit definition of an intermediate expression that
 can be substituted at its uses. Substitution must preserve local binding,
 domains, shock dependence, and any retained control arguments. An implicit
 condition cannot be used as an assignment before its unknowns are
@@ -93,12 +101,7 @@ An identifier alone changes neither kind of statement.
 
 ## 3 Authored nodes and operator occurrences inside equations
 
-There are three levels of detail within the diagrams of a stage:
-
-1. A block is represented as a unit with its declared inputs and outputs.
-2. A statement marked `!node` specifies a unit within that block.
-3. The mathematical operations inside each equation remain available at
-   finer detail, including their arguments and local binding.
+A block has declared inputs and outputs. Within a block, a statement marked `!node` names a computation. The builders graph can show primitive operators such as an expectation. Arithmetic, function arguments and local binding remain in the equations attached to the operations.
 
 A computational statement is an **authored node** exactly when it carries
 `!node`.
@@ -108,18 +111,21 @@ expression. An expectation, `argmax`, `solve`, `upper_env`, or an authored
 unmarked. It does not thereby make that statement an authored node.
 
 For example, this arrival-value fragment contains two expectations and
-no authored nodes:
+no authored nodes. It is the arrival block of the stage `cons_savings_iid`
+of Appendix C §4.2, with the derivative line that its methods file,
+`applications/consumption-savings-iid/declaration/stages/cons_savings_iid/methods.bl`,
+adds to the block:
 
 ```bl
 [id=dcsn_to_arvl, (V) : !dcsn -> (V[<] : ℝ @ !vlu) : !arvl] {
-    V[<]      = E_{y}(V)          :: [id=value]
-    D_{b}V[<] = E_{y}(R*D_{w}V)   :: [id=marginal]
+    V[<]      = E_{y}(V)            :: [id=value]
+    D_{b}V[<] = E_{y}(R * D_{w}V)   :: [id=marginal]
 }
 ```
 
-The surrounding stage supplies the transition `w = R*b + y` from the
+The surrounding stage supplies the transition `w = y + b*R` from the
 arrival state `b` to the decision state `w`, the law of `y`, the return
-parameter `R`, and the decision value field. The second line is a
+parameter `R`, and decision value. The second line is a
 derivative line: it states the derivative of the arrival value in `b`,
 with the factor `R` that the transition contributes. Both integrations
 belong to the mathematical interpretation, subject to Appendix C R7. A
@@ -133,32 +139,29 @@ a separate place: a **place** is an operator at which a methods file can
 type a method, which the stage lists with its path and its kind
 ([Methodization](../04-methodization.md) §2; §6).
 
-These three levels occur within both the field diagram and the functional
-diagram, and replace neither. Both sides of an implicit equation and the
-rule relating the two diagrams must remain available; a printed formula or a
-method attachment cannot replace those mathematical objects.
+Both sides of an implicit equation are retained. The rules of Appendix C determine how to interpret the relation in state coordinates.
 
 ## 4 Composition and substitution
 
-In §1, let $\mathrm g(a)=2+a$ and $\mathrm h(y)=4y$, both maps from
+In §1, let $g(a)=2+a$ and $h(y)=4y$, both maps from
 $\mathbb R$ to $\mathbb R$. The second output is
 $$
-\mathrm q(a)=\mathrm h(\mathrm g(a))=4(2+a).
+q(a)=h(g(a))=4(2+a).
 $$
 The whole transition has type $\mathbb R\to\mathbb R\times\mathbb R$
 and is
 $$
-\mathrm F(a)=\bigl(\mathrm g(a),\mathrm h(\mathrm g(a))\bigr).
+F(a)=\bigl(g(a),h(g(a))\bigr).
 $$
-Substituting `2 + a` for `y` in the second equation preserves $\mathrm F$.
+Substituting `2 + a` for `y` in the second equation preserves $F$.
 Deleting the first output would not: the block promises both `y` and `q`.
 Keeping `shift` as a node records the intermediate computation while the
-composite function remains $\mathrm F$.
+composite function remains $F$.
 
 Composition requires matching types. For general maps
-$\mathrm g:A\to B$ and $\mathrm h:B\to C$, the composite
-$\mathrm h\circ\mathrm g:A\to C$ is defined because the output of
-$\mathrm g$ is an admissible input to $\mathrm h$. If the second operation
+$g:A\to B$ and $h:B\to C$, the composite
+$h\circ g:A\to C$ is defined because the output of
+$g$ is an admissible input to $h$. If the second operation
 also needs a shock or another state argument, that argument must be
 retained; a node does not supply it.
 
@@ -191,18 +194,24 @@ floating-point results after different numerical methods are attached.
 > reached under a different policy or initial law. The distinction and
 > the required representative choices are stated in Appendix C R5.
 
-## 5 Field marks, collection selection, and function arguments
+<a id="5-field-marks-collection-selection-and-function-arguments"></a>
+
+## 5 Perch marks, collection selection, and function arguments
 
 ### 5.1 Perch marks
 
-`V[<]`, `V`, and `V[>]` identify the arrival, decision, and continuation
-value fields. `V[~]` is an explicit spelling of the decision field `V`.
-For other names, the complete declarations and headers establish the
-native perch. A non-native marked occurrence, such as `c[>]`, needs a
-definition or supplied interpretation at that perch; it is not
-automatically equal to the decision control `c`.
+A perch mark is a convention of spelling: the language reads from `[<]`,
+`[~]` or `[>]` the perch type `!arvl`, `!dcsn` or `!cntn` of a name, and the
+perch type places the name at its perch (Appendix C §§1.1 and 2.2). `V[<]`,
+`V` and `V[>]` are thus the values at arrival, decision and continuation,
+and `V[~]` is a second spelling of `V`. A name that a block header lists
+takes its perch type from the perch word of its side or of its own listing.
+A marked name that no header lists and no declaration introduces, such as
+`c[>]`, needs a line that defines it at that perch; it is then an auxiliary
+variable ([Kinds and sorts](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md)
+§5, Step 2), and it is not the decision control `c`.
 
-The state at a perch can have several coordinates. A field marked `[>]`
+The state at a perch can have several coordinates. A variable marked `[>]`
 may therefore be represented by a function of a vector, not necessarily
 one scalar asset. Its arguments follow from the declared state and the
 equations, under the sufficiency assumptions of Appendix C. The mark
@@ -236,8 +245,8 @@ in the index set; declaring it only on `ℕ` does not do so.
 states the admitted index sets and how calibration associates keys with
 entries.
 
-For a product-valued field, `q[>][1]` first identifies the continuation
-field and then selects its first component. Put the perch mark before
+For a product-valued variable, `q[>][1]` first identifies the continuation
+variable and then selects its first component. Put the perch mark before
 component selectors. An integer literal in brackets selects a component by
 position; it is not an inter-period time shift.
 
@@ -263,9 +272,9 @@ arguments should be explicit:
 ```
 
 The second declaration defines a function on $\mathbb R$; its formal
-argument `y` is local to that function. In a field equation, `𝑞(y)` applies the
-function to the field `y`, while `𝑞(𝑔(a))` writes the composition directly.
-Neither application changes the field's declared perch.
+argument `y` is local to that function. In a stage equation, `𝑞(y)` applies the
+function to the variable `y`, while `𝑞(𝑔(a))` writes the composition directly.
+Neither application changes the variable's declared perch.
 
 Suppose $q_A:A\to Q$ is a function on a state space $A$, with value set
 $Q$, and $g:A\to Y$ is an intermediate map. Representing $q_A$ using only
@@ -276,7 +285,8 @@ $q_Y(g(a))=q_A(a)$; the condition makes the result independent of the
 chosen $a$. Conversely, the composition forces equal $g$ values to give
 equal $q_A$ values. Measurability of $q_Y$ remains a separate requirement.
 A bracket spelling cannot establish that equation. Appendix C R10 uses
-the same condition when candidate parameters represent a policy.
+the same condition when candidate pairs indexed by savings represent a
+policy.
 
 ## 6 Addresses and numerical methods
 
@@ -318,7 +328,7 @@ Methods and their settings are written separately from the stage. A
 quadrature rule approximates an integral; a root finder approximates a
 solution of the stated relation. Neither supplies a missing shock law,
 constraint, or optimality condition. A numerical grid is part of a chosen
-representation, whereas the field's domain belongs to the model: the
+representation, whereas the domain of the function being approximated belongs to the model. The
 methods file writes the grid by its own entry at the place,
 `cntn_to_dcsn.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_m))`, one
 factor for each coordinate, and the method by its basis, such as `!Linear`
@@ -371,19 +381,23 @@ conditions and a constrained extension; the methods file
 inequality `c[>] <= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>]) ⟂ a >= 0`, whose clause states the
 borrowing constraint (Appendix C §4.5).
 
-The first two lines define the candidate and its decision coordinate.
-The third identifies the decision control with the candidate. Read at the
+The first two lines define two auxiliary variables at the continuation
+perch, the candidate `c[>]` and its decision coordinate `m_d[>]`; no
+header lists either, and the candidate is not the control `c`. The third
+identifies the decision control with the candidate. Read at the
 decision perch, it determines the control implicitly through the
 transition; rewritten at the continuation perch, through the coordinate
-map of the second line, it states the policy at the cash on hand of each
-saving, the relation the construction states (Appendix C R5 and §4.3). It
+map of the second line, it states the policy at the resources implied by
+each saving, the relation the construction states (Appendix C R5 and §4.3). It
 remains a relation even though it has no `!node` mark and contains no
 written `solve` operator: the [policy builder](../../wiki/builder.md), the
 operator the policy block denotes, holds it as an operation whose
-output is its own unknown. A method may address it as a solution, and the
-methods interface records a `solve` place for it; that recognition does not
-turn it into an authored `solve` expression or erase either side of the
-equation.
+output is its own unknown. The methods interface lists the line as a place
+of the kind statement, `policy.cons_choice`, and records no `solve` place
+for it: a root finder such as `!newton`, whose row admits an operator
+`solve` alone, is refused at that place under `method-admission`. The
+listing does not turn the line into an authored `solve` expression or
+erase either side of the equation.
 
 The endogenous grid method approximates this relation by computing
 candidate pairs and representing the resulting policy, which the pairs
@@ -409,7 +423,7 @@ those meanings retain their declared context, free arguments, and local
 binding. An operator's interpretation can then combine them without
 guessing what a statement identifier was intended to mean. This is the
 denotational discipline described by Hutton (2023, §3), applied here to
-the field equations and typed operations of Appendix C.
+the stage equations and typed operations of Appendix C.
 
 It permits substitution of equal mathematical meanings within a valid
 context. It does not equate every diagram recording those meanings:
@@ -431,10 +445,7 @@ or relation while changing the diagram available for method attachment.
 > of constructor arities alone is not a proof that those binding rules
 > are respected (Lamiaux and Ahrens 2024, §1.1.1).
 
-The formal implementation must preserve these distinctions when it
-constructs the two diagrams. This appendix specifies their mathematical
-meaning and authored nodes; it does not prescribe parser constructors,
-storage records, or an execution order for a numerical solver.
+These distinctions apply to the initial diagrams and to the builders graphs derived from them. This appendix specifies their mathematical meaning and authored nodes; it does not prescribe parser constructors, storage records, or an execution order for a numerical solver.
 
 ## References
 

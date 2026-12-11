@@ -10,7 +10,7 @@ colon-and-tilde spelling, read against the merged ASDL listing
 generated term constructors (bellman.sym.terms). The test parses the
 example fresh through the Lark route (stage.lark, then the ToAst
 lowering) and compares item by item against hand-built constructor
-trees; it does not read the stored .ast.json.
+trees; it reads no stored recording.
 
 Deliberate conventions asserted here, not incidental output: a bare
 declaration line becomes Declare(Declaration(...)), and a declaration's

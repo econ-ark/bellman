@@ -10,6 +10,20 @@ from pathlib import Path
 
 EDITOR_VARIABLE = "BELLMAN_WORKBENCH_EDITOR"
 
+# The variables that the desktop application sets for its own Python alone.
+RUNTIME_VARIABLES = (
+    "PYTHONNOUSERSITE",
+    "PYTHONDONTWRITEBYTECODE",
+    "PYTHONSAFEPATH",
+    "BELLMAN_WORKBENCH_RESOURCES",
+)
+
+
+def user_program_environment() -> dict[str, str]:
+    """The environment of a program that the Workbench starts for the user:
+    the Workbench's own environment without `RUNTIME_VARIABLES`."""
+    return {name: value for name, value in os.environ.items() if name not in RUNTIME_VARIABLES}
+
 
 def navigation_request(root: Path, data: dict) -> dict:
     """Validate a file and line received from outside the page.
@@ -79,6 +93,7 @@ def open_in_editor(root: Path, file: str, line: int, command: str) -> None:
     )
     subprocess.Popen(
         [*arguments, f"{target}:{line}"],
+        env=user_program_environment(),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

@@ -1,9 +1,9 @@
-"""The console command `bellman-workbench <folder>` (model interface
-specification 0.3, §11): it starts Solara's server on the page `app.py` in
+"""The console command `bellman-workbench <folder>`: it starts Solara's server
+on the page `app.py` in
 production mode and opens the browser at the local address.
 
 The server's environment is answered by one function, `server_environment`,
-which the command and the page tests both call (specification §2.5): the
+which the command and the page tests both call: the
 process's environment plus `BELLMAN_WORKBENCH_FOLDER`, the resolved path of
 the model folder, which `app.py` reads at import;
 `SOLARA_TELEMETRY_MIXPANEL_ENABLE=False`, which turns Solara's usage
@@ -11,15 +11,18 @@ reporting off; `SOLARA_THEME_SHOW_BANNER=False`, which leaves the server's
 own banner, "This website runs on Solara", off the page;
 `SOLARA_THEME_LOADER=solara` selects the markup styled by `public/custom.css`,
 and `SOLARA_THEME_TITLE` names the page before the model opens;
+`SOLARA_ASSETS_FONTAWESOME_ENABLED=False`, which leaves Solara's link to
+the stylesheet of Font Awesome off the page, since the page draws its
+icons from Codicons;
 `SOLARA_ASSETS_PROXY_CACHE_DIR`, the package folder holding every interface
-file of Solara that a browser able to run the page requests (G-D12;
-`js/solara-cdn/fetch.py` leaves out the font sources that none requests),
+file of Solara that a browser able to run the page requests
+(`js/solara-cdn/fetch.py` leaves out the font sources that none requests),
 overriding an inherited cache location so that Solara need not fetch and
 write a missing file;
 `SOLARA_SERVER_HTTP_GZIP=False`, which makes the server send every response
 uncompressed: the server answers the browser of the same machine, where
 compressing the graph's scripts costs the server more time than the
-transfer saves (G-R77); and, when the tests give
+transfer saves; and, when the tests give
 them, `BELLMAN_WORKBENCH_DELAY_MARKER`, the text that makes the
 loop wait before writing a result (the hook `app.py` documents), and
 `BELLMAN_WORKBENCH_MATSYA`, the command line of Matsya's client, which the
@@ -44,7 +47,7 @@ from bellman_workbench import matsya_client, model
 
 # the page the server runs
 APP = Path(__file__).resolve().parent / "app.py"
-# Solara's own interface files, read from SOLARA_ASSETS_PROXY_CACHE_DIR (G-D12).
+# Solara's own interface files, read from SOLARA_ASSETS_PROXY_CACHE_DIR.
 SOLARA_CDN = Path(__file__).resolve().parent / "solara-cdn"
 
 
@@ -69,16 +72,17 @@ def server_environment(
 ) -> dict:
     """The environment of the server's process: `os.environ` with
     `BELLMAN_WORKBENCH_FOLDER` set to `folder`, Solara's usage reporting,
-    its banner and its compression of responses turned off, and
-    its startup loader and title selected for the Workbench. The
-    `SOLARA_ASSETS_PROXY_CACHE_DIR` is set to the package folder of
-    Solara's interface files, overriding any inherited cache. Solara fetches
-    and writes a missing file, so that folder must hold every file that a
-    browser able to run the page requests (G-D12). It holds no font source
-    that such a browser does not request (`js/solara-cdn/fetch.py`).
+    its banner, its link to Font Awesome and its compression of responses
+    turned off, and its startup loader and title selected for the
+    Workbench. The `SOLARA_ASSETS_PROXY_CACHE_DIR` is set to the package
+    folder of Solara's interface files, overriding any inherited cache.
+    Solara fetches and writes a missing file, so that folder must hold
+    every file that a browser able to run the page requests. It
+    holds no font source that such a browser does not request
+    (`js/solara-cdn/fetch.py`).
     Responses go uncompressed because the server answers the browser of the
     same machine, where compressing the graph's scripts costs the server
-    more time than the transfer saves (G-R77).
+    more time than the transfer saves.
     `BELLMAN_WORKBENCH_DELAY_MARKER` is set to
     `delay_marker` when one is given, and BELLMAN_WORKBENCH_MATSYA set to
     `matsya_command`, the command line of Matsya's client, when one is
@@ -91,6 +95,7 @@ def server_environment(
         "SOLARA_THEME_SHOW_BANNER": "False",
         "SOLARA_THEME_LOADER": "solara",
         "SOLARA_THEME_TITLE": "Bellman Workbench",
+        "SOLARA_ASSETS_FONTAWESOME_ENABLED": "False",
         "SOLARA_ASSETS_PROXY_CACHE_DIR": str(SOLARA_CDN),
         "SOLARA_SERVER_HTTP_GZIP": "False",
     }

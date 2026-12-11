@@ -50,7 +50,7 @@ A disjoint union records a label even when two alternatives use the same underly
 
 ### 3.1 Work or retire
 
-The agent at the decision perch chooses $d \in \{\text{work}, \text{retire}\}$. *(Placeholder.)* Retirement is absorbing only when the declared retired route excludes return to work. Let $Q_{\mathrm{work}}(m)$ and $Q_{\mathrm{retire}}(m)$ be branch decision values at current resources $m$, including branch-specific rewards, transitions and any conditional continuous optimization. When the relevant maxima exist,
+The agent at the decision perch chooses $d \in \{\text{work}, \text{retire}\}$. *(Placeholder.)* Retirement is absorbing only when the declared retirement branch excludes a return to work. Let $Q_{\mathrm{work}}(m)$ and $Q_{\mathrm{retire}}(m)$ be branch decision values at current resources $m$, including branch-specific rewards, transitions and any conditional continuous optimization. When the relevant maxima exist,
 
 $$
 v(m) \;=\; \max\bigl\{\, Q_{\mathrm{work}}(m),\; Q_{\mathrm{retire}}(m)\,\bigr\}.
@@ -68,7 +68,7 @@ The sovereign chooses $d \in \{\text{repay}, \text{default}\}$. *(Placeholder.)*
 
 ### 3.3 Adjust or keep housing
 
-The household chooses $d \in \{\text{adjust}, \text{keep}\}$. *(Placeholder.)* The declared housing transitions and feasible regions determine the difference between the alternatives.
+The individual chooses $d \in \{\text{adjust}, \text{keep}\}$. *(Placeholder.)* The declared housing transitions and feasible regions determine the difference between the alternatives.
 
 <a id="4-aggregation-at-the-branch-point-agent-max-vs-nature-expectation"></a>
 
@@ -110,6 +110,6 @@ A **choice-conditional value** is the value of a specified branch, evaluated at 
 
 ## 6. Related documents
 
-- **Across:** [Fields, functions and types](./04-fields,%20functions%20and%20types.md), [Methods](./06-Methods.md), [Ingredients](./ingredients.md)
+- **Across:** [Variables, functions and types](./04-fields,%20functions%20and%20types.md), [Methods](./06-Methods.md), [Ingredients](./ingredients.md)
 
 [Next → Semi-conjugacy](./10-semi-conjugacy.md)

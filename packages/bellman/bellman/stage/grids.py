@@ -1,44 +1,12 @@
 """The grid constructors of the language, their records, the checks that read
-those records, and the numerical construction of a grid at the bound values
-(AMD-MT-003 build contract §§2, 7).
+those records, and the numerical construction of a grid at the bound values.
 
 A grid is the finite set of points at which a method computes and stores a
-function. A typing entry writes it at an operator's place as one outer grid
-word: `!Cartesian(a=(a_min, a_max, n_a))`, the product of one node set per
-coordinate of the place; `!Points(nodes=P)`, the finite support of declared
-points, and `!Points` alone, the empty grid; and `!Fibred(base=…, fibre=…)`,
-each state of a finite base paired with the points of its control's feasible
-set, a grid of feasible pairs of states and controls. Each word may carry,
-after `require`, the predicate words its grid satisfies, `!Empty`,
-`!Cartesian`, `!NonCartesian` and `!UniformCartesian`.
-
-`GRID_CONSTRUCTORS` holds one `GridConstructor` record per word, in the order
-Cartesian, Points, Fibred, with its arguments, its explanation, its exact
-declaration forms and the sites it may stand at, and Cartesian's factor forms
-as `FactorForm` records; `PREDICATES` holds the predicate words with their
-meanings. These records are the one statement of the grid words and their
-arguments: the checks below and those of `components.py` read them, and the
-generated reference prints them. The source words are read from the syntax
-layer's table, `GRID_WORDS` of `syntax/source.py`.
-
-A grid is checked in three steps. At binding, where an entry is read into a
-stage, `check_grid_at_binding` refuses a constructor at a site its record
-does not admit, an argument its record requires that the entry leaves out, a
-base or a fibre of another form than its record states, an unknown or a
-contradictory predicate word, and declared points that are no setting or
-finite set of the place's shape. At configuration,
-`check_grid_at_configuration` checks the configured points and decides each
-requirement the bound values decide, by constructing the grid. A requirement
-or a feasibility condition the bound values do not decide, and a coordinate no
-factor names, remain obligations and refuse nothing there; the numerical
-construction (`grid_records`) establishes them before the grid is used and
-reports what it cannot establish, never supplying a default.
-
-The domain a grid discretizes is read from the stage (`grid_domain`): the
-coordinates of the function the place holds, or the continuation states for a
-word whose row names that perch, with the controls and the shocks of the
-stage. The builder's `kernels()` holds realized grids and handler inputs
-(`grid_records`), and `same_grid` compares two realized grids exactly.
+function, written at an operator's place as one outer grid word, `!Cartesian`,
+`!Points` or `!Fibred`, which may carry after `require` the predicate words its
+grid satisfies. A grid is checked at binding (`check_grid_at_binding`), at
+configuration (`check_grid_at_configuration`), and by the numerical
+construction (`grid_records`), which never supplies a default.
 """
 
 from __future__ import annotations
@@ -78,9 +46,10 @@ from bellman.native.records import (
     refuse_at_entry,
     typing_text,
 )
+from bellman.native.versions import stored
 from bellman.refusals import ConstructionError
 from bellman.stage.boxes import builder_rows_of
-from bellman.stage.calibration_requirements import membership
+from bellman.stage.calibration_requirements import _inside_bounds, declared_set_terms, membership
 from bellman.stage.input_requirements import _checking_value, continuation_inputs
 from bellman.stage.method_rows import OUTPUT_PERCH
 from bellman.stage.places import block_box, components_by_place, typings
@@ -203,7 +172,7 @@ EXPECTATION = "expectation operator"
 FEASIBLE_SET = "feasible set"
 
 # The predicate words a grid may require, each with its meaning on a grid of
-# fixed named coordinates (the typing appendix of AMD-MT-003, §5): Empty,
+# fixed named coordinates: Empty,
 # Cartesian and NonCartesian divide the grids on a fixed product between
 # them, and UniformCartesian is a property of some Cartesian grids. A word is
 # a condition on the resulting grid and no component of the entry.
@@ -237,7 +206,7 @@ _REQUIRE = MethodOption(
         f"one of {_predicate_words()}, or a tuple of them, of which no two contradict each other",
     ),
     description=(
-        "The properties the resulting grid satisfies, decided at configuration where the "
+        "The properties the resulting grid satisfies, decided at settingization where the "
         "bound values decide them and established before numerical use; inside the fibre of "
         "!Fibred they concern each fibre."
     ),
@@ -392,7 +361,7 @@ _DEFINED = {
                 "Stands at the grid of a representation, of a solution method on the states of "
                 "its output perch, of !egm on the continuation states, and of a place with no "
                 "method word for its handler. Bounds, counts and listed nodes are settings; "
-                "configuration checks the bounds in order and inside the coordinate's declared "
+                "settingization checks the bounds in order and inside the coordinate's declared "
                 "set, each count at least two, listed nodes strictly increasing, and the "
                 "requirements the bound values decide. A coordinate no factor names keeps its "
                 "obligation, which numerical construction reports before the grid is used."
@@ -403,7 +372,7 @@ _DEFINED = {
                 "both included, required to be uniform, which the construction establishes."
             ),
             implementation=(
-                "The core constructs equally spaced and listed nodes at the configured "
+                "The core constructs equally spaced and listed nodes at the bound "
                 "settings, which a builder's `kernels().grids` holds. A spacing word is "
                 "retained for its handler, of which the cons-port application implements the "
                 "argument-free !expmult, and quadrature nodes come from the expectation's "
@@ -446,19 +415,19 @@ _DEFINED = {
             compatibility=(
                 "Stands where !Cartesian stands. The points are a set the stage defines by its "
                 "finite members, or a setting declared on a fixed finite product of points, "
-                "`X2 := ℝ × ℝ` and `P : X2 × X2 × X2`; configuration checks each point's shape, "
+                "`X2 := ℝ × ℝ` and `P : X2 × X2 × X2`; settingization checks each point's shape, "
                 "its finite real coordinates, its membership of the coordinates' declared sets "
                 "where that is decided, and the requirements. Repeated points collapse in the "
                 "support, and an interpolation procedure may still require at least two nodes."
             ),
             example="policy.grid : !Points(nodes=A_points)",
             example_meaning=(
-                "The grid of savings of !egm is the set of the configured points of the setting "
+                "The grid of savings of !egm is the set of the points bound to the setting "
                 "A_points, declared `A_points : ℝ₊ × ℝ₊ × ℝ₊`: three points of the one "
                 "coordinate a."
             ),
             implementation=(
-                "The core constructs the support at the configured settings, which a builder's "
+                "The core constructs the support at the bound settings, which a builder's "
                 "`kernels().grids` holds."
             ),
             definition=_DEFINITION,
@@ -655,7 +624,7 @@ def place_coordinates(stage, box, block):
             for identity in row.arguments
             if identity in declared
         }
-    definition = stage.definitions.get(box) if isinstance(box, Identity) else None
+    definition = stored(stage, "definitions").get(box) if isinstance(box, Identity) else None
     if definition is not None:
         return _definition_coordinates(stage, definition)
     return _perch_states(stage, _output_perch(stage, block))
@@ -663,9 +632,7 @@ def place_coordinates(stage, box, block):
 
 def _definition_coordinates(stage, definition, seen=frozenset()):
     """The coordinates of a declared function with their sets; for a function
-    alias, those of the function its body refers to or differentiates,
-    `𝑑𝑢 := D_{c}(𝑢)`, and none for an alias of another form, such as an
-    inverse, whose argument is no named coordinate."""
+    alias, those of the function its body names or differentiates, or none."""
     if definition.coordinates or definition.kind != "function_alias" or not definition.equations:
         return dict(definition.coordinates)
     body = definition.equations[0]
@@ -681,7 +648,7 @@ def _definition_coordinates(stage, definition, seen=frozenset()):
     referred = next(
         (
             d
-            for d in stage.definitions.values()
+            for d in stored(stage, "definitions").values()
             if d.kind in ("function", "function_alias") and d.identity.field == name
         ),
         None,
@@ -755,10 +722,12 @@ def point_in_declared_set(stage, value, declared, calibration=None):
     point = T.Interval(
         T.Range(left=T.Closed(), lower=T.Number(value), upper=T.Number(value), right=T.Closed())
     )
-    member = sets.within(point, declared, _set_definitions(stage))
+    member = sets.within(point, declared, declared_set_terms(stage))
     if member is None and calibration:
         try:
-            status, _ = membership(stage, dict(stage.definitions), declared, value, calibration)
+            status, _ = membership(
+                stage, dict(stored(stage, "definitions")), declared, value, calibration
+            )
         except ValueError:
             # a bound of the set has no value at the calibration, `[1/k_lo,
             # inf)` at k_lo = 0, so nothing decides the membership
@@ -775,7 +744,7 @@ def parameters_read_at(stage, declared, calibration):
     name is read through its definition."""
     if not calibration or declared is None:
         return ""
-    definitions = _set_definitions(stage)
+    definitions = declared_set_terms(stage)
     read, followed, pending = [], set(), [declared]
     while pending:
         for node in term_nodes(pending.pop(0)):
@@ -788,15 +757,6 @@ def parameters_read_at(stage, declared, calibration):
                 if name in calibration and name not in read:
                     read.append(name)
     return " at " + ", ".join(f"{name} = {calibration[name]!r}" for name in read) if read else ""
-
-
-def _set_definitions(stage):
-    """The sets the stage defines, each name with its defining term."""
-    return {
-        definition.identity.field: definition.equations[0]
-        for definition in stage.definitions.values()
-        if definition.kind == "set" and definition.equations
-    }
 
 
 # --- the checks at binding ---
@@ -831,10 +791,10 @@ def check_grid_at_binding(stage, place, held, row, record):
                 _check_declared_points(stage, place, record, grid, term, coordinates)
 
 
-def grid_sum_operands(stage, place, argument):
-    """A grid sum's constant and setting at its attachment place."""
+def grid_expression_operands(stage, place, argument):
+    """The constant, setting and operand order of a grid expression."""
 
-    if place.block is None or not isinstance(argument.value, T.Add):
+    if place.block is None or not isinstance(argument.value, (T.Add, T.Sub)):
         return None
     operands = tuple(symbol_occurrences(argument.value))
     if len(operands) != 2:
@@ -843,7 +803,7 @@ def grid_sum_operands(stage, place, argument):
     listed = dict(zip(block.data.input_spellings, header_of(block).inputs))
     external = {sort.identity for sort in continuation_inputs(stage).values()}
     declared = setting_sets(stage)
-    definitions = _set_definitions(stage)
+    definitions = declared_set_terms(stage)
 
     def scalar(term):
         term = sets.resolved(term, definitions)
@@ -864,7 +824,7 @@ def grid_sum_operands(stage, place, argument):
             and sort is not None and sort.constant and sort.identity in external
             and scalar(sort.domain)
         ):
-            candidates.append((written, sort.identity, name))
+            candidates.append((written, sort.identity, name, setting == operands[0]))
     return candidates[0] if len(candidates) == 1 else None
 
 
@@ -875,14 +835,8 @@ def _clause(sentence):
 
 
 def _check_site(stage, place, record, grid, held, row, reader, domain):
-    """The rule of the constructor's `sites` at one box of the place: its
-    reader is among the readers the record names, and for a constructor of
-    the domain `STATE_CONTROL_DOMAIN`, `!Fibred`, the occurrence's domain is
-    the base's states followed by the fibre's controls. At a solution method
-    whose grid lies on the states of its output perch, the occurrence's
-    domain is the place's coordinates and the stage's controls, the domain
-    the method chooses or solves over; at a representation and at a place
-    with no method word it is the place's coordinates alone."""
+    """The rule of the constructor's `sites` at one box: `reader` is among its
+    readers, and the domain of a `!Fibred` grid is the occurrence's domain."""
     sites = constructor_of(grid).sites
     if reader not in sites.readers:
         refuse_at_entry(
@@ -929,9 +883,8 @@ def _reader_text(held, reader):
 
 
 def _correction(place, reader):
-    """The action of a refusal of a constructor at its site: the first form
-    of a constructor whose sites admit the place's reader on the domain of
-    its function, written at the place."""
+    """The action of a refusal of a constructor at its site: the first form of
+    a constructor whose sites admit `reader` on its function's domain."""
     for constructor in GRID_CONSTRUCTORS.values():
         sites = constructor.sites
         if reader in sites.readers and sites.domain == FUNCTION_DOMAIN:
@@ -951,11 +904,8 @@ _ARGUMENT_FIELD = {"<coordinate>": "factors"}
 
 
 def _check_arguments(stage, place, record, grid, where=""):
-    """The arguments of one grid term and of the terms nested in it, read
-    from the records: each argument its record requires is written, the
-    base and the fibre of `!Fibred` have the forms their records state, and
-    the predicate words after `require` are known and consistent. `where`
-    places a nested term in the words of a refusal."""
+    """The arguments of one grid term and of the terms nested in it, checked
+    against the records, `where` placing a nested term in a refusal's words."""
     constructor = constructor_of(grid)
     for name, option in constructor.arguments.items():
         value = getattr(grid, _ARGUMENT_FIELD.get(name, name))
@@ -1005,10 +955,8 @@ def _check_arguments(stage, place, record, grid, where=""):
 
 
 def _check_requirement_words(stage, place, record, grid, where):
-    """The predicate words one grid term writes after `require`: each is a
-    key of `PREDICATES`, and no two contradict each other. A word
-    `PREDICATES` holds with no checker here is a fault of the package, raised
-    as such."""
+    """The predicate words one grid term writes after `require`: each is a key
+    of `PREDICATES`, and no two contradict each other."""
     words = tuple(grid.require)
     unknown = tuple(word for word in words if word not in PREDICATES)
     if unknown:
@@ -1042,8 +990,7 @@ def _check_requirement_words(stage, place, record, grid, where):
 
 def _point_terms(grid, domain):
     """Each `!Points` term of a grid with the coordinates of its points: the
-    outer word on the states of the domain, and the base of `!Fibred` on the
-    states other than the fibre's controls."""
+    states of `domain`, less the fibre's controls for the base of `!Fibred`."""
     if isinstance(grid, T.PointGrid):
         return ((grid, tuple(domain.states)),)
     if isinstance(grid, T.Fibred) and isinstance(grid.base, T.PointGrid):
@@ -1053,13 +1000,11 @@ def _point_terms(grid, domain):
 
 
 def _check_declared_points(stage, place, record, grid, term, coordinates):
-    """The declared points of one `!Points` term: a setting a methods file
-    declares on a fixed finite product of points, or a set the stage defines
-    by its finite members, each point with one coordinate for each of
-    `coordinates`."""
+    """The declared points of one `!Points` term, a setting or a defined finite
+    set, each point with one coordinate for each of `coordinates`."""
     name = term.nodes
     settings = setting_sets(stage)
-    definitions = _set_definitions(stage)
+    definitions = declared_set_terms(stage)
     shown = ", ".join(coordinates) or "no coordinate"
     hint = (
         "declare the points as a fixed finite product of points of the domain, "
@@ -1126,10 +1071,7 @@ def _check_declared_points(stage, place, record, grid, term, coordinates):
 
 def _product_shape(setexpr, definitions):
     """The number of points a fixed finite product of points holds and the
-    number of coordinates of each, read from the set a setting is declared
-    on: `ℝ × ℝ × ℝ`, three points of one coordinate, and `X2 × X2 × X2` with
-    `X2 := ℝ × ℝ`, three points of two coordinates; None for a set of another
-    form and for points of unequal widths."""
+    number of coordinates of each, None for another form or unequal widths."""
     if setexpr is None:
         return None
     held = sets.defined(setexpr, definitions)
@@ -1144,9 +1086,7 @@ def _product_shape(setexpr, definitions):
 
 def _defined_points(setexpr, definitions):
     """The points of a set the stage defines by its finite members, each a
-    tuple of numbers in the order of the product's factors: a finite set of
-    numbers, `{1, 2}`, a range of integers, or a product of such sets; None
-    for a set of another form."""
+    tuple of numbers in the order of the product's factors, else None."""
     held = sets.defined(setexpr, definitions)
     if isinstance(held, T.Product):
         factors = [_members(sets.defined(factor, definitions)) for factor in held.factors]
@@ -1158,9 +1098,8 @@ def _defined_points(setexpr, definitions):
 
 
 def _members(setexpr):
-    """The numbers a finite set lists, in written order: the members of
-    `{1, 2}` and the integers of a range with numeric bounds; None for a set
-    of labels and for a set of another form."""
+    """The numbers a finite set lists, in written order, or the integers of a
+    range with integer bounds, and None for a set of labels or another form."""
     if isinstance(setexpr, T.Points):
         values = tuple(sets.number_at(member, {}).value for member in setexpr.members)
         return None if any(value is None for value in values) else values
@@ -1193,7 +1132,7 @@ def check_grid_at_configuration(stage, place, held, values, domain):
     if not _requirements(grid):
         return
     try:
-        constructed = _construct(stage, grid, domain, values, calibration)
+        constructed = _construct_on(stage, grid, dict(domain.states), domain, values, calibration)
     except _Unresolved:
         return
     failure = _requirement_failure(grid, constructed)
@@ -1236,18 +1175,16 @@ def calibration_values(stage):
 
 
 def _check_point_values(stage, place, held, values, term, coordinates, domain, calibration):
-    """The configured or defined points of one `!Points` term: one finite
-    real coordinate for each of `coordinates`, and each coordinate inside its
-    declared set where the set algebra, or the parameter values
-    `calibration`, decide the membership."""
+    """The configured or defined points of one `!Points` term: one finite real
+    coordinate for each of `coordinates`, in its declared set where decided."""
     if term.nodes is None:
         return
 
     def refuse(reason, write):
         raise ConstructionError(
             f"stage {stage.name!r}, place {place.address!r}, grid {to_source(held.grid)}: the "
-            f"points {term.nodes} {reason}; configure requires each point of !Points to have "
-            "one finite real coordinate for each coordinate of the domain, in its declared "
+            f"points {term.nodes} {reason}; settingization requires each point of !Points to "
+            "have one finite real coordinate for each coordinate of the domain, in its declared "
             f"order, inside the coordinate's declared set; {write}",
             stage=stage.name,
             file=stage.provenance.get("origin"),
@@ -1264,7 +1201,8 @@ def _check_point_values(stage, place, held, values, term, coordinates, domain, c
                 "write one entry for each point",
             )
     else:
-        rows = _defined_points(_set_definitions(stage).get(term.nodes), _set_definitions(stage))
+        definitions = declared_set_terms(stage)
+        rows = _defined_points(definitions.get(term.nodes), definitions)
         if rows is None:
             return
     for row in rows:
@@ -1288,9 +1226,7 @@ def _check_point_values(stage, place, held, values, term, coordinates, domain, c
 
 def _point_rows(value, width):
     """The points a configured value lists, each a tuple of `width`
-    coordinates: a sequence of numbers for points of one coordinate, a
-    sequence of sequences of `width` entries otherwise; None for a value of
-    another shape."""
+    coordinates, and None for a value of another shape."""
     if not isinstance(value, (list, tuple)):
         return None
     if width == 1:
@@ -1330,13 +1266,6 @@ class _Constructed:
     fibres: tuple = ()
 
 
-def _construct(stage, grid, domain, values, calibration):
-    """The grid `grid` constructed on the `GridDomain` `domain` at the
-    settings `values` and the parameter values `calibration`, or `_Unresolved`
-    naming what cannot be established."""
-    return _construct_on(stage, grid, dict(domain.states), domain, values, calibration)
-
-
 def _construct_on(stage, grid, states, domain, values, calibration):
     """The construction of one grid term on the coordinates `states`, each
     with its declared set, in declared order."""
@@ -1349,10 +1278,7 @@ def _construct_on(stage, grid, states, domain, values, calibration):
 
 def _cartesian(stage, grid, states, domain, values, calibration):
     """The product, in the declared order of `states`, of the nodes of one
-    factor per coordinate. A feasible factor is a family of grids indexed by
-    the states, a quadrature factor's nodes come from its handler and a
-    spacing word's from its handler, and a coordinate no factor names has
-    no nodes: each is unresolved."""
+    factor per coordinate."""
     by_coordinate = {}
     for factor in grid.factors:
         if isinstance(factor, T.Feasible):
@@ -1382,8 +1308,7 @@ def _cartesian(stage, grid, states, domain, values, calibration):
 
 def _coordinate_nodes(stage, factor, declared, values, calibration):
     """The exact nodes of one spaced or listed factor at the settings, each
-    inside the coordinate's declared set at the parameter values
-    `calibration`, in order and without repetition."""
+    inside the declared set at `calibration`, in order, without repetition."""
     if isinstance(factor, T.Spaced):
         if factor.spacing is not None:
             raise _Unresolved(
@@ -1391,19 +1316,13 @@ def _coordinate_nodes(stage, factor, declared, values, calibration):
                 f"{to_source(factor.spacing)}, whose nodes its handler places, and the core "
                 "identifies no construction of them"
             )
-        lower, upper, count = (
-            _setting_value(part, values) for part in (factor.lower, factor.upper, factor.count)
-        )
-        if not (sets.is_number(lower) and sets.is_number(upper) and lower < upper):
-            raise _Unresolved(f"the bounds of its factor {to_source(factor)} are not in order")
-        if type(count) is not int or count < 2:
-            raise _Unresolved(f"the count of its factor {to_source(factor)} is below two")
+        lower, upper, count = _spaced_settings(factor, values)
         found = _spaced(Fraction(lower), Fraction(upper), count)
     else:
         if factor.nodes in values:
             listed = values[factor.nodes]
         else:
-            listed = _members(sets.defined(T.Named(factor.nodes), _set_definitions(stage)))
+            listed = _members(sets.defined(T.Named(factor.nodes), declared_set_terms(stage)))
             if listed is None:
                 raise _Unresolved(
                     f"its factor {to_source(factor)} names {factor.nodes}, which no setting "
@@ -1416,6 +1335,25 @@ def _coordinate_nodes(stage, factor, declared, values, calibration):
     return tuple(dict.fromkeys(found))
 
 
+def _spaced_settings(factor, values):
+    """The lower bound, the upper bound and the count a spaced factor names, at
+    the settings, unresolved where the bounds are not in order."""
+    lower, upper, count = (
+        _setting_value(part, values) for part in (factor.lower, factor.upper, factor.count)
+    )
+    if not (sets.is_number(lower) and sets.is_number(upper) and lower < upper):
+        raise _Unresolved(f"the bounds of its factor {to_source(factor)} are not in order")
+    return lower, upper, _checked_count(count, factor)
+
+
+def _checked_count(count, factor, part="factor"):
+    """The count `count` of a factor or a fibre, unresolved where it is no
+    integer of at least two."""
+    if type(count) is not int or count < 2:
+        raise _Unresolved(f"the count of its {part} {to_source(factor)} is below two")
+    return count
+
+
 def _setting_value(part, values):
     """The value of a setting a factor names, unresolved where the settings
     bind none."""
@@ -1423,7 +1361,7 @@ def _setting_value(part, values):
         return part.value
     if isinstance(part, T.ExpressionArgument):
         if part not in values:
-            raise _Unresolved(f"the sum {to_source(part)} needs a supplied continuation field")
+            raise _Unresolved(f"the expression {to_source(part)} needs a supplied continuation field")
         return values[part]
     if part.name not in values:
         raise _Unresolved(f"the setting {part.name} has no value")
@@ -1431,9 +1369,8 @@ def _setting_value(part, values):
 
 
 def _spaced(lower, upper, count):
-    """`count` equally spaced exact nodes from `lower` to `upper`, both
-    included, for `lower < upper`; the one node `lower` where the two are
-    equal, and none where the interval is empty."""
+    """`count` equally spaced exact nodes from `lower` to `upper` included, the
+    one node `lower` where they are equal, and none where `lower > upper`."""
     if lower > upper:
         return ()
     if lower == upper:
@@ -1442,10 +1379,8 @@ def _spaced(lower, upper, count):
 
 
 def _check_membership(stage, name, nodes, declared, calibration):
-    """Each node of the coordinate `name` lies in its declared set, as the
-    set algebra decides or, where it does not, the parameter values
-    `calibration`; a membership that is false or not decided is
-    unresolved."""
+    """Each node of the coordinate `name` lies in its declared set, as the set
+    algebra or `calibration` decides, and otherwise it is unresolved."""
     if declared is None:
         return
     for node in nodes:
@@ -1459,16 +1394,15 @@ def _check_membership(stage, name, nodes, declared, calibration):
 
 
 def _points(stage, grid, states, values, calibration):
-    """The support of the declared points of `!Points`, each point in the
-    declared order of `states`, without repetition; the empty grid where no
-    points are named."""
+    """The support of the declared points of `!Points` in the declared order of
+    `states`, without repetition, and the empty grid where none is named."""
     coordinates = tuple(states)
     if grid.nodes is None:
         return _Constructed(GRID_WORDS[T.PointGrid], coordinates, ())
     if grid.nodes in values:
         rows = _point_rows(values[grid.nodes], len(coordinates))
     else:
-        definitions = _set_definitions(stage)
+        definitions = declared_set_terms(stage)
         rows = _defined_points(definitions.get(grid.nodes), definitions)
     if rows is None or any(len(row) != len(coordinates) for row in rows):
         raise _Unresolved(
@@ -1498,13 +1432,8 @@ class _Feasible(NamedTuple):
 
 
 def _fibred(stage, grid, domain, values, calibration):
-    """The joint grid of `!Fibred`: the base constructed on the states of the
-    domain other than the fibre's control, and at each base state the
-    declared count of equally spaced points of the control's feasible
-    interval, both closed finite endpoints included, each paired with the
-    state. A fibre of several controls, a coupled restriction, an open or
-    unbounded interval and an interval the bound values do not decide are
-    unresolved; an empty base gives the empty joint grid."""
+    """The joint grid of `!Fibred`: each base state paired with the declared
+    count of equally spaced points of the control's feasible interval there."""
     controls = _fibre_controls(grid)
     if len(grid.fibre.factors) != 1:
         raise _Unresolved(
@@ -1517,9 +1446,7 @@ def _fibred(stage, grid, domain, values, calibration):
     control = factor.coordinate
     states = {name: held for name, held in domain.states.items() if name not in controls}
     base = _construct_on(stage, grid.base, states, domain, values, calibration)
-    count = _setting_value(factor.count, values)
-    if type(count) is not int or count < 2:
-        raise _Unresolved(f"the count of its fibre {to_source(factor)} is below two")
+    count = _checked_count(_setting_value(factor.count, values), factor, "fibre")
     feasible = _feasible_interval(stage, factor.set, tuple(states), domain)
     declared = domain.controls.get(control)
     fibres, points = [], []
@@ -1540,11 +1467,7 @@ def _fibred(stage, grid, domain, values, calibration):
 
 def _feasible_interval(stage, name, states, domain):
     """The `_Feasible` record of the feasible set `name` of a fibre's control,
-    read once for every base state: an interval written with its two
-    endpoints, both finite and closed, applied by the stage's choices at one
-    list of arguments that read the states alone; a set the stage defines
-    has no parameters. A correspondence no choice applies is evaluated with
-    its parameters read as the states of the same names."""
+    read once for every base state: an interval with closed finite ends."""
     _, parameters, body = _feasible_definition(stage, name)
     names = tuple(parameter.stem for parameter in parameters)
     bounds = body.bounds if isinstance(body, T.Interval) else None
@@ -1581,7 +1504,7 @@ def _feasible_definition(stage, name):
     definition = next(
         (
             d
-            for d in stage.definitions.values()
+            for d in stored(stage, "definitions").values()
             if d.kind in ("correspondence", "set") and d.identity.field == name
         ),
         None,
@@ -1589,7 +1512,7 @@ def _feasible_definition(stage, name):
     if definition is None or not definition.equations:
         raise _Unresolved(f"the feasible set {name} is no correspondence or set the stage defines")
     if definition.kind == "set":
-        parameters, body = (), sets.defined(definition.equations[0], _set_definitions(stage))
+        parameters, body = (), sets.defined(definition.equations[0], declared_set_terms(stage))
     else:
         held = definition.equations[0]
         parameters, body = held.params, held.body
@@ -1638,9 +1561,7 @@ def _infinite(end):
 
 def _applied_arguments(stage, name, arity):
     """The arguments at which the choices of the stage apply the
-    correspondence `name`, `argmax_{c : Γ_c(m)}`, as terms; None where no
-    choice applies it, and unresolved where choices apply it at different
-    arguments or at another number of them than it declares."""
+    correspondence `name`, as terms; None where no choice applies it."""
     found = []
     for block in blocks_in_file_order(stage):
         for _, line in lines_of(stage, block):
@@ -1668,9 +1589,7 @@ def _applied_arguments(stage, name, arity):
 
 def _interval_at(feasible, states, state, calibration):
     """The exact endpoints of a feasible interval at one base state: its
-    arguments read at the state's coordinates and the calibration, then its
-    endpoints read at those arguments and the calibration, through the one
-    arithmetic interpretation of the package (`typing.sets.number_at`)."""
+    arguments read at the state and the calibration, its endpoints at those."""
     at = {**calibration, **dict(zip(states, state))}
     bound = {}
     shown = ", ".join(f"{name} = {_number(value)}" for name, value in zip(states, state))
@@ -1707,9 +1626,7 @@ def _number(value):
 
 def _requirement_failure(grid, constructed):
     """The clause that says which requirement of a constructed grid fails,
-    None where all hold: the base's own requirements on the base of
-    `!Fibred`, the requirements inside its fibre on each fibre, and the
-    outer requirements on the whole grid, the joint grid of `!Fibred`."""
+    None where all hold."""
     if isinstance(grid, T.Fibred):
         failure = _requirement_failure(grid.base, constructed.base)
         if failure is not None:
@@ -1718,7 +1635,7 @@ def _requirement_failure(grid, constructed):
         states = constructed.base.coordinates
         for state, nodes in constructed.fibres:
             for word in grid.fibre.require:
-                reason = _failure(word, (control,), tuple((node,) for node in nodes))
+                reason = _PREDICATE_CHECKS[word]((control,), tuple((node,) for node in nodes))
                 if reason is not None:
                     shown = ", ".join(
                         f"{name} = {_number(value)}" for name, value in zip(states, state)
@@ -1728,17 +1645,10 @@ def _requirement_failure(grid, constructed):
                         f"requirement inside the fibre: {reason}"
                     )
     for word in grid.require:
-        reason = _failure(word, constructed.coordinates, constructed.points)
+        reason = _PREDICATE_CHECKS[word](constructed.coordinates, constructed.points)
         if reason is not None:
             return f"the grid does not satisfy !{word}: {reason}"
     return None
-
-
-def _failure(word, coordinates, points):
-    """The clause that says why a finite grid of exact points on the named
-    `coordinates` does not satisfy the predicate word `word`, None where it
-    does."""
-    return _PREDICATE_CHECKS[word](coordinates, points)
 
 
 def _empty_failure(coordinates, points):
@@ -1812,7 +1722,8 @@ def _contradiction(words):
     tuple."""
     for first, second in itertools.combinations(dict.fromkeys(words), 2):
         if not any(
-            _failure(first, *witness) is None and _failure(second, *witness) is None
+            _PREDICATE_CHECKS[first](*witness) is None
+            and _PREDICATE_CHECKS[second](*witness) is None
             for witness in _WITNESSES
         ):
             return (first, second)
@@ -1975,12 +1886,6 @@ def _grid_member(value, domain):
     return None
 
 
-def _inside_bounds(point, bounds):
-    lower = point >= bounds.lower if bounds.lower_closed else point > bounds.lower
-    upper = point <= bounds.upper if bounds.upper_closed else point < bounds.upper
-    return lower and upper
-
-
 def _require_grid_member(value, domain, name):
     member = _grid_member(value, domain)
     if member is not True:
@@ -2038,7 +1943,7 @@ def check_grid_factor_points(factor, points, *, at=None):
     coordinates = (factor.coordinate,)
     rows = tuple((point,) for point in values)
     for word in factor.requirements:
-        failure = _failure(word, coordinates, rows)
+        failure = _PREDICATE_CHECKS[word](coordinates, rows)
         if failure is not None:
             raise ValueError(f"the grid does not satisfy !{word}: {failure}")
     return RealizedGrid("Cartesian", coordinates, rows)
@@ -2069,7 +1974,7 @@ def _handler_grid_factor(stage, place, grid, domain, values, calibration, consta
         not isinstance(factor, T.Spaced) or factor.spacing is None
     ):
         return None
-    definitions = _set_definitions(stage)
+    definitions = declared_set_terms(stage)
 
     def declared(term):
         resolved = _bound_grid_term(sets.resolved(term, definitions), calibration)
@@ -2085,13 +1990,7 @@ def _handler_grid_factor(stage, place, grid, domain, values, calibration, consta
     if isinstance(factor, T.Spaced) and factor.spacing is not None:
         if tuple(domain.states) != (factor.coordinate,):
             return None
-        lower, upper, count = (
-            _setting_value(part, values) for part in (factor.lower, factor.upper, factor.count)
-        )
-        if not (sets.is_number(lower) and sets.is_number(upper) and lower < upper):
-            raise _Unresolved(f"the bounds of its factor {to_source(factor)} are not in order")
-        if type(count) is not int or count < 2:
-            raise _Unresolved(f"the count of its factor {to_source(factor)} is below two")
+        lower, upper, count = _spaced_settings(factor, values)
         held = declared(domain.states[factor.coordinate])
         for endpoint in (lower, upper):
             try:
@@ -2103,9 +2002,7 @@ def _handler_grid_factor(stage, place, grid, domain, values, calibration, consta
             factor.spacing.name, _spacing_options(factor.spacing, values), grid.require,
         )
 
-    count = _setting_value(factor.count, values)
-    if type(count) is not int or count < 2:
-        raise _Unresolved(f"the count of its factor {to_source(factor)} is below two")
+    count = _checked_count(_setting_value(factor.count, values), factor)
     definition, parameters, body = _feasible_definition(stage, factor.set)
     if not isinstance(body, T.Interval) or not isinstance(body.bounds, T.Range):
         raise _Unresolved(f"the feasible set {factor.set} is not a scalar interval")
@@ -2177,26 +2074,33 @@ def _grid_records(stage, place, held, row, record, values, calibration, *, const
         for part in term_nodes(held.grid):
             if not isinstance(part, T.ExpressionArgument):
                 continue
-            operands = grid_sum_operands(stage, place, part)
+            operands = grid_expression_operands(stage, place, part)
             if operands is None:
-                raise _Unresolved(f"the sum {to_source(part)} has no scalar field and setting")
-            field, identity, setting = operands
+                raise _Unresolved(
+                    f"the expression {to_source(part)} requires one scalar continuation "
+                    "constant and one scalar setting"
+                )
+            field, identity, setting, setting_first = operands
             if constants is None or identity not in constants:
                 raise _Unresolved(
-                    f"the sum {to_source(part)} requires the continuation field {field}"
+                    f"the expression {to_source(part)} requires the continuation field {field}"
                 )
             value, offset = _checking_value(constants[identity]), values[setting]
             if not (sets.is_number(value) and sets.is_number(offset)):
                 raise _Unresolved(
-                    f"the sum {to_source(part)} needs finite numbers, and has "
+                    f"the expression {to_source(part)} needs finite numbers, and has "
                     f"{field} = {value!r} and {setting} = {offset!r}"
                 )
-            total = Fraction(value) + Fraction(offset)
-            supplied[part] = int(total) if total.denominator == 1 else total
+            left, right = (offset, value) if setting_first else (value, offset)
+            left, right = Fraction(left), Fraction(right)
+            result = left - right if isinstance(part.value, T.Sub) else left + right
+            supplied[part] = int(result) if result.denominator == 1 else result
         factor = _handler_grid_factor(
             stage, place, held.grid, domains[0], supplied, calibration, constants
         )
-        constructed = _construct(stage, held.grid, domains[0], supplied, calibration)
+        constructed = _construct_on(
+            stage, held.grid, dict(domains[0].states), domains[0], supplied, calibration
+        )
         failure = _requirement_failure(held.grid, constructed)
     except _Unresolved as unresolved:
         failure = (
@@ -2253,8 +2157,7 @@ def grid_records(stage, builder, *, constants=None):
 
 def _within(place, builder):
     """Whether a place lies within the builder or the sub-builder named
-    `builder`: every place of the block for a builder, and the node's own
-    place and the places under its address for a sub-builder."""
+    `builder`."""
     if place.block is None:
         return False
     if builder == place.block:

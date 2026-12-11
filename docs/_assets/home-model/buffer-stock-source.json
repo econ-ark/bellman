@@ -1,7 +1,7 @@
 {
   "path": "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl",
-  "sha256": "4cc62f9aba4c322b23be29e7050f9d6ff838150851b756aeb6dc42d8744034e4",
-  "text": "@stage: buffer_stock\n\nXm := ℝ\nXa := ℝ\n\nβ : (0,1)        :: [\"discount factor\"]\nρ : (1, inf)     :: [\"coefficient of relative risk aversion, greater than one\"]\nR : ℝ₊₊          :: [\"gross interest rate\"]\nΓ : ℝ₊₊          :: [\"deterministic permanent income growth factor\"]\nσ_ψ : ℝ₊         :: [\"standard deviation of the log permanent shock\"]\nσ_ξ : ℝ₊         :: [\"standard deviation of the log transitory shock, conditional on a positive draw\"]\np_zero : (0,1)   :: [\"probability ℘ of a zero transitory draw\"]\nμ_ξ := -log(1 - p_zero) - σ_ξ^2/2   :: [\"log-mean of the positive transitory draw, at which E[ξ] = 1\"]\n\nψ : ℝ₊₊\nψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)\nξ : ℝ₊\nξ ~ Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_ξ, σ_ξ)))\n\n𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)         :: [id=util]\n𝑑𝑢(c : ℝ₊₊) := c^(-ρ)               :: [id=marg_util]\n𝑑𝑢𝑖𝑛𝑣(v : ℝ₊₊) := v^(-1/ρ)     :: [id=inv_marg_util]\n\nΓ_c(x : Xm) := {c : ℝ₊₊ | c < x - L}   :: [id=feasible_consumption]\n\n[id=arvl_to_dcsn, (k : Xa, ψ, ξ) : !arvl -> (m : Xm) : !dcsn] {\n    m = R*k/(Γ*ψ) + ξ               :: [id=market_resources]\n}\n\n[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {\n    a = m - c                       :: [id=savings]\n}\n\n[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, L : (-inf, 0] @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, L) : !dcsn] {\n    V = 𝑢(c) + β*V[>]               :: [id=value]\n}\n\n[id=dcsn_to_arvl, (V, L) : !dcsn -> (V[<] : ℝ @ !vlu, L[<] : (-inf, 0] @ !vlu @ !cnst) : !arvl] {\n    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)     :: [id=value]\n    L[<] = if σ_ψ > 0 then 0 else Γ*L/R :: [id=borrowing_bound]\n}\n\n[id=policy, (V[>] : ℝ @ !vlu, L) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {\n    c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[>])     :: [id=optimality]\n}\n",
+  "sha256": "ddbdef784b4e6101cf7040917310e7714273cc1e975e6a903a0d72011f4fcb2e",
+  "text": "@stage: buffer_stock\n\nXm := ℝ\nXa := ℝ\n\nβ : (0,1)        :: [\"discount factor\"]\nρ : (1, inf)     :: [\"coefficient of relative risk aversion, greater than one\"]\nR : ℝ₊₊          :: [\"gross interest rate\"]\nΓ : ℝ₊₊          :: [\"deterministic permanent income growth factor\"]\nσ_ψ : ℝ₊         :: [\"standard deviation of the log permanent shock\"]\nσ_ξ : ℝ₊         :: [\"standard deviation of the log transitory shock, conditional on a positive draw\"]\np_zero : (0,1)   :: [\"probability ℘ of a zero transitory draw\"]\nμ_ξ := -log(1 - p_zero) - σ_ξ^2/2   :: [\"log-mean of the positive transitory draw, at which E[ξ] = 1\"]\n\nψ : ℝ₊₊\nψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)\nξ : ℝ₊\nξ ~ Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_ξ, σ_ξ)))\n\n𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)         :: [id=util]\n𝑑𝑢(c : ℝ₊₊) := c^(-ρ)               :: [id=marg_util]\n𝑑𝑢𝑖𝑛𝑣(v : ℝ₊₊) := v^(-1/ρ)     :: [id=inv_marg_util]\n\nΓ_c(x : Xm) := {c : ℝ₊₊ | c < x + h_min[>]}   :: [id=feasible_consumption]\n\n[id=arvl_to_dcsn, (k : Xa, ψ, ξ) : !arvl -> (m : Xm) : !dcsn] {\n    m = R*k/(Γ*ψ) + ξ               :: [id=market_resources]\n}\n\n[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {\n    a = m - c                       :: [id=savings]\n}\n\n[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n    V = 𝑢(c) + β*V[>]               :: [id=value]\n    h_min = h_min[>]                 :: [id=minimum_human_wealth]\n}\n\n[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {\n    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)     :: [id=value]\n    h_min[<] = if σ_ψ > 0 then 0 else Γ*h_min/R :: [id=borrowing_bound]\n}\n\n[id=policy, (V[>] : ℝ @ !vlu, h_min[>]) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {\n    c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[>])     :: [id=optimality]\n}\n",
   "display": {
     "types": [
       {
@@ -21,8 +21,8 @@
       },
       {
         "line": 24,
-        "from": 43,
-        "to": 46
+        "from": 50,
+        "to": 53
       },
       {
         "line": 26,
@@ -62,7 +62,7 @@
       {
         "line": 34,
         "from": 16,
-        "to": 105
+        "to": 129
       },
       {
         "line": 35,
@@ -70,19 +70,19 @@
         "to": 44
       },
       {
-        "line": 38,
+        "line": 36,
+        "from": 41,
+        "to": 44
+      },
+      {
+        "line": 39,
         "from": 1,
         "to": 4
       },
       {
-        "line": 38,
-        "from": 16,
-        "to": 94
-      },
-      {
         "line": 39,
-        "from": 44,
-        "to": 47
+        "from": 16,
+        "to": 95
       },
       {
         "line": 40,
@@ -90,17 +90,22 @@
         "to": 47
       },
       {
-        "line": 43,
+        "line": 41,
+        "from": 52,
+        "to": 55
+      },
+      {
+        "line": 44,
         "from": 1,
         "to": 4
       },
       {
-        "line": 43,
+        "line": 44,
         "from": 10,
-        "to": 69
+        "to": 76
       },
       {
-        "line": 44,
+        "line": 45,
         "from": 54,
         "to": 57
       }
@@ -157,7 +162,7 @@
     ],
     "native_sha256": {
       "packages/bellman-workbench/js/codemirror/src/hidden_types.js": "c52d6587818638f071267af4fc2d5caf03c0b39c97cab6077c49b7a199753e09",
-      "packages/bellman-workbench/bellman_workbench/public/codemirror/bellman-workbench.js": "151afa800c6af7150308fce6e08dd645e80e3d94f3e8e40353ded3583ae78afd"
+      "packages/bellman-workbench/bellman_workbench/public/codemirror/bellman-workbench.js": "127a83f8fbd685e9de0e961347fd1b3cbdad020a64f2e0832c2bdb3a9bfc81ac"
     }
   },
   "excerpts": {

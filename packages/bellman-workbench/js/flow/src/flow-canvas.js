@@ -359,6 +359,17 @@
   var Gesture = R.createContext({ enabled: new Map(), source: null, reached: null, control: null, live: false,
     listing: false, send: null, frames: new Map(), pressFrame: null, frameTarget: null, cable: null, portStarts: null, lit: new Set(),
     moving: new Set() });
+  /* The signs of the methods and the handlers of the graph shown, from the
+     graph's entries record: the record's `pieces` by node id and its
+     `places`, null and {} without a record; whether a piece names a
+     handler; the node ids lit by the pointer, three sets, and the place
+     whose name in Details is under the pointer; the node id of the piece
+     whose popover is open; the functions that set and clear the sign under
+     the pointer, that open or close a popover, and that follow a place's
+     name to the methods file; and the page's definition of a handler. */
+  var Signs = R.createContext({ pieces: null, places: {}, named: false,
+    lit: { lines: new Set(), marks: new Set(), covered: new Set(), place: null }, openMark: null,
+    point: function () {}, unpoint: function () {}, toggleMark: function () {}, follow: function () {}, definition: '' });
   var PERIOD = /^periods\[(\d+)\]$/;
   // the type under which an item of the stage list is dragged
   var DRAG_TYPE = 'application/x-bellman-stage';
@@ -552,6 +563,69 @@
     return h('span', { key: (writes ? 'l' : 'r') + p.handle, className: (writes ? 'bf-out' : 'bf-in') + ' bf-t-' + face, style: style }, p.text);
   }
 
+  /* The elements of one handler, as the methods file writes it without its
+     quotation marks: the handler mark, the text up to the last colon with
+     that colon, and the text after that colon (`L.handlerParts`). A handler
+     without a colon has no element of the first part. */
+  function handlerSpans(handler, key) {
+    var parts = L.handlerParts(handler);
+    return h('span', { key: key, className: 'bl-handler' },
+      h('span', { className: 'bl-handler-bar' }),
+      parts[0] ? h('span', { className: 'bl-handler-package' }, parts[0]) : null,
+      h('span', { className: 'bl-handler-function' }, parts[1]));
+  }
+
+  /* The method mark of the piece `props.id`: the Codicon `gear` in a button,
+     its hover the tag `props.tag`, its spoken name `methods of` and the
+     label `props.label`. A press opens or closes the piece's popover, and
+     neither selects nor pans. The mark is lit by the context Signs, while
+     its popover is open, and while the pointer rests on the name of a place
+     among its entries `props.entries` in Details. A mark inside a box
+     (`props.inBox`) leaves the end of the pointer's sign to the box. */
+  function MethodMark(props) {
+    var s = R.useContext(Signs), id = props.id, open = s.openMark === id;
+    var lit = open || s.lit.marks.has(id) ||
+      (s.lit.place !== null && props.entries.some(function (entry) { return entry.place === s.lit.place; }));
+    return h('button', { type: 'button', tabIndex: -1,
+      className: 'bf-method-mark nodrag nopan' + (lit ? ' bf-lit-sign' : '') + (open ? ' bf-mark-open' : ''),
+      title: props.tag, 'aria-label': 'methods of ' + props.label, 'aria-haspopup': 'dialog', 'aria-expanded': open ? 'true' : 'false',
+      onClick: function (event) { event.stopPropagation(); s.toggleMark(id); },
+      onDoubleClick: function (event) { event.stopPropagation(); },
+      onPointerEnter: function () { s.point('piece', id); },
+      onPointerLeave: function () { if (!props.inBox) s.unpoint('piece', id); },
+      onFocus: function () { s.point('piece', id); },
+      onBlur: function () { s.unpoint('piece', id); } },
+      codicon('gear'));
+  }
+
+  /* The handler line of the piece `props.id`: each handler of
+     `props.handlers` after its handler mark. It is no control, and a press
+     on it selects its piece. Its hover is the page's definition of a
+     handler, after the handlers whole where the line ends in an ellipsis.
+     The pointer leaving it for the rest of a box (`props.inBox`) rests on
+     the box. */
+  function HandlerLine(props) {
+    var s = R.useContext(Signs), id = props.id;
+    var whole = props.handlers.join('\n') + '\n' + s.definition;
+    return h('div', { className: 'bf-handler-line' + (s.lit.lines.has(id) ? ' bf-lit-sign' : ''),
+      ref: function (element) {
+        if (element) element.setAttribute('title', element.scrollWidth > element.clientWidth ? whole : s.definition);
+      },
+      onPointerEnter: function () { s.point('line', id); },
+      onPointerLeave: function (event) {
+        var piece = event.currentTarget.parentElement, to = event.relatedTarget;
+        if (props.inBox && piece && to instanceof Node && piece.contains(to)) s.point('piece', id);
+        else s.unpoint('line', id);
+      } },
+      props.handlers.map(function (handler, i) { return handlerSpans(handler, 'h' + i); }));
+  }
+
+  /* The cover line of an open frame with a handler line, which brand.css
+     places. */
+  function CoverLine() {
+    return h('span', { className: 'bf-cover-line', 'aria-hidden': 'true' });
+  }
+
   /* A box: a primitive operator, a field, a block, the graph's own Inputs or
      Outputs, or a closed layer. Its rows stand where flow-layout.js sized them.
      A label the layout cut at G.labelMax (`geom.cut`; AAS, L-D20) is
@@ -563,8 +637,11 @@
      8 §3; the delegated acceptance of unit M, D2). */
   function Box(props) {
     var d = props.data, g = d.geom, down = d.dir === 'DOWN', gesture = R.useContext(Gesture);
+    // the signs of the graph's entries record, and the record of this piece: null without a record or an entry
+    var s = R.useContext(Signs), rec = s.pieces && s.pieces[props.id] ? s.pieces[props.id] : null;
     var cls = 'bf-box bf-' + d.type + (props.selected ? ' selected' : '') + (d.closed ? ' bf-closed' : '') + (d.perch ? ' bf-perch-layer' : '') +
-      (d.closed && isReached(gesture, d.namespace) ? ' bf-reached' : '') + (d.trellis ? ' bf-trellis' : '') + (g.period ? ' bf-period-closed' : '');
+      (d.closed && isReached(gesture, d.namespace) ? ' bf-reached' : '') + (d.trellis ? ' bf-trellis' : '') + (g.period ? ' bf-period-closed' : '') +
+      (s.pieces && d.style === 'output' ? ' bf-output' : '') + (s.lit.covered.has(props.id) ? ' bf-covered' : '');
     // a closed stage occurrence is drawn as its card (AAS, L-D16)
     if (g.card) return card(props, gesture, { background: d.colors[d.level] || d.colors.period }, cls, 'bf-name', true);
     // a closed period is its frame closed (the fix wave Q3a, item 10)
@@ -579,7 +656,8 @@
     var nameTop = g.nameTop + EDGE;
     var split = d.label.indexOf(' · !');
     var symbol = split < 0 ? d.label : d.label.slice(0, split);
-    var mark = split < 0 ? '' : d.label.slice(split);
+    // a graph with an entries record prints the label without its tag, which the method mark's hover prints
+    var mark = split < 0 || s.pieces ? '' : d.label.slice(split);
     var parts = [];
     g.ins.forEach(function (p) { parts.push(portHandle(p, false, down, gesture)); });
     parts.push(h('div', { key: 'n', className: 'bf-name bf-t-' + d.role + (g.cut ? ' bf-cut' : ''), style: { top: nameTop } },
@@ -589,6 +667,12 @@
       style: { left: G.padX + EDGE + measure(d.label, d.role) + 6, right: 'auto', top: nameTop + 1, width: G.toggle, height: G.toggle },
       onClick: function (e) { e.stopPropagation(); d.onToggle(d.namespace, e.currentTarget); } },
       codicon('chevron-right')));
+    // the method mark and the handler line of a piece with an entry or a handler
+    if (rec && (d.closed ? rec.markClosed : rec.mark)) {
+      parts.push(h(MethodMark, { key: 'm', id: props.id, label: symbol, tag: d.closed ? rec.tagClosed : rec.tag,
+        entries: d.closed ? rec.closed : rec.open, inBox: true }));
+    }
+    if (rec && rec.handlers.length) parts.push(h(HandlerLine, { key: 'h', id: props.id, handlers: rec.handlers, inBox: true }));
     // every port's label on an open occurrence's own Inputs or Outputs (K-D15; unit K, Task 21); else the field's
     // label printed at an output port of the forward trellis graph (J-D47)
     if (g.face) {
@@ -599,9 +683,15 @@
         style: down ? { left: o.x + EDGE, bottom: 6 + EDGE, transform: 'translateX(-50%)' } : { right: 9 + EDGE, top: o.y - 6 + EDGE } }, o.text));
     });
     g.outs.forEach(function (p) { parts.push(portHandle(p, true, down, gesture)); });
+    // the spoken name: the label as printed, then the handlers of the piece's handler line
+    var named = (s.pieces ? symbol : d.label) + (rec && rec.handlers.length ? ', ' + rec.handlers.join(', ') : '');
     return h('div', { className: frame.className, style: style, tabIndex: -1, role: 'group', onPointerDown: frame.onPointerDown,
-      title: d.description || (g.cut ? d.label : undefined),
-      'aria-label': d.closed ? 'closed layer ' + d.label : d.label }, parts);
+      title: d.description || (g.cut ? (s.pieces ? symbol : d.label) : undefined),
+      'aria-label': d.closed ? 'closed layer ' + named : named,
+      onPointerEnter: rec ? function () { s.point('piece', props.id); } : undefined,
+      onPointerLeave: rec ? function () { s.unpoint('piece', props.id); } : undefined,
+      onFocus: rec ? function () { s.point('piece', props.id); } : undefined,
+      onBlur: rec ? function () { s.unpoint('piece', props.id); } : undefined }, parts);
   }
 
   /* A closed period of a trellis graph's root (the fix wave Q3a, item 10;
@@ -652,6 +742,7 @@
      stage's name, `face` (design pass 10 §5). */
   function Layer(props) {
     var d = props.data, gesture = R.useContext(Gesture);
+    var s = R.useContext(Signs), rec = s.pieces && s.pieces[props.id] ? s.pieces[props.id] : null;
     var style = { background: d.colors[d.level] || d.colors.period };
     if (d.geom) {
       return card(props, gesture, style, 'bf-layer bf-compact' + (props.selected ? ' selected' : '') +
@@ -664,10 +755,15 @@
     var parts = [
       // the layer's name in its face, a stage's name or a frame's name in a trellis graph (design pass 10 §5)
       h('span', { key: 'n', className: 'bf-layer-name bf-t-' + d.face }, d.label),
+      // the method mark, before the chevron
+      rec && rec.mark ? h(MethodMark, { key: 'm', id: props.id, label: d.label, tag: rec.tag, entries: rec.open, inBox: false }) : null,
       h('button', { key: 't', type: 'button', className: 'bf-toggle nodrag nopan', tabIndex: -1, title: 'close ' + d.label, 'aria-label': 'close ' + d.label,
         style: toggleAt,
         onClick: function (e) { e.stopPropagation(); d.onToggle(d.namespace, e.currentTarget); } },
-        codicon('chevron-down'))
+        codicon('chevron-down')),
+      rec && rec.handlers.length ? h(HandlerLine, { key: 'h', id: props.id, handlers: rec.handlers, inBox: false }) : null,
+      // the cover line, where the layout runs downward
+      rec && rec.handlers.length && d.dir === 'DOWN' ? h(CoverLine, { key: 'c' }) : null
     ];
     if (d.period != null) {
       // pressed while the stage list it opened is open (design pass 10 §7)
@@ -682,7 +778,7 @@
     var frame = frameProps(gesture, d.namespace, 'bf-layer' + (d.perch ? ' bf-perch-layer' : '') + (d.periodHead ? ' bf-period' : '') +
       (props.selected ? ' selected' : '') + (isReached(gesture, d.namespace) ? ' bf-reached' : ''));
     return h('div', { className: frame.className, style: style, onPointerDown: frame.onPointerDown,
-      tabIndex: -1, role: 'group', 'aria-label': 'layer ' + d.label }, parts);
+      tabIndex: -1, role: 'group', 'aria-label': 'layer ' + d.label + (rec && rec.handlers.length ? ', ' + rec.handlers.join(', ') : '') }, parts);
   }
 
   /* The card of a stage occurrence of a trellis graph (design pass 13 §2;
@@ -881,7 +977,9 @@
     var routes = (d.parts || []).filter(function (points) { return points && points.length > 1; });
     var last = routes.length ? routes[routes.length - 1] : null;
     if (last || d.paint) {
-      path = (d.paint || routes).map(function (points) {
+      // a route that crosses the head of a frame with a handler line draws its parts outside every head, `visible`,
+      // in the drawn path and in the hit path alike; its arrowhead stays at the route's end
+      path = (d.visible || d.paint || routes).map(function (points) {
         return 'M' + points.map(function (p) { return p.x + ',' + p.y; }).join('L');
       }).join('');
       if (d.join) at = d.joinAt;        // where the layout kept room for the join's label
@@ -1188,6 +1286,131 @@
       'aria-label': 'stages', onKeyDown: escape }, parts);
   }
 
+  /* The entries of one place, `entry`, a record of the lists `open` and
+     `closed` of the entries record: the place's name, a link to the place's
+     first entry in the methods file, then the rows Method, Grid, Settings
+     and Handler, a row without a fact left out. `options.named` is the
+     record's `named`: with false, no row Handler is printed.
+     `options.panel` lists the places whose entries the same panel prints; a
+     handler named at one of them prints `named at` and the place alone.
+     `options.definition` is the page's definition of a handler, the hover
+     of the word Handler. `options.follow(entry)` is called by a press on the
+     name, and by Enter while the name has the focus. */
+  function entryRows(entry, options) {
+    function row(key, word, value, title) {
+      return h('div', { key: key, className: 'bl-entry-row' },
+        h('span', { className: 'bl-entry-key', title: title || undefined }, word),
+        h('span', { className: 'bl-entry-value' }, value));
+    }
+    function namedAt(word, place) {
+      return h('span', { key: 'at', className: 'bl-named-at' },
+        h('span', { className: 'bl-named-at-word' }, word),
+        h('span', { className: 'bl-named-at-place' }, place));
+    }
+    function follow(event) {
+      event.preventDefault();
+      options.follow(entry);
+    }
+    var rows = [h('a', { key: 'name', className: 'bl-place-name', 'data-place': entry.place, role: 'link', tabIndex: 0,
+      title: entry.file.split('/').pop() + ', line ' + entry.line, onClick: follow,
+      onKeyDown: function (event) { if (event.key === 'Enter') follow(event); } }, entry.place)];
+    if (entry.method !== null) {
+      rows.push(row('method', 'Method', [entry.method,
+        entry.generated !== null ? namedAt('generated from', entry.generated) : null]));
+    }
+    if (entry.grid !== null) rows.push(row('grid', 'Grid', entry.grid));
+    if (entry.settings.length) {
+      rows.push(row('settings', 'Settings', entry.settings.map(function (setting) {
+        return h('span', { key: setting.name, className: 'bl-setting', title: setting.title },
+          h('span', { className: 'bl-setting-name' }, setting.name),
+          h('span', { className: 'bl-setting-eq' }, '='),
+          h('span', { className: 'bl-setting-value' }, setting.value));
+      })));
+    }
+    if (options.named && !entry.handlers.length) {
+      rows.push(row('handler 0', 'Handler', h('span', { className: 'bl-none-named' }, 'none named'), options.definition));
+    }
+    if (options.named) {
+      entry.handlers.forEach(function (item, i) {
+        var value = item.at === null ? [handlerSpans(item.handler, 'handler')]
+          : options.panel.indexOf(item.at) >= 0 ? [namedAt('named at', item.at)]
+          : [handlerSpans(item.handler, 'handler'), namedAt('named at', item.at)];
+        rows.push(row('handler ' + i, i === 0 ? 'Handler' : '', value, i === 0 ? options.definition : null));
+      });
+    }
+    return h('div', { key: entry.place, className: 'bl-place' }, rows);
+  }
+
+  /* The popover of the pressed method mark, over the graph at the screen's
+     scale: the caret, then the entries of each place at the piece, and for a
+     closed builder of each place inside it (`entryRows`). Its element is
+     held in `props.holder`, by which the region tells a press inside it from
+     a press outside. `place` writes its place beside the piece
+     (`L.popoverPlace`) after each render and at each change of React Flow's
+     store, which holds the viewport and the nodes. The name of the first
+     place takes the focus when the popover opens; Tab and Shift+Tab move
+     among the names of the places, from the last to the first and back;
+     Escape closes the popover and returns the focus to the method mark
+     (`props.onClose(true)`). No key in the popover reaches the region. */
+  function MethodPopover(props) {
+    var holder = props.holder, store = RF.useStoreApi();
+    var entries = props.closed ? props.piece.closed : props.piece.open;
+    var panel = entries.map(function (entry) { return entry.place; });
+    function rectangle(element, room) {
+      var at = element.getBoundingClientRect();
+      return { x: at.left - room.left, y: at.top - room.top, width: at.width, height: at.height };
+    }
+    function place() {
+      var element = holder.current, region = props.host.current;
+      if (!element || !region) return;
+      var node = region.querySelector('.react-flow__node[data-id="' + CSS.escape(props.id) + '"]');
+      var piece = node && node.querySelector(':scope > .bf-box, :scope > .bf-layer');
+      var glyph = node && node.querySelector('.bf-method-mark .codicon');
+      if (!piece || !glyph) return;
+      var room = region.getBoundingClientRect(), anchor = rectangle(piece, room), mark = glyph.getBoundingClientRect();
+      anchor.glyph = (mark.left + mark.right) / 2 - room.left;
+      if (piece.classList.contains('bf-layer') && !piece.classList.contains('bf-closed')) {
+        // the head of an open frame: 53 px, and 77 px with a handler line, at the view's scale
+        anchor.height = (L.G.layerHeader + L.G.layerPad + (props.piece.handlers.length ? L.G.headHandlerGrow : 0)) *
+          store.getState().transform[2];
+      }
+      var printer = props.piece.handlerPiece === null ? null : region.querySelector(
+        '.react-flow__node[data-id="' + CSS.escape(props.piece.handlerPiece) + '"] .bf-handler-line');
+      var size = element.getBoundingClientRect();
+      var spot = L.popoverPlace(anchor, { width: size.width, height: size.height },
+        { x: 0, y: 0, width: room.width, height: room.height }, printer ? rectangle(printer, room) : null);
+      element.style.left = spot.left + 'px';
+      element.style.top = spot.top + 'px';
+      element.classList.toggle('bf-popover-below', spot.below);
+      element.firstChild.style.left = spot.caret + 'px';
+    }
+    R.useLayoutEffect(place);
+    useEffect(function () { return store.subscribe(place); }, []);
+    useEffect(function () {
+      var first = holder.current && holder.current.querySelector('.bl-place-name');
+      if (first) first.focus({ preventScroll: true });
+    }, []);
+    function keyDown(event) {
+      event.stopPropagation();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        props.onClose(true);
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        var names = Array.prototype.slice.call(holder.current.querySelectorAll('.bl-place-name'));
+        var at = names.indexOf(document.activeElement);
+        var next = at < 0 ? 0 : (at + (event.shiftKey ? names.length - 1 : 1)) % names.length;
+        if (names[next]) names[next].focus({ preventScroll: true });
+      }
+    }
+    return h('div', { ref: holder, className: 'bf-method-popover', role: 'dialog',
+      'aria-label': 'methods of ' + props.label, onKeyDown: keyDown },
+      h('span', { key: 'caret', className: 'bf-popover-caret', 'aria-hidden': 'true' }),
+      entries.map(function (entry) {
+        return entryRows(entry, { named: props.named, panel: panel, definition: props.definition, follow: props.follow });
+      }));
+  }
+
   /* The text of a port in the select of a pairing list: the field's name,
      its declared set after ` : ` where Python gives one, as the stage file
      writes it (unit K's decision K-D25), and where joins reach the port the
@@ -1435,7 +1658,8 @@
      where `stages` holds, the control `+ stage` of an open period's layer
      stands after its toggle (unit K's decision K-D14). Use the drawing to
      include compact builder segments and skip layers with no visible box. */
-  function traversal(m, open, controls, stages, drawing) {
+  // `pieces` is the mapping `pieces` of the graph's entries record, or null: a method mark follows its piece
+  function traversal(m, open, controls, stages, drawing, pieces) {
     var order = [], placed = new Set(), before = {};
     (controls || []).forEach(function (c) { (before[c.later] = before[c.later] || []).push(c.id); });
     m.order.forEach(function (id) {
@@ -1446,11 +1670,16 @@
         if (!placed.has(layer)) {
           placed.add(layer);
           (before[above[i]] || []).forEach(function (box) { order.push({ box: box }); });
-          order.push({ box: layer }, { toggle: layer });
+          order.push({ box: layer });
+          if (pieces && pieces[layer] && (open.has(above[i]) ? pieces[layer].mark : pieces[layer].markClosed)) order.push({ mark: layer });
+          order.push({ toggle: layer });
           if (stages && open.has(above[i]) && PERIOD.test(above[i])) order.push({ stage: layer });
         }
       }
-      if (drawing.place[id]) order.push({ box: id });
+      if (drawing.place[id]) {
+        order.push({ box: id });
+        if (pieces && pieces[id] && pieces[id].mark) order.push({ mark: id });
+      }
     });
     return order;
   }
@@ -1473,6 +1702,58 @@
     var addsKey = laidAdds ? JSON.stringify(laidAdds) : '';
     // the key of the recipe's order of the stages the layout drawn ranks by (the fix wave Q3a, item 2)
     var orderKey = p.stage_order ? p.stage_order.join(' ') : '';
+    // the entries record of the graph shown, or null, with which the canvas draws the graph as before; the layout runs
+    // again where the mapping `pieces` of the record changes
+    var signs = ((p.entries || {}).graphs || {})[p.graph] || null;
+    // the sign under the pointer or the keyboard's focus: null, or {kind, id} with the kind `line` (a handler line),
+    // `piece` (a box, a closed builder or a method mark) or `place` (a place's name in Details)
+    var _pointed = useState(null), pointed = _pointed[0], setPointed = _pointed[1];
+    // the node id of the piece whose method mark's popover is open, or null
+    var _openMark = useState(null), openMark = _openMark[0], setOpenMark = _openMark[1];
+    var point = useCallback(function (kind, id) {
+      setPointed(function (now) { return now && now.kind === kind && now.id === id ? now : { kind: kind, id: id }; });
+    }, []);
+    var unpoint = useCallback(function (kind, id) {
+      setPointed(function (now) { return now && now.kind === kind && now.id === id ? null : now; });
+    }, []);
+    var toggleMark = useCallback(function (id) {
+      setOpenMark(function (now) { return now === id ? null : id; });
+    }, []);
+    // a new graph or a new record ends the sign under the pointer, since a node removed under it sends no leave
+    useEffect(function () { setPointed(null); }, [p.graph, signs]);
+    // the pointer on a place's name in Details, an element `.bl-place-name[data-place]` of the document
+    useEffect(function () {
+      if (!signs) return undefined;
+      function over(event) {
+        var name = event.target instanceof Element ? event.target.closest('.bl-place-name[data-place]') : null;
+        if (name) point('place', name.getAttribute('data-place'));
+      }
+      function out(event) {
+        var name = event.target instanceof Element ? event.target.closest('.bl-place-name[data-place]') : null;
+        if (!name || (event.relatedTarget instanceof Node && name.contains(event.relatedTarget))) return;
+        unpoint('place', name.getAttribute('data-place'));
+      }
+      document.addEventListener('pointerover', over);
+      document.addEventListener('pointerout', out);
+      return function () {
+        document.removeEventListener('pointerover', over);
+        document.removeEventListener('pointerout', out);
+      };
+    }, [signs, point, unpoint]);
+    // the node ids lit by the pointer, as sets, and the place under the pointer in Details
+    var lit = useMemo(function () {
+      var found = L.litSigns(signs ? signs.pieces : null, pointed);
+      return { lines: new Set(found.lines), marks: new Set(found.marks), covered: new Set(found.covered),
+        place: pointed && pointed.kind === 'place' ? pointed.id : null };
+    }, [signs, pointed]);
+    // the value of the context Signs: a new object only where the record, the lit sets or the open mark change
+    var signsValue = useMemo(function () {
+      return { pieces: signs ? signs.pieces : null, places: signs ? signs.places : {}, named: !!(signs && signs.named),
+        lit: lit, openMark: openMark, point: point, unpoint: unpoint, toggleMark: toggleMark,
+        follow: function (data) { if (p.followed) p.followed(data); },
+        definition: (p.entries && p.entries.definition) || '' };
+    }, [signs, lit, openMark, point, unpoint, toggleMark, p.followed, p.entries]);
+    var signsKey = signs ? JSON.stringify(signs.pieces) : '';
     // Whether a drop can be made: Python gives the stage list, the controls
     // and the record of the reading only while the inputs hold the text read.
     var live = !!(p.stages && p.adds && p.reading);
@@ -2454,7 +2735,8 @@
       try {
         // the recipe's order of the stage keys, by which every period stands its occurrences in rows (the fix wave
         // Q3a, item 2)
-        var options = { direction: flows, adds: laidAdds, builders: p.builders, unfold: unfold, split: split, order: p.stage_order || null };
+        var options = { direction: flows, adds: laidAdds, builders: p.builders, unfold: unfold, split: split, order: p.stage_order || null,
+                        signs: signs ? signs.pieces : null };
         var built = L.build(m, open, options, measure);
         var elk = new window.ELK();
         // a trellis graph whose columns are ragged is laid out a second time with every card of a column at
@@ -2551,7 +2833,7 @@
               // a compact occurrence's frame takes its geometry and its direction (L-D7)
               node.data = { type: 'layer', label: b.name, namespace: b.namespace, level: levelOf(b.layer, p.styles), colors: colors,
                 perch: perch, onToggle: toggle, onOpen: openWhole, period: period, onAddStage: openForPeriod,
-                geom: b.compact ? b.geom : null, dir: b.dir,
+                geom: b.compact ? b.geom : null, dir: b.dir || flows,
                 // a period's layer of the graph's root, whose head is G.periodHeader, and the face of the layer's
                 // name: a stage's name for a stage occurrence of a trellis graph, and a frame's name, the period
                 // style, for every other layer of either graph (design pass 10 §5; design pass 13 §3, Q-D22)
@@ -2621,6 +2903,8 @@
               domAttributes: pair ? { 'data-from': pair.from, 'data-to': pair.to } : undefined,
               data: { parts: r.parts[w.id] || [r.routes[w.id]],
                 paint: initialLeg ? r.paint[w.id] || r.parts[w.id] || [] : r.paint[w.id],
+                // the parts of the route outside the head of every frame with a handler line
+                visible: (r.visible || {})[w.id] || null,
                 sharedInput: sharedInputs.has(w.id) || (initialLeg && !r.initialArrows[w.id]),
                 sharedControl: sharedControls.has(w.id),
                 label: pair ? w.label : u ? labels.join('\n') : w.label,
@@ -2766,7 +3050,7 @@
         refused(err);
       }
       return function () { cancelled = true; if (frame !== null) cancelAnimationFrame(frame); };
-    }, [m, tick, flows, p.scope, p.select && p.select.n, p.place && p.place.n, addsKey, p.builders, unfoldKey, splitKey, orderKey]);
+    }, [m, tick, flows, p.scope, p.select && p.select.n, p.place && p.place.n, addsKey, p.builders, unfoldKey, splitKey, orderKey, signsKey]);
 
     /* The opening of the layout drawn (AAS, M-D15, which amends unit K's
        decisions K-D6 and K-D22 and unit L's Task 22; design pass 13 §2,
@@ -2979,6 +3263,39 @@
       return function () { if (frame !== null) cancelAnimationFrame(frame); };
     }, [edges, laid, joinChosen]);
 
+    // The popover of the pressed method mark: its element while it is drawn,
+    // by which the region tells a press inside it from a press outside; the
+    // method mark of the piece `id`; and the close of the popover, the focus
+    // returned to its method mark where `back` holds.
+    var popoverElement = useRef(null);
+    function markElement(id) {
+      var node = host.current && host.current.querySelector('.react-flow__node[data-id="' + CSS.escape(id) + '"]');
+      return node ? node.querySelector('.bf-method-mark') : null;
+    }
+    function closePopover(back) {
+      var mark = back && openMark !== null ? markElement(openMark) : null;
+      setOpenMark(null);
+      if (mark) mark.focus({ preventScroll: true });
+    }
+    // A press outside the popover closes it; a press on its own method mark
+    // is left to the mark, whose press closes it. The document takes the
+    // press in its capture phase, before any control can stop the press's
+    // propagation.
+    useEffect(function () {
+      if (openMark === null) return;
+      function outside(event) {
+        var mark = markElement(openMark);
+        if ((popoverElement.current && popoverElement.current.contains(event.target)) ||
+            (mark && mark.contains(event.target))) return;
+        setOpenMark(null);
+      }
+      document.addEventListener('click', outside, true);
+      return function () { document.removeEventListener('click', outside, true); };
+    }, [openMark]);
+    // A change of the scope, of the graph shown, of the record or of the open builders closes the popover.
+    var openKey = laid ? Array.from(laid.open).sort().join(' ') : '';
+    useEffect(function () { setOpenMark(null); }, [p.scope, p.graph, signs, openKey]);
+
     function choose(nodeId) {
       if (!laid || laid.model !== m) return;
       kept.current.chosen[p.graph] = nodeId;
@@ -3012,7 +3329,7 @@
     function focusItem(item, layout, pending) {
       if (!layout || layout.model !== m || !host.current) return;
       if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
-      var id = item.box || item.toggle || item.stage, at = layout.read.place[id] || layout.read.builders[id];
+      var id = item.box || item.toggle || item.stage || item.mark, at = layout.read.place[id] || layout.read.builders[id];
       if (!at) return;
       var view = rf.getViewport(), el = host.current;
       var left = at.ax * view.zoom + view.x, top = at.ay * view.zoom + view.y;
@@ -3023,7 +3340,7 @@
         focusFrame.current = null;
         if (!host.current || (pending && pendingToggle.current !== pending)) return;
         var node = host.current.querySelector('.react-flow__node[data-id="' + CSS.escape(id) + '"]');
-        var target = node && node.querySelector(item.stage ? '.bf-add-stage' : item.toggle ? '.bf-toggle'
+        var target = node && node.querySelector(item.stage ? '.bf-add-stage' : item.mark ? '.bf-method-mark' : item.toggle ? '.bf-toggle'
           : ':scope > .bf-box, :scope > .bf-layer, :scope > .bf-builder, :scope > .bf-add-period, :scope > .bf-marker');
         // React Flow may still hold the outgoing Box or Layer after layout.
         var ready = target && (!pending || (target !== pending.outgoing &&
@@ -3062,7 +3379,7 @@
       // view not at all (AAS, M-D16); one that arrives by the keyboard
       // focuses the selected box or the first item and reveals it (§2.4).
       if (pressed.current) return;
-      var order = traversal(m, laid.open, laid.controls, laid.stages, laid.read);
+      var order = traversal(m, laid.open, laid.controls, laid.stages, laid.read, signs ? signs.pieces : null);
       var first = order.find(function (item) { return item.box === selection; }) || order[0];
       if (first) focusItem(first, laid);
     }
@@ -3085,6 +3402,7 @@
       var node = event.target.closest('.react-flow__node');
       var isToggle = event.target.classList.contains('bf-toggle');
       var isStage = event.target.classList.contains('bf-add-stage');
+      var isMark = event.target.classList.contains('bf-method-mark');
       var control = event.target.classList.contains('bf-add-period') ? event.target : null;
       var sharedEdge = event.target.closest('.bf-shared-run');
       if (sharedEdge && ['Enter', ' ', 'Delete', 'Backspace'].includes(event.key)) {
@@ -3147,9 +3465,9 @@
         p.host.dispatchEvent(new CustomEvent('removed', { bubbles: true, detail: {
           reading: live ? p.reading : null, occurrence: selection } }));
       } else if (event.key === 'Tab' && laid && laid.model === m) {
-        var order = traversal(m, laid.open, laid.controls, laid.stages, laid.read);
+        var order = traversal(m, laid.open, laid.controls, laid.stages, laid.read, signs ? signs.pieces : null);
         var index = order.findIndex(function (item) {
-          return node && item[isStage ? 'stage' : isToggle ? 'toggle' : 'box'] === node.dataset.id;
+          return node && item[isStage ? 'stage' : isToggle ? 'toggle' : isMark ? 'mark' : 'box'] === node.dataset.id;
         });
         if (index < 0 && event.target !== event.currentTarget) return;
         var next = index + (event.shiftKey ? -1 : 1);
@@ -3158,8 +3476,10 @@
         // Enter on a `+ period` control sends the event dropped with no item (§3.2)
         event.preventDefault();
         if (live) sendDrop(null, control.dataset.target);
-      } else if (event.key === 'Enter' && node && !isToggle && !isStage) {
+      } else if (event.key === 'Enter' && node && !isToggle && !isStage && !isMark) {
         event.preventDefault(); choose(node.dataset.id);
+      } else if (event.key === 'Escape' && openMark !== null) {
+        event.preventDefault(); closePopover(true);
       } else if (event.key === 'Escape') {
         event.preventDefault(); choose(null); chooseJoin(null, null); chooseBundle(null); setPairing(null);
       } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) event.preventDefault();
@@ -3338,6 +3658,19 @@
           detail ? h('span', { className: 'bf-stage-model' }, detail) : null);
       })) : null;
 
+    // The popover of the pressed method mark, at the screen's scale in the
+    // region, outside React Flow's viewport, as the stage list stands: the
+    // entries of the places at the piece, and for a closed builder of the
+    // places inside it.
+    var markNs = openMark !== null && openMark.slice(-L.LAYER_ENDING.length) === L.LAYER_ENDING
+      ? openMark.slice(0, -L.LAYER_ENDING.length) : null;
+    var markPiece = openMark !== null && signs && laid && laid.model === m ? signs.pieces[openMark] || null : null;
+    var popover = markPiece ? h(MethodPopover, { key: openMark, id: openMark, piece: markPiece,
+      closed: markNs !== null && !laid.open.has(markNs), named: signs.named, definition: signsValue.definition,
+      label: markNs !== null ? m.layers[markNs].name : m.nodes[openMark].label.split(' · !')[0],
+      host: host, holder: popoverElement, onClose: closePopover,
+      follow: function (entry) { signsValue.follow({ file: entry.file, line: entry.line, column: entry.column }); } }) : null;
+
     return h('div', { ref: host, className: 'bf-region' + (dragging || frameLine ? ' bf-connecting' : ''), style: { position: 'absolute', inset: 0 },
       tabIndex: inside ? -1 : 0, onFocus: enterRegion, onBlur: leaveRegion, onKeyDown: keyInRegion,
       onPointerDownCapture: pressInRegion, onClickCapture: clickInRegion,
@@ -3347,7 +3680,7 @@
         if (nearestEnd.current) nearestEnd.current.removeAttribute('data-nearest');
         nearestEnd.current = null;
       } },
-      h(Gesture.Provider, { value: gesture }, h(RF.ReactFlow, {
+      h(Gesture.Provider, { value: gesture }, h(Signs.Provider, { value: signsValue }, h(RF.ReactFlow, {
         nodes: nodes, edges: edges, nodeTypes: nodeTypes, edgeTypes: edgeTypes,
         onNodesChange: function (changes) { onNodesChange(changes.filter(function (c) { return c.type !== 'select'; })); },
         // React Flow selects a join wire or the bundle of a pair within a
@@ -3402,8 +3735,8 @@
           if (node.type !== 'add' && laid && laid.model === m && p.opened) p.opened({ nodeId: node.id, graphId: p.graph });
         },
         onDragEnter: dragOver, onDragOver: dragOver, onDrop: dropItem, onDragLeave: leaveDrag
-      }, h(RF.ViewportPortal, null, h('svg', { style: { position: 'absolute', overflow: 'visible', pointerEvents: 'none' } }, lines)))),
-      list, pairList, sharedDialog, controls, stagesButton);
+      }, h(RF.ViewportPortal, null, h('svg', { style: { position: 'absolute', overflow: 'visible', pointerEvents: 'none' } }, lines))))),
+      list, pairList, sharedDialog, popover, controls, stagesButton);
   }
 
   /* One control of the canvas's foot by its word (FOOT_CONTROLS; design

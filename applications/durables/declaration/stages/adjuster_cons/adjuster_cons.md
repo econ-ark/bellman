@@ -28,14 +28,14 @@ The household enters the stage at its decision perch with the total wealth and
 the income state that the adjust branch of the tenure stage produced: the house
 has been sold, so wealth is one number. Nothing is drawn inside the stage, so
 the stage has no arrival perch: the period's connector joins the branch's
-fields `w_adj` and `z_adj` to the decision states `m` and `z_d`. The household
+state coordinates `w_adj` and `z_adj` to the decision states `m` and `z_d`. The household
 chooses consumption `c` and the new stock `h_choice`, paying `1 + τ` per unit
 of housing, and the continuation state is savings, the new stock and the income
 state. The new stock
 is what utility is over, because utility is over consumption and the housing
 held at the end of the period.
 
-| Perch | What the household knows | Fields |
+| Perch | What the household knows | States and controls |
 |---|---|---|
 | Decision | Total wealth and the income state; consumption and the new house are chosen here. | `m`, `z_d`, and the controls `c`, `h_choice` |
 | Continuation | Savings, the new housing stock and the income state. | `a_nxt_adj`, `h_nxt_adj`, `z_nxt_adj` |
@@ -112,10 +112,8 @@ the chosen consumption.
 ```bl
 [id=cntn_to_dcsn
     | evaluate[V].method : !Linear(extrapolate=extrap_policy, clamp_factor=clamp_max_factor)
-    | evaluate[V].handler : "dcsmm:interp_as_3"
     | evaluate[V].grid : !Cartesian(m=(w_min, w_max, n_w))
     | evaluate[D_{m}V].method : !Linear(extrapolate=extrap_policy, clamp_factor=clamp_max_factor)
-    | evaluate[D_{m}V].handler : "dcsmm:interp_as_3"
     | evaluate[D_{m}V].grid : !Cartesian(m=(w_min, w_max, n_w))] {
     D_{m}V = 𝑢_c(c)                                    :: [id=marginal_wealth]
 }
@@ -143,9 +141,9 @@ tuple on the left lists them in that same order.
 The block `policy` of the methods file, whose header types the policy builder's
 method, its handler and its grid, holds the endogenous grid method of Box 2 of
 the paper, written on the continuation state; the union appends its three lines
-to the stage's policy block, and with `!egm` in the method component they stand
-in place of the maximization at the operative level while `stage.declared` keeps
-it.
+to the stage's policy block, and with `!egm` in the method component they are
+the lines of the block in the methodized stage, the stage that methodization
+gives, where the maximization stays as a documentation line marked `!doc`.
 
 ```bl
 [id=policy, method : !egm(spacing=grid_phi, savings_floor=b,
@@ -201,7 +199,7 @@ applications/durables/declaration/stages/adjuster_cons/adjuster_cons.bl: Elabora
 The joint maximisation `policy.optimality` states the problem, and the policy
 builder the stage file declares is formed from it: a Pullback, an Aggregation,
 the Argmax over the two feasible sets, and the Evaluation. Read with its
-addition `declaration/stages/adjuster_cons/methods.bl`, and with
+default additions `methods.bl` and `methods.interpolation.bl` beside the stage, and with
 `declaration/calibration/durables.yml` and `declaration/settings/durables.yml`
 bound, the three lines of the addition's `policy` block open the policy builder:
 its joint `solve` statement `policy.choice` is read as one Aggregation whose rule
@@ -217,9 +215,9 @@ cntn_to_dcsn.evaluate[D_{m}V]   !Linear(extrapolate=extrap_policy, clamp_factor=
 policy                          !egm(spacing=grid_phi, savings_floor=b, roots_per_housing_point=egm_n, root_scan_step=root_eps, upper_envelope=adj_upper_envelope, jump_threshold=m_bar, lookback=fues_lb, eps_d=fues_eps_d, eps_sep=fues_eps_sep, eps_fwd_back=fues_eps_fwd_back, parallel_guard=fues_parallel_guard, include_intersections=adj_include_intersections, no_double_jumps=adj_no_double_jumps, single_intersection=adj_single_intersection, disable_jump_checks=adj_disable_jump_checks, correct_jumps=correct_jumps, search_sections=n_sections)   !Cartesian(a_nxt_adj=(a_min, a_max, n_a), h_nxt_adj=(h_min, h_max, n_h))   "fues-durables:make_adjuster_ops"
 ```
 
-The stage parses, and its parsed tree is recorded in
-`packages/bellman/tests/snapshot/corpus/durables/adjuster_cons.bl.ast.json` and
-checked by the structural test.
+The stage parses. The digest of its parsed tree is recorded in
+`packages/bellman/tests/snapshot/parsed_term_digests.json`, and the structural
+test checks the tree.
 
 Writing the two choices as nested maximisations, one over housing of the
 maximum over consumption, would state the problem in a form the paper does not

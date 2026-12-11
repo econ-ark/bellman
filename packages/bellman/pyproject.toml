@@ -30,6 +30,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The symbolic forms of authored equations and wire names.
+symbolic = ["sympy==1.14.0"]
 # The tests, run in parallel by pytest-xdist; the acceptance tests of the
 # compiled kernels as functions, tests/test_kernels.py, which
 # compile the kernels with Numba and save them with cloudpickle (numba,
@@ -77,7 +79,7 @@ namespaces = false
 
 [tool.setuptools.package-data]
 "bellman.syntax" = ["grammars/*"]
-"bellman.display" = ["stage-encoding-2.6.schema.json"]
+"bellman.display" = ["stage-encoding-2.8.schema.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -90,7 +92,7 @@ markers = [
 ]
 
 [tool.ruff]
-# The formatter and the linter of the package (structure review C18).
+# The formatter and the linter of the package.
 line-length = 99
 # The Python version the formatter and the linter target is read from
 # requires-python above.

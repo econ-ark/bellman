@@ -8,11 +8,17 @@ version = "0.1.0"
 description = "Bellman Workbench: a page on your machine that reads a stage file as you type it and shows, beside the text, the operators its equations denote, each with its printed mathematics"
 readme = "README.md"
 requires-python = ">=3.12"
-# The package `bellman` with its extra `explore` (Model Explorer's exporter)
-# is installed beside the Workbench, editable from a checkout or from its
-# wheel (G-D20), rather than resolved by this distribution from an index.
+# The package `bellman` is installed beside the Workbench, editable from a
+# checkout or from its wheel, rather than resolved by this distribution from
+# an index.
 dependencies = [
-    "solara==1.62.1",
+    # Solara's server with Starlette and Uvicorn, and Solara's widgets, in
+    # place of the distribution `solara`, which holds no code and requires
+    # both with two extras the page uses neither of: the server's extra
+    # `dev`, which reloads changed files, and the widgets' extra `all`,
+    # which brings Markdown
+    "solara-server[starlette]==1.62.1",
+    "solara-ui==1.62.1",
     # held below 3.30.0: every later release registers a Python audit hook
     # when Solara's server imports it, and the hook then runs at each call
     # of id() the package bellman makes while it copies a trellis, which

@@ -27,7 +27,6 @@ n_θ_nodes : ℕ                             :: ["quadrature nodes of the income
     | handler : "cons-port:share_search"
     | cntn_to_dcsn.grid : !Cartesian(k_d=(k_min, k_max, n_k, !expmult))
     | E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)
-    | E_Ψ_θ.handler : "cons-port:gauss_hermite"
     | evaluate[V].method : !Linear
     | evaluate[V].grid : !Cartesian(k_d=(k_min, k_max, n_k, !expmult))] {    # no form in §4: handler: cons-port:share_search; handler: cons-port:gauss_hermite; on: E_Ψ_θ, the stage-wide address; grid_spacing: expmult, in settings/port_wide.yml and named by no entry, written as the spacing word of the two grids
     D_{k_d}V = E_{Ψ,θ}(D_{m_next}V[>]*(ς*Ψ + (1-ς)*R))   :: [id=marginal]

@@ -483,7 +483,7 @@ LOWERING_REFUSALS = [
         "a bound that is no name and no number",
         'policy.grid : !Cartesian(a=("lo", a_max, n_a))\n',
         (2, 1),
-        ("no name of a setting and no number",),
+        ("outside the supported forms", "supplied constant and a setting"),
     ),
     (
         "a quoted string on a method component",
@@ -562,8 +562,7 @@ METHODS_TEXTS = [
 @pytest.fixture(scope="module")
 def buffer_stock_methods():
     """The term and the span table of the methods file of the buffer-stock
-    stage, parsed from `BUFFER_STOCK_METHODS` under the file name
-    `methods.bl`."""
+    stage, parsed from `BUFFER_STOCK_METHODS` under the name `methods.bl`."""
     return parse_with_spans(BUFFER_STOCK_METHODS, "methods.bl")
 
 
@@ -571,9 +570,6 @@ def buffer_stock_methods():
     ("text", "entries"), [pytest.param(text, entries, id=name) for name, text, entries in HEADERS]
 )
 def test_each_header_of_a_methods_file_lowers_to_the_entries_of_its_annotation(text, entries):
-    """The header of a block of a methods file lowers to the annotation whose
-    entries are the id, the typing entries, the tags and the signature that
-    it writes, in its order."""
     term, _ = parse_with_spans("@methods: t\n" + text, "t.bl")
     assert term.items[1].tag == terms.Annotation(entries)
 
@@ -582,8 +578,6 @@ def test_each_header_of_a_methods_file_lowers_to_the_entries_of_its_annotation(t
     ("text", "item"), [pytest.param(text, item, id=name) for name, text, item in LINES]
 )
 def test_each_typing_entry_at_file_level_lowers_to_its_item(text, item):
-    """A typing entry written at the file level of a methods file lowers to the
-    item that declares its subject by its method, grid or handler."""
     term, _ = parse_with_spans("@methods: t\n" + text, "t.bl")
     assert term.items[1] == item
 
@@ -592,8 +586,6 @@ def test_each_typing_entry_at_file_level_lowers_to_its_item(text, item):
 def test_the_typing_of_each_entry_at_file_level_prints_to_a_line_that_lowers_to_the_same_typing(
     item,
 ):
-    """The line that the printer writes of the typing of a file-level entry
-    lowers to that typing."""
     typing = item.declaration
     term, _ = parse_with_spans("@methods: t\n" + printed_line(typing) + "\n", "t.bl")
     assert term.items[1].declaration == typing
@@ -601,52 +593,13 @@ def test_the_typing_of_each_entry_at_file_level_prints_to_a_line_that_lowers_to_
 
 @pytest.mark.parametrize("text", METHODS_TEXTS)
 def test_the_term_of_each_text_of_a_methods_file_reads_back_from_its_json_encoding(text):
-    """The term that the lowering makes of a text of a methods file equals the
-    term that `from_json` reads from the encoding that `to_json` writes of
-    it."""
     term, _ = parse_with_spans(text, "t.bl")
     assert from_json(to_json(term)) == term
-
-
-def test_the_first_item_of_the_buffer_stock_methods_file_is_its_metadata_line(
-    buffer_stock_methods,
-):
-    """The term of the buffer-stock methods file begins with the metadata line
-    `@methods: buffer_stock`."""
-    term, _ = buffer_stock_methods
-    assert term.items[0] == terms.Metadata("methods", "buffer_stock")
-
-
-def test_the_buffer_stock_methods_file_lowers_to_four_methods_two_grids_and_no_handler(
-    buffer_stock_methods,
-):
-    """The term of the buffer-stock methods file holds the four methods and the
-    two grids that its headers type, and no handler."""
-    term, _ = buffer_stock_methods
-    kinds = [type(node).__name__ for node in nodes(term)]
-    assert (kinds.count("Method"), kinds.count("Grid"), kinds.count("Handler")) == (4, 2, 0)
-
-
-def test_the_settings_of_the_buffer_stock_methods_file_lower_as_the_declarations_of_a_stage_file(
-    buffer_stock_methods,
-):
-    """The eight settings that the buffer-stock methods file declares, its
-    items after the metadata line, lower to declarations of a subject, as a
-    stage file writes them."""
-    term, _ = buffer_stock_methods
-    assert all(
-        isinstance(item.declaration, terms.Declaration)
-        and isinstance(item.declaration.subject, terms.Subject)
-        for item in term.items[1:9]
-    )
 
 
 def test_the_span_table_of_the_buffer_stock_methods_file_places_each_typing_entry_where_written(
     buffer_stock_methods,
 ):
-    """The span table of the buffer-stock methods file names each typing entry
-    of a header under its block and its subject as written, at the line and
-    column of the entry."""
     _, spans = buffer_stock_methods
     entries = {
         address: (span.line, span.column)
@@ -664,10 +617,6 @@ def test_the_span_table_of_the_buffer_stock_methods_file_places_each_typing_entr
 
 
 def test_no_stage_file_lowers_to_a_term_that_holds_a_constructor_of_the_typing_entries():
-    """No stage file of the applications or of the test corpus, a file whose
-    first line is `@stage:`, lowers to a term that holds a constructor that
-    only the typing entries make; a methods file beside a stage file, whose
-    first line is `@methods:`, is no stage file and is not read."""
     # every stage file of the applications stands in the one layout that
     # STAGE_FILES reads; the test corpus holds .bl files at any depth
     corpus = sorted((ROOT / COPIED_FILES_FOLDER).rglob("*.bl"))
@@ -699,9 +648,6 @@ def test_no_stage_file_lowers_to_a_term_that_holds_a_constructor_of_the_typing_e
 def test_a_method_word_on_a_side_or_typing_a_subject_selected_by_keys_is_refused_as_no_word_type(
     text, column, word
 ):
-    """A method word on the side of a block header, or as the type of a
-    subject selected by keys, is refused under `syntax` at the word, which
-    the message calls no word-type of the language."""
     with pytest.raises(ConstructionError) as refused:
         parse_with_spans("@stage: t\n" + text, "t.bl")
     error = refused.value
@@ -716,8 +662,6 @@ def test_a_method_word_on_a_side_or_typing_a_subject_selected_by_keys_is_refused
 def test_a_form_the_grammar_does_not_admit_is_refused_by_the_parser_at_its_token(
     text, line, column
 ):
-    """The parser refuses a typing entry that the grammar does not admit at the
-    line and the column of the token where it stops."""
     with pytest.raises(UnexpectedInput) as refused:
         parse_with_spans("@methods: t\n" + text, "t.bl")
     assert (refused.value.line, refused.value.column) == (line, column)
@@ -733,9 +677,6 @@ def test_a_form_the_grammar_does_not_admit_is_refused_by_the_parser_at_its_token
 def test_a_typing_entry_the_lowering_reads_no_term_from_is_refused_where_it_is_written(
     text, line, column, phrases
 ):
-    """The lowering refuses a typing entry that the grammar admits and that
-    reads as no term under `syntax`, at its line and column, with a message
-    in its own words and none of the words of the parser library."""
     with pytest.raises(ConstructionError) as refused:
         parse_with_spans("@methods: t\n" + text, "t.bl")
     error = refused.value

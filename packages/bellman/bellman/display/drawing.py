@@ -1,14 +1,8 @@
 """The drawing of one graph in Graphviz's DOT language: `to_drawing` answers
 a `Drawing`, the DOT source and the labels of the boxes. The drawing reads no
-stage. The names the stage gives the wires, the laws and the aggregators its
+stage: the names the stage gives the wires, the laws and the aggregators its
 boxes apply where the box does not name them, and the title are given to it
-by the piece's `diagram()`, which composes them from the stage's queries
-(`drawing_title`; `bellman.stage.defining_expressions.drawn_wire_names` and
-`drawn_laws`). `wire_label` writes the label of a wire, `box_symbol` the
-symbol a box shows, and `dot_head` the first lines of a DOT source, which the
-drawings of a period and of a trellis write as well
-(`factory/trellis_drawings.py`). A `Drawing` lays itself out as SVG with
-Graphviz, whose libraries the Python package `pygraphviz` holds.
+by the piece's `diagram()`.
 """
 
 from __future__ import annotations
@@ -24,13 +18,15 @@ from bellman.native.identity import box_identity
 from bellman.native.labels import (
     AGGREGATOR_LETTER,
     EXPECTATION_LETTER,
-    LAW_OF_MOTION_LETTER,
     box_label,
     function_field,
     function_name,
     is_wiring,
     italic,
     italic_wire_name,
+    law_of_motion_name,
+    operator_kind,
+    perch_of_name,
     pulled_back_along,
     value_aggregations_of,
     wire_spelling,
@@ -103,7 +99,7 @@ _OPERATOR_FAMILIES = {
     "Pushforward": "transport",
     "Aggregation": "combination",
     "Expectation": "combination",
-    "DistributionExtension": "combination",
+    "ShockDraw": "combination",
     "Argmax": "choice",
     "Evaluation": "reference",
     "PolicyInsertion": "reference",
@@ -139,15 +135,17 @@ def to_drawing(graph, *, title=None, wire_names=None, laws=None) -> Drawing:
 
     The drawing reads no stage. `wire_names` maps the identity of a wire to
     the name its stage gives it, and `laws` the identity of a box to the law
-    or the aggregator it applies at a label or at a policy, `𝑔_keep≻`,
-    `𝑔(·, 𝑐)` and `𝐺(·, ·, 𝑐)`, both of which the piece's `diagram()`
+    or the aggregator it applies, the law by the name of its kernel, `𝑔≻`,
+    at a label or at a policy `𝑔_keep≻` and `𝑔≻(·, 𝑐∼)`, and the aggregator
+    at a policy `𝐺(·, ·, 𝑐∼)`, both of which the piece's `diagram()`
     supplies (`defining_expressions.drawn_wire_names`, `drawn_laws`); without
     them a function is named by its field at its coordinates, an
-    occurrence's result by its key, a pullback is composed with `𝑔`, a
-    push-forward moves the measure along `𝑔` and an aggregation applies
-    `𝐺`. `title` is the drawing's title, which `diagram()` writes from the
-    graph's level, direction and grain (`drawing_title`); without it the
-    drawing carries none."""
+    occurrence's result by its key, a pullback is composed with the law
+    named by the edge of its box, `𝑔≻` (`labels.law_of_motion_name`), a
+    push-forward moves the measure along that law, and an aggregation
+    applies `𝐺`. `title` is the drawing's title, which `diagram()` writes
+    from the graph's level, direction and grain (`drawing_title`); without
+    it the drawing carries none."""
     if not isinstance(graph, Hypergraph):
         raise TypeError(
             "to_drawing draws one stored or derived graph, what the attribute graph of a graph "
@@ -204,11 +202,8 @@ def _drawn_wire(bundled, identity):
 
 
 def _incidences(graph, bundled):
-    """The boxes that write and the boxes that read each wire, by the wire it
-    is drawn as, over the whole graph and the bubbles inside it, each box by
-    its place in the order met and counted once however many of one wire's
-    ends it holds. A bubble repeats the wires of the boxes inside it and is no
-    further writer or reader (`builders_graphs.bundles`)."""
+    """The boxes that write and that read each wire, by the wire it is drawn
+    as, each box by its place in the order met in the graph and its bubbles."""
     writers, readers = {}, {}
     for at, box in enumerate(_operator_boxes(graph), start=1):
         for ob in box.dom.inside:
@@ -231,11 +226,8 @@ def _operator_boxes(part):
 
 
 def _wire_role(identity, inputs):
-    """How a wire is drawn: `port` where the graph itself takes or gives it,
-    or where no box in the drawing writes it or none reads it; `branch` where
-    two or more boxes write it or two or more read it; `arrow` where one box
-    writes it and one box reads it, which is the label of the arrow between
-    them and no node at all."""
+    """`port` where the graph takes or gives the wire or no box writes it or
+    none reads it, `branch` where several write it or read it, else `arrow`."""
     if (
         identity in inputs.ports
         or not inputs.writers.get(identity)
@@ -248,10 +240,8 @@ def _wire_role(identity, inputs):
 
 
 def _wire_node(inputs, written, sort, lines):
-    """The name of the wire, its node written into `lines` where it keeps
-    one. A value bundle is one wire labeled with its components in the
-    order the box that writes them lists them, known by that label and by no
-    weight of its own."""
+    """The name of the wire `sort`, its node written into `lines` where it
+    keeps one."""
     written.sorts.setdefault(sort.identity, sort)
     identity = _drawn_wire(inputs.bundled, sort.identity)
     if identity in written.wires:
@@ -263,6 +253,8 @@ def _wire_node(inputs, written, sort, lines):
         for member in components
         if member in written.sorts
     ) or wire_label(sort, inputs.names.get(sort.identity))
+    if sort.kind == "field" and sort.identity.kind == "field":
+        label += " : !object"
     spelled = ", ".join(str(component) for component in components)
     # the three perches are the only ones a color is given to; a shock and
     # a wire at no perch are alike here
@@ -314,9 +306,7 @@ _ArrowLabel = namedtuple("_ArrowLabel", "label spelled perch sources targets")
 
 def _draw_part(inputs, written, part, depth, lines):
     """The statements of a graph or of a bubble's interior, written into
-    `lines`: a node for each wire of its own that no box takes or gives, then
-    each box in order, a bubble as a cluster and any other box as a node with
-    its arrows."""
+    `lines`: nodes of the wires it neither takes nor gives, then each box."""
     graph = part if isinstance(part, Hypergraph) else BellmanHypergraph.from_diagram(part)
     own = {ob.identity for ob in graph.dom.inside} | {ob.identity for ob in graph.cod.inside}
     for spider in graph.spider_types:
@@ -334,12 +324,11 @@ def _draw_part(inputs, written, part, depth, lines):
 
 
 def _draw_bubble(inputs, written, box, depth, lines):
-    """A bubble as a cluster with its name at the top left. The cluster's
-    identifier is `cluster_<n>`, where n is the count of the boxes labeled so
-    far, the bubble among them. n is read before the interior is drawn. If n
-    were read after the interior is drawn, a bubble and the bubble that is
-    the last box of its interior would have the same identifier, and Graphviz
-    warns where two clusters have the same identifier."""
+    """A bubble as a cluster `cluster_<n>`, n the count of the boxes labeled so
+    far, the bubble among them, with its name at the top left."""
+    # read before the interior is drawn: read after, a bubble and the bubble
+    # that is the last box of its interior would have the same identifier,
+    # and Graphviz warns where two clusters have the same identifier
     number = len(written.labels)
     for ob in box.dom.inside + box.cod.inside:
         _wire_node(inputs, written, ob, lines)
@@ -366,12 +355,11 @@ def _draw_bubble(inputs, written, box, depth, lines):
 
 
 def _draw_box(inputs, written, box, lines):
-    """A box as a node, numbered by the boxes labeled so far, showing its
-    symbol (`_box_text`) and its family, with an arrow to or from each of its
-    wires."""
+    """A box as a node numbered by the boxes labeled so far, showing its symbol
+    and its family, with an arrow to or from each of its wires."""
     node = f"b{len(written.labels)}"
     identity = box_identity(box)
-    family = box_family(box)
+    family = _OPERATOR_FAMILIES.get(operator_kind(box), _FAMILY_AT_NO_OPERATOR)
     symbol = box_symbol(box, inputs.value_aggregations, inputs.laws.get(identity))
     attributes = {
         "label": _box_text(box, symbol),
@@ -393,24 +381,20 @@ def _draw_box(inputs, written, box, lines):
 
 
 def _box_text(box, symbol) -> str:
-    """The text of a box's node, `symbol` being the box's symbol. An
-    evaluation's symbol stands on one line where it fits one line of a box,
-    and otherwise its parts stand one to a line, the count of the outputs it
-    does not name on a line of its own (`_evaluation_parts`), each line whole
-    however long, so that no output the box names is cut. Any other symbol
-    stands on at most two lines of a box (`_clipped`)."""
-    if _operator_kind(box) != "Evaluation":
+    """The text of the node of `box`, `symbol` being its symbol, on at most two
+    lines, save a long evaluation's symbol, whose parts stand one to a line."""
+    if operator_kind(box) != "Evaluation":
         return _clipped(symbol, _BOX_LABEL_WIDTH, _LABEL_LINES)
     # a line is measured in characters, as `_clipped` measures one
     if len(symbol) <= _BOX_LABEL_WIDTH:
         return symbol
+    # no part is clipped, however long, so that no output the box names is cut
     return "\n".join(_evaluation_parts(box))
 
 
 def _join(inputs, written, node, ob, lines, *, writing):
-    """One end of one wire: an arrow to or from the wire's node where it
-    keeps one, and otherwise the box remembered, so that the wire becomes
-    the label of the one arrow from its writer to its reader."""
+    """One end of one wire: an arrow to or from the wire's node where it keeps
+    one, and otherwise the box remembered for the wire's arrow label."""
     name = _wire_node(inputs, written, ob, lines)
     identity = _drawn_wire(inputs.bundled, ob.identity)
     if identity in written.arrow_labels:
@@ -490,8 +474,7 @@ class Drawing:
 
     def _repr_svg_(self):
         """The SVG a notebook shows for the drawing, and None where
-        `pygraphviz` is not imported, so that the cell shows the short
-        form."""
+        `pygraphviz` is not imported, so that the cell shows the short form."""
         return self.svg() if pygraphviz is not None else None
 
 
@@ -519,7 +502,7 @@ def drawn_sorts(graph) -> dict:
 def wire_label(sort, name=None) -> str:
     """The label of a wire in a drawing: a measure as `μ`, with its field as a
     subscript where it has one and its perch mark, and no coordinates, `μ≺`,
-    `μ_keep≻` (AAS, 10 October 2026, M-D1); any other wire by `name`, the
+    `μ_keep≻` (AAS, 10 October 2026); any other wire by `name`, the
     name its stage gives it, where one is given
     (`defining_expressions.drawn_wire_names`: a result an occurrence writes by
     its structured expression, every other wire by its value at its
@@ -540,7 +523,7 @@ def wire_label(sort, name=None) -> str:
     if name is not None:
         return name
     if kind == "function" and points and identity.field:
-        return function_name(identity.field, identity.perch) + "(" + ", ".join(points) + ")"
+        return function_name(identity.field, perch_of_name(sort)) + "(" + ", ".join(points) + ")"
     return wire_spelling(identity)
 
 
@@ -550,25 +533,25 @@ def box_symbol(box, value_aggregations, law=None) -> str:
     box's identity and the sorts of its wires, not from the sentence
     `box_label` writes.
 
-    A pullback shows the function it acts on composed with the law of motion,
-    `𝑉≻ ∘ 𝑔`; a pullback the construction row holds at a label or at a
-    policy is composed with `law`, that label's section as the card writes
-    it, `𝑉_kp≻ ∘ 𝑔_keep≻`, or the law at the policy written out, `𝑉≻ ∘ 𝑔(·,
-    𝑐)` (RL14), which the stage the drawing is made for supplies
-    (`defining_expressions.drawn_laws`), as it supplies the law a
-    push-forward at a policy moves the measure along, `𝑔(·, 𝑐)∗μ`, and the
-    aggregator an aggregation there applies, `𝐺(·, ·, 𝑐)`; a pullback that
+    A pullback shows the function it acts on composed with `law`, the law of
+    motion by the name of its kernel, `𝑉≻ ∘ 𝑔≻`, a label's section as the
+    card writes it, `𝑉_kp≻ ∘ 𝑔_keep≻`, or the law at the policy written out,
+    `𝑉≻ ∘ 𝑔≻(·, 𝑐∼)`, which the stage the drawing is made for supplies
+    (`defining_expressions.drawn_laws`), and without it with the law named
+    by the edge of the box (`labels.law_of_motion_name`); the stage supplies
+    the law a push-forward moves the measure along, `𝑔≻(·, 𝑐∼)∗μ`, and the
+    aggregator an aggregation there applies, `𝐺(·, ·, 𝑐∼)`; a pullback that
     references no law, the identification of a policy block, shows its
-    output composed with the coordinate functions it reads, `𝑐 ∘ 𝑚_d≻`
+    output composed with the coordinate functions it reads, `𝑐∼ ∘ 𝑚_d≻`
     (`labels.pulled_back_along`).
     `E Ψ_θ` is the spelling of the stage-wide operator name `E_Ψ_θ`, and
     `argmax · objective` the operator symbol an Argmax row shows, written in
     roman, with the line it is born at. An evaluation shows the outputs it
     produces: the label `wire_label` gives each output with no name given,
     a function by its field and perch mark at its coordinates, the labels
-    joined by commas in the order of the box's outputs, `𝑉(m_d), 𝑑𝑉(m_d)`.
+    joined by commas in the order of the box's outputs, `𝑉∼(m_d), 𝑑𝑉∼(m_d)`.
     An evaluation with three or more outputs shows the first two and the
-    number of the others, `𝑉(a_d, h_d, z_d), 𝑑𝑉_a(a_d, h_d, z_d) and 1 more`.
+    number of the others, `𝑉∼(a_d, h_d, z_d), 𝑑𝑉_a∼(a_d, h_d, z_d) and 1 more`.
     A function is written in mathematical italic and everything else in
     roman. A box that applies no primitive operator keeps the label
     `box_label` gives it with the `value_aggregations` of the graph drawn: a
@@ -578,7 +561,7 @@ def box_symbol(box, value_aggregations, law=None) -> str:
     The sentence is not lost. It is `box_label(box, value_aggregations)`,
     which `Drawing.labels` keeps, the card prints and the box's tooltip
     carries after the identity."""
-    kind = _operator_kind(box)
+    kind = operator_kind(box)
     identity = box_identity(box)
     along = pulled_back_along(box) if kind == "Pullback" else ()
     if along:
@@ -587,9 +570,13 @@ def box_symbol(box, value_aggregations, law=None) -> str:
             f"{', '.join(italic_wire_name(ob) for ob in along)}"
         )
     if kind == "Pullback":
-        return f"{_acted_on(box.dom.inside)} ∘ {law if law is not None else LAW_OF_MOTION_LETTER}"
+        # the functions it acts on, named as `box_label` names them
+        acted = ", ".join(
+            italic(wire_spelling(function_field(ob.identity))) for ob in box.dom.inside
+        )
+        return f"{acted} ∘ {law if law is not None else law_of_motion_name(box)}"
     if kind == "Pushforward":
-        return f"{law if law is not None else LAW_OF_MOTION_LETTER}∗μ"
+        return f"{law if law is not None else law_of_motion_name(box)}∗μ"
     if kind == "Aggregation":
         applied = law if law is not None else AGGREGATOR_LETTER
         return applied + _statement_mark(identity, occurrence=True)
@@ -602,29 +589,9 @@ def box_symbol(box, value_aggregations, law=None) -> str:
         return " ".join(_evaluation_parts(box))
     if kind == "Argmax":
         return "argmax" + _statement_mark(identity)
-    if kind == "DistributionExtension":
+    if kind == "ShockDraw":
         return f"μ ⊗ {identity.stem}"
     return box_label(box, value_aggregations)
-
-
-def box_family(box) -> str:
-    """The family of the operator a box applies, which fixes the box's fill
-    and stroke weight in a drawing: `transport`, `combination`, `choice` or
-    `reference` (`_OPERATOR_FAMILIES`). A box that applies no primitive
-    operator is drawn as the plain box of the defaults, the transport
-    family's."""
-    return _OPERATOR_FAMILIES.get(_operator_kind(box), _FAMILY_AT_NO_OPERATOR)
-
-
-def _operator_kind(box):
-    """The kind of the primitive operator a box applies, or None where it
-    applies none — a bubble, a statement of an initial diagram. The test is
-    `box_label`'s, so that the symbol a box shows and the sentence it keeps are
-    read from one kind."""
-    identity = box_identity(box)
-    if isinstance(getattr(box, "data", None), tuple) and identity.kind not in ("block", "line"):
-        return identity.kind
-    return None
 
 
 # the number of outputs an evaluation's symbol names; it counts the others
@@ -633,12 +600,7 @@ _NAMED_OUTPUTS = 2
 
 def _evaluation_parts(box) -> list:
     """The parts of an evaluation's symbol, in order: the labels `wire_label`
-    gives the box's first two outputs with no name given, each but the last
-    of them followed by a comma, and, where the box has more outputs, the
-    number of the others, `and 1 more`. `box_symbol` joins the parts by
-    spaces, `𝑉(a_d, h_d, z_d), 𝑑𝑉_a(a_d, h_d, z_d) and 1 more`, and the
-    drawing writes them one to a line where that one line is longer than a
-    line of a box (`_box_text`)."""
+    gives the first two outputs, then the count of the others, `and 1 more`."""
     labels = [wire_label(ob) for ob in box.cod.inside]
     named, others = labels[:_NAMED_OUTPUTS], len(labels) - _NAMED_OUTPUTS
     parts = [label + "," for label in named[:-1]] + named[-1:]
@@ -647,20 +609,12 @@ def _evaluation_parts(box) -> list:
     return parts
 
 
-def _acted_on(wires) -> str:
-    """The functions a box acts on, named as `box_label` names them: the field
-    each wire carries, in mathematical italic with its perch mark."""
-    return ", ".join(italic(wire_spelling(function_field(ob.identity))) for ob in wires)
-
-
 _SUPERSCRIPT_DIGITS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 
 def _statement_mark(identity, occurrence=False) -> str:
-    """` · <statement>` where the box's identity is born at one, with a
-    superscript digit where the statement holds more than one box of the kind,
-    `𝐺 · risk_ce ¹`. The statement and the occurrence are the two the sentence
-    names, in the order it names them."""
+    """` · <statement>` where `identity` is born at one, and with `occurrence`
+    a superscript digit where the statement holds more than one such box."""
     if identity.statement is None:
         return ""
     mark = f" · {identity.statement}"
@@ -670,16 +624,8 @@ def _statement_mark(identity, occurrence=False) -> str:
 
 
 def _clipped(text, width, lines=2) -> str:
-    """A label as at most `lines` lines of `width` characters, broken at a
-    space; a token longer than the line is broken at the last place within
-    the line that falls after a dot or before an opening parenthesis, so that
-    `cntn_to_dcsn.marginal` reads `cntn_to_dcsn.` and `marginal`, and
-    `𝑉_kp≻(𝑔_keep≻(a_d,` reads `𝑉_kp≻(𝑔_keep≻` and `(a_d,`, rather than
-    breaking inside a name; a token with neither is cut at the line, and a
-    label still too long is cut at the line and followed by `…`. The parts
-    of one token stand together, with no space, where a line holds them.
-    The full text is never lost: it stands in `Drawing.labels`, in the card
-    beside the drawing and in the box's or the edge's tooltip."""
+    """`text` as at most `lines` lines of `width` characters, broken at spaces,
+    a long token after a dot or before a `(`, and ended by `…` where longer."""
     words = []  # (part, joined to the part before)
     for word in str(text).split(" "):
         joined = False
@@ -725,14 +671,9 @@ def drawing_title(stage_name, level, direction, grain) -> str:
     graph and takes no title."""
     if level != "builders":
         return f"{stage_name} · {direction} initial diagram"
-    return f"{stage_name} · {direction} builders · {grain_word(grain)} grain"
-
-
-def grain_word(grain: str) -> str:
-    """The word a printed line gives a grain. The code token for the authored
-    decomposition is `node` and the word for it is `sub-builder`, which is the
-    attribute's own name and the word the terminology table uses."""
-    return "sub-builder" if grain == "node" else grain
+    # the token `node` is printed as `sub-builder`, the attribute's own name
+    word = "sub-builder" if grain == "node" else grain
+    return f"{stage_name} · {direction} builders · {word} grain"
 
 
 # --- the DOT text, which the period and trellis drawings also write ---

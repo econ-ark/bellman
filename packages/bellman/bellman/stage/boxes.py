@@ -1,20 +1,17 @@
-"""One box of a stage read at the place it stands
-(AMD-SG-007 §2; AMD-SG-010 §4).
+"""One box of a stage read at the place it stands.
 
 A box is reached from the piece that contains it, and every question about it
 is answered from the row of the construction table that produced it, read
 from the table folded again from the definitions table once per version
-(`grains.construction_table`), so that the fold is written once. `_place_of`
-finds where one box stands, deriving the graphs of its own level and direction
-and no others; `piece_and_place` reads a name among every place and refuses a
-name that names two boxes, and `bubble_at` gives one piece at a grain as the
-bubble of its kind. What a box denotes and its card are `denotations`; the
-kernels a box applies are `kernels`.
+(`grains.construction_table`), so that the fold is written once. What a box
+denotes and its card are `denotations`; the kernels a box applies are
+`kernels`.
 """
 
 from __future__ import annotations
 
 import dataclasses
+from types import MappingProxyType
 from typing import NamedTuple
 
 from discopy.frobenius import Box, Bubble
@@ -25,21 +22,22 @@ from bellman.display.printed_records import (
     Methods,
     NamedListing,
     Obligations,
+    Rows,
 )
 from bellman.fold.block_lines import doc_lines, header_wire_sorts, require_stage
 from bellman.graphs.builders_graphs import interior_at
 from bellman.native.hypergraphs import Block, Builder, freeze_native
-from bellman.native.identity import OPERATOR_KINDS, Identity, box_identity
+from bellman.native.identity import OPERATOR_KINDS, Identity, box_identity, piece_identity
 from bellman.native.labels import (
     function_name,
     function_wire_name,
     is_wiring,
-    italic,
+    perch_of_name,
     wire_spelling,
 )
 from bellman.native.provenance import source_file
 from bellman.native.records import Definition, Refusal
-from bellman.native.versions import kept_answer
+from bellman.native.versions import kept_answer, stored
 from bellman.refusals import (
     TARGET_AMBIGUOUS,
     TARGET_NOT_FOUND,
@@ -55,7 +53,6 @@ from bellman.stage.grains import (
     block_id_of,
     chain_order,
     construction_table,
-    declared_definitions,
     grain_token,
     graph_of,
     is_primitive_operator,
@@ -64,7 +61,7 @@ from bellman.stage.grains import (
     stored_graph,
     wire_table,
 )
-from bellman.stage.places import block_box, components_by_place, inventory
+from bellman.stage.places import block_box, components_by_place, inventory, key_ancestry
 from bellman.syntax.vocabulary import PERCH_MARK
 
 # --- the conditions a piece owns ---
@@ -74,7 +71,7 @@ def box_obligations(stage, box):
     """The conditions the construction could not discharge that this box owns:
     those recorded under its own identity and, for a box merged across
     authored lines, those of its member occurrences, each naming the line it
-    came from (AMD-SG-011 §3).
+    came from.
 
     The answer is the `Obligations` record the stage answers with, empty or
     not, so that one question has one form of answer at every level and no
@@ -86,7 +83,7 @@ def box_obligations(stage, box):
     kind = box_identity(box).kind
     if isinstance(box, Bubble):
         # a builder owns the conditions named on its lines marked `!doc`,
-        # which form no piece (AMD-SG-034 §3 `declared`)
+        # which form no piece
         identities = {box_identity(box)}
         identities.update(definition.identity for definition in doc_lines(stage, box.name))
         for part in boxes_inside(box):
@@ -98,9 +95,9 @@ def box_obligations(stage, box):
                     continue
                 identities.update(row.outputs)
                 identities.update(
-                    stage.definitions[address].identity
+                    stored(stage, "definitions")[address].identity
                     for address in row.statements
-                    if address in stage.definitions
+                    if address in stored(stage, "definitions")
                 )
         return Obligations(
             item
@@ -119,9 +116,9 @@ def box_obligations(stage, box):
     if row is not None:
         identities.update(row.outputs)
         identities.update(
-            stage.definitions[address].identity
+            stored(stage, "definitions")[address].identity
             for address in row.statements
-            if address in stage.definitions
+            if address in stored(stage, "definitions")
         )
         if row.definition is not None:
             identities.add(row.definition)
@@ -174,8 +171,7 @@ def merged_lines(stage, box):
     merged expectation of `cons_savings_iid.bl` represents `dcsn_to_arvl.value`
     and `dcsn_to_arvl.marginal`; a box that represents one line, and a box that
     represents none, such as a pullback or an evaluation, answer with nothing.
-    The obligations and the methods of a merged box are those of its lines
-    (AMD-SG-011 §3)."""
+    The obligations and the methods of a merged box are those of its lines."""
     try:
         target, entry = operator_target(stage, box, "merged_lines")
         row = row_at(stage, target, entry)
@@ -196,8 +192,7 @@ def names_merged_line(identity, lines, kind):
 
 def _sibling_rows(stage, box):
     """The rows of the fold a box stands in, the boxes beside it at its
-    grain: the fold with the sub-builders open at the primitive grain, closed
-    at the other grains, both where the place is unknown."""
+    grain."""
     try:
         entry = _place_of(stage, box)
     except (KeyError, TypeError, ValueError):
@@ -212,7 +207,7 @@ def _sibling_rows(stage, box):
 
 
 def methods_within(stage, piece):
-    """Every component typed within one piece (AMD-SG-021 §2.3), as the
+    """Every component typed within one piece, as the
     `Methods` record, a read-only mapping from the place to its
     `Components`; empty where nothing is typed there. It is what `methods`
     answers at every level and what the `method` clause of a card prints.
@@ -222,7 +217,7 @@ def methods_within(stage, piece):
     builder with the objects stored there. At a sub-builder or a branch: the
     places under its address. At a primitive operator: the places the box
     realizes, a box merged across lines answering for the occurrences of
-    its member lines (AMD-SG-011 §3). At a statement box: the line and the
+    its member lines. At a statement box: the line and the
     places under its address. At a graph: those within its boxes, `piece`
     being the boxes of the graph and not one box."""
     boxes = (piece,) if isinstance(piece, Box) else tuple(piece)
@@ -233,20 +228,13 @@ def methods_within(stage, piece):
     return Methods(found)
 
 
-def _places_within(stage, box):
+def _places_within(stage, box, pairs=None):
     """The places within one box with their components, in the order of
     the inventory."""
-    pairs = _typed_places(stage)
-    if isinstance(box, Bubble):
-        name = box.name
-        if "." in name:
-            # a sub-builder or a branch, whose places stand under its address
-            return tuple(
-                (place, held)
-                for place, held in pairs
-                if place.address == name or place.address.startswith((name + ".", name + "["))
-            )
-        return tuple((place, held) for place, held in pairs if place.block == name)
+    if pairs is None:
+        pairs = _typed_places(stage)
+    if isinstance(box, Bubble) and "." not in box.name:
+        return tuple((place, held) for place, held in pairs if place.block == box.name)
     if is_primitive_operator(box):
         identity = box_identity(box)
         lines = set(merged_lines(stage, box))
@@ -263,6 +251,8 @@ def _places_within(stage, box):
                 for key, _ in place.keys
             )
         )
+    # a sub-builder, a branch or another box, whose places stand under its
+    # address
     name = box.name
     return tuple(
         (place, held)
@@ -280,10 +270,88 @@ def _typed_places(stage):
     )
 
 
+def handlers(stage, piece):
+    """Handlers within the boxes or at their nearest enclosing places."""
+    boxes = (piece,) if isinstance(piece, Box) else piece
+    typed = tuple(
+        (place, held)
+        for place, held in _typed_places(stage)
+        if held.handler is not None and place.kind != "definition"
+    )
+    if not typed:
+        return Rows(())
+    ancestry = None
+    local, shared = {}, {}
+    shared_names = {place.address for place, _ in typed if place.block is None}
+    for box in boxes:
+        if is_primitive_operator(box):
+            within = _places_within(stage, box, typed)
+        else:
+            if ancestry is None:
+                ancestry = key_ancestry(stage)
+            identity = box_identity(box)
+            within = tuple(
+                (place, held)
+                for place, held in typed
+                if any(
+                    parent == identity
+                    or (
+                        isinstance(parent, Identity)
+                        and parent.key_within(identity.address) is not None
+                    )
+                    for key in place.keys
+                    for parent, _ in ancestry[key]
+                )
+            )
+        for place, held in within:
+            target = local if place.block is not None else shared
+            target[place.address] = held.handler
+        if not within:
+            for name, handler in _handlers_around(stage, box, typed):
+                target = shared if name in shared_names else local
+                target[name] = handler
+    return Rows(
+        MappingProxyType({"place": address, "handler": handler})
+        for address, handler in (*local.items(), *shared.items())
+    )
+
+
+def handlers_around(stage, box):
+    """The (place, handler) pairs at the nearest enclosing lines or builder."""
+    return _handlers_around(stage, box, _typed_places(stage))
+
+
+def _handlers_around(stage, box, typed):
+    if is_primitive_operator(box):
+        row = row_of(stage, box)
+        addresses = tuple(dict.fromkeys((*row.statements, row.node, row.identity.address)))
+        level = [address for address in addresses if address and address != row.builder]
+        if not level:
+            level = [row.builder]
+    else:
+        address = box_identity(box).address
+        level = [address.rpartition(".")[0]] if address and "." in address else []
+    while level:
+        keys = {(piece_identity(address), None) for address in level}
+        found = tuple(
+            (place.address, held.handler)
+            for place, held in typed
+            if held.handler is not None
+            and place.kind != "definition"
+            and not keys.isdisjoint(place.keys)
+        )
+        if found:
+            return found
+        level = list(
+            dict.fromkeys(address.rpartition(".")[0] for address in level if "." in address)
+        )
+    return ()
+
+
 def methods_bound_within(stage, names):
     """The places realized by one of the boxes `names`, builder names, row
     identities and definition identities, with their components, as the
-    `Methods` record (AMD-SG-020 §3.4); empty where nothing is typed there."""
+    `Methods` record; empty where nothing is typed there."""
     wanted = set(names)
     return Methods(
         {
@@ -313,7 +381,7 @@ def row_of(stage, box):
     coordinates and map. A box of this version is read at the grain it
     stands at; a name several rows carry is matched by the box's wires; a box
     that no one row matches is refused, never answered by the first row of
-    its name (AMD-SG-007 §2)."""
+    its name."""
     require_stage(stage)
     if not is_primitive_operator(box):
         raise TypeError(f"{box.name!r} is not a primitive operator box")
@@ -364,9 +432,8 @@ class BuilderRows(NamedTuple):
 
 
 def _folds_at(stage, box, place):
-    """The folds of the builder of a box that are read at the box's `Place`:
-    the rows with the sub-builders open at the primitive grain, closed at the
-    other grains, and both, the closed first, where the place is unknown."""
+    """The folds of the builder of a box that are read at the box's `Place`,
+    or both folds where the place is unknown."""
     rows = builder_rows_of(stage, block_id_of(box))
     grain = place.grain if place is not None else None
     if grain == "primitive":
@@ -389,7 +456,7 @@ def origins(stage, box):
     """The retained definitions a box reads, excluding supplied
     field functions."""
     require_stage(stage)
-    table = stage.definitions
+    table = stored(stage, "definitions")
     if not isinstance(box.data, tuple):
         raise TypeError(
             "a box of a constructed stage carries a tuple "
@@ -421,7 +488,7 @@ def origins(stage, box):
 
 def bubble_at(stage, box, grain):
     """One builder, one block or one sub-builder at a grain, as the bubble of
-    the same kind (AMD-SG-012 §1). The bubble is derived from the graph at that
+    the same kind. The bubble is derived from the graph at that
     grain and made once per version, so that two handles for one piece of one
     version hold one object and compare equal. A sub-builder has no sub-builder
     inside it, so at that grain it is itself."""
@@ -439,7 +506,7 @@ def bubble_at(stage, box, grain):
         dom = tuple(ob.identity for ob in target.dom.inside)
         cod = tuple(ob.identity for ob in target.cod.inside)
         # `interior_at` is given the two graphs it reads, since it stands
-        # beneath these queries (AMD-SG-018 §5)
+        # beneath these queries
         made = freeze_native(
             interior_at(
                 wire_table(stage),
@@ -453,7 +520,7 @@ def bubble_at(stage, box, grain):
         )
         # the bubble stands in no stored graph, so it carries the place it was
         # derived at and `derived_graph_at_grain` reads it from the bubble
-        # itself rather than searching the version's cache (AMD-SG-018 §4)
+        # itself rather than searching the version's cache
         object.__setattr__(made, "_bellman_place", GraphAtGrain(level, direction, grain))
         return made
 
@@ -462,17 +529,17 @@ def bubble_at(stage, box, grain):
 
 def piece_and_place(stage, target, primitive=False):
     """The one retained object of this version a target names, with the place
-    it stands at (AMD-SG-007 §2): a `Definition` record of `definitions`, or a
+    it stands at: a `Definition` record of `definitions`, or a
     box of one of the version's graphs, given as the object itself or by an
     unambiguous name. The boxes of one name at several places are one choice
     when they are equal boxes, with one kind, one set of references and equal
     typed inputs and outputs; a statement box of an initial diagram is the
     `line` record it displays. With `primitive`, a name that names a primitive
-    operator box is read among those boxes only, the targets of `kernel` and
-    `compile` (§3.1). A record or box of another version, a name that names
+    operator box is read among those boxes only, the targets of the read
+    `kernel`. A record or box of another version, a name that names
     nothing and a name that names two choices are refused as `TargetError`."""
     require_stage(stage)
-    table = stage.definitions
+    table = stored(stage, "definitions")
     if isinstance(target, Definition):
         if table.get(target.identity) is not target:
             raise TargetError(
@@ -482,7 +549,7 @@ def piece_and_place(stage, target, primitive=False):
                 candidates=(target.identity,),
                 message=f"stage {stage.name!r}: the definition record {target.identity!r} passed "
                 "is not the record this version holds; a query reads the records of the version "
-                "it is asked of, and versions share no object",
+                "it is asked of",
                 write="Ask the version that holds the record, or pass the identity "
                 f"{target.identity!r}",
             )
@@ -497,8 +564,7 @@ def piece_and_place(stage, target, primitive=False):
             rule=TARGET_VERSION,
             candidates=(target.name,),
             message=f"stage {stage.name!r}: the box {target.name!r} passed is no box of a graph "
-            "of this version; a query reads the boxes of the version it is asked of, and versions "
-            "share no object",
+            "of this version; a query reads the boxes of the version it is asked of",
             write="Ask the version whose view holds the box, or pass a box of this version's view",
         )
     if not isinstance(target, str) or not target:
@@ -553,7 +619,7 @@ def piece_and_place(stage, target, primitive=False):
 
 
 def operator_target(stage, box, verb):
-    """The primitive operator box a `kernel`, `compile` or `affine` target
+    """The primitive operator box a `kernel` or `affine` target
     names, with its place; a target that is no primitive operator is refused
     under `kernel-target`."""
     target, entry = piece_and_place(stage, box, primitive=True)
@@ -568,8 +634,8 @@ def operator_target(stage, box, verb):
             f"{what} applies none of its own",
             write="Pass a box that stage.builder.bwd.primitives.list() or "
             "stage.builder.fwd.primitives.list() names; read a builder, a sub-builder "
-            "or a source line with its denote() method, and a definition with "
-            "stage.definitions.denote(identity)",
+            "or a source line by its attribute math, and a definition by "
+            "stage.definitions[identity].math",
             stage=stage.name,
             address=target.address if isinstance(target, Definition) else target.name,
             span=None,
@@ -600,12 +666,10 @@ class Place:
 
 def _place_of(stage, box):
     """The `Place` of one box of this version, or None where no graph of the
-    version holds it. The graphs
-    derived are those of the level and the direction the box belongs to, at
-    the grains up to the one it stands at, and no others, so that one box's
-    card leaves the cache holding no graph of a grain or a direction the box
-    does not stand in (AMD-SG-018 §4). The answer is the first place `_places`
-    would name, since the order of the walk is the same."""
+    version holds it."""
+    # the graphs derived are those of the box's level and direction, up to its
+    # grain, so that one box's card leaves the cache holding no graph of a
+    # grain or a direction the box does not stand in
     for level, direction in _standing(stage, box):
         for grain in _GRAIN_WORDS:
             try:
@@ -620,10 +684,7 @@ def _place_of(stage, box):
 
 def _places(stage):
     """Every box of the graphs of this version with where it stands, each a
-    `Place`: the builders graphs and the
-    initial diagrams of each direction at every grain. Memoized on the
-    version; a graph the construction refused holds no place. This is what a
-    name is resolved among; a box object names its own place (`_place_of`)."""
+    `Place`, memoized on the version."""
 
     def compute():
         found = []
@@ -664,9 +725,7 @@ def _walk_places(boxes, graph, builder=None):
 
 def _standing(stage, box):
     """The levels and directions a box can stand in, in the order `_places`
-    walks them: the level the box's own kind names, and the direction whose
-    stored graph holds the block the box belongs to, read from the version's
-    record before any grain is derived."""
+    walks them, those whose stored graph holds its block where one does."""
     try:
         block = box_identity(box).block
     except Exception:
@@ -683,10 +742,7 @@ def _standing(stage, box):
 
 
 def _levels_of(box):
-    """The levels a box can stand in, in the order `_places` walks them: a
-    block stands in an initial diagram, a builder and a primitive operator in
-    a builders graph, and a statement box, which names its line, is looked
-    for in both."""
+    """The levels a box can stand in, in the order `_places` walks them."""
     if isinstance(box, Block):
         return ("initial",)
     if isinstance(box, Builder) or is_primitive_operator(box):
@@ -696,8 +752,7 @@ def _levels_of(box):
 
 def _choice_text(target, entries):
     """One candidate of a name for a refusal: a definition by its identity and
-    kind, a box by its name, the graphs and grains it stands in and its
-    builder."""
+    kind, a box by its name, its graphs, grains and builder."""
     if isinstance(target, Definition):
         return f"the definition {target.identity} ({target.kind})"
     places = {}
@@ -720,8 +775,7 @@ def _choice_text(target, entries):
 def level_listing(record):
     """What is inside the two initial diagrams, which `stage.initial.list()`
     answers: each block's name with the word `block` and the direction of the
-    diagram that holds it, `block, backward`, printed as two columns
-    (AMD-SG-012 §1)."""
+    diagram that holds it, `block, backward`, printed as two columns."""
     found = {}
     for direction in record.MEMBERS:
         graph = getattr(record, direction)
@@ -732,7 +786,7 @@ def level_listing(record):
     return NamedListing(found)
 
 
-# the kind column of a listing (AMD-SG-034 §3), one word per project word of
+# the kind column of a listing, one word per project word of
 # `piece_word`, read from the same class and identity
 _KIND_WORDS = {
     "Block": "block",
@@ -743,9 +797,9 @@ _KIND_WORDS = {
 }
 
 
-def graph_listing(graph):
-    """The pieces of one graph, which a graph's `list()` answers (AMD-SG-012
-    §1; AMD-SG-034 §3): one entry per box in order of application, keyed by
+def graph_listing(stage, graph):
+    """The pieces of one graph, which a graph's `list()` answers: one entry
+    per box in order of application, keyed by
     the whole name, with the kind word, what the box produces by name and its
     number — a builder its position among the builders of the graph, which
     the stage card's `operations` block numbers, and a primitive its position
@@ -771,7 +825,7 @@ def graph_listing(graph):
                 key=box.name,
                 name=box.name,
                 kind=kind,
-                produced=_produced(box),
+                produced=_produced(stage, box),
                 depth=0,
                 number=number,
             )
@@ -781,15 +835,13 @@ def graph_listing(graph):
 
 def _applied_order(pieces):
     """The pieces of one interior in the order of application their composite
-    record lists them in (`Composite.pieces`, `denotations._composite`):
-    the chain where the wiring gives one, else the dependency order, ties
-    broken by the order of the graph."""
+    record lists them in (`Composite.pieces`, `denotations._composite`)."""
     pieces = tuple(pieces)
     order = chain_order(pieces)
     return order if order is not None else pieces_in_dependency_order(pieces).pieces
 
 
-# the project's word for each piece a handle holds (AMD-SG-021 §4.6), read
+# the project's word for each piece a handle holds, read
 # from the class of the box and the kind of its identity: a block of an
 # initial diagram, a builder of a builders graph, a sub-builder born of an
 # authored `!node` line, an authored line, and a primitive operator
@@ -799,10 +851,12 @@ def piece_word(box):
     of a builders graph, `SubBuilder` for a bubble born of an authored `!node`
     line, `Line` for an authored line and `Operator` for a primitive operator.
     Read from the class of the box and the kind of its identity and never from
-    a name's text (AMD-SG-021 §4.6)."""
+    a name's text."""
     born_of_a_line = box_identity(box).kind == "line"
     if isinstance(box, Bubble):
-        return "Block" if is_block(box) else ("SubBuilder" if born_of_a_line else "Builder")
+        return (
+            "Block" if isinstance(box, Block) else ("SubBuilder" if born_of_a_line else "Builder")
+        )
     return "Line" if born_of_a_line else "Operator"
 
 
@@ -815,32 +869,29 @@ def _primitives_within(box):
     )
 
 
-def _produced(box):
-    """What a piece produces, by name, for the arrow column of a listing
-    (AMD-SG-034 §3): a sub-builder the function it creates with its
-    coordinates, `𝐶𝐸(m_d, ν)`, as its label names it (AMD-SG-012 §2); any other
-    piece its named outputs, `𝑉, 𝑑𝑉`; a piece whose outputs carry no name, the
-    empty string."""
+def _produced(stage, box):
+    """What a piece produces, by name, for the arrow column of a listing; the
+    empty string where its outputs carry no name. A sub-builder of a line
+    marked `!node` names the function it creates with the mark of its perch,
+    the candidate `𝑐≻(a)`."""
     if isinstance(box, Bubble) and box_identity(box).kind == "line":
         return ", ".join(
-            f"{italic(function_wire_name(ob.identity))}("
+            f"{function_name(function_wire_name(ob.identity), ob.identity.perch)}("
             f"{', '.join(a.stem for a in ob.coordinates)})"
             if getattr(ob, "kind", None) == "function"
             else ob.identity.stem
             for ob in box.cod.inside
         )
-    names = [_named_output(ob.identity) for ob in box.cod.inside]
+    names = [_named_output(stage, ob) for ob in box.cod.inside]
     return ", ".join(name for name in names if name is not None)
 
 
-def _named_output(identity):
-    """The name a wire carries, or None where it carries a construction and
-    no name: a function or a choice at a perch, by its field and perch mark,
-    `𝑉[>]`; a result the file names, `𝑐`; a field of an initial diagram,
-    `V[<]`; the intermediate result a marked statement defines, `𝐶𝐸`; the
-    measure of a perch, `μ[>]`. A composite with the law of motion (the mark
-    `g`), an unnamed occurrence result, a selection and a measure extended by
-    a distribution or a policy carry no name."""
+def _named_output(stage, sort):
+    """The name the wire of `sort` carries, or None where it carries a
+    construction and no name. The result of an aggregation that an
+    Evaluation writes as a function at a perch carries the name of that
+    function, `𝑉∼`, as the kernel of the aggregation names its output."""
+    identity = sort.identity
     if (
         identity.kind in ("function", "choice")
         and identity.perch is not None
@@ -848,7 +899,11 @@ def _named_output(identity):
     ):
         return function_name(identity.field, identity.perch)
     if identity.is_result and identity.field is not None:
-        return function_name(identity.field)
+        from bellman.stage.carriers import written_name
+
+        written = written_name(stage, identity) if perch_of_name(sort) is None else None
+        perch = getattr(written, "perch", None) or perch_of_name(sort)
+        return function_name(identity.field, perch)
     if identity.kind == "field":
         return wire_spelling(identity)
     if identity.kind == "alias":
@@ -863,9 +918,8 @@ def _named_output(identity):
 
 
 def bubble_listing(stage, box):
-    """The pieces inside a bubble, which a bubble's `list()` answers
-    (AMD-SG-012 §1; AMD-SG-020 §3.5 item 2, §6 choice 6; AMD-SG-034 §3
-    "Listings"): for a builder or a sub-builder a tree in order of application
+    """The pieces inside a bubble, which a bubble's `list()` answers: for a
+    builder or a sub-builder a tree in order of application
     at every level, for a block the rows of `_block_listing`.
 
     The key of an entry is what `__getitem__` accepts: the part of the name
@@ -880,8 +934,8 @@ def bubble_listing(stage, box):
     sub-builders opened, which is the number the builder's card gives it; a
     sub-builder's row carries its key, the kind word and the function it
     creates, and no number. A builder's `!doc` line forms no piece and is not
-    listed (AMD-SG-034 §3, `declared`)."""
-    if is_block(box):
+    listed."""
+    if isinstance(box, Block):
         return _block_listing(stage, box)
     entries, counted = [], 0
 
@@ -899,7 +953,7 @@ def bubble_listing(stage, box):
                     key=prefix + (key,) if prefix else key,
                     name=held.name,
                     kind=kind,
-                    produced=_produced(held),
+                    produced=_produced(stage, held),
                     depth=depth,
                     number=number,
                 )
@@ -913,17 +967,11 @@ def bubble_listing(stage, box):
 
 def _block_listing(stage, block):
     """The pieces directly inside a block of an initial diagram, which the
-    block's `list()` answers: its lines and node groups in the order of its
-    interior, keyed by the part of the name after the block's segment, with
-    the kind word and the field each produces. A line that reads no wire
-    (`!doc`) is named too, so that every line the block's card prints is
-    reached by its name (AMD-SG-021 §4.5); it stands where the file writes it,
-    before the first box whose own line the file writes after it. No row is
-    numbered: a block's card has no `operations` block."""
+    block's `list()` answers, its lines that read no wire among them."""
     wireless = lines_with_no_wire(stage, block)
     written = {
         definition.address: place
-        for place, definition in enumerate(declared_definitions(stage).values())
+        for place, definition in enumerate(stored(stage, "definitions").values())
     }
     pending = [
         (written.get(definition.address, len(written)), key, definition)
@@ -949,7 +997,7 @@ def _block_listing(stage, block):
                 key=piece_named(held, block.name),
                 name=held.name,
                 kind=_KIND_WORDS[piece_word(held)],
-                produced=_produced(held),
+                produced=_produced(stage, held),
                 depth=0,
                 number=None,
             )
@@ -967,17 +1015,13 @@ def lines_with_no_wire(stage, box):
     """The authored lines of a block or a builder that are no box of it, by
     the key that names them: a line marked `!doc` reads no wire and forms no
     piece, so the construction puts it in no graph, while the block's card and
-    the builder's card print it (AMD-SG-021 §4.5; AMD-SG-015 §5 item 7;
-    AMD-SG-034 §3 `declared`). The mapping is in file order and is empty for a
-    sub-builder and for a block every line of which is a box. A block's lines
-    are those of the table the initial diagrams are built from
-    (`grains.declared_definitions`): a solution method's rows stand in the
-    operative table and in no block of an initial diagram."""
-    if is_block(box):
+    the builder's card print it. The mapping is in file order and is empty
+    for a sub-builder and for a block every line of which is a box."""
+    if isinstance(box, Block):
         named = {held.name for held in boxes_inside(box)}
         lines = tuple(
             definition
-            for definition in declared_definitions(stage).values()
+            for definition in stored(stage, "definitions").values()
             if definition.kind == "line"
             and definition.address not in named
             and definition.address.split(".", 1)[0] == box.name
@@ -1007,12 +1051,6 @@ def boxes_inside(box):
     wiring skipped: the primitive operators and the sub-builders of a builder,
     the authored lines and the node groups of a block."""
     inner = tuple(held for held in box.arg.boxes if not is_wiring(held))
-    if is_block(box):
+    if isinstance(box, Block):
         return inner
     return tuple(held for held in inner if is_primitive_operator(held) or isinstance(held, Bubble))
-
-
-def is_block(box):
-    """Whether a bubble is a box of an initial diagram rather than of a
-    builders graph."""
-    return isinstance(box, Block)

@@ -1,9 +1,8 @@
-"""The Workbench's work with Matsya in one model folder (specification 0.6,
-unit G2; the Matsya chat integration proposal of 21 October 2026, §§3 to 5
-and 7): the prepared inputs of a job, the record of each request written
-before its answer is awaited, the recovery of those records when the page
-opens again, the check that a job belongs to the selected session on the
-effective service, and the download of a job's products. Every request is
+"""The Workbench's work with Matsya in one model folder: the prepared
+inputs of a job, the record of each request written before its answer is
+awaited, the recovery of those records when the page opens again, the
+check that a job belongs to the selected session on the effective
+service, and the download of a job's products. Every request is
 one run of the client by `matsya_client.run`, the Workbench's one route to
 the service; every file is written by the guarded save `model.save_file`,
 and following a job writes none. The module imports no Solara.
@@ -73,19 +72,17 @@ of its configuration ID, `none` for a value the service does not give. A
 copy is written once and never into; the folder's `economics.md` is never
 written.
 
-The client's commands are those of `bellman-matsya` 0.13.0, as unit G1
-extends it (decision SG2-3): `job submit-prepared <file> --delivery-id
-<id>` (decision SG5-16), `ask <session> --no-wait --delivery-id <id> --
-<question>`, `turn status <session> <turn>`, `job status <job>`, `job files
-<job> <folder>`, `session select <session> <job>`, `session show <session>`
-and `session add <session> <file> --replies-to <n> --delivery-id <id>`
-(decision SG5-19), each with `--json`.
+The client's commands are those of `bellman-matsya` 0.13.0: `job
+submit-prepared <file> --delivery-id <id>`, `ask <session> --no-wait
+--delivery-id <id> -- <question>`, `turn status <session> <turn>`, `job
+status <job>`, `job files <job> <folder>`, `session select <session>
+<job>`, `session show <session>` and `session add <session> <file>
+--replies-to <n> --delivery-id <id>`, each with `--json`.
 """
 
 from __future__ import annotations
 
 import ast
-import datetime
 import difflib
 import hashlib
 import json
@@ -99,6 +96,7 @@ from typing import NamedTuple
 from bellman.factory.recipe import declared_parameters
 from bellman.trellis import entry_value, replace_entry
 from bellman_workbench import matsya_client, model, recipe, trellis
+from bellman_workbench.model import _digest, _now
 
 # the folders of the files this module writes, by their paths in the
 # model folder
@@ -108,9 +106,9 @@ REQUESTS_FOLDER = f"{WORK_FOLDER}/requests"
 OUTPUT_FOLDER = model.OUTPUT_FOLDER
 FORMAT = 1
 
-# the three choices for an unsaved buffer of a file the source reads (the
-# proposal's §4): write it to disk and send it, send the text on disk, or
-# send the buffer and leave the disk
+# the three choices for an unsaved buffer of a file the source reads:
+# write it to disk and send it, send the text on disk, or send the buffer
+# and leave the disk
 SAVE = "save"
 SAVED_VERSION = "saved version"
 DISPLAYED_TEXT = "displayed text"
@@ -132,9 +130,7 @@ RECIPE_NAME = "spec.yml"
 TRELLIS_NAME = "trellis.yml"
 
 # the one sentence that makes the job unavailable where the source selects
-# an addition, which the service does not read yet (decision S7-W5 of
-# specification 0.7); the service's change is the issue
-# `matsya-build-declaration-takes-a-bl-addition`
+# an addition, which the service does not read yet
 ADDITION_UNSENT = (
     "the service does not read a methods addition yet, so Build declaration cannot send {}"
 )
@@ -142,15 +138,6 @@ ADDITION_UNSENT = (
 # the folder of a model's programs, among them the code that writes values
 # into the syntactic trellis (the page Model directory layout)
 CODE_FOLDER = "code"
-
-
-class Buffer(NamedTuple):
-    """An unsaved buffer of a file: `text`, and `digest`, the SHA-256 of
-    the file's text as the buffer last read or wrote it, which the guarded
-    save compares."""
-
-    text: str
-    digest: str
 
 
 class Session(NamedTuple):
@@ -214,14 +201,6 @@ class Downloaded(NamedTuple):
     path: str | None
     written: bool
     refusal: str | None
-
-
-def _sha256(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def _now() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds")
 
 
 def _json(record: dict) -> str:
@@ -425,7 +404,7 @@ def _missing(folder: model.Folder, syntactic: dict) -> list[dict]:
 
 def _history_key(entries: list[dict]) -> list[list]:
     return [
-        [entry["number"], entry["kind"], entry.get("replies_to"), _sha256(entry["text"])]
+        [entry["number"], entry["kind"], entry.get("replies_to"), _digest(entry["text"])]
         for entry in entries
     ]
 
@@ -463,9 +442,9 @@ def prepare(
     written once as the client's prepared-inputs file and the Workbench's
     record beside it (the module's docstring gives both formats), which
     `submit` sends without reading a file of the model again. `buffers`
-    holds the editor's unsaved buffers, a `Buffer` by each file's path from
-    the folder; for those that differ from the file and are read by the
-    source, `choice` is one of CHOICES:
+    holds the editor's unsaved buffers, a `model.FileText` by each file's
+    path from the folder; for those that differ from the file and are
+    read by the source, `choice` is one of CHOICES:
     `save` writes each through the guarded save and sends it, `saved
     version` sends the text on disk and `displayed text` sends the buffer
     and leaves the disk. Nothing is written, and the answer says why, for
@@ -543,7 +522,7 @@ def prepare(
             held = taken.get(str(path))
             text = held if held is not None else model.read_file(folder, relpath).text
             captured[str(path)] = text
-            files.append({"path": relpath, "name": name, "sha256": _sha256(text),
+            files.append({"path": relpath, "name": name, "sha256": _digest(text),
                           "text": "disk" if held is None else "buffer"})
             if name == RECIPE_NAME:
                 written = entry_value(text, "trellis")
@@ -552,7 +531,7 @@ def prepare(
                     rewritten.append({"path": relpath, "entry": "trellis", "written": written,
                                       "sent": TRELLIS_NAME})
             texts[name] = text
-            files[-1]["sent_sha256"] = _sha256(text)
+            files[-1]["sent_sha256"] = _digest(text)
         if refusals:
             return Prepared(None, None, tuple(refusals), differences)
         try:
@@ -730,7 +709,13 @@ def submit(
     folder: model.Folder, prepared: str, session: Session, reviewed: dict | None = None
 ) -> Work:
     """Send the reviewed inputs and, for a build from the panel, append its
-    reviewed text with a separate delivery identifier."""
+    reviewed text with a separate delivery identifier. A request that the
+    service did not answer as accepted keeps its record, and a later call
+    for the same build from the panel sends that entry or job again with
+    the same delivery identifier, sends the job only once the entry is
+    accepted, and sends nothing that a record shows accepted; any other
+    build is sent as a new request, under a new delivery identifier, at
+    each call."""
     document = model.read_file(folder, prepared)
     held = json.loads(document.text)
     if (held["session"], held["service"]) != tuple(session):
@@ -759,7 +744,7 @@ def submit(
 
     before = held["history"]
     number = held["reviewed_through"]
-    expected = [*before, [number, "user", None, _sha256(held["prompt"])]]
+    expected = [*before, [number, "user", None, _digest(held["prompt"])]]
     entry_delivery = held["entry_delivery"]
     entry_path = folder.root / REQUESTS_FOLDER / f"{entry_delivery}.json"
     current = _history_key(reviewed_entries(folder, session))
@@ -923,7 +908,7 @@ def recover(folder: model.Folder, session: Session) -> list[Recovered]:
     or turn read now (`follow`), before any retry is offered: a retry is
     offered only for a turn or a job whose answer was lost, which `retry`
     sends again with its delivery identifier, so that the service answers
-    the turn or the job it already holds (decision SG5-16); none is offered
+    the turn or the job it already holds; none is offered
     where the session's service is not the one the client's settings name
     now, whose records are listed unread."""
     current = session.service == matsya_client.service_identity()
@@ -1033,14 +1018,13 @@ def read_turn(session: Session, turn_id: str) -> dict | None:
 
 
 def connect(folder: model.Folder) -> tuple[dict | None, str | None]:
-    """`Connect this folder to Matsya` (amendment 06 §2 items 3 and 14):
-    the client's `project init` on the folder, which creates the folder's
-    project session, named after the folder, sends the folder's name and
-    its `economics.md`, and writes `.bellman-matsya/project.json`, its
-    README and, where none stands, `AGENTS.md` (§4); answers the project as
-    `project` reads it then, or None with the client's sentence. The
-    earlier conversation of unit M stays where `matsya_client` keeps it
-    (D-1)."""
+    """`Connect this folder to Matsya`: the client's `project init` on the
+    folder, which creates the folder's project session, named after the
+    folder, sends the folder's name and its `economics.md`, and writes
+    `.bellman-matsya/project.json`, its README and, where none stands,
+    `AGENTS.md`; answers the project as `project` reads it then, or None
+    with the client's sentence. The earlier conversation stays where
+    `matsya_client` keeps it."""
     ran = matsya_client.run(["project", "init", str(folder.root), "--json"])
     held = project(folder)
     if ran.code != 0 or held is None:
@@ -1053,7 +1037,7 @@ COLLECTIONS = ("repository", "literature", "articles", "hark", "buffer_stock")
 
 
 def search(query: str, collection: str | None = None) -> tuple[tuple[dict, ...], str | None]:
-    """`Search sources` (amendment 06 §2 item 8): the passages of the
+    """`Search sources`: the passages of the
     service's index that match `query`, in `collection`, or in every
     collection the Matsya token may read where it is None, by the client's
     `search`, which starts no turn and no job and writes nothing; answers
@@ -1091,7 +1075,7 @@ def membership(session: Session, job_id: str, action: str) -> Membership:
     ran = matsya_client.run(["job", "status", job_id, "--json"])
     if ran.code != 0 and NOT_FOUND in ran.warning:
         # the service answers a job of another account's session as one it
-        # does not hold (decision SG5-18)
+        # does not hold
         return Membership(
             None,
             f"job {job_id} belongs to a session of another account, or to none, so it is not "
@@ -1160,7 +1144,7 @@ def reply(
     folder: model.Folder, session: Session, job_id: str, question: int, text: str
 ) -> Replied:
     """A reply `text` to the question entry `question` that the job
-    `job_id` asked (amendment 06 §2 item 16; decision SG5-19). After
+    `job_id` asked. After
     `membership` admits the job, the session's present version is read
     (`session show`) and compared with the version the job read
     (`_read_revision`): where a later entry of the user's kinds stands above

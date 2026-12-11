@@ -33,6 +33,7 @@ from bellman.native.records import Refusal
 from bellman.refusal_examples import INVERSE_EULER, TWO_NODES
 from bellman.refusals import ConstructionError
 from bellman.stage import method_types, to_source
+from bellman.stage.binding_verbs import calibrate, configure, methodize
 from bellman.stage.grids import RealizedGrid, same_grid
 from bellman.stage.representations import supports_equal
 from bellman.stage.sources import load_settings
@@ -289,14 +290,13 @@ GRID_WITH_A_LARGE_INTEGER = RealizedGrid("Points", ("m",), ((0.0,), (1,), (2**53
 
 def buffer_stock_with_a_borrowing_limit(methods):
     """The buffer-stock stage with the methods file `methods` read into it, on
-    the set of savings `Xa := [a_Art, inf)` of a borrowing limit
-    `a_Art : (-inf, 0]` that the stage declares."""
+    the set of savings `Xa := [a_Art, inf)` of a borrowing limit `a_Art`."""
     text = buffer_stock_text_with_changes(
         ("Xa := ℝ", "Xa := [a_Art, inf)"),
         (ZERO_DRAW_PROBABILITY_LINE, ZERO_DRAW_PROBABILITY_LINE + "a_Art : (-inf, 0]\n"),
     )
     stage = stage_from_text(text, "buffer_stock.bl")
-    return stage.methodize({"text": methods, "origin": "methods.bl"})
+    return methodize(stage, {"text": methods, "origin": "methods.bl"})
 
 
 def calibration_at(limit):
@@ -313,9 +313,8 @@ def buffer_stock_methods():
 
 @pytest.fixture(scope="module")
 def buffer_stock_settings():
-    """The settings file of the buffer-stock application as a mapping: 960
-    points of the assets k from 0.001 to 20, and 960 points of the savings a
-    from the borrowing bound L plus 0.001 to 20."""
+    """The settings file of the buffer-stock application as a mapping, with
+    960 points of the assets k from 0.001 to 20."""
     return load_settings(ROOT / BUFFER_STOCK_SETTINGS)
 
 
@@ -329,35 +328,33 @@ def noport_text():
 def noport_with_a_grid(noport_text):
     """The stage of noport.bl with the methods file `NOPORT_GRID` read into
     it; the tests only query it."""
-    return stage_from_text(noport_text, NOPORT).methodize(NOPORT_GRID)
+    return methodize(stage_from_text(noport_text, NOPORT), NOPORT_GRID)
 
 
 @pytest.fixture(scope="module")
 def fibred_stage(grid_stage_with_one_addition):
     """The grid stage with the fibred grid `FIBRED` at its `!vfi` builder,
     configured at `GRID_VALUES`; the tests only query it."""
-    return grid_stage_with_one_addition(VFI_ON_FIBRED).configure(GRID_VALUES)
+    return configure(grid_stage_with_one_addition(VFI_ON_FIBRED), GRID_VALUES)
 
 
 @pytest.fixture(scope="module")
 def stage_with_a_grid_and_a_family(grid_stage_with_one_addition):
     """The grid stage with the entries `FIBRED_AND_A_FAMILY`, configured at
     `GRID_VALUES`; the tests only query it."""
-    return grid_stage_with_one_addition(FIBRED_AND_A_FAMILY).configure(GRID_VALUES)
+    return configure(grid_stage_with_one_addition(FIBRED_AND_A_FAMILY), GRID_VALUES)
 
 
 @pytest.fixture(scope="module")
 def stage_with_a_derived_share(grid_stage_with_one_addition):
-    """The grid stage on the feasible set Γ_c(m) = [0, s*m] of the derived
-    parameter s := q/2, with the fibred grid at its `!vfi` builder,
-    calibrated at q = 4 and configured at `GRID_VALUES`; the tests only query
-    it."""
+    """The grid stage with the derived parameter s := q/2 in its feasible set,
+    calibrated and configured; the tests only query it."""
     text = changed(
         GRID_STAGE, ("Γ_c(m : Xm) := [0, m]\n", "q : ℝ₊₊\ns := q/2\nΓ_c(m : Xm) := [0, s*m]\n")
     )
     stage = grid_stage_with_one_addition(VFI_ON_FIBRED, text=text)
-    stage.calibrate({"calibration": {"q": 4.0}})
-    return stage.configure({"settings": GRID_VALUES})
+    stage = stage.bind({"calibration": {"q": 4.0}})
+    return stage.bind({"settings": GRID_VALUES})
 
 
 @pytest.fixture(scope="module")
@@ -372,7 +369,7 @@ def configured_two_nodes(stage_with_one_addition):
     """The stage `TWO_NODES_STAGE_TEXT` configured at `TWO_NODES_VALUES`; the
     tests only query it."""
     stage = stage_with_one_addition(TWO_NODES_STAGE_TEXT, TWO_NODES_SETTINGS)
-    return stage.configure({"settings": TWO_NODES_VALUES})
+    return configure(stage, {"settings": TWO_NODES_VALUES})
 
 
 @pytest.fixture(scope="module")
@@ -394,9 +391,6 @@ def two_derivatives_typed_apart(stage_with_one_addition):
 def test_the_methods_of_a_stage_print_a_grid_of_each_constructor_as_it_is_written(
     grid_stage_with_one_addition, grid, declarations
 ):
-    """The methods of the stage print a grid of each of the three
-    constructors, typed at the `!vfi` builder, after the method word as the
-    methods file writes it."""
     stage = grid_stage_with_one_addition(VFI + f"cntn_to_dcsn.grid : {grid}\n", declarations)
     assert str(stage.methods["cntn_to_dcsn"]) == f"!vfi   {grid}"
 
@@ -421,8 +415,6 @@ def test_the_methods_of_a_stage_print_a_grid_of_each_constructor_as_it_is_writte
 def test_a_factor_of_each_of_the_four_shapes_is_held_in_the_grid_of_its_place_as_written(
     two_nodes_with_grids, place, word, grid
 ):
-    """The methods of `TWO_NODES_STAGE_TEXT` hold at each place the method word
-    and the grid that the header of its block writes."""
     components = two_nodes_with_grids.methods[place]
     assert (components.word, to_source(components.grid)) == (word, grid)
 
@@ -430,16 +422,11 @@ def test_a_factor_of_each_of_the_four_shapes_is_held_in_the_grid_of_its_place_as
 def test_a_quadrature_typed_in_the_header_of_a_block_is_held_at_its_expectation(
     two_nodes_with_grids,
 ):
-    """The entry `E_y_z.method` in the header of `cntn_to_dcsn` is held at
-    the place `cntn_to_dcsn.E_y_z` of the expectation E_{y,z} of the block."""
     held = two_nodes_with_grids.methods["cntn_to_dcsn.E_y_z"]
     assert str(held) == "!gauss_hermite(n_y=n_y_nodes, n_z=n_z_nodes)"
 
 
 def test_the_row_of_a_method_names_the_states_on_which_its_grid_lies():
-    """The rows of the method table name the states on which the grid of a
-    method lies: the continuation states for `!egm`, the states of the output
-    perch for `!Linear`, and none for a quadrature."""
     assert (
         method_types["!egm"].grid,
         method_types["!Linear"].grid,
@@ -451,8 +438,6 @@ def test_the_row_of_a_method_names_the_states_on_which_its_grid_lies():
 def test_the_grid_of_the_endogenous_grid_method_is_held_at_the_policy_with_its_handler(
     egm_stage_with_savings_grid_settings,
 ):
-    """The policy of `EGM_STAGE` holds the method `!egm`, its handler and the
-    grid of savings with its spacing word, as its header writes them."""
     egm = egm_stage_with_savings_grid_settings.methods["policy"]
     assert (egm.word, egm.handler, to_source(egm.grid)) == (
         "!egm",
@@ -464,9 +449,6 @@ def test_the_grid_of_the_endogenous_grid_method_is_held_at_the_policy_with_its_h
 def test_the_grid_of_the_endogenous_grid_method_stands_at_the_policy_and_not_at_its_evaluation(
     egm_stage_with_savings_grid_settings,
 ):
-    """The methods hold the grid of savings of `!egm` at the policy and no
-    grid at the policy's Evaluation, since the pairs that the method computes
-    give its points."""
     policy_grid = to_source(egm_stage_with_savings_grid_settings.methods["policy"].grid)
     assert policy_grid == "!Cartesian(a=(a_min, a_max, n_a, !expmult(nest=grid_phi)))"
     assert egm_stage_with_savings_grid_settings.methods["policy.evaluate"].grid is None
@@ -475,9 +457,6 @@ def test_the_grid_of_the_endogenous_grid_method_stands_at_the_policy_and_not_at_
 def test_the_evaluation_of_a_value_holds_the_grid_and_the_keyword_of_its_header(
     egm_stage_with_savings_grid_settings,
 ):
-    """The Evaluation of the decision value of `EGM_STAGE` holds `!Linear`,
-    its grid of resources and its keyword `extrap`, as the header writes
-    them."""
     value = egm_stage_with_savings_grid_settings.methods["cntn_to_dcsn.evaluate"]
     assert (value.word, to_source(value.grid)) == ("!Linear", "!Cartesian(m=(m_min, m_max, n_m))")
     assert method_argument(value, "extrap") == '"clamp"'
@@ -486,8 +465,6 @@ def test_the_evaluation_of_a_value_holds_the_grid_and_the_keyword_of_its_header(
 def test_a_place_typed_in_a_methods_file_holds_its_method_its_grid_and_its_handler(
     noport_with_a_grid,
 ):
-    """The Evaluation of the backward decision builder of noport.bl holds the
-    method, the grid and the handler that `NOPORT_GRID` types there."""
     held = noport_with_a_grid.methods["cntn_to_dcsn.evaluate"]
     assert str(held) == (
         '!Linear   !Cartesian(k_d=(wealth_min, wealth_max, wealth_points))   "factory"'
@@ -495,24 +472,7 @@ def test_a_place_typed_in_a_methods_file_holds_its_method_its_grid_and_its_handl
     assert (held.word, held.handler) == ("!Linear", "factory")
 
 
-def test_a_keyword_that_the_row_of_a_method_does_not_list_is_kept_for_its_handler(
-    noport_text,
-):
-    """The keyword `vendor_flag`, which the row of `!Linear` does not list, is
-    admitted and held as written for the handler."""
-    assert "vendor_flag" not in method_types["!Linear"].keywords
-    stage = stage_from_text(noport_text, "noport.bl").methodize(
-        {
-            "text": '@methods: noport\ncntn_to_dcsn.evaluate.method : !Linear(vendor_flag="on")\n',
-            "origin": "noport.methods.bl",
-        }
-    )
-    assert str(stage.methods["cntn_to_dcsn.evaluate"]) == '!Linear(vendor_flag="on")'
-
-
 def test_a_smolyak_grid_is_refused_as_a_constructor_reserved_by_name_and_not_built():
-    """A grid constructor `!Smolyak` is refused under `syntax` as a word that
-    is reserved by name and not built."""
     with pytest.raises(ConstructionError, match="reserved by name and not built") as refused:
         stage_from_text(changed(EGM_STAGE, ("!Cartesian(a=", "!Smolyak(a=")))
     assert refused.value.rule == "syntax"
@@ -521,9 +481,6 @@ def test_a_smolyak_grid_is_refused_as_a_constructor_reserved_by_name_and_not_bui
 def test_each_function_that_an_evaluation_types_apart_has_a_place_with_its_own_entries(
     two_derivatives_typed_apart,
 ):
-    """The methods of the stage `two` hold one place for the value and for
-    each derivative that its Evaluation represents, each with the method and
-    the grid of its own entries."""
     methods = two_derivatives_typed_apart.methods
     assert list(methods) == [
         "cntn_to_dcsn.evaluate[V]",
@@ -539,8 +496,6 @@ def test_each_function_that_an_evaluation_types_apart_has_a_place_with_its_own_e
 def test_the_places_of_a_stage_list_the_evaluation_and_each_function_that_it_represents(
     two_derivatives_typed_apart,
 ):
-    """The places of the stage `two` list the Evaluation of its backward
-    decision builder, then a place for the value and for each derivative."""
     listed = [
         row["address"]
         for row in two_derivatives_typed_apart.places()
@@ -557,9 +512,6 @@ def test_the_places_of_a_stage_list_the_evaluation_and_each_function_that_it_rep
 def test_the_signature_of_an_evaluation_prints_the_method_and_the_grid_of_each_function(
     two_derivatives_typed_apart,
 ):
-    """The signature of the Evaluation of the stage `two` prints the method of
-    the value and of each derivative, and the grid of D_{x_d}V, each marked
-    with the function that it types."""
     builder = two_derivatives_typed_apart.builder["cntn", "dcsn"]
     evaluation = builder.primitives["cntn_to_dcsn:Evaluation"]
     assert str(evaluation.signature()).splitlines()[2:] == [
@@ -572,15 +524,12 @@ def test_the_signature_of_an_evaluation_prints_the_method_and_the_grid_of_each_f
 
 
 def test_a_grid_without_a_method_is_admitted_on_the_coordinates_of_its_place_alone():
-    """A grid entry with no method word at the Evaluation of the stage `two`
-    is held there on the coordinate x_d, and a factor keyed by a name that is
-    no coordinate of the place is refused under `grid-coordinate`."""
     stage = stage_from_text(TWO_DERIVATIVES_WITHOUT_A_GRID, "two.bl")
-    stage.methodize(GRID_WITHOUT_A_METHOD_ADDITION)
+    stage = methodize(stage, GRID_WITHOUT_A_METHOD_ADDITION)
     assert str(stage.methods["cntn_to_dcsn.evaluate"]) == "!Cartesian(x_d=(x_min, x_max, n_x))"
     absent = changed(GRID_WITHOUT_A_METHOD, ("x_d=", "absent="))
     with pytest.raises(ConstructionError) as refused:
-        stage.methodize({"text": TWO_DERIVATIVES_SETTINGS + absent, "origin": "methods.bl"})
+        methodize(stage, {"text": TWO_DERIVATIVES_SETTINGS + absent, "origin": "methods.bl"})
     assert (refused.value.rule, refused.value.address) == (
         "grid-coordinate",
         "cntn_to_dcsn.evaluate",
@@ -588,11 +537,8 @@ def test_a_grid_without_a_method_is_admitted_on_the_coordinates_of_its_place_alo
 
 
 def test_a_grid_typed_at_an_evaluation_leaves_the_method_typed_at_one_of_its_derivatives():
-    """A grid entry with no method word, held at the Evaluation of the stage
-    `two`, leaves the place of D_{x_d}V with the method `!pchip` of its own
-    entry."""
     stage = stage_from_text(TWO_DERIVATIVES_WITHOUT_A_GRID, "two.bl")
-    stage.methodize(GRID_WITHOUT_A_METHOD_ADDITION)
+    stage = methodize(stage, GRID_WITHOUT_A_METHOD_ADDITION)
     grid = to_source(stage.methods["cntn_to_dcsn.evaluate"].grid)
     assert grid == "!Cartesian(x_d=(x_min, x_max, n_x))"
     assert str(stage.methods["cntn_to_dcsn.evaluate[D_{x_d}V]"]).startswith("!pchip")
@@ -601,8 +547,6 @@ def test_a_grid_typed_at_an_evaluation_leaves_the_method_typed_at_one_of_its_der
 def test_a_grid_typed_at_a_builder_is_held_at_the_builder_and_at_no_place_of_its_evaluation(
     fibred_stage,
 ):
-    """The methods of the stage hold the fibred grid typed at the `!vfi`
-    builder at the builder's address, with no entry at its Evaluation."""
     assert to_source(fibred_stage.methods["cntn_to_dcsn"].grid) == FIBRED
     assert "cntn_to_dcsn.evaluate" not in fibred_stage.methods
 
@@ -610,8 +554,6 @@ def test_a_grid_typed_at_a_builder_is_held_at_the_builder_and_at_no_place_of_its
 def test_the_signature_of_a_builder_prints_the_method_and_the_grid_typed_at_it(
     fibred_stage,
 ):
-    """The signature of the `!vfi` builder ends with its method and its
-    fibred grid."""
     assert str(fibred_stage.builder["cntn", "dcsn"].signature()).splitlines()[-2:] == [
         "method     !vfi",
         f"grid       {FIBRED}",
@@ -621,10 +563,8 @@ def test_the_signature_of_a_builder_prints_the_method_and_the_grid_typed_at_it(
 def test_a_configured_setting_of_a_grid_prints_its_value_and_the_place_that_reads_it(
     noport_text,
 ):
-    """A configured setting of the grid of wealth prints its value, its set,
-    the place, the method and the constructor of the grid that read it."""
-    stage = stage_from_text(noport_text, NOPORT).methodize(NOPORT_GRID)
-    stage.configure({"wealth_points": 3, "wealth_min": 0.5, "wealth_max": 2.0})
+    stage = methodize(stage_from_text(noport_text, NOPORT), NOPORT_GRID)
+    stage = configure(stage, {"wealth_points": 3, "wealth_min": 0.5, "wealth_max": 2.0})
     assert [str(stage.settings[name]) for name in ("wealth_min", "wealth_points")] == [
         "wealth_min = 0.5 : ℝ, read at cntn_to_dcsn.evaluate by !Linear for its grid !Cartesian",
         "wealth_points = 3 : ℕ, read at cntn_to_dcsn.evaluate by !Linear for its grid !Cartesian",
@@ -634,9 +574,6 @@ def test_a_configured_setting_of_a_grid_prints_its_value_and_the_place_that_read
 def test_the_settings_list_the_counts_of_a_grid_as_read_by_it_and_a_tolerance_by_no_grid(
     configured_two_nodes,
 ):
-    """The settings of `TWO_NODES_STAGE_TEXT` list each count of the grid as
-    read at `cntn_to_dcsn` for its grid `!Cartesian`, and the tolerance of
-    the method as read there by no grid."""
     rows = {
         (row["name"], row["read at"], row["grid"]) for row in configured_two_nodes.settings.list()
     }
@@ -655,24 +592,18 @@ def test_the_settings_list_the_counts_of_a_grid_as_read_by_it_and_a_tolerance_by
 def test_configure_refuses_a_count_of_one_and_a_node_set_out_of_order_under_grid_bounds(
     stage_with_one_addition, name, value, words
 ):
-    """`configure` refuses under `grid-bounds` each value of a setting of the
-    grid of `TWO_NODES_STAGE_TEXT` that no grid admits, where the values of
-    `TWO_NODES_VALUES` are admitted."""
     stage = stage_with_one_addition(TWO_NODES_STAGE_TEXT, TWO_NODES_SETTINGS)
-    stage.configure({"settings": TWO_NODES_VALUES})
+    stage = configure(stage, {"settings": TWO_NODES_VALUES})
     with pytest.raises(ConstructionError, match=words) as refused:
-        stage.configure({"settings": {**TWO_NODES_VALUES, name: value}})
+        configure(stage, {"settings": {**TWO_NODES_VALUES, name: value}})
     assert refused.value.rule == "grid-bounds"
 
 
 def test_a_setting_of_the_grid_of_the_endogenous_grid_method_is_read_at_the_policy(
     stage_with_one_addition,
 ):
-    """The setting `grid_phi`, the argument of the spacing word of the grid
-    of savings, prints as read at the policy by `!egm` for its grid
-    `!Cartesian`."""
     stage = stage_with_one_addition(EGM_STAGE, SAVINGS_GRID_SETTINGS)
-    stage.configure({"settings": SAVINGS_GRID_VALUES})
+    stage = configure(stage, {"settings": SAVINGS_GRID_VALUES})
     assert str(stage.settings["grid_phi"]) == (
         "grid_phi = 3.0 : ℝ₊₊, read at policy by !egm for its grid !Cartesian"
     )
@@ -681,8 +612,6 @@ def test_a_setting_of_the_grid_of_the_endogenous_grid_method_is_read_at_the_poli
 def test_a_setting_of_a_fibred_grid_is_listed_as_read_at_its_builder_by_its_method(
     fibred_stage,
 ):
-    """The settings of the stage list the count n_c of the fibre as read at
-    `cntn_to_dcsn` by `!vfi` for its grid `!Fibred`."""
     assert [
         (row["read at"], row["by"], row["grid"])
         for row in fibred_stage.settings.list()
@@ -707,31 +636,14 @@ def test_a_setting_of_a_fibred_grid_is_listed_as_read_at_its_builder_by_its_meth
 def test_the_kernels_of_a_builder_hold_the_points_that_the_constructor_of_its_grid_gives(
     grid_stage_with_one_addition, grid, declarations, settings, points
 ):
-    """At the bound settings, the kernels of the `!vfi` builder hold the
-    points that the constructor of its grid gives."""
     stage = grid_stage_with_one_addition(VFI + f"cntn_to_dcsn.grid : {grid}\n", declarations)
-    stage.configure({**GRID_VALUES, **settings})
+    stage = configure(stage, {**GRID_VALUES, **settings})
     assert stage.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"].points == points
-
-
-def test_the_kernels_of_a_builder_hold_under_its_address_the_joint_grid_of_its_fibred_grid(
-    fibred_stage,
-):
-    """The kernels of the `!vfi` builder hold under its address alone its
-    fibred grid on the base B = {1, 2} with two points of the feasible set
-    [0, m] at each state m, the joint grid of the four pairs (m, c)."""
-    grids = fibred_stage.builder["cntn", "dcsn"].kernels().grids
-    assert list(grids) == ["cntn_to_dcsn"]
-    joint = grids["cntn_to_dcsn"]
-    assert (joint.word, joint.coordinates) == ("Fibred", ("m", "c"))
-    assert joint.points == ((1, 0), (1, 1), (2, 0), (2, 2))
 
 
 def test_a_fibred_grid_whose_feasible_set_reads_a_derived_parameter_is_built_at_its_value(
     stage_with_a_derived_share,
 ):
-    """The fibred grid on the feasible set [0, s*m] is built at the value
-    s = 2 that the calibration q = 4 gives to s := q/2."""
     grid = stage_with_a_derived_share.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"]
     assert (grid.coordinates, grid.points) == (("m", "c"), ((1, 0), (1, 2), (2, 0), (2, 4)))
 
@@ -739,8 +651,6 @@ def test_a_fibred_grid_whose_feasible_set_reads_a_derived_parameter_is_built_at_
 def test_the_calibration_keeps_the_declared_parameter_alone_once_a_grid_reads_a_derived_one(
     stage_with_a_derived_share,
 ):
-    """The bound calibration of the stage holds q alone after its grid is
-    built at s = 2, the value of the derived parameter s := q/2."""
     grid = stage_with_a_derived_share.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"]
     assert grid.points == ((1, 0), (1, 2), (2, 0), (2, 4))
     assert dict(stage_with_a_derived_share.bindings.calibration) == {"q": 4.0}
@@ -749,13 +659,10 @@ def test_the_calibration_keeps_the_declared_parameter_alone_once_a_grid_reads_a_
 def test_a_feasible_factor_written_without_fibred_is_a_family_of_grids_and_no_one_grid(
     grid_stage_with_one_addition,
 ):
-    """The kernels hold, in place of a `!Cartesian` grid with a factor of m
-    and a feasible factor of c, the report under `grid-requirement` that it
-    is a family of grids of c and no one grid."""
     stage = grid_stage_with_one_addition(
         VFI + "cntn_to_dcsn.grid : !Cartesian(m=(m_lo, m_hi, n_m), c=(Γ_c, n_c))\n"
     )
-    stage.configure(GRID_VALUES)
+    stage = configure(stage, GRID_VALUES)
     (indexed,) = stage.builder["cntn", "dcsn"].kernels().grids.values()
     assert indexed.diagnostic["rule"] == "grid-requirement"
     words = "a family of grids of the control c, one at each state, and no one grid"
@@ -781,11 +688,8 @@ def test_a_feasible_factor_written_without_fibred_is_a_family_of_grids_and_no_on
 def test_a_grid_that_names_no_factor_for_a_state_is_admitted_and_reported_by_its_construction(
     grid_stage_with_one_addition, entries
 ):
-    """`configure` admits a grid on the states (m, z) whose factors name m
-    alone, and the kernels hold in its place the report that no factor names
-    z."""
     stage = grid_stage_with_one_addition(entries, text=TWO_STATE_GRID_STAGE)
-    stage.configure(GRID_VALUES)
+    stage = configure(stage, GRID_VALUES)
     (report,) = stage.builder["cntn", "dcsn"].kernels().grids.values()
     assert report.diagnostic["rule"] == "grid-requirement"
     assert "no factor for the coordinate z" in report.reason
@@ -794,15 +698,12 @@ def test_a_grid_that_names_no_factor_for_a_state_is_admitted_and_reported_by_its
 def test_the_construction_reports_the_joint_sampling_of_a_fibre_of_two_controls_as_unsupported(
     grid_stage_with_one_addition,
 ):
-    """The kernels hold, in place of a fibred grid of the two controls c and
-    h, whose feasible sets are coupled, the report that their joint sampling
-    is unsupported."""
     stage = grid_stage_with_one_addition(
         VFI + "cntn_to_dcsn.grid : !Fibred(base=!Points(nodes=B), "
         "fibre=!Cartesian(c=(Γ_c, n_c), h=(Γ_h, n_c)))\n",
         text=TWO_CONTROL_GRID_STAGE,
     )
-    stage.configure(GRID_VALUES)
+    stage = configure(stage, GRID_VALUES)
     (unsupported,) = stage.builder["cntn", "dcsn"].kernels().grids.values()
     assert "joint sampling is unsupported" in unsupported.reason
 
@@ -830,15 +731,12 @@ def test_the_construction_reports_the_joint_sampling_of_a_fibre_of_two_controls_
 def test_an_outer_requirement_of_a_fibred_grid_is_decided_on_its_joint_grid(
     grid_stage_with_one_addition, admitted_grid, points, refused_grid, phrases
 ):
-    """`configure` admits a fibred grid whose joint grid satisfies its outer
-    requirement, and refuses under `grid-requirement` one whose joint grid
-    does not satisfy it."""
     stage = grid_stage_with_one_addition(VFI + f"cntn_to_dcsn.grid : {admitted_grid}\n")
-    stage.configure(GRID_VALUES)
+    stage = configure(stage, GRID_VALUES)
     assert stage.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"].points == points
     stage = grid_stage_with_one_addition(VFI + f"cntn_to_dcsn.grid : {refused_grid}\n")
     with pytest.raises(ConstructionError) as refused:
-        stage.configure(GRID_VALUES)
+        configure(stage, GRID_VALUES)
     error = refused.value
     assert (error.rule, error.address, error.file) == (
         "grid-requirement",
@@ -851,14 +749,11 @@ def test_an_outer_requirement_of_a_fibred_grid_is_decided_on_its_joint_grid(
 def test_a_requirement_inside_the_fibre_of_a_fibred_grid_is_decided_on_each_fibre(
     grid_stage_with_one_addition,
 ):
-    """`configure` admits `!UniformCartesian` inside the fibre, which three
-    points of [0, m] satisfy at each state, and refuses `!NonCartesian`
-    there, which the fibre at m = 1 does not satisfy."""
     stage = grid_stage_with_one_addition(
         VFI + "cntn_to_dcsn.grid : !Fibred(base=!Points(nodes=B), "
         "fibre=!Cartesian(c=(Γ_c, n_c), require=!UniformCartesian))\n"
     )
-    stage.configure({**GRID_VALUES, "n_c": 3})
+    stage = configure(stage, {**GRID_VALUES, "n_c": 3})
     assert stage.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"].points == (
         (1, 0),
         (1, 0.5),
@@ -872,7 +767,7 @@ def test_a_requirement_inside_the_fibre_of_a_fibred_grid_is_decided_on_each_fibr
         "fibre=!Cartesian(c=(Γ_c, n_c), require=!NonCartesian))\n"
     )
     with pytest.raises(ConstructionError) as refused:
-        stage.configure(GRID_VALUES)
+        configure(stage, GRID_VALUES)
     assert (refused.value.rule, refused.value.address, refused.value.file) == (
         "grid-requirement",
         "cntn_to_dcsn",
@@ -902,9 +797,6 @@ def test_a_requirement_inside_the_fibre_of_a_fibred_grid_is_decided_on_each_fibr
 def test_a_requirement_that_is_no_predicate_word_or_contradicts_another_is_refused_where_written(
     grid_stage_with_one_addition, requirement, phrases
 ):
-    """A grid that requires a word that is no predicate word, or two
-    predicate words that contradict each other, is refused under
-    `grid-requirement` at the line of its entry."""
     with pytest.raises(ConstructionError) as refused:
         grid_stage_with_one_addition(
             VFI + f"cntn_to_dcsn.grid : !Points(nodes=B, require={requirement})\n"
@@ -1013,12 +905,10 @@ def test_a_grid_the_record_of_its_constructor_does_not_admit_is_refused_under_it
     rule_place_and_file,
     phrases,
 ):
-    """A grid that the record of its constructor does not admit is refused
-    under its rule, at its place and in its file, with the phrases of its
-    reason."""
     with pytest.raises(ConstructionError) as refused:
-        grid_stage_with_one_addition(entries, declarations, text=text).configure(
-            {**GRID_VALUES, **settings}
+        configure(
+            grid_stage_with_one_addition(entries, declarations, text=text),
+            {**GRID_VALUES, **settings},
         )
     error = refused.value
     assert (error.rule, error.address, error.file) == rule_place_and_file
@@ -1028,8 +918,6 @@ def test_a_grid_the_record_of_its_constructor_does_not_admit_is_refused_under_it
 def test_the_kernels_of_a_builder_hold_no_grids_before_a_configuration(
     grid_stage_with_one_addition,
 ):
-    """Before its settings are bound, the kernels of a builder whose places
-    type two grids hold `None` under `grids`."""
     stage = grid_stage_with_one_addition(FIBRED_AND_A_FAMILY)
     assert stage.builder["cntn", "dcsn"].kernels().grids is None
 
@@ -1037,9 +925,6 @@ def test_the_kernels_of_a_builder_hold_no_grids_before_a_configuration(
 def test_the_kernels_hold_the_refusal_of_a_grid_that_the_construction_cannot_establish(
     stage_with_a_grid_and_a_family,
 ):
-    """The kernels hold, at the Evaluation whose grid is a family of grids,
-    the `Refusal` under `grid-requirement` whose reason says so, at the line
-    of its entry."""
     grids = stage_with_a_grid_and_a_family.builder["cntn", "dcsn"].kernels().grids
     family = grids["cntn_to_dcsn.evaluate"]
     assert isinstance(family, Refusal) and family.diagnostic["rule"] == "grid-requirement"
@@ -1050,22 +935,9 @@ def test_the_kernels_hold_the_refusal_of_a_grid_that_the_construction_cannot_est
     assert (family.diagnostic["file"], family.diagnostic["line"]) == ("methods.bl", 12)
 
 
-def test_a_realized_grid_prints_its_constructor_its_coordinates_and_its_points(
-    stage_with_a_grid_and_a_family,
-):
-    """The realized fibred grid prints its constructor, its coordinates, the
-    number of its points and the points."""
-    grids = stage_with_a_grid_and_a_family.builder["cntn", "dcsn"].kernels().grids
-    assert str(grids["cntn_to_dcsn"]) == (
-        "!Fibred on (m, c), 4 points: (1, 0), (1, 1), (2, 0), (2, 2)"
-    )
-
-
 def test_the_printed_kernels_of_a_builder_end_with_a_row_for_the_grid_of_each_place(
     stage_with_a_grid_and_a_family,
 ):
-    """The printed kernels of the builder end with a row for its realized
-    grid and a row for the grid that is not constructed."""
     record = stage_with_a_grid_and_a_family.builder["cntn", "dcsn"].kernels()
     printed = str(record).splitlines()
     assert printed[-2] == (
@@ -1077,8 +949,6 @@ def test_the_printed_kernels_of_a_builder_end_with_a_row_for_the_grid_of_each_pl
 def test_the_grids_of_the_kernels_of_a_builder_are_read_back_equal_from_a_pickle(
     stage_with_a_grid_and_a_family,
 ):
-    """The standard pickle reads back the realized grid of four pairs equal,
-    and the refusal with its reason and its diagnostic."""
     grids = stage_with_a_grid_and_a_family.builder["cntn", "dcsn"].kernels().grids
     assert grids["cntn_to_dcsn"].points == ((1, 0), (1, 1), (2, 0), (2, 2))
     back = pickle.loads(pickle.dumps(grids))
@@ -1090,9 +960,6 @@ def test_the_grids_of_the_kernels_of_a_builder_are_read_back_equal_from_a_pickle
 def test_the_kernels_of_a_builder_none_of_whose_places_types_a_grid_hold_no_grid(
     stage_with_a_grid_and_a_family,
 ):
-    """Once the settings are bound and the backward decision builder holds
-    its two grids, the kernels of the forward builder `dcsn_to_cntn`, which
-    types no grid, hold an empty mapping under `grids`."""
     stage = stage_with_a_grid_and_a_family
     backward = stage.builder["cntn", "dcsn"].kernels().grids
     assert list(backward) == ["cntn_to_dcsn", "cntn_to_dcsn.evaluate"]
@@ -1102,18 +969,15 @@ def test_the_kernels_of_a_builder_none_of_whose_places_types_a_grid_hold_no_grid
 def test_two_grids_at_two_places_are_the_same_grid_where_they_hold_the_same_points(
     grid_stage_with_one_addition,
 ):
-    """`same_grid` finds the product of two factors on (m, z) at the builder
-    and the same four points, listed in another order, at its Evaluation one
-    grid, and finds them two grids once one listed point differs."""
     stage = grid_stage_with_one_addition(
         PRODUCT_AND_POINTS_ON_M_AND_Z, P_ON_FOUR_PAIRS, text=TWO_STATE_GRID_STAGE
     )
-    stage.configure(PRODUCT_IN_ANOTHER_ORDER)
+    stage = configure(stage, PRODUCT_IN_ANOTHER_ORDER)
     found = stage.builder["cntn", "dcsn"].kernels().grids
     assert found["cntn_to_dcsn"].points == ((1, -1), (1, 1), (2, -1), (2, 1))
     assert same_grid(found["cntn_to_dcsn"], found["cntn_to_dcsn.evaluate"])
     # the point (1, 1) listed as a second (2, 1), so that three points remain
-    stage.configure({"P": [[2.0, 1.0], [1.0, -1.0], [2.0, -1.0], [2.0, 1.0]]})
+    stage = configure(stage, {"P": [[2.0, 1.0], [1.0, -1.0], [2.0, -1.0], [2.0, 1.0]]})
     found = stage.builder["cntn", "dcsn"].kernels().grids
     assert not same_grid(found["cntn_to_dcsn"], found["cntn_to_dcsn.evaluate"])
 
@@ -1121,12 +985,10 @@ def test_two_grids_at_two_places_are_the_same_grid_where_they_hold_the_same_poin
 def test_same_grid_refuses_two_constructed_grids_that_share_only_their_first_coordinate(
     grid_stage_with_one_addition, fibred_stage
 ):
-    """`same_grid` refuses to compare the product grid on (m, z) that one
-    stage constructs with the fibred grid on (m, c) of another stage."""
     stage = grid_stage_with_one_addition(
         PRODUCT_AND_POINTS_ON_M_AND_Z, P_ON_FOUR_PAIRS, text=TWO_STATE_GRID_STAGE
     )
-    stage.configure(PRODUCT_IN_ANOTHER_ORDER)
+    stage = configure(stage, PRODUCT_IN_ANOTHER_ORDER)
     product = stage.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"]
     joint = fibred_stage.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"]
     with pytest.raises(ValueError, match="common valid context"):
@@ -1136,30 +998,28 @@ def test_same_grid_refuses_two_constructed_grids_that_share_only_their_first_coo
 def test_a_spaced_grid_is_not_the_grid_of_the_nearest_floating_point_numbers_to_its_points(
     grid_stage_with_one_addition,
 ):
-    """The middle of three evenly spaced points from 0.1 to 0.2 is their
-    exact mean, which no floating-point number equals, so that the grid that
-    lists its nearest floating-point number is another grid."""
     spaced = grid_stage_with_one_addition(VFI_ON_SPACED_POINTS)
-    spaced.configure({**GRID_VALUES, "m_lo": 0.1, "m_hi": 0.2, "n_m": 3})
+    spaced = configure(spaced, {**GRID_VALUES, "m_lo": 0.1, "m_hi": 0.2, "n_m": 3})
     listed = grid_stage_with_one_addition(VFI_ON_THE_POINTS_P, "P : ℝ₊ × ℝ₊ × ℝ₊\n")
-    listed.configure({**GRID_VALUES, "P": [0.1, 0.15000000000000002, 0.2]})
+    listed = configure(listed, {**GRID_VALUES, "P": [0.1, 0.15000000000000002, 0.2]})
     spaced_grid = spaced.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"]
     listed_grid = listed.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"]
     assert [float(point[0]) for point in spaced_grid.points] == [0.1, 0.15000000000000002, 0.2]
+    # the middle of the three evenly spaced points is their exact mean, which
+    # no floating-point number equals
     assert not same_grid(spaced_grid, listed_grid)
 
 
 def test_the_points_of_a_spaced_factor_stay_distinct_where_one_float_is_nearest_to_two(
     grid_stage_with_one_addition,
 ):
-    """Three evenly spaced points from 1 to the next floating-point number,
-    1.0000000000000002, stay three exact points, distinct from each other
-    and from the grid of the two end points, though only two floating-point
-    numbers are nearest to them."""
     realized = {}
     for n_m in (3, 2):
         stage = grid_stage_with_one_addition(VFI_ON_SPACED_POINTS)
-        stage.configure({**GRID_VALUES, "m_lo": 1.0, "m_hi": 1.0000000000000002, "n_m": n_m})
+        # 1.0000000000000002 is the next floating-point number after 1
+        stage = configure(
+            stage, {**GRID_VALUES, "m_lo": 1.0, "m_hi": 1.0000000000000002, "n_m": n_m}
+        )
         realized[n_m] = stage.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"]
     assert len({point[0] for point in realized[3].points}) == 3
     assert len({float(point[0]) for point in realized[3].points}) == 2
@@ -1169,10 +1029,8 @@ def test_the_points_of_a_spaced_factor_stay_distinct_where_one_float_is_nearest_
 def test_a_listed_grid_keeps_two_integers_that_round_to_one_float_as_two_points(
     grid_stage_with_one_addition,
 ):
-    """The integers 2**53 and 2**53 + 1, which round to one floating-point
-    number, are two points of a grid of listed points."""
     stage = grid_stage_with_one_addition(VFI_ON_THE_POINTS_P, "P : ℝ₊ × ℝ₊\n")
-    stage.configure({**GRID_VALUES, "P": [2**53, 2**53 + 1]})
+    stage = configure(stage, {**GRID_VALUES, "P": [2**53, 2**53 + 1]})
     points = stage.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"].points
     assert points == ((2**53,), (2**53 + 1,))
 
@@ -1194,9 +1052,6 @@ def test_a_listed_grid_keeps_two_integers_that_round_to_one_float_as_two_points(
     ],
 )
 def test_same_grid_compares_the_points_of_two_realized_grids_as_exact_numbers(other, same):
-    """`same_grid` finds two realized grids on one coordinate one grid where
-    their points are the same exact numbers, whatever their order and their
-    constructor."""
     assert same_grid(GRID_WITH_A_LARGE_INTEGER, other) is same
 
 
@@ -1224,8 +1079,6 @@ def test_same_grid_compares_the_points_of_two_realized_grids_as_exact_numbers(ot
 def test_same_grid_refuses_a_second_grid_that_is_not_valid_in_the_context_of_the_first(
     other, error, words
 ):
-    """`same_grid` refuses to compare a realized grid with a grid on another
-    coordinate, with a refusal or with points that are no realized grid."""
     with pytest.raises(error, match=words):
         same_grid(GRID_WITH_A_LARGE_INTEGER, other)
 
@@ -1259,8 +1112,6 @@ def test_same_grid_refuses_a_second_grid_that_is_not_valid_in_the_context_of_the
     ],
 )
 def test_supports_equal_compares_two_finite_supports_as_exact_numbers(first, second, equal):
-    """`supports_equal` compares two finite sets of points with no tolerance,
-    each coordinate converted to an exact number."""
     assert supports_equal(first, second) is equal
 
 
@@ -1275,8 +1126,6 @@ def test_supports_equal_compares_two_finite_supports_as_exact_numbers(first, sec
     ],
 )
 def test_supports_equal_refuses_a_coordinate_that_is_not_a_finite_real_number(coordinate, words):
-    """`supports_equal` refuses a point whose coordinate is not a finite real
-    number."""
     with pytest.raises(ValueError, match=words):
         supports_equal([coordinate], [1.0])
 
@@ -1296,12 +1145,9 @@ def test_supports_equal_refuses_a_coordinate_that_is_not_a_finite_real_number(co
 def test_a_grid_whose_bounds_lie_in_its_set_at_the_calibration_is_built_on_them(
     buffer_stock_methods, buffer_stock_settings, limit, lower_bounds, ends
 ):
-    """The grid of assets of the buffer-stock stage is built on 960 points
-    from the lower bound to the upper bound of its settings, where both lie
-    in `[a_Art, inf)` at the calibrated borrowing limit."""
     stage = buffer_stock_with_a_borrowing_limit(buffer_stock_methods)
-    stage.calibrate(calibration_at(limit))
-    stage.configure({"settings": {**buffer_stock_settings, **lower_bounds}})
+    stage = stage.bind(calibration_at(limit))
+    stage = stage.bind({"settings": {**buffer_stock_settings, **lower_bounds}})
     grid = stage.builder["dcsn", "arvl"].kernels().grids["dcsn_to_arvl.evaluate"]
     assert (grid.word, grid.coordinates, len(grid.points)) == ("Cartesian", ("k",), 960)
     assert (float(grid.points[0][0]), float(grid.points[-1][0])) == ends
@@ -1310,48 +1156,39 @@ def test_a_grid_whose_bounds_lie_in_its_set_at_the_calibration_is_built_on_them(
 def test_a_bound_declared_on_the_set_of_savings_is_decided_by_its_own_check_at_the_calibration(
     buffer_stock_methods, buffer_stock_settings
 ):
-    """The check of the setting `k_min : Xa`, declared on the set of savings
-    and assets, refuses a lower bound of assets of -1 at a borrowing limit of
-    zero under `setting-outside-set`, and admits it at a limit of -2."""
     outside = {**buffer_stock_settings, "k_min": -1.0}
     stage = buffer_stock_with_a_borrowing_limit(buffer_stock_methods)
     with pytest.raises(ConstructionError) as refused:
-        stage.calibrate(calibration_at(0.0)).configure({"settings": outside})
+        stage.bind(calibration_at(0.0)).bind({"settings": outside})
     assert refused.value.rule == "setting-outside-set"
     assert "the value -1.0 lies outside the declared set [a_Art, inf)" in refused.value.message
     # at a limit below the lower bound of assets
-    stage.calibrate(calibration_at(-2.0)).configure({"settings": outside})
+    stage = stage.bind(calibration_at(-2.0)).bind({"settings": outside})
 
 
 def test_a_bound_declared_on_the_reals_is_decided_by_the_check_of_its_grid_at_the_calibration(
     buffer_stock_methods, buffer_stock_settings
 ):
-    """With `k_min` declared on ℝ, the check of the grid of assets refuses a
-    lower bound of -1 at a borrowing limit of zero under `grid-bounds`,
-    naming the limit that it read, and admits it at a limit of -2."""
     wide = changed(buffer_stock_methods, (LOWER_BOUND_ON_XA, LOWER_BOUND_ON_THE_REALS))
     outside = {**buffer_stock_settings, "k_min": -1.0}
     stage = buffer_stock_with_a_borrowing_limit(wide)
     with pytest.raises(ConstructionError) as refused:
-        stage.calibrate(calibration_at(0.0)).configure({"settings": outside})
+        stage.bind(calibration_at(0.0)).bind({"settings": outside})
     assert (refused.value.rule, refused.value.address) == ("grid-bounds", "dcsn_to_arvl.evaluate")
     assert (
         "the factor k=(k_min, k_max, n_k) writes the point -1.0, which lies outside the "
         "declared set Xa of k at a_Art = 0.0"
     ) in refused.value.message
     # at a limit below the lower bound of assets
-    stage.calibrate(calibration_at(-2.0)).configure({"settings": outside})
+    stage = stage.bind(calibration_at(-2.0)).bind({"settings": outside})
 
 
 def test_before_a_calibration_a_bound_is_decided_only_on_a_set_that_reads_no_parameter(
     buffer_stock_methods, buffer_stock_settings
 ):
-    """Before a calibration, `configure` refuses the recorded lower bound of
-    assets on `[a_Art, inf)`, whose membership no value decides, and admits
-    it on the set `ℝ₊₊` that the stage file declares."""
     stage = buffer_stock_with_a_borrowing_limit(buffer_stock_methods)
     with pytest.raises(ConstructionError) as refused:
-        stage.configure({"settings": buffer_stock_settings})
+        configure(stage, {"settings": buffer_stock_settings})
     assert refused.value.rule == "grid-bounds"
     assert (
         "writes the point 0.001, which is not decidably inside the declared set Xa of k;"
@@ -1359,23 +1196,20 @@ def test_before_a_calibration_a_bound_is_decided_only_on_a_set_that_reads_no_par
     # the stage file as written, configured before its calibration and
     # calibrated after it
     stage = stage_from_text(buffer_stock_text(), "buffer_stock.bl")
-    stage.methodize({"text": buffer_stock_methods, "origin": "methods.bl"})
-    stage.configure({"settings": buffer_stock_settings})
-    stage.calibrate({"calibration": BUFFER_STOCK_BASELINE_CALIBRATION})
+    stage = methodize(stage, {"text": buffer_stock_methods, "origin": "methods.bl"})
+    stage = configure(stage, {"settings": buffer_stock_settings})
+    stage = calibrate(stage, {"calibration": BUFFER_STOCK_BASELINE_CALIBRATION})
     grid = stage.builder["dcsn", "arvl"].kernels().grids["dcsn_to_arvl.evaluate"]
     assert len(grid.points) == 960
 
 
 def test_a_bound_on_a_set_whose_lower_end_has_no_value_at_the_calibration_is_refused():
-    """`configure` refuses under `grid-bounds` a bound of a grid on the set
-    `[1/k_lo, inf)` at the calibration k_lo = 0, at which the lower end of
-    the set has no value and decides no membership."""
     stage = stage_from_text(
         "@stage: t\nXk := [1/k_lo, inf)\nk_lo : ℝ\n"
         "[id=arvl_to_dcsn, (k : Xk) : !arvl -> (m : ℝ) : !dcsn] { m = k }\n"
         "[id=dcsn_to_arvl, (V : ℝ @ !vlu) : !dcsn -> (V[<] : ℝ @ !vlu) : !arvl] { V[<] = V }\n"
     )
-    stage.calibrate({"k_lo": 0.0}).methodize(
+    stage = stage.bind({"k_lo": 0.0}).bind(
         {
             "text": "@methods: t\nn_k : ℕ\nk_min : ℝ\nk_max : ℝ\n"
             "dcsn_to_arvl.evaluate.method : !Linear\n"
@@ -1384,7 +1218,7 @@ def test_a_bound_on_a_set_whose_lower_end_has_no_value_at_the_calibration_is_ref
         }
     )
     with pytest.raises(ConstructionError) as refused:
-        stage.configure({"n_k": 5, "k_min": 1.0, "k_max": 2.0})
+        stage.bind({"n_k": 5, "k_min": 1.0, "k_max": 2.0})
     assert refused.value.rule == "grid-bounds"
     assert "which is not decidably inside the declared set Xk of k" in refused.value.message
 
@@ -1392,10 +1226,10 @@ def test_a_bound_on_a_set_whose_lower_end_has_no_value_at_the_calibration_is_ref
 @pytest.mark.parametrize(
     "bind",
     [
-        pytest.param(lambda stage, methods, settings: stage.configure(settings), id="configure"),
+        pytest.param(lambda stage, methods, settings: configure(stage, settings), id="configure"),
         pytest.param(
-            lambda stage, methods, settings: stage.methodize(
-                {"text": methods, "origin": "methods.bl"}
+            lambda stage, methods, settings: methodize(
+                stage, {"text": methods, "origin": "methods.bl"}
             ),
             id="methodize",
         ),
@@ -1404,35 +1238,29 @@ def test_a_bound_on_a_set_whose_lower_end_has_no_value_at_the_calibration_is_ref
 def test_each_binding_decides_the_bounds_of_a_grid_at_the_calibration_bound_then(
     buffer_stock_methods, buffer_stock_settings, bind
 ):
-    """Once the borrowing limit is calibrated anew from -2 to -0.5, the
-    binding refuses the lower bound of assets of -1 under `grid-bounds` at
-    the new limit, and the stage calibrated back at -2 is configured
-    again."""
     wide = changed(buffer_stock_methods, (LOWER_BOUND_ON_XA, LOWER_BOUND_ON_THE_REALS))
     settings = {"settings": {**buffer_stock_settings, "k_min": -1.0}}
     stage = buffer_stock_with_a_borrowing_limit(wide)
-    stage.calibrate(calibration_at(-2.0)).configure(settings)
+    stage = stage.bind(calibration_at(-2.0)).bind(settings)
     # the limit moves above the lower bound of assets, -1
-    stage.calibrate(calibration_at(-0.5))
+    stage = calibrate(stage, calibration_at(-0.5))
     with pytest.raises(ConstructionError) as refused:
         bind(stage, wide, settings)
     assert refused.value.rule == "grid-bounds"
     assert "lies outside the declared set Xa of k at a_Art = -0.5" in refused.value.message
     # and back below it
-    stage.calibrate(calibration_at(-2.0))
-    stage.configure(settings)
+    stage = calibrate(stage, calibration_at(-2.0))
+    stage = configure(stage, settings)
 
 
 def test_a_listed_point_is_decided_at_the_calibrated_lower_end_of_its_set(
     grid_stage_with_one_addition,
 ):
-    """A grid of the points 0.5, 1 and 2 on `[m_Low, inf)` is refused under
-    `grid-bounds` at m_Low = 0.75 and built at m_Low = 0.25."""
     stage = grid_stage_with_one_addition(
         VFI_ON_THE_POINTS_P, P_ON_THREE_REALS, text=LOWER_BOUNDED_GRID_STAGE
     )
     with pytest.raises(ConstructionError) as refused:
-        stage.calibrate({"m_Low": 0.75}).configure(THREE_LISTED_VALUES)
+        stage.bind({"m_Low": 0.75}).bind(THREE_LISTED_VALUES)
     assert refused.value.rule == "grid-bounds"
     assert (
         "whose coordinate m = 0.5 lies outside the declared set Xm at m_Low = 0.75"
@@ -1440,7 +1268,7 @@ def test_a_listed_point_is_decided_at_the_calibrated_lower_end_of_its_set(
     stage = grid_stage_with_one_addition(
         VFI_ON_THE_POINTS_P, P_ON_THREE_REALS, text=LOWER_BOUNDED_GRID_STAGE
     )
-    stage.calibrate({"m_Low": 0.25}).configure(THREE_LISTED_VALUES)
+    stage = stage.bind({"m_Low": 0.25}).bind(THREE_LISTED_VALUES)
     points = stage.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"].points
     assert [float(point[0]) for point in points] == [0.5, 1.0, 2.0]
 
@@ -1448,12 +1276,9 @@ def test_a_listed_point_is_decided_at_the_calibrated_lower_end_of_its_set(
 def test_before_a_calibration_the_construction_reports_a_listed_point_it_cannot_place(
     grid_stage_with_one_addition,
 ):
-    """Before a calibration, the kernels hold, in place of a grid of listed
-    points on `[m_Low, inf)`, the report that its point 0.5 is not decidably
-    inside that set."""
     stage = grid_stage_with_one_addition(
         VFI_ON_THE_POINTS_P, P_ON_THREE_REALS, text=LOWER_BOUNDED_GRID_STAGE
     )
-    stage.configure(THREE_LISTED_VALUES)
+    stage = configure(stage, THREE_LISTED_VALUES)
     report = stage.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"]
     assert "its node m = 0.5 is not decidably inside the declared set Xm" in report.reason

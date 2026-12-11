@@ -241,7 +241,7 @@ def test_changed_bellman_service_settings_create_a_new_session(monkeypatch, tmp_
 # --- the window ---
 
 
-def test_the_window_renders_its_head_and_sends_a_question_by_enter_or_ask(matsya_state):
+def test_the_window_renders_its_head_and_sends_a_question_by_enter_or_ask():
     """The window renders open, as Matsya's column (spec 0.4 §§5.1 and 5.6;
     brief rules 3 and 8; design pass 8 §6): its head, the system's head,
     holds the heading `Matsya`, Υ as text and the icon button `Fold
@@ -292,13 +292,13 @@ def test_the_window_renders_its_head_and_sends_a_question_by_enter_or_ask(matsya
         )
         assert matsya_window.COMPOSER_PLACEHOLDER == "Matsya query?"
         field.vue_submitted("   ")
-        assert matsya_state.exchanges.value == ()
+        assert matsya_window.exchanges.value == ()
         field.vue_entered("What is a perch?")
         field.vue_submitted("What is a perch?")
-        assert matsya_state.exchanges.value[0].question == "What is a perch?"
-        assert matsya_state.draft.value == ""
-        wait_until(lambda: not matsya_state.answering(), 10.0, "the first answer")
-        (first,) = matsya_state.exchanges.value
+        assert matsya_window.exchanges.value[0].question == "What is a perch?"
+        assert matsya_window.draft.value == ""
+        wait_until(lambda: not matsya_window.answering(), 10.0, "the first answer")
+        (first,) = matsya_window.exchanges.value
         assert "question: What is a perch?" in first.answer
         assert first.passages == STUB_PASSAGES
         speaker = rendered.find(ipyvue.Html, class_="bl-matsya-speaker").wait_for(timeout=5)
@@ -307,41 +307,41 @@ def test_the_window_renders_its_head_and_sends_a_question_by_enter_or_ask(matsya
         ask = rendered.find(ipyvue.Html, tag="vscode-toolbar-button", class_="bl-matsya-ask")
         assert ask.widget.attributes["icon"] == "send"
         ask.widget.fire_event("click", {})
-        questions = [exchange.question for exchange in matsya_state.exchanges.value]
+        questions = [exchange.question for exchange in matsya_window.exchanges.value]
         assert questions == ["What is a perch?", "And a stage?"]
-        wait_until(lambda: not matsya_state.answering(), 10.0, "the second answer")
+        wait_until(lambda: not matsya_window.answering(), 10.0, "the second answer")
     finally:
         rendered.close()
 
 
-def test_a_question_while_matsya_answers_sends_nothing_and_keeps_the_text(matsya_state):
+def test_a_question_while_matsya_answers_sends_nothing_and_keeps_the_text():
     """While the last question waits for its answer, a second question is
     not sent: the window lists the first alone, the field keeps the
     second, and the count of questions sent, on which the task depends,
     stays at one."""
-    matsya_state.send("What is a perch?")
-    matsya_state.set_draft("And a stage?")
-    matsya_state.send(matsya_state.draft.value)
-    assert matsya_state.exchanges.value == (matsya_window.Exchange("What is a perch?"),)
-    assert matsya_state.draft.value == "And a stage?"
-    assert matsya_state.asked.value == 1
+    matsya_window.send("What is a perch?")
+    matsya_window.set_draft("And a stage?")
+    matsya_window.send(matsya_window.draft.value)
+    assert matsya_window.exchanges.value == (matsya_window.Exchange("What is a perch?"),)
+    assert matsya_window.draft.value == "And a stage?"
+    assert matsya_window.asked.value == 1
 
 
 # --- the task and the tests' own client ---
 
 
-def test_answer_last_writes_the_answer_into_its_question(matsya_state):
+def test_answer_last_writes_the_answer_into_its_question():
     """The task's body asks the last question sent and writes the answer
     and its passages into that question's exchange; run again, it asks
     nothing, since the question is answered."""
-    matsya_state.send(QUESTION)
-    assert matsya_state.answering()
-    matsya_state.answer_last("portfolio-choice")
+    matsya_window.send(QUESTION)
+    assert matsya_window.answering()
+    matsya_window.answer_last("portfolio-choice")
     answered = matsya_window.Exchange(QUESTION, ANSWER, STUB_PASSAGES)
-    assert matsya_state.exchanges.value == (answered,)
-    assert not matsya_state.answering()
-    matsya_state.answer_last("portfolio-choice")
-    assert matsya_state.exchanges.value == (answered,)
+    assert matsya_window.exchanges.value == (answered,)
+    assert not matsya_window.answering()
+    matsya_window.answer_last("portfolio-choice")
+    assert matsya_window.exchanges.value == (answered,)
 
 
 def test_m_item_4_the_tests_run_the_stand_in_and_need_no_token(
@@ -387,20 +387,20 @@ def test_r_off_names_no_client_and_is_read_once(monkeypatch):
         matsya_client.switched_off.cache_clear()
 
 
-def test_r_the_session_is_a_digest_of_the_folders_path(app_state, model_folder, matsya_state):
+def test_r_the_session_is_a_digest_of_the_folders_path(open_in_app, model_folder):
     """Spec 0.4 §6, decision 32, and review 10 (R-D21): the conversation's
     name the page passes to the window, `app._session()`, is the first
     twelve characters of the SHA-256 digest of the tab's folder's path, and
     holds no part of the folder's name; a question asked in that
     conversation reaches the client with the digest as the session, and the
     folder's name stands nowhere in what the client read."""
-    app = app_state(model_folder)
+    app = open_in_app(model_folder)
     session = app._session()
     path = str(model_folder.resolve())
     assert session == hashlib.sha256(path.encode("utf-8")).hexdigest()[:12]
     assert model_folder.name not in session
-    matsya_state.send(QUESTION)
-    matsya_state.answer_last(session)
-    (exchange,) = matsya_state.exchanges.value
+    matsya_window.send(QUESTION)
+    matsya_window.answer_last(session)
+    (exchange,) = matsya_window.exchanges.value
     assert f"session: {session}" in exchange.answer
     assert model_folder.name not in exchange.answer

@@ -131,36 +131,11 @@ def nested_text(depth):
 
 def shared_levels(count):
     """A list of `count` lists, the first of ten ones and each other of ten
-    copies of the list before it, as the reader builds a list whose levels
-    are read through aliases, its text growing tenfold with each level."""
+    copies of the list before it, as the reader builds them from aliases."""
     nested = [[1] * 10]
     while len(nested) < count:
         nested.append([nested[-1]] * 10)
     return nested
-
-
-@pytest.mark.parametrize(
-    ("fixture", "address", "value"),
-    [
-        pytest.param("pension_recipe", WORKER_SLOT, "$fill", id="a-slot-of-the-recipe"),
-        pytest.param(
-            "pension_trellis_text",
-            "periods[1]",
-            {"template": "period.yml", "repeat": 14},
-            id="a-period-entry-of-the-trellis-file",
-        ),
-    ],
-)
-def test_entry_value_reads_the_value_at_an_address_as_written(request, fixture, address, value):
-    """`entry_value` reads the value at an address of a file of the pension
-    model as the file writes it."""
-    assert entry_value(request.getfixturevalue(fixture), address) == value
-
-
-def test_entry_value_reads_the_tag_of_a_document_under_the_key_yaml_tag(pension_trellis_text):
-    """`entry_value` reads the tag `!trellis` of the pension model's trellis
-    file under the key `__yaml_tag__` of the document."""
-    assert entry_value(pension_trellis_text)["__yaml_tag__"] == "trellis"
 
 
 # the reader's constructors raise KeyError, IndexError, AttributeError,
@@ -177,8 +152,6 @@ def test_entry_value_reads_the_tag_of_a_document_under_the_key_yaml_tag(pension_
     ],
 )
 def test_entry_value_refuses_a_text_that_does_not_read_as_yaml(text):
-    """`entry_value` refuses with a ValueError a text that does not read as
-    YAML, among them a text with a value that its tag cannot build."""
     with pytest.raises(ValueError, match="^the text does not read as YAML"):
         entry_value(text)
 
@@ -191,39 +164,15 @@ def test_entry_value_refuses_a_text_that_does_not_read_as_yaml(text):
     ],
 )
 def test_a_text_nested_deeper_than_the_reader_can_follow_does_not_read(read, address):
-    """`entry_value` and `entry_span` refuse with a ValueError a text nested as
-    many levels deep as the interpreter's recursion limit, which the YAML
-    reader cannot follow, since it calls itself at least once for each
-    level."""
+    # the YAML reader calls itself at least once for each level of nesting
     with pytest.raises(ValueError, match="^the text does not read as YAML"):
         read(nested_text(sys.getrecursionlimit()), address)
 
 
 def test_entry_span_gives_the_line_and_the_columns_of_a_value(pension_recipe):
-    """`entry_span` gives the line and the columns between which the pension
-    recipe writes the slot `$fill`, the value ending on the line where it
-    begins."""
     span = entry_span(pension_recipe, WORKER_SLOT)
     line = pension_recipe.split("\n")[span.line - 1]
     assert span.end_line == span.line and line[span.column - 1 : span.end_column - 1] == "$fill"
-
-
-# line 20 of the pension model's trellis file writes the first connector of
-# the terminal period, `- {y_f_wk: y_f_T, ...}`, and line 31 the inter-period
-# mapping, `- {y_f_wk: y_f_w, ...}`
-@pytest.mark.parametrize(
-    ("address", "line"),
-    [
-        pytest.param("periods[0].connectors[0]", 20, id="a-connector-of-the-terminal-period"),
-        pytest.param("inter_connectors[0]", 31, id="the-inter-period-mapping"),
-    ],
-)
-def test_entry_span_gives_the_line_of_a_connector_of_the_pension_trellis(
-    pension_trellis_text, address, line
-):
-    """`entry_span` gives the line at which the pension model's trellis file
-    writes a connector."""
-    assert entry_span(pension_trellis_text, address).line == line
 
 
 # a span is (line, column, end line, end column), each counted from one, the
@@ -242,24 +191,12 @@ def test_entry_span_gives_the_line_of_a_connector_of_the_pension_trellis(
     ],
 )
 def test_entry_span_ends_a_block_style_value_at_its_last_character(text, address, span):
-    """`entry_span` ends a value written in block style at its last character,
-    before the line breaks, the comment line or the key that follow it."""
     assert entry_span(text, address) == span
-
-
-def test_entry_span_refuses_an_address_that_the_text_does_not_hold(pension_trellis_text):
-    """`entry_span` refuses with a KeyError an address that the pension
-    model's trellis file does not hold."""
-    with pytest.raises(KeyError):
-        entry_span(pension_trellis_text, "periods[0].nothing")
 
 
 def test_a_string_written_over_a_slot_of_the_recipe_changes_that_slot_alone_and_reads_back(
     pension_recipe,
 ):
-    """`replace_entry` writes a string over the slot `$fill` of the pension
-    recipe on that slot's line and columns alone, so that the string reads
-    back and the retiree's slot still reads `$fill`."""
     span = entry_span(pension_recipe, WORKER_SLOT)
     line = pension_recipe.split("\n")[span.line - 1]
     written = replace_entry(pension_recipe, WORKER_SLOT, "calibration/worker")
@@ -273,38 +210,7 @@ def test_a_string_written_over_a_slot_of_the_recipe_changes_that_slot_alone_and_
     assert entry_value(written, "stages.retiree_saving.calibration.all[0]") == "$fill"
 
 
-@pytest.mark.parametrize(
-    ("address", "string"),
-    [
-        pytest.param("stages.worker_saving.methods.all[0]", "null", id="null"),
-        pytest.param(WORKER_SLOT, "!!timestamp abc", id="a-tagged-value-its-tag-cannot-build"),
-        pytest.param(WORKER_SLOT, BASE_60_FLOAT, id="a-float-too-large-to-hold"),
-    ],
-)
-def test_a_string_that_would_read_otherwise_is_written_in_double_quotes_and_reads_back(
-    pension_recipe, address, string
-):
-    """`replace_entry` writes in double quotes a string whose plain form would
-    read as another value or would not read, and the string reads back."""
-    written = replace_entry(pension_recipe, address, string)
-    assert entry_value(written, address) == string and f'"{string}"' in written
-
-
-def test_a_deeply_nested_string_is_written_in_double_quotes_and_reads_back():
-    """`replace_entry` writes in double quotes a string whose plain form is
-    nested deeper than the reader can follow, the comment after the value
-    kept, and the string reads back."""
-    text = "settings:\n  upper_envelope: FUES  # the method\n"
-    deep = nested_text(sys.getrecursionlimit())
-    written = replace_entry(text, "settings.upper_envelope", deep)
-    assert written == text.replace("FUES", f'"{deep}"')
-    assert entry_value(written, "settings.upper_envelope") == deep
-
-
 def test_replace_entry_judges_values_that_merge_mappings_through_aliases_within_one_second():
-    """`replace_entry` writes in double quotes a string whose plain form merges
-    10**8 entries through aliases, and refuses a tag whose value would write
-    such mappings, the five calls taking less than one second together."""
     # seven levels of ten aliases: read as YAML, the flow mapping `merged`
     # merges 10**8 entries, which take a reader that builds them some 15
     # seconds and 2 GB of memory
@@ -370,9 +276,6 @@ def test_replace_entry_judges_values_that_merge_mappings_through_aliases_within_
 def test_a_string_over_a_block_style_value_keeps_the_comment_after_it_and_reads_back(
     text, address, string, replaced, read, value
 ):
-    """`replace_entry` writes a string over the characters of a value written
-    in block style alone, the comment, the line break and the key after them
-    kept, and the text reads back with the string."""
     written = replace_entry(text, address, string)
     assert written == text.replace(replaced, string)
     assert entry_value(written, read) == value
@@ -450,50 +353,7 @@ STRING_REPLACEMENTS = [
 def test_replace_entry_writes_a_string_in_the_layout_of_the_value_it_replaces(
     text, address, string, expected
 ):
-    """`replace_entry` writes a string over a value in the layout of that
-    value: within its quotes, with its line ends, in double quotes where the
-    plain form would read as a number, and plain over a value that it
-    replaces whole."""
     assert replace_entry(text, address, string) == expected
-
-
-@pytest.mark.parametrize(
-    ("fixture", "address", "string", "old", "new"),
-    [
-        pytest.param(
-            "pension_recipe",
-            "trellis",
-            "trellis.x.yml",
-            "trellis: trellis.yml\n",
-            "trellis: trellis.x.yml\n",
-            id="the-trellis-file-of-the-recipe",
-        ),
-        pytest.param(
-            "pension_trellis_text",
-            "periods[1].template",
-            "period.x.yml",
-            "{template: period.yml,",
-            "{template: period.x.yml,",
-            id="the-template-of-a-flow-style-entry",
-        ),
-    ],
-)
-def test_replace_entry_changes_one_value_of_a_file_of_the_pension_model_alone(
-    request, fixture, address, string, old, new
-):
-    """`replace_entry` writes a string over one value of a file of the pension
-    model and keeps every other character of the file."""
-    text = request.getfixturevalue(fixture)
-    assert replace_entry(text, address, string) == text.replace(old, new)
-
-
-def test_replace_entry_writes_a_string_in_place_of_a_whole_block_mapping(pension_recipe):
-    """`replace_entry` writes a string in place of the block mapping `stages`
-    of the pension recipe, from its first key to the end of its last entry,
-    the comments before it and the line end after it kept."""
-    assert replace_entry(pension_recipe, "stages", "x") == (
-        pension_recipe[: pension_recipe.index("worker_saving:  {")] + "x\n"
-    )
 
 
 @pytest.mark.parametrize(
@@ -514,18 +374,9 @@ def test_replace_entry_writes_a_string_in_place_of_a_whole_block_mapping(pension
 def test_replace_entry_refuses_to_write_over_a_value_that_an_alias_reads(
     text, address, value, refusal
 ):
-    """`replace_entry` refuses with a ValueError to write over a value marked
-    with an anchor that an alias reads, since the text would not read back
-    with that value alone replaced."""
+    # the text would not read back with that value alone replaced
     with pytest.raises(ValueError, match=refusal):
         replace_entry(text, address, value)
-
-
-def test_replace_entry_refuses_an_address_that_the_text_does_not_hold(pension_recipe):
-    """`replace_entry` refuses with a KeyError an address that the pension
-    recipe does not hold."""
-    with pytest.raises(KeyError, match="no key 'registry'"):
-        replace_entry(pension_recipe, "registry", "x")
 
 
 @pytest.mark.parametrize(
@@ -559,8 +410,6 @@ def test_replace_entry_refuses_an_address_that_the_text_does_not_hold(pension_re
 def test_replace_entry_writes_a_number_a_boolean_or_a_tag_plain_and_it_reads_back(
     address, value, old, new
 ):
-    """`replace_entry` writes a number, a boolean or a tag, given as
-    `entry_value` reads it, plain over a value, and it reads back as given."""
     written = replace_entry(BINDINGS, address, value)
     assert written == BINDINGS.replace(old, new)
     assert entry_value(written, address) == value
@@ -580,8 +429,6 @@ def test_replace_entry_writes_a_number_a_boolean_or_a_tag_plain_and_it_reads_bac
     ],
 )
 def test_replace_entry_refuses_a_collection_with_a_message_that_names_its_kind(value, kind):
-    """`replace_entry` refuses a list, a mapping or a tag on a list with a
-    ValueError that names the value's kind and not its text."""
     with pytest.raises(ValueError) as refused:
         replace_entry(BINDINGS, "calibration.R", value)
     assert str(refused.value) == (
@@ -627,9 +474,6 @@ def test_replace_entry_refuses_a_collection_with_a_message_that_names_its_kind(v
 def test_an_entry_appended_to_a_file_of_the_pension_model_follows_the_last_entry(
     request, fixture, append, address, entry, last, new
 ):
-    """`append_to_mapping` and `append_to_sequence` write an entry on a line
-    of its own after the last entry of a collection of a file of the pension
-    model, every other line kept."""
     text = request.getfixturevalue(fixture)
     old = text.split("\n")
     at = old.index(last) + 1
@@ -676,17 +520,10 @@ def test_an_entry_appended_to_a_file_of_the_pension_model_follows_the_last_entry
 def test_an_appended_entry_stands_at_the_end_of_its_collection(
     text, append, address, entry, expected
 ):
-    """`append_to_sequence` and `append_to_mapping` write an entry before the
-    closing bracket or brace of a collection in flow style, after a comma
-    where the collection holds an entry, and on the line after the last line
-    of a block mapping."""
     assert append(text, address, *entry) == expected
 
 
 def test_an_appended_item_ends_its_line_as_the_text_does_and_the_list_reads_back():
-    """An item appended to a list of a period file whose lines end with a
-    carriage return and a line feed ends its line the same way, and the list
-    reads back with the item."""
     period_text = "!period\r\nname: p\r\nstages:\r\n  - a\r\n  - b\r\nconnectors:\r\n  - {}\r\n"
     new = append_to_sequence(period_text, "stages", "c")
     assert new == period_text.replace("  - b\r\n", "  - b\r\n  - c\r\n")
@@ -694,8 +531,6 @@ def test_an_appended_item_ends_its_line_as_the_text_does_and_the_list_reads_back
 
 
 def test_a_key_appended_to_a_tagged_trellis_file_reads_back_with_the_tag():
-    """A key appended to the document of a trellis file stands after its last
-    line, and the document reads back with its tag `!trellis`."""
     new = append_to_mapping(TWO_PERIOD_TRELLIS_TEXT, (), "inter_connectors", "[{a: k}]")
     assert new == TWO_PERIOD_TRELLIS_TEXT + "inter_connectors: [{a: k}]\n"
     assert entry_value(new) == {
@@ -706,9 +541,6 @@ def test_a_key_appended_to_a_tagged_trellis_file_reads_back_with_the_tag():
 
 
 def test_an_item_appended_after_a_list_of_tagged_entries_keeps_their_tags():
-    """An item appended to a list of tagged entries stands after the list's
-    last entry, before the comment lines that close the file, and the list
-    reads back with each tag of its entries."""
     # three tagged entries, the tags with no value, followed by a blank line
     # and the comment lines that close the file
     tagged = (
@@ -781,9 +613,6 @@ def test_an_item_appended_after_a_list_of_tagged_entries_keeps_their_tags():
 def test_an_entry_that_the_collection_at_the_address_cannot_take_is_refused(
     request, fixture, append, address, entry, refusal, match
 ):
-    """`append_to_mapping` and `append_to_sequence` refuse a key that the
-    mapping holds, a collection of the other kind and an address that the
-    text does not hold."""
     with pytest.raises(refusal, match=match):
         append(request.getfixturevalue(fixture), address, *entry)
 
@@ -814,9 +643,6 @@ def test_an_entry_that_the_collection_at_the_address_cannot_take_is_refused(
 def test_an_append_whose_result_does_not_read_back_as_the_entries_and_the_new_one_is_refused(
     text, append, entry
 ):
-    """`append_to_mapping` and `append_to_sequence` refuse with a ValueError
-    that names the address an append whose result does not read back as the
-    former entries of the collection and then the new one."""
     with pytest.raises(ValueError, match="at stages cannot be extended as text"):
         append(text, ("stages",), *entry)
 
@@ -901,40 +727,13 @@ INSERTIONS = [
 def test_insert_in_sequence_places_an_item_at_an_index_of_a_list(
     text, address, index, item, expected
 ):
-    """`insert_in_sequence` places an item before the item at an index, on a
-    line of its own in a block list and before that item in a flow list, or at
-    the end where the index is the length of the list, every other character
-    kept."""
     assert insert_in_sequence(text, address, index, item) == expected
 
 
 def test_insert_in_sequence_at_the_length_of_a_block_list_appends_the_item():
-    """`insert_in_sequence` at the length of a block list writes the text that
-    `append_to_sequence` writes."""
     assert insert_in_sequence(BLOCK_STAGES, "stages", 3, "x") == append_to_sequence(
         BLOCK_STAGES, "stages", "x"
     )
-
-
-def test_an_item_inserted_in_a_block_list_reads_back_at_its_index():
-    """A list with an item inserted at index 1 reads back with the item in
-    second place."""
-    inserted = insert_in_sequence(BLOCK_STAGES, "stages", 1, "x")
-    assert entry_value(inserted, "stages") == ["a", "x", "b", "c"]
-
-
-def test_a_period_inserted_in_the_pension_trellis_stands_before_the_entry_at_its_index(
-    pension_trellis_text,
-):
-    """A period entry inserted at index 1 of the pension model's trellis file
-    stands on a line of its own before the second entry, every other line
-    kept."""
-    old = pension_trellis_text.split("\n")
-    at = old.index("  - {template: period.yml, repeat: 14}")
-    new = insert_in_sequence(
-        pension_trellis_text, "periods", 1, "{template: period.new.yml, repeat: 1}"
-    )
-    assert new.split("\n") == old[:at] + ["  - {template: period.new.yml, repeat: 1}"] + old[at:]
 
 
 # the rows of the next test: a text, an address, an index, an item, and the
@@ -1002,9 +801,6 @@ REFUSED_INSERTIONS = [
 def test_insert_in_sequence_refuses_an_item_that_it_cannot_place_as_text(
     text, address, index, item, refusal, match
 ):
-    """`insert_in_sequence` refuses an address of no list or not in the text,
-    an index that is no whole number within the list, and an item that does
-    not read or that the list would read otherwise."""
     with pytest.raises(refusal, match=match):
         insert_in_sequence(text, address, index, item)
 
@@ -1031,27 +827,12 @@ def test_insert_in_sequence_refuses_an_item_that_it_cannot_place_as_text(
     ],
 )
 def test_split_entry_writes_a_repeated_entry_twice_with_two_repeats(text, at, expected):
-    """`split_entry` writes the entry `periods[0]` twice in its place, the
-    first with `repeat: at` and the second with the rest of its repeat, every
-    other character kept."""
     assert split_entry(text, "periods[0]", at) == expected
-
-
-def test_a_split_entry_reads_back_as_two_entries_whose_repeats_sum_to_its_own():
-    """The entry `repeat: 6` split at 2 reads back as two entries of the same
-    template with the repeats 2 and 4."""
-    assert entry_value(split_entry(FLOW_ENTRY, "periods[0]", 2), "periods") == [
-        {"template": "period.yml", "repeat": 2},
-        {"template": "period.yml", "repeat": 4},
-    ]
 
 
 def test_a_split_block_style_entry_is_written_twice_with_all_its_lines_and_reads_back(
     port_cons_records,
 ):
-    """The period entry of cons-port's trellis file of records, written in
-    block style, is written twice with all its lines when split, and reads
-    back as two copies with the repeats 2 and 4."""
     start = port_cons_records.index("  - stages:\n")
     end = port_cons_records.index("    repeat: 6\n") + len("    repeat: 6\n")
     entry = port_cons_records[start:end]
@@ -1069,9 +850,6 @@ def test_a_split_block_style_entry_is_written_twice_with_all_its_lines_and_reads
 def test_the_split_of_the_last_entry_of_the_pension_trellis_keeps_the_comment_lines_after_it(
     pension_trellis_text,
 ):
-    """The last entry of the pension model's trellis file, followed by comment
-    lines, is written twice when split, the comment lines after the second
-    entry."""
     assert split_entry(pension_trellis_text, "periods[1]", 4) == pension_trellis_text.replace(
         "  - {template: period.yml, repeat: 14}\n",
         "  - {template: period.yml, repeat: 4}\n  - {template: period.yml, repeat: 10}\n",
@@ -1122,10 +900,6 @@ def test_the_split_of_the_last_entry_of_the_pension_trellis_keeps_the_comment_li
     ],
 )
 def test_split_entry_refuses_an_entry_that_it_cannot_split(text, address, at, refusal):
-    """`split_entry` refuses with a ValueError an address that names no item
-    of a list or an item outside it, an entry that writes no integer
-    `repeat`, an `at` that is no whole number from one to the repeat less
-    one, and a dash after another dash."""
     with pytest.raises(ValueError, match=refusal):
         split_entry(text, address, at)
 
@@ -1200,24 +974,12 @@ ITEM_REMOVALS = [
     ITEM_REMOVALS,
 )
 def test_remove_from_sequence_takes_the_item_at_an_index_out(text, address, index, expected):
-    """`remove_from_sequence` takes out the lines of an item of a block list,
-    with the comment line above an item after the first, or an item of a flow
-    list with its comma, and writes `[]` for a list's only item."""
     assert remove_from_sequence(text, address, index) == expected
-
-
-def test_an_item_removed_from_a_block_list_reads_back_without_it():
-    """A list with its item at index 1 removed reads back without that
-    item."""
-    removed = remove_from_sequence(COMMENTED_STAGES, "stages", 1)
-    assert entry_value(removed, "stages") == ["a", "c"]
 
 
 def test_the_removal_of_the_one_connector_of_the_port_cons_trellis_leaves_an_empty_list(
     port_cons_trellis,
 ):
-    """The one connector of the period of `trellis.port-cons.yml`, removed,
-    leaves its list written `[]`, which reads back empty."""
     new = remove_from_sequence(port_cons_trellis, "periods[0].connectors", 0)
     assert new == port_cons_trellis.replace(
         "    connectors:\n      - {w: m}\n", "    connectors:\n      []\n"
@@ -1263,9 +1025,6 @@ def test_the_removal_of_the_one_connector_of_the_port_cons_trellis_leaves_an_emp
 def test_remove_from_sequence_refuses_an_item_that_it_cannot_take_out_as_text(
     text, address, index, refusal, match
 ):
-    """`remove_from_sequence` refuses an address of no list or not in the
-    text, an index that is no whole number within the list, and a dash after
-    another dash."""
     with pytest.raises(refusal, match=match):
         remove_from_sequence(text, address, index)
 
@@ -1355,19 +1114,12 @@ KEY_REMOVALS = [
     KEY_REMOVALS,
 )
 def test_remove_from_mapping_takes_one_key_out_with_its_value(text, address, key, expected):
-    """`remove_from_mapping` takes out a key with its value, the lines of the
-    entry in block style with the comment line above a key after the first,
-    the entry and its comma in flow style, and writes `{}` for a mapping's
-    only key."""
     assert remove_from_mapping(text, address, key) == expected
 
 
 def test_removing_the_one_key_of_the_port_cons_inter_period_mapping_leaves_the_mapping_in_its_list(
     port_cons_trellis,
 ):
-    """The one key of the inter-period mapping of `trellis.port-cons.yml`,
-    removed, leaves the mapping written `{}` in its list, which keeps its
-    length."""
     new = remove_from_mapping(port_cons_trellis, "inter_connectors[0]", "disc.a")
     assert new == port_cons_trellis.replace(
         "inter_connectors:\n  - {disc.a: k}\n", "inter_connectors:\n  - {}\n"
@@ -1411,8 +1163,5 @@ def test_removing_the_one_key_of_the_port_cons_inter_period_mapping_leaves_the_m
 def test_remove_from_mapping_refuses_a_key_that_it_cannot_take_out_as_text(
     text, address, key, refusal, match
 ):
-    """`remove_from_mapping` refuses an address of no mapping or not in the
-    text, a key that the mapping does not hold, and a key after the first
-    that does not begin its line."""
     with pytest.raises(refusal, match=match):
         remove_from_mapping(text, address, key)

@@ -5,11 +5,10 @@
 <script>
 // The behavior of the window as a whole, in a Vue 3 component of Solara's
 // component_vue, rendered once inside .bl-window by `Page`: the columns'
-// widths, the folds of the regions and the handles on the regions' edges
-// (spec 0.4 §5.1; AMD-MI-002 §6 rule 2; AAS, L-D12), the keys of the tab's
-// history (§3 rule 4), the key of Goto Anything and the key Escape of a
-// wide panel, each read on the browser's window, and the high-contrast
-// setting (spec 0.4 §5.8).
+// widths, the folds of the regions and the handles on the regions' edges,
+// the keys of the tab's history, the key of Goto Anything and the key
+// Escape of a wide panel, each read on the browser's window, and the
+// high-contrast setting (spec 0.4 §5.8).
 //
 // The columns (spec 0.4 §5.1; R-D30, R-D31): one function, `columns`, gives
 // each column its width at every size of the window, and writes the widths
@@ -83,7 +82,7 @@
 // regions as they were left (L-D12: the fold remembered per panel);
 // nothing of the graph is kept.
 //
-// The keys of the tab's history (AMD-MI-002 §3 rule 4, A2-D4): Alt+← asks
+// The keys of the tab's history: Alt+← asks
 // Python for a step back and Alt+→ for a step forward, the browser's own
 // reading of the keys prevented. They are read in the capture phase,
 // before CodeMirror's handlers, and only where the key event arose outside
@@ -182,7 +181,7 @@ module.exports = {
   // this.$options.leasts: the open folder's, the graph's, Matsya's and the
   // text's.
   leasts: { folder: 170, view: 300, matsya: 300, text: 300 },
-  // The least height in rem of a region in a column (AMD-MI-002 §6 rule 2),
+  // The least height in rem of a region in a column,
   // written to .bl-window as --bl-least-height, which brand.css reads.
   leastHeight: 5,
   // The width in pixels of a folded folder's rail (spec 0.4 §5.1).

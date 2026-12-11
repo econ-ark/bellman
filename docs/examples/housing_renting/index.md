@@ -10,13 +10,19 @@ topic: [applications]
 > repository `akshayshanker/FUES` on GitHub, folder
 > `examples/housing_renting/config_HR/`).
 > FUES owns the housing-renting model registry (on its older
-> config-driven schema; not dolo-plus stages). bellman-ddsl carries
-> only the prose, stage docs and period diagrams
-> that you see in this folder.
+> config-driven schema; not dolo-plus stages). The pages of this folder
+> describe that model with stages in the earlier dolo-plus YAML, which no
+> file of the repository holds.
+> The application folder [`applications/housing-renting/`](https://github.com/econ-ark/bellman/tree/main/applications/housing-renting)
+> writes, in `.bl` stage files, the related model of Dobrescu and Shanker's
+> Application 3. That model adds a piecewise-linear tax on financial assets,
+> uses logarithmic utility, and adds a renter's income at the rental stage
+> rather than at the tenure choice; its `economics.md` states the model. [Periods and calibration](period_and_nest.md)
+> §§1 and 2 quote that application's period and trellis files.
 
 An agent lives for $T$ periods holding assets $a \geq 0$ and a housing stock $H \geq 0$.  Each period she receives a Markov income shock $y$ and then decides whether to **own** or **rent** housing.  On the ownership path she adjusts her housing stock $H'$ (paying a transaction cost $\phi$ when $H' \neq H$) and consumes; on the rental path she liquidates housing into cash and rents services $S$ at unit price $P_r$.
 
-This is the model of Fella (2014), solved via DC-EGM with the FUES upper envelope of Dobrescu & Shanker (2024).  See [Housing owner-only model](housing_owner.md) for the sequential (non-branching) submodel.
+The model extends the housing model of Fella (2014) with the choice to rent, and is solved by DC-EGM, the endogenous grid method for discrete-continuous choice, with the FUES upper envelope of Dobrescu & Shanker (2024).  See [Housing owner-only model](housing_owner.md) for the sequential (non-branching) submodel.
 
 > [!note] Branching syntax
 > See [[branch]] for what a branching stage is and how its branches are
@@ -154,7 +160,7 @@ $$
 
 ## Period Composition
 
-Both branches terminate with poststates that map to the next period's arrival $(a, H, y_{\text{pre}})$ via a uniform inter-period connector:
+Both branches terminate with continuation states that map to the next period's arrival $(a, H, y_{\text{pre}})$ via a uniform inter-period connector:
 
 $$
 (b_o, H_{\text{nxt}}, y_o) \;\xrightarrow{\text{connector}}\; (a, H, y_{\text{pre}}) \qquad\text{(owner exit)}
@@ -164,7 +170,7 @@ $$
 (b_r, 0, y_r) \;\xrightarrow{\text{connector}}\; (a, 0, y_{\text{pre}}) \qquad\text{(renter exit, } H = 0\text{)}
 $$
 
-A renter arriving with $H = 0$ who chooses `own` starts from $w_{\text{oc}} = (1+r)a + z[y]$ — no housing equity.
+A renter arriving with $H = 0$ who chooses `own` has the resources $(1+r)a + z[y]$ before any purchase of housing — no housing equity.
 
 ## Period Structure
 
@@ -194,8 +200,8 @@ A renter arriving with $H = 0$ who chooses `own` starts from $w_{\text{oc}} = (1
   <circle class="dag-stg" cx="688" cy="27" r="3.5"/>
   <text class="dag-legend" x="695" y="30">stage</text>
   <circle class="dag-perch" cx="740" cy="27" r="3.5"/>
-  <text class="dag-legend" x="747" y="30">perch field</text>
-  <!-- Arrival perch fields -->
+  <text class="dag-legend" x="747" y="30">state at a perch</text>
+  <!-- Arrival states -->
   <circle class="dag-perch" cx="56" cy="115" r="5.5"/>
   <text class="dag-field" x="56" y="100" text-anchor="middle">a</text>
   <circle class="dag-perch" cx="56" cy="155" r="5.5"/>
@@ -230,19 +236,19 @@ A renter arriving with $H = 0$ who chooses `own` starts from $w_{\text{oc}} = (1
   <!-- Sequential edges: housing to cons -->
   <line class="dag-edge" x1="378" y1="80" x2="547" y2="80" marker-end="url(#dag-ah)"/>
   <line class="dag-edge" x1="378" y1="235" x2="547" y2="235" marker-end="url(#dag-ah)"/>
-  <!-- Continuation perch fields (owner) -->
+  <!-- Continuation states (owner) -->
   <circle class="dag-perch" cx="710" cy="60" r="5.5"/>
   <text class="dag-field" x="710" y="47" text-anchor="middle">b<tspan class="dag-sub" dy="3">o</tspan></text>
   <circle class="dag-perch" cx="710" cy="85" r="5.5"/>
   <text class="dag-field" x="710" y="104" text-anchor="middle">H<tspan class="dag-sub" dy="3">nxt</tspan></text>
   <text class="dag-ptag" x="730" y="74" text-anchor="start">&#x227B;</text>
-  <!-- Continuation perch fields (renter) -->
+  <!-- Continuation states (renter) -->
   <circle class="dag-perch" cx="710" cy="220" r="5.5"/>
   <text class="dag-field" x="710" y="208" text-anchor="middle">b<tspan class="dag-sub" dy="3">r</tspan></text>
   <circle class="dag-perch" cx="710" cy="248" r="5.5"/>
   <text class="dag-field" x="710" y="268" text-anchor="middle">H<tspan class="dag-sub" dy="3">r</tspan><tspan class="dag-sub" dx="1">=0</tspan></text>
   <text class="dag-ptag" x="730" y="237" text-anchor="start">&#x227B;</text>
-  <!-- Edges: cons to continuation perch fields -->
+  <!-- Edges: cons to continuation states -->
   <line class="dag-edge" x1="563" y1="76" x2="704" y2="62" marker-end="url(#dag-ah)"/>
   <line class="dag-edge" x1="563" y1="84" x2="704" y2="85" marker-end="url(#dag-ah)"/>
   <line class="dag-edge" x1="563" y1="231" x2="704" y2="220" marker-end="url(#dag-ah)"/>

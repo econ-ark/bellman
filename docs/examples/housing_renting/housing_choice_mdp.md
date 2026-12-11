@@ -5,7 +5,7 @@ topic: [applications]
 ---
 # Formal MDP: Housing Choice Stage (`OwnerHousingChoice`)
 
-> Source: the stage file `housing_owner_only_doloplus/stages/housing_choice.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository.
+> Source: the stage file `housing_owner_only_doloplus/stages/housing_choice.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository. The current stage file, `applications/housing-owner/declaration/stages/housing_choice/housing_choice.bl`, writes the same transitions and values with the gross return $R$ in place of $1 + r$.
 
 ## Rosetta Stone
 
@@ -80,7 +80,7 @@ $$
 v_{\prec}(b, H, y_\text{pre}) = \sum_{y \in \mathcal{Y}} \Pi(y_\text{pre}, y) \; v\!\bigl((1+r)\,b + z_\text{vals}(y),\; H,\; y\bigr).
 $$
 
-Similarly, $v'_{\prec}(b, H, y_\text{pre}) = \sum_y \Pi(y_\text{pre}, y) \; v'\bigl((1+r)\,b + z_\text{vals}(y),\, H,\, y\bigr)$.
+Similarly, since $\partial w / \partial b = 1 + r$, the marginal value of assets at arrival is $v'_{\prec}(b, H, y_\text{pre}) = (1+r) \sum_y \Pi(y_\text{pre}, y) \; v'\bigl((1+r)\,b + z_\text{vals}(y),\, H,\, y\bigr)$, where $v'$ is the derivative of the decision value in cash on hand.
 
 ## First-Order Conditions
 

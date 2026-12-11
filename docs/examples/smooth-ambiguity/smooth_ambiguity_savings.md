@@ -75,29 +75,31 @@ The stage file is `applications/smooth-ambiguity-savings/declaration/stages/sa_s
 
 `N(κ_1, σ_ν^2)` is written with its variance and `LogNormal(ν, σ_Ψ)` with the standard deviation of the logarithm. The declaration of `η` writes a second set after `@`, the interval `[γ, inf)`: ambiguity aversion is no less than risk aversion, which covers the two cases of §2, $\eta = \gamma$ and $\eta > \gamma$. The feasible set `{c : ℝ₊₊ | c < x}` is open at both ends: at $c = m_d$ the continuation state is zero and its negative powers are undefined. Each group of equations between braces is a **block**, and its **header**, the bracketed list before the braces, names its inputs and outputs. The header of the forward block `dcsn_to_cntn` names only the shock the law of motion reads, `Ψ`; the mean `ν` is drawn on the same edge because the declaration of `Ψ` names it.
 
-## 4 What elaboration constructs
+<a id="4-what-elaboration-constructs"></a>
 
-Elaboration, `elaborate_stage(load_stage(path))` for the file at `path`, with both functions imported from `bellman.stage`, constructs the [stage object](../../wiki/elaborated_stage.md) from the stage file. The block `cntn_to_dcsn` denotes the [backward builder](../../wiki/backward_builder.md) that constructs the value at the decision [perch](../../wiki/perch.md), the information set at which the household chooses, reached as `stage.dcsn.builder.bwd`. The builder is stated at a policy $c$, a consumption function of $m_d$ with values in the feasible set, and $c$ is not an argument of the functions below. Each builder and each of its operations answers `denote()` with its **card**, a printed statement of what it denotes; the builder's card, `stage.dcsn.builder.bwd.denote()`, names the policy under the heading `At`.
+## 4 The elaborated stage
 
-The two `!node` statements define two [sub-builders](../../wiki/sub_builder.md), named groups of operations within that builder. The first composes $V_\succ$ with the law of motion at the policy, raises it to $1-\gamma$, integrates $\Psi$ under its declared distribution given $\nu$ and takes the root, so CE is a function of $(m_d, \nu)$. The second raises CE to $1-\eta$, integrates $\nu$ under its own distribution and takes the root, so AMB is a function of $m_d$. The last [aggregation](../../wiki/aggregation.md) applies the aggregator of the first equation of §2 at the policy. The last operation of each sub-builder and of the builder is an evaluation, the identity map from the function computed into the set of functions its card prints: `𝐶𝐸 : ℝ₊₊ × ℝ → ℝ₊₊`, `𝐴𝑀𝐵 : ℝ₊₊ → ℝ₊₊` and, for $V$, the set the file declares, the functions from $\mathbb R_{++}$ to $\mathbb R_{++}$. `stage.dcsn.builder.bwd.list()` prints the builder's operations in the order of application, each a primitive operator, a step the construction does not divide further, with the name of each sub-builder above its operations:
+Elaboration, `elaborate_stage(load_stage(path))` for the file at `path`, with both functions imported from `bellman.stage`, constructs the [stage object](../../wiki/elaborated_stage.md) from the stage file. The block `cntn_to_dcsn` denotes the [backward builder](../../wiki/backward_builder.md) that constructs the value function $V$ at the decision [perch](../../wiki/perch.md), where observed resources determine the information available for the consumption choice, reached as `stage.dcsn.builder.bwd`. The builder is stated at a policy $c$, a consumption function of $m_d$ with values in the feasible set, and $c$ is not an argument of the functions below. Each builder and each of its operations answers `.math` with its **card**, a printed statement of what it denotes; the builder's card, `stage.dcsn.builder.bwd.math`, names the policy under the heading `At`.
+
+The two `!node` statements define two [sub-builders](../../wiki/sub_builder.md), named groups of operations within that builder. The first composes $V_\succ$ with the law of motion at the policy, raises it to $1-\gamma$, integrates $\Psi$ under its declared distribution given $\nu$ and takes the root, so CE is a function of $(m_d, \nu)$. The second raises CE to $1-\eta$, integrates $\nu$ under its own distribution and takes the root, so AMB is a function of $m_d$. The last [aggregation](../../wiki/aggregation.md) applies the aggregator of the first equation of §2 at the policy. The last operation of each sub-builder and of the builder is an evaluation, the identity map from the function computed into the set of functions its card prints: `𝐶𝐸∼ : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊`, `𝐴𝑀𝐵∼ : (m_d : ℝ₊₊) → ℝ₊₊` and, for $V$, the set the file declares, the functions from $\mathbb R_{++}$ to $\mathbb R_{++}$. `stage.dcsn.builder.bwd.list()` prints the builder's operations in the order of application, each a primitive operator, a step the construction does not divide further, with the name of each sub-builder above its operations:
 
 ```text
-    risk_ce          sub-builder  → 𝐶𝐸(m_d, ν)
+    risk_ce          sub-builder  → 𝐶𝐸∼(m_d, ν)
  1    Pullback       primitive
  2    Aggregation:1  primitive
  3    Expectation:1  primitive
  4    Aggregation    primitive
- 5    Evaluation     primitive    → 𝐶𝐸
-    ambiguity_ce     sub-builder  → 𝐴𝑀𝐵(m_d)
+ 5    Evaluation     primitive    → 𝐶𝐸∼
+    ambiguity_ce     sub-builder  → 𝐴𝑀𝐵∼(m_d)
  6    Aggregation:1  primitive
  7    Expectation:1  primitive
  8    Aggregation    primitive
- 9    Evaluation     primitive    → 𝐴𝑀𝐵
-10  Aggregation      primitive    → 𝑉
-11  Evaluation       primitive    → 𝑉
+ 9    Evaluation     primitive    → 𝐴𝑀𝐵∼
+10  Aggregation      primitive    → 𝑉∼
+11  Evaluation       primitive    → 𝑉∼
 ```
 
-The card of an operation names under `Source` the lines of the file it comes from, and for an expectation these include the line that declares the distribution it integrates. The card of the expectation over $\Psi$, `stage.dcsn.builder.bwd.primitives["risk_ce:Expectation:1"].denote()`, prints its rule and its sources as:
+The card of an operation names under `Source` the lines of the file it comes from, and for an expectation these include the line that declares the distribution it integrates. The card of the expectation over $\Psi$, `stage.dcsn.builder.bwd.primitives["risk_ce:Expectation:1"].math`, prints its rule and its sources as:
 
 ```text
 Rule
@@ -105,7 +107,7 @@ Rule
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   14  Ψ ~ LogNormal(ν, σ_Ψ)
-  27  CE = E_{Ψ}(V[>]^(1-γ))^(1/(1-γ))  :: [id=risk_ce, !node]
+  23  CE = E_{Ψ}(V[>]^(1-γ))^(1/(1-γ))  :: [id=risk_ce, !node]
 ```
 
 The card of the expectation over $\nu$, `ambiguity_ce:Expectation:1`, cites line 12, `ν ~ N(κ_1, σ_ν^2)`, and integrates at each $m_d$.
@@ -116,14 +118,14 @@ Writing the expectations in the reverse order, $\nu$ inside and $\Psi$ outside, 
 
 ## 5 Closed-form checks
 
-With continuation value $v(a) = a$ and $s = m_d - c$, the lognormal moments give
+With continuation value function $V_\succ(a) = a$ and $s = m_d - c$, the lognormal moments give
 
 $$
 \mathrm{CE} = s\, e^{\nu + (1-\gamma)\sigma_\Psi^2/2}, \qquad
 \mathrm{AMB} = s\, e^{\kappa_1 + (1-\eta)\sigma_\nu^2/2 + (1-\gamma)\sigma_\Psi^2/2}.
 $$
 
-Under the predictive distribution of the return the Epstein–Zin certainty equivalent is $s\, e^{\kappa_1 + (1-\gamma)(\sigma_\nu^2 + \sigma_\Psi^2)/2}$, so the ratio of AMB to it is $e^{(\gamma-\eta)\sigma_\nu^2/2}$. The ratio is one when $\eta = \gamma$ or $\sigma_\nu = 0$, and below one when $\eta > \gamma$ and $\sigma_\nu > 0$. At $\beta = 0.96$, $\rho = 2$, $\gamma = 5$, $\eta = 8$, $\kappa_1 = 0.02$, $\sigma_\nu = 0.05$ and $\sigma_\Psi = 0.15$ it is approximately 0.996257. The package's tests compare these values with the compiled kernels of the builder's pullback and aggregations, the plain Python functions that `compile_kernel()` makes from each operation's pointwise map, given the two expectations as analytic inputs. Those tests do not compute an integral, optimize the policy or solve the Bellman equation.
+Under the predictive distribution of the return the Epstein–Zin certainty equivalent is $s\, e^{\kappa_1 + (1-\gamma)(\sigma_\nu^2 + \sigma_\Psi^2)/2}$, so the ratio of AMB to it is $e^{(\gamma-\eta)\sigma_\nu^2/2}$. The ratio is one when $\eta = \gamma$ or $\sigma_\nu = 0$, and below one when $\eta > \gamma$ and $\sigma_\nu > 0$. At $\beta = 0.96$, $\rho = 2$, $\gamma = 5$, $\eta = 8$, $\kappa_1 = 0.02$, $\sigma_\nu = 0.05$ and $\sigma_\Psi = 0.15$ it is approximately 0.996257. The package's tests compare these values with the compiled kernels of the builder's pullback and aggregations, the functions that the `.func` of each operation's kernel evaluates, given the two expectations as analytic inputs. Those tests do not compute an integral, optimize the policy or solve the Bellman equation.
 
 ## 6 References
 

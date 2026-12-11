@@ -211,8 +211,9 @@ def test_item_2_the_backend_defines_no_function_the_package_answers():
     """`model.py` defines no function whose name a namespace of the package
     exports or that `factory/elaboration.py` or `factory/model_explorer.py`
     answers, and every import statement in it, at module level or inside a
-    function, imports from the package `bellman` only the three namespaces
-    and `bellman.refusals` (spec 0.3 §6 and §12, P item 2)."""
+    function, imports from the package `bellman` only the three namespaces,
+    `bellman.refusals` and `bellman.factory.graph_records` (spec 0.3 §6 and
+    §12, P item 2)."""
     import bellman.period
     import bellman.stage
     import bellman.trellis
@@ -234,7 +235,25 @@ def test_item_2_the_backend_defines_no_function_the_package_answers():
         if inspect.isfunction(value) and not name.startswith("_")
     }
     assert not defined & answered
-    accepted = {"bellman.stage", "bellman.period", "bellman.trellis", "bellman.refusals"}
+    # the three namespaces, `bellman.refusals`, and
+    # `bellman.factory.graph_records`, the module of the package that holds
+    # the records of a view, from which the backend builds the record of the
+    # perch overlays, as it did from the viewer's module
+    accepted = {
+        "bellman.stage",
+        "bellman.period",
+        "bellman.trellis",
+        "bellman.refusals",
+        "bellman.factory.graph_records",
+        # the modules whose functions the entries record of a drawn graph
+        # reads (`graph_entries`)
+        "bellman.native.identity",
+        "bellman.native.records",
+        "bellman.stage.boxes",
+        "bellman.stage.places",
+        "bellman.stage.stage_answers",
+        "bellman.syntax",
+    }
     for statement in ast.walk(ast.parse(Path(model.__file__).read_text(encoding="utf-8"))):
         # the modules a statement imports; a relative import names a module
         # of the Workbench and none of the package
@@ -260,7 +279,7 @@ def test_a1_item_2_counts_of_cons_are_the_objects(cons):
     the three of the backward graph (`cntn_to_dcsn`, `dcsn_to_arvl`,
     `policy`) and the two of the forward; fourteen wires as distinct wire
     identities, eleven in the backward graph and three in the forward, the
-    file declaring values alone (AMD-MB-001). The specification's sentence
+    file declaring values alone. The specification's sentence
     "5 blocks, 3 builders, 20 wires", written when the file held marginal fields,
     counts the builders of the backward graph alone; `builders` counts
     both graphs, and the page prints what it needs from the record."""
@@ -418,7 +437,7 @@ def test_input_digests_name_the_text_and_the_bound_sources(cons, cons_text, pens
     values = {"β": 0.95, "ρ": 2.0, "r_f": 0.02, "r_p": 0.03, "χ_s": 0.1, "μ_w": 0.0, "σ_w": 0.2}
     origin = str(pension_folder / WORKER_SAVING)
     text = Path(origin).read_text(encoding="utf-8")
-    bound = elaborate_text(text, origin).calibrate(values)
+    bound = elaborate_text(text, origin).bind(values)
     digests = model.input_digests(bound, text)
     assert set(digests) == {"text", "calibration"}
     assert digests["calibration"] == bound.provenance["sources"]["calibration"]["sha256"]
@@ -664,8 +683,12 @@ def test_piece_of_the_pullback(cons):
     handle = cons.builder.bwd.primitives["cntn_to_dcsn:Pullback"]
     found = model.piece(cons, "backward", "cntn_to_dcsn:Pullback")
     assert found.kind == "box"
-    assert found.card == str(handle.denote())
-    assert found.kernel == str(handle.kernel()) == "𝑔 of dcsn_to_cntn: 𝑔(m_d, c) = m_d - c"
+    assert found.card == str(handle.math)
+    # the law a = m_d - c of cons.bl, with m_d in Xm, c in ℝ₊₊, a in Xa and
+    # the feasible set Γ(m_d) of c
+    assert found.kernel == handle.kernel.math == (
+        "𝑔≻ : (m_d : Xm, c : ℝ₊₊) → Xa,  c ∈ Γ(m_d)\na = 𝑔≻(m_d, c) = m_d − c"
+    )
     assert found.attributes == box_attributes(cons, "backward", handle.box)
     assert found.attributes["kind"] == "Pullback"
     assert (found.address, found.block) == ("cntn_to_dcsn", "cntn_to_dcsn")
@@ -701,30 +724,31 @@ def test_k_the_kernel_of_a_box_of_one_branch_is_that_branch_s_part_of_the_law_of
     """Unit K, Task 14 (usability walkthrough §4 item 14 and §5, "Check a
     kernel"; decision K-I203): the package prints, for a pullback of one
     branch, the law of motion of the whole block, a component for each
-    field of every branch and `unused d`, and gives under `section` the
-    kernel of the branch's section; the piece's kernel, which Details
-    prints, is that section's kernel, whose rule names the map the box's
-    rule names. A box of no branch, the aggregation of tenure.bl and the
+    field of every branch, selected by the label coordinate `d` among its
+    arguments, and gives under `section` the kernel of the branch's section,
+    which does not read `d`; the piece's kernel, which Details prints, is
+    the mathematics of that section's kernel, whose name the box's rule
+    names. A box of no branch, the aggregation of tenure.bl and the
     push-forward of its whole block, has no section and prints the
-    package's kernel."""
+    mathematics of the package's kernel."""
     for path, node_id in BRANCH_BOXES:
         stage = elaborate_text((ROOT / path).read_text(encoding="utf-8"), path)
-        kernel = stage.builder.bwd.primitives[node_id].kernel()
+        kernel = stage.builder.bwd.primitives[node_id].kernel
         found = model.piece(stage, "backward", node_id)
         assert kernel.section is not None, node_id
-        assert found.kernel == str(kernel.section), node_id
-        assert "unused d" in str(kernel) and "unused d" not in found.kernel
+        assert found.kernel == kernel.section.math, node_id
+        assert "d" in kernel.arguments and "d" not in kernel.section.arguments, node_id
         rule, *_ = (value for key, value in found.attributes.items() if key.startswith("rule"))
-        assert found.kernel.split(": ", 1)[1].split("(")[0] in rule
+        assert kernel.section.name in rule
     stage = elaborate_text((ROOT / BRANCH_BOXES[0][0]).read_text(encoding="utf-8"), "tenure.bl")
     for direction, node_id in (
         ("backward", "cntn_to_dcsn:Aggregation"),
         ("forward", "dcsn_to_cntn:Pushforward"),
     ):
         graph = stage.builder.bwd if direction == "backward" else stage.builder.fwd
-        kernel = graph.primitives[node_id].kernel()
+        kernel = graph.primitives[node_id].kernel
         assert kernel.section is None
-        assert model.piece(stage, direction, node_id).kernel == str(kernel)
+        assert model.piece(stage, direction, node_id).kernel == kernel.math
 
 
 def test_piece_source_lines_and_definitions_of_the_aggregation(cons):
@@ -732,7 +756,7 @@ def test_piece_source_lines_and_definitions_of_the_aggregation(cons):
     with its text as the file writes it, and names the definitions its
     record holds with their declaration lines, among them 𝑢 at line 8 and
     ρ at line 6; the law of motion 𝑔≻ is declared by the block at line 17.
-    The derivative line 22 stands at the Evaluation (AMD-MB-001 D4), whose
+    The derivative line 22 stands at the Evaluation, whose
     piece quotes it and names 𝑑𝑢 at line 9."""
     found = model.piece(cons, "backward", "cntn_to_dcsn:Aggregation")
     print(found.source_lines, found.definitions)
@@ -770,7 +794,7 @@ def test_piece_definitions_name_a_set_with_category_codes_once():
 
 def test_piece_ports_of_a_box(cons):
     """The ports of `cntn_to_dcsn:Aggregation` are its one input, the
-    pulled-back value at the perch `cntn` of type `Xm → [−∞, ∞)` with the
+    pulled-back value at the perch `cntn` of type `(m_d : Xm) → [−∞, ∞)` with the
     role `value`, and its one output, the value at no perch, each row with
     the four keys label, perch, type and role."""
     found = model.piece(cons, "backward", "cntn_to_dcsn:Aggregation")
@@ -778,12 +802,12 @@ def test_piece_ports_of_a_box(cons):
     assert set(input_row) == {"label", "perch", "type", "role"}
     assert (input_row["perch"], input_row["type"], input_row["role"]) == (
         "cntn",
-        "Xm → [−∞, ∞)",
+        "(m_d : Xm) → [−∞, ∞)",
         "value",
     )
-    assert input_row["label"] == "𝑉≻(𝑔(m_d, 𝑐(m_d)))"
+    assert input_row["label"] == "𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))"
     assert [row["perch"] for row in found.ports["outputs"]] == [""]
-    assert [row["type"] for row in found.ports["outputs"]] == ["Xm → [−∞, ∞)"]
+    assert [row["type"] for row in found.ports["outputs"]] == ["(m_d : Xm) → [−∞, ∞)"]
 
 
 def test_piece_of_a_layer(cons):
@@ -794,7 +818,7 @@ def test_piece_of_a_layer(cons):
     found = model.piece(cons, "backward", "policy___group___")
     handle = cons.builder.bwd["policy"]
     assert found.kind == "layer"
-    assert found.card == str(handle.denote())
+    assert found.card == str(handle.math)
     assert found.signature == str(handle.signature())
     assert set(found.attributes) == {"inputs", "outputs", "feasible set", "parameter"}
     assert found.attributes["feasible set"] == "Γ(x : ℝ₊₊) := (0, x]"
@@ -802,7 +826,7 @@ def test_piece_of_a_layer(cons):
     assert (found.address, found.block) == ("policy", "policy")
     assert found.kernel == ""
     forward = model.piece(cons, "forward", "dcsn_to_cntn___group___")
-    assert forward.card == str(cons.builder.fwd["dcsn_to_cntn"].denote())
+    assert forward.card == str(cons.builder.fwd["dcsn_to_cntn"].math)
 
 
 def test_piece_of_the_inputs_and_outputs_nodes(cons):
@@ -819,7 +843,7 @@ def test_piece_of_the_inputs_and_outputs_nodes(cons):
     # the policy header of `cons.bl` lists `dV[>]`, which no line of the
     # block reads, so the backward graph takes 𝑉≻ alone (AAS, 17 October 2026)
     assert model.piece(cons, "backward", "GraphInputs").attributes["inputs"] == (
-        "𝑉≻ : Xa → [−∞, ∞)"
+        "𝑉≻ : (a : Xa) → [−∞, ∞)"
     )
 
 
@@ -847,9 +871,9 @@ def test_block_record_of_each_direction(cons):
     """`block_record` answers the printed record of a backward block and
     of a forward block from the initial diagram that holds it, and refuses
     a name neither holds."""
-    assert model.block_record(cons, "policy") == str(cons.initial.backward["policy"].denote())
+    assert model.block_record(cons, "policy") == str(cons.initial.backward["policy"].math)
     assert model.block_record(cons, "dcsn_to_cntn") == str(
-        cons.initial.forward["dcsn_to_cntn"].denote()
+        cons.initial.forward["dcsn_to_cntn"].math
     )
     with pytest.raises(KeyError):
         model.block_record(cons, "none")
@@ -874,11 +898,11 @@ def test_boxes_reading_lines_8_and_18(cons):
 
 def test_stage_sheets_print_the_five_sheets(cons):
     """`stage_sheets` answers the printed `view()`, definitions table,
-    `fields()`, `obligations()` and `diagnostics()` of the stage."""
+    `variables()`, `obligations()` and `diagnostics()` of the stage."""
     sheets = model.stage_sheets(cons)
     assert sheets["view"] == str(cons.view())
     assert sheets["definitions"] == str(cons.definitions.list())
-    assert sheets["fields"] == str(cons.fields())
+    assert sheets["fields"] == str(cons.variables())
     assert sheets["obligations"] == str(cons.obligations())
     assert sheets["diagnostics"] == str(cons.diagnostics())
     assert "ready_for_interpretation   True" in sheets["diagnostics"]
@@ -964,7 +988,7 @@ def test_name_report_matches_a_field_a_kernel_writes_with_its_perch_mark(cons, c
     that perch's mark: the field `a` of cons.bl, declared by the header at
     line 16, lists among the boxes that depend on it the push-forward of
     `dcsn_to_cntn` and the pullback of `cntn_to_dcsn`, whose kernels are
-    the law of motion `𝑔(m_d, c) = m_d - c` with its output written `a≻`."""
+    the law of motion `𝑔≻(m_d, c) = m_d − c` with its output written `a≻`."""
     report = model.name_report(cons, model.collection(cons), cons_text, "a")
     assert report.declaration == 16
     assert ("dcsn_to_cntn:Pushforward", "forward") in report.boxes
@@ -1002,7 +1026,7 @@ def test_name_report_reads_a_multiplier_s_declaration_from_its_card():
 
 def test_name_report_reads_the_definitions_a_box_s_record_names_by_identity():
     """A box contains a definition where the package's record of the box,
-    `denote().definitions`, names it by identity: in buffer_stock.bl the
+    `math.definitions`, names it by identity: in buffer_stock.bl the
     parameter `σ_ψ`, read by the distribution of `ψ` at line 16, lists the
     expectation of `dcsn_to_arvl`, whose kernel prints that distribution
     and whose `parameters` are empty; in sa_savings.bl the shock `Ψ`, whose
@@ -1020,13 +1044,13 @@ def test_name_report_reads_the_definitions_a_box_s_record_names_by_identity():
     assert {
         ("cntn_to_dcsn.risk_ce:Expectation:1", "backward"),
         ("policy.objective:Expectation:2", "backward"),
-        ("dcsn_to_cntn:DistributionExtension:Ψ", "forward"),
+        ("dcsn_to_cntn:ShockDraw:Ψ", "forward"),
     } <= set(shock.boxes)
     other = model.name_report(stage, collection, text, "ν")
     assert {
         ("cntn_to_dcsn.ambiguity_ce:Expectation:1", "backward"),
         ("policy.objective:Expectation:1", "backward"),
-        ("dcsn_to_cntn:DistributionExtension:ν", "forward"),
+        ("dcsn_to_cntn:ShockDraw:ν", "forward"),
     } <= set(other.boxes)
 
 
@@ -1037,7 +1061,7 @@ def test_t_item_1_the_three_tables_list_the_fields_of_cons(cons, cons_text):
     """On cons.bl the three tables list the fields of each perch with the
     sets and the role words the stage's fields table prints, in its order
     (unit T, item 1): m, l, V[<]; m_d, c, V; a, V[>], the stage declaring
-    values alone since AMD-MB-001 retired the marginal fields. The row of c
+    values alone and no marginal field. The row of c
     names line 16, where its first header lists it, and its three listings,
     the bare one of line 20 writing no component."""
     groups = model.classification(cons, source_spans(cons_text, CONS_PATH))
@@ -1064,7 +1088,9 @@ def test_t_item_1_the_three_tables_list_the_fields_of_cons(cons, cons_text):
     ]
     for group in groups:
         assert [row.identity for row in group.rows] == [
-            str(identity) for identity, sort in cons.fields().items() if sort.perch == group.perch
+            str(identity)
+            for identity, sort in cons.variables().items()
+            if sort.perch == group.perch
         ]
     c = next(row for row in groups[1].rows if row.identity == "cons:dcsn:c")
     assert c.stem == "c"
@@ -1311,7 +1337,7 @@ def test_t_a_field_with_no_set_takes_one_where_a_header_declares_it(cons, cons_t
         model.Replacement(29, 57, 29, 57, "ℝ₊₊ @ "),
     )
     again = model.elaborate_buffer(applied(text, edits), CONS_PATH).stage
-    assert str(again.fields()) == str(cons.fields())
+    assert str(again.variables()) == str(cons.variables())
 
 
 def test_t_item_3_add_field_writes_the_header_the_rule_names(cons, cons_text):
@@ -1497,8 +1523,7 @@ RET_CHOICE_PATH = "applications/retirement-choice/declaration/stages/ret_choice/
 
 
 def test_t_item_4_the_continuation_table_of_ret_choice_has_one_group_per_branch():
-    """ret_choice.bl branches into `work` and `retire` (unit T, item 4;
-    rule 5, T-C12; AMD-MI-002 §5 rule 2, A2-D12): the continuation table
+    """ret_choice.bl branches into `work` and `retire`: the continuation table
     holds the group `work`, headed `cntn · d = work` by the control `d`
     that selects it, with a_w and the two values that cntn_to_dcsn, the
     builder joining `cntn` and `dcsn`, types on the states of `work`,
@@ -1573,7 +1598,7 @@ def test_t_a_branch_drawn_by_nature_groups_its_fields_and_offers_no_refused_side
     """entrepreneur_death.bl draws `survive` or `die` by the shock s, at no
     perch and in no table, and its forward graph is refused: each branch's
     group, headed by its label alone, `cntn · survive`, since no control
-    selects it (AMD-MI-002 §5 rule 2, A2-D12), holds the branch's states,
+    selects it, holds the branch's states,
     paired with their nested blocks' listings, and the value the builder
     joining `cntn` and `dcsn` types on those states, W_old[>] under
     `survive` and V_young[>] under `die` (T-C12); the group
@@ -1644,7 +1669,7 @@ def test_t_every_set_written_back_to_itself_leaves_the_fields_of_the_corpus():
                 assert str(refusal.value) == f"no block header declares {row.field}", relpath
                 refused += 1
         again = elaborate_text(applied(text, edits), relpath)
-        assert str(again.fields()) == str(stage.fields()), relpath
+        assert str(again.variables()) == str(stage.variables()), relpath
     assert elaborated > 30
     assert refused > 0
 
@@ -1749,9 +1774,10 @@ def test_l_a_decision_field_is_declared_and_listed_by_name_in_the_block_that_rea
     it (AAS, L-D1); with no set given, both sides take the name alone. The
     loop refuses the text until an equation of arvl_to_dcsn defines q
     (`output-defined`); with `q = m` written there the stage constructs
-    with q among its decision fields, where the declaration alone, as
-    written before L-D1, is refused as the output no block reads
-    (`stage-boundary`). The arrival and continuation tables still write a
+    with q among its decision fields, and so does the declaration alone,
+    as written before L-D1, since a state of the decision perch, at which
+    the output of the backward block cntn_to_dcsn stands, is a coordinate
+    of that output. The arrival and continuation tables still write a
     state into one side."""
     edits = added_edits(cons_text, CONS_PATH, "dcsn", "q", "ℝ₊")
     assert edits == (
@@ -1768,16 +1794,18 @@ def test_l_a_decision_field_is_declared_and_listed_by_name_in_the_block_that_rea
         model.Replacement(16, 40, 16, 40, ", q"),
     )
     (refusal,) = model.elaborate_buffer(after, CONS_PATH).diagnostics
-    assert refusal.rule == "output-defined" and "'cons:dcsn:q'" in refusal.message
+    assert refusal.rule == "output-defined"
+    assert "block 'arvl_to_dcsn' lists q on its output side" in refusal.message
     defined = edited(after, 13, "    m_d = m\n    q = m")
     assert "cons:dcsn:q" in decision_fields(defined, CONS_PATH)
     alone = edited(applied(cons_text, edits[:1]), 13, "    m_d = m\n    q = m")
-    assert model.elaborate_buffer(alone, CONS_PATH).diagnostics[0].rule == "stage-boundary"
+    assert model.elaborate_buffer(alone, CONS_PATH).diagnostics == ()
+    assert "cons:dcsn:q" in decision_fields(alone, CONS_PATH)
     assert added_edits(cons_text, CONS_PATH, "arvl", "q", "ℝ₊") == (
         model.Replacement(12, 34, 12, 34, ", q : ℝ₊"),
     )
     assert added_edits(cons_text, CONS_PATH, "cntn", "q", "ℝ₊") == (
-        model.Replacement(17, 60, 17, 60, ", q : ℝ₊"),
+        model.Replacement(16, 60, 16, 60, ", q : ℝ₊"),
     )
 
 
@@ -1818,7 +1846,7 @@ def test_l_a_branching_stage_lists_the_decision_field_on_the_branching_block():
     holds one group; the nested blocks of lines 10 and 11, whose inputs
     are empty and which read the decision fields of line 9, are unchanged,
     and each continuation group still writes a state into its own branch's
-    block alone (L-D1; AMD-MI-002 §5 rule 2). With `h = a` written into
+    block alone. With `h = a` written into
     arvl_to_dcsn, the stage constructs with h among its decision fields."""
     text = (ROOT / RET_CHOICE_PATH).read_text(encoding="utf-8")
     edits = added_edits(text, RET_CHOICE_PATH, "dcsn", "h", "ℝ₊")
@@ -1915,7 +1943,7 @@ def test_r_write_paper_writes_the_cards_the_drawing_and_the_digests_once(scratch
     )
     assert markdown.startswith("# cons[^digests]\n")
     cards = [
-        str(graph[name].denote())
+        str(graph[name].math)
         for graph in (stage.builder.bwd, stage.builder.fwd)
         for name in graph.list().names
     ]

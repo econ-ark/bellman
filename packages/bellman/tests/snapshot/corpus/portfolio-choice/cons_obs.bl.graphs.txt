@@ -4,9 +4,9 @@ Sort('cons_obs:dcsn:V', 'field', perch='dcsn', role='value', domain='[-inf, inf)
 Sort('cons_obs:arvl:V', 'field', perch='arvl', role='value', domain='ℝ', coordinates=('cons_obs:arvl:m',), derivatives=())
 Sort('cons_obs:dcsn:c', 'field', perch='dcsn', role='control', domain='ℝ₊₊', coordinates=(), derivatives=())
 Sort('cons_obs:cntn:μ', 'field', perch='cntn', role='multiplier', domain='ℝ₊', coordinates=(), derivatives=())
-Sort('cons_obs:cntn:c', 'field', perch='cntn', role='control', domain=None, coordinates=(), derivatives=())
+Sort('cons_obs:cntn:c', 'field', perch='cntn', role='aux', domain=None, coordinates=(), derivatives=())
 Sort('cons_obs:cntn:a', 'field', perch='cntn', role='state', domain='Xa', coordinates=(), derivatives=())
-Sort('cons_obs:cntn:m_d', 'field', perch='cntn', role='state', domain=None, coordinates=(), derivatives=())
+Sort('cons_obs:cntn:m_d', 'field', perch='cntn', role='aux', domain=None, coordinates=(), derivatives=())
 Sort('cons_obs:arvl:m', 'field', perch='arvl', role='state', domain='Xm', coordinates=(), derivatives=())
 Sort('cons_obs:dcsn:m_d', 'field', perch='dcsn', role='state', domain='Xm', coordinates=(), derivatives=())
 Sort('cons_obs:function:cntn:V', 'function', perch='cntn', role='value', domain='[-inf, inf)', coordinates=('cons_obs:cntn:a',), derivatives=())
@@ -17,8 +17,8 @@ Sort('cons_obs:function:cntn:V:g', 'function', perch='cntn', role='value', domai
 Sort('cntn_to_dcsn:Aggregation:V:result', 'function', perch=None, role='value', domain=None, coordinates=('cons_obs:dcsn:m_d',), derivatives=())
 Sort('cons_obs:function:dcsn:V:g', 'function', perch='dcsn', role='value', domain='[-inf, inf)', coordinates=('cons_obs:arvl:m',), derivatives=())
 Sort('dcsn_to_arvl:Aggregation:V:result', 'function', perch=None, role='value', domain=None, coordinates=('cons_obs:arvl:m',), derivatives=())
-Sort('cons_obs:function:cntn:c', 'function', perch='cntn', role='control', domain='ℝ₊₊', coordinates=('cons_obs:cntn:a', 'cons_obs:cntn:μ'), derivatives=())
-Sort('cons_obs:function:cntn:m_d', 'function', perch='cntn', role='state', domain='Xm', coordinates=('cons_obs:cntn:a', 'cons_obs:cntn:μ'), derivatives=())
+Sort('cons_obs:function:cntn:c', 'function', perch='cntn', role='aux', domain='ℝ₊₊', coordinates=('cons_obs:cntn:a', 'cons_obs:cntn:μ'), derivatives=())
+Sort('cons_obs:function:cntn:m_d', 'function', perch='cntn', role='aux', domain='Xm', coordinates=('cons_obs:cntn:a', 'cons_obs:cntn:μ'), derivatives=())
 Sort('policy.cons_choice:Pullback:c:result', 'function', perch='dcsn', role='control', domain='ℝ₊₊', coordinates=('cons_obs:dcsn:m_d',), derivatives=())
 Sort('cons_obs:measure:arvl', 'measure', perch='arvl', role='measure', domain=None, coordinates=('cons_obs:arvl:m',), derivatives=())
 Sort('cons_obs:measure:dcsn', 'measure', perch='dcsn', role='measure', domain=None, coordinates=('cons_obs:dcsn:m_d',), derivatives=())
@@ -29,7 +29,7 @@ arithmetic-definedness (required): cons_obs:function:𝑢; ¬(1 - ρ = 0)
     The divisor 1 - ρ at cons_obs:function:𝑢 must be nonzero.
 finite-real-arithmetic (required): policy.optimality; Add; ¬(𝑢(cp) ∈ [inf, inf] ∧ V[>] ∈ [-inf, -inf])
     The operands of Add at policy.optimality must have a defined result.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V(m_d) ∈ [-inf, inf)
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V∼(m_d) ∈ [-inf, inf)
     The equations at cntn_to_dcsn.value must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
 marginal-reading (required): cntn_to_dcsn.marginal
     the right side of each derivative line equals the derivative, in the named coordinate, of the value the builder writes, under the envelope conditions: concavity of the continuation value, interiority of the maximizer or the multiplier's term at a binding constraint, differentiability of the reward in the control, a measurable selection of the policy, and differentiability of the value at the point read; listed and not checked
@@ -39,7 +39,7 @@ aggregation-admissibility (required): policy.endoggrid:Aggregation; policy.InvEu
     The equations at policy.InvEuler, policy.endoggrid must define policy.endoggrid:Aggregation on its declared inputs with values in its declared output sets.
 aggregation-admissibility (required): policy.endoggrid:Aggregation; policy.InvEuler; policy.endoggrid; cons_obs:function:cntn:m_d; m_d≻(a, μ) ∈ Xm
     The equations at policy.InvEuler, policy.endoggrid must define policy.endoggrid:Aggregation on its declared inputs with values in its declared output sets.
-range-compatibility (established): dcsn_to_cntn.1; ℝ₊; Xa; m_d − c(m_d) ∈ Xa
+range-compatibility (established): dcsn_to_cntn.1; ℝ₊; Xa; m_d − c∼(m_d) ∈ Xa
     The restricted law of motion takes values in its declared output set.
 function-argument-domain-inclusion (required): policy.InvEuler; cons_obs:function:𝑑𝑢𝑖𝑛𝑣; x; undeclared; ℝ₊₊
     The argument for x of cons_obs:function:𝑑𝑢𝑖𝑛𝑣 at policy.InvEuler, from an undeclared set, must belong to ℝ₊₊.
@@ -51,7 +51,7 @@ arithmetic-definedness (required): cons_obs:function:𝑢; ¬(1 - ρ = 0)
     The divisor 1 - ρ at cons_obs:function:𝑢 must be nonzero.
 finite-real-arithmetic (required): policy.optimality; Add; ¬(𝑢(cp) ∈ [inf, inf] ∧ V[>] ∈ [-inf, -inf])
     The operands of Add at policy.optimality must have a defined result.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V(m_d) ∈ [-inf, inf)
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V∼(m_d) ∈ [-inf, inf)
     The equations at cntn_to_dcsn.value must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
 marginal-reading (required): cntn_to_dcsn.marginal
     the right side of each derivative line equals the derivative, in the named coordinate, of the value the builder writes, under the envelope conditions: concavity of the continuation value, interiority of the maximizer or the multiplier's term at a binding constraint, differentiability of the reward in the control, a measurable selection of the policy, and differentiability of the value at the point read; listed and not checked
@@ -187,7 +187,7 @@ the same as initial backward sub-builder: wiring
 ==== initial forward: conditions ====
 arithmetic-definedness (required): cons_obs:function:𝑢; ¬(1 - ρ = 0)
     The divisor 1 - ρ at cons_obs:function:𝑢 must be nonzero.
-range-compatibility (established): dcsn_to_cntn.1; ℝ₊; Xa; m_d − c(m_d) ∈ Xa
+range-compatibility (established): dcsn_to_cntn.1; ℝ₊; Xa; m_d − c∼(m_d) ∈ Xa
     The restricted law of motion takes values in its declared output set.
 continuation-input (required): cons_obs:cntn:V; [-inf, inf); cons_obs:cntn:a
     The representing function for V[>] must be measurable on its declared domain, depend only on (a) in that order, and take values in [-inf, inf).
@@ -259,17 +259,17 @@ the same as initial backward: conditions
 
 ==== builders backward builder: listing ====
 cntn_to_dcsn
-  Pullback of 𝑉≻ along 𝑔 at 𝑐
+  Pullback of 𝑉≻ along 𝑔≻ at 𝑐∼
   Value aggregation 𝐺
-  Evaluation of 𝑉
+  Evaluation of 𝑉∼
 dcsn_to_arvl
-  Pullback of 𝑉 along the law of motion 𝑔
+  Pullback of 𝑉∼ along the law of motion 𝑔≺
   Value aggregation 𝐺
   Evaluation of 𝑉≺
 policy
   Apply 𝐺 of the statement endoggrid
-  Pullback of 𝑐 along 𝑚_d≻
-  Evaluation of 𝑐
+  Pullback of 𝑐∼ along 𝑚_d≻
+  Evaluation of 𝑐∼
 
 ==== builders backward builder: wiring ====
 inputs: cons_obs:function:cntn:V
@@ -327,15 +327,15 @@ policy
             writes: policy:Evaluation:c:result
 
 ==== builders backward sub-builder: listing ====
-Pullback of 𝑉≻ along 𝑔 at 𝑐
+Pullback of 𝑉≻ along 𝑔≻ at 𝑐∼
 Value aggregation 𝐺
-Evaluation of 𝑉
-Pullback of 𝑉 along the law of motion 𝑔
+Evaluation of 𝑉∼
+Pullback of 𝑉∼ along the law of motion 𝑔≺
 Value aggregation 𝐺
 Evaluation of 𝑉≺
 Apply 𝐺 of the statement endoggrid
-Pullback of 𝑐 along 𝑚_d≻
-Evaluation of 𝑐
+Pullback of 𝑐∼ along 𝑚_d≻
+Evaluation of 𝑐∼
 
 ==== builders backward sub-builder: wiring ====
 inputs: cons_obs:function:cntn:V
@@ -397,9 +397,9 @@ the same as initial forward: conditions
 
 ==== builders forward builder: listing ====
 arvl_to_dcsn
-  Push-forward through the law of motion 𝑔
+  Push-forward through the law of motion 𝑔≺
 dcsn_to_cntn
-  Push-forward through 𝑔 at 𝑐
+  Push-forward through 𝑔≻ at 𝑐∼
 
 ==== builders forward builder: wiring ====
 inputs: cons_obs:measure:arvl
@@ -426,8 +426,8 @@ dcsn_to_cntn
             refers to: cons_obs:g:dcsn_to_cntn, cons_obs:function:dcsn:c
 
 ==== builders forward sub-builder: listing ====
-Push-forward through the law of motion 𝑔
-Push-forward through 𝑔 at 𝑐
+Push-forward through the law of motion 𝑔≺
+Push-forward through 𝑔≻ at 𝑐∼
 
 ==== builders forward sub-builder: wiring ====
 inputs: cons_obs:measure:arvl

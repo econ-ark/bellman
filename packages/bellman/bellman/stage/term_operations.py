@@ -1,15 +1,8 @@
-"""The named operations on terms (AMD-SG-034 §2 item 0a; AMD-SG-035 §3): the
-total operations of which the defining expressions of a stage are composed,
-each reading retained terms and no stage.
+"""The named operations on terms: the total operations of which the defining
+expressions of a stage are composed, each reading retained terms and no stage.
 
-`apply_at` applies a function at a point and reduces the application;
-`compose` composes two maps held by reference; `restrict` restricts a domain
-by conditions in one comprehension; `residual` is the residual of a relation,
-`slack` the slack of a bound, and `kuhn_tucker` the Kuhn–Tucker system of a
-relation and its bound. `reduced` takes the written projections of a term and
-beta-reduces its applications; `reference_term`, `tuple_term` and `component`
-are the reference to an identity, a tuple of one term or more, and one
-component of a point.
+`reference_term`, `tuple_term` and `component` are the reference to an
+identity, a tuple of one term or more, and one component of a point.
 """
 
 from __future__ import annotations
@@ -33,18 +26,11 @@ def apply_at(function, point):
     return reduced(S.Apply(function, (point,)), beta=True)
 
 
-def compose(outer, inner, outputs):
-    """The composition `outer ∘ inner` of two maps held by reference, with the
-    coordinates the inner map writes, one binding each (§4 item 6)."""
-    return S.Compose(outer, inner, tuple(outputs))
-
-
 def restrict(coordinates, domain, conditions):
     """The domain of the coordinates restricted by the conditions, as one
     comprehension: a domain already written as a comprehension over the same
     coordinates gains the conditions it lacks, and no comprehension is nested
-    in another (AMD-SG-034 §4 item 8, the named operation "restrict a
-    domain")."""
+    in another (the named operation "restrict a domain")."""
     conditions = tuple(conditions)
     if not conditions:
         return domain
@@ -64,8 +50,8 @@ def relation_of(core):
 
 def residual(core):
     """The residual of a relation, its left side less its right side, for an
-    equation, an inequality, a clause statement or a relation read at a point
-    (AMD-SG-035 §3)."""
+    equation, an inequality, a clause statement or a relation read at a
+    point."""
     relation = relation_of(core)
     if isinstance(relation, Compare):
         return T.Sub(relation.left, relation.right)
@@ -73,7 +59,7 @@ def residual(core):
 
 
 def slack(bound):
-    """The slack of a bound (AMD-SG-035 §3): `x − b` of `x ≥ b`, `b − x` of
+    """The slack of a bound: `x − b` of `x ≥ b`, `b − x` of
     `x ≤ b`, the pair `(x − lb, ub − x)` of `lb ≤ x ≤ ub`; a difference with
     the number zero is the other term, so the slack of `a ≥ 0` is `a`."""
 
@@ -91,8 +77,8 @@ SIGN = {T.Ge: ">=", T.Gt: ">", T.Le: "<=", T.Lt: "<", T.Eq: "="}
 
 
 def kuhn_tucker(core, bound):
-    """The Kuhn–Tucker system of a relation and its bound (AMD-SG-035 §2
-    "Signs", §3): `r ≥ 0 ∧ s ≥ 0 ∧ r · s = 0` for `≥`, `r ≤ 0 ∧ …` for `≤`,
+    """The Kuhn–Tucker system of a relation and its bound:
+    `r ≥ 0 ∧ s ≥ 0 ∧ r · s = 0` for `≥`, `r ≤ 0 ∧ …` for `≤`,
     `s_lo ≥ 0 ∧ s_hi ≥ 0 ∧ r · s_lo ≤ 0 ∧ r · s_hi ≥ 0` for two bounds; an
     inequality core gives `r` its own sign. The conjunction is nested
     on the left, so that it prints without parentheses. A query; no
@@ -147,7 +133,7 @@ def reduced(expression, *, beta=False):
         # value, `𝑐≻(𝑔≻(m, z_d, c, h_choice))`, for any number of coordinates
         # the inner map writes, since the outer map takes the tuple the
         # inner one returns; the names of those coordinates stand once, on
-        # the rule under `where` (AMD-SG-034 §4 item 6)
+        # the rule under `where`
         composed = rewritten.function
         inner = reduced(S.Apply(composed.inner, rewritten.args), beta=beta)
         return reduced(S.Apply(composed.outer, (inner,)), beta=beta)
@@ -178,15 +164,76 @@ def reduced(expression, *, beta=False):
     return rewritten
 
 
+def measure_at_set(expression):
+    """A term with each written measure applied to a set replaced by the body
+    of the measure at that set: `(measure on Z given by B ↦ body)(A)` is
+    `body` with `A` in the place of `B`."""
+    return _rewritten(expression, _measure_at_set)
+
+
+def membership_as_conditions(expression):
+    """A term with each condition `t ∈ {x ∈ Z | conditions}` of a
+    comprehension replaced by the conditions at `t`. The membership of `t` in
+    `Z` is not kept."""
+    return _rewritten(expression, _membership_as_conditions)
+
+
+def _measure_at_set(term):
+    """The body of a written measure at its one argument, where `term` is that
+    application; `term` otherwise."""
+    if isinstance(term, S.Apply) and isinstance(term.function, S.Measure) and len(term.args) == 1:
+        variable, _ = term.function.binding
+        return S.substitute(term.function.body, {variable.identity: term.args[0]})
+    return term
+
+
+def _membership_as_conditions(term):
+    """A comprehension with each condition `t ∈ {x ∈ Z | conditions}` replaced
+    by the conditions at `t`, where `term` is a comprehension; `term`
+    otherwise."""
+    if not isinstance(term, T.Comprehension):
+        return term
+    conditions = []
+    for condition in term.conds:
+        held = condition.set if isinstance(condition, P.Member) else None
+        if (
+            isinstance(held, T.Comprehension)
+            and isinstance(held.bound, T.Subject)
+            and len(held.bound.coordinates) == 1
+        ):
+            (x,) = held.bound.coordinates
+            conditions.extend(
+                S.substitute(inner, {S.variable_identity(x): condition.subject})
+                for inner in held.conds
+            )
+        else:
+            conditions.append(condition)
+    return dataclasses.replace(term, conds=tuple(conditions))
+
+
+def _rewritten(expression, rule):
+    """`expression` with `rule` applied at every sub-term, innermost first."""
+    if isinstance(expression, (Identity, ResolvedName, str, bytes, int, float, bool, type(None))):
+        return expression
+    if isinstance(expression, tuple):
+        return tuple(_rewritten(item, rule) for item in expression)
+    if not dataclasses.is_dataclass(expression) or isinstance(expression, type):
+        return expression
+    rebuilt = dataclasses.replace(
+        expression,
+        **{
+            field.name: _rewritten(getattr(expression, field.name), rule)
+            for field in dataclasses.fields(expression)
+        },
+    )
+    return rule(rebuilt)
+
+
 def _spread(arguments, count):
-    """The arguments of an application matched to the function's bindings: as
-    given where their numbers agree, and otherwise with a tuple argument
-    replaced by its components, the last such tuple whose components do not
-    exceed the count first, again, until the numbers agree, so that a
-    function bound one variable per coordinate is applied to a point written
-    as one tuple (AMD-SG-034 §4 item 2), while a tuple a single binding takes
-    whole, the value inputs of an aggregator, stays whole. None where the
-    numbers never agree."""
+    """The arguments of an application matched to the function's `count`
+    bindings, with tuple arguments replaced by their components, or None."""
+    # a function bound one variable per coordinate takes a point written as one
+    # tuple, while a tuple that a single binding takes whole stays whole
     arguments = tuple(arguments)
     while len(arguments) < count:
         fitting = [

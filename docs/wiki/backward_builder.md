@@ -9,9 +9,9 @@ tags:
 description: Choice-value construction, fixed-policy evaluation and optimization are separate backward operations
   on specified function classes.
 wiki_status: canonical
-last_reviewed: '2026-09-07'
+last_reviewed: '2026-11-23'
 reviewed_by: Codex (Astra); source-checked
-updated: '2026-09-07'
+updated: '2026-11-23'
 needs_resolution: false
 flags: []
 sources:
@@ -27,7 +27,9 @@ type: concept
 
 # Backward builder
 
-A **backward builder** is an [[operator]] that maps continuation value functions, which represent the value [[field|fields]] of the continuation perch, to choice values or earlier value functions using the declared transitions, payoffs and information. It is the [[builder]] of a [backward block](../Bellman-Sym/01-stage.md#3-builder-blocks) of a [[stage|stage file]]: the decision builder, `stage.dcsn.builder.bwd`, of the block `cntn_to_dcsn`, and the arrival builder, `stage.arvl.builder.bwd`, of the block `dcsn_to_arvl`, each reached from the [[perch]] its edge leaves by a path that reads the pair of perches it joins, `stage.builder["cntn", "dcsn"]` for the decision builder ([The builders graphs](../Bellman-Sym/API/stage/03-build.md) §2); the policy builder, `stage.dcsn.builder.policy`, stands beside them in the same graph and is read by a key of its own. Constructing a choice value, evaluating a supplied policy and optimizing that choice value are distinct operations.
+A **backward builder** is an [[operator]] on functions at a later [[perch]]. A value builder uses the stage’s payoffs and transitions to construct value functions at an earlier perch. The policy builder uses the continuation functions and the stage’s choice rule to determine a policy.
+
+The [buffer-stock stage](../examples/buffer-stock/buffer_stock.md) has three [backward blocks](../Bellman-Sym/01-stage.md#3-builder-blocks). At a supplied consumption policy, `stage.builder["cntn_to_dcsn"]` constructs decision value functions from continuation functions. The next builder, `stage.builder["dcsn_to_arvl"]`, constructs arrival value functions from decision functions. The backward builders graph also contains `stage.builder["policy"]`, which selects a consumption policy when the maximization has a measurable solution and a selection is specified. See [The builders graphs](../Bellman-Sym/API/stage/03-build.md).
 
 ## Choice values
 
@@ -41,7 +43,7 @@ The chosen domain of $B$ requires the integral to be finite on every required fe
 
 A [[statement]] may apply a second map outside the integral, $(Bv)(x,a)=G^{\mathrm{out}}\bigl(\int G^{\mathrm{in}}(v(g(x,a,z)),x,a,z)\,\kappa((x,a),dz),x,a\bigr)$, the general form of Stages and perches §2.3a; the display above is its case with $G^{\mathrm{out}}$ the identity. In the [[semgraph]] the aggregation box that applies $G^{\mathrm{out}}$ reads the expectation's result as its [[sub_builder|value input]], and whether $G^{\mathrm{out}}$ is affine in that input is never a condition of construction.
 
-A trajectory conditional expectation gives an identity along the observed random state and action. Recovering a pointwise choice-value function requires sufficient state information, representative functions and conditional distributions. An almost-sure identity under one policy cannot determine payoffs for every unchosen action.
+A trajectory conditional expectation gives an identity along the observed random state and action. Recovering a pointwise choice-value function requires sufficient state information, representing functions and conditional distributions. An almost-sure identity under one policy cannot determine payoffs for every unchosen action.
 
 ## Policy evaluation and optimization
 
@@ -75,4 +77,4 @@ $$
 
 on compatible value spaces. If the arrival payoff aggregator is the identity, its builder reduces to an undiscounted transition expectation. A general reward-bearing arrival aggregator does not have that interpretation.
 
-The entry [[forward_builder|forward builder]] states the probability/function pairing for transition expectations. It is not a transpose formula for the full Bellman update. See [Operators and builders](../bellman-calculus/05-Operators%20and%20builders.md) for the mathematical factors and [Field equations](../Bellman-Sym/03-field-equations.md) and [Methodization](../Bellman-Sym/04-methodization.md) for current `.bl` authoring and outer YAML attachments.
+The [[forward_builder|forward builder]] entry gives the pairing between transition expectation and distribution propagation. [Operators and builders](../bellman-calculus/05-Operators%20and%20builders.md) treats reward aggregation and policy selection. For the corresponding equations in a stage file and the numerical methods attached to them, see [Stage equations](../Bellman-Sym/03-field-equations.md) and [Methodization](../Bellman-Sym/04-methodization.md).

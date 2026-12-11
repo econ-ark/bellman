@@ -16,14 +16,14 @@ with $y'$ from the invariant distribution of $P_y$ in the second term. $W$ is th
 
 ## Perches
 
-A perch is one of the stage's three information sets; a field is a named quantity at a perch.
+A perch is a named node of the stage with an associated information set.
 
-| Perch | Fields | What they are |
+| Perch | State coordinates | Economic meaning |
 |---|---|---|
 | Arrival | `a_ed`, `θ_ed` | The old entrepreneur's assets at the end of the previous year and that year's ability, joined from the repay branch of `old_entrepreneur` by the inter-period connector. |
 | Decision | `a`, `y`, `θ` | Assets, the working ability drawn for an offspring, and this year's entrepreneurial ability. |
-| Continuation, survive | `a_ed_oc`, `θ_ed_oc` | Joined to the arrival fields of `old_choice`. |
-| Continuation, die | `a_ed_yc`, `y_ed_yc`, `θ_ed_yc` | Joined to the arrival fields of `young_choice`. |
+| Continuation, survive | `a_ed_oc`, `θ_ed_oc` | The surviving entrepreneur enters `old_choice` with assets and entrepreneurial ability. |
+| Continuation, die | `a_ed_yc`, `y_ed_yc`, `θ_ed_yc` | The offspring enters `young_choice` with inherited assets, working ability and entrepreneurial ability. |
 
 ## Declarations and laws
 

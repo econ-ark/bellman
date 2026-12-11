@@ -165,10 +165,10 @@ refused, with the condition named:
 
 | Condition | Declaration | Refusal |
 |---|---|---|
-| $\Gamma < R$ | `h_lim : ℝ₊₊ := 1/(1 - Γ/R)` in the closed-form methods | `calibrate` with those methods; `gridded_route` also requires finite stationary human wealth |
-| $q < 1$ | the declared set of the discount factor, `β : ℝ₊₊ @ (0, R^(ρ-1))`, whose upper bound $R^{\rho-1}$ is the condition written for $\beta$, and the set that the definition of the return patience factor declares, `q : (0,1) := (β*R)^(1/ρ)/R` | `calibrate`, under each methods file; a discount factor one rounding step below the bound, at which $q$ computes to one, is refused by the set of $q$ |
-| $\rho > 1$ | the declared set `ρ : (1, inf)` | `calibrate` |
-| finite parameters | the declared sets of the four parameters | `calibrate` |
+| $\Gamma < R$ | `h_lim : ℝ₊₊ := 1/(1 - Γ/R)` in the closed-form methods | methodization with those methods, at the bound parameter values; `gridded_route` also requires finite stationary human wealth |
+| $q < 1$ | the declared set of the discount factor, `β : ℝ₊₊ @ (0, R^(ρ-1))`, whose upper bound $R^{\rho-1}$ is the condition written for $\beta$, and the set that the definition of the return patience factor declares, `q : (0,1) := (β*R)^(1/ρ)/R` | [parameterization](../../docs/Bellman-Sym/API/stage/09-binding-verbs.md), under each methods file; a discount factor one rounding step below the bound, at which $q$ computes to one, is refused by the set of $q$ |
+| $\rho > 1$ | the declared set `ρ : (1, inf)` | parameterization |
+| finite parameters | the declared sets of the four parameters | parameterization |
 | $m > L$, and $k > L$ at the arrival perch | the domain of each function of the closed form | the module, at each evaluation |
 
 ## Calibration
@@ -180,7 +180,7 @@ factors the stage declares: $R = 1 + r = 1.04$,
 $\beta = 1/(1 + \vartheta) = 1/1.04$ and $\Gamma = 1 + g = 1.02$. At these
 values
 
-| quantity | value |
+| Expression | Value at this calibration |
 |---|---|
 | return patience factor $q = (R\beta)^{1/\rho}/R$ | $1/1.04 \approx 0.9615$ |
 | marginal propensity to consume $\kappa = 1 - q$ | $0.04/1.04 \approx 0.0385$ |
@@ -199,9 +199,13 @@ $R = 1.04$ and $\Gamma = 1.01$, gives $h = 1/(1 - 1.01/1.04) \approx 34.7$.
 - **The solution.** The stage file states the problem; the closed form is a
   method's. The addition `methods.bl` types `!explicit` on the policy builder
   and on the two value builders. The line of each block writes the output as
-  an explicit function of the state of its own perch, and stands in place of
-  the builder's declared line, the maximization or the value aggregation, at
-  the operative level; `stage.declared` keeps the declared lines. `!explicit`
+  an explicit function of the state of its own perch. In the methodized
+  stage, the stage that methodization gives, those lines are the lines of
+  their blocks, and each line of the stage file that they replace, the
+  maximization, a value aggregation or a line of human wealth, stays in its
+  block as a documentation line marked `!doc`; the stage object before
+  methodization, the stage as declared, holds the stage file's lines alone.
+  `!explicit`
   gives each of those builders' Evaluations the closed form, `!closed_form`.
   Each value block also writes its marginal in closed form,
   $v'(m) = \kappa^{-\rho}(m - L)^{-\rho}$ and
@@ -214,7 +218,8 @@ $R = 1.04$ and $\Gamma = 1.01$, gives $h = 1/(1 - 1.01/1.04) \approx 34.7$.
 ## The two numerical routes
 
 The module `code/closed_form_check.py` binds each methods file through
-`elaborate`, `methodize`, `calibrate` and `configure`. Each numerical route
+elaboration and the three layering steps, parameterization, methodization and
+settingization. Each numerical route
 checks both continuation inputs, `V[>]` and `h[>]`, before constructing
 kernels or grids. Its result retains unresolved callable conditions as
 `input_conditions`.

@@ -17,7 +17,7 @@ and in other fields. It is an [Econ-ARK](https://econ-ark.org) project.
 In the [Bellman language](Bellman-Sym/index.md), an economist writes the model
 once, as stages. A [**stage**](wiki/stage.md) is one self-contained decision
 problem, written as one stage file. Stages written separately join into a
-model, and a new model reuses them. The same four stage files, for example,
+model, and a new model reuses them. The same three stage files, for example,
 build a portfolio–consumption model with consumption chosen first or with the
 portfolio chosen first. Parameter values and numerical methods are attached to
 a stage afterwards, so a change of method leaves the stage files unchanged.
@@ -39,7 +39,7 @@ The Bellman language was created by Christopher D. Carroll and Akshay Shanker.
 It is named in honor of Richard Bellman, whose ideas are the foundation of the
 language.[^bellman]
 
-Team members 
+The members of the team are listed below.
 
 | Contributors | Institution |
 |---|---|
@@ -56,7 +56,7 @@ The grammar of the Bellman language is derived from dynspec, the grammar of
 [Dyno](https://github.com/EconForge/dyno.py), a library written by Pablo Winant
 and Ousema Bouaneni.[^dynspec]
 
-The homepage shows video and satellite imagery adapted from the work of others.[^media]
+The globe on the homepage is drawn from open data published by others.[^media]
 
 ## 4 Take part
 
@@ -73,4 +73,4 @@ The software is available under the
 
 [^dynspec]: Pablo Winant and Ousema Bouaneni, *Dyno*, EconForge, <https://github.com/EconForge/dyno.py>. The dynspec grammar is the file [`src/dyno/dynspec/grammars/grammar.lark`](https://github.com/EconForge/dyno.py/blob/312e8eaa456f5d9c23cfecdb09d979a58ec7acc4/src/dyno/dynspec/grammars/grammar.lark), cited at commit `312e8ea`.
 
-[^media]: The market sequence is adapted, by crop and color, from [Market Movements](https://commons.wikimedia.org/wiki/File:Market_Movements.webm) and a [photograph of the Mile 12 market](https://commons.wikimedia.org/wiki/File:Drone_shot_of_a_section_of_the_Mile_12_food_market.jpg), both by Ayorinde Ogundele. The sculling video is adapted, by color, from [A single scull on the river Oria at Orio from the air, 2023](https://commons.wikimedia.org/wiki/File:Piragua_Oria_ibaian.webm) by Xabier Cañas. The sources and the adaptations are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The night-light images come from [Change in Night Lights between 2012 and 2023](https://svs.gsfc.nasa.gov/5276), NASA’s Scientific Visualization Studio.
+[^media]: The air routes are the airport pairs with at least eight airline routes between them, counting both directions, in the route database of [OpenFlights](https://github.com/jpatokal/openflights) of June 2014; the database, and the extract of it that the page loads, are available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Trade and energy trade are the values of all goods, and of mineral fuels and oils (chapter 27 of the Harmonized System), traded between countries in 2024, from [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37), version 202601, of CEPII (Guillaume Gaulier and Soledad Zignago, *BACI: International Trade Database at the Product-Level*, CEPII Working Paper 2010-23), under the [Etalab Open Licence 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Each country's trade with another is divided among the largest cities of each in proportion to their populations: each of the ten largest countries by area is drawn at fifteen of its cities, so that its dots cover it, and any other country at up to three cities in trade and at its largest city in energy trade. A line between two cities therefore stands for a share of the trade between their countries. The land and the cities come from [Natural Earth](https://www.naturalearthdata.com/), in the public domain.

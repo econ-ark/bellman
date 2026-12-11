@@ -71,8 +71,9 @@ prose of the page is kept and no table is edited by hand:
   public attribute and verb of the handles of `stage/pieces.py` and
   `stage/elaborated.py`, with their readings by a key and by an attribute,
   and one row for each pair of perches by which `stage.builder` reads a
-  builder, printed on `cons` calibrated, methodized and configured by the
-  files of `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1. Each row
+  builder, printed on `cons` with its parameters, its methods and its
+  settings bound from the files of
+  `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1. Each row
   holds the first sentence of its docstring, the type it answers and what
   it prints; a field of a handle, like a reading by a key that has no
   docstring, takes the first sentence of the docstring of the class it
@@ -109,6 +110,14 @@ links unavailable once. The release that exports the definitions sets
 committed together, so that `--check` agrees with the pages. Every page
 is written or checked through `settle` of `stage_object_page.py`, the one
 printer of the pages the package prints.
+
+One page is written by hand and holds no table of the script:
+`reference/probability-distributions.md`. It names each definition of the
+package by a link to the line holding it, the target being the path from the
+page to the module's file, and the script writes the line of each such link
+from the definition that the link names (`source_link_lines`). The link opens
+the file in a checkout and on GitHub; the site holds no file of the package,
+and the hook `docs/_hooks/source_links.py` shows the name alone there.
 """
 
 from __future__ import annotations
@@ -125,6 +134,7 @@ import posixpath
 import re
 import sys
 import tempfile
+from copy import copy
 from pathlib import Path
 
 HOOKS = Path(__file__).resolve().parent
@@ -155,7 +165,6 @@ from bellman.period import (  # noqa: E402
 from bellman.stage import (  # noqa: E402
     LAYER_ID_ENDING,
     admitted_methods,
-    bind_stage,
     box_attributes,
     branches,
     card_sections,
@@ -167,7 +176,7 @@ from bellman.stage import (  # noqa: E402
     header_of,
     layers_to_open,
     load_stage,
-    make_stage,
+    make_sem_ontology,
     node_place,
     perch_overlays,
     source_lines,
@@ -235,7 +244,9 @@ from bellman.semantic_rules import (  # noqa: E402
     UNCHECKED_ELSEWHERE,
     resolve,
 )
-from bellman.stage import elaborated, pieces  # noqa: E402
+from bellman.display import printed_records  # noqa: E402
+from bellman.stage import elaborated, objects, pieces  # noqa: E402
+from bellman.stage.binding_verbs import FORMER_METHODS  # noqa: E402
 from bellman.stage.builder_pairs import DIRECTION_WORDS  # noqa: E402
 from bellman.display.cards import grid_sentence  # noqa: E402
 from bellman.native.records import NO_REGISTERED_ARGUMENTS, OMISSIONS  # noqa: E402
@@ -246,12 +257,13 @@ from bellman.syntax import terms as T  # noqa: E402
 from bellman.syntax.lower import parse_with_spans  # noqa: E402
 from bellman.syntax.source import to_source  # noqa: E402
 from bellman.syntax.vocabulary import (  # noqa: E402
+    AUXILIARY,
     MULTIPLIER,
     PERCH_WORD,
     PERCHES,
     PRIMITIVE_SETS,
     ROLE_WORD,
-    WRITTEN_MARK,
+    spelled_name,
 )
 from bellman.syntax.walk import nodes  # noqa: E402
 from bellman.typing import primitive_definitions  # noqa: E402
@@ -278,10 +290,12 @@ RULES_PAGE = "docs/Bellman-Sym/reference/rules.md"
 APPENDIX_PAGE = "docs/" + APPENDIX
 TYPES_PAGE = "docs/Bellman-Sym/reference/types.md"
 API_INDEX = "docs/Bellman-Sym/API/index.md"
+DISTRIBUTIONS = "docs/Bellman-Sym/reference/probability-distributions.md"
 
-# the corpus stage of the API index and its three binding files, the files
-# docs/Bellman-Sym/API/stage/09-binding-verbs.md §1 binds: the methods file
-# is the addition beside the stage file, unioned with it by `methodize`
+# the corpus stage of the API index and the sources of its three layers, the
+# files docs/Bellman-Sym/API/stage/09-binding-verbs.md §1 binds: the methods
+# file is the addition beside the stage file, unioned with it at the methods
+# step
 CONS = "applications/portfolio-choice/declaration/stages/cons/cons.bl"
 CALIBRATION = "applications/portfolio-choice/declaration/calibration/portfolio.yml"
 METHODS_FILE = "applications/portfolio-choice/declaration/stages/cons/methods.bl"
@@ -291,6 +305,10 @@ SETTINGS = "applications/portfolio-choice/declaration/settings/cons.yml"
 # which the consumption stage does not write, since its method lines stand
 # in its addition
 PORT = "applications/portfolio-choice/declaration/stages/port/port.bl"
+# the buffer-stock stage, on which the API index prints the tree of the law of
+# a shock that one declaration states alone, ψ, since the shocks Ψ and θ of
+# `port.bl` are declared jointly and have no tree
+BUFFER_STOCK = "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
 # the trellis file on which the API index prints the functions of a trellis and
 # of a period, and the registry and the recipe on which it prints the two
 # functions that read a recipe. These examples use the variant without
@@ -533,8 +551,17 @@ def corpus_files():
 @functools.cache
 def doc_line_stage():
     """The symbolic stage of `port.bl`, on which the API index prints the
-    rows of a line that reads no wire, its maximization marked `!doc`."""
+    rows of a line that reads no wire, its maximization marked `!doc`, and
+    the rows of the shocks Ψ and θ that its builder `dcsn_to_cntn` draws,
+    since `cons.bl` draws no shock."""
     return elaborate_stage(load_stage(PORT))
+
+
+@functools.cache
+def alone_shock_stage():
+    """The symbolic stage of `buffer_stock.bl`, on which the API index prints
+    the tree of the law of the shock ψ, which one declaration states alone."""
+    return elaborate_stage(load_stage(BUFFER_STOCK))
 
 
 @functools.cache
@@ -605,18 +632,11 @@ def rule_block(card):
 
 
 def builder_path(stage, identity):
-    """The path of the way in to the builder at whose block the box of
-    `identity` is rooted. The path reads the builder at its key of
-    `stage.builder`: `stage.builder["cntn", "dcsn"]`, or
-    `stage.builder.policy` for the policy builder. `key_suffix` writes the
-    key, as it does for the rows of the API index. The path is empty where no
-    key, or more than one, reads such a builder. A pair that two or more
-    builders join is no key of `stage.builder`. A row of one of those
-    builders therefore names no path."""
+    """The named builder containing the operator, when the name is unique."""
     held = [
-        "stage.builder" + key_suffix(stage.builder, key)
-        for key in stage.builder
-        if identity.key_within(stage.builder[key].box.name) is not None
+        "stage.builder" + key_suffix(stage.builder, name)
+        for name in stage.builder.list()
+        if identity.key_within(name) is not None
     ]
     return held[0] if len(held) == 1 else ""
 
@@ -656,7 +676,7 @@ def corpus_examples():
                 kind = getattr(identity, "kind", None)
                 if kind is None or kind in found:
                     continue
-                card = handle.denote()
+                card = handle.math
                 found[kind] = Example(
                     path=path,
                     box=str(name),
@@ -783,11 +803,39 @@ def spellings(family, clauses):
     return found
 
 
+# The old spellings of `FAMILY_ARGUMENTS`: for each family, its call that is
+# an old spelling and the call in the newer names that states the same law.
+# `N` for a tuple subject has no newer spelling. The package reads both
+# spellings and warns on neither; the laws page marks the old one.
+OLD_SPELLINGS = {
+    "N": ("N(μ, v)", "Normal(μ, √v)"),
+    "TruncatedNormal": ("TruncatedNormal(μ, σ, l, u)", "Truncated(Normal(μ, σ), l, u)"),
+    "TruncatedLogNormal": ("TruncatedLogNormal(μ, σ, l, u)", "Truncated(LogNormal(μ, σ), l, u)"),
+}
+
+
+def law_cell(family):
+    """The `law` cell of a family: its anchored name and, for a family with
+    an old spelling, the old call and the call in the newer names that
+    states the same law."""
+    cell = anchored(family, code(family))
+    if family in OLD_SPELLINGS:
+        old, newer = OLD_SPELLINGS[family]
+        cell += f"<br>{code(old)}: old spelling of {code(newer)}"
+    return cell
+
+
 def laws_table(page):
     """The table of the laws page: one row for each family of
     `FAMILY_ARGUMENTS`, with its calls as the module docstring spells them,
     the arguments the table gives, the meaning the docstring states and, for
-    a family `PRIMITIVE_DEFINITIONS` defines, its defining expression."""
+    a family `PRIMITIVE_DEFINITIONS` defines, its defining expression. The
+    row of an old spelling names the call in the newer names."""
+    for family in OLD_SPELLINGS:
+        if family not in FAMILY_ARGUMENTS:
+            raise SystemExit(
+                f"OLD_SPELLINGS names the family {family!r}, which FAMILY_ARGUMENTS does not admit"
+            )
     said = family_clauses()
     definitions = PRIMITIVE_DEFINITIONS["definitions"]
     rows = []
@@ -809,7 +857,7 @@ def laws_table(page):
             )
         rows.append(
             (
-                anchored(family, code(family)),
+                law_cell(family),
                 "<br>".join(code(spelled) for spelled in spellings(family, clauses)),
                 prose(f"{shape.in_words()}: {shape.named}"),
                 prose("; ".join(clauses)),
@@ -840,7 +888,7 @@ def first_spelling(head, subscripted):
     printer cannot write, one whose names the construction has resolved, is
     passed over."""
     for path, stage in corpus():
-        for record in stage.definitions.values():
+        for record in (held.record for held in stage.definitions.values()):
             if not record.equations:
                 continue
             for node in nodes(record.equations[0]):
@@ -947,10 +995,13 @@ def forms_table(page):
     rows.append(
         (
             anchored("laws", "laws"),
-            " ".join(code(spelled[0]) for spelled in shown if spelled),
+            # `exp` applied to a distribution is a form of a law expression
+            # with no row of `FAMILY_ARGUMENTS`
+            " ".join([*(code(spelled[0]) for spelled in shown if spelled), code("exp(D)")]),
             prose(
-                "the law of a shock, written after `~` in its declaration; each family, its "
-                "arguments and its meaning stand on"
+                "the distribution of a shock, written after `~` in its declaration; each family "
+                "and each operation, with its arguments and its meaning, and `exp` applied to a "
+                "distribution stand on"
             )
             + " [the laws page](laws.md)",
             NONE,
@@ -1063,8 +1114,9 @@ def defining_call(source, word, term=None):
 def exported_source(revision, module):
     """The text of a module at an exported revision, or None where the
     repository holds no such revision or file. A revision whose tree holds
-    the internal folder is a commit of the development repository and
-    no export, whose commits hold the toolkit alone, so it is refused."""
+    the internal folder, `dev` since 7 December 2026 and `AI` before, is a
+    commit of the development repository and no export, whose commits hold
+    the toolkit alone, so it is refused."""
     import subprocess
 
     def shown(spec):
@@ -1073,7 +1125,7 @@ def exported_source(revision, module):
         )
         return run.stdout if run.returncode == 0 else None
 
-    if shown(f"{revision}:AI") is not None:
+    if any(shown(f"{revision}:{folder}") is not None for folder in ("dev", "AI")):
         raise SystemExit(
             f"the revision {revision} holds the internal folder, so it is no exported "
             "revision; a private commit is never linked as public"
@@ -1492,6 +1544,7 @@ class AppendixSection:
     title: str
     part: str
     part_title: str
+    previous_anchor: str = ""
 
     @property
     def cited(self):
@@ -1510,18 +1563,23 @@ def appendix_sections():
     page order, read from its headings outside fenced blocks."""
     text = (ROOT / "docs" / APPENDIX).read_text(encoding="utf-8")
     sections, part, fenced = [], None, False
+    preceding = ""
     for line in text.splitlines():
         if line.lstrip().startswith("```"):
             fenced = not fenced
             continue
         found = None if fenced else APPENDIX_HEADING.match(line)
         if found is None:
+            if line.strip():
+                preceding = line.strip()
             continue
         level, label, title = found.groups()
         if level == "##":
             part = (label, title)
         elif part is not None:
-            sections.append(AppendixSection(label, title, *part))
+            previous_anchor = preceding if re.fullmatch(r'<a id="[\w-]+"></a>', preceding) else ""
+            sections.append(AppendixSection(label, title, *part, previous_anchor))
+        preceding = line
     return tuple(sections)
 
 
@@ -1758,6 +1816,8 @@ def rules_table(page, source_ref=EXPORTED_REVISION):
             for row in SEMANTIC_RULES
             if row.section == section.label and row.checked
         ]
+        if section.previous_anchor:
+            parts += ["", section.previous_anchor]
         parts += [
             "",
             f"### {section.label} {section.title}",
@@ -1860,10 +1920,10 @@ def types_table(page):
     """The six tables of the types page, each under its heading: the objects
     of a stage, one row for each row of `OBJECTS`
     (`bellman/typing/type_table.py`), with its line above the name of the
-    file that holds it; the role words of `ROLE_WORD` and the role
-    `MULTIPLIER`, which has none (`bellman/syntax/vocabulary.py`); the perch
-    words of `PERCHES` and `PERCH_WORD` with the marks of `WRITTEN_MARK`,
-    each shown on the name `MARKED_NAME`; the reserved sets of
+    file that holds it; the role words of `ROLE_WORD` and the roles
+    `MULTIPLIER` and `AUXILIARY`, which have none (`bellman/syntax/vocabulary.py`); the perch
+    words of `PERCHES` and `PERCH_WORD` with the spelling of the name
+    `MARKED_NAME` at each perch that `spelled_name` gives; the reserved sets of
     `PRIMITIVE_SETS` (`reserved_set_rows`); the forms of a set expression,
     one row for each row of `SET_FORMS`; and the limits of the language on
     a type, one row for each row of `LIMITS`, its rule linked to its entry
@@ -1872,7 +1932,7 @@ def types_table(page):
     files = list(dict.fromkeys(row.file for row in OBJECTS))
     objects = [
         (
-            anchored(row.name, row.name),
+            anchored(row.name, anchored("field", row.name) if row.name == "variable" else row.name),
             prose(row.denotes),
             f"{code(row.line)}<br>in {code(posixpath.basename(row.file))}",
             prose(row.written),
@@ -1883,16 +1943,17 @@ def types_table(page):
     ]
     roles = [(role, code("!" + word)) for role, word in ROLE_WORD.items()]
     roles.append((MULTIPLIER, NONE))
-    perches = [
-        (
-            PERCH_WORD[perch],
-            code("!" + perch),
-            code(MARKED_NAME + WRITTEN_MARK[perch])
-            if WRITTEN_MARK[perch]
-            else f"none: {code(MARKED_NAME)}",
+    roles.append((AUXILIARY, NONE))
+    perches = []
+    for perch in PERCHES:
+        written = spelled_name(MARKED_NAME, perch)
+        perches.append(
+            (
+                PERCH_WORD[perch],
+                code("!" + perch),
+                code(written) if written != MARKED_NAME else f"none: {code(MARKED_NAME)}",
+            )
         )
-        for perch in PERCHES
-    ]
     forms = [
         (
             anchored(row.constructor, code(row.constructor)),
@@ -1913,26 +1974,31 @@ def types_table(page):
             f"{joined(code(file) for file in files)}. A record is named by its module, as a "
             f"path under {code(PACKAGE_FOLDER)}, and its class. The expression in the last "
             "column is written for the stage that the file states; where the line stands in a "
-            "methods file, the stage has that methods file read.",
+            "methods file, the expression is written for the methodized stage, the stage with "
+            "that file bound as its methods.",
             ("object", "what it is", "declared by", "type written", "record", "read by"),
             objects,
         ),
         (
             "Role words",
             "A role word follows `!` among the components of a type, as in `c : ℝ₊₊ @ !ctrl`. "
-            "A field that carries no role word is a state, and the subject of a line that "
-            "states a law with `~` is a shock. A multiplier takes no role word: a line inside "
+            "In a block header the default role is state. A name with a law declared by `~` "
+            "is a shock. A multiplier takes no role word: a line inside "
             "a block declares it together with its clause, as `μ[>] : ℝ₊ ⟂ a >= 0` does "
-            f"({page_link(page, 'Bellman-Sym/10-constraints.md')} §4.2).",
+            f"({page_link(page, 'Bellman-Sym/10-constraints.md')} §4.2). An auxiliary "
+            "variable takes no role word either: a line of a block defines its name, as "
+            "`c[>]` in the lines of a method, no header lists the name and no declaration "
+            "introduces it. The package prints the two roles as `!multiplier` and `!aux`.",
             ("role", "word"),
             roles,
         ),
         (
             "Perch words and marks",
             "A perch word follows `!` after a side of a block header, as in "
-            "`(k : Xa) : !arvl`. A mark is written directly after a name and states the perch "
-            "of that one field. A name at the decision perch is written without a mark, and "
-            f"{code(MARKED_NAME + '[~]')} is read as {code(MARKED_NAME)}.",
+            "`(k : Xa) : !arvl`. A mark is written directly after a name. It is a convention of "
+            "spelling: the language reads from it the perch type of that variable, and the "
+            "perch type carries the meaning. A name at the decision perch is written without a mark, and "
+            f"{code(MARKED_NAME + '[~]')} names the same variable as {code(MARKED_NAME)}.",
             ("perch", "word", "mark on a name"),
             perches,
         ),
@@ -1947,7 +2013,7 @@ def types_table(page):
         (
             "Forms of a set expression",
             "The last column names the objects of §2.1 in whose type the package reads the "
-            "form. A field is taken there as a block header lists it, and §2.6 states what a "
+            "form. Each variable is read as its block header lists it, and §2.6 states what a "
             "declaration on a line of its own reads.",
             ("constructor", "written", "what it holds", "read in the type of"),
             forms,
@@ -1977,19 +2043,59 @@ def types_table(page):
 BACKWARD_WORD, FORWARD_WORD = DIRECTION_WORDS["backward"], DIRECTION_WORDS["forward"]
 # the handles of the stage, each by the path of the way in that reaches one
 # on the corpus stage, and the members its rows show, every member of its
-# class where the entry names none: the stage, its definitions table, the
-# initial diagrams and one of them, the builders by the pairs of perches
+# class where the entry names none: the stage, its definitions table and
+# one record of it, the initial diagrams and one of them, the builders by the pairs of perches
 # they join, each perch with the builders of the edge that leaves it, the
-# two builders graphs, a builder, a piece inside it, a block of an initial
-# diagram with a line read from it by its name, a line that reads no wire,
-# and the three tables. The block shows its reading by a key alone, since
-# its other members are those of the builder, whose class it shares. The
-# line that reads no wire is the `!doc` maximization of `port.bl`
+# two builders graphs, a builder, a piece inside it, the kernel of a builder
+# read by its owner, `G`, with the reads of a function at an address and the
+# kernel of one output, the shocks that a forward builder draws, a block of an
+# initial diagram with a line read from it by its name, a line that reads no
+# wire, and the three tables. The block shows its reading by a key alone,
+# since its other members are those of the builder, whose class it shares.
+# The line that reads no wire is the `!doc` maximization of `port.bl`
 # (`doc_line_stage`), since the consumption stage writes none: its method
-# lines stand in its addition, and its maximization forms an operation
+# lines stand in its addition, and its maximization forms an operation. The
+# shocks are those of `port.bl` too, since the consumption stage draws none;
+# the tree of a law is read on the shock ψ of `buffer_stock.bl`
+# (`alone_shock_stage`), which one declaration states alone
 LEVELS = (
     ("stage", lambda stage: stage, None),
+    (
+        'stage.cntn["V"]',
+        lambda stage: stage.cntn["V"],
+        ("sort", "name", "math", "args", "var", "val", "func", "d", "list"),
+    ),
+    ('stage.cntn["V"].var', lambda stage: stage.cntn["V"].var, ("sort", "name", "math", "disp")),
+    ('stage.cntn["V"].val', lambda stage: stage.cntn["V"].val, ("num",)),
+    (
+        'stage.cntn["V"].func',
+        lambda stage: copy(stage).supply({stage.cntn["V"].func: abs}).cntn["V"].func,
+        ("sort", "name", "math", "disp", "__call__"),
+    ),
+    (
+        'stage.dcsn["V"].d["m_d"]',
+        lambda stage: stage.dcsn["V"].d["m_d"],
+        ("name", "math", "disp", "func", "kernel", "d"),
+    ),
+    (
+        'stage.dcsn["V"].d["m_d"].func',
+        lambda stage: (
+            copy(stage)
+            .supply({stage.dcsn["V"].d["m_d"].func: abs})
+            .dcsn["V"]
+            .d["m_d"]
+            .func
+        ),
+        ("name", "math", "__call__"),
+    ),
+    ('stage.cntn["a"]', lambda stage: stage.cntn["a"], ("dist",)),
+    ('stage.cntn["a"].dist', lambda stage: stage.cntn["a"].dist, ("sort", "math")),
     ("stage.definitions", lambda stage: stage.definitions, None),
+    (
+        'stage.definitions["cons:function:𝑢"]',
+        lambda stage: stage.definitions["cons:function:𝑢"],
+        None,
+    ),
     ("stage.initial", lambda stage: stage.initial, None),
     ("stage.initial.backward", lambda stage: stage.initial.backward, None),
     ("stage.builder", lambda stage: stage.builder, None),
@@ -2001,11 +2107,26 @@ LEVELS = (
     ("stage.cntn.builder", lambda stage: stage.cntn.builder, None),
     (f"stage.builder.{BACKWARD_WORD}", lambda stage: getattr(stage.builder, BACKWARD_WORD), None),
     (f"stage.builder.{FORWARD_WORD}", lambda stage: getattr(stage.builder, FORWARD_WORD), None),
-    ('stage.builder["cntn", "dcsn"]', lambda stage: stage.builder["cntn", "dcsn"], None),
+    ('stage.builder["cntn_to_dcsn"]', lambda stage: stage.builder["cntn_to_dcsn"], None),
     (
-        'stage.builder["cntn", "dcsn"]["pullback"]',
-        lambda stage: stage.builder["cntn", "dcsn"]["pullback"],
+        'stage.builder["cntn_to_dcsn"]["pullback"]',
+        lambda stage: stage.builder["cntn_to_dcsn"]["pullback"],
         None,
+    ),
+    (
+        'stage.builder["cntn_to_dcsn"].G',
+        lambda stage: stage.builder["cntn_to_dcsn"].G,
+        ("name", "math", "sort", "func", "__getitem__"),
+    ),
+    (
+        'stage.builder["dcsn_to_cntn"].shocks',
+        lambda stage: doc_line_stage().builder["dcsn_to_cntn"].shocks,
+        None,
+    ),
+    (
+        'stage.builder["arvl_to_dcsn"].shocks["ψ"].dist',
+        lambda stage: alone_shock_stage().builder["arvl_to_dcsn"].shocks["ψ"].dist,
+        ("tree",),
     ),
     (
         'stage.initial.backward["cntn_to_dcsn"]',
@@ -2026,30 +2147,45 @@ LEVELS = (
     ("stage.settings", lambda stage: stage.settings, None),
     ("stage.methods", lambda stage: stage.methods, None),
 )
-# the modules whose classes are the handles
-HANDLE_MODULES = (pieces.__name__, elaborated.__name__)
+# the modules whose classes are the handles, and the module of the record
+# `Kernel` that every read of a kernel answers
+HANDLE_MODULES = (
+    pieces.__name__,
+    elaborated.__name__,
+    objects.__name__,
+    printed_records.__name__,
+)
 # what a verb raises when the piece refuses it: a refusal of `refusals.py`
 # (a `ValueError` or a `LookupError`), a key no piece answers, and a path at
 # which the stage has no builder, such as `stage.cntn.builder.fwd` (an
 # `AttributeError`); any other error is the script's own and stops it
 REFUSALS_OF_THE_PACKAGE = (ValueError, LookupError, AttributeError)
-# the verbs that bind a version, in the order §8 of the page of the stage
-# object applies them, each with its file: each example applies the verb to
-# the version the verbs before it made, the first to the symbolic stage
-BINDING_VERBS = {"calibrate": CALIBRATION, "methodize": METHODS_FILE, "configure": SETTINGS}
+# the sources of the three layers, in the order in which `stage.bind` binds
+# them: the stage of the index is the symbolic stage with the three bound,
+# and the example of `bind` applies the call to the first, on the symbolic
+# stage
+LAYER_SOURCES = (CALIBRATION, METHODS_FILE, SETTINGS)
 # the argument of each verb that takes one, and the key of each handle read
-# by a key, as the class of the handle names them; an entry named by a path of
-# `LEVELS` in place of the class holds at that path alone, the forward
-# builders graph being read by the name of a forward builder and the block by
-# the name of a line
+# by a key, as the class of the handle names them, or the function of the
+# handle that gives them where they are read from the handle; an entry named
+# by a path of `LEVELS` in place of the class holds at that path alone, the
+# forward builders graph being read by the name of a forward builder and the
+# block by the name of a line
 EXAMPLE_ARGUMENTS = {
-    ("ElaboratedStage", "check_inputs"): ({"V[>]": abs},),
-    ("Definitions", "denote"): ("cons:g:dcsn_to_cntn",),
+    ("ElaboratedStage", "check_inputs"): lambda stage: ({stage.cntn["V"].func: abs},),
+    ("ElaboratedStage", "__getitem__"): ("V[>]",),
+    ("ElaboratedStage", "supply"): lambda stage: ({stage.cntn["V"].func: abs},),
+    ("ElaboratedStage", "discard"): lambda stage: (stage.cntn["V"].func,),
+    ("PerchHandle", "__getitem__"): ("V",),
+    ("FunctionReading", "__call__"): (1.7,),
+    ("DerivativeFunction", "__call__"): (1.7,),
     ("Definitions", "__getitem__"): ("cons:g:dcsn_to_cntn",),
     ("GraphHandle", "__getitem__"): ("cntn_to_dcsn",),
     (f"stage.builder.{FORWARD_WORD}", "__getitem__"): ("dcsn_to_cntn",),
     ('stage.initial.backward["cntn_to_dcsn"]', "__getitem__"): ("value",),
     ("BubbleHandle", "__getitem__"): ("pullback",),
+    ("Kernel", "__getitem__"): ("V",),
+    ("Shocks", "__getitem__"): ("Ψ",),
     ("Parameters", "__getitem__"): ("ρ",),
     ("Parameters", "__getattr__"): ("ρ",),
     ("Settings", "__getitem__"): ("n_a",),
@@ -2059,24 +2195,43 @@ EXAMPLE_ARGUMENTS = {
 # the two readings of a handle by a name, each a row of its own: by a key,
 # `stage.par[name]`, and by an attribute, `stage.par.<name>`, the value alone
 # of a parameter or a setting
-READINGS = ("__getitem__", "__getattr__")
+READINGS = ("__getitem__", "__getattr__", "__call__")
 # the handles whose reading by a key has one row for each key the handle
-# answers, with the key written in the path, `stage.builder["cntn", "dcsn"]`,
+# answers, with the key written in the path, `stage.builder["cntn_to_dcsn"]`,
 # in place of the one row that names the key's parameter, `[key]`. The keys
 # of `stage.builder` are the pairs of perches its builders join. Each of
 # these rows shows the builder that one pair reads. A key that `key_suffix`
 # writes as an attribute, `policy`, has only that attribute's row,
 # `stage.builder.policy`
 EVERY_KEY = ("BuilderPairs",)
-# a verb that answers on the builder of one direction alone, by the class of
-# the handle and the verb: the path at which its row stands and the handle
-# there, which the row shows in place of the level's. The joint measure of
-# state and choice is the forward decision builder's, and the backward
-# decision builder answers it with an unresolved marker
+# a verb or an attribute that answers on the builder of one direction alone,
+# by the class of the handle and the member: the path at which its row stands
+# and the handle there, which the row shows in place of the level's. The
+# joint measure of state and choice is the forward decision builder's, and
+# the backward decision builder answers it with an unresolved marker. The law
+# of motion `g` and the shocks are read at a forward builder, which owns
+# them; the shocks are those of `port.bl` (`doc_line_stage`)
 VERB_PATHS = {
+    ("ElaboratedStage", "supply"): ("stage", copy),
+    (
+        "ElaboratedStage",
+        "discard",
+    ): ("stage", lambda stage: copy(stage).supply({stage.cntn["V"].func: abs})),
+    ("BubbleHandle", "tmat"): (
+        'stage.builder["dcsn_to_cntn"]',
+        lambda stage: stage.builder["dcsn_to_cntn"],
+    ),
     ("BubbleHandle", "state_choice_measure"): (
-        'stage.builder["dcsn", "cntn"]',
-        lambda stage: stage.builder["dcsn", "cntn"],
+        'stage.builder["dcsn_to_cntn"]',
+        lambda stage: stage.builder["dcsn_to_cntn"],
+    ),
+    ("BubbleHandle", "g"): (
+        'stage.builder["dcsn_to_cntn"]',
+        lambda stage: stage.builder["dcsn_to_cntn"],
+    ),
+    ("BubbleHandle", "shocks"): (
+        'stage.builder["dcsn_to_cntn"]',
+        lambda stage: doc_line_stage().builder["dcsn_to_cntn"],
     ),
 }
 
@@ -2203,8 +2358,25 @@ def members(handle):
     has no docstring, is described by the class of its answer (`by_answer`);
     where the package does not define that class, a field is described by
     the sentence of the docstring of the class holding it that names it, and
-    a reading by the sentence of that docstring that writes a key."""
-    klass, found, seen = type(handle), [], {"version"}
+    a reading by the sentence of that docstring that writes a key. The
+    fields of a named tuple, the record `Kernel` among them, are listed as
+    those of a record class are, except that a field which the class reads
+    through a property with a docstring, `Kernel.sort`, is described by that
+    docstring. The verb `denote`, the alternative of `math`, is left out, and
+    so are the former methods of the layering steps, which answer with a
+    warning."""
+    klass, found, seen = type(handle), [], {"version", "denote", *FORMER_METHODS}
+    for name in klass._fields if issubclass(klass, tuple) and hasattr(klass, "_fields") else ():
+        own = vars(klass).get(name)
+        own_doc = inspect.getdoc(own.fget) if isinstance(own, property) else None
+        if own_doc and name not in seen:
+            seen.add(name)
+            found.append(Member(name, "field", klass, None, first_sentence(own_doc)))
+            continue
+        sentence = class_sentence(klass, name)
+        if sentence and name not in seen:
+            seen.add(name)
+            found.append(Member(name, "field", klass, None, sentence, by_answer=True))
     if dataclasses.is_dataclass(klass):
         for field in dataclasses.fields(klass):
             if field.name.startswith("_") or field.name in seen:
@@ -2231,7 +2403,10 @@ def members(handle):
                 continue
             doc = inspect.getdoc(obj.fget if isinstance(obj, property) else obj)
             sentence, by_answer = first_sentence(doc), False
-            if name == "__getitem__" and not sentence:
+            # a reading by a key with no docstring of its own, such as that
+            # of a named tuple, which `inspect.getdoc` gives the docstring of
+            # `tuple.__getitem__`, is described by its class
+            if name == "__getitem__" and not (obj.__doc__ or "").strip():
                 sentence = next(
                     (s for s in sentences(inspect.getdoc(owner)) if '["' in s),
                     first_sentence(inspect.getdoc(owner)),
@@ -2245,7 +2420,12 @@ def members(handle):
 
 
 def quoted(argument):
-    """An argument as a call writes it, a string in double quotes."""
+    """An argument as a call writes it, a string in double quotes and a
+    reading of a variable as its path, `stage.cntn["V"].func`."""
+    reading = getattr(argument, "reading", None)
+    if isinstance(reading, str) and hasattr(argument, "identity"):
+        identity = argument.identity
+        return f'stage.{identity.perch}["{identity.field}"].{reading}'
     if isinstance(argument, dict):
         entries = ", ".join(f"{quoted(key)}: {quoted(value)}" for key, value in argument.items())
         return "{" + entries + "}"
@@ -2272,15 +2452,16 @@ def example_arguments(member, handle, path):
     by, at `path` where `EXAMPLE_ARGUMENTS` names that path, else as it names
     the class of the handle; a verb that takes an argument no entry names is
     refused, so that the index never guesses one."""
-    if member.name in BINDING_VERBS:
-        return (BINDING_VERBS[member.name],)
-    wanted = required_parameters(member.obj)
-    if not wanted:
-        return ()
+    if member.name == "bind":
+        return (LAYER_SOURCES[0],)
     klass = type(handle).__name__
     for key in ((path, member.name), (klass, member.name)):
         if key in EXAMPLE_ARGUMENTS:
-            return EXAMPLE_ARGUMENTS[key]
+            found = EXAMPLE_ARGUMENTS[key]
+            return found(handle) if callable(found) else found
+    wanted = required_parameters(member.obj)
+    if not wanted:
+        return ()
     raise SystemExit(
         f"{klass}.{member.name} takes {', '.join(wanted)}; name an argument for its example "
         f"in EXAMPLE_ARGUMENTS of docs/_hooks/reference_pages.py"
@@ -2301,6 +2482,8 @@ def answer_path(member, handle, path, key=None):
         return key_suffix(handle, key), "", (key,)
     arguments = example_arguments(member, handle, path)
     shown = ", ".join(quoted(argument) for argument in arguments)
+    if member.name == "__call__":
+        return f"({shown})", "", arguments
     if member.name == "__getitem__":
         return f"[{required_parameters(member.obj)[0]}]", f"[{shown}]", arguments
     if member.name == "__getattr__":
@@ -2317,8 +2500,8 @@ def answer_path(member, handle, path, key=None):
 def answer(member, handle, path, before, key=None):
     """(path suffix, the call as the example shows it, the answer) of one
     member on its handle at `path`, a reading by a key at `key` where it
-    names one; a binding verb is applied to the version `before` holds for
-    it, the version the verbs before it in `BINDING_VERBS` made."""
+    names one; `bind` is applied to `before`, the symbolic stage, which
+    holds no layer."""
     suffix, call, arguments = answer_path(member, handle, path, key)
     if member.what in ("field", "attribute"):
         return suffix, call, getattr(handle, member.name)
@@ -2328,8 +2511,8 @@ def answer(member, handle, path, before, key=None):
     if member.name == "__getattr__":
         (name,) = arguments
         return suffix, call, getattr(handle, name)
-    if member.name in BINDING_VERBS:
-        return suffix, call, getattr(before[member.name], member.name)(*arguments)
+    if member.name == "bind":
+        return suffix, call, before.bind(*arguments)
     return suffix, call, getattr(handle, member.name)(*arguments)
 
 
@@ -2338,9 +2521,14 @@ def row_key(path, suffix, member):
     path, and for the reading by an attribute the path with the word
     `attribute` before the name, `stage-par-attribute-name`, since the
     characters around the name are no letters and the path alone would give
-    the anchor of the reading by a key, `stage-par-name`."""
+    the anchor of the reading by a key, `stage-par-name`. A reading by a key
+    whose parameter has the name of a field of a named tuple, `G[name]` of a
+    `Kernel` beside its field `G.name`, takes the word `key` before the
+    parameter, `...-g-key-name`, for the same reason."""
     if member.name == "__getattr__":
         return f"{path}.attribute{suffix}"
+    if member.name == "__getitem__" and suffix[1:-1] in getattr(member.owner, "_fields", ()):
+        return f"{path}.key{suffix}"
     return path + suffix
 
 
@@ -2419,6 +2607,25 @@ def trellis_periods():
     return elaborated_trellis()["periods"]
 
 
+def supplied_cons_trellis():
+    """A consumption stage occurrence with a supplied continuation function."""
+    model = assemble_trellis("applications/cons-port/declaration", "spec.cons-port.yml")
+    return bellman.trellis.supply_trellis(model, {(0, "cons", cons_continuation(model)): abs})
+
+
+def discarded_cons_trellis():
+    """The trellis of `supplied_cons_trellis` with its continuation function
+    discarded."""
+    supplied = supplied_cons_trellis()
+    return bellman.trellis.discard_trellis(supplied, (0, "cons", cons_continuation(supplied)))
+
+
+def cons_continuation(model):
+    """The function reading of the continuation value of the consumption stage
+    of the first period of `model`."""
+    return model["periods"][0]["stages"]["cons"].cntn["V"].func
+
+
 def certified_route():
     """The first certified route of the elaborated trellis of `TRELLIS`, the
     portfolio stage's into the consumption stage of the terminal period, on
@@ -2468,28 +2675,42 @@ FUNCTION_EXAMPLES = {
         lambda: load_recipe(REGISTRY, RECIPE),
     ),
     "trellis.elaborate_trellis": ("elaborate_trellis(syntactic)", elaborated_trellis),
-    "stage.make_stage": (
-        "make_stage(*parse_with_spans(text))",
-        lambda: make_stage(*parse_with_spans((ROOT / CONS).read_text(encoding="utf-8"))),
+    "stage.make_sem_ontology": (
+        "make_sem_ontology(*parse_with_spans(text))",
+        lambda: make_sem_ontology(*parse_with_spans((ROOT / CONS).read_text(encoding="utf-8"))),
     ),
     "trellis.calibrate_trellis": (
         "calibrate_trellis(elaborated, syntactic)",
         lambda: calibrate_trellis(elaborated_trellis(), syntactic_trellis()),
     ),
     "trellis.methodize_trellis": (
-        "methodize_trellis(elaborated, syntactic)",
-        lambda: methodize_trellis(elaborated_trellis(), syntactic_trellis()),
+        "methodize_trellis(calibrate_trellis(elaborated, syntactic), syntactic)",
+        lambda: methodize_trellis(
+            calibrate_trellis(elaborated_trellis(), syntactic_trellis()),
+            syntactic_trellis(),
+        ),
     ),
     "trellis.configure_trellis": (
-        "configure_trellis(methodize_trellis(elaborated, syntactic), syntactic)",
+        "configure_trellis(methodize_trellis(calibrate_trellis(elaborated, syntactic), syntactic), syntactic)",
         lambda: configure_trellis(
-            methodize_trellis(elaborated_trellis(), syntactic_trellis()),
+            methodize_trellis(
+                calibrate_trellis(elaborated_trellis(), syntactic_trellis()),
+                syntactic_trellis(),
+            ),
             syntactic_trellis(),
         ),
     ),
     "trellis.specify_trellis": (
         "specify_trellis(syntactic)",
         lambda: specify_trellis(syntactic_trellis()),
+    ),
+    "trellis.supply_trellis": (
+        'supply_trellis(model, {(0, "cons", cons.cntn["V"].func): abs})',
+        supplied_cons_trellis,
+    ),
+    "trellis.discard_trellis": (
+        'discard_trellis(with_results, (0, "cons", cons.cntn["V"].func))',
+        discarded_cons_trellis,
     ),
     "trellis.respecify_trellis": (
         "respecify_trellis(specify_trellis(syntactic), syntactic, syntactic)",
@@ -2605,13 +2826,6 @@ FUNCTION_EXAMPLES = {
         f'source_spans(text, "{CONS}")',
         lambda: source_spans((ROOT / CONS).read_text(encoding="utf-8"), CONS),
     ),
-    "stage.bind_stage": (
-        f'bind_stage(elaborate_stage(record), {{"calibration": "{CALIBRATION}", '
-        '"methods": {}, "settings": {}})',
-        lambda: bind_stage(
-            symbolic_cons(), {"calibration": CALIBRATION, "methods": {}, "settings": {}}
-        ),
-    ),
     "stage.graph_refusal": (
         'graph_refusal(elaborate_stage(record), "builders", "forward")',
         lambda: graph_refusal(symbolic_cons(), "builders", "forward"),
@@ -2621,12 +2835,12 @@ FUNCTION_EXAMPLES = {
         lambda: admitted_methods(symbolic_cons(), "arvl_to_dcsn"),
     ),
     "stage.header_line": (
-        'header_line(stage.initial.backward["cntn_to_dcsn"].denote())',
-        lambda: header_line(symbolic_cons().initial.backward["cntn_to_dcsn"].denote()),
+        'header_line(stage.initial.backward["cntn_to_dcsn"].math)',
+        lambda: header_line(symbolic_cons().initial.backward["cntn_to_dcsn"].math),
     ),
     "stage.source_lines": (
-        'source_lines(stage.definitions.denote("cons:g:dcsn_to_cntn"))',
-        lambda: source_lines(symbolic_cons().definitions.denote("cons:g:dcsn_to_cntn")),
+        'source_lines(stage.definitions["cons:g:dcsn_to_cntn"].math)',
+        lambda: source_lines(symbolic_cons().definitions["cons:g:dcsn_to_cntn"].math),
     ),
     "stage.to_model_explorer": (
         "to_model_explorer(elaborate_stage(record))",
@@ -2673,8 +2887,8 @@ FUNCTION_EXAMPLES = {
         lambda: branches(symbolic_cons()),
     ),
     "stage.to_source": (
-        'to_source(stage.fields()["cons:dcsn:c"].domain)',
-        lambda: to_source(symbolic_cons().fields()["cons:dcsn:c"].domain),
+        'to_source(stage.variables()["cons:dcsn:c"].domain)',
+        lambda: to_source(symbolic_cons().variables()["cons:dcsn:c"].domain),
     ),
     # the two functions that read and write a typing entry of an addition's
     # text, each on the methods file of `cons`; `addition` is that file's text
@@ -2690,8 +2904,8 @@ FUNCTION_EXAMPLES = {
     ),
     # the sections of a card, on the card of the decision builder of `cons`
     "stage.card_sections": (
-        'card_sections(stage.builder["cntn", "dcsn"].denote())',
-        lambda: card_sections(symbolic_cons().builder["cntn", "dcsn"].denote()),
+        'card_sections(stage.builder["cntn_to_dcsn"].math)',
+        lambda: card_sections(symbolic_cons().builder["cntn_to_dcsn"].math),
     ),
     "trellis.to_model_explorer": (
         "to_model_explorer(elaborated)",
@@ -2926,7 +3140,7 @@ def listed_keys(member, handle):
     member has one row, for which the key is None."""
     if member.name != "__getitem__" or type(handle).__name__ not in EVERY_KEY:
         return (None,)
-    return tuple(key for key in handle if not key_suffix(handle, key).startswith("."))
+    return tuple(key for key in handle.list() if not key_suffix(handle, key).startswith("."))
 
 
 def member_row(member, handle, path, before, key=None):
@@ -2962,17 +3176,15 @@ def api_table(page):
     `bellman.stage`; then the table of the stage object: the stage itself,
     the specified version of `cons`, and the public attributes and verbs of
     each handle at the path of `LEVELS` that reaches it on that version,
-    every one or those the entry names, the binding verbs applied in their
-    order, a verb of `VERB_PATHS` at the path that table names, and the
+    every one or those the entry names, `bind` applied to the symbolic
+    stage, a verb of `VERB_PATHS` at the path that table names, and the
     reading by a key of a handle of `EVERY_KEY` at each key it answers
     (`member_row`). A handle class of `stage/pieces.py` or
     `stage/elaborated.py` that no path reaches is refused."""
-    version = elaborate_stage(load_stage(CONS))
-    before = {}
-    for verb, source in BINDING_VERBS.items():
-        before[verb] = version
-        version = getattr(version, verb)(source)
-    specified = version
+    before = elaborate_stage(load_stage(CONS))
+    specified = before
+    for source in LAYER_SOURCES:
+        specified = specified.bind(source)
     handle_rows = [stage_row(specified)]
     covered = set()
     for level, reach, shown_members in LEVELS:
@@ -2991,7 +3203,7 @@ def api_table(page):
             ]
     handles = {
         klass
-        for module in (pieces, elaborated)
+        for module in (pieces, elaborated, objects)
         for klass in vars(module).values()
         if inspect.isclass(klass)
         and klass.__module__ == module.__name__
@@ -3029,6 +3241,82 @@ def _abstract(klass, covered):
     return any(issubclass(other, klass) and other is not klass for other in covered) or hasattr(
         klass, "__get__"
     )
+
+
+# --- the source links: the line of each definition that a page links ---
+
+# The pages written by hand that name a definition of the package by a link
+# to the line holding it. The target of such a link is the path from the page
+# to the module's file, so that the link opens the file in a checkout and on
+# GitHub. The site holds no file of the package, and the hook
+# `docs/_hooks/source_links.py` shows the name alone on the published page.
+SOURCE_LINK_PAGES = (DISTRIBUTIONS,)
+
+# a link whose text is one name in code and whose target is a module of the
+# package at a line:
+# [`law_tree`](../../../packages/bellman/bellman/distributions/families.py#L788)
+SOURCE_LINK = re.compile(
+    r"\[`(?P<name>[A-Za-z_][\w.]*)`\]"
+    r"\((?P<path>(?:\.\./)+" + re.escape(PACKAGE_FOLDER) + r"[\w/]+\.py)#L(?P<line>\d+)\)"
+)
+
+
+def assignment_line(source, name):
+    """The line of the module-level statement that assigns `name` in the
+    module text `source`; None where the text holds no such statement."""
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        else:
+            continue
+        if any(isinstance(target, ast.Name) and target.id == name for target in targets):
+            return node.lineno
+    return None
+
+
+def source_link_lines(relative, text):
+    """(held, fresh) for each source link of the page text: the link as the
+    page holds it, and the same link at the line that defines its name in the
+    checkout. The name is a function, a method or a class by its dotted name
+    (`definition_line`), or a name that a module-level statement assigns
+    (`assignment_line`). A link to a file that the checkout does not hold, or
+    to a module that defines no such name, is refused."""
+    folder = posixpath.dirname(relative)
+    found = []
+    for match in SOURCE_LINK.finditer(text):
+        name, path = match["name"], match["path"]
+        module = posixpath.normpath(posixpath.join(folder, path))
+        file = ROOT / module
+        if not file.is_file():
+            raise SystemExit(
+                f"{relative}: the link of {name} names {module}, which the checkout does not hold"
+            )
+        source = file.read_text(encoding="utf-8")
+        line = definition_line(source, name) or assignment_line(source, name)
+        if line is None:
+            raise SystemExit(
+                f"{relative}: {module} defines no {name}; link a definition that the module holds"
+            )
+        found.append((match[0], f"[`{name}`]({path}#L{line})"))
+    return found
+
+
+def write_source_links(relative, check):
+    """Write the line of each source link of one page, or with `check` report
+    the links whose line differs from the line of the definition; returns 1
+    when `check` finds a difference or the page does not exist, else 0."""
+    page = ROOT / relative
+    if not page.is_file():
+        print(f"{relative}: the page does not exist")
+        return 1
+    text = page.read_text(encoding="utf-8")
+    links = source_link_lines(relative, text)
+    fresh = iter(links)
+    rewritten = SOURCE_LINK.sub(lambda match: next(fresh)[1], text)
+    shown = [(number, held, new) for number, (held, new) in enumerate(links, start=1)]
+    return settle(page, shown, rewritten, check, what="source link", numbered="source link")
 
 
 # --- the pages ---
@@ -3086,7 +3374,7 @@ def main():
     parser.add_argument(
         "--page",
         action="append",
-        choices=sorted(TABLES),
+        choices=sorted((*TABLES, *SOURCE_LINK_PAGES)),
         help="a page to write; may be given more than once (default: every page)",
     )
     parser.add_argument(
@@ -3106,7 +3394,10 @@ def main():
         RULES_PAGE: functools.partial(rules_table, source_ref=arguments.source_ref),
     }
     status = [
-        write_page(page, tables[page], arguments.check) for page in (arguments.page or TABLES)
+        write_page(page, tables[page], arguments.check)
+        if page in tables
+        else write_source_links(page, arguments.check)
+        for page in (arguments.page or (*TABLES, *SOURCE_LINK_PAGES))
     ]
     for page, term in dict.fromkeys(UNRESOLVED):
         print(

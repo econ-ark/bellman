@@ -13,13 +13,19 @@ from __future__ import annotations
 import dataclasses
 from typing import NamedTuple
 
-from bellman.distributions.families import FAMILY_ARGUMENTS, weighted_case
+from bellman.distributions.families import (
+    EXPONENTIAL,
+    FAMILY_ARGUMENTS,
+    is_law_expression,
+    weighted_case,
+)
 from bellman.fold.block_lines import DeclaredSides, header_of
 from bellman.native.identity import Identity
 from bellman.native.predicates import And, Compare, Not
+from bellman.native.versions import StageVersion, stored
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import PERCH_OF_SIDE, WRITTEN_MARK
+from bellman.syntax.vocabulary import PERCH_OF_SIDE, spelled_name
 from bellman.typing.line_unknowns import names_fields
 
 
@@ -31,7 +37,7 @@ def wire_symbol(wire):
 
 def is_wire_symbol(node):
     """True for the symbol that stands for a wire: its name is an identity and
-    not an authored name (AMD-SG-016 §3)."""
+    not an authored name."""
     return (
         isinstance(node, T.Sym)
         and isinstance(node.symbol, T.Constant)
@@ -74,7 +80,7 @@ def substitute_wires(term, replacements):
 def affine_in(term, wires):
     """Whether ``term`` is affine in the wire symbols ``wires``: every wire
     enters only through terms of degree at most one, with coefficients free of
-    every wire (AMD-SG-005 §3)."""
+    every wire."""
     wires = set(wires)
 
     def free(node):
@@ -102,15 +108,27 @@ def affine_in(term, wires):
 
 def names_no_field(core) -> bool:
     """Whether a statement names no field on its left side: an inequality whose
-    left side is neither a name nor a tuple of names (AMD-SG-017 §§1, 5.6). It
+    left side is neither a name nor a tuple of names. It
     states a relation and no equation, defines nothing, and is retained on the
     initial diagram with the obligation `retained-relation`."""
     inner = core.core if isinstance(core, T.Slack) else core
     return isinstance(inner, T.Inequality) and not names_fields(inner.lhs)
 
 
+def _is_field_derivative(term) -> bool:
+    """Whether a term is a derivative of one field in one name, `D_{m_d}V`."""
+    return (
+        isinstance(term, T.Operator)
+        and term.head == "D"
+        and len(term.subs) == 1
+        and len(term.args) == 1
+        and isinstance(term.subs[0], T.Var)
+        and isinstance(term.args[0], T.Sym)
+    )
+
+
 def stated_derivative(core):
-    """The parts of a derivative line, `D_{m_d}V = 𝑑𝑢(c)` (AMD-MB-001 §4.3):
+    """The parts of a derivative line, `D_{m_d}V = 𝑑𝑢(c)`:
     the written spelling of the value, `V` or `V[<]`, the name of the
     coordinate in the subscript and the right-side term; None for a line
     whose left side is not one derivative term of one field."""
@@ -119,13 +137,7 @@ def stated_derivative(core):
         return None
     lhs = inner.lhs
     if not (
-        isinstance(lhs, T.Operator)
-        and lhs.head == "D"
-        and len(lhs.subs) == 1
-        and len(lhs.args) == 1
-        and isinstance(lhs.subs[0], T.Var)
-        and isinstance(lhs.args[0], T.Sym)
-        and isinstance(lhs.args[0].symbol, (T.Variable, T.Constant))
+        _is_field_derivative(lhs) and isinstance(lhs.args[0].symbol, (T.Variable, T.Constant))
     ):
         return None
     return to_source(lhs.args[0]), lhs.subs[0].name, inner.rhs
@@ -137,15 +149,8 @@ def derivative_text(term):
     its argument is written without parentheses, as a derivative line writes
     its left side; every other term as `to_source` writes it. The objects an
     Evaluation stores and the selectors of a typing entry's path are spelled
-    by this one function, so that the two agree (specification 0.7 D4)."""
-    if (
-        isinstance(term, T.Operator)
-        and term.head == "D"
-        and len(term.subs) == 1
-        and len(term.args) == 1
-        and isinstance(term.subs[0], T.Var)
-        and isinstance(term.args[0], T.Sym)
-    ):
+    by this one function, so that the two agree."""
+    if _is_field_derivative(term):
         return f"D_{{{term.subs[0].name}}}{to_source(term.args[0])}"
     return to_source(term)
 
@@ -200,11 +205,6 @@ def statement_core(stmt):
     return stmt.core if isinstance(stmt, T.Statement) else stmt
 
 
-def retained_term_at(lines, address):
-    """The retained term of the line at `address`."""
-    return next(core for a, _, core in lines if a == address)
-
-
 def right_side(core):
     """The right side of an equation, with or without a complementarity
     clause."""
@@ -214,8 +214,7 @@ def right_side(core):
 def header_identities(box):
     """The identities a block's header declares, its inputs then its outputs.
     A block of an initial diagram has no input wire for a control its header
-    names, so the fold reads the header and not the box's own domain
-    (AMD-SG-013 §3)."""
+    names, so the fold reads the header and not the box's own domain."""
     sides = header_of(box)
     return DeclaredSides(
         inputs=tuple(sort.identity for sort in sides.inputs),
@@ -248,7 +247,8 @@ def expectation_occurrences(core):
 # The families the calculus extends into measures itself are read from the one
 # table of the arguments each family takes (`FAMILY_ARGUMENTS`): their calls,
 # nested ones included, are the declared distribution algebra and no external
-# providers, so a LogNormal component of a Mixture is not an external call.
+# providers, so a LogNormal component of a Mixture is not an external call;
+# nor is `exp` applied to a law, which is the operation on the law.
 # Every other callable in a distribution declaration that is no declared
 # definition, and every callable of a statement that no definition declares,
 # is an external provider whose signature the stage does not fix.
@@ -263,7 +263,10 @@ def external_calls(core, declared, distributions=False):
             isinstance(n, T.Call)
             and n.fun not in declared
             and n.fun != "Inv"
-            and not (distributions and n.fun in FAMILY_ARGUMENTS)
+            and not (
+                distributions
+                and (n.fun in FAMILY_ARGUMENTS or (n.fun == EXPONENTIAL and is_law_expression(n)))
+            )
         ):
             if n.fun not in out:
                 out.append(n.fun)
@@ -307,14 +310,14 @@ def spelled_with_mark(spelling):
     """A (name, side) spelling as the file writes it, the name with its perch
     mark, `c[>]`."""
     name, side = spelling
-    return name + WRITTEN_MARK.get(PERCH_OF_SIDE.get(type(side)), "")
+    return spelled_name(name, PERCH_OF_SIDE.get(type(side)))
 
 
 def authored_spelling(wire):
     """The authored spelling of the field a function wire carries, or the
     wire itself for an occurrence's result."""
     if wire.carries_field and wire.kind in ("function", "choice"):
-        return wire.field + WRITTEN_MARK.get(wire.perch, "")
+        return spelled_name(wire.field, wire.perch)
     return wire
 
 
@@ -383,39 +386,33 @@ def guarded_term_nodes(node, guard=None):
             yield from guarded_term_nodes(item, guard)
 
 
-def arithmetic_nodes_with_scopes(node, ctx, block, local, guard=None, *, guards=False):
+def arithmetic_nodes_with_scopes(node, ctx, block, local, guard=None):
     """Each arithmetic node with the sets of its bound names and its guard."""
     if isinstance(node, (T.Add, T.Sub, T.Mul, T.Div, T.Pow, T.Neg)):
-        yield (node, local, guard) if guards else (node, local)
+        yield node, local, guard
     if isinstance(node, T.Operator):
         scope = dict(local)
         for sub in node.subs:
             if isinstance(sub, T.In):
-                yield from arithmetic_nodes_with_scopes(
-                    sub.set, ctx, block, local, guard, guards=guards
-                )
+                yield from arithmetic_nodes_with_scopes(sub.set, ctx, block, local, guard)
                 scope[sub.var] = sub.set
             elif isinstance(sub, T.Var):
                 scope[sub.name] = ctx.sets.get(ctx.resolve(sub.name, block))
         for argument in node.args:
-            yield from arithmetic_nodes_with_scopes(
-                argument, ctx, block, scope, guard, guards=guards
-            )
+            yield from arithmetic_nodes_with_scopes(argument, ctx, block, scope, guard)
     elif isinstance(node, T.Conditional):
         then, otherwise = case_guards(node.test, guard)
-        yield from arithmetic_nodes_with_scopes(node.test, ctx, block, local, guard, guards=guards)
-        yield from arithmetic_nodes_with_scopes(node.then, ctx, block, local, then, guards=guards)
-        yield from arithmetic_nodes_with_scopes(
-            node.otherwise, ctx, block, local, otherwise, guards=guards
-        )
+        yield from arithmetic_nodes_with_scopes(node.test, ctx, block, local, guard)
+        yield from arithmetic_nodes_with_scopes(node.then, ctx, block, local, then)
+        yield from arithmetic_nodes_with_scopes(node.otherwise, ctx, block, local, otherwise)
     elif dataclasses.is_dataclass(node) and not isinstance(node, type):
         for field in dataclasses.fields(node):
             yield from arithmetic_nodes_with_scopes(
-                getattr(node, field.name), ctx, block, local, guard, guards=guards
+                getattr(node, field.name), ctx, block, local, guard
             )
     elif isinstance(node, tuple):
         for item in node:
-            yield from arithmetic_nodes_with_scopes(item, ctx, block, local, guard, guards=guards)
+            yield from arithmetic_nodes_with_scopes(item, ctx, block, local, guard)
 
 
 def label_case(ctx, term, block, *, owner=None):
@@ -441,7 +438,8 @@ def label_case(ctx, term, block, *, owner=None):
     ):
         return None
     if owner is None:
-        table = getattr(ctx.stage_object, "definitions", None)
+        stage = ctx.stage_object
+        table = stored(stage, "definitions") if isinstance(stage, StageVersion) else None
         law = (
             table.get(Identity("distribution", stage=ctx.stage_name, subjects=(name,)))
             if table is not None

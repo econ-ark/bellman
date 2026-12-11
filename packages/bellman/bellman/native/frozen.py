@@ -3,11 +3,7 @@ one.
 
 A stage's annotations, its metadata, its provenance, its calibration and
 settings and the diagnostics a record carries, hold plain Python values, and
-a version holds only values that cannot change after it is built. `freeze`
-makes such a copy, `is_frozen` decides whether a value is one, and
-`check_frozen_mapping` refuses an attribute of the stage that is not one.
-A `discopy.frobenius.Hypergraph` is refused in every position, so that no
-graph is held in an annotation.
+a version holds only values that cannot change after it is built.
 """
 
 from __future__ import annotations

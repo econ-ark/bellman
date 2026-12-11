@@ -18,9 +18,8 @@ from bellman.distributions.conditionals import (
     conditioning_shocks,
     select_conditional,
 )
-from bellman.distributions.edges import JointDistribution
 from bellman.distributions.families import check_family_conditions, specialize_distribution
-from bellman.fold.block_lines import blocks_in_file_order
+from bellman.fold.block_lines import blocks_in_file_order, edge_refusal
 from bellman.fold.declared_sets import (
     argmax_of,
     binder_sets,
@@ -44,7 +43,7 @@ from bellman.native.identity import Identity, piece_identity
 from bellman.native.predicates import Compare, Member, Not, Or
 from bellman.native.provenance import source_file
 from bellman.native.records import UNDECLARED_SET, Refusal
-from bellman.native.versions import kept_answer
+from bellman.native.versions import kept_answer, stored
 from bellman.refusals import ConstructionError
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
@@ -57,10 +56,10 @@ from bellman.typing.primitive_definitions import primitive_definition
 def domain_conditions(stage) -> tuple:
     """The domain conditions of a stage that the construction cannot
     discharge, computed on the retained terms with the sets the sorts and
-    the definitions carry (AMD-SG-006 §5; AMD-SG-017 §4), as (condition,
+    the definitions carry, as (condition,
     identities) pairs, with the explanation third where one is written, in
     order of first appearance. Each entry of an obligation is one of the five
-    typed kinds of AMD-SG-017 §4:
+    typed kinds:
 
     - `range-compatibility` (the line, the set of the right side, the set
       of the field the line defines) when the right side is not known to lie
@@ -92,7 +91,7 @@ def domain_conditions(stage) -> tuple:
     for box in blocks_in_file_order(stage):
         for _, line in lines_of(stage, box):
             _line_conditions(ctx, box.name, line, found)
-    for definition in stage.definitions.values():
+    for definition in stored(stage, "definitions").values():
         _definition_conditions(ctx, definition, found)
     _index_set_conditions(ctx, stage, found)
     return tuple(found.values())
@@ -100,14 +99,10 @@ def domain_conditions(stage) -> tuple:
 
 def _index_set_conditions(ctx, stage, found):
     """`index-set-bounds` and `index-set-members` for every integer range and
-    every listed set of integers in a retained definition or a field's
-    declared set, function parameters and nested set expressions included.
-    Each condition belongs to the definition or field that writes the set
-    and is decided when its parameters have values
-    (`sets.finite_set_conditions`)."""
+    every listed set of integers in a retained definition or a declared set."""
     owners = [
         (definition.identity, equation)
-        for definition in stage.definitions.values()
+        for definition in stored(stage, "definitions").values()
         for equation in definition.equations
     ]
     owners.extend((identity, declared) for identity, declared in ctx.sets.items())
@@ -136,8 +131,7 @@ def _index_set_conditions(ctx, stage, found):
 
 def _record(found, condition, identities, explanation=""):
     """The entry of a condition in `found`, made once, with the explanation of
-    its first occurrence: `found` maps (condition, identities) to the entry,
-    in order of first appearance."""
+    its first occurrence."""
     found.setdefault(
         (condition, identities),
         (condition, identities, explanation) if explanation else (condition, identities),
@@ -145,9 +139,8 @@ def _record(found, condition, identities, explanation=""):
 
 
 def _line_conditions(ctx, block, line, found):
-    """The conditions of one line: the range of the field it defines (§5.4's
-    for an `argmax`), then those of its right side, whose `argmax` binders
-    range over the sets they bind, and of the bound of its clause."""
+    """The conditions of one line: the range of the field it defines, then
+    those of its right side and of the bound of its clause."""
     core = line.core
     equation = core.core if isinstance(core, T.Slack) else core
     defined = ctx.defined(equation, block) if isinstance(equation, T.Equation) else ()
@@ -193,9 +186,8 @@ def _range_condition(ctx, block, address, equation, field, found):
 
 
 def _term_conditions(ctx, term, address, block, local, found):
-    """The conditions of one term at its place: those of each call and of each
-    binder in the order the walk meets them, then those of the operands of its
-    arithmetic. `local` holds the sets of the bound names in scope."""
+    """The conditions of one term at its place: of each call, binder and
+    selection, then of its arithmetic; `local` maps bound names to sets."""
     place = address if isinstance(address, Identity) else piece_identity(address)
     local = binder_sets(term, local)
     for node, guard in guarded_term_nodes(term):
@@ -209,10 +201,8 @@ def _term_conditions(ctx, term, address, block, local, found):
 
 
 def _selection_conditions(ctx, node, place, block, local, found, *, formal=None, guard=None):
-    """`set-inclusion` for a selection from a collection on an index set by
-    a key whose declared set the terms alone do not place within that index
-    set. An unapplied law formal has a membership condition at the point
-    until its argument supplies a set."""
+    """`set-inclusion` for a selection by a key whose declared set the terms do
+    not place within the index set, or by a law formal `formal` with no set."""
     family = right_side_set(node.family, ctx, block, local)
     indexed = sets.index_sets(family, ctx.set_terms) if family is not None else None
     if indexed is None:
@@ -253,17 +243,14 @@ def _selection_conditions(ctx, node, place, block, local, found, *, formal=None,
 
 
 def _call_conditions(ctx, node, place, block, local, found, guard):
-    """The conditions of one call: `inverse-function-domain` for an inverse,
-    `external-callable-result-domain` for a callable no definition of the
-    stage declares, and `function-argument-domain-inclusion` for each argument
-    not known to lie in the set of the coordinate it is passed to."""
+    """The conditions of one call: of an inverse, of an undeclared callable's
+    result, or of each argument not known to lie in its coordinate's set."""
     if node.fun in ctx.law_formals:
         return
     functions = ctx.functions
     if node.fun == "Inv":
         # the obligation names the function inverted, so that the
         # object states the relation the inverse stands in
-        # (AMD-SG-017 §5.1; AMD-SG-014 §3)
         _record(
             found,
             "inverse-function-domain",
@@ -352,19 +339,10 @@ def _arithmetic_conditions(ctx, term, place, block, local, found):
 
 
 def _definition_conditions(ctx, definition, found):
-    """The conditions of one definition: those of a function's or a
-    correspondence's body, its parameters' declared sets in scope, and of a
-    function alias's term, placed at the definition's identity, which resolves
-    in the definitions table, its address being the ordinal of the item in the
-    file (AMD-SG-014 §3); and `law-support` for a distribution. A derived
-    parameter has here no condition of its own: where the declared sets
-    leave its definition open, the definition calls log, exp, min or max or
-    it is written by cases, and only there, the fold records for it the one
-    obligation that its value is a finite real number, or a finite real
-    number or an infinity that its declared set may hold, which the
-    calibration decides by evaluating its definition
-    (`stage_fold._derived_definedness`; AMD-MT-003, build contract §5;
-    AMD-GRAM-006)."""
+    """The conditions of one definition: of a function's, a correspondence's or
+    a function alias's term, and `law-support` for a distribution."""
+    # a derived parameter has no condition of its own here; the fold records
+    # the obligation on its value in `stage_fold._derived_definedness`
     if definition.kind in ("function", "correspondence"):
         _term_conditions(
             ctx,
@@ -414,16 +392,10 @@ def _law_index_conditions(ctx, definition, law, found):
 
 
 def _argmax_range(equation, defined, address, ctx, found):
-    """The range obligation of a line whose right side is an `argmax`
-    (AMD-SG-017 §5.4).
-
-    The value of an `argmax` is a point of its binder's set, so the obligation
-    compares the binder's set with the declared set of the control in the same
-    position of the statement's left side, and not the objective's range with
-    it. A bound variable written bare ranges over the control's own set and
-    records nothing; a binder that lists several variables is read variable by
-    variable; and a declared correspondence used there is read from its
-    retained body, with only sound outer enclosures discharged."""
+    """The range obligation of a line whose right side is an `argmax`: each
+    binder's set against the declared set of the control in its position."""
+    # the value of an `argmax` is a point of its binder's set, so that set,
+    # and not the objective's range, is compared with the control's
     for position, sub in enumerate(argmax_of(equation.rhs).subs):
         if not isinstance(sub, T.In) or position >= len(defined):
             continue
@@ -442,7 +414,7 @@ def _argmax_range(equation, defined, address, ctx, found):
 
 
 def check_calibrated_distributions(stage, values):
-    """The distribution conditions the parameter values decide (AMD-SG-009 §4),
+    """The distribution conditions the parameter values decide,
     checked when values are bound: every family condition of
     `distributions.check_family_conditions`, and, for each expectation of a
     backward value builder whose selected conditional inverts a covariance
@@ -487,7 +459,7 @@ def check_calibrated_distributions(stage, values):
 
 def conditional_distribution_of(stage, row, plan=None):
     """The conditional distribution an expectation row of a backward value
-    builder selects (AMD-SG-009 §5), rebuilt from the shocks the row integrates
+    builder selects, rebuilt from the shocks the row integrates
     and conditions on and the edge's joint distribution; None for an
     expectation of the policy builder, whose row records no conditioning."""
     if row.kind != "Expectation" or row.given is None:
@@ -495,19 +467,8 @@ def conditional_distribution_of(stage, row, plan=None):
     plan = stage_blocks_of(stage) if plan is None else plan
     edge = _edge_drawing(plan, row.integrated)
     if edge is None:
-        owners = plan.distributions_of(row.integrated)
-        edge = JointDistribution(
-            block=None,
-            base=(),
-            shocks=tuple(s for owner in owners for s in owner.subjects),
-            declarations=owners,
-        )
-
-    def refuse(rule, address, message, write=None):
-        raise ConstructionError(
-            message, stage=stage.name, address=address, rule=rule, write=write
-        )
-
+        edge = plan.joint_of(row.integrated)
+    refuse = edge_refusal(stage.name)
     return select_conditional(edge, row.integrated, row.given, row.identity, refuse)
 
 
@@ -524,19 +485,8 @@ def numerical_law(stage, *, builder, integrated=None, given=(), inputs=None, pla
     if edge is None:
         if integrated is None:
             return None
-        owners = plan.distributions_of(integrated)
-        edge = JointDistribution(
-            block=None,
-            base=(),
-            shocks=tuple(shock for owner in owners for shock in owner.subjects),
-            declarations=owners,
-        )
-
-    def refuse(rule, address, message, write=None):
-        raise ConstructionError(
-            message, stage=stage.name, address=address, rule=rule, write=write
-        )
-
+        edge = plan.joint_of(integrated)
+    refuse = edge_refusal(stage.name)
     calibration = stage.bindings.calibration
     values = {} if calibration is None else {**calibration, **derived_values(stage, calibration)}
     constants = supplied_constants(stage, inputs)
@@ -547,12 +497,12 @@ def numerical_law(stage, *, builder, integrated=None, given=(), inputs=None, pla
         if owner.formals and not owner.actuals:
             requirement = (
                 f"the arguments {', '.join(owner.formals)}. "
-                "Supply them as constant fields on its forward edge."
+                "Supply them as constants on its forward edge."
             )
         elif missing:
             names = {sort.identity: name for name, sort in continuation_inputs(stage).items()}
             fields = ", ".join(names.get(field, field.field) for field in missing)
-            requirement = f"continuation fields {fields}."
+            requirement = f"continuation inputs {fields}."
         if requirement is not None:
             return Refusal(
                 f"The distribution of {', '.join(owner.subjects)} at {builder} "
@@ -629,8 +579,7 @@ def edge_drawing(stage, shocks):
 
 def _edge_drawing(plan, shocks):
     """The joint distribution of the edge that draws every shock of `shocks`,
-    the edge of the forward builder each is assigned to (AMD-SG-009 §2), or
-    None where no one edge draws them all."""
+    or None where no one edge draws them all."""
     return next((edge for edge in plan.edges.values() if set(shocks) <= set(edge.shocks)), None)
 
 
@@ -639,7 +588,7 @@ def parameters_named(stage, rows):
     through the functions they call, in order of first appearance."""
     functions = {
         d.identity.field: d
-        for d in stage.definitions.values()
+        for d in stored(stage, "definitions").values()
         if d.kind in ("function", "function_alias", "correspondence")
     }
     return _parameters_used(
@@ -650,10 +599,8 @@ def parameters_named(stage, rows):
 
 
 def _parameters_used(terms, ctx, functions):
-    """The parameters the terms name, through the definitions of the
-    functions they call (`𝑢(c)` names ρ through `𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)`)
-    and of the derived parameters they read (`h` names Γ and R through
-    `h := 1/(1 - Γ/R)`), in order of first appearance."""
+    """The parameters `terms` name, also through the functions they call and
+    the derived parameters they read, in order of first appearance."""
     found, seen = [], set()
     pending = list(terms)
     while pending:
@@ -710,16 +657,14 @@ def index_set_terms(ctx, select):
 
 
 def _applied_terms(stage, row):
-    """The retained terms an operator row applies: the lines of the g it
-    substitutes or pushes forward, otherwise its authored equations and its
-    maps, and for an expectation or an extension the declarations of the
-    distributions it reads."""
-    table = stage.definitions
+    """The retained terms of an operator row: the lines of the g it pulls back
+    or pushes forward, or its equations and maps, and the laws it reads."""
+    table = stored(stage, "definitions")
     if row.kind in ("Pullback", "Pushforward"):
         terms = [table[address].equations[0] for address in table[row.definition].equations]
     else:
         terms = list(row.equations) + list(row.maps)
-    if row.kind in ("Expectation", "DistributionExtension"):
+    if row.kind in ("Expectation", "ShockDraw"):
         terms.extend(
             table[reference].equations[0].law
             for reference in row.references

@@ -1,33 +1,226 @@
-name: Build desktop Workbench
+name: Desktop Workbench
+
+# The desktop application of Bellman Workbench, packages/bellman-desktop.
+# The job test runs the tests of the shell at each change of it.
+# The job build assembles the runtime and builds the installers on three systems, by hand or at a tag.
+# The job release attaches the installers of a tag to a draft release, which a person publishes.
 on:
+  # A push to a branch runs the tests where it changes one of the paths below.
+  # The push of a tag desktop-v* builds the installers; GitHub evaluates no path filter for the push of a tag.
+  push:
+    branches: ['**']
+    tags: ['desktop-v*']
+    paths:
+      # the shell, its scripts and its lock files
+      - 'packages/bellman-desktop/**'
+      # this file
+      - '.github/workflows/desktop.yml'
+  # a pull request that changes one of the same paths
+  pull_request:
+    paths:
+      - 'packages/bellman-desktop/**'
+      - '.github/workflows/desktop.yml'
+  # a run started by hand from the page of the workflow on GitHub, which builds the installers
   workflow_dispatch:
+
+# Every job reads the repository alone, except the job release, which creates the draft release.
 permissions:
   contents: read
+
+# A newer commit on a pull request stops the run of the older one; no run of a push or a tag is stopped.
+concurrency:
+  group: desktop-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  test:
+    # at a push to a branch or at a pull request, and never at a tag or a run by hand
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch')
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: packages/bellman-desktop
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the token of the run is not kept in the checkout, where the code under test could read it
+          persist-credentials: false
+          # the shell, which is all that its tests read, and every ignore file of the repository.
+          # cargo makes the folder target inside the package and then lists the package's files through
+          # its Git library. For a file or a folder that Git does not track, the library reads the ignore
+          # file of each folder from the root down to the package. This checkout holds the content of no
+          # ignore file that its patterns leave out, and the library fetches none.
+          # The pattern .gitignore has no leading slash, so it names the ignore file of every folder.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /packages/bellman-desktop/
+            .gitignore
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # the libraries against which Tauri compiles on Linux: the web view, the drawing of icons,
+      # and the program that sets the search path of the bundled libraries
+      - name: Install the Linux libraries of Tauri
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf
+
+      - name: Run the tests of the shell
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+
   build:
+    # by hand, or at the push of a tag desktop-v*
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
     strategy:
+      # a failure on one system leaves the builds on the other two running
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-22.04, windows-latest]
+        os: [macos-latest, windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: packages/bellman-desktop
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # The three folders that the build reads, and every ignore file of the repository.
+      # cargo's Git library reads the ignore files above the package, as in the job test.
+      # scripts/assemble_runtime.py runs git status, which reads the ignore file of each folder above
+      # the paths that it names, and which stops where it cannot fetch an absent one.
+      # The patterns are not cones, since a cone always brings every file of the root.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /packages/
+            /applications/
+            /editor/dynspec-vscode/snippets/
+            .gitignore
+
+      # Node runs the command-line program of Tauri at the version that package-lock.json pins
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: packages/bellman-desktop/package-lock.json
+
+      # at a tag, the version of the tag must be the version of the application,
+      # which the installers' file names and versions.json carry
+      - name: Compare the tag with the version of the application
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#desktop-v}"
+          application=$(node -p 'require("./src-tauri/tauri.conf.json").version')
+          if [ "$tag" != "$application" ]; then
+            echo "The tag $GITHUB_REF_NAME names version $tag, and src-tauri/tauri.conf.json names version $application."
+            exit 1
+          fi
+          echo "The tag $GITHUB_REF_NAME names version $application of src-tauri/tauri.conf.json."
+
       - uses: dtolnay/rust-toolchain@stable
-      - name: Linux build libraries
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-      - run: npm ci
-      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
-      - run: npm run build -- --ci
-      - uses: actions/upload-artifact@v4
+
+      # uv installs the Python of the runtime and its pinned dependencies.
+      # The action has no tag for its major version alone, so the full version is named.
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          name: bellman-workbench-${{ runner.os }}
-          path: packages/bellman-desktop/src-tauri/target/release/bundle/
+          version: '0.13.13'
+          # the assembly downloads its packages afresh in each run
+          enable-cache: false
+
+      # the same libraries as the job test; the application has no tray icon, so Tauri reads no indicator library
+      - name: Install the Linux libraries of Tauri
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf
+
+      - name: Install the Node packages
+        run: npm ci
+
+      # assembles the runtime under src-tauri/runtime, then builds the application and its installers
+      - name: Build the application
+        run: npm run build
+
+      # runs a moved, read-only copy of the assembled runtime with no Python, no Git and proxies at a closed port
+      - name: Check the runtime
+        run: uv run --no-project --python 3.12 scripts/check_runtime.py src-tauri/runtime
+
+      # the Rust test that starts this runtime through the shell's own start, with the shell's environment;
+      # the test is compiled on macOS and Linux alone
+      - name: Start the runtime as the shell does
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          BELLMAN_DESKTOP_TEST_RUNTIME: ${{ github.workspace }}/packages/bellman-desktop/src-tauri/runtime
+        run: |
+          set -euo pipefail
+          cargo test --locked --manifest-path src-tauri/Cargo.toml a_runtime_starts -- --nocapture | tee src-tauri/target/shell-start.log
+          grep -q 'test result: ok. 1 passed' src-tauri/target/shell-start.log
+
+      # on macOS, the same check on the copy inside the built application, whose signature must still verify
+      - name: Check the runtime inside the application
+        if: runner.os == 'macOS'
+        run: |
+          uv run --no-project --python 3.12 scripts/check_runtime.py "src-tauri/target/release/bundle/macos/Bellman Workbench.app/Contents/Resources/runtime"
+          codesign --verify --deep --strict "src-tauri/target/release/bundle/macos/Bellman Workbench.app"
+
+      # One installer for each system, a file of their SHA-256 checksums and the record of versions,
+      # each named by the system so that the files of the three systems stand together in a release.
+      # No working file of the bundler is taken, such as bundle_dmg.sh or an unpacked bundle.
+      - name: Gather the installers, their checksums and the record of versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle=src-tauri/target/release/bundle
+          out=src-tauri/target/installers
+          rm -rf "$out"
+          mkdir -p "$out"
+          case "$RUNNER_OS" in
+            macOS)   cp "$bundle"/dmg/*.dmg "$out"/ ;;
+            Windows) cp "$bundle"/nsis/*-setup.exe "$out"/ ;;
+            Linux)   cp "$bundle"/appimage/*.AppImage "$bundle"/deb/*.deb "$out"/ ;;
+          esac
+          # the writable disk image that the bundler makes before the final one
+          rm -f "$out"/rw.*.dmg
+          # GitHub writes a dot for each space in the name of a release's file, so the checksums name the files so
+          for f in "$out"/*; do
+            name=$(basename "$f")
+            if [ "$name" != "${name// /.}" ]; then mv "$f" "$out/${name// /.}"; fi
+          done
+          cp src-tauri/runtime/versions.json "$out/versions-$RUNNER_OS.json"
+          cd "$out"
+          if command -v sha256sum >/dev/null; then sum='sha256sum'; else sum='shasum -a 256'; fi
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS-*' -print | sed 's|^\./||' | sort | while IFS= read -r f; do $sum "$f"; done > "SHA256SUMS-$RUNNER_OS.txt"
+          cat "SHA256SUMS-$RUNNER_OS.txt"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ runner.os }}
+          path: packages/bellman-desktop/src-tauri/target/installers/
+          if-no-files-found: error
+
+  release:
+    # at the push of a tag desktop-v* alone, once the three builds have passed
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-22.04
+    # the one job whose token may write: it creates the release and attaches the files
+    permissions:
+      contents: write
+    steps:
+      # the files of the three systems, in one folder
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          path: installers
+          merge-multiple: true
+
+      # a draft, which no one sees until a person publishes it on GitHub
+      - name: Create a draft release with the installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l installers
+          gh release create "$GITHUB_REF_NAME" installers/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --verify-tag \
+            --title "Bellman Workbench ${GITHUB_REF_NAME#desktop-v}" \
+            --notes "Builds of the desktop application for macOS on Apple silicon, Windows and Linux, with the SHA-256 checksums and the record of versions of each system's runtime. The build has been checked on macOS on Apple silicon alone, and no installer has yet been checked on a clean machine. Edit this text before publishing."

@@ -3,21 +3,10 @@ and write, cut from the undirected graph the construction builds.
 
 The backward initial diagram holds the blocks that compute values and the
 policy; the forward initial diagram holds the blocks that state the laws of
-motion. They are two separate graphs, each with its own inputs and outputs,
-and are never joined into one picture. The authored stage is unchanged: each
-block keeps its declared inputs and outputs on its retained header, and a cut
-exposes a state, shock or value the other direction supplies; a control a
-block names is its coordinate and no wire.
-
-Every step of an initial diagram stands here. At construction each block's
-statements are boxes on their field wires, grouped in the bubbles of its
-authored nodes and branches, and each block is a `Block` bubble on the wires
-of its header (`initial_diagram_from_lines`); the undirected graph of the
-whole stage holds those bubbles (`undirected_graph`), and the two diagrams
-are cut from it (`cut_initial_diagrams`). A finer grain of a stored diagram
-is derived when it is asked for, by opening its bubbles
-(`initial_diagram_grains`). A function that reads the wire table of
-`wire_sorts.py` takes it as its first argument, `wires`.
+motion. They are two separate graphs, each with its own inputs and outputs.
+A control a block names is its coordinate and no wire. A function that
+reads the wire table of `wire_sorts.py` takes it as its first argument,
+`wires`.
 """
 
 from __future__ import annotations
@@ -39,7 +28,14 @@ from bellman.fold.block_lines import (
     working_hypergraph,
 )
 from bellman.fold.stage_names import lines_of
-from bellman.graphs.wire_sorts import WiredBox, connect, group_inputs_outputs, needed, wired_boxes
+from bellman.graphs.wire_sorts import (
+    WiredBox,
+    connect,
+    group_inputs_outputs,
+    named_bubble,
+    needed,
+    wired_boxes,
+)
 from bellman.native.hypergraphs import BellmanHypergraph, Block, freeze_native
 from bellman.native.identity import Identity, box_identity, piece_identity
 from bellman.native.records import BlockHeader, InitialDiagrams, Sort, with_identity
@@ -56,19 +52,22 @@ GRAINS = ("builder", "primitive", "node", "combined", "factored")
 class BlockParts(NamedTuple):
     """One block of an initial diagram as `initial_diagram_at_grains` reads it:
     the block's box or stored bubble, its statement boxes, the groups of its
-    authored nodes and branches by address, and the identities of its input
-    and output wires."""
+    authored nodes and branches by address, the identities of its input
+    and output wires, and the groups of its lines that are solved jointly,
+    each one box at every grain finer than the builder grain."""
 
     block: object
     boxes: list
     groups: dict
     inputs: tuple
     outputs: tuple
+    systems: dict = {}
 
 
 class NodeGroup(NamedTuple):
-    """The statements of one authored node or one branch of a nested block:
-    the identity of its bubble and the addresses of its lines."""
+    """The statements of one authored node, of one branch of a nested block or
+    of one system of lines solved jointly: the identity of its bubble and the
+    addresses of its lines."""
 
     identity: object
     addresses: list
@@ -151,7 +150,7 @@ def statement_boxes(wires, box):
     and a wire of no initial diagram at any grain, as a control the header
     names is. The block integrates the shock within itself and no box of the
     diagram writes it, so it stands among the coordinates of the function the
-    line defines, `𝐶𝐸(m_d, c, ν)`, and on no wire with one end."""
+    line defines, `𝐶𝐸∼(m_d, c, ν)`, and on no wire with one end."""
     held = tuple(lines_of(wires.stage, box))
     coordinates = _coordinates_of_lines(wires, box, held)
     properties = property_owners(record.address for _, record in held)
@@ -177,9 +176,7 @@ def statement_boxes(wires, box):
 
 def _coordinates_of_lines(wires, box, held):
     """The coordinates at which the lines `held` of a block are read, which
-    are wires of no initial diagram: the controls the block's header names
-    among its inputs, and each shock a line reads that the header does not
-    list."""
+    are wires of no initial diagram."""
     coordinates = set(block_coordinates(box, wires.ports))
     listed = {sort.identity for side in header_of(box) for sort in side}
     for _, record in held:
@@ -191,8 +188,7 @@ def _coordinates_of_lines(wires, box, held):
 
 def _line_box(wires, record, coordinates):
     """One typed line of a block as a box on the field wires it reads and
-    writes, less the `coordinates` at which it is read; the sort of a local
-    value it names is added to the wire table where none is held."""
+    writes, less the `coordinates` at which it is read."""
     if record.core is None:
         raise NotConstructed(
             f"statement {record.address} has no retained equation",
@@ -233,8 +229,7 @@ def _line_box(wires, record, coordinates):
 
 def _header_wires(wires, box):
     """The identities of a block's input and output wires in an initial
-    diagram: those its header declares, less the controls it names among its
-    inputs, which are coordinates."""
+    diagram: those its header declares, less the controls among its inputs."""
     coordinates = set(block_coordinates(box, wires.ports))
     header_in, header_out = header_of(box)
     return (
@@ -251,7 +246,11 @@ def initial_diagram_at_grains(wires, per_builder, *, declared_in, declared_out, 
     graphs = {}
     for grain in grains:
         outer = []
-        for box, boxes, groups, dom, cod in per_builder.values():
+        for box, boxes, groups, dom, cod, systems in per_builder.values():
+            if systems and grain != "builder":
+                # the lines solved jointly are one box at every finer grain, as
+                # their one row is in the builders graph
+                boxes = grouped_statements(wires, boxes, systems, exported=cod)
             grouped = (
                 grouped_statements(wires, boxes, groups, exported=cod, grain=grain)
                 if grain != "primitive"
@@ -310,15 +309,8 @@ def grouped_statements(wires, boxes, groups, *, exported=(), grain="node"):
         interior = connect(wires, members, inputs=dom, outputs=cod)
         out.append(
             WiredBox(
-                with_identity(
-                    Block(
-                        interior.to_diagram(),
-                        name=name,
-                        dom=wires.tensor_of_sorts(dom),
-                        cod=wires.tensor_of_sorts(cod),
-                        data=(),
-                    ),
-                    identity,
+                named_bubble(
+                    wires, Block, interior.to_diagram(), name, dom, cod, identity=identity
                 ),
                 dom,
                 cod,
@@ -333,34 +325,17 @@ def block_bubble(wires, box, grouped, *, inputs, outputs):
     bubble of a constructed stage keeps its interior and its header as they
     are."""
     if isinstance(box, Bubble):
-        return with_identity(
-            Block(
-                box.arg,
-                name=box.name,
-                dom=wires.tensor_of_sorts(inputs),
-                cod=wires.tensor_of_sorts(outputs),
-                data=box.data,
-            ),
-            piece_identity(box.name),
-        )
-    header = _retained_header(box)
-    interior = connect(wires, grouped, inputs=inputs, outputs=outputs)
-    return with_identity(
-        Block(
-            interior.to_diagram(),
-            name=box.name,
-            dom=wires.tensor_of_sorts(inputs),
-            cod=wires.tensor_of_sorts(outputs),
-            data=header,
-        ),
-        piece_identity(box.name),
-    )
+        diagram, data = box.arg, box.data
+    else:
+        data = _retained_header(box)
+        diagram = connect(wires, grouped, inputs=inputs, outputs=outputs).to_diagram()
+    return named_bubble(wires, Block, diagram, box.name, inputs, outputs, data=data)
 
 
 # --- the undirected graph and the cut ---
 
 
-def undirected_graph(stage, bubbles, wires=None):
+def undirected_graph(stage, bubbles, wires):
     """The undirected graph of the whole stage, the working object the two
     initial diagrams are cut from: the working stage's hypergraph with every
     block a native ``Block`` bubble around its statement graph, keeping the
@@ -371,7 +346,7 @@ def undirected_graph(stage, bubbles, wires=None):
     boxes = []
     for source in blocks_of(stage):
         bubble = bubbles.get(source.name)
-        if bubble is None and wires is not None:
+        if bubble is None:
             try:
                 bubble = undirected_block_bubble(wires, source)
             except NotConstructed:
@@ -439,10 +414,7 @@ def cut_initial_diagrams(stage, graph=None):
 
 def _without_coordinates(graph, ports):
     """The same graph with every block's control inputs dropped, the header
-    retained on each box that loses one. A control a block
-    names among its inputs is the coordinate at which the block's lines are
-    read, so the box has no input wire for it and the diagram's inputs and
-    outputs are computed without that incidence."""
+    retained on each box that loses one."""
     boxes, box_wires, reduced = [], [], False
     for box, (ins, outs) in zip(graph.boxes, graph.box_wires):
         declared = tuple(box.dom.inside)
@@ -471,10 +443,8 @@ def _without_coordinates(graph, ports):
 
 
 def _on_domain(box, inputs, data):
-    """The same block box on a smaller domain, keeping its interior and its
-    name and carrying the retained header. DisCoPy refuses a box whose input
-    wires do not match its domain, so dropping a control incidence means a new
-    box."""
+    """The same block box on the smaller domain `inputs`, keeping its interior
+    and its name and carrying the retained header `data`."""
     if isinstance(box, Block):
         return with_identity(
             Block(box.arg, name=box.name, dom=inputs, cod=box.cod, data=data), box.identity
@@ -484,10 +454,9 @@ def _on_domain(box, inputs, data):
 
 def _retained_header(box):
     """The header to retain on a block whose box loses a control input: the
-    record the box already carries, kept as the same object so that two boxes
-    built from it stay equal, or the sorts the author declared, which the
-    reduced box no longer carries."""
+    record the box already carries, or the sorts the author declared."""
     data = getattr(box, "data", None)
+    # kept as the same object so that two boxes built from it stay equal
     if isinstance(data, BlockHeader):
         return data
     return BlockHeader(
@@ -498,13 +467,8 @@ def _retained_header(box):
 
 
 def _wire_priority(ports, direction):
-    """The key that orders the inputs or the outputs of the diagram cut for
-    `direction`, given the spider type of a wire and its side, `input` or
-    `output`: first the fields that begin or end the direction, the states at
-    arrival for the forward inputs and the value fields at arrival for the
-    backward outputs, the continuation perch on the other side; then every
-    other field, each in the order of `ports`; then a wire that is no
-    field."""
+    """The key that orders a side of the diagram cut for `direction`: the
+    fields that begin or end the direction, other fields, then other wires."""
     field_order = {identity: index for index, identity in enumerate(ports)}
 
     def priority(typ, side):
@@ -522,13 +486,9 @@ def _wire_priority(ports, direction):
     return priority
 
 
-def _subgraph(graph, selected, wire_priority=None):
-    """The subgraph of `graph` that holds the boxes at the indices
-    `selected`: its inputs are the wires those boxes read that none of them
-    writes, or that the graph or a box outside writes, and its outputs the
-    wires they write that none of them reads, or that the graph or a box
-    outside reads; each side ordered by `wire_priority`, then by the wire's
-    first appearance."""
+def _subgraph(graph, selected, wire_priority):
+    """The subgraph of `graph` that holds the boxes at the indices `selected`,
+    each side ordered by `wire_priority`, then by first appearance."""
     selected = tuple(selected)
     selected_set = set(selected)
     box_wires = tuple(graph.box_wires[index] for index in selected)
@@ -552,30 +512,26 @@ def _subgraph(graph, selected, wire_priority=None):
     sort = lambda wires, side: tuple(
         sorted(
             wires,
-            key=lambda wire: (
-                (wire_priority(graph.spider_types[wire], side) if wire_priority else 0),
-                ranking[wire],
-            ),
+            key=lambda wire: (wire_priority(graph.spider_types[wire], side), ranking[wire]),
         )
     )
     dom, cod = sort(inputs, "input"), sort(outputs, "output")
     boxes = tuple(graph.boxes[index] for index in selected)
     included = inputs | outputs | consumed | produced
     types = {wire: graph.spider_types[wire] for wire in included}
-    result = BellmanHypergraph(
+    return BellmanHypergraph(
         dom=Ty().tensor(*(graph.spider_types[wire] for wire in dom)),
         cod=Ty().tensor(*(graph.spider_types[wire] for wire in cod)),
         boxes=boxes,
         wires=(dom, box_wires, cod),
         spider_types=types,
     )
-    return result
 
 
 # --- the finer grains of a stored diagram ---
 
 
-def initial_diagram_grains(wires, direction, grains=GRAINS):
+def initial_diagram_grains(wires, direction, grains=GRAINS, systems=None):
     """The graphs of a direction's initial diagram, derived from its
     stored graph: at the builder grain the blocks of the
     direction, each block's bubble on the inputs and outputs of its
@@ -584,7 +540,10 @@ def initial_diagram_grains(wires, direction, grains=GRAINS):
     with the statements in the order of the lines; the sub-builder grain
     (`node`) the blocks, keeping the sub-blocks; the combined grain the boxes
     an output depends on; the factored grain a statement carrying an operator
-    beside its node."""
+    beside its node. `systems` holds the addresses of the lines that one row
+    solves jointly, by the identity of that row, and the lines of each are
+    one bubble of that identity at every grain finer than the builder
+    grain."""
     stored = {box.name: box for box in blocks_of(wires.stage)}
     declared_in, declared_out = initial_diagram_inputs_and_outputs(wires, direction)
     per_builder = {}
@@ -610,8 +569,18 @@ def initial_diagram_grains(wires, direction, grains=GRAINS):
         order = {
             record.address: index for index, (_, record) in enumerate(lines_of(wires.stage, box))
         }
+        held = {
+            str(identity): NodeGroup(identity, list(addresses))
+            for identity, addresses in (systems or {}).items()
+            if all(address in order for address in addresses)
+        }
         per_builder[box.name] = BlockParts(
-            block=bubble, boxes=opened(entries, order), groups=groups, inputs=dom, outputs=cod
+            block=bubble,
+            boxes=opened(entries, order),
+            groups=groups,
+            inputs=dom,
+            outputs=cod,
+            systems=held,
         )
     return initial_diagram_at_grains(
         wires, per_builder, declared_in=declared_in, declared_out=declared_out, grains=grains

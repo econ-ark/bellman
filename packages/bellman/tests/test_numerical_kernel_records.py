@@ -4,18 +4,13 @@ from fractions import Fraction
 
 import numpy as np
 import pytest
-from test_modular_fields import (
-    CONSUMPTION,
-    EGM,
-    FUNCTION_VALUE,
-    KEPT_BOUND,
-    SECOND_FIELD,
-    kernel_outputs,
-)
+from stage_builders import kernel_outputs
+from stage_texts import CONSUMPTION, EGM, FUNCTION_VALUE, KEPT_BOUND, SECOND_FIELD
 
 from bellman.native.identity import Identity
 from bellman.refusals import ConstructionError
 from bellman.stage import elaborate_text
+from bellman.stage.binding_verbs import methodize
 
 
 def test_guard_uses_pre_transition_coordinates_and_evaluates_nested_tests_lazily():
@@ -24,7 +19,7 @@ def test_guard_uses_pre_transition_coordinates_and_evaluates_nested_tests_lazily
         "W = c + W[>]/2",
         "W = if m > 0 then if 1/m > threshold then W[>] else 0 else 0\n    B = 1/c",
     ).replace("argmax_{cp : Γ_c(m)}(cp + W[>]/2)", "0")
-    stage = elaborate_text(text, "consumption.bl").calibrate({"threshold": 0.5})
+    stage = elaborate_text(text, "consumption.bl").bind({"threshold": 0.5})
     kernels = stage.builder["cntn", "dcsn"].kernels()
     (guard,) = kernels.guards["Pullback"]
     assert isinstance(guard.subject, Identity)
@@ -37,60 +32,67 @@ def test_guard_uses_pre_transition_coordinates_and_evaluates_nested_tests_lazily
     np.testing.assert_array_equal(selected, [False, True, False, False])
     assert selected.dtype == np.bool_
 
-    by_output = kernels.output_kernels["Aggregation"]
-    value = next(piece for identity, piece in by_output.items() if identity.field == "W")
+    value = kernels["Aggregation"]["W"]
     assert value.arguments == ("W≻", "m")
     with np.errstate(divide="raise", invalid="raise"):
-        result = value.function(
-            np.array([7.0, 8.0]), np.array([0.0, 1.0]), *value.parameter_values
-        )
+        result = value.func(np.array([7.0, 8.0]), np.array([0.0, 1.0]))
     np.testing.assert_array_equal(result, [0.0, 8.0])
     with pytest.raises(TypeError):
-        by_output[guard.subject] = value
+        kernels["Aggregation"]["W"] = value
 
 
-@pytest.mark.parametrize("feasibility_reads_bound", [False, True])
-@pytest.mark.parametrize("grid_bound", ["L", "L[>]"])
+@pytest.mark.parametrize(
+    "grid_bound, expression, first_point",
+    [
+        ("L", "extra_grid + L", Fraction(-15, 8)),
+        ("L[>]", "extra_grid + L[>]", Fraction(-15, 8)),
+        ("L[>]", "extra_grid - L[>]", Fraction(17, 8)),
+        ("L", "L - extra_grid", Fraction(-17, 8)),
+    ],
+)
 def test_grid_reads_the_supplied_value_and_exposes_only_the_setting(
-    feasibility_reads_bound, grid_bound
+    grid_bound, expression, first_point
 ):
+    # the feasible set reads the bound L too, beside the grid
     text = (
         KEPT_BOUND.replace("c : ℝ₊ @ !ctrl", "c : ℝ₊₊ @ !ctrl")
-        .replace("Γ_c(x : ℝ) := [0, x]", "Γ_c(x : ℝ) := {c : ℝ₊₊ | c < x - L}\n𝑢(c : ℝ₊₊) := -1/c")
+        .replace(
+            "Γ_c(x : ℝ) := [0, x]",
+            "Γ_c(x : ℝ) := {c : ℝ₊₊ | c < x - L}\n𝑢(c : ℝ₊₊) := -1/c",
+        )
         .replace("c + W[>]/2", "𝑢(c) + W[>]/2")
         .replace("cp + W[>]/2", "𝑢(cp) + W[>]/2")
         .replace("[id=policy, (W[>])", "[id=policy, (W[>], L)")
     )
-    if not feasibility_reads_bound:
-        text = text.replace("c < x - L", "c < x")
     text = text.replace("[id=policy, (W[>], L)", "[id=policy, (W[>], " + grid_bound + ")")
-    methods = EGM.replace("a_min : ℝ\n", "").replace("a=(a_min,", "a=(extra_grid + L,")
-    methods = methods.replace("extra_grid + L", "extra_grid + " + grid_bound)
-    stage = elaborate_text(text, "consumption.bl").methodize(
-        {"text": methods, "origin": "methods.bl"}
+    methods = EGM.replace("a_min : ℝ\n", "").replace("a=(a_min,", f"a=({expression},")
+    stage = methodize(
+        elaborate_text(text, "consumption.bl"), {"text": methods, "origin": "methods.bl"}
     )
-    stage.calibrate({}).configure({"extra_grid": 0.125, "a_max": 2, "n_a": 3})
+    stage = stage.bind({}).bind({"extra_grid": 0.125, "a_max": 4, "n_a": 3})
     policy = stage.dcsn.builder.policy
     open_grid = policy.kernels().grids["policy"]
     assert open_grid.diagnostic["rule"] == "grid-requirement"
     assert "L" in open_grid.reason and "policy" in open_grid.reason
-    supplied = {"L": np.int64(-2), "W[>]": lambda _a: 0.0}
+    bound = stage.cntn["L"].func
+    supplied = {bound: np.int64(-2), stage.cntn["W"].func: lambda _a: 0.0}
     grid = policy.kernels(inputs=supplied).grids["policy"]
-    assert grid.points == ((Fraction(-15, 8),), (Fraction(1, 16),), (Fraction(2),))
+    assert grid.points == ((first_point,), ((first_point + 4) / 2,), (Fraction(4),))
     assert "L" not in stage.settings and "policy" in str(stage.settings["extra_grid"])
-    assert any("constant" in line for line in str(stage.fields()).splitlines() if ":L " in line)
+    assert any("constant" in line for line in str(stage.variables()).splitlines() if ":L " in line)
     assert policy.kernels().grids["policy"].reason == open_grid.reason
-    for invalid in ({"L": -2}, {**supplied, "other": 3}, {**supplied, "L": 2}):
+    for invalid in ({bound: -2}, {**supplied, stage.dcsn["W"].func: 3}, {**supplied, bound: 2}):
         with pytest.raises(ConstructionError):
             policy.kernels(inputs=invalid)
 
     for invalid in ("a_max + extra_grid", "W[>] + extra_grid", "L + L"):
         with pytest.raises(ConstructionError) as caught:
-            elaborate_text(text, "consumption.bl").methodize(
+            methodize(
+                elaborate_text(text, "consumption.bl"),
                 {
-                    "text": methods.replace("extra_grid + " + grid_bound, invalid),
+                    "text": methods.replace(expression, invalid),
                     "origin": "methods.bl",
-                }
+                },
             )
         assert caught.value.rule == "grid-setting-declared"
 
@@ -110,15 +112,9 @@ def test_authored_derivative_guards_its_own_continuation_read():
     np.testing.assert_array_equal(guard.function(np.array([2.0, 3.0])), [False, True])
 
 
-@pytest.mark.parametrize(
-    "declared, first, second",
-    [
-        ("F := {yes, no}", "yes", "no"),
-        ("F := {true, false}", True, False),
-        ("Age := {old, young}\nF := Age → ℤ", [2**53 + 1, 4], [5, 6]),
-    ],
-)
-def test_conditional_results_preserve_labels_booleans_and_integer_tables(declared, first, second):
+def _conditional_results(declared, first, second):
+    """The value of B = if L > 0 then f else g at L = 1, 0 and -1, beside the
+    value expected, f = `first` and g = `second` of the set F of `declared`."""
     text = (
         FUNCTION_VALUE.replace("F := ℝ → ℝ", declared)
         .replace(
@@ -131,20 +127,35 @@ def test_conditional_results_preserve_labels_booleans_and_integer_tables(declare
     )
     stage = elaborate_text(text, "consumption.bl")
     kernels = stage.builder["cntn", "dcsn"].kernels()
-    for bound, expected in ((1, first), (0, second), (-1, second)):
-        result = kernel_outputs(
-            kernels,
-            "Aggregation",
-            **{"W≻": 4, "m": 2, "c": 2, "f≻": first, "g≻": second, "L≻": bound},
-        )["B"]
-        if isinstance(expected, list):
-            np.testing.assert_array_equal(result, expected)
-            assert result.dtype == np.int64
-            assert int(result[0]) == expected[0]
-        elif isinstance(expected, bool):
-            assert isinstance(result, (bool, np.bool_)) and result == expected
-        else:
-            assert isinstance(result, str) and result == expected
+    return [
+        (
+            kernel_outputs(
+                kernels,
+                "Aggregation",
+                **{"W≻": 4, "m": 2, "c": 2, "f≻": first, "g≻": second, "L≻": bound},
+            )["B∼"],
+            expected,
+        )
+        for bound, expected in ((1, first), (0, second), (-1, second))
+    ]
+
+
+def test_a_conditional_result_preserves_a_label():
+    for result, expected in _conditional_results("F := {yes, no}", "yes", "no"):
+        assert isinstance(result, str) and result == expected
+
+
+def test_a_conditional_result_preserves_a_boolean():
+    for result, expected in _conditional_results("F := {true, false}", True, False):
+        assert isinstance(result, (bool, np.bool_)) and result == expected
+
+
+def test_a_conditional_result_preserves_an_integer_table():
+    declared = "Age := {old, young}\nF := Age → ℤ"
+    for result, expected in _conditional_results(declared, [2**53 + 1, 4], [5, 6]):
+        np.testing.assert_array_equal(result, expected)
+        assert result.dtype == np.int64
+        assert int(result[0]) == expected[0]
 
 
 def test_conditional_derivative_integrates_only_on_its_active_branch():
@@ -162,7 +173,7 @@ def test_conditional_derivative_integrates_only_on_its_active_branch():
     stage = elaborate_text(text, "consumption.bl")
     kernels = stage.builder["cntn", "dcsn"].kernels()
     (derivative,) = (piece for piece in kernels.pieces if piece.kind == "Derivative")
-    assert derivative.function is not None
+    assert derivative.python is not None
     assert derivative.integrated == ()
     expected = "marginal:Expectation:1"
     (integrand,) = (piece for piece in kernels.pieces if piece.key == expected)
@@ -179,25 +190,19 @@ def test_conditional_derivative_integrates_only_on_its_active_branch():
     )
     np.testing.assert_array_equal(sample.function(np.array([0.0, 2.0])), [False, True])
     assert derivative.fallback.arguments == ()
-    assert derivative.fallback.function() == 3
+    assert derivative.fallback.func() == 3
     assert derivative.arguments == ("m", *integrand.writes)
 
     # The symmetric Gaussian quadrature integrates this affine derivative
     # exactly, so the active result is its value at the mean.
-    active = integrand.function(np.array([-1.0, 1.0]), np.array([2.0, 4.0]))
+    active = integrand.func(np.array([-1.0, 1.0]), np.array([2.0, 4.0]))
     np.testing.assert_array_equal(active, [2.0, 4.0])
-    assert derivative.function(2.0, np.dot(active, [0.5, 0.5])) == 3
+    assert derivative.func(2.0, np.dot(active, [0.5, 0.5])) == 3
 
 
-@pytest.mark.parametrize(
-    "formula, relation",
-    [
-        ("if m > 0 then E_{y}(y + 1) else E_{z}(z + 2)", "siblings"),
-        ("E_{y}(E_{z}(y + z))", "nested"),
-        ("if E_{y}(y + 1) > 0 then E_{z}(z + 2) else 3", "test"),
-    ],
-)
-def test_derivative_preserves_distinct_expectation_scopes(formula, relation):
+def _marginal_kernels(formula):
+    """The kernel record of the block cntn_to_dcsn of `CONSUMPTION` with the
+    shocks y and z, whose marginal value D_{m}W is `formula`."""
     text = (
         CONSUMPTION.replace(
             "@stage: consumption",
@@ -212,36 +217,86 @@ def test_derivative_preserves_distinct_expectation_scopes(formula, relation):
         )
     )
     stage = elaborate_text(text, "consumption.bl")
-    kernels = stage.builder["cntn", "dcsn"].kernels()
+    return stage.builder["cntn", "dcsn"].kernels()
+
+
+def _expectations(kernels):
+    """The expectation pieces of the marginal value in the order of `kernels`,
+    and the same pieces by the shock that each integrates."""
     parts = [piece for piece in kernels.pieces if piece.key.startswith("marginal:Expectation:")]
+    return parts, {piece.integrated[0]: piece for piece in parts}
+
+
+# two expectations on the two branches of a formula by cases
+SIBLING_EXPECTATIONS = "if m > 0 then E_{y}(y + 1) else E_{z}(z + 2)"
+# the expectation over z inside the expectation over y
+NESTED_EXPECTATIONS = "E_{y}(E_{z}(y + z))"
+# the expectation over y in the condition that selects the one over z
+EXPECTATION_IN_A_CONDITION = "if E_{y}(y + 1) > 0 then E_{z}(z + 2) else 3"
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [SIBLING_EXPECTATIONS, NESTED_EXPECTATIONS, EXPECTATION_IN_A_CONDITION],
+    ids=["siblings", "nested", "in a condition"],
+)
+def test_derivative_preserves_distinct_expectation_scopes(formula):
+    kernels = _marginal_kernels(formula)
+    parts, by_shock = _expectations(kernels)
     assert len(parts) == 2
-    by_shock = {piece.integrated[0]: piece for piece in parts}
     y, z = by_shock["y"], by_shock["z"]
     assert y.writes != z.writes
     for piece in parts:
-        assert piece.function is not None
+        assert piece.python is not None
         assert kernels.laws[piece.key].integrated == piece.integrated
     (derivative,) = (piece for piece in kernels.pieces if piece.kind == "Derivative")
     assert derivative.fallback is None
-    if relation == "nested":
-        assert parts == [z, y]
-        assert kernels.laws[y.key].given == ()
-        assert kernels.laws[z.key].given == ("y",)
-        assert set(z.writes) <= set(y.reads)
-        assert derivative.reads == y.writes
-    else:
-        assert parts == [y, z]
-        assert set(y.writes + z.writes) <= set(derivative.reads)
-        assert kernels.laws[y.key].given == ()
-        assert kernels.laws[z.key].given == ()
-        if relation == "test":
-            (guard,) = kernels.guards[z.key]
-            assert guard.arguments == y.writes
-            assert bool(guard.function(-1.0)) is False
-            assert bool(guard.function(1.0)) is True
-        else:
-            selected = (bool(kernels.guards[piece.key][0].function(1.0)) for piece in (y, z))
-            assert tuple(selected) == (True, False)
+
+
+def test_a_nested_expectation_is_conditioned_on_the_shock_of_the_outer_one():
+    kernels = _marginal_kernels(NESTED_EXPECTATIONS)
+    parts, by_shock = _expectations(kernels)
+    y, z = by_shock["y"], by_shock["z"]
+    (derivative,) = (piece for piece in kernels.pieces if piece.kind == "Derivative")
+    assert parts == [z, y]
+    assert kernels.laws[y.key].given == ()
+    assert kernels.laws[z.key].given == ("y",)
+    assert set(z.writes) <= set(y.reads)
+    assert derivative.reads == y.writes
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [SIBLING_EXPECTATIONS, EXPECTATION_IN_A_CONDITION],
+    ids=["siblings", "in a condition"],
+)
+def test_expectations_outside_each_other_are_unconditioned_and_read_by_the_derivative(formula):
+    kernels = _marginal_kernels(formula)
+    parts, by_shock = _expectations(kernels)
+    y, z = by_shock["y"], by_shock["z"]
+    (derivative,) = (piece for piece in kernels.pieces if piece.kind == "Derivative")
+    assert parts == [y, z]
+    assert set(y.writes + z.writes) <= set(derivative.reads)
+    assert kernels.laws[y.key].given == ()
+    assert kernels.laws[z.key].given == ()
+
+
+def test_an_expectation_in_a_condition_guards_the_expectation_of_its_branch():
+    kernels = _marginal_kernels(EXPECTATION_IN_A_CONDITION)
+    _, by_shock = _expectations(kernels)
+    y, z = by_shock["y"], by_shock["z"]
+    (guard,) = kernels.guards[z.key]
+    assert guard.arguments == y.writes
+    assert bool(guard.function(-1.0)) is False
+    assert bool(guard.function(1.0)) is True
+
+
+def test_expectations_on_two_branches_are_each_guarded_by_the_condition_of_its_branch():
+    kernels = _marginal_kernels(SIBLING_EXPECTATIONS)
+    _, by_shock = _expectations(kernels)
+    y, z = by_shock["y"], by_shock["z"]
+    selected = (bool(kernels.guards[piece.key][0].function(1.0)) for piece in (y, z))
+    assert tuple(selected) == (True, False)
 
 
 def test_nested_derivative_fallback_is_local_to_the_integrand():
@@ -274,7 +329,7 @@ def test_nested_derivative_fallback_is_local_to_the_integrand():
     assert inner_guard.arguments == ("y",)
     np.testing.assert_array_equal(inner_guard.function(np.array([-1.0, 1.0])), [False, True])
     assert outer.fallback.arguments == ()
-    assert outer.fallback.function() == 2
+    assert outer.fallback.func() == 2
     assert derivative.fallback is None
     assert set(inner.writes) <= set(outer.reads)
     assert derivative.reads == outer.writes

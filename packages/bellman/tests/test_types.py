@@ -19,6 +19,7 @@ from stage_texts import changed
 from bellman.refusals import ConstructionError
 from bellman.semantic_rules import resolve
 from bellman.stage import elaborate_stage, load_stage
+from bellman.stage.binding_verbs import methodize
 from bellman.syntax import terms
 from bellman.typing import typed_expressions
 from bellman.typing.type_table import LIMITS, OBJECTS, SET_FORMS, WITH_A_SET
@@ -45,9 +46,8 @@ def perfect_foresight_stage():
     """The perfect-foresight stage with its gridded methods file read, its
     calibration file bound and the settings of its grid given values."""
     stage = elaborate_stage(load_stage(ROOT / PERFECT_FORESIGHT_FILE))
-    stage.methodize(ROOT / METHODS_FILE)
-    stage.calibrate(ROOT / CALIBRATION_FILE)
-    return stage.configure(GRID_OF_SAVINGS)
+    stage = methodize(stage, ROOT / METHODS_FILE).bind(ROOT / CALIBRATION_FILE)
+    return stage.bind(GRID_OF_SAVINGS)
 
 
 @pytest.fixture(scope="module")
@@ -67,9 +67,9 @@ STAGE_FIXTURE_BY_FILE = {
 
 def written_constructors():
     """The names of the constructors of a set expression that a file writes:
-    the classes of `bellman.syntax.terms` under `setexpr`. The typed
-    expressions define further classes under it in their own module, and no
-    file writes one of those."""
+    the classes of `bellman.syntax.terms` under `setexpr`."""
+    # the typed expressions define further classes under `setexpr` in their own
+    # module, and no file writes one of those
     return {
         name
         for name, held in vars(terms).items()
@@ -90,17 +90,13 @@ def stage_record(text, methods=None):
 
 def smallest_record(name, written):
     """The source record of the smallest stage text that writes the set
-    `written` in the type of an object named `name` in `OBJECTS`: a
-    parameter on its own line, a derived parameter defined from one
-    parameter, a setting in a methods file, a field on the header of one
-    block, a shock declared by its role word, and the argument of a
-    function."""
+    `written` in the type of an object named `name` in `OBJECTS`."""
     if name == "setting":
         return stage_record("@stage: t\n", f"@methods: t\nx : {written}\n")
     items = {
         "parameter": f"x : {written}\n",
         "derived parameter": f"β : (0,1)\nx : {written} := 2*β\n",
-        "field": (
+        "variable": (
             f"[id=arvl_to_dcsn, (x : {written}) : !arvl -> (m : ℝ) : !dcsn] {{\n    m = 1\n}}\n"
         ),
         "shock": f"x : {written} @ !shck\n",
@@ -132,8 +128,6 @@ LIMIT_IDS = (
 
 
 def test_the_table_of_set_forms_has_one_row_for_each_constructor_of_a_set_expression():
-    """The rows of `SET_FORMS` name each constructor of a set expression that
-    a file writes once, and name no other constructor."""
     count_by_constructor = Counter(form.constructor for form in SET_FORMS)
     written = written_constructors()
     problems = [
@@ -154,15 +148,10 @@ def test_the_table_of_set_forms_has_one_row_for_each_constructor_of_a_set_expres
 
 @pytest.mark.parametrize("form", SET_FORMS, ids=lambda form: form.constructor)
 def test_the_example_of_each_set_form_lowers_to_a_set_of_its_constructor(form):
-    """The declaration that a row of `SET_FORMS` gives as its example lowers
-    to a set of the row's constructor."""
     assert type(declared_set_of(form.example)).__name__ == form.constructor
 
 
 def test_each_row_of_the_set_forms_names_only_objects_whose_declaration_writes_a_set():
-    """Each object in whose type a row of `SET_FORMS` says that its form is
-    read is an object of `WITH_A_SET`, one whose declaration writes a
-    set."""
     problems = [
         f"{row.constructor}: {', '.join(sorted(set(row.read_in) - set(WITH_A_SET)))} is no "
         f"object whose type holds a set"
@@ -182,10 +171,6 @@ FORMS_IN_EACH_TYPE = [
 
 @pytest.mark.parametrize("form, name", FORMS_IN_EACH_TYPE)
 def test_each_set_form_is_read_in_the_type_of_exactly_the_objects_that_its_row_names(form, name):
-    """The set of the example of a row of `SET_FORMS`, written in the
-    smallest stage text that declares an object of the row's kind with it,
-    is read where the row names that kind and refused where it does not;
-    the test fails where a read raises a refusal or a refusal is missing."""
     declared, colon, written = form.example.partition(" : ")
     assert colon and declared.isidentifier(), f"{form.example!r} is no declaration of one name"
     record = smallest_record(name, written)
@@ -200,8 +185,6 @@ def test_each_set_form_is_read_in_the_type_of_exactly_the_objects_that_its_row_n
 
 
 def test_each_row_of_the_table_of_limits_has_an_id_and_names_a_rule_of_the_refusal_catalogue():
-    """Each row of `LIMITS`, which holds at least one row, has an id in
-    `LIMIT_IDS` and names a rule of the three vocabularies of refusals."""
     assert LIMITS, "the table holds no limit"
     # LIMIT_IDS holds as many ids as LIMITS holds rows, since the next test
     # pairs them in order and would leave out a row without an id; a limit
@@ -221,8 +204,6 @@ def test_each_row_of_the_table_of_limits_has_an_id_and_names_a_rule_of_the_refus
     "limit", [pytest.param(limit, id=name) for limit, name in zip(LIMITS, LIMIT_IDS)]
 )
 def test_each_line_that_breaks_a_limit_on_a_type_is_refused_under_the_rule_of_its_row(limit):
-    """The line that a row of `LIMITS` gives, written alone after
-    `@stage: t`, is refused under the rule of the row."""
     assert "\n" not in limit.line, f"{limit.line!r} holds more than one line"
     with pytest.raises(ConstructionError) as refused:
         elaborate_stage(stage_record(f"@stage: t\n{limit.line}\n"))
@@ -233,8 +214,6 @@ def test_each_line_that_breaks_a_limit_on_a_type_is_refused_under_the_rule_of_it
 
 
 def test_each_object_whose_declaration_writes_a_set_is_one_row_of_the_table_of_objects():
-    """Each name of `WITH_A_SET` is the name of exactly one row of `OBJECTS`,
-    which holds at least one row."""
     assert OBJECTS, "the table holds no object"
     object_names = [row.name for row in OBJECTS]
     problems = [
@@ -247,8 +226,6 @@ def test_each_object_whose_declaration_writes_a_set_is_one_row_of_the_table_of_o
 
 @pytest.mark.parametrize("row", OBJECTS, ids=lambda row: row.name.replace(" ", "-"))
 def test_the_record_that_each_row_of_the_table_of_objects_names_is_a_class_of_the_package(row):
-    """The record that a row of `OBJECTS` names, as its module, a colon and
-    its qualified name, resolves to a class of the package."""
     assert inspect.isclass(resolve(row.record)), f"{row.record} is no class of the package"
 
 
@@ -256,8 +233,6 @@ def test_the_record_that_each_row_of_the_table_of_objects_names_is_a_class_of_th
 def test_the_line_that_each_row_of_the_table_of_objects_quotes_is_a_line_of_the_file_it_names(
     row,
 ):
-    """The line that a row of `OBJECTS` quotes is a line of the row's file,
-    read without its annotation."""
     lines = (ROOT / row.file).read_text(encoding="utf-8").splitlines()
     # a line of the file is compared without its annotation, which a row
     # leaves out
@@ -268,9 +243,6 @@ def test_the_line_that_each_row_of_the_table_of_objects_quotes_is_a_line_of_the_
 def test_the_expression_that_each_row_of_the_table_of_objects_gives_evaluates_on_its_stage(
     row, request
 ):
-    """The expression that a row of `OBJECTS` gives evaluates on the stage
-    that the row's file states; the test fails where the expression
-    raises."""
     assert row.file in STAGE_FIXTURE_BY_FILE, f"no stage of this test is built from {row.file}"
     stage = request.getfixturevalue(STAGE_FIXTURE_BY_FILE[row.file])
     # the expression is text of the package's own table, in which `stage`
@@ -308,19 +280,13 @@ def stage_with_a_feasible_set_on_an_argument_up_to_infinity(cons_with_egm_lines_
 def test_the_aggregation_into_the_decision_perch_outputs_a_function_into_its_declared_range(
     cons_with_egm_lines,
 ):
-    """The aggregation of the builder `cntn_to_dcsn` of the explicit
-    consumption stage outputs a function from Xm into [−∞, ∞), the set that
-    its header declares for V."""
-    aggregation = cons_with_egm_lines.dcsn.builder.bwd["Aggregation"].denote()
-    assert aggregation.outputs[0].type == "Xm → [−∞, ∞)"
+    aggregation = cons_with_egm_lines.dcsn.builder.bwd["Aggregation"].math
+    assert aggregation.outputs[0].type == "(m_d : Xm) → [−∞, ∞)"
 
 
 def test_finite_real_arithmetic_is_a_condition_of_the_policy_and_not_of_the_builder_into_decision(
     cons_with_egm_lines,
 ):
-    """The explicit consumption stage records the condition
-    `finite-real-arithmetic` at the maximization line of its policy and
-    records none at the value line of the builder `cntn_to_dcsn`."""
     conditions = tuple(cons_with_egm_lines.obligations())
     # the condition of a line of a block stands at that line, where the
     # declared sets of the operands of a sum allow `inf - inf`
@@ -353,9 +319,6 @@ def test_finite_real_arithmetic_is_a_condition_of_the_policy_and_not_of_the_buil
 def test_a_range_compatibility_is_recorded_where_the_feasible_set_may_leave_the_control_set(
     stage_fixture, expected, request
 ):
-    """The maximization statement of the policy records the condition
-    `range-compatibility` between its feasible set and the declared set of
-    the control only where the feasible set may leave that set."""
     conditions = tuple(request.getfixturevalue(stage_fixture).obligations())
     # the stage records conditions at the maximization statement
     assert any(
@@ -391,10 +354,6 @@ def test_a_range_compatibility_is_recorded_where_the_feasible_set_may_leave_the_
 def test_a_domain_condition_is_recorded_only_where_the_feasible_set_may_leave_the_utility_domain(
     stage_fixture, expected, request
 ):
-    """Of the two domain conditions `binding-domain` and
-    `function-argument-domain-inclusion`, the maximization statement of the
-    policy records only the second, and only where its feasible set may
-    leave the declared domain ℝ₊₊ of the argument of 𝑢."""
     conditions = tuple(request.getfixturevalue(stage_fixture).obligations())
     # the stage records conditions at the maximization statement
     assert any(
@@ -415,9 +374,6 @@ def test_a_domain_condition_is_recorded_only_where_the_feasible_set_may_leave_th
 def test_the_marginal_line_into_the_decision_perch_records_no_range_compatibility_of_its_own(
     cons_with_egm_lines,
 ):
-    """The marginal line `D_{m_d}V = 𝑑𝑢(c)` of the builder `cntn_to_dcsn` of
-    the explicit consumption stage records no condition
-    `range-compatibility` of its own."""
     conditions = tuple(cons_with_egm_lines.obligations())
     # the stage records conditions at the marginal line, under the address
     # that the check below reads
@@ -434,9 +390,6 @@ def test_the_marginal_line_into_the_decision_perch_records_no_range_compatibilit
 def test_the_line_that_sets_the_control_to_its_candidate_records_no_range_compatibility(
     cons_with_egm_lines,
 ):
-    """The line `c = c[>]` of the policy block of the explicit consumption
-    stage records no condition `range-compatibility`, since its right side,
-    the candidate c[>], declares no range."""
     conditions = tuple(cons_with_egm_lines.obligations())
     # the stage records a range compatibility at another line, the law of
     # motion `a = m_d - c` of the builder `dcsn_to_cntn`
@@ -444,6 +397,8 @@ def test_the_line_that_sets_the_control_to_its_candidate_records_no_range_compat
         item.condition == "range-compatibility" and str(item.entries[0]) == "dcsn_to_cntn.1"
         for item in conditions
     )
+    # the right side of the line `c = c[>]`, the candidate c[>], declares no
+    # range
     assert not any(
         item.condition == "range-compatibility" and str(item.entries[0]) == "policy.cons_choice"
         for item in conditions
@@ -453,15 +408,14 @@ def test_the_line_that_sets_the_control_to_its_candidate_records_no_range_compat
 def test_no_condition_of_the_explicit_stage_states_an_inclusion_of_one_set_in_another(
     cons_with_egm_lines,
 ):
-    """No condition of the explicit consumption stage has a formula that
-    states an inclusion `⊆`, since a range compatibility is the membership
-    of the value that a line writes, at each point."""
     conditions = tuple(cons_with_egm_lines.obligations())
     # the stage records a range compatibility that has a formula
     assert any(
         item.condition == "range-compatibility" and item.predicate is not None
         for item in conditions
     )
+    # a range compatibility is the membership of the value that a line writes,
+    # at each point
     assert not any(
         item.predicate is not None
         and "⊆" in typed_expressions.format_expression(item.predicate, width=None)
@@ -472,10 +426,6 @@ def test_no_condition_of_the_explicit_stage_states_an_inclusion_of_one_set_in_an
 def test_the_membership_of_the_arrival_value_in_the_reals_is_one_condition_of_its_aggregation(
     cons_with_egm_lines,
 ):
-    """The formula `V≺(m) ∈ ℝ` stands in one condition of the explicit
-    consumption stage, the admissibility of the aggregation of
-    `dcsn_to_arvl`, and in no separate range compatibility of its line
-    `dcsn_to_arvl.value`."""
     # the arrival value is a function of the arrival state m alone: the line
     # `V[<] = V` reads the decision value, which the line `m_d = m` makes a
     # function of m, and no line reads the second arrival state l

@@ -54,8 +54,8 @@ def write_project(pytester):
 
 def write_project_of_two_folders(pytester):
     """The project of two folders, `one` and `two`, each with a conftest.py
-    that imports the three hooks and with the two cases, as the root folder
-    `tests/` and the folder of the package's tests are."""
+    that imports the three hooks and with the two cases."""
+    # as the root folder `tests/` and the folder of the package's tests are
     pytester.syspathinsert(HERE)
     pytester.makefile(".ini", pytest=SETTINGS + "testpaths = one two\n")
     for folder in ("one", "two"):
@@ -96,9 +96,6 @@ def write_project_of_two_folders(pytester):
 def test_a_run_skips_the_marked_case_with_its_reason_unless_it_has_the_option_complete(
     pytester, options, outcomes, lines
 ):
-    """A run of the project of two cases skips the marked case with its
-    reason, under the line that names the default set, unless the option
-    `--complete` runs both cases under the line that names the complete set."""
     write_project(pytester)
     result = pytester.runpytest(*options)
     result.assert_outcomes(**outcomes)
@@ -106,8 +103,6 @@ def test_a_run_skips_the_marked_case_with_its_reason_unless_it_has_the_option_co
 
 
 def test_two_conftest_files_that_import_the_hooks_add_the_option_once(pytester):
-    """Where two conftest.py files import the hooks, the help of pytest lists
-    the option `--complete` once."""
     write_project_of_two_folders(pytester)
     result = pytester.runpytest("--help")
     assert result.ret == 0
@@ -140,9 +135,6 @@ def test_two_conftest_files_that_import_the_hooks_add_the_option_once(pytester):
 def test_with_two_conftest_files_a_run_writes_one_line_and_skips_marked_cases_unless_complete(
     pytester, options, outcomes, first_line, skipped
 ):
-    """Where two conftest.py files import the hooks, a run writes the line
-    that names its set once and skips the two marked cases, unless the
-    option `--complete` runs every case."""
     write_project_of_two_folders(pytester)
     result = pytester.runpytest(*options)
     result.assert_outcomes(**outcomes)
@@ -154,8 +146,6 @@ def test_with_two_conftest_files_a_run_writes_one_line_and_skips_marked_cases_un
 
 
 def test_with_two_conftest_files_each_marked_case_carries_one_skip_mark(pytester):
-    """Where two conftest.py files import the hooks, the collection of a plain
-    run gives each marked case one skip mark and the other cases none."""
     write_project_of_two_folders(pytester)
     items, _ = pytester.inline_genitems()
     marks = {item.nodeid: len(list(item.iter_markers("skip"))) for item in items}
@@ -168,14 +158,10 @@ def test_with_two_conftest_files_each_marked_case_carries_one_skip_mark(pytester
 
 
 def test_an_empty_table_gives_no_cases():
-    """`one_row_by_default` gives no case for a table that has no row."""
     assert one_row_by_default([]) == []
 
 
 def test_one_row_by_default_leaves_the_default_row_unmarked_and_refuses_one_the_table_lacks():
-    """`one_row_by_default` leaves the row named as the default unmarked and
-    marks the others, and it refuses a default that is no row of the table
-    with a message that names it."""
     cases = one_row_by_default(("a", "b"), default="b")
     assert [[mark.name for mark in case.marks] for case in cases] == [["complete_set"], []]
     with pytest.raises(ValueError, match="'c'"):

@@ -1,54 +1,16 @@
 """The lowering: the Lark parse tree of a `.bl` text becomes the parsed AST,
 a value of the classes of `terms.py`, with the span table of its items.
 
-`parse_with_spans` parses a text and lowers it. It answers a `ParsedFile`: the
-`FILE` term and a read-only table, keyed by item address, of the file, line
-and column range of each authored item (`SourceSpan`, `SourceSpans`),
-followed by the place of each component of the block headers'
-declarations (`_component_spans`), which the classification table of
-Bellman Workbench reads and no construction does. `ToAst`
-is the Lark transformer that rewrites a parse tree bottom-up into the classes
-of `terms.py`, which `gen_types.py` generates from
-`grammars/dynspec_full.asdl`, with one callback for each rule of
-`grammars/stage.lark`. `to_json` writes the JSON encoding of a term, and
-`unlowered_parse_nodes` lists any parse-tree node left inside a term, none
-when the lowering is total.
-
 A typing entry types a component of an operator by the path of the
-component, `policy.method : !egm(tol=tol_v)`, `evaluate[V[<]].grid :
-!Cartesian(k=(k_min, k_max, n_k))`, inside a block header or at file level,
-and a handler binding names the program that realizes the operator,
-`policy.handler : "cons-port:egm"`. Each lowers to one `Typer`, or to one
-`Declare` at file level: a `Declaration` whose subject is the `Path` of
-segments the entry writes and whose one classifier is the `Method` or the
-`Grid` the last segment of the path names, or a `Handler` holding the path
-and the program. The word of the method is kept as written, with its keyword
-arguments, for the catalogue to judge. The grid is one outer grid word: a
-`Cartesian`, each keyword argument one factor read by its shape (`_factor`);
-a `PointGrid`, the name of declared points after `nodes`, or none for the
-empty grid; or a `Fibred`, a nested grid word after `base` and after
-`fibre`. Each carries the predicate words written after `require`,
-recognized by their shape alone (`_predicate_shaped`); their meaning, and
-every other check of a grid, is judged at binding.
-
-A form the grammar admits and the lowering reads no term from (a computed
-selector, a selection where a name is written, a comprehension binder typed by
-a role word, a bound written after a comma, several sets in one type that
-no rule reads as one set, a union or a difference with a side that is no set
-of numbers, a type inside the parentheses of the subject of a law, two items
-under one address, a perch mark after a
-selector, a word no vocabulary holds, a path whose last segment names no
-component, a grid of no kind of the language or
-of a kind reserved by name, a grid with a factor of no shape or an argument
-its constructor does not take) is
-refused by `_refusal`: a `ConstructionError` under the rule `syntax`, at the
-range of the item being lowered, whose sentence quotes the author's text and
-whose `write` says what to write, so that the author reads the refusal in the
-language's words. `factory/elaboration.py` adds the file and the marked line.
+component, `policy.method : !egm(tol=tol_v)`, inside a block header or at
+file level. The word of a method is kept as written, for the catalogue to
+judge; the meaning of a grid is judged at binding. A form the grammar
+admits and the lowering reads no term from is refused under the rule
+`syntax`, at the range of the item being lowered, quoting the author's text.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field, fields, is_dataclass
+from dataclasses import dataclass, field, fields, is_dataclass, replace
 from traceback import clear_frames
 from types import MappingProxyType
 from typing import NamedTuple
@@ -58,6 +20,7 @@ from lark import Tree as LarkTree
 from lark.exceptions import VisitError
 
 from bellman.refusals import ConstructionError
+from bellman.syntax.named_arguments import resolve_named_arguments
 from bellman.syntax.parse import CASE_WORDS, CASE_WORDS_ARE_NO_NAMES, parse_text
 from bellman.syntax.source import (
     GRID_WORDS,
@@ -84,6 +47,7 @@ from bellman.syntax.vocabulary import (
     STATE,
     VALUE_ROLES,
     WRITTEN_MARK,
+    spelled_name,
 )
 from bellman.syntax.walk import nodes
 
@@ -93,7 +57,9 @@ from bellman.syntax.walk import nodes
 def parse_with_spans(text, filename=None):
     """Parse `.bl` text into a `ParsedFile`, the pair `(term, spans)`: `term`
     is the FILE that `ToAst().transform` yields for the same text (equal as a
-    dataclass and identical under `to_json`), and `spans` is the SourceSpans
+    dataclass and identical under `to_json`), except that a call giving an
+    argument by name is written by position (`resolve_named_arguments`), and
+    `spans` is the SourceSpans
     table of its authored items, each span naming `filename` (None for text
     with no file). After the items, the table holds the place of each side
     of a block header, each field the side lists and each component of that
@@ -122,7 +88,8 @@ def parse_with_spans(text, filename=None):
         )
         if address in table:
             raise _refusal(
-                f"the address {address!r} names two items, the first at {_at(table[address])} "
+                f"the address {address!r} names two items, the first at "
+                f"{table[address].file}:{table[address].line}:{table[address].column} "
                 f"and the second here; an id names one block, one line of a block or one "
                 f"nested block, and a label one nested block",
                 "give one of the two another id or label",
@@ -134,6 +101,9 @@ def parse_with_spans(text, filename=None):
     # refuses nothing, so that the construction judges a listing as before
     for address, span in _component_spans(term, lowering.part_position, filename):
         table.setdefault(address, span)
+    # a call that gives an argument by name becomes the call by position; the
+    # table was built first, from the items as they are written
+    term = resolve_named_arguments(term, item_addresses(term), table)
     return ParsedFile(term, MappingProxyType(table))
 
 
@@ -146,15 +116,8 @@ class ParsedFile(NamedTuple):
 
 
 def _refusal(sentence, advice, at=None, rule="syntax"):
-    """The refusal of a form the lowering reads no term from, under the rule
-    `syntax`: `sentence` says what the file writes there and why no term is
-    read from it, quoting the author's text, and `advice` what to write
-    instead, the refusal's `write`. `at` is the token or span whose line,
-    column and end the refusal carries; without one,
-    `_ToAstWithPositions.transform` gives it the range of the item being
-    lowered, and the file the parse names. `rule` is the rule the refusal
-    stands under, `syntax` for a form the grammar admits nowhere and
-    `marginal-role-retired` for a retired role word."""
+    """The `ConstructionError` under `rule` of a form the lowering reads no
+    term from: `sentence`, `advice` as its `write`, and the range of `at`."""
     return ConstructionError(
         sentence,
         rule=rule,
@@ -173,11 +136,6 @@ def _predicate_shaped(value):
     return isinstance(value, Nested) or (
         isinstance(value, Values) and all(isinstance(item, Nested) for item in value.items)
     )
-
-
-def _at(span):
-    """`file:line:column` of a span, for an error message."""
-    return f"{span.file}:{span.line}:{span.column}"
 
 
 # --- the span table of a parsed file ---
@@ -221,8 +179,7 @@ class SourceSpan:
 # over a private dict) from term address to SourceSpan, in textual order.
 # After the authored items, the table holds the place of each side of a
 # block header, each field the side lists and each component of that
-# field's typing (unit T of the model interface specification 0.3, the
-# classification table).
+# field's typing.
 SourceSpans = Mapping[str, SourceSpan]
 
 
@@ -302,22 +259,21 @@ _COMPONENT_OF = {
 }
 
 
+def is_typing_entry(typing):
+    """Whether a `Typer`'s typing is a typing entry or a handler binding,
+    `policy.method : !egm`, `policy.grid : !Cartesian(…)`
+    or `policy.handler : "cons-port:egm"`: a `Handler`, or a `Declaration`
+    whose subject is a `Path`; a signature and a field's declaration are
+    neither. The one predicate, read by the lowering, the union, the
+    declaration pass, the fold and the writer of the typing entries."""
+    return isinstance(typing, Handler) or (
+        isinstance(typing, Declaration) and isinstance(typing.subject, Path)
+    )
+
+
 def _component_spans(term, position_of, file):
-    """The (address, SourceSpan) pairs of the components of the block
-    headers' declarations of `term`, in textual order, which
-    `parse_with_spans` writes after the items (the classification table,
-    unit T of the model interface specification 0.3): for each side of a
-    block's signature, `<block>.in` and `<block>.out`, the side as written,
-    from its `(` to the end of its typing; for each field the side lists,
-    `<block>.in.<field>`, the field as written with its typing, named with
-    the perch mark the term holds (`_written_name`); and for each component
-    of that typing, `<field>.domain` for its set, `<field>.role` for its
-    role word and `<field>.perch` for its perch word, the first where a kind
-    is written twice; and for each typing entry and handler binding of the
-    header, `<block>.<subject as written>`, the entry from its subject to
-    the end of its type. A tuple of fields inside a side has no entries.
-    `position_of` answers the meta or the token the lowering kept for a
-    part, None for a part it kept none for, which then has no entry."""
+    """The (address, SourceSpan) pairs of the components of the block headers'
+    declarations of `term`, in textual order."""
 
     def span(place):
         return SourceSpan(
@@ -336,9 +292,7 @@ def _component_spans(term, position_of, file):
                 continue
             # a typing entry or a handler binding of the header, under the
             # block's address and its subject as written, `policy.method`
-            if isinstance(entry.typing, Handler) or (
-                isinstance(entry.typing, Declaration) and isinstance(entry.typing.subject, Path)
-            ):
+            if is_typing_entry(entry.typing):
                 place = position_of(entry)
                 if place is not None:
                     yield f"{address}.{to_source(entry.typing.subject)}", span(place)
@@ -367,11 +321,8 @@ def _component_spans(term, position_of, file):
 
 
 def _names_written(address, item, position_of):
-    """The places of the names a line of a block writes, each `(name as
-    written, line, column, end line, end column)` at the first place the line
-    writes it, `q` or `V[>]`, in the order of the text; empty for every other
-    item. `position_of` answers the meta the lowering kept for a name, None
-    for a term it kept none for."""
+    """The places `(name, line, column, end line, end column)` of the names a
+    line of a block writes, each at its first place, in text order."""
     if "." not in address or not isinstance(item, Statement):
         return ()
     first = {}
@@ -387,11 +338,10 @@ def _names_written(address, item, position_of):
 
 def _written_name(coordinate):
     """The name of a listed field as the term holds it: its stem with the
-    written mark of its perch, `V[>]` or `V[<]`, or the stem alone, as a
-    field of the decision perch is written, bare or `c[~]`."""
-    if coordinate.at is None:
-        return coordinate.stem
-    return coordinate.stem + WRITTEN_MARK[PERCH_OF_SIDE[type(coordinate.at.side)]]
+    written mark of its perch, `V[>]` or `V[<]`, or the stem alone at the
+    decision perch and at no perch."""
+    perch = None if coordinate.at is None else PERCH_OF_SIDE[type(coordinate.at.side)]
+    return spelled_name(coordinate.stem, perch)
 
 
 # --- the transformer from a parse tree to the parsed AST ---
@@ -417,7 +367,7 @@ class _DeclaredValue:
 
 class _RetiredBound(NamedTuple):
     """The bounds a declaration writes after a comma, `γ : ℝ₊, < 2`, the
-    spelling AMD-GRAM-004 retired: each a relation and the term it compares
+    spelling the language retired: each a relation and the term it compares
     the declared name with, in the order written. The lowering refuses a
     declaration that carries one."""
 
@@ -560,9 +510,8 @@ class ToAst(Transformer):
         return self._coordinate_of(children)
 
     def _coordinate_of(self, children):
-        """The coordinate a side or a tuple subject lists: a name typed by
-        its classifiers, or a tuple of coordinates as a `Group`; a
-        selection is refused."""
+        """The coordinate a side or a tuple subject lists: a name typed by its
+        classifiers, or a tuple as a `Group`; a selection is refused."""
         head = children[0]
         classifiers = self._classifiers(children[1]) if len(children) > 1 else []
         coordinate = _coordinate(head, classifiers)
@@ -608,9 +557,18 @@ class ToAst(Transformer):
                     f"write the names alone, `{names} ~ …`, and the type of each shock on a "
                     f"line of its own, as in `{typed[0]} : ℝ`",
                 )
+            marked = _marked_names(subject)
+            if marked:
+                raise _refusal(
+                    f"the distribution is declared for `{_marked_text(subject)}`, whose subject "
+                    f"{' and '.join(f'`{name}`' for name in marked)} carries the mark of a "
+                    f"perch; a `~` line names its shocks by name",
+                    f"write the names of the shocks drawn jointly as a tuple, "
+                    f"`{_subject_text(_unmarked(subject))} ~ …`",
+                )
             subjects = stems(subject)
         elif isinstance(subject, Sym) and isinstance(subject.symbol, Constant):
-            subjects = [subject.symbol.name]  # y[~] ~ law
+            subjects = [subject.symbol.name]
         else:
             name = _selected_name(subject)
             raise _refusal(
@@ -722,11 +680,8 @@ class ToAst(Transformer):
     # --- the typing entries, and the terms their subjects and types lower to ---
 
     def _path_term(self, head):
-        """The `Path` a subject as written names: the segments of a `_Path`,
-        or the one segment of a bare head, each a name with its selectors,
-        `Key` for a name, `Pos` for a number and `Term` for a term; a perch
-        mark is refused, since a path names an operator's component and a
-        field is named inside a selector, `evaluate[V[<]]`."""
+        """The `Path` a subject as written names: the segments of a `_Path`, or
+        the one segment of a bare head; a perch mark is refused."""
         heads = head.heads if isinstance(head, _Path) else (head,)
         return Path(tuple(self._segment(each, heads) for each in heads))
 
@@ -751,9 +706,8 @@ class ToAst(Transformer):
     _COMPONENTS = ("method", "grid")
 
     def _typer(self, subject, typing, extras=()):
-        """The `Typer` of a typing entry: a `Declaration` of the path with
-        one classifier, the `Method` or the `Grid` that the last segment of
-        the path names and the one `!`-word of the typing supplies."""
+        """The `Typer` of a typing entry: a `Declaration` of the path with one
+        classifier, the `Method` or the `Grid` its last segment names."""
         written = to_source(subject)
         component = subject.segments[-1].name
         if any(isinstance(extra, (_DeclaredValue, _RetiredBound)) for extra in extras):
@@ -783,9 +737,9 @@ class ToAst(Transformer):
         if component == "method":
             if any(isinstance(item, ExpressionArgument) for item in nodes(word.arguments)):
                 raise _refusal(
-                    f"the method of `{written}` uses a sum as an argument; "
-                    "a sum of a field and a setting is an argument of a grid",
-                    "Name a setting in place of the sum",
+                    f"the method of `{written}` uses a grid expression as an argument; "
+                    "a grid expression combines a supplied constant and a setting",
+                    "Name a setting in the method",
                     word.token,
                 )
             classifier = Method(Word(name, word.arguments))
@@ -796,7 +750,7 @@ class ToAst(Transformer):
     # the grid words the language builds, each with the method that reads its
     # term: the words are those of the printer's table `GRID_WORDS`, by the
     # term class each method builds; and the words reserved by name for grid
-    # constructors no build implements (AMD-MT-003 build contract §§1-2)
+    # constructors no build implements
     _GRIDS = {
         GRID_WORDS[term]: method
         for term, method in (
@@ -811,14 +765,8 @@ class ToAst(Transformer):
     _RESERVED_GRIDS = ("TensorUnion", "Image", "Smolyak")
 
     def _grid(self, name, arguments, written, at=None, where=""):
-        """The grid term of one grid word with its keyword arguments: a
-        `Cartesian`, a `PointGrid` or a `Fibred`, each with the predicate
-        words written after `require`. `written` is the path of the grid
-        component, `at` the token of the outer word, and `where` the words
-        that place a nested grid, ` in the base of !Fibred`, empty for the
-        outer word. A reserved word and a word that is no grid constructor
-        are refused; the meaning of a term is judged at binding
-        (`stage/grids.py`)."""
+        """The grid term of the grid word `name` with its keyword arguments, a
+        `Cartesian`, `PointGrid` or `Fibred`; any other word is refused."""
         example = f"`{written} : !Cartesian(a=(a_min, a_max, n_a))`"
         if name in self._RESERVED_GRIDS:
             raise _refusal(
@@ -837,13 +785,12 @@ class ToAst(Transformer):
         return getattr(self, self._GRIDS[name])(arguments, written, at, where)
 
     def _cartesian(self, arguments, written, at, where):
-        """The `Cartesian` of `!Cartesian(...)`: one factor per keyword, read
-        by its shape (`_factor`), and the predicate words of `require`,
-        recognized by their shape alone, so that a coordinate named
-        `require` keeps the forms of a factor. At least one factor is
-        written."""
+        """The `Cartesian` of `!Cartesian`: one factor per keyword, read by its
+        shape, and the predicate words of `require`; at least one factor."""
         factors, require = [], ()
         for keyword in arguments:
+            # the predicate words are recognized by their shape alone, so
+            # that a coordinate named `require` keeps the forms of a factor
             if keyword.key == "require" and _predicate_shaped(keyword.value):
                 require = self._requirements(keyword.value, "Cartesian", written)
             else:
@@ -859,9 +806,8 @@ class ToAst(Transformer):
         return Cartesian(tuple(factors), require)
 
     def _points(self, arguments, written, at, where):
-        """The `PointGrid` of `!Points(nodes=P)`: the name of the declared
-        points and the predicate words of `require`; `!Points` alone is the
-        empty grid."""
+        """The `PointGrid` of `!Points(nodes=P)`: the declared points' name, or
+        none for the empty grid, and the predicate words of `require`."""
         nodes, require = None, ()
         for keyword in arguments:
             if keyword.key == "nodes" and isinstance(keyword.value, Name):
@@ -879,9 +825,8 @@ class ToAst(Transformer):
         return PointGrid(nodes, require)
 
     def _fibred(self, arguments, written, at, where):
-        """The `Fibred` of `!Fibred(base=…, fibre=…)`: the grid of the base
-        states and the grid of the control at each of them, each a nested
-        grid word, and the predicate words of `require`."""
+        """The `Fibred` of `!Fibred`: the grids of the base states and of the
+        control at each of them, and the predicate words of `require`."""
         held, require = {}, ()
         for keyword in arguments:
             if keyword.key in ("base", "fibre") and isinstance(keyword.value, Nested):
@@ -913,9 +858,8 @@ class ToAst(Transformer):
         return Fibred(held["base"], held["fibre"], require)
 
     def _requirements(self, value, word, written):
-        """The predicate words written after `require`, by their names, in
-        written order: one word, `!UniformCartesian`, or a tuple of words.
-        A predicate word takes no arguments."""
+        """The names of the predicate words written after `require`, in written
+        order, from one word or a tuple; a word with arguments is refused."""
         words = (value,) if isinstance(value, Nested) else value.items
         for each in words:
             if each.word.arguments:
@@ -927,10 +871,8 @@ class ToAst(Transformer):
         return tuple(each.word.name for each in words)
 
     def _factor(self, keyword, written):
-        """One factor of a grid, read by the shape of its value: a name is
-        the node set or the expectation operator the coordinate takes its
-        nodes from, a pair is a feasible set with a count, a triple is the
-        bounds and the count, a fourth element the spacing word."""
+        """One factor of a grid, by the shape of its value: a name, a set and a
+        count, or the bounds and the count, with or without a spacing word."""
         coordinate, value = keyword.key, keyword.value
         shapes = (
             f"a factor of `{written}` is a triple, `{coordinate}=(lower, upper, count)`, with an "
@@ -950,8 +892,8 @@ class ToAst(Transformer):
         if not all(isinstance(item, (Name, Literal, ExpressionArgument)) for item in arguments):
             raise _refusal(
                 f"the factor `{coordinate}={to_source(value)}` of `{written}` writes a bound or "
-                f"a count that is no name of a setting and no number, and is not a sum of a field "
-                f"and a setting",
+                "a count outside the supported forms: a setting, a number, or a grid expression "
+                "with a supplied constant and a setting",
                 shapes,
             )
         if len(items) == 2:
@@ -1055,23 +997,17 @@ class ToAst(Transformer):
         ]
 
     def _classifier_of_word(self, word):
-        """The classifier the `!`-marked word names, or a refusal of a word
-        the vocabulary does not hold or of a word that carries arguments.
-
-        `word.token` is the TAGBANG token, so the refusal carries the line
-        and the column of the word itself, which `parse_with_spans` releases
-        and `factory/elaboration.py` writes as the position of the refusal.
-        The sentence written after the marked line is the action, which
-        stands on the refusal in `write`."""
+        """The classifier the `!`-marked word names, or a refusal of a word the
+        vocabulary does not hold, a retired role word or one with arguments."""
         token = word.token
         name = str(token)[1:]
         if name in RETIRED_ROLE_WORDS:
             raise _refusal(
                 f"the file writes `!{name}` here, a role word the language has retired: a "
-                f"backward header lists value fields and controls alone, and a derivative "
+                f"backward header lists values and controls alone, and a derivative "
                 f"of a value is written as the term `D_{{x}}V`, with `x` a state coordinate "
                 f"of the perch at which the value stands, such as `D_{{m}}V` or `D_{{a}}V[>]`",
-                "Remove the field from the header, write the line that defined it as a "
+                "Remove the separate name from the header, write the line that defined it as a "
                 "derivative line of the value, such as `D_{m}V = …`, and read the derivative "
                 "where a line needs it as a term such as `D_{a}V[>]`",
                 token,
@@ -1128,7 +1064,7 @@ class ToAst(Transformer):
         return Nested(Word(str(word.token)[1:], word.arguments))
 
     def expression_argument(self, children):
-        return ExpressionArgument(Add(*children))
+        return ExpressionArgument(children[0])
 
     # set expressions
     def open_interval_factor(self, children):
@@ -1287,13 +1223,8 @@ class ToAst(Transformer):
         stem, sels = children[0], children[1:]
         first = sels[0]
         if isinstance(first, Token) and first.type == "PMARK":
-            if str(first) == "~":
-                # the optional decision mark: a field at the decision
-                # perch is written bare, so c[~] is the bare name c
-                expr = Sym(Constant(stem))
-            else:
-                perch = Arrival() if str(first) == "<" else Continuation()
-                expr = Sym(Variable(stem, At(perch), 0))
+            perch = {"<": Arrival, "~": Decision, ">": Continuation}[str(first)]()
+            expr = Sym(Variable(stem, At(perch), 0))
         elif isinstance(first, Token):  # NUMBER
             expr = Select(
                 Sym(Constant(stem)), Pos(_position_literal(number_value(first), stem, first))
@@ -1344,11 +1275,18 @@ class ToAst(Transformer):
     def call(self, children):
         return Call(children[0], tuple(children[1:]))
 
+    def named_argument(self, children):
+        """An argument a call gives by its name, `l=-3` in `TruncatedNormal(0,
+        1, l=-3, u=3)`: the name and the expression, held among the call's
+        arguments until `parse_with_spans` puts it in its place
+        (`resolve_named_arguments`)."""
+        return Keyword(children[0], children[1])
+
     def name(self, children):
         """A name as its text. `if`, `then` and `else` are words of the
         language and no names: one that the parser read as a name, in a
         declaration, a definition, a binder, a header or a formula, is
-        refused where it is written (AMD-GRAM-006)."""
+        refused where it is written."""
         word = str(children[0])
         if word in CASE_WORDS:
             raise _refusal(
@@ -1429,46 +1367,6 @@ class _ToAstWithPositions(ToAst):
             )
         return kept.meta
 
-    @v_args(meta=True)
-    def metadata(self, meta, children):
-        return self._keep(super().metadata(children), meta)
-
-    @v_args(meta=True)
-    def assignment(self, meta, children):
-        return self._keep(super().assignment(children), meta)
-
-    @v_args(meta=True)
-    def function_definition(self, meta, children):
-        return self._keep(super().function_definition(children), meta)
-
-    @v_args(meta=True)
-    def declaration(self, meta, children):
-        return self._keep(super().declaration(children), meta)
-
-    @v_args(meta=True)
-    def block_declaration(self, meta, children):
-        return self._keep(super().block_declaration(children), meta)
-
-    @v_args(meta=True)
-    def law(self, meta, children):
-        return self._keep(super().law(children), meta)
-
-    @v_args(meta=True)
-    def parameterized_law(self, meta, children):
-        return self._keep(super().parameterized_law(children), meta)
-
-    @v_args(meta=True)
-    def block(self, meta, children):
-        return self._keep(super().block(children), meta)
-
-    @v_args(meta=True)
-    def statement(self, meta, children):
-        return self._keep(super().statement(children), meta)
-
-    @v_args(meta=True)
-    def file_binding(self, meta, children):
-        return self._keep(super().file_binding(children), meta)
-
     def _keep(self, item, meta):
         self._positions[id(item)] = _Kept(item, meta)
         return item
@@ -1508,10 +1406,6 @@ class _ToAstWithPositions(ToAst):
         return part
 
     @v_args(meta=True)
-    def coordinate(self, meta, children):
-        return self._keep_part(super().coordinate(children), meta)
-
-    @v_args(meta=True)
     def side(self, meta, children):
         side = super().side(children)
         self._keep_part(side.subject, meta)
@@ -1534,57 +1428,33 @@ class _ToAstWithPositions(ToAst):
                 self._keep_part(classifier, place)
         return classifiers
 
-    @v_args(meta=True)
-    def typing_entry(self, meta, children):
-        return self._keep_part(super().typing_entry(children), meta)
+
+def _kept(rule, keeper):
+    """The callback of `rule` that keeps its result's meta by `keeper`."""
 
     @v_args(meta=True)
-    def binding(self, meta, children):
-        return self._keep_part(super().binding(children), meta)
+    def callback(self, meta, children):
+        return getattr(self, keeper)(getattr(ToAst, rule)(self, children), meta)
 
-    @v_args(meta=True)
-    def named_set(self, meta, children):
-        return self._keep_part(super().named_set(children), meta)
+    return callback
 
-    @v_args(meta=True)
-    def brace_set(self, meta, children):
-        return self._keep_part(super().brace_set(children), meta)
 
-    @v_args(meta=True)
-    def integer_range(self, meta, children):
-        return self._keep_part(super().integer_range(children), meta)
-
-    @v_args(meta=True)
-    def set_functions(self, meta, children):
-        return self._keep_part(super().set_functions(children), meta)
-
-    @v_args(meta=True)
-    def set_product(self, meta, children):
-        return self._keep_part(super().set_product(children), meta)
-
-    @v_args(meta=True)
-    def set_union(self, meta, children):
-        return self._keep_part(super().set_union(children), meta)
-
-    @v_args(meta=True)
-    def set_difference(self, meta, children):
-        return self._keep_part(super().set_difference(children), meta)
-
-    @v_args(meta=True)
-    def interval_open_open(self, meta, children):
-        return self._keep_part(super().interval_open_open(children), meta)
-
-    @v_args(meta=True)
-    def interval_open_closed(self, meta, children):
-        return self._keep_part(super().interval_open_closed(children), meta)
-
-    @v_args(meta=True)
-    def interval_closed_open(self, meta, children):
-        return self._keep_part(super().interval_closed_open(children), meta)
-
-    @v_args(meta=True)
-    def interval_closed_closed(self, meta, children):
-        return self._keep_part(super().interval_closed_closed(children), meta)
+# the item rules, whose items `_keep` keeps, and the rules of the parts of a
+# block header's sides, which `_keep_part` keeps
+_ITEM_RULES = (
+    "metadata", "assignment", "function_definition", "declaration", "block_declaration",
+    "law", "parameterized_law", "block", "statement", "file_binding",
+)
+_PART_RULES = (
+    "coordinate", "typing_entry", "binding", "named_set", "brace_set", "integer_range",
+    "set_functions", "set_product", "set_union", "set_difference", "interval_open_open",
+    "interval_open_closed", "interval_closed_open", "interval_closed_closed",
+)
+for _rule in _ITEM_RULES:
+    setattr(_ToAstWithPositions, _rule, _kept(_rule, "_keep"))
+for _rule in _PART_RULES:
+    setattr(_ToAstWithPositions, _rule, _kept(_rule, "_keep_part"))
+del _rule
 
 
 # --- the functions the callbacks call ---
@@ -1632,15 +1502,14 @@ def _split_entries(body):
 
 
 def _coordinate(head, classifiers=()):
-    """The coordinate a name as written declares, typed by `classifiers`: a
-    bare name, a name with a perch mark, or a name marked `[~]`, which is the
-    bare name; None for any other head, a selection or a dotted path."""
+    """The coordinate a name as written declares, typed by `classifiers`, or
+    None for any other head, a selection or a dotted path."""
     if isinstance(head, str):
         return Coordinate(head, None, tuple(classifiers))
     if isinstance(head, Sym) and isinstance(head.symbol, Variable):
         return Coordinate(head.symbol.name, head.symbol.when, tuple(classifiers))
     if isinstance(head, Sym) and isinstance(head.symbol, Constant):
-        return Coordinate(head.symbol.name, None, tuple(classifiers))  # c[~]
+        return Coordinate(head.symbol.name, None, tuple(classifiers))
     return None
 
 
@@ -1675,7 +1544,7 @@ def _component_text(component):
 def intersection_of_sets(subject, classifiers):
     """The classifiers of a declaration whose type holds several sets,
     `β : (0,1) @ (0, R^(ρ-1))`, with those sets read as the one set the
-    declared name lies in, their intersection (AMD-GRAM-004 §3; `_one_set`).
+    declared name lies in, their intersection (`_one_set`).
     The one set stands where the first set was written, and the words of
     the type keep their places. A type with one set, or none, is returned as
     it is. Several sets that no rule reads as one set are refused
@@ -1692,8 +1561,7 @@ def intersection_of_sets(subject, classifiers):
 
 def _with_one_set(components, is_set, one):
     """The components of a type with `one` where its first set stood and its
-    other sets left out; the words keep their places. `is_set` tells a set
-    from a word."""
+    other sets left out, `is_set` telling a set from a word."""
     out = []
     for each in components:
         if not is_set(each):
@@ -1705,16 +1573,8 @@ def _with_one_set(components, is_set, one):
 
 
 def _several_sets_refusal(subject, sets):
-    """The refusal of several sets in one type that no rule reads as one
-    set, or None where `_one_set` reads them: a declaration of more than one
-    name; a name typed inside its parentheses; a set of labels, a product or
-    a set of functions among the sets, which no interval restricts; two
-    sets that are no intervals; and intervals that have no number in common,
-    `(0,1) @ (2,3)` or `(0,1) @ (1/2, 1/3)`, which their endpoints that are
-    number literals decide (`_number_literal`). Sets that are equal terms
-    count once, so that `ℝ₊₊ @ ℝ₊₊` is the one set `ℝ₊₊`. They count once
-    before any other rule is read, so `(a, b) : ℝ₊₊ @ ℝ₊₊` declares both
-    names in `ℝ₊₊`."""
+    """The refusal of several sets in one type that no rule reads as one set,
+    or None where `_one_set` reads them."""
     stem = _subject_text(subject)
 
     def carried():
@@ -1723,6 +1583,8 @@ def _several_sets_refusal(subject, sets):
         written = ", ".join(f"`{to_source(each)}`" for each in sets[:-1])
         return f"the declaration of {stem} carries the sets {written} and `{to_source(sets[-1])}`"
 
+    # sets that are equal terms count once, before any other rule is read, so
+    # `(a, b) : ℝ₊₊ @ ℝ₊₊` declares both names in `ℝ₊₊`
     distinct = list(dict.fromkeys(sets))
     if len(distinct) < 2:
         return None
@@ -1798,13 +1660,10 @@ _UNRESTRICTED_KINDS = {
 
 
 def _refuse_side_without_numbers(sign, left, right):
-    """Refuses a union, written with the sign `\\/`, or a difference, written
-    with `\\`, one of whose two sides is a set of labels, a product or a set
-    of functions: a union and a difference are formed among sets of numbers.
-    A side that is a name is admitted here; the typing walk refuses one that
-    names no set of numbers (`typing.context`). The sentence quotes the two
-    sides in their printed form and says which one holds no number: a member
-    of the union, or the left or the right side of the difference."""
+    """Refuses a union, `\\/`, or a difference, `\\`, one of whose two sides is
+    a set of labels, a product or a set of functions."""
+    # a side that is a name is admitted here; the typing walk refuses one that
+    # names no set of numbers (`typing.context`)
     union = sign == "\\/"
     for place, side in (("left side", left), ("right side", right)):
         kind = _UNRESTRICTED_KINDS.get(type(side))
@@ -1821,22 +1680,11 @@ def _refuse_side_without_numbers(sign, left, right):
 
 def _one_set(subject, sets):
     """The one set that several sets of one type are kept as, their
-    intersection: a base restricted by conditions on the declared name,
-    `{β ∈ (0,1) | β < R^(ρ-1)}` (AMD-GRAM-004 §3). Each side of the
-    intervals is read on its own (`_side`), so the one set is the same in
-    whatever order the sets are written and however their endpoints are
-    grouped into intervals.
-
-    The base is the set that is no interval. Where every set is an
-    interval, the base is the interval of the first endpoint of each side:
-    the tightest number, else the infinity of that side, else the first
-    formula. Every other endpoint gives one condition, the lower ones before
-    the upper ones, except the infinity of its own side, `-inf` below and
-    `inf` above, which restricts only where it is open and the base may hold
-    it (`source.may_hold_infinity`). Where no condition is left the one set
-    is the base."""
+    intersection: a base restricted by conditions on the declared name."""
     intervals = [each for each in sets if is_interval(each)]
     other = [each for each in sets if not is_interval(each)]
+    # each side is read on its own, so the one set is the same in whatever
+    # order the sets are written and however their endpoints are grouped
     lower, upper = _side(intervals, negative=True), _side(intervals, negative=False)
     if other:
         base = other[0]
@@ -1857,17 +1705,8 @@ def _one_set(subject, sets):
 
 
 def _side(intervals, negative):
-    """The endpoints that intervals write on one side, the lower one with
-    `negative`, each with its bracket, in the order `_one_set` reads them:
-    the tightest number, the greatest lower endpoint or the least upper one;
-    where no number is written, the infinity of that side; then every other
-    endpoint, a formula, in the order of its printed text.
-
-    An endpoint written several times stands once, with an open bracket
-    where one of them is open, the stricter of the two. A number that is not
-    the tightest and an infinity beside a number restrict nothing and are
-    left out. The numbers are compared by value and none is printed, so a
-    number that has no spelling, `1e400`, is ordered with the others."""
+    """The endpoints that `intervals` write on one side, the lower one with
+    `negative`, each with its bracket, in the order `_one_set` reads them."""
     written = [
         (each.bounds.lower, isinstance(each.bounds.left, Open))
         if negative
@@ -1883,6 +1722,8 @@ def _side(intervals, negative):
     for end, strict in sorted(others, key=lambda entry: to_source(entry[0])):
         formulas[end] = formulas.get(end, False) or strict
     first = []
+    # the numbers are compared by value and none is printed, so a number that
+    # has no spelling, `1e400`, is ordered with the others
     if numbers:
         values = [_endpoint_value(end) for end, _ in numbers]
         tightest = max(values) if negative else min(values)
@@ -1897,10 +1738,8 @@ def _side(intervals, negative):
 
 
 def _endpoint_value(term):
-    """The value of an endpoint that is a number literal (`_number_literal`):
-    a number as written, or a ratio of two integers, each with or without a
-    sign. A ratio is valued in floating-point arithmetic, as a decimal is,
-    so that `1/10` and `0.1` are one number."""
+    """The value of an endpoint that is a number literal (`_number_literal`),
+    a ratio valued in floating point, so `1/10` and `0.1` are one number."""
     if isinstance(term, Neg):
         return -_endpoint_value(term.operand)
     if isinstance(term, Div):
@@ -1918,10 +1757,46 @@ def _subject_text(subject):
     return names[0] if len(names) == 1 else "(" + ", ".join(names) + ")"
 
 
+def _marked_names(subject):
+    """The coordinates of a subject that carry the mark of a perch, each as
+    written, `y[~]`."""
+    found = []
+    for each in subject.coordinates:
+        if isinstance(each, Group):
+            found.extend(_marked_names(each.inner))
+        elif each.at is not None:
+            found.append(each.stem + WRITTEN_MARK[PERCH_OF_SIDE[type(each.at.side)]])
+    return found
+
+
+def _marked_text(subject):
+    """A subject as written, each mark of a perch kept, `(y[~], z)`."""
+    names = [
+        _marked_text(each.inner)
+        if isinstance(each, Group)
+        else each.stem
+        + ("" if each.at is None else WRITTEN_MARK[PERCH_OF_SIDE[type(each.at.side)]])
+        for each in subject.coordinates
+    ]
+    return names[0] if len(names) == 1 else "(" + ", ".join(names) + ")"
+
+
+def _unmarked(subject):
+    """A subject with the mark of a perch removed from each coordinate."""
+    return replace(
+        subject,
+        coordinates=tuple(
+            replace(each, inner=_unmarked(each.inner))
+            if isinstance(each, Group)
+            else replace(each, at=None)
+            for each in subject.coordinates
+        ),
+    )
+
+
 def _typed_names(subject):
-    """The coordinates of a subject that carry a type inside its
-    parentheses, `y` of `(y : ℝ, z)`, each by its name as written, a tuple
-    inside the tuple by its names in parentheses."""
+    """The coordinates of a subject that carry a type inside its parentheses,
+    each by its name as written."""
     found = []
     for each in subject.coordinates:
         if isinstance(each, Group):
@@ -1934,17 +1809,8 @@ def _typed_names(subject):
 
 
 def _retired_bound_refusal(subject, components, bounds):
-    """The refusal of a declaration that writes a bound after a comma,
-    `γ : ℝ₊, < 2`, the spelling AMD-GRAM-004 retired; `components` are the
-    components of its type as written. It quotes each bound.
-
-    Where the declaration's sets and one interval for each bound are read as
-    one set (`_one_set`), the refusal gives the type to write: the words in
-    their places and, where the first set stood, that one set as `to_source`
-    writes it, `ℝ₊ @ (-inf, 2)`. The interval of a bound is closed at its
-    infinite end, which restricts no set, so the type declares the set the
-    retired line declared. Elsewhere the refusal says how a bound is
-    written."""
+    """The refusal of a declaration that writes `bounds` after a comma, with
+    the type to write where its sets and the bounds' intervals are one set."""
     name = bound_name(subject)
     signs = {symbol: sign for sign, symbol in RELATION_OF_SYMBOL.items() if sign.isascii()}
     written = " and ".join(
@@ -1954,6 +1820,8 @@ def _retired_bound_refusal(subject, components, bounds):
         for relation, bound in bounds
     )
     infinity = Sym(Constant("inf"))
+    # the interval of a bound is closed at its infinite end, which restricts
+    # no set, so the type declares the set the retired line declared
     intervals = [
         Interval(
             Range(bracket_of(relation), bound, infinity, Closed())
@@ -1975,8 +1843,7 @@ def _retired_bound_refusal(subject, components, bounds):
     return _refusal(
         f"the declaration of {_subject_text(subject)} writes the "
         f"{'bound' if len(bounds) == 1 else 'bounds'} {written} after a comma, a spelling the "
-        f"language has retired; a bound on a declared name is an interval written after `@` "
-        f"(AMD-GRAM-004)",
+        f"language has retired; a bound on a declared name is an interval written after `@`",
         advice,
     )
 
@@ -1991,8 +1858,7 @@ def number_value(tok):
 
 def _number_literal(term):
     """Whether a member of a brace list, or an endpoint of an interval, is a
-    number written as a literal, with or without a sign: an integer, a
-    decimal, or a ratio of two integers."""
+    signed or unsigned integer, decimal or ratio of two integers."""
     if isinstance(term, Neg):
         term = term.operand
     if isinstance(term, Number):
@@ -2008,11 +1874,8 @@ def _number_literal(term):
 
 
 def _position_literal(value, family_text, at=None):
-    """The position a literal in a selector names: its value as an integer
-    where the literal is a whole number, `q[2]` and `q[2.0]`. A literal that is
-    no whole number, `q[2.5]`, names no position and is refused, since a
-    position is counted and a numerical key is written by a name declared on
-    the index set."""
+    """The position a literal in a selector names, its value as an integer; a
+    literal that is no whole number, `q[2.5]`, is refused."""
     if float(value) != int(value):
         raise _refusal(
             f"the selection `{family_text}[{value}]` selects by `{value}`, which is no whole "

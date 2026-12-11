@@ -271,7 +271,7 @@ def _applied(step, points, masses, origin, shocks, policies):
     if step.parameter_values is None:
         raise ValueError(
             f"the law of motion of {where} reads the parameters {', '.join(step.parameters)}, "
-            "which have no values; calibrate the stage before its forward record is read"
+            "which have no values; bind the parameters of the stage before its forward record is read"
         )
     count = masses.shape[0]
     drawn = {}

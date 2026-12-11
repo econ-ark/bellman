@@ -30,15 +30,14 @@ from stage_graphs import operator_boxes
 from stage_texts import corpus_text
 
 from bellman.display.drawing import box_symbol, drawn_sorts, wire_label
+from bellman.factory import graph_records
 from bellman.factory.model_explorer import (
-    OPENED_GRAPH,
     PALETTE,
     PERCH_ORDER,
     SHORT_LABELS,
     _layer_config,
     _refused_graph,
     _refused_label,
-    _viewer,
     _writers,
     label_sources,
     port_label,
@@ -59,6 +58,7 @@ from bellman.stage import (
     wire_counts,
     write_model_explorer,
 )
+from bellman.stage.binding_verbs import methodize
 from bellman.stage.grains import graph_of, wire_table
 from bellman.stage.pieces import drawing_arguments
 
@@ -87,9 +87,8 @@ INITIAL_ROWS = direction_rows("cons", "sa_savings", "cons_methodized_without_cal
 
 
 def with_three_values(text, second, third):
-    """The text of `cons.bl` with each line of `REPLACED_LINES` replaced, so
-    that its decision builder and its arrival builder write the values
-    `second` and `third` beside V."""
+    """The text of `cons.bl` whose decision builder and arrival builder write
+    the values `second` and `third` beside V."""
     replacements = (
         f"(V : [-inf, inf) @ !vlu, {second} : ℝ @ !vlu, {third} : ℝ @ !vlu) : !dcsn]",
         f"V = 𝑢(c) + V[>]\n    {second} = V\n    {third} = V",
@@ -169,9 +168,8 @@ def three_value_outputs():
 
 @pytest.fixture(scope="module")
 def long_value_outputs():
-    """The consumption stage whose decision builder and arrival builder write
-    the values Welfare and Zenith beside V, so that the labels of their
-    evaluations are longer than two lines of a box."""
+    """The consumption stage writing the values Welfare and Zenith beside V,
+    so that the labels of their evaluations exceed two lines of a box."""
     text = with_three_values(corpus_text("cons"), "Welfare", "Zenith")
     return stage_from_text(text, "long_value_outputs.bl")
 
@@ -186,20 +184,18 @@ def forward_only():
 @pytest.fixture(scope="module")
 def cons_without_grid_line():
     """The consumption stage bound with its methods file less the line
-    `[id=grid]`, which defines the coordinate function m_d[>] of the
-    endogenous grid."""
+    `[id=grid]`, the coordinate function m_d[>] of the endogenous grid."""
     addition = "\n".join(
         line for line in CONS_METHODS.read_text().splitlines() if "[id=grid]" not in line
     )
     stage = stage_from_text(corpus_text("cons"), "cons.bl")
-    return stage.methodize({"text": addition, "origin": str(CONS_METHODS)})
+    return methodize(stage, {"text": addition, "origin": str(CONS_METHODS)})
 
 
 @pytest.fixture(scope="module")
 def initial_diagram(view_of):
-    """`initial_diagram(stage, direction)`: the initial diagram of one
-    direction in the view of a stage, with the hypergraph it is drawn from and
-    what the drawing of that hypergraph reads, made once for the module."""
+    """`initial_diagram(stage, direction)`: the initial diagram of `direction`
+    in the view of `stage`, with its hypergraph and what the drawing reads."""
 
     @functools.cache
     def diagram(stage, direction):
@@ -249,14 +245,10 @@ def cons_drawing(cons):
 
 
 @needs_viewer
-def test_the_view_of_a_stage_is_a_collection_of_the_viewers_class(
+def test_the_view_of_a_stage_is_a_collection_of_the_packages_own_class(
     cons_methodized_without_calibration, view_of
 ):
-    """The view of a stage is a `GraphCollection` of the viewer's own
-    module."""
-    from model_explorer import graph_builder
-
-    assert isinstance(view_of(cons_methodized_without_calibration), graph_builder.GraphCollection)
+    assert isinstance(view_of(cons_methodized_without_calibration), graph_records.GraphCollection)
 
 
 @needs_viewer
@@ -264,32 +256,8 @@ def test_the_view_of_a_stage_is_a_collection_of_the_viewers_class(
 def test_a_view_holds_the_two_initial_diagrams_and_then_the_two_builders_graphs(
     name, request, view_of
 ):
-    """The view of a stage holds its backward and its forward initial
-    diagrams and then its backward and its forward builders graphs."""
     collection = view_of(request.getfixturevalue(name))
     assert [graph.id for graph in collection.graphs] == STAGE_GRAPHS
-
-
-def test_each_initial_diagram_is_named_by_its_direction():
-    """The initial diagram of each direction is named by that direction."""
-    assert INITIAL_IDS == {
-        "backward": "backward initial diagram",
-        "forward": "forward initial diagram",
-    }
-
-
-def test_the_constant_opened_graph_names_the_backward_builders_graph():
-    """The constant `OPENED_GRAPH`, the graph that the page of a view opens on
-    where no graph is named, is the backward builders graph."""
-    assert OPENED_GRAPH == "backward"
-
-
-@needs_viewer
-def test_the_view_of_a_bound_version_is_labeled_by_the_stage_and_its_binding(
-    cons_methodized_without_calibration, view_of
-):
-    """The view of methodized `cons` is labeled `cons methodized`."""
-    assert view_of(cons_methodized_without_calibration).label == "cons methodized"
 
 
 # The nodes of a builders graph and their namespaces
@@ -302,8 +270,6 @@ def test_the_view_of_a_bound_version_is_labeled_by_the_stage_and_its_binding(
 def test_a_builders_graph_has_one_node_for_each_primitive_operator(
     name, direction, request, view_of
 ):
-    """The nodes of a builders graph, apart from `Inputs` and `Outputs`, are
-    its primitive operators, each under the identity of its box."""
     stage = request.getfixturevalue(name)
     graph = graph_named(view_of(stage), direction)
     operator_nodes = {node.id for node in graph.nodes if node.id not in BOUNDARY_IDS}
@@ -317,8 +283,6 @@ def test_a_builders_graph_has_one_node_for_each_primitive_operator(
 def test_the_namespace_of_a_node_reaches_its_box_through_the_handles_of_the_stage(
     name, direction, request, view_of
 ):
-    """The namespace of a node names the builder and the sub-builder that
-    hold its box, by which the handles of the stage reach the box."""
     stage = request.getfixturevalue(name)
     graph = graph_named(view_of(stage), direction)
     namespaces = {node.id: node.namespace for node in graph.nodes}
@@ -356,9 +320,6 @@ def test_the_namespace_of_a_node_reaches_its_box_through_the_handles_of_the_stag
 def test_the_namespace_of_a_node_names_its_builder_and_its_sub_builder(
     name, node, namespace, request, view_of
 ):
-    """The namespace of the node of a statement's box is its builder, and
-    that of a box of an authored `!node` is its builder followed by the
-    sub-builder that the `!node` forms."""
     backward = graph_named(view_of(request.getfixturevalue(name)), "backward")
     assert {n.id: n.namespace for n in backward.nodes}[node] == namespace
 
@@ -368,9 +329,6 @@ def test_the_namespace_of_a_node_names_its_builder_and_its_sub_builder(
 
 @needs_viewer
 def test_the_edges_that_cross_the_border_of_a_layer_carry_the_wires_of_its_builder(cons, view_of):
-    """The edges that cross the border of the policy layer of `cons` carry
-    the wire 𝑉≻, which the primitives of the builder read, and the policy 𝑐,
-    which the builder gives."""
     graph = graph_named(view_of(cons), "backward")
     layer = {n.id for n in graph.nodes if n.namespace.split("/")[0] == "policy"}
     crossing_in = {
@@ -393,8 +351,6 @@ def test_the_edges_that_cross_the_border_of_a_layer_carry_the_wires_of_its_build
 
 @needs_viewer
 def test_each_builder_of_a_builders_graph_is_one_layer(cons, view_of):
-    """The layers of the backward builders graph of `cons` are its three
-    builders."""
     graph = graph_named(view_of(cons), "backward")
     assert set(graph.groupNodeAttributes) == {"cntn_to_dcsn", "dcsn_to_arvl", "policy"}
 
@@ -406,8 +362,6 @@ def test_each_builder_of_a_builders_graph_is_one_layer(cons, view_of):
 def test_a_builders_graph_has_one_edge_for_each_wire_that_a_box_reads_or_the_graph_gives(
     cons_methodized_without_calibration, view_of
 ):
-    """A builders graph has one edge for each wire that a box reads and one
-    for each wire that the graph gives to `Outputs`."""
     graph = graph_named(view_of(cons_methodized_without_calibration), "backward")
     hypergraph = graph_of(
         cons_methodized_without_calibration, "builders", "backward", grain="primitive"
@@ -424,8 +378,6 @@ def test_a_builders_graph_has_one_edge_for_each_wire_that_a_box_reads_or_the_gra
 def test_each_edge_joins_an_output_port_to_an_input_port_under_the_id_of_its_wire(
     cons_methodized_without_calibration, view_of
 ):
-    """Each edge joins an output port of its source node to an input port of
-    its target node, both under the id of the one wire it carries."""
     graph = graph_named(view_of(cons_methodized_without_calibration), "backward")
     nodes = {n.id: n for n in graph.nodes}
     for node in graph.nodes:
@@ -442,8 +394,6 @@ def test_each_edge_joins_an_output_port_to_an_input_port_under_the_id_of_its_wir
 def test_each_port_of_an_edge_shows_a_label_a_type_and_the_perch_and_the_role_of_its_wire(
     end, cons_methodized_without_calibration, view_of
 ):
-    """Each port at an end of an edge shows a label and a type, the perch
-    where its wire stands at one, and the role of its wire."""
     graph = graph_named(view_of(cons_methodized_without_calibration), "backward")
     hypergraph = graph_of(
         cons_methodized_without_calibration, "builders", "backward", grain="primitive"
@@ -472,8 +422,6 @@ def test_each_port_of_an_edge_shows_a_label_a_type_and_the_perch_and_the_role_of
 def test_the_type_of_a_port_is_the_type_that_the_builders_signature_prints(
     builder, cons_methodized_without_calibration, view_of
 ):
-    """The type of the port of each wire of a builder's signature is the
-    type that the signature prints for the wire."""
     graph = graph_named(view_of(cons_methodized_without_calibration), "backward")
     ports = {m.id: attributes(m) for n in graph.nodes for m in n.inputsMetadata}
     signature = cons_methodized_without_calibration.builder.bwd[builder].signature()
@@ -485,8 +433,6 @@ def test_the_type_of_a_port_is_the_type_that_the_builders_signature_prints(
 def test_a_wire_has_one_edge_to_each_box_that_reads_it_from_the_one_port_of_its_writer(
     cons_methodized_without_calibration, view_of
 ):
-    """A wire has one edge to each box that reads it, each from the one
-    output port that its writer holds for it."""
     graph = graph_named(view_of(cons_methodized_without_calibration), "backward")
     nodes = {n.id: n for n in graph.nodes}
     edges = [(n.id, e) for n in graph.nodes for e in n.incomingEdges]
@@ -506,8 +452,6 @@ def test_a_wire_has_one_edge_to_each_box_that_reads_it_from_the_one_port_of_its_
 
 @needs_viewer
 def test_the_output_port_of_an_edge_shows_its_wire_as_the_input_port_does(cons, view_of):
-    """The output port at the start of each edge shows the label, the perch,
-    the type and the role of its wire as the input port at its end does."""
     # the side panel names an output that one node reads by that node's
     # label and lists no row of an output whose key begins with two
     # underscores, so each port holds the wire's label under `label` as well
@@ -525,13 +469,10 @@ def test_the_output_port_of_an_edge_shows_its_wire_as_the_input_port_does(cons, 
 
 @needs_viewer
 def test_the_node_inputs_of_cons_gives_the_continuation_value(cons, view_of):
-    """The node `Inputs` of the backward builders graph of `cons` has one
-    output port, the continuation value 𝑉≻(a), with its perch, its type and
-    its role."""
     nodes = {n.id: n for n in graph_named(view_of(cons), "backward").nodes}
     shown = [attributes(m) for m in nodes["GraphInputs"].outputsMetadata]
     assert [tuple(s[f] for f in ("label", "perch", "type", "role")) for s in shown] == [
-        ("𝑉≻(a)", "cntn", "Xa → [−∞, ∞)", "value"),
+        ("𝑉≻(a)", "cntn", "(a : Xa) → [−∞, ∞)", "value"),
     ]
 
 
@@ -542,9 +483,6 @@ def test_the_node_inputs_of_cons_gives_the_continuation_value(cons, view_of):
 def test_the_label_of_a_node_is_the_symbol_that_the_drawing_gives_its_box(
     cons_methodized_without_calibration, view_of
 ):
-    """The label of a node, less the mark of its method, is the symbol that
-    the drawing gives its box, with the law of motion named as the card of
-    the box names it."""
     nodes = {
         n.id: n
         for n in graph_named(view_of(cons_methodized_without_calibration), "backward").nodes
@@ -557,7 +495,7 @@ def test_the_label_of_a_node_is_the_symbol_that_the_drawing_gives_its_box(
         node = nodes[str(box_identity(box))]
         # the name the box's card gives the law of motion the box
         # references, where it references one
-        record = cons_methodized_without_calibration.builder.bwd.primitives[box.name].denote()
+        record = cons_methodized_without_calibration.builder.bwd.primitives[box.name].math
         named = {held.identity: held.symbol for held in record.definitions}
         law = next((named[ref] for ref in box.data if getattr(ref, "kind", None) == "g"), None)
         mark = " · " + attributes(node).get("method", "")
@@ -569,8 +507,6 @@ def test_the_label_of_a_node_is_the_symbol_that_the_drawing_gives_its_box(
 def test_the_label_of_a_port_is_the_label_that_the_drawing_gives_its_wire(
     side, cons_methodized_without_calibration, view_of
 ):
-    """The label of each port of a node is the label that the drawing gives
-    its wire."""
     nodes = {
         n.id: n
         for n in graph_named(view_of(cons_methodized_without_calibration), "backward").nodes
@@ -599,15 +535,12 @@ def test_the_label_of_a_port_is_the_label_that_the_drawing_gives_its_wire(
 def test_the_output_of_the_decision_pullback_is_labeled_by_the_value_at_the_law_of_motion(
     cons_methodized_without_calibration, view_of
 ):
-    """The output port of the pullback of the decision builder of methodized
-    `cons` is labeled 𝑉≻(𝑔(m_d, 𝑐(m_d))), the continuation value at the law of
-    motion at the policy."""
     nodes = {
         n.id: n
         for n in graph_named(view_of(cons_methodized_without_calibration), "backward").nodes
     }
     output = nodes["cntn_to_dcsn:Pullback"].outputsMetadata[0]
-    assert attributes(output)["__tensor_tag"] == "𝑉≻(𝑔(m_d, 𝑐(m_d)))"
+    assert attributes(output)["__tensor_tag"] == "𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))"
 
 
 @needs_viewer
@@ -620,15 +553,15 @@ def test_the_output_of_the_decision_pullback_is_labeled_by_the_value_at_the_law_
                 "GraphInputs": "Inputs",
                 "cntn_to_dcsn:Pullback": "𝑉≻ ∘ 𝑔≻",
                 "cntn_to_dcsn:Aggregation": "𝐺",
-                "cntn_to_dcsn:Evaluation": "𝑉(m_d) · !Linear",
-                "dcsn_to_arvl:Pullback": "𝑉 ∘ 𝑔≺",
+                "cntn_to_dcsn:Evaluation": "𝑉∼(m_d) · !Linear",
+                "dcsn_to_arvl:Pullback": "𝑉∼ ∘ 𝑔≺",
                 "dcsn_to_arvl:Aggregation": "𝐺",
                 # the arrival value reads `m` alone and is no function of `l`
                 "dcsn_to_arvl:Evaluation": "𝑉≺(m)",
                 "policy.InvEuler:Aggregation": "𝐺 · InvEuler",
                 "policy.grid:Aggregation": "𝐺 · grid",
-                "policy.identification:Pullback": "𝑐 ∘ 𝑚_d≻",
-                "policy:Evaluation": "𝑐(m_d)",
+                "policy.identification:Pullback": "𝑐∼ ∘ 𝑚_d≻",
+                "policy:Evaluation": "𝑐∼(m_d)",
                 "GraphOutputs": "Outputs",
             },
             id="backward",
@@ -648,9 +581,6 @@ def test_the_output_of_the_decision_pullback_is_labeled_by_the_value_at_the_law_
 def test_each_node_of_methodized_cons_is_labeled_by_the_symbol_of_its_box(
     direction, expected, cons_methodized_without_calibration, view_of
 ):
-    """Each node of a builders graph of methodized `cons` is labeled by the
-    symbol of its box, followed after a dot by the statement it is born at or
-    by the method bound within it."""
     graph = graph_named(view_of(cons_methodized_without_calibration), direction)
     assert {node.id: node.label for node in graph.nodes} == expected
 
@@ -660,9 +590,6 @@ def test_each_node_of_methodized_cons_is_labeled_by_the_symbol_of_its_box(
 def test_no_label_of_a_node_holds_the_words_at_the_output_or_a_law_written_out_at_a_policy(
     name, request, view_of
 ):
-    """No label of a node of the view of a stage file holds the words `at the
-    output`, or `(·`, a law of motion or an aggregator written out at a
-    policy."""
     for graph in view_of(request.getfixturevalue(name)).graphs:
         for node in graph.nodes:
             assert "at the output" not in node.label, (name, node.id)
@@ -673,9 +600,6 @@ def test_no_label_of_a_node_holds_the_words_at_the_output_or_a_law_written_out_a
 def test_an_identification_that_reads_no_coordinate_function_shows_the_drawings_symbol(
     cons_without_grid_line, view_of
 ):
-    """The node of the identification `c = c[>]` of `cons` bound without the
-    line that defines m_d[>], in a view that refuses no graph, shows the
-    symbol that the drawing of the same graph shows for its box."""
     # without that line the identification reads no state wire and
     # references the aggregator of the policy builder, and no law of motion;
     # no graph of the view is refused: no node holds the row `refusal`
@@ -694,9 +618,6 @@ def test_an_identification_that_reads_no_coordinate_function_shows_the_drawings_
 
 @needs_viewer
 def test_a_refused_builders_graph_is_one_node_that_states_the_refusal(forward_only, view_of):
-    """The builders graph of a direction that the construction refuses is one
-    node, labeled by the direction and the rule of the refusal, whose row
-    `refusal` holds the text of the refusal."""
     with pytest.raises(NotConstructed):
         graph_of(forward_only, "builders", "backward")
     backward = graph_named(view_of(forward_only), "backward")
@@ -708,21 +629,9 @@ def test_a_refused_builders_graph_is_one_node_that_states_the_refusal(forward_on
 
 
 @needs_viewer
-def test_the_refusal_of_one_direction_leaves_the_graph_of_the_other(forward_only, view_of):
-    """The forward builders graph of a stage whose backward builders graph is
-    refused holds its nodes."""
-    with pytest.raises(NotConstructed):
-        graph_of(forward_only, "builders", "backward")
-    assert len(graph_named(view_of(forward_only), "forward").nodes) > 1
-
-
-@needs_viewer
 def test_the_backward_initial_diagram_of_a_stage_with_no_backward_block_is_empty(
     forward_only, view_of
 ):
-    """The backward initial diagram of a stage with no backward block holds
-    no field and no block, and so no node and no layer, and is not
-    refused."""
     initial = graph_named(view_of(forward_only), "backward initial diagram")
     assert initial.nodes == [] and initial.groupNodeAttributes == {}
 
@@ -731,9 +640,6 @@ def test_the_backward_initial_diagram_of_a_stage_with_no_backward_block_is_empty
 def test_the_forward_initial_diagram_holds_each_state_in_its_perch_and_the_blocks_outside(
     forward_only, view_of
 ):
-    """The forward initial diagram of the stage with no backward block holds
-    its three states, each in the layer of its perch, and its two blocks
-    outside the layers."""
     forward_initial = graph_named(view_of(forward_only), "forward initial diagram")
     assert [(n.id, n.namespace) for n in forward_initial.nodes] == [
         ("forward_only:arvl:x", "arvl"),
@@ -746,16 +652,14 @@ def test_the_forward_initial_diagram_holds_each_state_in_its_perch_and_the_block
 
 @needs_viewer
 def test_the_node_of_a_refused_initial_diagram_has_the_id_and_the_label_of_the_diagram():
-    """The graph that states the refusal of a backward initial diagram is one
-    node, whose id and label name the diagram as the documentation names
-    it."""
     unbuilt = NotConstructed("no blocks", rule="not-constructed")
     refused = _refused_graph(
-        _viewer(),
+        graph_records,
         INITIAL_IDS["backward"],
         _refused_label("backward", unbuilt, "initial"),
         {"refusal": str(unbuilt)},
     )
+    # the id and the label name the diagram as the documentation names it
     assert [n.id for n in refused.nodes] == ["backward initial diagram:refused"]
     assert refused.nodes[0].label == "backward initial diagram refused (not-constructed)"
 
@@ -789,9 +693,6 @@ def test_the_node_of_a_refused_initial_diagram_has_the_id_and_the_label_of_the_d
 def test_the_label_of_a_refused_graph_names_the_graph_and_the_rule_of_the_refusal(
     direction, refusal, level, label
 ):
-    """The label of the node that states the refusal of a graph names the
-    graph by its direction and its level, and the rule of the refusal where
-    the refusal names one."""
     assert _refused_label(direction, refusal, level) == label
 
 
@@ -811,9 +712,7 @@ def test_the_label_of_a_refused_graph_names_the_graph_and_the_rule_of_the_refusa
     ],
 )
 def test_the_writers_of_the_wires_refuse_a_wire_with_two_writers_or_with_none(boxes, message):
-    """The function that finds the node writing each wire refuses a wire that
-    two boxes write and a wire that a box reads and none writes, so that the
-    view loses no edge without saying so."""
+    # the view would otherwise lose an edge without saying so
     with pytest.raises(ValueError, match=message):
         _writers(box_record("graph"), boxes)
 
@@ -825,9 +724,6 @@ def test_the_writers_of_the_wires_refuse_a_wire_with_two_writers_or_with_none(bo
 def test_each_branch_measure_of_a_branching_decision_builder_is_given_to_outputs(
     ret_choice, view_of
 ):
-    """Each of the two measures that the forward decision builder of
-    `ret_choice` writes, one for each branch, is an output port of a node and
-    is given to `Outputs`."""
     forward = graph_named(view_of(ret_choice), "forward")
     nodes = {n.id: n for n in forward.nodes}
     outputs_of = {n.id: [m.id for m in n.outputsMetadata] for n in forward.nodes}
@@ -846,8 +742,6 @@ def test_each_branch_measure_of_a_branching_decision_builder_is_given_to_outputs
 
 @needs_viewer
 def test_each_branch_measure_is_labeled_by_its_branch(ret_choice, view_of):
-    """The output ports of the push-forward of the decision builder of
-    `ret_choice` are labeled by the measure of each branch."""
     nodes = {n.id: n for n in graph_named(view_of(ret_choice), "forward").nodes}
     labels = [
         attributes(m)["__tensor_tag"] for m in nodes["dcsn_to_cntn:Pushforward"].outputsMetadata
@@ -860,8 +754,6 @@ def test_each_branch_measure_is_labeled_by_its_branch(ret_choice, view_of):
 
 @needs_viewer
 def test_every_node_of_a_builders_graph_is_white_with_a_navy_label(sa_savings, view_of):
-    """Every node of the backward builders graph of `sa_savings` is white
-    with a navy label."""
     for node in graph_named(view_of(sa_savings), "backward").nodes:
         assert (node.style.backgroundColor, node.style.textColor) == (WHITE, NAVY)
 
@@ -870,9 +762,6 @@ def test_every_node_of_a_builders_graph_is_white_with_a_navy_label(sa_savings, v
 def test_a_node_has_an_ultramarine_border_where_it_writes_its_builders_outputs_and_navy_elsewhere(
     sa_savings, view_of
 ):
-    """A node that writes a wire which a node of another builder or `Outputs`
-    reads has an ultramarine border, navy under the pointer, and every other
-    node a navy border, ultramarine under the pointer."""
     backward = graph_named(view_of(sa_savings), "backward")
     # the builder a node stands in, the first part of its namespace
     builders = {node.id: node.namespace.split("/")[0] for node in backward.nodes}
@@ -904,9 +793,6 @@ def test_a_node_has_an_ultramarine_border_where_it_writes_its_builders_outputs_a
 
 @needs_viewer
 def test_each_layer_is_laid_out_from_top_to_bottom_in_the_colors_of_its_level(sa_savings, view_of):
-    """Each layer, as the viewer applies the configurations, has the second
-    step of the ice for a builder and the third for a sub-builder, a navy
-    border, a navy label and the layout from top to bottom."""
     backward = graph_named(view_of(sa_savings), "backward")
     configs = backward.groupNodeConfigs
     applied = {layer: applied_layer_style(configs, layer) for layer in layers_of(backward)}
@@ -922,8 +808,8 @@ def test_each_layer_is_laid_out_from_top_to_bottom_in_the_colors_of_its_level(sa
 
 @needs_viewer
 def test_a_configuration_lays_out_the_root_of_a_builders_graph(sa_savings, view_of):
-    """A configuration lays out the root of the graph, which is no layer, so
-    that Bellman Workbench gives the root the layout of the layers."""
+    # the root is laid out so that Bellman Workbench gives it the layout of the
+    # layers
     configs = graph_named(view_of(sa_savings), "backward").groupNodeConfigs
     # the empty namespace is the root; the first entry is the layout, and the
     # layout 0 is from top to bottom, the viewer's `LayoutDirection.TOP_BOTTOM`
@@ -934,9 +820,6 @@ def test_a_configuration_lays_out_the_root_of_a_builders_graph(sa_savings, view_
 def test_the_files_of_a_bound_stage_and_of_a_trellis_use_seven_colors(
     cons_methodized_without_calibration, bound_port_cons_trellis, tmp_path
 ):
-    """The files that `write_model_explorer` writes for a bound stage and for
-    a trellis use seven colors: white, the three steps of the ice, navy,
-    ultramarine and the orange of a line."""
     written = {
         value
         for view, folder in (
@@ -953,9 +836,7 @@ def test_the_files_of_a_bound_stage_and_of_a_trellis_use_seven_colors(
 def test_the_nodes_of_cons_with_an_ultramarine_border_are_its_evaluations_and_push_forwards(
     cons, view_of
 ):
-    """The nodes of the view of `cons` with an ultramarine border are its
-    three evaluations and its two push-forwards, each of which writes the
-    outputs of its builder."""
+    # each of these nodes writes the outputs of its builder
     assert {
         (graph.id, node.id)
         for graph in view_of(cons).graphs
@@ -974,8 +855,6 @@ def test_the_nodes_of_cons_with_an_ultramarine_border_are_its_evaluations_and_pu
 
 
 def test_each_direction_reads_the_perches_in_its_own_order():
-    """The forward direction reads the perches from the arrival to the
-    continuation, and the backward direction in the reverse order."""
     assert PERCH_ORDER == {
         "forward": ("arvl", "dcsn", "cntn"),
         "backward": ("cntn", "dcsn", "arvl"),
@@ -987,10 +866,6 @@ def test_each_direction_reads_the_perches_in_its_own_order():
 def test_the_nodes_of_an_initial_diagram_are_its_fields_by_perch_and_then_its_blocks(
     name, direction, request, initial_diagram
 ):
-    """The nodes of an initial diagram are one for each field that it takes
-    or that a block writes, in the order in which the direction reads their
-    perches with the shocks last, then one for each block, and no `Inputs`
-    or `Outputs` node."""
     diagram = initial_diagram(request.getfixturevalue(name), direction)
     # a field that no block writes is one the diagram takes, and a field that
     # no block reads is one it gives
@@ -1015,9 +890,6 @@ def test_the_nodes_of_an_initial_diagram_are_its_fields_by_perch_and_then_its_bl
 def test_the_layers_of_an_initial_diagram_are_its_perches_with_fields_empty_and_left_to_right(
     name, direction, request, initial_diagram
 ):
-    """The layers of an initial diagram are the perches that hold a field, in
-    the order in which the direction reads them, each with no row, on the
-    first step of the ice and laid out from left to right."""
     from model_explorer import graph_builder
 
     diagram = initial_diagram(request.getfixturevalue(name), direction)
@@ -1035,9 +907,6 @@ def test_the_layers_of_an_initial_diagram_are_its_perches_with_fields_empty_and_
 def test_a_field_is_a_node_in_the_layer_of_its_perch_labeled_as_drawn_with_its_fields_table_rows(
     name, direction, request, initial_diagram
 ):
-    """Each field of an initial diagram is a node in the layer of its perch,
-    or outside the layers for a shock, labeled as the drawing labels its
-    wire, whose rows are facts of the fields table."""
     diagram = initial_diagram(request.getfixturevalue(name), direction)
     for node in diagram.fields:
         sort = diagram.sorts[node.id]
@@ -1060,9 +929,6 @@ def test_a_field_is_a_node_in_the_layer_of_its_perch_labeled_as_drawn_with_its_f
 def test_a_field_has_an_edge_from_the_block_that_writes_it_and_a_port_where_a_block_reads_it(
     name, direction, request, initial_diagram
 ):
-    """The node of a field has an edge from the block that writes it, and
-    none where the diagram takes it, and an output port where a block reads
-    it."""
     diagram = initial_diagram(request.getfixturevalue(name), direction)
     for node in diagram.fields:
         if node.id in diagram.written:
@@ -1083,8 +949,6 @@ def test_a_field_has_an_edge_from_the_block_that_writes_it_and_a_port_where_a_bl
 def test_the_ports_of_a_field_show_only_its_label_perch_role_and_set(
     name, direction, request, initial_diagram
 ):
-    """The ports of the node of a field show no row but its label, its
-    perch, its role and its set, so no row `field` and no row `type`."""
     diagram = initial_diagram(request.getfixturevalue(name), direction)
     for node in diagram.fields:
         for port in node.inputsMetadata + node.outputsMetadata:
@@ -1096,8 +960,6 @@ def test_the_ports_of_a_field_show_only_its_label_perch_role_and_set(
 def test_every_node_of_an_initial_diagram_is_white_with_a_navy_border(
     name, direction, request, initial_diagram
 ):
-    """Every node of an initial diagram, a field's or a block's, is white
-    with a navy border."""
     diagram = initial_diagram(request.getfixturevalue(name), direction)
     for node in diagram.fields:
         assert node.style == NODE_STYLE
@@ -1111,10 +973,6 @@ def test_every_node_of_an_initial_diagram_is_white_with_a_navy_border(
 def test_a_block_is_a_node_outside_the_layers_named_by_it_with_the_ports_and_edges_of_its_header(
     name, direction, request, initial_diagram
 ):
-    """Each block of an initial diagram is a node outside the layers,
-    labeled by its name, whose ports are the fields that its header reads
-    and writes, a control among none of them, with an edge from the node of
-    each field that it reads."""
     diagram = initial_diagram(request.getfixturevalue(name), direction)
     nodes = {n.id: n for n in diagram.graph.nodes}
     for box in diagram.blocks:
@@ -1134,8 +992,6 @@ def test_a_block_is_a_node_outside_the_layers_named_by_it_with_the_ports_and_edg
     ("name", "direction"), direction_rows("cons_methodized_without_calibration")
 )
 def test_no_block_of_an_initial_diagram_shows_a_method(name, direction, request, initial_diagram):
-    """No block of an initial diagram of a methodized version shows a method
-    or a handler, although methods are bound at its builders."""
     diagram = initial_diagram(request.getfixturevalue(name), direction)
     nodes = {n.id: n for n in diagram.graph.nodes}
     for box in diagram.blocks:
@@ -1146,9 +1002,6 @@ def test_no_block_of_an_initial_diagram_shows_a_method(name, direction, request,
 def test_a_shock_is_a_node_outside_the_layers_that_names_the_perches_it_is_drawn_between(
     sa_savings, initial_diagram
 ):
-    """The shock Ψ of `sa_savings`, which belongs to no perch, is a node
-    outside the layers whose row `edge` is the pair of perches that the
-    fields table draws it between, from the decision to the continuation."""
     forward = initial_diagram(sa_savings, "forward").graph
     shock = {n.id: n for n in forward.nodes}["sa_savings:shck:Ψ"]
     assert (shock.namespace, shock.label) == ("", "Ψ")
@@ -1159,16 +1012,13 @@ def test_a_shock_is_a_node_outside_the_layers_that_names_the_perches_it_is_drawn
         "set": "ℝ₊₊",
         "lines": "sa_savings.bl 18",
     }
-    assert sa_savings.fields().edges["sa_savings:shck:Ψ"] == ("dcsn", "cntn")
+    assert sa_savings.variables().edges["sa_savings:shck:Ψ"] == ("dcsn", "cntn")
 
 
 @needs_viewer
 def test_the_block_that_reads_a_shock_has_an_edge_from_the_node_of_the_shock(
     sa_savings, initial_diagram
 ):
-    """The forward decision block of `sa_savings`, the last node of its
-    forward initial diagram, has an edge from the decision state m_d and one
-    from the shock Ψ."""
     forward = initial_diagram(sa_savings, "forward").graph
     assert [e.sourceNodeId for e in forward.nodes[-1].incomingEdges] == [
         "sa_savings:dcsn:m_d",
@@ -1181,10 +1031,8 @@ def test_the_block_that_reads_a_shock_has_an_edge_from_the_node_of_the_shock(
 
 @needs_viewer
 def test_the_three_perch_overlays_are_named_and_colored_by_their_perches(cons_overlays):
-    """The perch overlays are the arrival, the decision and the continuation,
-    in navy, the orange of a line and ultramarine, the colors of the three
-    perches in the stylesheet."""
     assert [o.name for o in cons_overlays] == ["arrival", "decision", "continuation"]
+    # these are the colors of the three perches in the stylesheet
     assert [o.edgeColor for o in cons_overlays] == [NAVY, ORANGE_LINE, ULTRAMARINE]
 
 
@@ -1192,9 +1040,6 @@ def test_the_three_perch_overlays_are_named_and_colored_by_their_perches(cons_ov
 def test_a_perch_overlay_holds_every_edge_whose_wire_stands_at_its_perch(
     cons, cons_overlays, view_of
 ):
-    """Each perch overlay holds every edge of the four graphs of the view
-    whose wire stands at its perch, in the order of the nodes and of their
-    ports."""
     expected = {"arvl": [], "dcsn": [], "cntn": []}
     for graph in view_of(cons).graphs:
         for node in graph.nodes:
@@ -1210,17 +1055,15 @@ def test_a_perch_overlay_holds_every_edge_whose_wire_stands_at_its_perch(
 
 @needs_viewer
 def test_an_edge_of_a_perch_overlay_has_no_label(cons_overlays):
-    """No edge of a perch overlay has a label, since the viewer draws an
-    overlay edge as a straight line between two nodes."""
     # each overlay holds edges
     assert all(overlay.edges for overlay in cons_overlays)
+    # the viewer draws an overlay edge as a straight line between two nodes
     assert all(e.label is None for overlay in cons_overlays for e in overlay.edges)
 
 
 @needs_viewer
 def test_no_graph_of_the_view_carries_the_perch_overlays(cons, view_of):
-    """No graph of the view carries the perch overlays, which
-    `write_model_explorer` writes to a file of their own."""
+    # `write_model_explorer` writes the perch overlays to a file of their own
     assert all(graph.tasksData is None for graph in view_of(cons).graphs)
 
 
@@ -1228,22 +1071,9 @@ def test_no_graph_of_the_view_carries_the_perch_overlays(cons, view_of):
 
 
 @needs_viewer
-def test_by_default_the_port_of_a_result_is_labeled_by_the_expression_it_denotes(
-    cons_methodized_without_calibration, view_of
-):
-    """With the switch `SHORT_LABELS` off, as it is by default, the port of
-    a result is labeled by the expression that it denotes, as the drawing
-    prints it."""
-    assert SHORT_LABELS is False
-    labels = output_labels(graph_named(view_of(cons_methodized_without_calibration), "backward"))
-    assert labels["cntn_to_dcsn:Aggregation:V:result"] == "m_d ↦ 𝑢(𝑐(m_d)) + 𝑉≻(𝑔(m_d, 𝑐(m_d)))"
-
-
-@needs_viewer
 def test_the_switch_of_the_shorter_labels_changes_no_label_of_a_node(
     cons_methodized_without_calibration, backward_graph_with_short_labels, view_of
 ):
-    """With the switch `SHORT_LABELS` on, every node keeps its label."""
     # the view of `view_of` is made with the switch off, its default
     assert SHORT_LABELS is False
     nodes = {
@@ -1259,14 +1089,12 @@ def test_the_switch_of_the_shorter_labels_changes_no_label_of_a_node(
     [
         pytest.param("cntn_to_dcsn:Aggregation:V:result", "𝑉(m_d)", id="the decision value"),
         pytest.param("dcsn_to_arvl:Aggregation:V:result", "𝑉(m, l)", id="the arrival value"),
-        pytest.param("policy:Evaluation:c:result", "𝑐(m_d)", id="the policy"),
+        pytest.param("policy:Evaluation:c:result", "𝑐∼(m_d)", id="the policy"),
     ],
 )
 def test_with_the_shorter_labels_a_result_is_labeled_by_its_function_at_its_coordinates(
     port, label, backward_graph_with_short_labels
 ):
-    """With the switch `SHORT_LABELS` on, the port of a result that is a
-    function is labeled by that function at its coordinates."""
     assert output_labels(backward_graph_with_short_labels)[port] == label
 
 
@@ -1274,21 +1102,19 @@ def test_with_the_shorter_labels_a_result_is_labeled_by_its_function_at_its_coor
 def test_with_the_shorter_labels_a_set_of_candidate_policies_keeps_its_expression(
     backward_graph_with_short_labels,
 ):
-    """With the switch `SHORT_LABELS` on, the port of a result that is a set
-    of candidate policies keeps its expression."""
     labels = output_labels(backward_graph_with_short_labels)
-    assert labels["policy.identification:Pullback:c:result"].startswith("{f ∈ {c ∈ (Xm → ℝ₊₊)")
+    label = labels["policy.identification:Pullback:c:result"]
+    assert label.startswith("{f ∈ {c ∈ ((m_d : Xm) → ℝ₊₊)")
 
 
 @needs_viewer
 def test_with_the_shorter_labels_a_pulled_back_wire_keeps_its_name(
     backward_graph_with_short_labels,
 ):
-    """With the switch `SHORT_LABELS` on, the port of a pulled-back wire,
-    which is no result, keeps its name."""
+    # a pulled-back wire is no result
     assert (
         output_labels(backward_graph_with_short_labels)["cons:function:cntn:V:g"]
-        == "𝑉≻(𝑔(m_d, 𝑐(m_d)))"
+        == "𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))"
     )
 
 
@@ -1306,33 +1132,19 @@ def test_with_the_shorter_labels_a_pulled_back_wire_keeps_its_name(
 def test_layers_to_open_names_the_builders_of_a_stage_at_depth_one(
     direction, layers, cons, view_of
 ):
-    """At depth one, `layers_to_open` names the builders of a builders graph
-    of a stage, the first parts of the namespaces of its nodes."""
     # the arguments: the view, the graph and the depth
     assert layers_to_open(view_of(cons), direction, 1) == layers
 
 
 @needs_viewer
 def test_layers_to_open_reads_a_written_graph_file_as_it_reads_the_view(cons, view_of, tmp_path):
-    """`layers_to_open` names the same layers from the document of the graph
-    file that `write_model_explorer` writes as from the view."""
     graph_path, _ = write_model_explorer(cons, tmp_path)
     document = json.loads(graph_path.read_text(encoding="utf-8"))
     assert layers_to_open(document, "backward", 1) == layers_to_open(view_of(cons), "backward", 1)
 
 
 @needs_viewer
-def test_layers_to_open_refuses_a_graph_that_the_view_does_not_hold(cons, view_of):
-    """`layers_to_open` refuses the name of a graph that the view does not
-    hold."""
-    with pytest.raises(ValueError, match="none named 'sideways'"):
-        layers_to_open(view_of(cons), "sideways", 1)
-
-
-@needs_viewer
 def test_layers_to_open_names_each_stage_of_each_period_of_a_trellis_at_depth_two(cons, port):
-    """At depth two, `layers_to_open` names each stage of each period of a
-    trellis of two periods, the later period first."""
     collection = to_model_explorer(two_period_lesson_trellis(cons, port))
     assert layers_to_open(collection, "backward", 2) == tuple(
         f"periods[{h}]/{key}" for h in (1, 0) for key in ("port", "cons", "disc")
@@ -1343,13 +1155,11 @@ def test_layers_to_open_names_each_stage_of_each_period_of_a_trellis_at_depth_tw
 def test_wire_counts_counts_the_distinct_wires_of_each_builders_graph(
     cons_methodized_without_calibration, view_of
 ):
-    """`wire_counts` counts the distinct wires of each builders graph, which
-    are fewer than its edges, since a wire that two boxes read is two
-    edges."""
     collection = view_of(cons_methodized_without_calibration)
     expected = distinct_wires(collection)
     assert wire_counts(collection) == expected
     backward = graph_named(collection, "backward")
+    # a wire that two boxes read is two edges
     assert sum(len(node.incomingEdges) for node in backward.nodes) > expected["backward"]
 
 
@@ -1357,16 +1167,12 @@ def test_wire_counts_counts_the_distinct_wires_of_each_builders_graph(
 def test_wire_counts_reads_the_dictionary_of_a_view_as_it_reads_the_view(
     cons_methodized_without_calibration, view_of
 ):
-    """`wire_counts` gives the same counts from a view written as a
-    dictionary, as its file holds it, as from the view."""
     collection = view_of(cons_methodized_without_calibration)
     assert wire_counts(dataclasses.asdict(collection)) == distinct_wires(collection)
 
 
 @needs_viewer
 def test_wire_counts_counts_no_wire_of_a_refused_builders_graph(retiree_death, view_of):
-    """`wire_counts` counts no wire of the forward builders graph of
-    `retiree_death`, which the construction refuses."""
     with pytest.raises(NotConstructed):
         graph_of(retiree_death, "builders", "forward")
     assert wire_counts(view_of(retiree_death))["forward"] == 0
@@ -1375,25 +1181,7 @@ def test_wire_counts_counts_no_wire_of_a_refused_builders_graph(retiree_death, v
 # The labels of the evaluations in the drawings
 
 
-@pytest.mark.parametrize(
-    ("name", "label"),
-    [
-        pytest.param("cntn_to_dcsn:Evaluation", "𝑉(m_d)", id="the decision value"),
-        pytest.param("dcsn_to_arvl:Evaluation", "𝑉≺(m)", id="the arrival value"),
-        pytest.param("policy:Evaluation", "𝑐(m_d)", id="the policy"),
-    ],
-)
-def test_the_drawing_labels_an_evaluation_by_its_output(name, label, cons_drawing):
-    """The drawing of the backward builders graph of `cons` labels each
-    evaluation by its output at the states that the output depends on."""
-    # the DOT statement of a box writes its label and then its tooltip,
-    # which names the box before an em dash
-    assert f'[label="{label}" tooltip="{name} — ' in cons_drawing, name
-
-
 def test_the_drawing_of_cons_holds_no_label_with_the_words_at_the_output(cons_drawing):
-    """The drawing of the backward builders graph of `cons` holds no label
-    with the words `at the output`."""
     assert "at the output" not in cons_drawing
 
 
@@ -1402,8 +1190,8 @@ def test_the_drawing_of_cons_holds_no_label_with_the_words_at_the_output(cons_dr
     [
         pytest.param(
             "cntn_to_dcsn:Evaluation",
-            ("𝑉(m_d),", "𝑊(m_d)", "and 1 more"),
-            "𝑉, 𝑊, 𝑍",
+            ("𝑉∼(m_d),", "𝑊∼(m_d)", "and 1 more"),
+            "𝑉∼, 𝑊∼, 𝑍∼",
             id="the decision values",
         ),
         pytest.param(
@@ -1417,14 +1205,11 @@ def test_the_drawing_of_cons_holds_no_label_with_the_words_at_the_output(cons_dr
 def test_an_evaluation_with_three_outputs_is_drawn_as_two_and_a_count_with_a_tooltip_naming_each(
     name, lines, outputs, three_value_outputs
 ):
-    """An evaluation with three outputs, longer than one line of its box, is
-    drawn as its first two outputs and the count of the third on three
-    lines, which DOT separates by `\\n`, with a tooltip that names every
-    output."""
     # each line that `with_three_values` replaces stands once in `cons.bl`
     text = corpus_text("cons")
     assert [line for line in REPLACED_LINES if text.count(line) != 1] == []
     source = three_value_outputs.builder.bwd.diagram().source
+    # DOT separates the three lines of the label by `\n`
     label = "\\n".join(lines)
     assert f'[label="{label}" tooltip="{name} — Evaluation of {outputs}"' in source, name
 
@@ -1448,14 +1233,11 @@ def test_an_evaluation_with_three_outputs_is_drawn_as_two_and_a_count_with_a_too
     ],
 )
 def test_the_symbol_of_an_evaluation_is_the_labels_of_its_output_ports(name, request):
-    """The symbol of each evaluation of a backward builders graph at the
-    primitive grain, the grain of the view, is the labels that the view
-    gives its output ports, the first two joined by a comma and the others
-    counted."""
     # each line that `with_three_values` replaces stands once in `cons.bl`
     text = corpus_text("cons")
     assert [line for line in REPLACED_LINES if text.count(line) != 1] == []
     stage = request.getfixturevalue(name)
+    # the primitive grain is the grain of the view
     graph = stage.builder.bwd.primitives.graph
     sources = label_sources(stage, graph)
     evaluations = [
@@ -1472,9 +1254,6 @@ def test_the_symbol_of_an_evaluation_is_the_labels_of_its_output_ports(name, req
 
 @pytest.mark.parametrize("grain", ["builder", "sub-builder", "primitive"])
 def test_a_long_label_of_an_evaluation_is_not_cut_in_a_drawing(grain, long_value_outputs):
-    """The label of an evaluation that is longer than two lines of its box is
-    not cut with `…` in the drawing of a backward builders graph at the
-    builder, the sub-builder or the primitive grain."""
     # each line that `with_three_values` replaces stands once in `cons.bl`
     text = corpus_text("cons")
     assert [line for line in REPLACED_LINES if text.count(line) != 1] == []

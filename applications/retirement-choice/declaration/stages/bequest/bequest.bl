@@ -4,7 +4,7 @@
 # consume all resources at the last date, so the savings left after the
 # terminal period have no value (economics.md, "The terminal continuation
 # value"). V[>] is the terminal boundary data, zero, supplied at
-# realization. The arrival field is a_bq and not a
+# realization. The arrival state is a_bq, distinct from a
 # or a_ret, the names at which ret_choice and retiree_cons of the terminal
 # period arrive: the savings left after the last date begin no further date.
 

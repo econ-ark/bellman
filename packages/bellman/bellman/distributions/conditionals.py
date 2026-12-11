@@ -1,21 +1,11 @@
 """The conditional distribution an expectation selects from the joint
 distribution of an edge, and its printed form.
 
-`conditioning_shocks` gives the shocks an occurrence conditions on: the shocks
-active in its integrand that it does not integrate, and the parents and the
-other subject components of the declarations it integrates, without the shocks
-integrated before it. `select_conditional` gives the `ConditionalDistribution`:
-one `Factor` for each declaration of the integrated shocks, in dependency
-order, each a declared conditional or the marginal or conditional of a joint
-normal declaration; the declarations of conditioning shocks only, whose
-densities cancel; and the declarations marginalized whole, none of whose shocks
-is integrated or conditioned on and no remaining declaration reads them, so
-that each integrates to one. A conditional these rules do not derive, a
+The module first selects the conditional from the declarations of the edge,
+then decides from the calibration's numbers that the conditioning covariance
+block of a joint normal conditional is positive definite, and last writes
+each factor's formula. A conditional the selection does not derive, a
 posterior among them, is refused under the rule conditional-not-declared.
-`check_conditioning_covariance` decides from the calibration's numbers that the
-conditioning covariance block of a joint normal conditional is positive
-definite. `conditional_texts` writes each factor's formula, evaluated at the
-numbers where they bind every name it reads.
 """
 
 from __future__ import annotations
@@ -166,11 +156,8 @@ def select_conditional(edge, integrated, given, occurrence, refuse) -> Condition
 
 
 def _leaf_declarations(owners, wanted):
-    """The declarations of an edge kept in a selected conditional, and those
-    marginalized whole: a declaration none of whose shocks is in `wanted` and
-    none of whose shocks another kept declaration reads is removed, until no
-    more is removed. Answers the two lists: the kept declarations in the
-    order of `owners`, the removed ones in the order they are removed."""
+    """The declarations `owners` kept in a selected conditional, in their
+    order, and those marginalized whole, in the order they are removed."""
     kept, leaves = list(owners), []
     changed = True
     while changed:
@@ -190,10 +177,7 @@ def _leaf_declarations(owners, wanted):
 
 def _factor_of(owner, S, C, unsupported) -> Factor:
     """The factor of one kept declaration in the conditional of the shocks `S`
-    given the shocks `C`: the declaration itself, the marginal or the
-    conditional of a joint normal declaration, or a declaration of
-    conditioning shocks only. A factor the rules do not derive is refused
-    through `unsupported(reason)`."""
+    given the shocks `C`; a factor not derived is refused by `unsupported`."""
     part_S = tuple(s for s in owner.subjects if s in S)
     part_C = tuple(s for s in owner.subjects if s in C)
     rest = tuple(s for s in owner.subjects if s not in S | C)
@@ -301,15 +285,17 @@ def expectation_words(occurrence, integrated):
 # --- the printed conditional ---
 
 
-def conditional_texts(selection, values=None) -> tuple[str, ...] | None:
+def conditional_texts(selection, values=None, *, law_text=to_source) -> tuple[str, ...] | None:
     """The printed formula of each factor of a selection, in dependency order,
     with named parameter expressions kept; with `values` binding every name its
     mean and covariance read, the formula evaluated at those values instead,
-    or None when some term is not a number."""
+    or None when some term is not a number. `law_text` prints the term of a
+    declared law: the spelling of the file by default, and the printed
+    mathematics where the caller passes the printer of a card."""
     texts = []
     for factor in selection.factors:
         if factor.form == DECLARED:
-            text = _declared_text(factor)
+            text = _declared_text(factor, law_text)
         elif factor.form == MARGINAL:
             text = _marginal_text(factor, values)
         else:
@@ -320,18 +306,17 @@ def conditional_texts(selection, values=None) -> tuple[str, ...] | None:
     return tuple(texts)
 
 
-def _declared_text(factor) -> str:
-    """The declaration of a factor as it is written, with its parents after a
-    bar."""
+def _declared_text(factor, law_text) -> str:
+    """The declaration of a factor, its law printed by `law_text`, as in
+    `ψ ~ LogNormal(−σ_ψ²/2, σ_ψ)`, with its parents after a bar."""
     owner = factor.owner
     conditional = f" | {names_text(owner.parents)}" if owner.parents else ""
-    return f"{names_text(factor.integrated)}{conditional} ~ {to_source(owner.term)}"
+    return f"{names_text(factor.integrated)}{conditional} ~ {law_text(owner.term)}"
 
 
 def _marginal_text(factor, values) -> str | None:
-    """The normal marginal of the shocks a factor integrates, written with the
-    declaration's terms where `values` is None and at `values` otherwise, or
-    None where some entry is not a number there."""
+    """The normal marginal of the shocks a factor integrates, at `values` if
+    given, or None if some entry is not a number there."""
     left = names_text(factor.integrated)
     mean, covariance = _normal_marginal(factor, factor.integrated)
     if values is None:
@@ -346,11 +331,8 @@ def _marginal_text(factor, values) -> str | None:
 
 
 def _conditional_text(factor, values) -> str | None:
-    """The normal conditional of the shocks S a factor integrates given the
-    shocks C it conditions on, N(μ_S + Σ_SC Σ_CC⁻¹ (z − μ_C), Σ_SS − Σ_SC
-    Σ_CC⁻¹ Σ_CS): written with the declaration's terms where `values` is None,
-    and with the coefficients Σ_SC Σ_CC⁻¹ computed at `values` otherwise, or
-    None where some entry is not a number there."""
+    """The normal conditional of the shocks a factor integrates given those it
+    conditions on, at `values` if given; None if a number is missing there."""
     left, given = names_text(factor.integrated), names_text(factor.given)
     mean_S, cov_SS = _normal_marginal(factor, factor.integrated)
     mean_C, cov_CC = _normal_marginal(factor, factor.given)

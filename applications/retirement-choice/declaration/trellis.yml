@@ -7,7 +7,7 @@ name: retirement_lifecycle
 # The terminal period is written out, since its connector names the bequest,
 # which no other period holds: it adds the bequest, the terminal value as a
 # stage, and the connector from both consumption stages to its
-# arrival field a_bq, a name of its own, since the savings left after the last
+# arrival assets a_bq, a name of its own, since the savings left after the last
 # date begin no further date. The nineteen earlier periods repeat the template.
 periods:
   - stages: [ret_choice, worker_cons, retiree_cons, bequest]

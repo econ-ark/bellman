@@ -5,6 +5,8 @@ topic: [applications]
 ---
 # Stage 4: Renter Housing Choice
 
+> Source: the stage in the earlier dolo-plus YAML of the FUES housing-renting model, which no file of the repository holds. The stage file `applications/housing-renting/declaration/stages/renter_housing/renter_housing.bl` writes the corresponding stage of a related model; [Housing tenure-choice model](../index.md) states the differences.
+
 Discrete choice over rental services $S$ from a finite grid.  The constraint $P_r \cdot S \leq w_r$ ensures non-negative cash after rental payment.
 
 ## Bellman calculus

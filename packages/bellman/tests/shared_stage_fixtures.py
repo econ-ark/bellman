@@ -17,6 +17,7 @@ from application_files import (
     CONS_METHODS,
     CONS_PORT,
     CONS_SETTINGS,
+    CORPUS,
     PERFECT_FORESIGHT_CALIBRATION,
     PERFECT_FORESIGHT_ORIGIN,
     ROOT,
@@ -38,7 +39,7 @@ MATPLOTLIB_FOLDER.mkdir(exist_ok=True)
 os.environ.setdefault("MPLCONFIGDIR", str(MATPLOTLIB_FOLDER))
 
 
-from stage_builders import corpus_stage, stage_from_file, stage_from_text  # noqa: E402
+from stage_builders import corpus_stage, read_only_stage, stage_from_text  # noqa: E402
 from stage_texts import (  # noqa: E402
     ARGMAX_DOC_LINE,
     ARGMAX_LINE,
@@ -59,12 +60,14 @@ from trellises import ADDED_REGISTRY_FILES  # noqa: E402
 
 @pytest.fixture(scope="session", autouse=True)
 def cache_folder(tmp_path_factory):
-    """A temporary folder for the session, named by the variable
-    `XDG_CACHE_HOME` until the session ends, so that no test, and no process
-    that a test starts, writes a stage view into the user's own cache
-    folder."""
+    """A temporary folder named by `XDG_CACHE_HOME` for the session, so that no
+    test and no process it starts writes a stage view into the user's cache."""
+    # both conftest files import this fixture, and each import is a fixture of
+    # its own folder, set up once in a process; both name one folder, so that
+    # the folder a test receives is the one that the variable names
+    folder = tmp_path_factory.getbasetemp() / "cache"
+    folder.mkdir(exist_ok=True)
     with pytest.MonkeyPatch.context() as patch:
-        folder = tmp_path_factory.mktemp("cache")
         patch.setenv("XDG_CACHE_HOME", str(folder))
         yield folder
 
@@ -80,43 +83,41 @@ def model_explorer_package():
 def cons():
     """The symbolic stage of the consumption stage file `cons.bl` of the
     portfolio-choice application."""
-    return corpus_stage("cons")
+    return read_only_stage(CORPUS["cons"])
 
 
 @pytest.fixture(scope="session")
 def port():
     """The symbolic stage of the portfolio stage file `port.bl` of the
     portfolio-choice application."""
-    return corpus_stage("port")
+    return read_only_stage(CORPUS["port"])
 
 
 @pytest.fixture(scope="session")
 def ez_savings():
     """The symbolic stage of the savings stage file `ez_savings.bl` of the
     application with Epstein-Zin preferences."""
-    return corpus_stage("ez_savings")
+    return read_only_stage(CORPUS["ez_savings"])
 
 
 @pytest.fixture(scope="session")
 def cons_savings_iid():
     """The symbolic stage of the consumption-savings stage file
-    `cons_savings_iid.bl`, whose income is independent from period to
-    period."""
-    return corpus_stage("cons_savings_iid")
+    `cons_savings_iid.bl`, whose income is independent between periods."""
+    return read_only_stage(CORPUS["cons_savings_iid"])
 
 
 @pytest.fixture(scope="session")
 def sa_savings():
     """The symbolic stage of the savings stage file `sa_savings.bl` of the
     application with smooth ambiguity aversion."""
-    return corpus_stage("sa_savings")
+    return read_only_stage(CORPUS["sa_savings"])
 
 
 @pytest.fixture(scope="session")
 def cons_with_egm_lines_text():
-    """The text of the consumption stage, named `cons`, with the three lines of
-    the endogenous grid method, `EGM_LINES`, after its maximization marked
-    `!doc`, the third spelling of the Kuhn–Tucker condition."""
+    """The text of the consumption stage `cons` with the lines `EGM_LINES` of
+    the endogenous grid method after its maximization marked `!doc`."""
     return cons_text_with_policy_lines("cons", EGM_LINES)
 
 
@@ -131,17 +132,13 @@ def cons_with_egm_lines(cons_with_egm_lines_text):
 def cons_obs():
     """The symbolic stage of the consumption stage file `cons_obs.bl`, whose
     policy block declares the multiplier of the borrowing constraint."""
-    return corpus_stage("cons_obs")
+    return read_only_stage(CORPUS["cons_obs"])
 
 
 @pytest.fixture(scope="session")
 def cons_argmax_text():
-    """The text of the consumption stage, named `cons_argmax`, in which the
-    maximization statement is operative and the first-order condition with its
-    clause, `FIRST_ORDER_CONDITION_PROPERTY_LINE`, is attached to it as its
-    property: the first spelling of the Kuhn–Tucker condition written as a
-    property, as section 4.1 of the public page
-    docs/Bellman-Sym/10-constraints.md describes it."""
+    """The text of the consumption stage `cons_argmax`, whose operative
+    maximization has `FIRST_ORDER_CONDITION_PROPERTY_LINE` as its property."""
     return changed(
         cons_text_with_policy_lines("cons_argmax", FIRST_ORDER_CONDITION_PROPERTY_LINE),
         (ARGMAX_DOC_LINE, ARGMAX_LINE),
@@ -151,8 +148,7 @@ def cons_argmax_text():
 @pytest.fixture(scope="session")
 def cons_argmax(cons_argmax_text):
     """The symbolic stage `cons_argmax` of the text `cons_argmax_text`, whose
-    operative maximization statement carries the first-order condition with
-    its clause as its property; the origin written for it names no file."""
+    origin names no file."""
     # The public page docs/Bellman-Sym/10-constraints.md prints the card of the
     # stage `cons_argmax`, and the root test of the cards shown on pages
     # requests this fixture by that name.
@@ -164,26 +160,25 @@ def cons_argmax(cons_argmax_text):
 
 @pytest.fixture(scope="session")
 def buffer_stock():
-    """The symbolic stage of the buffer-stock stage file, whose parameter
-    declarations carry the author's descriptions and whose marginal utility
-    `𝑑𝑢` and its inverse `𝑑𝑢𝑖𝑛𝑣` are written in closed form."""
+    """The symbolic stage of the buffer-stock stage file, whose parameters are
+    described and whose marginal utility and its inverse are in closed form."""
     # not one of the eight corpus stages of `CORPUS`, so no stored text of its
     # graphs describes it
-    return stage_from_file(BUFFER_STOCK_FILE)
+    return read_only_stage(BUFFER_STOCK_FILE)
 
 
 @pytest.fixture(scope="session")
 def tenure():
     """The symbolic stage `tenure` of the durables model, a branching stage
     whose branches a control selects."""
-    return corpus_stage("tenure")
+    return read_only_stage(CORPUS["tenure"])
 
 
 @pytest.fixture(scope="session")
 def retiree_death():
     """The symbolic stage `retiree_death` of the model of Cagetti and De Nardi
     (2006), a branching stage whose branches a shock selects."""
-    return corpus_stage("retiree_death")
+    return read_only_stage(CORPUS["retiree_death"])
 
 
 @pytest.fixture(scope="session")
@@ -205,11 +200,12 @@ def cons_sources():
 @pytest.fixture(scope="session")
 def cons_methodized_without_calibration(cons_sources):
     """A stage of `cons.bl` of its own with its methods file bound and no
-    calibration or settings, the version whose encoding carries the word
-    `methods`."""
-    # a stage of its own, since a binding verb changes the stage it is called
-    # on and the stage of the fixture `cons` stays symbolic
-    return corpus_stage("cons").methodize(cons_sources["methods"])
+    calibration or settings, whose encoding carries the word `methods`."""
+    from bellman.stage.binding_verbs import methodize
+
+    # a stage of its own, so that the stage of the fixture `cons` stays
+    # symbolic
+    return methodize(corpus_stage("cons"), cons_sources["methods"])
 
 
 @pytest.fixture(scope="session")
@@ -223,12 +219,8 @@ def catalogue_entries():
 
 @pytest.fixture(scope="session")
 def two_nodes_registry(tmp_path_factory):
-    """The folder of the two-node registry that `write_registry` of the module
-    `bellman.refusal_examples` writes with the files of `ADDED_REGISTRY_FILES`:
-    the stage `two_nodes` with its addition and a replacing selection, one
-    calibration source and one settings source, a range source, a source with a
-    parent, a period template, a trellis file of three periods and a recipe
-    with two slots."""
+    """The folder of the two-node registry that `write_registry` writes with
+    the files of `ADDED_REGISTRY_FILES`."""
     # The stage `two_nodes` of `bellman.refusal_examples` writes, in its block
     # `cntn_to_dcsn`, two lines marked `!node`, each the expectation over the
     # two shocks y and z.
@@ -239,11 +231,8 @@ def two_nodes_registry(tmp_path_factory):
 
 @pytest.fixture(scope="session")
 def bound_port_cons_trellis():
-    """The trellis of six periods of the stages `port`, `cons` and `disc` that
-    the recipe `spec.port-cons.yml` of the portfolio-consumption application
-    gives, each stage occurrence calibrated, methodized and configured by the
-    files that the recipe names, as the lesson
-    `05-periods-and-trellises.ipynb` binds it."""
+    """The six-period trellis of the recipe `spec.port-cons.yml`, its stages
+    calibrated, methodized and configured by the files named in the recipe."""
     # The trellis is bound from its recipe. The consumption stage of the folder
     # states no derivative until its methods file adds the envelope condition.
     # Once the trellis is bound, the view of Model Explorer draws both backward
@@ -263,15 +252,12 @@ def bound_port_cons_trellis():
 
 @pytest.fixture(scope="session")
 def grid_stage_with_one_addition():
-    """`grid_stage_with_one_addition(entries, declarations="",
-    text=GRID_STAGE)`: the stage of `text` with one addition read into it.
-
-    The addition declares the settings `GRID_SETTINGS`, then `declarations`,
-    and then types the stage's places by `entries`. The stage is elaborated
-    anew at each call, since `configure` and `methodize` change the stage
-    they are called on."""
+    """A function giving the stage of `text` with one addition read into it:
+    `GRID_SETTINGS`, then `declarations`, then the typing entries `entries`."""
     from bellman.stage import elaborate_stage
 
+    # the stage is elaborated anew at each call, since `configure` and
+    # `methodize` change the stage they are called on
     def make(entries, declarations="", text=GRID_STAGE):
         methods = "@methods: grids\n" + GRID_SETTINGS + declarations + entries
         return elaborate_stage(
@@ -288,31 +274,25 @@ def grid_stage_with_one_addition():
 
 @pytest.fixture(scope="session")
 def perfect_foresight():
-    """The symbolic perfect-foresight stage of the module
-    `bellman.refusal_examples`, which a test that binds methods on it copies
-    first with `copy_native`."""
+    """The symbolic perfect-foresight stage of `bellman.refusal_examples`."""
     return stage_from_text(perfect_foresight_text(), PERFECT_FORESIGHT_ORIGIN)
 
 
 @pytest.fixture(scope="session")
 def perfect_foresight_explicit(perfect_foresight):
-    """A copy of the perfect-foresight stage methodized by the addition
-    `EXPLICIT_POLICY` of `bellman.refusal_examples`, which solves its policy
-    builder explicitly; a test that binds it further binds a copy."""
-    from bellman.native.hypergraphs import copy_native
+    """The perfect-foresight stage methodized by `EXPLICIT_POLICY`, which
+    solves its policy builder explicitly."""
     from bellman.refusal_examples import EXPLICIT_POLICY
+    from bellman.stage.binding_verbs import methodize
 
-    return copy_native(perfect_foresight).methodize(
-        {"text": EXPLICIT_POLICY, "origin": "explicit_policy.bl"}
-    )
+    return methodize(perfect_foresight, {"text": EXPLICIT_POLICY, "origin": "explicit_policy.bl"})
 
 
 @pytest.fixture(scope="session")
 def derived_parameter_stages():
     """The stage texts, the stages and the calibrations of the tests of
     derived parameters, as a record whose fields the comments below name."""
-    # Each stage is made anew at each call, since a binding verb changes the
-    # stage it is called on.
+    # Each stage is made anew at each call.
     return types.SimpleNamespace(
         # the text of the perfect-foresight stage
         text=perfect_foresight_text(),
@@ -342,16 +322,18 @@ def buffer_stock_application(derived_parameter_stages):
     """The buffer-stock application, as a record whose fields the comments
     below name."""
 
+    from bellman.stage.binding_verbs import calibrate, configure, methodize
+
     def stage(calibration):
-        made = derived_parameter_stages.buffer_stock().methodize(ROOT / BUFFER_STOCK_METHODS)
-        made.calibrate({"calibration": calibration})
-        return made.configure(ROOT / BUFFER_STOCK_SETTINGS)
+        declared = derived_parameter_stages.buffer_stock()
+        methodized = methodize(declared, ROOT / BUFFER_STOCK_METHODS)
+        calibrated = calibrate(methodized, {"calibration": calibration})
+        return configure(calibrated, ROOT / BUFFER_STOCK_SETTINGS)
 
     return types.SimpleNamespace(
         # `stage(calibration)`: the buffer-stock stage with its methods file
         # read into it, calibrated by `calibration` and configured by its
-        # settings file, made anew at each call, since a binding verb changes
-        # the stage it is called on
+        # settings file
         stage=stage,
         # the baseline calibration of the stage
         calibration=derived_parameter_stages.buffer_stock_calibration,
@@ -374,15 +356,13 @@ def example_shocks():
 def worker_cons():
     """The symbolic stage of the worker's consumption stage file
     `WORKER_CONS_FILE` of the retirement-choice model."""
-    return stage_from_file(WORKER_CONS_FILE)
+    return read_only_stage(WORKER_CONS_FILE)
 
 
 @pytest.fixture(scope="session")
 def example_additions():
-    """The additions read, in the same call of `methodize`, with a declaration
-    example of the methods reference, the public page
-    docs/Bellman-Sym/reference/methods.md, by the name of the fixture of the
-    stage on which the example is read."""
+    """The additions read in one call of `methodize` with a declaration example
+    of the methods reference, by the name of the fixture of its stage."""
     # The keys are fixture names; tests/test_documentation_structure.py reads
     # them by the names of its list EXAMPLE_STAGES.
     # A call of `methodize` replaces the additions read before, so an example

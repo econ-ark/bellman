@@ -19,8 +19,8 @@ from refusal_rules import rules_in_order
 from skips import require_package
 from stage_builders import stage_from_text
 
-from bellman.native.hypergraphs import copy_native
 from bellman.stage import ElaboratedStage
+from bellman.stage.binding_verbs import calibrate, configure, methodize
 
 # the internal folder: the development repository holds a folder of notes for
 # its developers, which the public repository leaves out. The files that may
@@ -40,7 +40,7 @@ OLD_FORMS = {
         re.compile(r"(?<!what-to-do-with-)\bkik" r"ku\b|\bdy" r"nx\b"),
         (),
     ),
-    # `stage.builder`, `stage.initial`, `stage.par`, `denote()` and
+    # `stage.builder`, `stage.initial`, `stage.par`, `math` and
     # `diagram()` answer in their place
     "a path or a verb that the stage object no longer answers": (
         re.compile(
@@ -48,6 +48,22 @@ OLD_FORMS = {
             r"|\bdraw_(trellis|period)\b|bindings\.calibration"
             r"|\bstage\.build\b|\.build\.(sol|sim)\b|\bBUILD_MEMBERS\b|\bbuilder_named\b"
         ),
+        (),
+    ),
+    # `stage.bind(source)` takes each of the three layering steps, and the
+    # levels of a `MakeStage` are `parameterized` and `settingized`; the
+    # former names answer with a warning, and no page or lesson writes one
+    "a former layering call or a former level name of a stage": (
+        re.compile(
+            r"\.(calibrate|methodize|configure)\(|\b(stage|level)\.(calibrate|methodize|configure)\b"
+            r"|\.(calibrated|configured)\b(?!\()|MakeStage\('[\w-]+', (calibrated|configured)\)"
+        ),
+        (),
+    ),
+    # the steps are the layering steps: parameterization, methodization and
+    # settingization
+    "a former name of the layering steps": (
+        re.compile(r"(?i)\bbinding verbs?\b|calibration, methodization,? and configuration"),
         (),
     ),
     # the package now writes each row of a policy block as one of five kinds
@@ -61,9 +77,13 @@ OLD_FORMS = {
     # earlier text counted two
     "two spellings of the Kuhn-Tucker condition": (re.compile(r"(?i)\btwo spellings\b"), ()),
     # the name of the folder is written in two pieces, as above; `AI/ALL`,
-    # which addresses a note to every agent, names no path
+    # which addresses a note to every agent, names no path. The folder took
+    # its present name on 7 December 2026, and both names are refused; the
+    # present name counts only at the start of a path or after a step to the
+    # parent folder, so that the path of the null device and a web address
+    # whose domain ends in that name pass
     "a path under the internal folder": (
-        re.compile(r"\bAI" r"/(?!ALL\b)"),
+        re.compile(r"\bAI" r"/(?!ALL\b)|(?<![\w./-])de" r"v/|\.\./de" r"v/"),
         MAY_NAME_THE_INTERNAL_FOLDER,
     ),
     # among them the two pages that now stand in the folder `API/`
@@ -92,9 +112,11 @@ BINDING_SOURCE = re.compile(
 TOP_KEY = re.compile(r"^([A-Za-z_]\w*)[ \t]*:[ \t]*(\S*)", re.MULTILINE)
 
 
-# the binding verbs in their order, each with the top-level key of the
-# files it reads
-VERBS = (("methodize", "methods"), ("calibrate", "calibration"), ("configure", "settings"))
+# the three operators in the order in which this file applies them, each
+# with the top-level key of the files it reads. A card of a page may show a
+# stage with its methods and no parameter values, which `stage.bind` does
+# not make and `elaborate_stage` makes from a record with a methods file
+OPERATORS = ((methodize, "methods"), (calibrate, "calibration"), (configure, "settings"))
 
 
 # the names of the first column of the terminology table, the text of each
@@ -168,6 +190,7 @@ TERMS = (
     "chain",
     "methodization",
     "calibration",
+    "layering step",
     "stage encoding",
     "obligation status",
     "refusal catalogue",
@@ -481,7 +504,7 @@ def binding_sources(texts, document):
                 path = "/".join(document.split("/")[:2]) + "/" + path
             if (ROOT / path).is_file():
                 named.add(path)
-    found = {key: [] for _, key in VERBS}
+    found = {key: [] for _, key in OPERATORS}
     for path in sorted(named):
         text = (ROOT / path).read_text(encoding="utf-8")
         if path.endswith(".bl"):
@@ -497,18 +520,18 @@ def binding_sources(texts, document):
 
 
 def bindings_of(stage_name, sources):
-    """The bindings the verbs make in their order from the named files: a
-    methods file naming the stage, then a calibration file, then a settings
-    file, which binds only after methods; each a tuple of (verb, file), the
-    empty tuple, the symbolic version, first."""
+    """The bindings the operators make in their order from the named files:
+    a methods file naming the stage, then a calibration file, then a settings
+    file, which binds only after methods; each a tuple of (operator, file),
+    the empty tuple, the symbolic version, first."""
     calibrations = [None] + [path for path, _ in sources["calibration"]]
     methods = [None] + [path for path, named in sources["methods"] if named == stage_name]
     settings = [path for path, _ in sources["settings"]]
     for calibration in calibrations:
         for method in methods:
             for setting in [None] + (settings if method else []):
-                chosen = zip([verb for verb, _ in VERBS], (method, calibration, setting))
-                yield tuple((verb, path) for verb, path in chosen if path is not None)
+                chosen = zip([made for made, _ in OPERATORS], (method, calibration, setting))
+                yield tuple((made, path) for made, path in chosen if path is not None)
 
 
 def label(text):
@@ -653,13 +676,13 @@ def stages_named(name, files, request):
 
 def cards_printed(key, stage, binding, printed):
     """Every sheet that the version of `stage` which `binding` makes prints,
-    kept in `printed` under (key, binding); none where a verb refuses the
-    binding. A version that binds is made from a copy of the stage."""
+    kept in `printed` under (key, binding); none where an operator refuses
+    the binding."""
     if (key, binding) not in printed:
-        version = copy_native(stage) if binding else stage
+        version = stage
         try:
-            for verb, path in binding:
-                version = getattr(version, verb)(path)
+            for operator, path in binding:
+                version = operator(version, path)
         except (ValueError, LookupError):
             printed[(key, binding)] = frozenset()
         else:
@@ -722,7 +745,7 @@ def test_every_card_shown_on_a_page_or_in_a_lesson_is_one_that_the_package_print
     """Every block of a page or of a lesson, its outputs among them, that
     opens with a title `STAGE <name>` above a heavy line is a card that the
     package prints for the stage of that name."""
-    # the binding verbs read the files that a page names by their paths from
+    # the operators read the files that a page names by their paths from
     # the repository root, as a lesson does after `import checkout`
     monkeypatch.chdir(ROOT)
     files = stage_files()
@@ -756,7 +779,7 @@ def test_every_card_shown_on_a_page_or_in_a_lesson_is_one_that_the_package_print
                     )
                 continue
             # a title names no bindings, so the card is compared with the
-            # symbolic version and with each version that the binding verbs
+            # symbolic version and with each version that the operators
             # make, in their order, from the calibration, methods and settings
             # files that the page names, as the parameters lesson binds `cons`
             if not any(

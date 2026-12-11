@@ -3,7 +3,7 @@ wires across a single branch?"; "yes this needs to be updated at the stage level
 consistent!"; "make the vertical view default; moreover once a view is selected it should stay that way even if we
 switch stages or views"; "also some text overlaps boxes"), the development repository's record of design pass 14, one line per
 bundle, §6, the graph's items: the stage graph's lines
-(§1, whose bundling AMD-MB-001 §5.4 retired with the marginal wires: a value is one wire, and the test of the ten
+(§1, whose bundling is retired with the marginal wires: a value is one wire, and the test of the ten
 bundles is deleted), the vertical layout by default and the direction kept (§2) and the markers laid out
 downward (§3); and, from the controller's sections, no `:result` on the page (§4), Matsya's composer a
 centered text field (§5), the trellis's Initial view (§7) and the Recipe's add glyph (§8). Every test reads the page's elements, never a screenshot's pixels, on a copy of the durables model,

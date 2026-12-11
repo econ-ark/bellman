@@ -1,9 +1,8 @@
-"""The recipe and the bindings of a model folder, for Bellman Workbench
-(model interface specification 0.3, §2.2 rule 1, §3.2 and §3.3): the part of
-the backend that §7 names "recipe and bindings", beside `model.py` and
+"""The recipe and the bindings of a model folder, for Bellman Workbench: the
+part of the backend named "recipe and bindings", beside `model.py` and
 `trellis.py`, and like them free of Solara; with it, the values of the
-BellmanType panel (AMD-MI-002 §5 rules 3 to 6): the rows of its Parameters,
-Settings and Methods tabs, the place at which a file writes each value or
+BellmanType panel: the rows of its Parameters, Settings and Methods tabs,
+the place at which a file writes each value or
 types a place, and the writes of a typed value and of a method word.
 
 A folder's trellis has a source: a recipe in the folder's `declaration/`,
@@ -16,30 +15,35 @@ stage files and their mappings, which `load_trellis` reads, as
 `applications/cons-port/declaration/trellis.port-cons-vfi.yml` does. The
 source's syntactic trellis holds one record per stage occurrence; a buffer
 of a stage file is elaborated with the origin its occurrence's record
-writes and bound as that occurrence by the package's `bind_stage`. Every
+writes, as a `MakeStage` of the package, and bound as that occurrence by
+the layering steps of that object. Every
 file is read by the package's readers; this module composes their answers
 and computes none of its own.
 """
 
 from __future__ import annotations
 
+import copy
 import os
 import re
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import NamedTuple
 
 import yaml
 
-from bellman.refusals import ConstructionError, FactoryError
+from bellman.factory.elaboration import settings_files
+from bellman.refusals import ConstructionError
 from bellman.stage import (
     admitted_methods,
-    bind_stage,
     method_types,
     to_source,
     typing_entries,
     write_typing_entry,
 )
+from bellman.stage.levels import names_additions, supplies_addition
+from bellman.stage.sources import names_no_layer
 from bellman.trellis import (
     append_to_mapping,
     entry_span,
@@ -51,6 +55,7 @@ from bellman.trellis import (
     written_at,
 )
 from bellman_workbench import model
+from bellman_workbench.model import _REFUSALS, KINDS
 
 __all__ = [
     "KINDS",
@@ -99,25 +104,23 @@ __all__ = [
     "write_method",
 ]
 
-# the three kinds of binding source, in the order of the columns of the
-# Recipe tab (design pass 9 §3)
-KINDS = ("calibration", "settings", "methods")
-
-# the verb `bind_stage` reports for each kind, in the order it applies them
-_VERBS = (("calibration", "calibrate"), ("methods", "methodize"), ("settings", "configure"))
-# the kind of binding source each verb reads, by the verb
-KIND_OF_VERB = {verb: kind for kind, verb in _VERBS}
+# each layering step of a `MakeStage`, in the order the steps are taken: the
+# kind of binding source it reads, the name of its operator, which names a
+# refusal of the step, and the level it makes
+_VERBS = (
+    ("calibration", "calibrate", "parameterized"),
+    ("methods", "methodize", "methodized"),
+    ("settings", "configure", "settingized"),
+)
+# the kind of binding source each layering step reads, by the name of its
+# operator
+KIND_OF_VERB = {verb: kind for kind, verb, _ in _VERBS}
 
 # the endings of a YAML file
 _YAML = (".yml", ".yaml")
 
 # a period range of a recipe's list, `lo-hi`, the terminal period being 0
 _RANGE_KEY = re.compile(r"(\d+)-(\d+)")
-
-# the refusals the factory's readers raise, which a reading of the folder
-# reports and does not raise: the classes `trellis.py` counts, a LookupError
-# among them
-_REFUSALS = (ConstructionError, FactoryError, ValueError, LookupError, TypeError)
 
 # the refusals the readers of a file raise: a file that cannot be read, a
 # text that is no UTF-8 or no YAML, and an address the text does not hold
@@ -140,7 +143,7 @@ class Source(NamedTuple):
 def _text(folder: model.Folder, relpath, texts=None) -> str:
     """The text of the file at `relpath` under the folder: the text the
     mapping of unsaved texts `texts` holds for its resolved path, where it
-    holds one, and else the file's (spec 0.4 §3.1)."""
+    holds one, and else the file's."""
     path = folder.root / relpath
     held = texts.get(str(path.resolve())) if texts else None
     return held if held is not None else path.read_text(encoding="utf-8")
@@ -152,8 +155,7 @@ def _tagged_trellis(folder: model.Folder, relpath: str) -> bool:
     that is neither blank, a comment, a directive nor the document marker
     `---` by itself, written `!trellis` or `--- !trellis`. The contents
     are not parsed, so that a file the package's reader refuses is still a
-    source of the folder, and its refusal is listed (Model Interface 0.9
-    §4)."""
+    source of the folder, and its refusal is listed."""
     try:
         lines = _text(folder, relpath).splitlines()
     except (OSError, UnicodeDecodeError):
@@ -169,17 +171,17 @@ def _tagged_trellis(folder: model.Folder, relpath: str) -> bool:
 
 def model_sources(folder: model.Folder, tree=None) -> list[Source]:
     """The sources of the folder's trellis, in the order the window offers
-    them (specification §3.3; decision B-D5): each recipe of the folder's
+    them: each recipe of the folder's
     `declaration/` (`model.FACTORY_FOLDER`), a file there that
     `model.folder_tree` gives the role `recipe`, the folder's main recipe
     first, the one whose stem is `model.RECIPE_STEM`, `declaration/spec.yml`,
     and its variants `declaration/spec.<name>.yml` after it in name order,
-    so that the window opens on `declaration/spec.yml` (AAS, 2 October
-    2026); and, where `declaration/` holds no recipe, each YAML file of the
+    so that the window opens on `declaration/spec.yml`; and, where
+    `declaration/` holds no recipe, each YAML file of the
     tree tagged `!trellis`, nearest the folder's top first and each level in
     name order, none from a folder named `model.OUTPUT_FOLDER`, which holds
     the saved copies of a Matsya job's returned files, each a model of its
-    own (amendment 06 of spec 0.4, §2 item 21). A recipe at the folder's
+    own. A recipe at the folder's
     top, where the earlier layout kept it, is not offered, since the
     Workbench reads a folder's recipe in `declaration/` alone (the page
     Model directory layout): a folder that
@@ -233,7 +235,7 @@ def trellis_file(folder: model.Folder, source: Source, texts=None) -> str | None
     where the recipe writes no path there or does not read. The package
     refuses a recipe that names no trellis file (`recipe-shape`), and no
     file is assumed in its place. The recipe is read through the mapping of
-    unsaved texts `texts` (spec 0.4 §3.1)."""
+    unsaved texts `texts`."""
     if source.kind == "trellis":
         return source.path
     try:
@@ -250,7 +252,7 @@ def trellis_file(folder: model.Folder, source: Source, texts=None) -> str | None
 
 
 def source_of(folder: model.Folder, relpath: str, sources=None) -> Source | None:
-    """The source a click on the file `relpath` shows (specification §2.1):
+    """The source a click on the file `relpath` shows:
     the file itself where it is a source of the folder, the recipe that
     reads it where it is a recipe's trellis file; None for any other file,
     which opens as text with the view unchanged. `sources` is the list
@@ -269,7 +271,7 @@ def read_source(folder: model.Folder, source: Source, texts=None) -> dict:
     slot; `load_trellis` of the file for a trellis file. Each reader is
     given `texts`, the mapping from a file's resolved path to the text of
     its unsaved buffer, which the package reads in place of the recipe, the
-    trellis file or a period file (spec 0.4 §3.1). The factory's refusal
+    trellis file or a period file. The factory's refusal
     propagates."""
     if source.kind == "recipe":
         recipe = folder.root / source.path
@@ -279,7 +281,7 @@ def read_source(folder: model.Folder, source: Source, texts=None) -> dict:
 
 def relative(folder: model.Folder, path) -> str:
     """The path of a file relative to the folder, in posix form; a file the
-    model reads outside the folder by `..` steps (decision B-D6)."""
+    model reads outside the folder by `..` steps."""
     return Path(os.path.relpath(Path(path).resolve(), folder.root)).as_posix()
 
 
@@ -309,11 +311,11 @@ class Found(NamedTuple):
     Workbench's own sentence that the source holds no occurrence of the
     file or that the folder is a model's `declaration/` opened by itself;
     `positions`, every position of the file in the source, in the order of
-    `positions_of`, none where no source binds it (AMD-MI-002 §3 rule 5:
-    the breadcrumb counts the periods that hold them); and `refusal`, the
+    `positions_of`, none where no source binds it (the breadcrumb counts
+    the periods that hold them); and `refusal`, the
     `model.Diagnostic` of the source's refused reading, under the
     operation `read` in the source's file, which the list under the error
-    mark links (ruling R51), None where the source reads."""
+    mark links, None where the source reads."""
 
     source: Source | None
     position: tuple[int, str] | None
@@ -342,7 +344,7 @@ def model_of_declaration(folder: model.Folder) -> Path | None:
     holds `model.RECIPE` at its top and no
     `model.factory_path(model.RECIPE)` (`_recipe_at_top`); the folder above
     then holds the recipe at `declaration/spec.yml`, where the Workbench
-    reads it. None for any other folder (unit L, Task 28; AAS, L-D23)."""
+    reads it. None for any other folder."""
     if folder.root.name != model.FACTORY_FOLDER or not _recipe_at_top(folder):
         return None
     return folder.root.parent
@@ -352,16 +354,15 @@ def declaration_note(above: Path) -> str:
     """The note of a model's `declaration/` opened by itself, which names
     the model folder `above` and says to open it, `this folder is the
     declaration/ of portfolio-choice; open portfolio-choice`; the page's
-    button `open portfolio-choice` beside it opens that folder (unit L,
-    Task 28; AAS, L-D23)."""
+    button `open portfolio-choice` beside it opens that folder."""
     return f"this folder is the {model.FACTORY_FOLDER}/ of {above.name}; open {above.name}"
 
 
 def find_occurrence(
     folder: model.Folder, source, stage_relpath: str, wanted=None, texts=None
 ) -> Found:
-    """The `Found` of a buffer of the stage file `stage_relpath`
-    (specification §2.2 rule 1): with a source, the occurrence `wanted`,
+    """The `Found` of a buffer of the stage file `stage_relpath`: with a
+    source, the occurrence `wanted`,
     `(h, key)`, where it is one of the file's, else the file's first
     occurrence, with its record and the origin the record writes, so that
     the buffer's stage and the trellis's occurrence agree on provenance,
@@ -374,13 +375,13 @@ def find_occurrence(
     to open it (`model_of_declaration`, `declaration_note`); for any other
     such folder, `spec.yml stands at the folder's top, not at
     declaration/spec.yml; the Workbench reads a recipe at
-    declaration/spec.yml` (the page Model directory layout; unit L, Task 28,
-    AAS, L-D23). A folder that holds both recipes gets no note. A source
+    declaration/spec.yml` (the page Model directory layout). A folder that
+    holds both recipes gets no note. A source
     that does not read is one note, the sentence of its refusal, whose
     `Diagnostic` the `Found` keeps (`model.diagnostic_of`, the operation
     `read`, in the source's file), and a source that holds no occurrence
     of the file is one note too; the origin is then the path. The source is read through the mapping of unsaved texts
-    `texts` (`read_source`; spec 0.4 §3.1)."""
+    `texts` (`read_source`)."""
     if source is None:
         notes = []
         above = model_of_declaration(folder)
@@ -410,11 +411,11 @@ def find_occurrence(
 def uses_of(
     folder: model.Folder, sources, stage_relpath: str, texts=None
 ) -> list[tuple[Source, tuple]]:
-    """Where the stage file `stage_relpath` is used (AMD-MI-002 §3 rule 6):
+    """Where the stage file `stage_relpath` is used:
     each source of `sources`, in their order, with every position `(h,
     key)` of the file in it, in the order of `positions_of`, read from the
     source's syntactic trellis (`read_source`), through the mapping of
-    unsaved texts `texts` (spec 0.4 §3.1). A source the factory refuses
+    unsaved texts `texts`. A source the factory refuses
     holds no position here; `find_occurrence` notes the refusal of the
     tab's own."""
     target = folder.root / stage_relpath
@@ -430,16 +431,21 @@ def uses_of(
 
 
 class Bound(NamedTuple):
-    """A buffer's stage bound as its occurrence: `stage`, the version bound;
+    """A buffer's stage bound as its occurrence: `stage`, the level of the
+    stage's `MakeStage` made last;
     `position`, `(h, key)`, and `occurrence`, `periods[h] / <key>`, the head
     the folder region prints, both None where no source binds the file;
     `notes`, the sentences of the binding, which the BellmanType panel
     marks the rows they name by: those of the `Found`, then the sentence of
-    each verb refused (`model.sentence`); `record`, the occurrence's
+    the step refused (`model.sentence`); `record`, the occurrence's
     record, None where none;
-    and `failures`, the `model.Diagnostic` of each verb the package
-    refused, in the verbs' order, each under the verb as its operation, at
-    the occurrence."""
+    `failures`, the `model.Diagnostic` of the layering step the package
+    refused, under the step as its operation, at the occurrence, or none;
+    and `declared`, the stage as declared: the parameterized level, bound
+    with the record's calibration and without its methods and settings, where
+    the methodized level was made from a methods source that is not empty;
+    None otherwise, as for an empty methods source, a refused calibration
+    or methods step, or a stage that waits for its values."""
 
     stage: object
     position: tuple[int, str] | None
@@ -447,42 +453,84 @@ class Bound(NamedTuple):
     notes: list[str]
     record: dict | None
     failures: tuple[model.Diagnostic, ...] = ()
+    declared: object | None = None
 
 
-def bind_occurrence(stage, found: Found) -> Bound:
+def bind_occurrence(levels, found: Found) -> Bound:
     """The bound stage of a buffer as the occurrence the selected recipe
-    binds, by the package's `bind_stage` on the occurrence's record, which
-    applies `calibrate`, `methodize` and `configure` in that order, each
-    skipped where its mapping binds nothing, a failure leaving the object
-    as the verbs before it made it; each verb refused is one `Diagnostic`
-    of `failures`, in that order, at the occurrence. The `on_refusal`
-    argument of `bind_stage` converts each exception with
-    `model.diagnostic_of`, preserving its rule, position and action.
-    A verb skipped, whose kind
-    the source lists as a slot or as a file that binds nothing, is no
-    refusal, the tab of that kind saying where no source is listed
-    (`_no_source`): a slot is a parameter of the load (K-D29), and the list
-    under the error mark holds refusals alone (unit L, Task 21; defect 17 of
-    the UX simulation). Without a record the stage is answered as it is,
+    binds. `levels` is the `MakeStage` of the buffer at its declared level;
+    a copy of it takes the layering steps of `_VERBS` in order, each by
+    `MakeStage.bind`, with the sources of the occurrence's record in the
+    form of `_layer_source`, up to the last source that is not empty
+    (`_supplied`), as the constructor of `MakeStage` takes them. The
+    settings step takes the record's settings files (`settings_files`), so
+    that a refused setting names the place of its key. Where the
+    calibration is empty and the stage declares a parameter
+    (`model.calibration_parameters`), no step is taken and no refusal is
+    recorded: the stage waits for its values. A step that the package
+    refuses ends the steps and is the one `Diagnostic` of `failures`,
+    converted by `model.diagnostic_of` and placed at the occurrence. The
+    answer's stage is the level made last, and its stage as declared is
+    described at `Bound`. Without a record, the declared level is answered
     with the notes of `found`."""
     if found.record is None:
-        return Bound(stage, None, None, list(found.notes), None)
-    report = bind_stage(
-        stage, found.record,
-        on_refusal=lambda error, verb: model.diagnostic_of(
-            error, verb, file=found.source.path if found.source else found.origin
-        ),
-    )
-    failures = tuple(
-        report.failed[verb]._replace(
-            stage=found.position[1], occurrences=(found.position,)
-        )
-        for _, verb in _VERBS
-        if verb in report.failed
-    )
+        return Bound(levels.declared, None, None, list(found.notes), None)
+    record = found.record
+    supplied = [_supplied(kind, record[kind]) for kind, _, _ in _VERBS]
+    held = [index for index, given in enumerate(supplied) if given]
+    steps = _VERBS[: held[-1] + 1 if held else 0]
+    if not record["calibration"] and model.calibration_parameters(levels.declared):
+        steps = ()
+    levels, made, failures = copy.copy(levels), 0, ()
+    file = found.source.path if found.source else found.origin
+    for kind, operator, _ in steps:
+        files = {"files": settings_files(record)} if kind == "settings" else {}
+        try:
+            levels.bind(_layer_source(kind, record[kind]), **files)
+        except (ValueError, LookupError, TypeError) as error:
+            failure = model.diagnostic_of(error, operator, file=file)
+            failures = (
+                failure._replace(
+                    operation=operator, stage=found.position[1], occurrences=(found.position,)
+                ),
+            )
+            break
+        made += 1
     notes = [*found.notes, *(model.sentence(failure) for failure in failures)]
+    stage = getattr(levels, _VERBS[made - 1][2]) if made else levels.declared
+    # the stage as declared exists where the methods step bound a source
+    declared = getattr(levels, _VERBS[0][2]) if made >= 2 and supplied[1] else None
     h, key = found.position
-    return Bound(report.stage, found.position, f"periods[{h}] / {key}", notes, found.record, failures)
+    return Bound(stage, found.position, f"periods[{h}] / {key}", notes, record, failures, declared)
+
+
+def _layer_source(kind: str, source):
+    """A record's source of `kind` in a form that `bind` reads as the layer
+    of that kind. A mapping of the calibration or the settings stands under
+    its section, so that the operator of its step, and not the order of the
+    steps, judges each name it holds. A mapping that holds a section
+    (`names_no_layer`) is given as it is. An empty methods source is the
+    empty list. A methods source of no form of `names_additions` stands in a
+    list, so that `methodize` refuses it. Any other source is given as it
+    is."""
+    if kind != "methods":
+        flat = isinstance(source, Mapping) and names_no_layer(source)
+        return {kind: source} if flat else source
+    if not _supplied(kind, source):
+        return []
+    return source if names_additions(source) else [source]
+
+
+def _supplied(kind: str, source) -> bool:
+    """Whether a binding source of `kind` is not empty: for the methods, a
+    source naming an addition or one that cannot be read; otherwise, a path
+    or a mapping that is not empty."""
+    if kind != "methods":
+        return bool(source)
+    try:
+        return supplies_addition(source)
+    except (ValueError, LookupError, TypeError):
+        return True
 
 
 def record_files(record: dict | None) -> list[Path]:
@@ -500,8 +548,8 @@ def record_files(record: dict | None) -> list[Path]:
 
 
 def watched_files(folder: model.Folder, found: Found, texts=None) -> list[Path]:
-    """The files whose change on disk binds the open buffer again
-    (specification §2.2 rule 1): the source and the trellis file it reads,
+    """The files whose change on disk binds the open buffer again: the source
+    and the trellis file it reads,
     where it names one (`trellis_file`, given the mapping of unsaved texts
     `texts`), and each binding source file the occurrence's record names
     with the files of its parent chain, each once and resolved; none
@@ -536,7 +584,7 @@ class Entry(NamedTuple):
 
 class BindingLine(NamedTuple):
     """One line of a binding of a stage of `table`, one list of the
-    binding (AAS, L-D10): `name`, the list's key as the recipe writes it,
+    binding: `name`, the list's key as the recipe writes it,
     `all` or a range `0-2`, None for the one value of a trellis file's
     record; `holds_for`, the periods the list holds for as the block prints
     them, `all`, or `periods 0–2` for the range `0-2` (`_holds_for`), the
@@ -552,11 +600,11 @@ class BindingLine(NamedTuple):
 
 class Cell(NamedTuple):
     """One cell of `table`, a binding of a stage, which the Recipe tab
-    draws as a column (design pass 9 §3): `kind`; `entries`, the sources
+    draws as a column: `kind`; `entries`, the sources
     that apply at the head's period in the order they merge, a later one
     over an earlier; `lists`, every list the file writes for the stage and
     the kind, in the file's order, by its key, which the tab draws; and
-    `lines`, one per list in the same order (`BindingLine`; AAS, L-D10),
+    `lines`, one per list in the same order (`BindingLine`),
     none where the file writes no list."""
 
     kind: str
@@ -574,7 +622,7 @@ class Row(NamedTuple):
     the stage's own periods, `stages.<key>.periods`, its text `lo–hi`
     (`_periods_text`), None where the recipe writes none, which the package
     reads as every period the trellis lists the stage in (the Recipe tab's
-    field; design pass 9 §3)."""
+    field)."""
 
     key: str
     active: bool
@@ -617,7 +665,7 @@ def _in_range(name: str, h: int) -> bool:
 
 def _holds_for(name: str) -> str:
     """The periods the list `name` of a recipe holds for, as a stage's block
-    prints them (AAS, L-D10): `periods 0–2` for the range `0-2`, its hyphen
+    prints them: `periods 0–2` for the range `0-2`, its hyphen
     printed as the dash of the page's other ranges; the key as written for
     any other list, `all`, and a key the factory refuses."""
     found = _RANGE_KEY.fullmatch(name)
@@ -629,7 +677,7 @@ def _recipe_cells(source: Source, key: str, block, h: int) -> dict:
     the lists the stage's block writes, each entry at its address; the
     entries of `all` and of the range that holds `h`; and one line per list,
     with the periods it holds for and whether it is the range that holds
-    `h` (AAS, L-D10). A block or a kind that is no mapping, a shape the
+    `h`. A block or a kind that is no mapping, a shape the
     factory refuses, is read as empty, and so is a list written with no
     value, `all:`, which the factory reads as the empty list."""
     cells = {}
@@ -674,8 +722,8 @@ def _recipe_stage(source: Source, key: str, block) -> Entry | None:
 
 
 def _periods_text(value) -> str:
-    """The text of a stage's periods as the Recipe tab's field prints it
-    (design pass 9 §3): `lo–hi` for the two integers the package reads,
+    """The text of a stage's periods as the Recipe tab's field prints it:
+    `lo–hi` for the two integers the package reads,
     `[0, 0]` printed `0–0`; any other value as `_shown` prints it, so that
     a value the package refuses is shown as written."""
     if (
@@ -703,8 +751,7 @@ def _record_entry(
     """The one value the record of `periods[h] / <key>` of a trellis file
     writes under `name`, at the address `written_at` gives in the trellis
     file or in the period file of its entry; None where none is written.
-    Both files are read through the mapping of unsaved texts `texts` (spec
-    0.4 §3.1)."""
+    Both files are read through the mapping of unsaved texts `texts`."""
     file, address = written_at(
         folder.root / source.path, f"periods[{h}].stages.{key}.{name}", texts
     )
@@ -717,12 +764,12 @@ def _record_entry(
 
 
 def table(folder: model.Folder, source: Source, syntactic: dict, h: int, texts=None) -> list[Row]:
-    """The recipe as a table at the head's period `h` (specification §3.2).
+    """The recipe as a table at the head's period `h`.
     For a recipe, one row per stage its `stages` block writes, in the file's
     order, each cell holding the entries of the stage's list of that kind,
     `all` and then the range that holds `h`, every list opened, and one
     line per list with the periods it holds for, the range that holds `h`
-    marked (AAS, L-D10). For a trellis file, one row per stage of
+    marked. For a trellis file, one row per stage of
     `periods[h]`, each cell the one value the record writes, a file's path
     or a mapping in place, at the address `written_at` gives in the trellis
     file or in the period file of its entry, as its one line. Each row
@@ -730,10 +777,10 @@ def table(folder: model.Folder, source: Source, syntactic: dict, h: int, texts=N
     none is written. Every value is read by the package's reader of YAML
     text. The recipe, the trellis file and the period files are read
     through the mapping of unsaved texts `texts`, as `read_source` reads
-    them (spec 0.4 §3.1): the Recipe tab gives the texts the reading of
+    them: the Recipe tab gives the texts the reading of
     the trellis shown took, so that its rows and the trellis read one
-    recipe (AAS, M-D7; design pass 9 §4). The table is total (specification
-    §2.2 rule 4): a file that no longer reads gives no rows, as does a
+    recipe. The table is total: a file that no longer reads gives no rows, as
+    does a
     trellis file whose periods `written_at` cannot follow, and a recipe's
     `stages`, block or kind that is no mapping is read as empty."""
     periods = syntactic["periods"]
@@ -796,7 +843,7 @@ def slots(rows: list[Row]) -> list[Slot]:
     """The slots the rows `rows` of `table` hold, each once,
     in the order in which the recipe first writes it: by the rows' order,
     the kinds of `KINDS` and the order of each stage's lists, each with
-    every list that writes it (unit K's decision K-D29). Each slot is an
+    every list that writes it. Each slot is an
     entry the recipe writes as `$<name>`, read from the recipe's text, so
     that the keywords are those `load_recipe` takes. A trellis file's rows
     hold no slot."""
@@ -815,15 +862,14 @@ def slots(rows: list[Row]) -> list[Slot]:
 
 def trellis_entry(folder: model.Folder, source: Source, texts=None) -> Entry | None:
     """The trellis file a recipe names at its top, `trellis: <path>`, as the
-    recipe writes it, at the address `trellis` (AAS, 2 October 2026: a
+    recipe writes it, at the address `trellis` (a
     recipe names every file it reads by a path relative to its own folder).
     Nothing is answered where nothing is written: None for a recipe that
     writes no key `trellis:`, which the package refuses (`recipe-shape`), so
     that the page shows the refusal and the table no trellis file; None for
     a trellis file, which is its own trellis file; and None also for a
-    recipe that no longer reads, so that the answer is total (specification
-    §2.2 rule 4). The recipe is read through the mapping of unsaved texts
-    `texts`, as `table` reads it (spec 0.4 §3.1; AAS, M-D7)."""
+    recipe that no longer reads, so that the answer is total. The recipe is
+    read through the mapping of unsaved texts `texts`, as `table` reads it."""
     if source.kind != "recipe":
         return None
     try:
@@ -852,7 +898,7 @@ def _choice_paths(folder: model.Folder, kind: str) -> list[Path]:
     files under the folder `<kind>/` of `declaration/`
     (`model.factory_path`); for the methods, the additions beside each
     stage file, `methods.bl` and a replacing selection
-    `methods.<variant>.bl` (decision S7-W2), listed by their names, so that
+    `methods.<variant>.bl`, listed by their names, so that
     one that cannot be read is listed with its sentence (`choices`)."""
     declaration = folder.root / model.FACTORY_FOLDER
     stages = declaration / "stages"
@@ -876,14 +922,14 @@ def _choice_paths(folder: model.Folder, kind: str) -> list[Path]:
 
 
 def choices(folder: model.Folder, kind: str) -> list[Choice]:
-    """The files a cell of `kind` may take (specification §3.2; design pass
-    9 §3), a kind of `KINDS`, `stage` or `trellis` (`_choice_paths`), in
+    """The files a cell of `kind` may take, a kind of `KINDS`, `stage` or
+    `trellis` (`_choice_paths`), in
     path order, names beginning with "." left out, each with its first
-    comment line. The listing is total (specification §2.2 rule 4): a file
+    comment line. The listing is total: a file
     that is no UTF-8 text is listed with the sentence that it cannot be
     read. A `.bl` file named as an addition whose first line is a stage's
     is no addition and is left out, since the Workbench reads nothing of an
-    addition beyond its first line (decision S7-W1)."""
+    addition beyond its first line."""
     declaration = folder.root / model.FACTORY_FOLDER
     found = []
     for path in sorted(_choice_paths(folder, kind)):
@@ -964,8 +1010,7 @@ def _rewrite(
     `address` of its text, the printer of the rows that showed it,
     `_written_value` for a value of the Parameters and the Settings tabs.
     It is the step of the panel's write of a value into a file that writes
-    it (`write_value`; specification §3.2; AMD-MI-002 §5 rule 6). The file
-    is read with
+    it (`write_value`). The file is read with
     its digest (`model.read_file`), the package's `replace_entry` changes the
     value's characters alone, keeping the other entries, the comments and
     the layout, and `model.save_file` writes the new text with the digest
@@ -975,8 +1020,7 @@ def _rewrite(
     row read before the file changed replaces no value it did not show. A
     file that cannot be read or written, and a value `replace_entry` refuses
     to write, such as an anchored value an alias reads, are refused in one
-    sentence too, so that every write is total (specification §2.2 rule
-    4)."""
+    sentence too, so that every write is total."""
     try:
         current = model.read_file(folder, file)
     except (OSError, UnicodeDecodeError) as error:
@@ -1017,7 +1061,7 @@ def _add(folder: model.Folder, file: str, mapping: tuple, key: str, written) -> 
     """Adds the entry `<key>: <written>`, `written` a number, a boolean, a
     tag, a string, or a list or a mapping of such values, at the end of the
     mapping at the address `mapping`, its keys and indices, of the file
-    `file`, relative to the folder (A2-D8; ruling R34; unit L, Task 16). The
+    `file`, relative to the folder. The
     package's `append_to_mapping` adds the entry, keeping every other
     character and refusing a key the mapping holds. A list or a mapping
     with no tag (`_plain_collection`), which `replace_entry` writes in no
@@ -1048,8 +1092,8 @@ def _add(folder: model.Folder, file: str, mapping: tuple, key: str, written) -> 
 
 def choose(folder: model.Folder, source: Source, entry: Entry, chosen: str, text: str) -> str:
     """The text `text` of the file that writes `entry`, its unsaved buffer
-    or its file, with `entry` replaced by `chosen` (specification §3.2;
-    design pass 9 §4): a slot, `$fill`, written as it is, and else a file,
+    or its file, with `entry` replaced by `chosen`: a slot, `$fill`, written as
+    it is, and else a file,
     relative to the folder, written by its name (`written_name`). The
     package's `replace_entry` changes the entry's characters alone, keeping
     the other sources, the ranges, the comments and the layout; the
@@ -1059,9 +1103,8 @@ def choose(folder: model.Folder, source: Source, entry: Entry, chosen: str, text
     sentence, so that an entry of a table read before the text changed
     replaces no entry the table did not show; an entry `replace_entry`
     refuses to replace, such as an anchored value an alias reads, is
-    refused in the package's sentence, so that the choice is total
-    (specification §2.2 rule 4). The stage file is not touched and no fill
-    is written."""
+    refused in the package's sentence, so that the choice is total. The stage
+    file is not touched and no fill is written."""
     name = chosen if chosen.startswith("$") else written_name(folder, source, entry, chosen)
     try:
         now = _printed_value(text, entry.address)
@@ -1082,7 +1125,7 @@ _TYPED_PERIODS = re.compile(r"\[?\s*(\d+)\s*(?:[-–,]\s*(\d+)\s*)?\]?")
 
 def write_periods(text: str, key: str, typed: str, shown: str | None) -> str:
     """The recipe's text `text` with the periods of the stage `key` written
-    as `typed` in the Recipe tab's field (design pass 9 §4): `lo–hi`,
+    as `typed` in the Recipe tab's field: `lo–hi`,
     `lo-hi`, `[lo, hi]` or `lo` writes `periods: [lo, hi]`, the two numbers
     replaced by the package's `replace_entry` where the stage's block writes
     the key, and the entry added at the end of the block by
@@ -1125,11 +1168,11 @@ def write_periods(text: str, key: str, typed: str, shown: str | None) -> str:
 
 
 # the value a row of the Parameters tab shows for a parameter that no
-# source of the shown occurrence values (AMD-MI-002 §5 rule 3)
+# source of the shown occurrence values
 UNVALUED = "unvalued"
 
 # the words of each value tab of a stage shown without a recipe, symbolic,
-# and the refusal of a write asked there (AMD-MI-002 §5 rule 3; ruling R28)
+# and the refusal of a write asked there
 NO_RECIPE = "no recipe values them"
 
 # the addresses of the mapping that the package's reader of a calibration
@@ -1146,7 +1189,7 @@ _QUOTED = re.compile(r"[.\[\]]")
 
 # the components a typing entry of an addition types at a place, in the
 # order in which a row of the Methods tab links the entry that types its
-# place (specification 0.7 §4; D2, D5)
+# place
 _COMPONENTS = ("method", "handler", "grid")
 
 
@@ -1163,8 +1206,8 @@ class Place(NamedTuple):
 
 
 class ValueRow(NamedTuple):
-    """One row of the Parameters tab or of the Settings tab (AMD-MI-002 §5
-    rules 3 and 4; decision S7-W4), the two tables read the same way:
+    """One row of the Parameters tab or of the Settings tab, the two tables
+    read the same way:
     `name`, a parameter as the stage declares it or a setting as an
     addition declares it; `domain`, the set it is declared in, as the
     declaring text writes it (`to_source`), the empty text where none is
@@ -1182,7 +1225,7 @@ class ValueRow(NamedTuple):
 
 
 class MethodRow(NamedTuple):
-    """One row of the Methods tab (AMD-MI-002 §5 rule 5), one place of the
+    """One row of the Methods tab, one place of the
     version at which a component is typed (`stage.methods`): `target`, the
     place's address as the package prints it; `tag`, the method word the
     typing entry writes there, `!Linear`, the empty text where the place
@@ -1205,7 +1248,7 @@ class MethodRow(NamedTuple):
 
 class Tab(NamedTuple):
     """One of the tabs Parameters, Settings and Methods of the BellmanType
-    panel (AMD-MI-002 §5 rules 3 to 6): `rows`, in order; `file`, the last
+    panel: `rows`, in order; `file`, the last
     file the occurrence's list of the tab's kind names, relative to the
     folder, which the tab names, None where the list names no file and the
     tab takes no value; and `sentence`, the tab's one sentence, None where
@@ -1241,8 +1284,8 @@ def _yaml_text(value) -> str:
 
 def _written_value(text: str, address) -> str:
     """The value at `address` of a YAML text as the file writes it, the
-    printer of a row of the Parameters and the Settings tabs (AMD-MI-002 §5
-    rule 6): where the value is written on one line, its characters from
+    printer of a row of the Parameters and the Settings tabs: where the value
+    is written on one line, its characters from
     the first to the last as `entry_span` places them, `1.0e-05` where the
     file writes `fues_eps_d: 1.0e-05`, with no comment after it; a value
     written over several lines, a block list or mapping, as YAML's writer
@@ -1276,9 +1319,24 @@ def _address(keys: tuple) -> str:
 
 
 def _no_source(kind: str, key: str | None) -> str:
-    """The words of a tab whose occurrence's list of `kind` names no file
-    (AMD-MI-002 §5 rule 6, brought to §6a rule 2)."""
+    """The words of a tab whose occurrence's list of `kind` names no
+    file."""
     return f"the recipe lists no {kind} source for {key}"
+
+
+def _waiting(stage, record: dict | None, key: str | None, kind: str) -> Tab | None:
+    """The tab of `kind` of a stage that declares a parameter and holds no
+    calibration, where the record's source of `kind` is not empty
+    (`_supplied`): no row, no file, and the sentence that the `kind` of the
+    stage are bound once its parameters have values; None otherwise."""
+    if (
+        record is None
+        or stage.bindings.calibration is not None
+        or not model.calibration_parameters(stage)
+        or not _supplied(kind, record[kind])
+    ):
+        return None
+    return Tab((), None, f"the {kind} of {key} are bound once its parameters have values")
 
 
 def _list_files(record: dict, kind: str) -> list[str]:
@@ -1297,7 +1355,7 @@ def _list_files(record: dict, kind: str) -> list[str]:
 def _last_file(record: dict, kind: str) -> str | None:
     """The last file the record's list of `kind` names, its path as the
     record writes it, the file the tab names and to which a value no file
-    writes is added (A2-D8); None where the list names no file, a slot
+    writes is added; None where the list names no file, a slot
     being no file."""
     paths = [
         entry["path"]
@@ -1362,8 +1420,7 @@ def _value_at(folder: model.Folder, sources: list, name: str):
 def value_place(folder: model.Folder, record: dict | None, kind: str, name: str) -> Place | None:
     """The place at which the sources of an occurrence write the value of
     `name`, a parameter for `kind` `calibration` and a setting for
-    `settings` (AMD-MI-002 §5 rules 3 and 4; the reference view of
-    specification §3.2): of the files the record's list of that kind names,
+    `settings`: of the files the record's list of that kind names,
     the last that writes it, a file before its parents, at its entry in the
     mapping that the package's reader of that kind reads there,
     `calibration.R` or `settings.n_a`, with the file relative to the folder
@@ -1384,8 +1441,8 @@ def _set_text(domain) -> str:
 
 def _declared_tab(folder: model.Folder, record: dict | None, key: str | None, kind: str, declared_of) -> Tab:
     """A tab of names a text declares, valued by the sources of one kind,
-    which the Parameters tab and the Settings tab are (AMD-MI-002 §5 rules
-    3 and 4; decision S7-W4): one `ValueRow` per pair that `declared_of`
+    which the Parameters tab and the Settings tab are: one `ValueRow` per pair
+    that `declared_of`
     answers, a name with the set it is declared in, in declaration order,
     with its value at the occurrence as the file that writes it writes it,
     the value of the record's mapping of `kind` as YAML's writer writes it
@@ -1395,8 +1452,8 @@ def _declared_tab(folder: model.Folder, record: dict | None, key: str | None, ki
     (`value_place`). The tab names the last file of the occurrence's list of
     `kind`, to which a value no file writes is added (`write_value`). Where
     the list names no file the rows are kept and the tab, its file None,
-    takes no value and says `the recipe lists no <kind> source for <key>`
-    (§5 rule 6); where the stage is shown without a recipe, `record` None,
+    takes no value and says `the recipe lists no <kind> source for <key>`;
+    where the stage is shown without a recipe, `record` None,
     the rows have no value and the tab says `no recipe values them`. The
     package's refusal of the stage's queries is the tab's sentence, nothing
     added, with no row, so that the tab is total."""
@@ -1428,7 +1485,7 @@ def _declared_tab(folder: model.Folder, record: dict | None, key: str | None, ki
 
 def parameters_tab(folder: model.Folder, stage, record: dict | None, key: str | None) -> Tab:
     """The Parameters tab of the BellmanType panel for a stage shown as the
-    occurrence `key` that `record` binds (AMD-MI-002 §5 rule 3): one row per
+    occurrence `key` that `record` binds: one row per
     parameter the stage declares, in declaration order
     (`stage.par.list()`), with the set it is declared in as the stage's
     text writes it, valued by the calibration sources the recipe lists for
@@ -1448,15 +1505,20 @@ def parameters_tab(folder: model.Folder, stage, record: dict | None, key: str | 
 
 def settings_tab(folder: model.Folder, stage, record: dict | None, key: str | None) -> Tab:
     """The Settings tab of the BellmanType panel for a stage shown as the
-    occurrence `key` that `record` binds (AMD-MI-002 §5 rule 4; decision
-    S7-W4): one row per setting of the version, `stage.settings`, the
+    occurrence `key` that `record` binds: one row per setting of the version,
+    `stage.settings`, the
     settings its additions declare in declaration order and then the names
     a configuration bound that no addition declares, with the set it is
     declared in as the addition's text writes it, read as the Parameters
     tab reads a parameter's set, valued by the settings sources the recipe
     lists for the occurrence (`_declared_tab`). A value typed in a row is
     judged by the package against that set when the loop binds the stage
-    again (`write_value`)."""
+    again (`write_value`). Where the stage waits for its parameter values
+    and the record's settings source is not empty, the tab has no row and
+    no file, and says when the settings are bound (`_waiting`)."""
+    waiting = _waiting(stage, record, key, "settings")
+    if waiting is not None:
+        return waiting
     return _declared_tab(
         folder,
         record,
@@ -1520,15 +1582,15 @@ def _bound_word(held) -> str:
 
 def methods_tab(folder: model.Folder, stage, record: dict | None, key: str | None) -> Tab:
     """The Methods tab of the BellmanType panel for a stage shown as the
-    occurrence `key` that `record` binds (AMD-MI-002 §5 rule 5): one row per
+    occurrence `key` that `record` binds: one row per
     place of the version at which a component is typed, read from the
     package's answer `stage.methods` in its order, so that the tab shows
-    nothing the elaboration does not answer (decision S7-W1): the place,
+    nothing the elaboration does not answer: the place,
     the method word typed there, what is bound there (`_bound_word`), the
     words the package admits at the place (`admitted_methods` of
     `bellman.stage`), among which a choice is written back into the
     addition of the occurrence's list that types the place, or appended to
-    the last addition where none does (`write_method`; decision S7-W3), and
+    the last addition where none does (`write_method`), and
     the line of the entry that types the place, at which the row links the
     addition (`_entry_place`). A row offers a choice only where the choice
     can be written: none where the place carries a method word that no
@@ -1536,16 +1598,21 @@ def methods_tab(folder: model.Folder, stage, record: dict | None, key: str | Non
     the entry that types its method cannot be written back, its place in
     the text unrecorded. The tab names the last addition of the
     occurrence's methods list. Where the list names no file the tab has no
-    row and says `the recipe lists no methods source for <key>` (§5 rule
-    6); where no record is given, `no recipe values them`. A refusal of the
+    row and says `the recipe lists no methods source for <key>`; where no
+    record is given, `no recipe values them`. A refusal of the
     union or of the typing stands under the error mark (`bind_occurrence`),
     and the stage then carries the components the stage file alone
-    types."""
+    types. Where the stage waits for its parameter values and the record's
+    methods source is not empty, the tab has no row and no file, and says
+    when the methods are bound (`_waiting`)."""
     if record is None:
         return Tab((), None, NO_RECIPE)
     last = _last_file(record, "methods")
     if last is None:
         return Tab((), None, _no_source("methods", key))
+    waiting = _waiting(stage, record, key, "methods")
+    if waiting is not None:
+        return waiting
     additions = _addition_entries(folder, record)
     rows = []
     for address, held in stage.methods.items():
@@ -1567,9 +1634,7 @@ def places_refusal(stage) -> str | None:
     are bound: the sentence of the refusal `stage.places()` raises, nothing
     added (`_reason`); None where it lists them. The page lists that
     sentence once under the error mark while the stage is shown
-    (`standing_refusals` of app.py; AMD-MI-002 §6a rule 1), and the Methods
-    tab prints it nowhere (unit L, Task 18; the issue
-    `places-refuses-the-branching-tenure-stage.md`)."""
+    (`standing_refusals` of app.py), and the Methods tab prints it nowhere."""
     try:
         stage.places()
     except _REFUSALS + (NotImplementedError,) as error:
@@ -1581,7 +1646,7 @@ def _anchored(typed: str) -> str | None:
     """The refusal of a text typed in the BellmanType panel that writes an
     anchor or an alias, found by the YAML scanner's tokens before the text
     is read, since a typed value is one value written without anchors or
-    aliases (ruling R35): `*a writes an alias, which a typed value may not`,
+    aliases: `*a writes an alias, which a typed value may not`,
     naming the first that the scanner finds. The package's reader copies
     the entries of a mapping merged through an alias once for each alias,
     so that seven levels of ten aliases, a text of 542 characters, would
@@ -1633,18 +1698,18 @@ def write_value(
     """Writes the value typed for `name` in a row of the Parameters tab,
     `kind` `calibration`, or of the Settings tab, `settings`, of the
     occurrence `key` that `record` binds, the row showing the value as
-    `shown` (AMD-MI-002 §5 rules 3, 4 and 6; A2-D8). The typed text must
+    `shown`. The typed text must
     read as YAML, by `entry_value`, and write no anchor or alias, which is
-    refused before it is read (`_anchored`, ruling R35). A parameter's value
+    refused before it is read (`_anchored`). A parameter's value
     is then written whatever it reads as, a number, a text, a list or a
     matrix, and the package's reader of the calibration file judges it
     against the set the parameter's declaration names when the loop binds
     the stage again, its refusal standing under the error mark and on the
-    row (unit L, Task 16; defects 4 and 5 of the UX simulation); the tab
+    row; the tab
     composes no sentence about the value's form. A setting's value is
     written the same way, and the package judges it against the set its
     declaration in the addition names when the loop binds the stage again
-    (`configure`; decision S7-W4). Where a file of the
+    (`configure`). Where a file of the
     occurrence's list writes the value (`value_place`), the value is
     replaced there by the package's `replace_entry`, the file still writing
     `shown` as the row printed it (`_rewrite`, `_written_value`), so that a
@@ -1654,7 +1719,7 @@ def write_value(
     the last file of the list, a slot being no file, the number written as
     the package's writer writes it, `1.05` for `--- 1.05`, and kept only
     where it reads back as the number typed, a list or a mapping in YAML's
-    flow form (`_add`, ruling R34). A stage shown without a recipe, a list
+    flow form (`_add`). A stage shown without a recipe, a list
     that names no file, and a value shown that no file of the list writes
     as an entry of its own, a value written through a merge key or no
     longer written, are refused in one sentence, as is every refusal of
@@ -1699,7 +1764,7 @@ def write_method(
 ) -> Written:
     """Writes the method word `tag`, `!pchip`, one of a row's choices, for
     the place `target` in the Methods tab, whose row shows its word as
-    `shown` (AMD-MI-002 §5 rule 5; decision S7-W3): in the addition of the
+    `shown`: in the addition of the
     occurrence's list that types the method of the place, the last first
     (`_typed_in`), the entry's word replaced, its keyword arguments, its
     spacing and every other character of the file kept; where no addition

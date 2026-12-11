@@ -35,10 +35,25 @@ RETIRE_CHOICE_WITH_ARRIVAL = ROOT / FIXTURES_FOLDER / "retire_choice_with_arriva
 BUFFER_STOCK_FILE = "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
 
 
+# the draw stage of the life-cycle application: the current age selects the
+# transition matrix of productivity, and its continuation perch has the two
+# states z_3 and a_3
+LIFE_CYCLE_DRAW_FILE = "applications/life-cycle/declaration/stages/draw/draw.bl"
+# the mortality stage of the life-cycle application, whose headers list the
+# constant age without a mark at each of the three perches: with its type at
+# continuation, and kept at decision and at arrival
+LIFE_CYCLE_MORTALITY_FILE = "applications/life-cycle/declaration/stages/mortality/mortality.bl"
+# the consumption stage of the life-cycle application, which takes in the
+# constant age_next, lists age with its type at decision and keeps it at
+# arrival
+LIFE_CYCLE_CONSUMPTION_FILE = (
+    "applications/life-cycle/declaration/stages/consumption/consumption.bl"
+)
+
+
 def checkout_environment():
     """The environment of this process with the folders of the packages bellman
-    and asva of this checkout first on PYTHONPATH, for a new interpreter that a
-    test starts, which then imports them whatever copy is installed."""
+    and asva of this checkout first on PYTHONPATH, for a new interpreter."""
     folders = [str(ROOT / "packages" / "bellman"), str(ROOT / "packages" / "asva")]
     if os.environ.get("PYTHONPATH"):
         folders.append(os.environ["PYTHONPATH"])
@@ -223,7 +238,7 @@ PORTFOLIO = ROOT / "applications/portfolio-choice/declaration"
 
 
 # a complete calibration of each of the four corpus stages of
-# `STAGES_WITH_BINDINGS`, for the tests of the binding verbs: cons and port
+# `STAGES_WITH_BINDINGS`, for the tests of the layering steps: cons and port
 # take values of the file
 # applications/cons-port/reference/legacy/syntax/calibration.yaml, and the two
 # stages whose folders hold no calibration file take values inside their
@@ -275,7 +290,7 @@ HOUSING = ROOT / "applications/housing-frictions/declaration"
 
 
 # a methods file and a settings source for each of the four corpus stages of
-# `STAGES_WITH_BINDINGS`, for the tests of the binding verbs: cons and port
+# `STAGES_WITH_BINDINGS`, for the tests of the layering steps: cons and port
 # take their methods files and the settings of the portfolio-consumption
 # application, and the two stages whose folders hold no methods file take the
 # text of an addition that represents the decision value, and one setting
@@ -421,3 +436,18 @@ BENHABIB_STAGE_FILE = (
 # policy builder, the last of them an upper envelope, and types that
 # envelope by the fast upper-envelope scan in the part `WORKER_CONS_ENVELOPE`
 WORKER_CONS_FILE = "applications/retirement-choice/declaration/stages/worker_cons/worker_cons.bl"
+
+
+# a calibration of the tenure stage of the durables application, at values
+# inside its declared sets taken from the durables calibration; the income
+# level Y and the retirement income y_R are tables with one entry for each of
+# the 52 ages of the set {20, …, 71} that the stage declares
+TENURE_CALIBRATION = {
+    "R": 1.045,
+    "R_H": 1.0,
+    "δ": 0.0,
+    "ρ_z": 0.82,
+    "σ_z": 0.11,
+    "Y": [1.0] * 52,
+    "y_R": [0.0] * 52,
+}

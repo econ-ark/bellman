@@ -5,14 +5,14 @@ retiree_death/retiree_death.bl
 
 PERCHES ──────────────────────────────────────────────────────────────────────
   ≺ arrival        a_rd≺ state, V≺ value
-  ∼ decision       a state, y state, θ state, V value
+  ∼ decision       a∼ state, y∼ state, θ∼ state, V∼ value
   ≻ continuation   a_rd_rt≻ state, a_rd_yc≻ state, y_rd_yc≻ state, θ_rd_yc≻
                    state, W_r≻ value, V_young≻ value
   ≺ → ∼            y_n, θ_n drawn after arrival, before decision
   ∼ → ≻            s drawn after decision, before continuation
 
-FIELDS ───────────────────────────────────────────────────────────────────────
-  states           a_rd≺ at arrival, a at decision, y at decision, θ at
+VARIABLES ────────────────────────────────────────────────────────────────────
+  states           a_rd≺ at arrival, a∼ at decision, y∼ at decision, θ∼ at
                    decision, a_rd_rt≻ at continuation, a_rd_yc≻ at
                    continuation, y_rd_yc≻ at continuation, θ_rd_yc≻ at
                    continuation
@@ -23,11 +23,11 @@ FIELDS ────────────────────────�
                    between decision and continuation
 
 BLOCKS ───────────────────────────────────────────────────────────────────────
-  → arvl_to_dcsn   (a_rd≺, y_n, θ_n) : !arvl -> (a, y, θ) : !dcsn
-  → dcsn_to_cntn   (a, y, θ, s) : !dcsn ->
+  → arvl_to_dcsn   (a_rd≺, y_n, θ_n) : !arvl -> (a∼, y∼, θ∼) : !dcsn
+  → dcsn_to_cntn   (a∼, y∼, θ∼, s) : !dcsn ->
                    (a_rd_rt≻, a_rd_yc≻, y_rd_yc≻, θ_rd_yc≻) : !cntn
-  ← cntn_to_dcsn   (W_r≻, V_young≻) : !cntn -> (V) : !dcsn
-  ← dcsn_to_arvl   (V) : !dcsn -> (V≺) : !arvl
+  ← cntn_to_dcsn   (W_r≻, V_young≻) : !cntn -> (V∼) : !dcsn
+  ← dcsn_to_arvl   (V∼) : !dcsn -> (V≺) : !arvl
 
 DEFINITIONS ──────────────────────────────────────────────────────────────────
   kind                 count   in file order
@@ -54,24 +54,24 @@ GRAPHS ────────────────────────�
                     forward    refused under not-constructed
 
 BINDINGS ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
-  calibration      none   calibrate(stage, source)
-  methods          none   methodize(stage, source)
-  settings         none   configure(stage, source)
+  calibration      none   stage = stage.bind(parameters)
+  methods          none   stage = stage.bind(methods)
+  settings         none   stage = stage.bind(settings)
 
 DIRECTIONS ───────────────────────────────────────────────────────────────────
-  forward    ≺ a_rd≺  → y_n, θ_n drawn →  ∼ a, y, θ  → s drawn →  ≻ a_rd_rt≻,
-             a_rd_yc≻, y_rd_yc≻, θ_rd_yc≻
-  backward   ≺ V≺  ←  ∼ V  ←  ≻ W_r≻, V_young≻
+  forward    ≺ a_rd≺  → y_n, θ_n drawn →  ∼ a∼, y∼, θ∼  → s drawn →  ≻
+             a_rd_rt≻, a_rd_yc≻, y_rd_yc≻, θ_rd_yc≻
+  backward   ≺ V≺  ←  ∼ V∼  ←  ≻ W_r≻, V_young≻
 
 ==== stage ====
 STAGE retiree_death
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   backward
-    in   𝑊_r≻      : Xa → ℝ
-         𝑉_young≻  : Xa × Y × Θ → ℝ
+    in   𝑊_r≻      : (a_rd_rt : Xa) → ℝ
+         𝑉_young≻  : (a_rd_yc : Xa, y_rd_yc : Y, θ_rd_yc : Θ) → ℝ
          ──────────────────────────────────────
-    out  𝑉≺        : Xa → ℝ
+    out  𝑉≺        : (a_rd : Xa) → ℝ
 
 Where
   (a, y, θ) = 𝑔≺(a_rd, y_n, θ_n)
@@ -79,13 +79,13 @@ Where
 Operations
   backward
     1  cntn_to_dcsn
-       in: 𝑊_r≻, 𝑉_young≻               out: 𝑉
+       in: 𝑊_r≻, 𝑉_young≻               out: 𝑉∼
 
     2  dcsn_to_arvl
-       in: 𝑉                            out: 𝑉≺
+       in: 𝑉∼                           out: 𝑉≺
 
 Conditions
-  cntn_to_dcsn:Aggregation  𝑉(a, y, θ) ∈ ℝ
+  cntn_to_dcsn:Aggregation  𝑉∼(a, y, θ) ∈ ℝ
   dcsn_to_arvl:Aggregation  𝑉≺(a_rd) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
@@ -121,8 +121,8 @@ File
 
 Perches
   ≺  arrival, written [<]
+  ∼  decision, written bare or [~]
   ≻  continuation, written [>]
-     unmarked: decision
 
 Appendix
   Bellman-SYM, Appendix C
@@ -133,13 +133,13 @@ Appendix
 STAGE retiree_death / BACKWARD BLOCK cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   W_r≻      : {W_r≻, V_young≻}
-       V_young≻  : {W_r≻, V_young≻}
+  in   W_r≻      : ℝ @ !vlu @ !cntn
+       V_young≻  : ℝ @ !vlu @ !cntn
        ────────────────────────────
-  out  V         : {V}
+  out  V∼        : ℝ @ !vlu @ !dcsn
 
 Conditions
-  𝑉(a, y, θ) ∈ ℝ
+  𝑉∼(a, y, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   41  V = β*E_{s}((W_r[>], η*V_young[>])[s])  :: [id=value]
@@ -149,9 +149,9 @@ Source  retiree_death.bl
 STAGE retiree_death / BACKWARD BLOCK dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V   : {V}
-       ──────────
-  out  V≺  : {V≺}
+  in   V∼  : ℝ @ !vlu @ !dcsn
+       ──────────────────────
+  out  V≺  : ℝ @ !vlu @ !arvl
 
 Conditions
   𝑉≺(a_rd) ∈ ℝ
@@ -164,75 +164,95 @@ Source  retiree_death.bl
 STAGE retiree_death / FORWARD BLOCK arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   a_rd≺  : {a_rd≺}
-       y_n    : {y_n}
-       θ_n    : {y_n, θ_n}
-       ───────────────────
-  out  a      : {a, y, θ}
-       y      : {y}
-       θ      : {a, y, θ}
+  in   a_rd≺  : Xa @ !state @ !arvl
+       y_n    : Y @ !shck
+       θ_n    : Θ @ !shck
+       ────────────────────────────
+  out  a∼     : Xa @ !state @ !dcsn
+       y∼     : Y @ !state @ !dcsn
+       θ∼     : Θ @ !state @ !dcsn
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   24  a = a_rd
   25  y = y_n
   26  θ = θ_n
+
+Definitions referenced
+  Xa    retiree_death:set:Xa
+  Y     retiree_death:set:Y
+  Θ     retiree_death:set:Θ
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== initial forward dcsn_to_cntn ====
 STAGE retiree_death / FORWARD BLOCK dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   a         : {a, y, θ}
-       y         : {y}
-       θ         : {a, y, θ}
-       s         : {s}
-       ────────────────────────────────────────────────────
-  out  a_rd_rt≻  : {a_rd_rt≻, a_rd_yc≻, y_rd_yc≻, θ_rd_yc≻}
-       a_rd_yc≻  : {a_rd_rt≻, a_rd_yc≻, y_rd_yc≻, θ_rd_yc≻}
-       y_rd_yc≻  : {y_rd_yc≻}
-       θ_rd_yc≻  : {a_rd_rt≻, a_rd_yc≻, y_rd_yc≻, θ_rd_yc≻}
+  in   a∼        : Xa @ !state @ !dcsn
+       y∼        : Y @ !state @ !dcsn
+       θ∼        : Θ @ !state @ !dcsn
+       s         : {survive, die} @ !shck
+       ──────────────────────────────────
+  out  a_rd_rt≻  : Xa @ !state @ !cntn
+       a_rd_yc≻  : Xa @ !state @ !cntn
+       y_rd_yc≻  : Y @ !state @ !cntn
+       θ_rd_yc≻  : Θ @ !state @ !cntn
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   31  a_rd_rt = a
   34  a_rd_yc = a
   35  y_rd_yc = y
   36  θ_rd_yc = θ
+
+Definitions referenced
+  Xa    retiree_death:set:Xa
+  Y     retiree_death:set:Y
+  Θ     retiree_death:set:Θ
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== initial forward dcsn_to_cntn / survive ====
 STAGE retiree_death / FORWARD BLOCK dcsn_to_cntn / survive
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   a         : {a, y, θ}
-       ────────────────────────────────────────────────────
-  out  a_rd_rt≻  : {a_rd_rt≻, a_rd_yc≻, y_rd_yc≻, θ_rd_yc≻}
+  in   a∼        : Xa @ !state @ !dcsn
+       ───────────────────────────────
+  out  a_rd_rt≻  : Xa @ !state @ !cntn
+──────────────────────────────────────────────────────────────────────────────
+Definitions referenced
+  Xa    retiree_death:set:Xa
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== initial forward dcsn_to_cntn / die ====
 STAGE retiree_death / FORWARD BLOCK dcsn_to_cntn / die
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   a         : {a, y, θ}
-       y         : {y}
-       θ         : {a, y, θ}
-       ────────────────────────────────────────────────────
-  out  a_rd_yc≻  : {a_rd_rt≻, a_rd_yc≻, y_rd_yc≻, θ_rd_yc≻}
-       y_rd_yc≻  : {y_rd_yc≻}
-       θ_rd_yc≻  : {a_rd_rt≻, a_rd_yc≻, y_rd_yc≻, θ_rd_yc≻}
+  in   a∼        : Xa @ !state @ !dcsn
+       y∼        : Y @ !state @ !dcsn
+       θ∼        : Θ @ !state @ !dcsn
+       ───────────────────────────────
+  out  a_rd_yc≻  : Xa @ !state @ !cntn
+       y_rd_yc≻  : Y @ !state @ !cntn
+       θ_rd_yc≻  : Θ @ !state @ !cntn
+──────────────────────────────────────────────────────────────────────────────
+Definitions referenced
+  Xa    retiree_death:set:Xa
+  Y     retiree_death:set:Y
+  Θ     retiree_death:set:Θ
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== backward cntn_to_dcsn ====
 STAGE retiree_death / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑊_r≻      : Xa → ℝ
-       𝑉_young≻  : Xa × Y × Θ → ℝ
+  in   𝑊_r≻      : (a_rd_rt : Xa) → ℝ
+       𝑉_young≻  : (a_rd_yc : Xa, y_rd_yc : Y, θ_rd_yc : Θ) → ℝ
        ───────────────────────────────────────────────────────
-  out  𝑉         : Xa × Y × Θ → ℝ
+  out  𝑉∼        : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Where
-  𝑔_survive≻  : Xa × Y × Θ → Xa,  𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
-  𝑔_die≻      : Xa × Y × Θ → Xa × Y × Θ,  𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
+  𝑔_survive≻  : (a : Xa, y : Y, θ : Θ) → Xa,
+                𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
+  𝑔_die≻      : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
+                𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
 
 Operations
   1  Pullback:survive
@@ -246,20 +266,20 @@ Operations
      rule: (𝑉_young≻ ∘ 𝑔_die≻)(a, y, θ) = 𝑉_young≻(𝑔_die≻(a, y, θ))
 
   3  Aggregation
-     in: (1), (2)                       out: 𝑉
+     in: (1), (2)                       out: 𝑉∼
      ─────────────────────────────────────────────────────────
-     rule: 𝑉
+     rule: 𝑉∼
              = β · E_{s}[(𝑊_r≻(𝑔_survive≻(a, y, θ)),
                           η · 𝑉_young≻(𝑔_die≻(a, y, θ)))[s]]
            on (a, y, θ) ∈ Xa × Y × Θ
 
   4  Evaluation
-     in: 𝑉                              out: 𝑉
+     in: 𝑉∼                             out: 𝑉∼
      ─────────────────────────────────────────────────────────
-     rule: 𝑉 : Xa × Y × Θ → ℝ
+     rule: 𝑉∼ : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Conditions
-  Aggregation  𝑉(a, y, θ) ∈ ℝ
+  Aggregation  𝑉∼(a, y, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   41  V = β*E_{s}((W_r[>], η*V_young[>])[s])  :: [id=value]
@@ -279,13 +299,14 @@ STAGE retiree_death / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / Pullback:survive
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑊_r≻  : Xa → ℝ
-       ──────────────────────
+  in   𝑊_r≻  : (a_rd_rt : Xa) → ℝ
+       ──────────────────────────────────
   out  𝑊_r≻ ∘ 𝑔_survive≻
-             : Xa × Y × Θ → ℝ
+             : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Where
-  𝑔_survive≻  : Xa × Y × Θ → Xa,  𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
+  𝑔_survive≻  : (a : Xa, y : Y, θ : Θ) → Xa,
+                𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
 
 Rule
   (𝑊_r≻ ∘ 𝑔_survive≻)(a, y, θ) = 𝑊_r≻(𝑔_survive≻(a, y, θ))
@@ -308,13 +329,14 @@ STAGE retiree_death / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / Pullback:die
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_young≻  : Xa × Y × Θ → ℝ
-       ──────────────────────────
+  in   𝑉_young≻  : (a_rd_yc : Xa, y_rd_yc : Y, θ_rd_yc : Θ) → ℝ
+       ────────────────────────────────────────────────────────
   out  𝑉_young≻ ∘ 𝑔_die≻
-                 : Xa × Y × Θ → ℝ
+                 : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Where
-  𝑔_die≻  : Xa × Y × Θ → Xa × Y × Θ,  𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
+  𝑔_die≻  : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
+            𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
 
 Rule
   (𝑉_young≻ ∘ 𝑔_die≻)(a, y, θ) = 𝑉_young≻(𝑔_die≻(a, y, θ))
@@ -338,22 +360,25 @@ STAGE retiree_death / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   𝑊_r≻ ∘ 𝑔_survive≻
-          : Xa × Y × Θ → ℝ
+           : (a : Xa, y : Y, θ : Θ) → ℝ
        𝑉_young≻ ∘ 𝑔_die≻
-          : Xa × Y × Θ → ℝ
-       ───────────────────
-  out  𝑉  : Xa × Y × Θ → ℝ
+           : (a : Xa, y : Y, θ : Θ) → ℝ
+       ────────────────────────────────
+  out  𝑉∼  : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Where
-  𝑔_survive≻  : Xa × Y × Θ → Xa,  𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
-  𝑔_die≻      : Xa × Y × Θ → Xa × Y × Θ,  𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
+  𝑔_survive≻  : (a : Xa, y : Y, θ : Θ) → Xa,
+                𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
+  𝑔_die≻      : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
+                𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
 
 Rule
-  𝑉 = β · E_{s}[(𝑊_r≻(𝑔_survive≻(a, y, θ)), η · 𝑉_young≻(𝑔_die≻(a, y, θ)))[s]]
+  𝑉∼
+    = β · E_{s}[(𝑊_r≻(𝑔_survive≻(a, y, θ)), η · 𝑉_young≻(𝑔_die≻(a, y, θ)))[s]]
   on (a, y, θ) ∈ Xa × Y × Θ
 
 Conditions
-  𝑉(a, y, θ) ∈ ℝ
+  𝑉∼(a, y, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   41  V = β*E_{s}((W_r[>], η*V_young[>])[s])  :: [id=value]
@@ -372,18 +397,21 @@ Definitions referenced
 STAGE retiree_death / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉  : Xa × Y × Θ → ℝ
-       ───────────────────
-  out  𝑉  : Xa × Y × Θ → ℝ
+  in   𝑉∼  : (a : Xa, y : Y, θ : Θ) → ℝ
+       ────────────────────────────────
+  out  𝑉∼  : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Where
-  𝑔_survive≻  : Xa × Y × Θ → Xa,  𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
-  𝑔_die≻      : Xa × Y × Θ → Xa × Y × Θ,  𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
+  𝑔_survive≻  : (a : Xa, y : Y, θ : Θ) → Xa,
+                𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
+  𝑔_die≻      : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
+                𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
 
 Rule
-  𝑉 = β · E_{s}[(𝑊_r≻(𝑔_survive≻(a, y, θ)), η · 𝑉_young≻(𝑔_die≻(a, y, θ)))[s]]
+  𝑉∼
+    = β · E_{s}[(𝑊_r≻(𝑔_survive≻(a, y, θ)), η · 𝑉_young≻(𝑔_die≻(a, y, θ)))[s]]
   on (a, y, θ) ∈ Xa × Y × Θ
-  𝑉 : Xa × Y × Θ → ℝ
+  𝑉∼ : (a : Xa, y : Y, θ : Θ) → ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   Xa    retiree_death:set:Xa
@@ -399,31 +427,31 @@ Definitions referenced
 STAGE retiree_death / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉   : Xa × Y × Θ → ℝ
-       ─────────────────────────────────────────────
-  out  𝑉≺  : Xa → ℝ
+  in   𝑉∼  : (a : Xa, y : Y, θ : Θ) → ℝ
+       ──────────────────────────────────────────────
+  out  𝑉≺  : (a_rd : Xa) → ℝ
 
 Operations
   1  Pullback
-     in: 𝑉                              out: 𝑉 ∘ 𝑔≺
-     ───────────────────────────────────────────────
-     rule: (𝑉 ∘ 𝑔≺)(a_rd, y_n, θ_n) = 𝑉(𝑔≺(a_rd, y_n, θ_n))
+     in: 𝑉∼                             out: 𝑉∼ ∘ 𝑔≺
+     ────────────────────────────────────────────────
+     rule: (𝑉∼ ∘ 𝑔≺)(a_rd, y_n, θ_n) = 𝑉∼(𝑔≺(a_rd, y_n, θ_n))
 
   2  value:Expectation:1
      in: (1)
-     out: a_rd ↦ E_{y_n, θ_n}[𝑉(𝑔≺(a_rd, y_n, θ_n))]
-     ───────────────────────────────────────────────
-     rule: (2)(a_rd) = E_{y_n, θ_n}[𝑉(𝑔≺(a_rd, y_n, θ_n))]
+     out: a_rd ↦ E_{y_n, θ_n}[𝑉∼(𝑔≺(a_rd, y_n, θ_n))]
+     ────────────────────────────────────────────────
+     rule: (2)(a_rd) = E_{y_n, θ_n}[𝑉∼(𝑔≺(a_rd, y_n, θ_n))]
 
   3  Aggregation
      in: (2)                            out: 𝑉≺
-     ───────────────────────────────────────────────
-     rule: 𝑉≺(a_rd) = E_{y_n, θ_n}[𝑉(𝑔≺(a_rd, y_n, θ_n))]
+     ────────────────────────────────────────────────
+     rule: 𝑉≺(a_rd) = E_{y_n, θ_n}[𝑉∼(𝑔≺(a_rd, y_n, θ_n))]
 
   4  Evaluation
      in: 𝑉≺                             out: 𝑉≺
-     ───────────────────────────────────────────────
-     rule: 𝑉≺ : Xa → ℝ
+     ────────────────────────────────────────────────
+     rule: 𝑉≺ : (a_rd : Xa) → ℝ
 
 Conditions
   Aggregation  𝑉≺(a_rd) ∈ ℝ
@@ -444,13 +472,13 @@ Definitions referenced
 STAGE retiree_death / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉  : Xa × Y × Θ → ℝ
-       ───────────────────
-  out  𝑉 ∘ 𝑔≺
-          : Xa × Y × Θ → ℝ
+  in   𝑉∼  : (a : Xa, y : Y, θ : Θ) → ℝ
+       ───────────────────────────────────────
+  out  𝑉∼ ∘ 𝑔≺
+           : (a_rd : Xa, y_n : Y, θ_n : Θ) → ℝ
 
 Rule
-  (𝑉 ∘ 𝑔≺)(a_rd, y_n, θ_n) = 𝑉(𝑔≺(a_rd, y_n, θ_n))
+  (𝑉∼ ∘ 𝑔≺)(a_rd, y_n, θ_n) = 𝑉∼(𝑔≺(a_rd, y_n, θ_n))
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   24  a = a_rd
@@ -471,14 +499,14 @@ STAGE retiree_death / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
   / value:Expectation:1
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉 ∘ 𝑔≺
-         : Xa × Y × Θ → ℝ
-       ──────────────────────────────────────────
-  out  a_rd ↦ E_{y_n, θ_n}[𝑉(𝑔≺(a_rd, y_n, θ_n))]
-         : Xa → ℝ
+  in   𝑉∼ ∘ 𝑔≺
+         : (a_rd : Xa, y_n : Y, θ_n : Θ) → ℝ
+       ───────────────────────────────────────────
+  out  a_rd ↦ E_{y_n, θ_n}[𝑉∼(𝑔≺(a_rd, y_n, θ_n))]
+         : (a_rd : Xa) → ℝ
 
 Rule
-  value:Expectation:1(a_rd) = E_{y_n, θ_n}[𝑉(𝑔≺(a_rd, y_n, θ_n))]
+  value:Expectation:1(a_rd) = E_{y_n, θ_n}[𝑉∼(𝑔≺(a_rd, y_n, θ_n))]
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   17  y_n ~ Invariant(P_y, y_grid)
@@ -504,13 +532,13 @@ STAGE retiree_death / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
   / Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   a_rd ↦ E_{y_n, θ_n}[𝑉(𝑔≺(a_rd, y_n, θ_n))]
-           : Xa → ℝ
-       ──────────────────────────────────────────
-  out  𝑉≺  : Xa → ℝ
+  in   a_rd ↦ E_{y_n, θ_n}[𝑉∼(𝑔≺(a_rd, y_n, θ_n))]
+           : (a_rd : Xa) → ℝ
+       ───────────────────────────────────────────
+  out  𝑉≺  : (a_rd : Xa) → ℝ
 
 Rule
-  𝑉≺(a_rd) = E_{y_n, θ_n}[𝑉(𝑔≺(a_rd, y_n, θ_n))]
+  𝑉≺(a_rd) = E_{y_n, θ_n}[𝑉∼(𝑔≺(a_rd, y_n, θ_n))]
 
 Conditions
   𝑉≺(a_rd) ∈ ℝ
@@ -529,13 +557,13 @@ Definitions referenced
 STAGE retiree_death / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≺  : Xa → ℝ
-       ────────────
-  out  𝑉≺  : Xa → ℝ
+  in   𝑉≺  : (a_rd : Xa) → ℝ
+       ─────────────────────
+  out  𝑉≺  : (a_rd : Xa) → ℝ
 
 Rule
-  𝑉≺(a_rd) = E_{y_n, θ_n}[𝑉(𝑔≺(a_rd, y_n, θ_n))]
-  𝑉≺ : Xa → ℝ
+  𝑉≺(a_rd) = E_{y_n, θ_n}[𝑉∼(𝑔≺(a_rd, y_n, θ_n))]
+  𝑉≺ : (a_rd : Xa) → ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   Xa    retiree_death:set:Xa
@@ -545,7 +573,7 @@ Definitions referenced
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== forward ====
-refused: NotConstructed: applications/cagetti-denardi-2006/declaration/stages/retiree_death/retiree_death.bl:17:1-17:165: the forward measures are not constructed: the distribution of y_n is written with the family 'Invariant', whose result set is not declared; the forward measure is constructed only for the families N, LogNormal, Uniform, TruncatedNormal, TruncatedLogNormal, TypeIExtremeValue, DiscreteMarkov, MarkovChain, Mixture, Categorical, Bernoulli (address 'applications/cagetti-denardi-2006/declaration/stages/retiree_death/retiree_death.bl:17'; rule not-constructed)
+refused: NotConstructed: applications/cagetti-denardi-2006/declaration/stages/retiree_death/retiree_death.bl:17:1-17:165: the forward measures are not constructed: the distribution of y_n is written with the family 'Invariant', whose result set is not declared; the forward measure is constructed only for the families N, LogNormal, Uniform, TruncatedNormal, TruncatedLogNormal, TypeIExtremeValue, DiscreteMarkov, MarkovChain, Mixture, Categorical, Bernoulli, Normal, PointMass, for the operations Truncated, Scaled, Standardized, MeanOne on a law, and for `exp` applied to a law (address 'applications/cagetti-denardi-2006/declaration/stages/retiree_death/retiree_death.bl:17'; rule not-constructed)
 
 ==== retiree_death:set:Xa ====
 STAGE retiree_death / SET Xa
@@ -760,7 +788,7 @@ Source  retiree_death.bl
 STAGE retiree_death / BACKWARD BLOCK cntn_to_dcsn / value
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  𝑉(a, y, θ) ∈ ℝ
+  𝑉∼(a, y, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   41  V = β*E_{s}((W_r[>], η*V_young[>])[s])  :: [id=value]
@@ -780,7 +808,8 @@ Source  retiree_death.bl
 STAGE retiree_death / LAW OF MOTION arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≺  : Xa × Y × Θ → Xa × Y × Θ,  (a_rd, y_n, θ_n) ↦ (a_rd, y_n, θ_n)
+  𝑔≺ : (a_rd : Xa, y_n : Y, θ_n : Θ) → Xa × Y × Θ
+  (a, y, θ) = 𝑔≺(a_rd, y_n, θ_n) = (a_rd, y_n, θ_n)
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   24  a = a_rd
@@ -799,8 +828,8 @@ Definitions referenced
 STAGE retiree_death / LAW OF MOTION dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≻  : Xa × Y × Θ × {survive, die} → (Xa, Xa × Y × Θ)[s],
-        (a, y, θ, s) ↦ (a, (a, y, θ))[s]
+  𝑔≻ : (a : Xa, y : Y, θ : Θ, s : {survive, die}) → (Xa, Xa × Y × Θ)[s]
+  (a_rd_rt, a_rd_yc, y_rd_yc, θ_rd_yc) = 𝑔≻(a, y, θ, s) = (a, (a, y, θ))[s]
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   31  a_rd_rt = a
@@ -819,12 +848,12 @@ Definitions referenced
 STAGE retiree_death / VALUE AGGREGATOR cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≻  : ℝ × ℝ × Xa × Y × Θ → ℝ,
-        (W_r≻, V_young≻, a, y, θ)
-          ↦ β · (π_o · W_r≻ + (1 − π_o) · (η · V_young≻))
+  𝐺≻ : (W_r≻ : ℝ, V_young≻ : ℝ, a : Xa, y : Y, θ : Θ) → ℝ
+  V∼ = 𝐺≻(W_r≻, V_young≻, a, y, θ) =
+    β · (π_o · W_r≻ + (1 − π_o) · (η · V_young≻))
 
 Conditions
-  𝑉(a, y, θ) ∈ ℝ
+  𝑉∼(a, y, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   41  V = β*E_{s}((W_r[>], η*V_young[>])[s])  :: [id=value]
@@ -842,7 +871,8 @@ Definitions referenced
 STAGE retiree_death / VALUE AGGREGATOR dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≺  : ℝ × Xa → ℝ,  (w, a_rd) ↦ w
+  𝐺≺ : (w : ℝ, a_rd : Xa) → ℝ
+  V≺ = 𝐺≺(w, a_rd) = w
 
 Conditions
   𝑉≺(a_rd) ∈ ℝ

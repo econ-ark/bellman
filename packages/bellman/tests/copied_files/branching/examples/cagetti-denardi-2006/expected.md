@@ -93,7 +93,7 @@ The continuation state space is X_entrepreneur ⊔ X_worker with both summands X
 
 *Definitions.* For `entrepreneur_death`, one law `entrepreneur_death:g:dcsn_to_cntn`, 𝑔≻ : Xa × Y × Θ × {survive, die} → (Xa × Θ) ⊔ (Xa × Y × Θ), its nested lines conditioned on `s = survive` or `s = die` (§3 item 3 conditions each line on the label of its block; here the label's variable is the shock), with the sections 𝑔_survive≻ and 𝑔_die≻. Five line records: `dcsn_to_cntn.survive.1`, `.2` and `dcsn_to_cntn.die.1`, `.2`, `.3`. The aggregator `entrepreneur_death:G:cntn_to_dcsn` holds `:42`, `V = β*E_{s}((W_old[>], η*V_young[>])[s])`, which E13 folds to the weighted case operation, V = β · Σ_j p(j) Q_j. `branch_labels = ("survive", "die")`; `branches` answers `{survive: (a_ed_oc, θ_ed_oc), die: (a_ed_yc, y_ed_yc, θ_ed_yc)}`; E27's third query answers the expectation, the key `s` being a declared shock under `E_{s}`. For `retiree_death`, 𝑔≻ : Xa × Y × Θ × {survive, die} → Xa ⊔ (Xa × Y × Θ), four line records (`dcsn_to_cntn.survive.1`, `dcsn_to_cntn.die.1`, `.2`, `.3`), `branches` `{survive: (a_rd_rt,), die: (a_rd_yc, y_rd_yc, θ_rd_yc)}`. For `worker_ageing`, 𝑔≻ : Xa × Y × Θ × {young, old} → (Xa × Y × Θ) ⊔ Xa, four line records (`dcsn_to_cntn.young.1`, `.2`, `.3`, `dcsn_to_cntn.old.1`), `branches` `{young: (a_wa_yc, y_wa_yc, θ_wa_yc), old: (a_wa_rt,)}`. For `entrepreneur_ageing`, 𝑔≻ : Xa × Y × Θ × {young, old} → (Xa × Y × Θ) ⊔ (Xa × Θ), five line records, `branches` `{young: (a_ea_yc, y_ea_yc, θ_ea_yc), old: (a_ea_oc, θ_ea_oc)}`.
 
-*Operations.* Backward `cntn_to_dcsn`: `Pullback:<label>` for each label, one `Aggregation` of rank (Q_j)_j → v whose kernel is the weighted case operation, and `Evaluation`; there is no `at` block, since the stage has no policy. Probe 7 ([p07_shock_tuple_today.py](probes/p07_shock_tuple_today.py)) shows what the present fold makes of the same value line when the two nested blocks are written as one: one `Pullback` along the whole 𝑔≻, `value:Aggregation:1` forming the tuple, `value:Expectation:1` over `s`, `Aggregation` and `Evaluation`, with both value inputs typed on the product of every branch field, `Xa × Θ × Xa × Y × Θ → ℝ`. E6 replaces that product by the summand of each tuple position, and E13 replaces the Expectation over one base by the weighted case operation. Backward `dcsn_to_arvl`: `Pullback` along 𝑔≺, one `Expectation` over `(y_n, θ_n)`, `Aggregation`, `Evaluation`, as the stand-ins of probe 5 print it; the branching build changes nothing there. Forward `arvl_to_dcsn`: `DistributionExtension:y_n`, `DistributionExtension:θ_n`, `Pushforward`, as probe 5 prints it for the two ageing stages; for the two death stages the forward builders graph is refused, the law of `y_n` (and in `retiree_death.bl` that of `θ_n`) being written with the family `Invariant`, which the package does not admit (§7). Forward `dcsn_to_cntn`: `DistributionExtension:s`, which the package prints today (probe 7), and one `Pushforward` with two outputs, whose rule is [open: E13].
+*Operations.* Backward `cntn_to_dcsn`: `Pullback:<label>` for each label, one `Aggregation` of rank (Q_j)_j → v whose kernel is the weighted case operation, and `Evaluation`; there is no `at` block, since the stage has no policy. Probe 7 ([p07_shock_tuple_today.py](probes/p07_shock_tuple_today.py)) shows what the present fold makes of the same value line when the two nested blocks are written as one: one `Pullback` along the whole 𝑔≻, `value:Aggregation:1` forming the tuple, `value:Expectation:1` over `s`, `Aggregation` and `Evaluation`, with both value inputs typed on the product of every branch field, `Xa × Θ × Xa × Y × Θ → ℝ`. E6 replaces that product by the summand of each tuple position, and E13 replaces the Expectation over one base by the weighted case operation. Backward `dcsn_to_arvl`: `Pullback` along 𝑔≺, one `Expectation` over `(y_n, θ_n)`, `Aggregation`, `Evaluation`, as the stand-ins of probe 5 print it; the branching build changes nothing there. Forward `arvl_to_dcsn`: `ShockDraw:y_n`, `ShockDraw:θ_n`, `Pushforward`, as probe 5 prints it for the two ageing stages; for the two death stages the forward builders graph is refused, the law of `y_n` (and in `retiree_death.bl` that of `θ_n`) being written with the family `Invariant`, which the package does not admit (§7). Forward `dcsn_to_cntn`: `ShockDraw:s`, which the package prints today (probe 7), and one `Pushforward` with two outputs, whose rule is [open: E13].
 
 *Conditions.* On the Aggregation, 𝑉(a, y, θ) ∈ ℝ. On the Pushforward, the nested lines' ranges, all established by the declared sets; the conservation identity Σ_j μ_j≻(X_j) = μ(Xa × Y × Θ), established here by P_s being a probability on the labels and not by E7's exhaustive label set [open: E13].
 
@@ -122,18 +122,18 @@ On 28 September 2026 every card of this section that the package prints was repl
 STAGE young_choice / BACKWARD BUILDER cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_e≻  : Xa × Y × Θ → ℝ
-       𝑉_w≻  : Xa × Y × Θ → ℝ
+  in   𝑉_e≻  : (a_ye : Xa, y_ye : Y, θ_ye : Θ) → ℝ
+       𝑉_w≻  : (a_yc_wk : Xa, y_yc_wk : Y, θ_yc_wk : Θ) → ℝ
        ────────────────────────────────────────────────────────────
-  out  𝑉     : Xa × Y × Θ → ℝ
+  out  𝑉∼    : (a : Xa, y : Y, θ : Θ) → ℝ
 
 At
-  𝑑  : Xa × Y × Θ → {entrepreneur, worker}
+  𝑑∼  : (a : Xa, y : Y, θ : Θ) → {entrepreneur, worker}
 
 Where
-  𝑔_entrepreneur≻  : Xa × Y × Θ → Xa × Y × Θ,
+  𝑔_entrepreneur≻  : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
                      𝑔_entrepreneur≻(a, y, θ) = 𝑔≻(a, y, θ, entrepreneur)
-  𝑔_worker≻        : Xa × Y × Θ → Xa × Y × Θ,
+  𝑔_worker≻        : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
                      𝑔_worker≻(a, y, θ) = 𝑔≻(a, y, θ, worker)
 
 Operations
@@ -148,18 +148,18 @@ Operations
      rule: (𝑉_w≻ ∘ 𝑔_worker≻)(a, y, θ) = 𝑉_w≻(𝑔_worker≻(a, y, θ))
 
   3  Aggregation
-     in: (1), (2)                       out: 𝑉
+     in: (1), (2)                       out: 𝑉∼
      ──────────────────────────────────────────────────────────────
-     rule: 𝑉 = (𝑉_e≻(𝑔_entrepreneur≻(a, y, θ)), 𝑉_w≻(𝑔_worker≻(a, y, θ)))[𝑑]
+     rule: 𝑉∼ = (𝑉_e≻(𝑔_entrepreneur≻(a, y, θ)), 𝑉_w≻(𝑔_worker≻(a, y, θ)))[𝑑∼]
            on (a, y, θ) ∈ Xa × Y × Θ
 
   4  Evaluation
-     in: 𝑉                              out: 𝑉
+     in: 𝑉∼                             out: 𝑉∼
      ──────────────────────────────────────────────────────────────
-     rule: 𝑉 : Xa × Y × Θ → ℝ
+     rule: 𝑉∼ : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Conditions
-  Aggregation  𝑉(a, y, θ) ∈ ℝ
+  Aggregation  𝑉∼(a, y, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  young_choice.bl
   27  V = (V_e[>], V_w[>])[d]  :: [id=choice_value]
@@ -186,30 +186,31 @@ Under the rule E6 replaces, a declared input function is free in every state of 
 STAGE young_choice / FORWARD BUILDER dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ                : finite measure on Xa × Y × Θ
+  in   μ∼               : finite measure on Xa × Y × Θ
        ────────────────────────────────────────────────────────────────
   out  μ_entrepreneur≻  : finite measure on Xa × Y × Θ
        μ_worker≻        : finite measure on Xa × Y × Θ
 
 At
-  𝑑  : Xa × Y × Θ → {entrepreneur, worker}
+  𝑑∼  : (a : Xa, y : Y, θ : Θ) → {entrepreneur, worker}
 
 Where
-  𝑔_entrepreneur≻  : Xa × Y × Θ → Xa × Y × Θ,
+  𝑔_entrepreneur≻  : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
                      𝑔_entrepreneur≻(a, y, θ) = 𝑔≻(a, y, θ, entrepreneur)
-  𝑔_worker≻        : Xa × Y × Θ → Xa × Y × Θ,
+  𝑔_worker≻        : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
                      𝑔_worker≻(a, y, θ) = 𝑔≻(a, y, θ, worker)
 
 Operations
   1  Pushforward
-     in: μ                              out: μ_entrepreneur≻, μ_worker≻
+     in: μ∼                             out: μ_entrepreneur≻, μ_worker≻
      ──────────────────────────────────────────────────────────────────
      rule: μ_entrepreneur≻(B)
-             = μ({a, y, θ ∈ Xa × Y × Θ |
-                   𝑑(a, y, θ) = entrepreneur ∧ 𝑔_entrepreneur≻(a, y, θ) ∈ B})
+             = μ∼({a, y, θ ∈ Xa × Y × Θ |
+                    𝑑∼(a, y, θ) = entrepreneur
+                      ∧ 𝑔_entrepreneur≻(a, y, θ) ∈ B})
            μ_worker≻(B)
-             = μ({a, y, θ ∈ Xa × Y × Θ |
-                   𝑑(a, y, θ) = worker ∧ 𝑔_worker≻(a, y, θ) ∈ B})
+             = μ∼({a, y, θ ∈ Xa × Y × Θ |
+                    𝑑∼(a, y, θ) = worker ∧ 𝑔_worker≻(a, y, θ) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  young_choice.bl
   15  a_ye = a
@@ -233,15 +234,15 @@ Row 1 is the fork (E3), one push-forward at 𝑑 with one output measure per lab
 STAGE young_choice / POLICY BUILDER policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_e≻  : Xa × Y × Θ → ℝ
-       𝑉_w≻  : Xa × Y × Θ → ℝ
+  in   𝑉_e≻  : (a_ye : Xa, y_ye : Y, θ_ye : Θ) → ℝ
+       𝑉_w≻  : (a_yc_wk : Xa, y_yc_wk : Y, θ_yc_wk : Θ) → ℝ
        ────────────────────────────────────────────────────────────────────
-  out  𝑑     : Xa × Y × Θ → {entrepreneur, worker}
+  out  𝑑∼    : (a : Xa, y : Y, θ : Θ) → {entrepreneur, worker}
 
 Where
-  𝑔_entrepreneur≻  : Xa × Y × Θ → Xa × Y × Θ,
+  𝑔_entrepreneur≻  : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
                      𝑔_entrepreneur≻(a, y, θ) = 𝑔≻(a, y, θ, entrepreneur)
-  𝑔_worker≻        : Xa × Y × Θ → Xa × Y × Θ,
+  𝑔_worker≻        : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
                      𝑔_worker≻(a, y, θ) = 𝑔≻(a, y, θ, worker)
 
 Operations
@@ -264,17 +265,17 @@ Operations
              ↦ (𝑉_e≻(𝑔_entrepreneur≻(a, y, θ)), 𝑉_w≻(𝑔_worker≻(a, y, θ)))[d]
 
   4  choice:Argmax
-     in: (3)                            out: 𝑑
+     in: (3)                            out: 𝑑∼
      ──────────────────────────────────────────────────────────────────────
-     rule: 𝑑(a, y, θ)
+     rule: 𝑑∼(a, y, θ)
              ∈ argmax_{d ∈ {entrepreneur, worker}}
                  [(𝑉_e≻(𝑔_entrepreneur≻(a, y, θ)),
                    𝑉_w≻(𝑔_worker≻(a, y, θ)))[d]]
 
   5  Evaluation
-     in: 𝑑                              out: 𝑑
+     in: 𝑑∼                             out: 𝑑∼
      ──────────────────────────────────────────────────────────────────────
-     rule: 𝑑 : Xa × Y × Θ → {entrepreneur, worker}
+     rule: 𝑑∼ : (a : Xa, y : Y, θ : Θ) → {entrepreneur, worker}
 ──────────────────────────────────────────────────────────────────────────────
 Source  young_choice.bl
   35  d = argmax_{d}(V_e[>], V_w[>])  :: [id=choice]
@@ -295,18 +296,19 @@ As on tenure's policy card (`example-tenure.md` §4): the line is operative, so 
 STAGE old_choice / BACKWARD BUILDER cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑊_e≻  : Xa × Θ → ℝ
-       𝑊_r≻  : Xa → ℝ
+  in   𝑊_e≻  : (a_oe : Xa, θ_oe : Θ) → ℝ
+       𝑊_r≻  : (a_oc_rt : Xa) → ℝ
        ────────────────────────────────────────────────────────────
-  out  𝑉     : Xa × Θ → ℝ
+  out  𝑉∼    : (a : Xa, θ : Θ) → ℝ
 
 At
-  𝑑  : Xa × Θ → {entrepreneur, retiree}
+  𝑑∼  : (a : Xa, θ : Θ) → {entrepreneur, retiree}
 
 Where
-  𝑔_entrepreneur≻  : Xa × Θ → Xa × Θ,
+  𝑔_entrepreneur≻  : (a : Xa, θ : Θ) → Xa × Θ,
                      𝑔_entrepreneur≻(a, θ) = 𝑔≻(a, θ, entrepreneur)
-  𝑔_retiree≻       : Xa × Θ → Xa,  𝑔_retiree≻(a, θ) = 𝑔≻(a, θ, retiree)
+  𝑔_retiree≻       : (a : Xa, θ : Θ) → Xa,
+                     𝑔_retiree≻(a, θ) = 𝑔≻(a, θ, retiree)
 
 Operations
   1  Pullback:entrepreneur
@@ -320,18 +322,18 @@ Operations
      rule: (𝑊_r≻ ∘ 𝑔_retiree≻)(a, θ) = 𝑊_r≻(𝑔_retiree≻(a, θ))
 
   3  Aggregation
-     in: (1), (2)                       out: 𝑉
+     in: (1), (2)                       out: 𝑉∼
      ──────────────────────────────────────────────────────────────
-     rule: 𝑉 = (𝑊_e≻(𝑔_entrepreneur≻(a, θ)), 𝑊_r≻(𝑔_retiree≻(a, θ)))[𝑑]
+     rule: 𝑉∼ = (𝑊_e≻(𝑔_entrepreneur≻(a, θ)), 𝑊_r≻(𝑔_retiree≻(a, θ)))[𝑑∼]
            on (a, θ) ∈ Xa × Θ
 
   4  Evaluation
-     in: 𝑉                              out: 𝑉
+     in: 𝑉∼                             out: 𝑉∼
      ──────────────────────────────────────────────────────────────
-     rule: 𝑉 : Xa × Θ → ℝ
+     rule: 𝑉∼ : (a : Xa, θ : Θ) → ℝ
 
 Conditions
-  Aggregation  𝑉(a, θ) ∈ ℝ
+  Aggregation  𝑉∼(a, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  old_choice.bl
   22  V = (W_e[>], W_r[>])[d]  :: [id=choice_value]
@@ -347,28 +349,29 @@ Definitions referenced
 STAGE old_choice / FORWARD BUILDER dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ                : finite measure on Xa × Θ
+  in   μ∼               : finite measure on Xa × Θ
        ─────────────────────────────────────────────────────────────────
   out  μ_entrepreneur≻  : finite measure on Xa × Θ
        μ_retiree≻       : finite measure on Xa
 
 At
-  𝑑  : Xa × Θ → {entrepreneur, retiree}
+  𝑑∼  : (a : Xa, θ : Θ) → {entrepreneur, retiree}
 
 Where
-  𝑔_entrepreneur≻  : Xa × Θ → Xa × Θ,
+  𝑔_entrepreneur≻  : (a : Xa, θ : Θ) → Xa × Θ,
                      𝑔_entrepreneur≻(a, θ) = 𝑔≻(a, θ, entrepreneur)
-  𝑔_retiree≻       : Xa × Θ → Xa,  𝑔_retiree≻(a, θ) = 𝑔≻(a, θ, retiree)
+  𝑔_retiree≻       : (a : Xa, θ : Θ) → Xa,
+                     𝑔_retiree≻(a, θ) = 𝑔≻(a, θ, retiree)
 
 Operations
   1  Pushforward
-     in: μ                              out: μ_entrepreneur≻, μ_retiree≻
+     in: μ∼                             out: μ_entrepreneur≻, μ_retiree≻
      ───────────────────────────────────────────────────────────────────
      rule: μ_entrepreneur≻(B)
-             = μ({a, θ ∈ Xa × Θ |
-                   𝑑(a, θ) = entrepreneur ∧ 𝑔_entrepreneur≻(a, θ) ∈ B})
+             = μ∼({a, θ ∈ Xa × Θ |
+                    𝑑∼(a, θ) = entrepreneur ∧ 𝑔_entrepreneur≻(a, θ) ∈ B})
            μ_retiree≻(B)
-             = μ({a, θ ∈ Xa × Θ | 𝑑(a, θ) = retiree ∧ 𝑔_retiree≻(a, θ) ∈ B})
+             = μ∼({a, θ ∈ Xa × Θ | 𝑑∼(a, θ) = retiree ∧ 𝑔_retiree≻(a, θ) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  old_choice.bl
   13  a_oe = a
@@ -386,15 +389,16 @@ Definitions referenced
 STAGE old_choice / POLICY BUILDER policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑊_e≻  : Xa × Θ → ℝ
-       𝑊_r≻  : Xa → ℝ
+  in   𝑊_e≻  : (a_oe : Xa, θ_oe : Θ) → ℝ
+       𝑊_r≻  : (a_oc_rt : Xa) → ℝ
        ───────────────────────────────────────────────────────────────────────
-  out  𝑑     : Xa × Θ → {entrepreneur, retiree}
+  out  𝑑∼    : (a : Xa, θ : Θ) → {entrepreneur, retiree}
 
 Where
-  𝑔_entrepreneur≻  : Xa × Θ → Xa × Θ,
+  𝑔_entrepreneur≻  : (a : Xa, θ : Θ) → Xa × Θ,
                      𝑔_entrepreneur≻(a, θ) = 𝑔≻(a, θ, entrepreneur)
-  𝑔_retiree≻       : Xa × Θ → Xa,  𝑔_retiree≻(a, θ) = 𝑔≻(a, θ, retiree)
+  𝑔_retiree≻       : (a : Xa, θ : Θ) → Xa,
+                     𝑔_retiree≻(a, θ) = 𝑔≻(a, θ, retiree)
 
 Operations
   1  Pullback:entrepreneur
@@ -415,16 +419,16 @@ Operations
              ↦ (𝑊_e≻(𝑔_entrepreneur≻(a, θ)), 𝑊_r≻(𝑔_retiree≻(a, θ)))[d]
 
   4  choice:Argmax
-     in: (3)                            out: 𝑑
+     in: (3)                            out: 𝑑∼
      ─────────────────────────────────────────────────────────────────────────
-     rule: 𝑑(a, θ)
+     rule: 𝑑∼(a, θ)
              ∈ argmax_{d ∈ {entrepreneur, retiree}}
                  [(𝑊_e≻(𝑔_entrepreneur≻(a, θ)), 𝑊_r≻(𝑔_retiree≻(a, θ)))[d]]
 
   5  Evaluation
-     in: 𝑑                              out: 𝑑
+     in: 𝑑∼                             out: 𝑑∼
      ─────────────────────────────────────────────────────────────────────────
-     rule: 𝑑 : Xa × Θ → {entrepreneur, retiree}
+     rule: 𝑑∼ : (a : Xa, θ : Θ) → {entrepreneur, retiree}
 ──────────────────────────────────────────────────────────────────────────────
 Source  old_choice.bl
   30  d = argmax_{d}(W_e[>], W_r[>])  :: [id=choice]
@@ -446,15 +450,16 @@ The decision builder prints the weighted case operation in the file's form, the 
 STAGE entrepreneur_death / BACKWARD BUILDER cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑊_old≻    : Xa × Θ → ℝ
-       𝑉_young≻  : Xa × Y × Θ → ℝ
+  in   𝑊_old≻    : (a_ed_oc : Xa, θ_ed_oc : Θ) → ℝ
+       𝑉_young≻  : (a_ed_yc : Xa, y_ed_yc : Y, θ_ed_yc : Θ) → ℝ
        ─────────────────────────────────────────────────────────
-  out  𝑉         : Xa × Y × Θ → ℝ
+  out  𝑉∼        : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Where
-  𝑔_survive≻  : Xa × Y × Θ → Xa × Θ,
+  𝑔_survive≻  : (a : Xa, y : Y, θ : Θ) → Xa × Θ,
                 𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
-  𝑔_die≻      : Xa × Y × Θ → Xa × Y × Θ,  𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
+  𝑔_die≻      : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
+                𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
 
 Operations
   1  Pullback:survive
@@ -468,20 +473,20 @@ Operations
      rule: (𝑉_young≻ ∘ 𝑔_die≻)(a, y, θ) = 𝑉_young≻(𝑔_die≻(a, y, θ))
 
   3  Aggregation
-     in: (1), (2)                       out: 𝑉
+     in: (1), (2)                       out: 𝑉∼
      ───────────────────────────────────────────────────────────
-     rule: 𝑉
+     rule: 𝑉∼
              = β · E_{s}[(𝑊_old≻(𝑔_survive≻(a, y, θ)),
                           η · 𝑉_young≻(𝑔_die≻(a, y, θ)))[s]]
            on (a, y, θ) ∈ Xa × Y × Θ
 
   4  Evaluation
-     in: 𝑉                              out: 𝑉
+     in: 𝑉∼                             out: 𝑉∼
      ───────────────────────────────────────────────────────────
-     rule: 𝑉 : Xa × Y × Θ → ℝ
+     rule: 𝑉∼ : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Conditions
-  Aggregation  𝑉(a, y, θ) ∈ ℝ
+  Aggregation  𝑉∼(a, y, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  entrepreneur_death.bl
   42  V = β*E_{s}((W_old[>], η*V_young[>])[s])  :: [id=value]
@@ -508,7 +513,7 @@ signature         wire          carrier
 where         (the two sections, as on the decision builder's card)
 ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
 operations    #  operation                in   out
-              1  DistributionExtension:s  μ    μ⊗P_s
+              1  ShockDraw:s              μ    μ⊗P_s
                                           │ μ⊗P_s(B)
                                           │   = ∫_{(a, y, θ) ∈ Xa × Y × Θ}
                                           │   [P_s({s ∈ {survive, die} |
@@ -547,14 +552,16 @@ definitions   name  key
 STAGE retiree_death / BACKWARD BUILDER cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑊_r≻      : Xa → ℝ
-       𝑉_young≻  : Xa × Y × Θ → ℝ
+  in   𝑊_r≻      : (a_rd_rt : Xa) → ℝ
+       𝑉_young≻  : (a_rd_yc : Xa, y_rd_yc : Y, θ_rd_yc : Θ) → ℝ
        ───────────────────────────────────────────────────────
-  out  𝑉         : Xa × Y × Θ → ℝ
+  out  𝑉∼        : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Where
-  𝑔_survive≻  : Xa × Y × Θ → Xa,  𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
-  𝑔_die≻      : Xa × Y × Θ → Xa × Y × Θ,  𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
+  𝑔_survive≻  : (a : Xa, y : Y, θ : Θ) → Xa,
+                𝑔_survive≻(a, y, θ) = 𝑔≻(a, y, θ, survive)
+  𝑔_die≻      : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
+                𝑔_die≻(a, y, θ) = 𝑔≻(a, y, θ, die)
 
 Operations
   1  Pullback:survive
@@ -568,20 +575,20 @@ Operations
      rule: (𝑉_young≻ ∘ 𝑔_die≻)(a, y, θ) = 𝑉_young≻(𝑔_die≻(a, y, θ))
 
   3  Aggregation
-     in: (1), (2)                       out: 𝑉
+     in: (1), (2)                       out: 𝑉∼
      ─────────────────────────────────────────────────────────
-     rule: 𝑉
+     rule: 𝑉∼
              = β · E_{s}[(𝑊_r≻(𝑔_survive≻(a, y, θ)),
                           η · 𝑉_young≻(𝑔_die≻(a, y, θ)))[s]]
            on (a, y, θ) ∈ Xa × Y × Θ
 
   4  Evaluation
-     in: 𝑉                              out: 𝑉
+     in: 𝑉∼                             out: 𝑉∼
      ─────────────────────────────────────────────────────────
-     rule: 𝑉 : Xa × Y × Θ → ℝ
+     rule: 𝑉∼ : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Conditions
-  Aggregation  𝑉(a, y, θ) ∈ ℝ
+  Aggregation  𝑉∼(a, y, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  retiree_death.bl
   41  V = β*E_{s}((W_r[>], η*V_young[>])[s])  :: [id=value]
@@ -608,7 +615,7 @@ signature         wire          carrier
 where         (the two sections, as on the decision builder's card)
 ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈
 operations    #  operation                in   out
-              1  DistributionExtension:s  μ    μ⊗P_s
+              1  ShockDraw:s              μ    μ⊗P_s
                                           │ μ⊗P_s(B)
                                           │   = ∫_{(a, y, θ) ∈ Xa × Y × Θ}
                                           │   [P_s({s ∈ {survive, die} |
@@ -646,14 +653,15 @@ definitions   name  key
 STAGE worker_ageing / BACKWARD BUILDER cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_young≻  : Xa × Y × Θ → ℝ
-       𝑊_r≻      : Xa → ℝ
+  in   𝑉_young≻  : (a_wa_yc : Xa, y_wa_yc : Y, θ_wa_yc : Θ) → ℝ
+       𝑊_r≻      : (a_wa_rt : Xa) → ℝ
        ─────────────────────────────────────────────────────────
-  out  𝑉         : Xa × Y × Θ → ℝ
+  out  𝑉∼        : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Where
-  𝑔_young≻  : Xa × Y × Θ → Xa × Y × Θ,  𝑔_young≻(a, y, θ) = 𝑔≻(a, y, θ, young)
-  𝑔_old≻    : Xa × Y × Θ → Xa,  𝑔_old≻(a, y, θ) = 𝑔≻(a, y, θ, old)
+  𝑔_young≻  : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
+              𝑔_young≻(a, y, θ) = 𝑔≻(a, y, θ, young)
+  𝑔_old≻    : (a : Xa, y : Y, θ : Θ) → Xa,  𝑔_old≻(a, y, θ) = 𝑔≻(a, y, θ, old)
 
 Operations
   1  Pullback:young
@@ -667,20 +675,20 @@ Operations
      rule: (𝑊_r≻ ∘ 𝑔_old≻)(a, y, θ) = 𝑊_r≻(𝑔_old≻(a, y, θ))
 
   3  Aggregation
-     in: (1), (2)                       out: 𝑉
+     in: (1), (2)                       out: 𝑉∼
      ───────────────────────────────────────────────────────────
-     rule: 𝑉
+     rule: 𝑉∼
              = β · E_{s}[(𝑉_young≻(𝑔_young≻(a, y, θ)),
                           𝑊_r≻(𝑔_old≻(a, y, θ)))[s]]
            on (a, y, θ) ∈ Xa × Y × Θ
 
   4  Evaluation
-     in: 𝑉                              out: 𝑉
+     in: 𝑉∼                             out: 𝑉∼
      ───────────────────────────────────────────────────────────
-     rule: 𝑉 : Xa × Y × Θ → ℝ
+     rule: 𝑉∼ : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Conditions
-  Aggregation  𝑉(a, y, θ) ∈ ℝ
+  Aggregation  𝑉∼(a, y, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  worker_ageing.bl
   40  V = β*E_{s}((V_young[>], W_r[>])[s])  :: [id=value]
@@ -699,32 +707,33 @@ Definitions referenced
 STAGE worker_ageing / FORWARD BUILDER dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ         : finite measure on Xa × Y × Θ
+  in   μ∼        : finite measure on Xa × Y × Θ
        ──────────────────────────────────────────────────────
   out  μ_young≻  : finite measure on Xa × Y × Θ
        μ_old≻    : finite measure on Xa
 
 Where
-  𝑔_young≻  : Xa × Y × Θ → Xa × Y × Θ,  𝑔_young≻(a, y, θ) = 𝑔≻(a, y, θ, young)
-  𝑔_old≻    : Xa × Y × Θ → Xa,  𝑔_old≻(a, y, θ) = 𝑔≻(a, y, θ, old)
+  𝑔_young≻  : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
+              𝑔_young≻(a, y, θ) = 𝑔≻(a, y, θ, young)
+  𝑔_old≻    : (a : Xa, y : Y, θ : Θ) → Xa,  𝑔_old≻(a, y, θ) = 𝑔≻(a, y, θ, old)
 
 Operations
-  1  DistributionExtension:s
-     in: μ                              out: μ⊗P_s
+  1  ShockDraw:s
+     in: μ∼                             out: μ∼⊗P_s
      ────────────────────────────────────────────────────────
-     rule: μ⊗P_s(B)
+     rule: μ∼⊗P_s(B)
              = ∫_{(a, y, θ) ∈ Xa × Y × Θ}
-                 [P_s({s ∈ {young, old} | (a, y, θ, s) ∈ B})] μ(d(a, y, θ))
+                 [P_s({s ∈ {young, old} | (a, y, θ, s) ∈ B})] μ∼(d(a, y, θ))
 
   2  Pushforward
      in: (1)                            out: μ_young≻, μ_old≻
      ────────────────────────────────────────────────────────
      rule: μ_young≻(B)
-             = μ⊗P_s({a, y, θ, s ∈ Xa × Y × Θ × {young, old} |
-                       s = young ∧ 𝑔_young≻(a, y, θ) ∈ B})
+             = μ∼⊗P_s({a, y, θ, s ∈ Xa × Y × Θ × {young, old} |
+                        s = young ∧ 𝑔_young≻(a, y, θ) ∈ B})
            μ_old≻(B)
-             = μ⊗P_s({a, y, θ, s ∈ Xa × Y × Θ × {young, old} |
-                       s = old ∧ 𝑔_old≻(a, y, θ) ∈ B})
+             = μ∼⊗P_s({a, y, θ, s ∈ Xa × Y × Θ × {young, old} |
+                        s = old ∧ 𝑔_old≻(a, y, θ) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  worker_ageing.bl
   30  a_wa_yc = a
@@ -746,14 +755,16 @@ Definitions referenced
 STAGE entrepreneur_ageing / BACKWARD BUILDER cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉_young≻  : Xa × Y × Θ → ℝ
-       𝑊_old≻    : Xa × Θ → ℝ
+  in   𝑉_young≻  : (a_ea_yc : Xa, y_ea_yc : Y, θ_ea_yc : Θ) → ℝ
+       𝑊_old≻    : (a_ea_oc : Xa, θ_ea_oc : Θ) → ℝ
        ─────────────────────────────────────────────────────────
-  out  𝑉         : Xa × Y × Θ → ℝ
+  out  𝑉∼        : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Where
-  𝑔_young≻  : Xa × Y × Θ → Xa × Y × Θ,  𝑔_young≻(a, y, θ) = 𝑔≻(a, y, θ, young)
-  𝑔_old≻    : Xa × Y × Θ → Xa × Θ,  𝑔_old≻(a, y, θ) = 𝑔≻(a, y, θ, old)
+  𝑔_young≻  : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
+              𝑔_young≻(a, y, θ) = 𝑔≻(a, y, θ, young)
+  𝑔_old≻    : (a : Xa, y : Y, θ : Θ) → Xa × Θ,
+              𝑔_old≻(a, y, θ) = 𝑔≻(a, y, θ, old)
 
 Operations
   1  Pullback:young
@@ -767,20 +778,20 @@ Operations
      rule: (𝑊_old≻ ∘ 𝑔_old≻)(a, y, θ) = 𝑊_old≻(𝑔_old≻(a, y, θ))
 
   3  Aggregation
-     in: (1), (2)                       out: 𝑉
+     in: (1), (2)                       out: 𝑉∼
      ───────────────────────────────────────────────────────────
-     rule: 𝑉
+     rule: 𝑉∼
              = β · E_{s}[(𝑉_young≻(𝑔_young≻(a, y, θ)),
                           𝑊_old≻(𝑔_old≻(a, y, θ)))[s]]
            on (a, y, θ) ∈ Xa × Y × Θ
 
   4  Evaluation
-     in: 𝑉                              out: 𝑉
+     in: 𝑉∼                             out: 𝑉∼
      ───────────────────────────────────────────────────────────
-     rule: 𝑉 : Xa × Y × Θ → ℝ
+     rule: 𝑉∼ : (a : Xa, y : Y, θ : Θ) → ℝ
 
 Conditions
-  Aggregation  𝑉(a, y, θ) ∈ ℝ
+  Aggregation  𝑉∼(a, y, θ) ∈ ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  entrepreneur_ageing.bl
   41  V = β*E_{s}((V_young[>], W_old[>])[s])  :: [id=value]
@@ -799,32 +810,34 @@ Definitions referenced
 STAGE entrepreneur_ageing / FORWARD BUILDER dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ         : finite measure on Xa × Y × Θ
+  in   μ∼        : finite measure on Xa × Y × Θ
        ──────────────────────────────────────────────────────
   out  μ_young≻  : finite measure on Xa × Y × Θ
        μ_old≻    : finite measure on Xa × Θ
 
 Where
-  𝑔_young≻  : Xa × Y × Θ → Xa × Y × Θ,  𝑔_young≻(a, y, θ) = 𝑔≻(a, y, θ, young)
-  𝑔_old≻    : Xa × Y × Θ → Xa × Θ,  𝑔_old≻(a, y, θ) = 𝑔≻(a, y, θ, old)
+  𝑔_young≻  : (a : Xa, y : Y, θ : Θ) → Xa × Y × Θ,
+              𝑔_young≻(a, y, θ) = 𝑔≻(a, y, θ, young)
+  𝑔_old≻    : (a : Xa, y : Y, θ : Θ) → Xa × Θ,
+              𝑔_old≻(a, y, θ) = 𝑔≻(a, y, θ, old)
 
 Operations
-  1  DistributionExtension:s
-     in: μ                              out: μ⊗P_s
+  1  ShockDraw:s
+     in: μ∼                             out: μ∼⊗P_s
      ────────────────────────────────────────────────────────
-     rule: μ⊗P_s(B)
+     rule: μ∼⊗P_s(B)
              = ∫_{(a, y, θ) ∈ Xa × Y × Θ}
-                 [P_s({s ∈ {young, old} | (a, y, θ, s) ∈ B})] μ(d(a, y, θ))
+                 [P_s({s ∈ {young, old} | (a, y, θ, s) ∈ B})] μ∼(d(a, y, θ))
 
   2  Pushforward
      in: (1)                            out: μ_young≻, μ_old≻
      ────────────────────────────────────────────────────────
      rule: μ_young≻(B)
-             = μ⊗P_s({a, y, θ, s ∈ Xa × Y × Θ × {young, old} |
-                       s = young ∧ 𝑔_young≻(a, y, θ) ∈ B})
+             = μ∼⊗P_s({a, y, θ, s ∈ Xa × Y × Θ × {young, old} |
+                        s = young ∧ 𝑔_young≻(a, y, θ) ∈ B})
            μ_old≻(B)
-             = μ⊗P_s({a, y, θ, s ∈ Xa × Y × Θ × {young, old} |
-                       s = old ∧ 𝑔_old≻(a, y, θ) ∈ B})
+             = μ∼⊗P_s({a, y, θ, s ∈ Xa × Y × Θ × {young, old} |
+                        s = old ∧ 𝑔_old≻(a, y, θ) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  entrepreneur_ageing.bl
   30  a_ea_yc = a
@@ -843,7 +856,7 @@ Definitions referenced
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
-The arrival builders of the four stages are not changed by the branching build and print as probe 5 prints them on stand-ins that keep each file's arrival block, laws and `dcsn_to_arvl` line: `arvl_to_dcsn` as `DistributionExtension:y_n`, `DistributionExtension:θ_n` and `Pushforward`, the laws printed as kernels conditioned on last year's ability, `P_{y_n|y_wa}` and `P_{θ_n|θ_wa}` in `worker_ageing`; and `dcsn_to_arvl` as `Pullback`, `1:Expectation:1`, `Aggregation` and `Evaluation`, with the rule 𝑉≺(a_wa, y_wa, θ_wa) = E_{y_n, θ_n}[𝑉(𝑔≺(a_wa, y_wa, θ_wa, y_n, θ_n))]. In the two death stages the forward `arvl_to_dcsn` is refused (§7).
+The arrival builders of the four stages are not changed by the branching build and print as probe 5 prints them on stand-ins that keep each file's arrival block, laws and `dcsn_to_arvl` line: `arvl_to_dcsn` as `ShockDraw:y_n`, `ShockDraw:θ_n` and `Pushforward`, the laws printed as kernels conditioned on last year's ability, `P_{y_n|y_wa}` and `P_{θ_n|θ_wa}` in `worker_ageing`; and `dcsn_to_arvl` as `Pullback`, `1:Expectation:1`, `Aggregation` and `Evaluation`, with the rule 𝑉≺(a_wa, y_wa, θ_wa) = E_{y_n, θ_n}[𝑉(𝑔≺(a_wa, y_wa, θ_wa, y_n, θ_n))]. In the two death stages the forward `arvl_to_dcsn` is refused (§7).
 
 ### 4.4 The two entrepreneur stages, as far as the rules determine them
 
@@ -1106,7 +1119,7 @@ The policy card of `old_entrepreneur` is that of `young_entrepreneur` with the d
 
 **Backward builders graphs.** `cntn_to_dcsn`: `Pullback:<label>` twice, `Aggregation`, `Evaluation`; the two pullbacks' output wires meet the Aggregation as two groups and never as one bundle (E17), which in `young_choice` rests on the bases alone. `dcsn_to_arvl`: `Pullback` along 𝑔≺, then, in the demographic stages only, `Expectation` over `(y_n, θ_n)`, `Aggregation`, `Evaluation`. `policy` of the two choice stages: the two pullbacks, `choice:Aggregation`, `choice:Solution`, `Evaluation`, 𝑑 at the boundary and no wire into a backward builder.
 
-**Forward builders graphs.** `arvl_to_dcsn`: `Pushforward` in the choice stages; `DistributionExtension:y_n`, `DistributionExtension:θ_n`, `Pushforward` in the ageing stages; refused in the death stages (§7). `dcsn_to_cntn`: in the choice stages, `Pushforward` at 𝑑, labeled `𝑔≻,𝑑∗μ` as in `example-tenure.md` §5, with two output wires to the boundary on different bases, never bundled; in the demographic stages, `DistributionExtension:s` and then one `Pushforward` with two output wires.
+**Forward builders graphs.** `arvl_to_dcsn`: `Pushforward` in the choice stages; `ShockDraw:y_n`, `ShockDraw:θ_n`, `Pushforward` in the ageing stages; refused in the death stages (§7). `dcsn_to_cntn`: in the choice stages, `Pushforward` at 𝑑, labeled `𝑔≻,𝑑∗μ` as in `example-tenure.md` §5, with two output wires to the boundary on different bases, never bundled; in the demographic stages, `ShockDraw:s` and then one `Pushforward` with two output wires.
 
 ## 6 The period joins, the orders, the inter-period joins and the drawing of three periods
 
@@ -1362,7 +1375,7 @@ worker_ageing.bl:29:5-33:6       (address 'dcsn_to_cntn.young')
 entrepreneur_ageing.bl:29:5-33:6 (address 'dcsn_to_cntn.young')
 ```
 
-each with the sentence "make_stage cannot construct this nested block: task B02 (branching construction) adds its construction rule (…; rule not-constructed)". `load_recipe` of [registry/spec.yml](registry/spec.yml) loads the three periods (§0), since loading elaborates nothing (A46); `elaborate_trellis` refuses at the first distinct text in the order of positions, `worker_ageing.bl:29:5-33:6`, with the note "Affected stage occurrences: periods[0].stages['worker_ageing'], periods[1].stages['worker_ageing'], periods[2].stages['worker_ageing']" (probe 4).
+each with the sentence "make_sem_ontology cannot construct this nested block: task B02 (branching construction) adds its construction rule (…; rule not-constructed)". `load_recipe` of [registry/spec.yml](registry/spec.yml) loads the three periods (§0), since loading elaborates nothing (A46); `elaborate_trellis` refuses at the first distinct text in the order of positions, `worker_ageing.bl:29:5-33:6`, with the note "Affected stage occurrences: periods[0].stages['worker_ageing'], periods[1].stages['worker_ageing'], periods[2].stages['worker_ageing']" (probe 4).
 
 Four refusals that no branching build removes, found by the probes on the stages that construct and on the stand-ins, which keep the files' declarations:
 

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from bellman.stage.binding_verbs import methodize
 
 ROOT = Path(__file__).resolve().parents[4]
 APP = ROOT / "applications" / "cons-port"
@@ -61,10 +62,9 @@ def stage_file(key):
 
 
 def consumption_stage():
-    """A consumption stage of its own, elaborated from stage_file("cons") and calibrated, for a test that binds
-    methods on it: a binding verb binds the stage it is called on (decision SB-10), so such a test binds no
-    session fixture (as SB-25 rules for the package's tests)."""
-    return elaborate_stage(load_stage(str(stage_file("cons")))).calibrate(str(DECLARATION / "calibration" / "portfolio.yml"))
+    """A consumption stage elaborated from stage_file("cons") and calibrated, for a test that binds methods on
+    it."""
+    return elaborate_stage(load_stage(str(stage_file("cons")))).bind(str(DECLARATION / "calibration" / "portfolio.yml"))
 
 
 def specified(name):
@@ -73,7 +73,7 @@ def specified(name):
     the folder, read with `load_recipe`."""
     syntactic = (load_recipe(DECLARATION, name) if name.startswith("spec.")
                  else load_trellis(str(DECLARATION / f"trellis.{name}.yml")))
-    return configure_trellis(calibrate_trellis(methodize_trellis(
+    return configure_trellis(methodize_trellis(calibrate_trellis(
         elaborate_trellis(syntactic), syntactic), syntactic), syntactic)
 
 
@@ -93,8 +93,8 @@ def ending():
     """The consumption stage, calibrated and with its methods file stages/cons/methods.bl read into it, whose
     aggregation gives the terminal value: the stage file writes no marginal value, and the envelope line of the
     methods file states the marginal value beside the value (decision SD-33)."""
-    return elaborate_stage(load_stage(str(stage_file("cons")))).calibrate(
-        str(DECLARATION / "calibration" / "portfolio.yml")).methodize(str(STAGES / "cons" / "methods.bl"))
+    return elaborate_stage(load_stage(str(stage_file("cons")))).bind(
+        str(DECLARATION / "calibration" / "portfolio.yml")).bind(str(STAGES / "cons" / "methods.bl"))
 
 
 @pytest.fixture(scope="session")
@@ -123,6 +123,7 @@ def corrected_vfi(ending):
     text = text.replace('"cons-port:share_search_reference"', '"cons-port:share_search"')
     text = text.replace('"cons-port:gauss_hermite_reference"', '"cons-port:gauss_hermite"')
     for period in model["periods"]:
-        period["stages"]["port"].methodize({"text": text, "origin": str(path) + " (ordinary handlers)"})
+        stages = period["stages"]
+        stages["port"] = methodize(stages["port"], {"text": text, "origin": str(path) + " (ordinary handlers)"})
     terminal = tool.terminal_value(ending, TERMINAL["a"])
     return model, tool.solve_trellis(model, {"V[>]": terminal}), terminal

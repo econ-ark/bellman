@@ -19,7 +19,7 @@ carries a written note, the quote shortens it to `...`.
 
 ## Perches
 
-| Perch | What the household knows | Fields |
+| Perch | What the household knows | State coordinates |
 |---|---|---|
 | Arrival | Last period's income, before this period's draw. | `a`, `H`, `y_pre` |
 | Decision | This period's income as well; tenure is chosen here. | `a_d`, `H_d`, `y_d` |
@@ -32,7 +32,7 @@ The interest rate and the tax schedule are parameters; the chain is the pair
 length the discretisation fixes have no set in the language, so each is
 declared in a set that stands in for it, and the annotation says so. The ten
 tax brackets, by contrast, are a count of the model, so the three tax
-families are declared as products of ten sets and calibration accepts a list
+families are declared as products of ten sets and parameterization accepts a list
 of ten values for each.
 
 ```bl
@@ -92,8 +92,8 @@ the arrival value integrates it out.
 
 The decision-to-continuation transition is the discrete choice. Its output
 side is empty and one labelled block per alternative supplies the
-continuation fields, as the branching page writes it. The two alternatives
-have separately named fields because each is the entry state of a different
+continuation coordinates, as the branching page writes it. The two alternatives
+use distinct coordinate names because each supplies the entry state of a different
 stage:
 
 ```bl
@@ -175,13 +175,13 @@ unbounded below at zero consumption.
 
 ## Elaboration
 
+The [run of 14 September 2026](../../../economics.md#elaboration) recorded this output.
+
 ```text
-applications/housing-renting/declaration/stages/tenure_choice/tenure_choice.bl: REFUSED NotConstructed: not-constructed applications/housing-renting/declaration/stages/tenure_choice/tenure_choice.bl:32:5: make_stage cannot construct this nested block: task B02 (branching construction) adds its construction rule (term address 'dcsn_to_cntn.own'; rule not-constructed)
+applications/housing-renting/declaration/stages/tenure_choice/tenure_choice.bl: REFUSED NotConstructed: not-constructed applications/housing-renting/declaration/stages/tenure_choice/tenure_choice.bl:32:5: make_sem_ontology cannot construct this nested block: task B02 (branching construction) adds its construction rule (term address 'dcsn_to_cntn.own'; rule not-constructed)
 ```
 
-Task B02 adds the construction of branches. Nothing else in the file is
-refused: with the two labelled blocks written as one product output, the
-stage constructs its field view and its backward and forward operator views,
+Branch construction was scheduled for B02. With the two labelled blocks written as one product output, the recorded run constructed the view printed as `('field', None)` and both operator views,
 the tax function, the derivative, the tuple selections and the Markov law
 included.
 

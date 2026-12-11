@@ -44,7 +44,7 @@ The symbols carried by the stage, grouped by role. `spaces` declares the
 mathematical domains `Xm` (strictly positive reals, cash-on-hand) and `Xa`
 (non-negative reals, post-decision assets). The remaining groups declare the
 prestate `m`, the decision state `m_d`, the post-state `a`, the control `c`, the
-value fields at the three perches (`V[<]` arrival, `V` decision, `V[>]`
+values at the three perches (`V[<]` arrival, `V` decision, `V[>]`
 continuation), and their marginal counterparts (`dV[<]`, `dV`, `dV[>]`). The
 parameters are the discount factor `β` and the relative-risk-aversion coefficient
 `ρ`. The `settings` group holds the numerical and simulation knobs: the
@@ -200,10 +200,10 @@ line `c = argmax_{c}((c^(1-ρ))/(1-ρ) + β*V[>])`.
 
 These are two shapes of one operator.
 
-- **Same-grid (implicit):** represent a value field on its own state grid. A
-  value or marginal-value field (`V`, `dV`) denotes a function on the perch
-  state, so it always ends in an implicit `evaluate` — the type of the left-hand
-  side implies it:
+- **Same-grid (implicit).** The value function `V` and marginal value function
+  `dV` are each represented on the state grid of their perch. In the earlier
+  YAML syntax the type on the left of a value equation implies an `evaluate`
+  on this grid.
 
   `V = u_fn[c] + β*V[>]   ==   V = evaluate(u_fn[c] + β*V[>])`
 

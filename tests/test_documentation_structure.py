@@ -20,7 +20,10 @@ from documentation_paths import DOCS, FRONT_MATTER, HOOKS
 # documentation_pages above puts on the module path
 from reference_pages import anchor_of as row_anchor
 from reference_pages import names as cell_names
-from reference_pages import table_cells
+from reference_pages import source_link_lines, table_cells
+
+# the hook of the site that shows a link to a file of the package as its text
+from source_links import on_page_markdown
 
 from bellman.distributions.families import FAMILY_ARGUMENTS
 from bellman.fold.table import KINDS
@@ -654,6 +657,48 @@ def test_the_check_of_each_generator_of_the_pages_finds_the_pages_as_the_package
         text=True,
     )
     assert run.returncode == 0, f"{script} --check\n{run.stdout}\n{run.stderr}"
+
+
+# the page of the probability distributions, which names each definition of
+# the package by a link to the line holding it, and the path from that page
+# to the module of the families
+DISTRIBUTIONS_PAGE = "docs/Bellman-Sym/reference/probability-distributions.md"
+FAMILIES_MODULE = "packages/bellman/bellman/distributions/families.py"
+FAMILIES_LINK = "../../../" + FAMILIES_MODULE
+
+
+def test_the_script_writes_a_source_link_at_the_line_of_the_definition_that_it_names():
+    """A link from a page to a definition of the package, held at another
+    line, is written at the line of the statement that defines its name: a
+    function, and a name that a module-level statement assigns."""
+    held = f"[`law_tree`]({FAMILIES_LINK}#L1) and [`FAMILY_ARGUMENTS`]({FAMILIES_LINK}#L1)"
+    written = [fresh for _, fresh in source_link_lines(DISTRIBUTIONS_PAGE, held)]
+    source = (ROOT / FAMILIES_MODULE).read_text(encoding="utf-8").splitlines()
+    statements = [source[int(link.rpartition("#L")[2].rstrip(")")) - 1] for link in written]
+    assert statements[0].startswith("def law_tree(")
+    assert statements[1].startswith("FAMILY_ARGUMENTS = ")
+
+
+def test_the_script_refuses_a_source_link_to_a_name_that_its_module_does_not_define():
+    """A link naming a definition that the linked module does not hold stops
+    the script with the page, the module and the name."""
+    with pytest.raises(SystemExit, match="families.py defines no no_such_definition"):
+        source_link_lines(DISTRIBUTIONS_PAGE, f"[`no_such_definition`]({FAMILIES_LINK}#L1)")
+
+
+def test_the_published_page_shows_a_link_to_a_file_of_the_package_as_its_text():
+    """The site holds no file of the package. The text that the renderer
+    receives therefore holds the name of a definition without its link, and
+    every other link as the page writes it."""
+    written = f"[`law_tree`]({FAMILIES_LINK}#L788) and [Shock distributions](laws.md)"
+    assert on_page_markdown(written) == "`law_tree` and [Shock distributions](laws.md)"
+
+
+def test_the_page_of_probability_distributions_writes_every_family_and_operation():
+    """Each family and each operation of `FAMILY_ARGUMENTS` is written as a
+    call in a table of the page of probability distributions."""
+    text = (ROOT / DISTRIBUTIONS_PAGE).read_text(encoding="utf-8")
+    assert [name for name in FAMILY_ARGUMENTS if f"`{name}(" not in text] == []
 
 
 # the reference pages but the methods page, whose entries `entry_rows` reads

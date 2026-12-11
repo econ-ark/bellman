@@ -4,8 +4,8 @@
 # grid of savings and the function egm of cons-port as its handler, and the
 # three lines of the method, the inverted Euler equation with its Kuhn-Tucker
 # clause, the inverted law of motion and the identification c = c[>], which
-# stand in place of the declared maximization at the operative level while
-# the declared level keeps the maximization of cons.bl; one linear
+# are lines of the policy block in the methodized stage, where the
+# maximization of cons.bl stays in the block as a line marked !doc; one linear
 # representation of the decision value and of its stated derivative on the
 # grid of resources; the deterministic arrival builder; and the handler of the
 # forward decision builder, which takes no method word. The block `policy`

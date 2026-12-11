@@ -21,6 +21,7 @@ from workbench_support import (
 )
 
 from bellman.stage import elaborate_text
+from bellman.stage.binding_verbs import methodize
 from bellman_workbench import app, matsya_work, model, recipe
 
 RECIPE = recipe.Source("recipe", RECIPE_FILE)
@@ -44,11 +45,11 @@ def bound_renter(folder: model.Folder, copy: Path):
     source = recipe.Source("recipe", PENSIONS_RECIPE)
     found = recipe.find_occurrence(folder, source, RENTER_CONS, (1, "renter_cons"))
     text = (copy / RENTER_CONS).read_text(encoding="utf-8")
-    return recipe.bind_occurrence(elaborate_text(text, found.origin), found)
+    return recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
 
 
 def test_item_1_an_addition_is_listed_beside_its_stage_and_opens_as_text(
-    app_state, scratch_folder
+    open_in_app, scratch_folder
 ):
     """A `.bl` file whose first line is `@methods:` is an addition and never
     a stage (decisions S7-W1 and S7-W2): the tree gives it the role
@@ -74,7 +75,7 @@ def test_item_1_an_addition_is_listed_beside_its_stage_and_opens_as_text(
     entry = recipe.Entry("stages/cons/methods", False, RECIPE_FILE, "stages.cons.methods", None)
     assert recipe.written_name(folder, RECIPE, entry, ADDITION) == "stages/cons/methods.bl"
 
-    app_state(scratch_folder)
+    open_in_app(scratch_folder)
     app.open_file(CONS)
     app.run_loop()
     shown = app.shown.value
@@ -135,13 +136,14 @@ def test_item_3_methodized_reads_whether_an_operator_carries_a_method(tmp_path):
         return elaborate_text(text, str(copy / RENTER_CONS))
 
     assert model.collection(fresh())["label"] == "renter_cons"
-    methodized = fresh().methodize(str(copy / RENTER_ADDITION))
+    methodized = methodize(fresh(), str(copy / RENTER_ADDITION))
     assert model.collection(methodized)["label"] == "renter_cons methodized"
-    handler = fresh().methodize(
+    handler = methodize(
+        fresh(),
         {
             "text": '@methods: renter_cons\ndcsn_to_cntn.handler : "pensions:transition_fwd"\n',
             "origin": str(copy / RENTER_ADDITION),
-        }
+        },
     )
     assert [held.word for held in handler.methods.values()] == [""]
     assert model.collection(handler)["label"] == "renter_cons"

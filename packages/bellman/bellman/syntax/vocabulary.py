@@ -3,11 +3,8 @@
 A stage file names three perches, gives each field a role, marks a line as a
 node or as documentation, writes a perch mark after a name, and declares a
 set by one of the spellings of a primitive set. The package reads those words
-in every folder: the declaration pass classifies a field by its role, the
-fold reads the roles of the values a backward builder writes, the graphs
-order the perches, the printers write the perch marks, and the set algebra,
-the printer of a term and the calibration read the primitive sets. This
-module holds the words, so that no folder spells one again.
+in every folder. This module holds the words, so that no folder spells one
+again.
 """
 
 from __future__ import annotations
@@ -56,26 +53,37 @@ PERCH_WORD = {ARRIVAL: "arrival", DECISION: "decision", CONTINUATION: "continuat
 
 # --- the perch marks ---
 
-# The sign of each perch, printed on a sheet before the fields of the perch
-# and on the arrow of the edge that draws a shock.
-PERCH_SIGN = {ARRIVAL: "≺", DECISION: "∼", CONTINUATION: "≻"}
-# The mark a name carries for each perch, printed directly after its letters:
-# `V≻`, `μ≺`, `c`. The mark as the file writes it, `V[>]`, `V[<]`, `c`, is
-# `WRITTEN_MARK`. A name at the decision perch is written and printed bare;
-# the written `[~]` lowers to the bare name.
-PERCH_MARK = {perch: "" if perch == DECISION else sign for perch, sign in PERCH_SIGN.items()}
-WRITTEN_MARK = {ARRIVAL: "[<]", DECISION: "", CONTINUATION: "[>]"}
+# The mark a name carries for each perch, printed directly after its letters,
+# `V≻`, `μ≺`, `c∼`; a sheet also prints it before the fields of the perch,
+# and on the arrow of the edge that draws a shock, `≺→∼`.
+PERCH_MARK = {ARRIVAL: "≺", DECISION: "∼", CONTINUATION: "≻"}
+# The mark a name carries for each perch in the spelling of a file, `V[<]`,
+# `c[~]`, `V[>]`, which the grammar reads after a name, so that `c[~]` names
+# the same variable as `c`. The package writes a name back into the spelling
+# of a file by `spelled_name`, which writes a name at the decision perch bare.
+WRITTEN_MARK = {ARRIVAL: "[<]", DECISION: "[~]", CONTINUATION: "[>]"}
+
+
+def spelled_name(stem, perch):
+    """The spelling of the name `stem` at `perch` as the package writes it
+    in the text of a file: the stem with the written mark of its perch,
+    `V[>]`, and the stem bare at the decision perch, the preferred spelling
+    there, and at no perch."""
+    return stem if perch == DECISION else stem + WRITTEN_MARK.get(perch, "")
+
 
 # --- the roles of a field ---
 
 # The role a field carries in the fields table. The subject of a distribution
 # declaration (`~`) has the role "shock"; a field that carries no role word
 # has the role "state"; a multiplier a block body declares has the role
-# "multiplier".
+# "multiplier"; a variable that a line of a block defines, that no header
+# lists and that no declaration introduces has the role "aux", printed `!aux`.
 STATE, CONTROL, VALUE, SHOCK = ("state", "control", "value", "shock")
 MULTIPLIER = "multiplier"
+AUXILIARY = "aux"
 # the roles of the values a backward builder's G yields, in the order n of the
-# lowering's `Value(n)`: the value alone, since AMD-MB-001 retired the
+# lowering's `Value(n)`: the value alone, since the language retired the
 # marginal roles; a derivative of a value is the term `D_{x}V`
 VALUE_ROLES = (VALUE,)
 # the word of each role as a header writes it after `!`: `c : !ctrl`
@@ -87,7 +95,7 @@ ROLE_WORD = {
 }
 CONSTANCY_WORD = "cnst"
 
-# the role words retired by AMD-MB-001 §4.1, which a header may not write: a
+# the retired role words, which a header may not write: a
 # derivative of a value is the term `D_{x}V`, and the lowering refuses the
 # words under `marginal-role-retired`
 RETIRED_ROLE_WORDS = ("mrgnvl", "sndmrgnvl")

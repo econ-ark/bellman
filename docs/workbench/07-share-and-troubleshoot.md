@@ -12,7 +12,7 @@ Share the model files and the recipe your colleague should open. Add the commit 
 
 In a folder under Git, Workbench shows Git's change marks beside files and offers **commit** and **push** under **More** at the bottom of the window.
 
-If you create a Git repository outside Workbench, close the model window and open it again. In the browser version, stop and restart the Workbench command for that folder.
+If you create a Git repository outside Workbench, close the model window and open it again. In the browser version, stop and restart the `bellman-workbench` command for that folder.
 
 1. Save the files you intend to share. Review their changes in your Git client, including any new files.
 2. Open **More → commit**. Check the branch shown in the form and untick any file you want to leave out. The form lists new, changed and deleted files from the open model folder.
@@ -49,7 +49,7 @@ If you generated files with Matsya, review them and adopt the intended declarati
 
 | What you see | What to do |
 |---|---|
-| The desktop app cannot start Workbench. | Read the error and its log path. Use **Settings → Workbench command…** to select the installed executable, then reopen the project. |
+| The desktop app cannot start Workbench. | Read the error and the log that it names. If the opening screen shows no line `External Workbench:`, the app ran its own Workbench; reopen the project, since the first start after a new installation can take up to a minute and a start of over 90 seconds ends with `Workbench did not finish starting within the allowed time`. If the line shows and you chose that `bellman-workbench` under **Settings → External Workbench…**, choose another command there or choose **Settings → Built-in Workbench**, then reopen the project. If you started the app with the variable `BELLMAN_DESKTOP_COMMAND`, that variable names the Workbench and comes before Settings: correct the variable, or quit the app and start it without the variable. |
 | The browser cannot open Workbench. | Check the terminal that started it. If its port is occupied, start it with an available port, for example `bellman-workbench . --port 8766`. |
 | The page says `No stage file.` | Open the model folder that contains your declaration. If you are starting from an empty folder, begin with a model description or create a trellis. |
 | A diagram is dimmed or a file has an orange error mark. | Open **Problems** and follow the source link. Workbench keeps the previous diagram while the new text has an error. |

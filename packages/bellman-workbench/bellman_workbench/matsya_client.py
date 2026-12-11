@@ -5,10 +5,9 @@ identifier for each model folder. The name passed by the page is a digest of
 the folder's path, so neither a local path nor a token is sent as a session
 name. The client itself reads its token and service address.
 
-`run` runs any other command of the client for `matsya_work.py` (unit G2
-of specification 0.6) and keeps what the client printed whatever its exit
-status, since the client prints the answer of a request the service
-accepted before a warning that ends it with status 1.
+`run` runs any other command of the client for `matsya_work.py` and keeps what
+the client printed whatever its exit status, since the client prints the answer
+of a request the service accepted before a warning that ends it with status 1.
 """
 
 from __future__ import annotations
@@ -24,6 +23,8 @@ import sys
 import tomllib
 from pathlib import Path
 from typing import NamedTuple
+
+from bellman_workbench.desktop import user_program_environment
 
 COMMAND_VARIABLE = "BELLMAN_WORKBENCH_MATSYA"
 STATE_DIR_VARIABLE = "BELLMAN_WORKBENCH_MATSYA_STATE_DIR"
@@ -48,7 +49,7 @@ class Cited(NamedTuple):
     and `citations`, each citation as the service's answer gives it, a
     mapping with its `identity`, `path`, `heading`, `location`, `quote`
     and `authority` where the service gives them, which the column reads to
-    resolve its destination (amendment 06 §2 item 6)."""
+    resolve its destination."""
 
     answer: str
     passages: tuple[str, ...]
@@ -178,7 +179,7 @@ def _completed(
         stdin=subprocess.DEVNULL,
         cwd=cwd,
         capture_output=True,
-        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        env={**user_program_environment(), "PYTHONIOENCODING": "utf-8"},
         timeout=ANSWER_SECONDS,
         check=False,
     )

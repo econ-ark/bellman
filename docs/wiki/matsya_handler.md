@@ -40,7 +40,9 @@ topic: [matsya]
 > **Uses:** [[matsya_instructions|Matsya instructions]] specify what the language model should do, while [[reference-guides-matsya|Reference guides in Matsya]] supply documentation.
 > **See also:** [[handler|Handler]] describes the separate use of this word for an implementation of a numerical operation in a solver.
 
-## 1 Where Matsya handlers belong
+<a id="1-where-matsya-handlers-belong"></a>
+
+## 1 Configuration and frame
 
 A **configuration** is the folder containing Matsya's instructions, guides, settings and coordinating functions. Its `matsya_handler.py` file contains thirteen required functions and, in a configuration that enables the conversation role, a fourteenth, `conversation_reply`, which only such a configuration must hold. These are executable code, stored separately from the instruction texts supplied to language models.
 
@@ -73,7 +75,7 @@ The `compare` handler receives the resolved connections selected from the same e
 
 ## 3 A declaration-writing example
 
-Suppose the supplied description states a household's consumption problem.
+Suppose the supplied description states an individual's consumption problem.
 
 1. The `write` Matsya handler selects the language-guide pages and combines them with the description, any permitted retrieved guidance and any correction feedback.
 2. It calls the `call` Matsya handler for the role `BellmanStageProse_to_BellmanSYMDeclaration`, the Bellman-SYM writer. That function puts the writer's instruction text before the selected material and requests an answer from the configured language model.
@@ -83,7 +85,9 @@ Suppose the supplied description states a household's consumption problem.
 
 This separates three contributions: instructions tell the language model what to produce, reference pages explain the language, and Matsya handler code determines how the call and its answer are processed. The Matsya handler does not become the language model that writes the declaration.
 
-## 4 How Matsya handlers are loaded and changed
+<a id="4-how-matsya-handlers-are-loaded-and-changed"></a>
+
+## 4 Loading and revision
 
 At the start of a job, Matsya checks the configuration's files against its **manifest**, the record of their content hashes, and checks each [[reference-guides-matsya|reference guide]] against its **page manifest**, the record of the pages the guide holds. A page manifest of the form that the guide builder now writes, `matsya-guides/3`, also records each saved page's sections, links and tags, and Matsya checks those records against the saved guide. It then imports `matsya_handler.py`, requires each named Matsya handler to be callable and checks its **parameter list**, the ordered names of the arguments the function accepts, against the package's requirements. It requires `conversation_reply` only of a configuration that names the conversation role among its roles, which must then also hold the role's instruction text and settings; a configuration that holds some of these parts without the others is refused. These checks establish file identity and compatible parameter names; they do not prove that a Matsya handler implements the intended economic task correctly.
 

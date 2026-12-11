@@ -26,38 +26,30 @@ def rule_text(rule):
 
 
 def cards_of_every_handle(stage):
-    """Every card of a version with the record it prints, in one order: the
-    stage card; each builders graph's and each initial diagram's, followed by
-    the same graph's cards at the primitive grain and at the sub-builder
-    grain; each builder's and each block's, followed by its cards at the
-    sub-builder grain and at the primitive grain and by the cards of the
-    builder's primitives and of the block's lines; and each definition's.
-
-    Unlike `PrintedStage(stage).cards`, it includes the cards of each graph's
-    handle and of its `primitives` and `sub_builders`, which the printed text
-    leaves out."""
-    made = [("stage", stage.denote())]
+    """The cards of a version with their records: the stage's, each graph's and
+    each piece's at each grain, its primitives' and each definition's."""
+    made = [("stage", stage.math)]
     for graph in (
         stage.builder.bwd,
         stage.builder.fwd,
         stage.initial.backward,
         stage.initial.forward,
     ):
-        made.append((repr(graph), graph.denote()))
+        made.append((repr(graph), graph.math))
         for opened in (graph.primitives, graph.sub_builders):
-            made.append((repr(opened), opened.denote()))
+            made.append((repr(opened), opened.math))
         for name in graph.list():
             piece = graph[name]
-            made.append((repr(piece), piece.denote()))
-            made.append((f"{piece!r} sub_builders", piece.sub_builders.denote()))
-            made.append((f"{piece!r} primitives", piece.primitives.denote()))
+            made.append((repr(piece), piece.math))
+            made.append((f"{piece!r} sub_builders", piece.sub_builders.math))
+            made.append((f"{piece!r} primitives", piece.primitives.math))
             opened = piece.primitives
             for key in opened.list():
-                made.append((f"{piece!r} {key}", opened[key].denote()))
+                made.append((f"{piece!r} {key}", opened[key].math))
     listing = stage.definitions.list()
     for group in listing:
         for identity in listing[group]:
-            made.append((str(identity), stage.definitions.denote(identity)))
+            made.append((str(identity), stage.definitions[identity].math))
     return [(title, str(record), record) for title, record in made]
 
 
@@ -68,9 +60,7 @@ def refusal_text(refusal):
 
 
 class PrintedStage:
-    """What one stage prints, each part computed when it is first read and
-    then kept: `cards`, which iterating the object also gives, and
-    `sheets`."""
+    """What one stage prints: its `cards` and its `sheets`."""
 
     def __init__(self, stage):
         self.stage = stage
@@ -78,52 +68,7 @@ class PrintedStage:
     @functools.cached_property
     def cards(self):
         """`(title, text, record)` of each card that the printed text of the
-        stage holds, in this order:
-
-        1. the stage's card, titled `stage`;
-        2. for the backward and then the forward initial diagram, the card of
-           each block, in the order of the diagram's `list()`, titled
-           `initial <direction> <block>`, each followed by the cards of the
-           bubbles that the block lists, titled
-           `initial <direction> <block> / <key>`;
-        3. for the backward and then the forward builders graph, each
-           builder's card, titled `<direction> <name>`, then the card of each
-           of its primitives, titled `<direction> <name> / <key>`, then the
-           card of each of its sub-builders, titled
-           `<direction> <name> / sub-builder <key>`;
-        4. each definition's card, titled by its identity.
-
-        The printed text holds no card of a graph's handle, such as
-        `str(stage.builder.bwd)` or the card of its `primitives` or its
-        `sub_builders`, and no card of an opened builder, such as
-        `str(builder.primitives)`.
-
-        A bubble that a block lists is an entry of the kind `block` in the
-        block's `list()`, such as a group of lines marked `!node` or a branch.
-        Its card follows the block's card, in the order of the listing, and
-        the cards of the bubbles that it lists follow its own. The other
-        entries of a block's listing are lines, whose cards the definitions'
-        cards already give.
-
-        A sub-builder is an entry of the kind `sub-builder` in the builder's
-        `sub_builders.list()`. The other entries of that listing are
-        primitives, whose cards the builder's primitives already give.
-
-        The tests of the cards check these two facts on every stage file that
-        elaborates: a line that a block lists prints the card of its
-        definition, and a primitive that the sub-builders' listing gives
-        prints the card of the builder's primitive of the same name.
-
-        A bubble or a sub-builder inside another is reached by several keys,
-        one for each level, and its title joins them with ` / `.
-
-        Each record is computed once and its text is the record printed,
-        which is what `str` of the handle prints. A graph whose construction
-        is refused gives one card in place of the cards of its blocks or its
-        builders: its record is the refusal, its text
-        `refused: NotConstructed: <message>`, and its title
-        `initial <direction>` for an initial diagram and the direction for a
-        builders graph."""
+        stage holds, a refused graph giving one card of its refusal."""
         from bellman.refusals import NotConstructed
 
         def card(title, record):
@@ -132,17 +77,18 @@ class PrintedStage:
             return (title, str(record), record)
 
         def bubbles(block, keys):
-            """`(keys, handle)` of each bubble that `block` lists, in the
-            order of its listing, each followed by the bubbles that it lists;
-            `keys` are the keys that reach `block`."""
+            """`(keys, handle)` of each bubble that `block` lists, followed by
+            the bubbles that it lists; `keys` are the keys reaching `block`."""
             for entry in block.list().entries:
+                # the other entries of a block's listing are lines, whose
+                # cards the definitions' cards already give
                 if entry.kind == "block":
                     inner = block[entry.key]
                     yield keys + (entry.key,), inner
                     yield from bubbles(inner, keys + (entry.key,))
 
         stage = self.stage
-        cards = [card("stage", stage.denote())]
+        cards = [card("stage", stage.math)]
         diagrams = (("backward", stage.initial.backward), ("forward", stage.initial.forward))
         for direction, diagram in diagrams:
             try:
@@ -152,9 +98,9 @@ class PrintedStage:
                 continue
             for block in blocks:
                 piece = diagram[block]
-                cards.append(card(f"initial {direction} {block}", piece.denote()))
+                cards.append(card(f"initial {direction} {block}", piece.math))
                 for keys, inner in bubbles(piece, (block,)):
-                    cards.append(card(f"initial {direction} {' / '.join(keys)}", inner.denote()))
+                    cards.append(card(f"initial {direction} {' / '.join(keys)}", inner.math))
         for direction, graph in (("backward", stage.builder.bwd), ("forward", stage.builder.fwd)):
             try:
                 names = graph.list()
@@ -163,21 +109,23 @@ class PrintedStage:
                 continue
             for name in names:
                 builder = graph[name]
-                cards.append(card(f"{direction} {name}", builder.denote()))
+                cards.append(card(f"{direction} {name}", builder.math))
                 pieces = builder.primitives
                 for key in pieces.list():
-                    cards.append(card(f"{direction} {name} / {key}", pieces[key].denote()))
+                    cards.append(card(f"{direction} {name} / {key}", pieces[key].math))
                 opened = builder.sub_builders
                 for entry in opened.list().entries:
+                    # the other entries are primitives, whose cards the
+                    # builder's primitives already give
                     if entry.kind == "sub-builder":
                         # a sub-builder inside another has a tuple of keys
                         keys = entry.key if isinstance(entry.key, tuple) else (entry.key,)
                         title = f"{direction} {name} / sub-builder {' / '.join(keys)}"
-                        cards.append(card(title, opened[entry.key].denote()))
+                        cards.append(card(title, opened[entry.key].math))
         listing = stage.definitions.list()
         for kind in listing:
             for identity in listing[kind]:
-                cards.append(card(str(identity), stage.definitions.denote(identity)))
+                cards.append(card(str(identity), stage.definitions[identity].math))
         return tuple(cards)
 
     @functools.cached_property
@@ -197,13 +145,8 @@ def flat(text):
 
 
 def card_section_lines(card, heading):
-    """The lines of one section of a printed card: the line of its heading,
-    which for `Source` names the file after two spaces, and the lines of its
-    content, up to the next line at column zero, which is the next section's
-    heading, the light line before the footer or the heavy line that closes
-    the card, without the blank line before it; `[]` where the card has no
-    such section. The blank lines between two entries of `Operations` are
-    kept."""
+    """The lines of the section `heading` of a printed card, from its heading
+    up to the next line at column zero and without trailing blank lines."""
     lines = card.splitlines()
     start = next(
         (i for i, line in enumerate(lines) if line == heading or line.startswith(heading + "  ")),
@@ -220,10 +163,8 @@ def card_section_lines(card, heading):
 
 
 def operation_rules(lines):
-    """The rules of the entries of an `Operations` section, in order, joined
-    into one text without white space, as `flat` writes it: in each entry,
-    the lines from its label `rule:` to the blank line that closes the
-    entry, the region note included, without the label."""
+    """The rules of the entries of an `Operations` section, without their
+    labels `rule:`, joined into one text without white space by `flat`."""
     kept, inside = [], False
     for line in lines:
         body = line.strip()
@@ -287,6 +228,11 @@ SET_OPERAND = re.compile(r"[:×→] $")
 SPLIT_MAP_END = re.compile(r" [→×]$")
 
 
+# the end of a line before the domain of a kernel, whose name begins with
+# the italic letter of its family, `𝐺_ambiguity_ce:1≻ : `
+KERNEL_DOMAIN = re.compile(r"[𝑔𝐺]\S* : $")
+
+
 # the opening and the closing brackets
 OPENING, CLOSING = "([{", ")]}"
 
@@ -304,6 +250,7 @@ INDENT = 2
 # the file after two spaces
 CARD_SECTIONS = (
     "Signature",
+    "Forward interpretations",
     "Defines",
     "At",
     "Where",
@@ -344,22 +291,16 @@ def is_short_line(line):
 
 
 def _heading_word(line):
-    """The words of a line at column zero before a run of two spaces, which is
-    the heading of a section where the line opens one; None for a line that
-    stands in a section."""
+    """The words of a line at column zero before a run of two spaces; None
+    for a line that stands in a section."""
     if not line or line[0].isspace():
         return None
     return line.split("  ", 1)[0]
 
 
 def _split_interval(line):
-    """Whether ``line`` ends after an interval's separating comma.
-
-    A comma counts only for the unmatched bracket that directly contains it.
-    Thus ``: (0,`` is an interrupted interval, while the commas in
-    ``: ((b, u,`` belong to a nested coordinate tuple rather than the outer
-    expression opened after the colon.
-    """
+    """Whether ``line`` ends after an interval's separating comma, a comma
+    counting only for the unmatched bracket that directly contains it."""
     stack = []
     for place, character in enumerate(line):
         if character in OPENING:
@@ -369,23 +310,24 @@ def _split_interval(line):
         elif character in CLOSING and stack:
             stack.pop()
     return any(
-        opening in "[(" and commas == 1 and SET_OPERAND.search(line[:place])
+        opening in "[("
+        and commas == 1
+        and SET_OPERAND.search(line[:place])
+        # a named domain, `(a_d : ℝ₊,`, breaks after an argument, as a tuple
+        # does, and so does the domain of a kernel after an argument without
+        # a declared set, `𝐺_ambiguity_ce:1≻ : (CE∼,`
+        and " : " not in line[place:]
+        and not KERNEL_DOMAIN.search(line[:place])
         for opening, place, commas in stack
     )
 
 
 def split_sets(lines):
-    """The lines of one sheet that split a set whose print contains a space: a
-    line that ends in a word opening one, and a line that ends within a bracket
-    where it leaves the arrow or product of the map dangling. A leading arrow
-    or product remains attached to its right-hand operand and is a valid
-    continuation. The depth is carried from line to line, since a set wider
-    than the line stands on several, and starts again at a blank line. A card's
-    `Source` rows and the keyed rows under the line that opens the section
-    `BLOCK LINES` of a definitions listing reproduce authored source, whose
-    annotation may end a wrapped line with `[id=...,`; those rows and their
-    continuations are not mathematical display rows and do not contribute
-    bracket depth."""
+    """The lines of one sheet that split a set whose print contains a space,
+    outside the rows that reproduce authored source."""
+    # a card's `Source` rows and the keyed rows under `BLOCK LINES` reproduce
+    # authored source, which may end a wrapped line with `[id=...,`; they and
+    # their continuations add no bracket depth
     found, depth = [], 0
     card = bool(lines and lines[0].startswith(("STAGE ", "METHOD !")))
     block_lines = False
@@ -436,13 +378,7 @@ class Unparsed(Exception):
 
 def parse_one_sheet(text):
     """One sheet as its parts: `address`, `stamp`, `subtitle`, `sections`
-    (label to its lines) and `complete` (label to whether the line that opens
-    its section ends in the hairline and not in dashes).
-
-    A subtitle wider than the width wraps under its own column, as the
-    address does, so it stands on more than one line of the title block and
-    is read back whole here: the break falls after a `/` of a path, which
-    drops nothing, or at a space, which drops the space."""
+    and `complete`, the last two keyed by the label of a section."""
     lines = text.splitlines()
     if lines and lines[0].startswith(("STAGE ", "METHOD !")):
         return parse_card(text)
@@ -473,6 +409,8 @@ def parse_one_sheet(text):
     if not address.startswith("BELLMAN-SYM / "):
         raise Unparsed(f"the address {address!r} does not open with the sheet's own name")
     subtitle = None
+    # a subtitle wider than the width wraps after a `/` of a path, which drops
+    # nothing, or at a space, which drops the space
     for line in [line for line in title[1:] if line]:
         if subtitle is None:
             subtitle = line
@@ -503,11 +441,8 @@ def parse_one_sheet(text):
 
 
 def card_heading(line):
-    """The heading a line at column zero opens, `(heading, file)`, the file
-    being the one the heading of `Source` names after two spaces and None for
-    every other heading; None for a line that stands in a section. A line at
-    column zero that opens no section of `CARD_SECTIONS` or `CARD_FOOTERS` is
-    refused."""
+    """`(heading, file)` of the section a line at column zero opens, `file`
+    being what `Source` names or None; None for a line in a section."""
     if not line or line[0].isspace():
         return None
     if line in CARD_SECTIONS + CARD_FOOTERS:
@@ -519,29 +454,8 @@ def card_heading(line):
 
 
 def parse_card(text, width=WIDTH):
-    """Read a card back by the layout of a card, independently of the
-    package, and return its parts.
-
-    A card has this layout:
-
-    1. the title;
-    2. the heavy line of 78 columns under it;
-    3. the sections, each opened by its heading at column zero and holding
-       its content two columns in;
-    4. one blank line between two sections and between two entries of
-       `Operations`, and nowhere else;
-    5. the light line of 78 columns between the last section of the body and
-       the first of the footer, with no blank line on either side of it;
-    6. the heavy line that closes the card;
-    7. no line over the width;
-    8. no dotted line, double line or rail;
-    9. no line at column two that is the continuation of an entry.
-
-    The parts are `address`, the title; `sections`, each heading to the lines
-    of its content, the blank lines between two entries of `Operations` kept
-    as empty lines; `order`, the headings in the order they stand; and
-    `file`, the file that the heading of `Source` names. With `width=None`
-    the width is not read, for a reader of the sections alone."""
+    """Read a card back by the layout of a card, independently of the package,
+    and return its parts; with `width=None` the width is not read."""
     lines = text.splitlines()
     if not lines or not lines[0].startswith(("STAGE ", "METHOD !")):
         raise Unparsed("a card names its stage or method")
@@ -637,18 +551,8 @@ ROW = re.compile(r"^(?P<inputs>in:(?: .*?)?)(?: {2,}(?P<outputs>out:(?: .*)?))?$
 
 
 def operations_entries(lines):
-    """The entries of an `Operations` section in order, each a mapping: its
-    `number` (None for a sub-builder's entry) and `key`, and `at`, the column
-    its first line opens at; the `direction` it stands under on the stage's
-    card (None elsewhere); `inputs` and `outputs`, the texts after `in:` and
-    `out:`, a line under either continuing it; `in_at` and `out_at`, the
-    columns of `in:` and `out:`, and `out_line`, whether `out:` stands on a
-    line of its own; `short`, the first and the end column of its short line;
-    `rule_at`, the column of the label `rule:`; `rule`, the lines of its rule
-    from the column of the rule's text; and `lines`, every line of the entry
-    as printed. The entries are the runs of lines between the blank lines of
-    the section, a direction's word opening a run of the stage's card; a line
-    an entry has no place for is refused."""
+    """The entries of an `Operations` section in order, each a mapping of its
+    parts, from the runs of lines between the blank lines of the section."""
     entries, direction, opening = [], None, True
     for line in lines:
         if not line:
@@ -740,10 +644,8 @@ def label_and_content(line):
 
 
 def sheets_of(stage):
-    """Every sheet of one stage occurrence, by its address: the stage, its
-    card (`stage.denote()`), the four graphs at the builder grain and at the
-    primitive grain, every builder and block, every operator, the definitions
-    listing and every record."""
+    """The sheets of one stage occurrence by address: the stage, its records,
+    and each graph at the builder and primitive grain with its pieces."""
     made = {}
 
     def add(text):
@@ -755,7 +657,7 @@ def sheets_of(stage):
         made[" ".join(text.splitlines()[:heavy])] = text
 
     add(str(stage))
-    add(str(stage.denote()))
+    add(str(stage.math))
     add(str(stage.definitions.list()))
     for handle in (
         stage.initial.backward,
@@ -776,15 +678,13 @@ def sheets_of(stage):
             for inner in inside() if inside is not None else ():
                 add(str(piece[inner]))
     for identity in stage.definitions:
-        add(str(stage.definitions.denote(identity)))
+        add(str(stage.definitions[identity].math))
     return made
 
 
 def parse_every_sheet(stage):
-    """Read every sheet of a stage back and report what could not be read: the
-    sheets that `parse_one_sheet` cannot read, the lines wider than 78 columns,
-    the lines that end in a space and the lines that split a set whose print
-    contains a space."""
+    """Read every sheet of a stage back and report the sheets not read and the
+    lines over 78 columns, ending in a space or splitting a set."""
     return parse_sheets(sheets_of(stage))
 
 
@@ -835,10 +735,7 @@ COMPARED_CARD_SECTIONS = ("At", "Where", "Conditions", "Source", "Definitions re
 
 def differing_card_sections(builder, example):
     """The sections in which the printed card of `builder` differs from the
-    card `example` that an example page shows, `[]` where none differs: the
-    keys of the operations, the signature as a set of lines without white
-    space, the five other sections without white space, and the rules of the
-    operations joined."""
+    card `example` that an example page shows, compared without white space."""
     card = str(builder)
     keys = [
         match.group(1)

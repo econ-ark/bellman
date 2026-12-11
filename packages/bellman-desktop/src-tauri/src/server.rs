@@ -1,5 +1,6 @@
-//! Start one installed Workbench server and retain ownership of its processes.
+//! Start one Workbench server and retain ownership of its processes.
 
+use crate::runtime::{child_environment, Launch};
 use std::ffi::OsString;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -31,30 +32,44 @@ impl Drop for Server {
     }
 }
 
-/// Launch the installed command without a command interpreter or Python bundle.
+/// Launch the Workbench's command without a command interpreter, in the
+/// environment of this process changed as the launch states.
 pub fn start(
-    command: &[String],
+    launch: &Launch,
     folder: &Path,
     editor: &[String],
     log_path: &Path,
     cancel: &AtomicBool,
 ) -> Result<Server, String> {
-    start_with_timeout(command, folder, editor, log_path, START_TIMEOUT, cancel)
+    start_with_timeout(
+        launch,
+        std::env::vars_os().collect(),
+        folder,
+        editor,
+        log_path,
+        START_TIMEOUT,
+        cancel,
+    )
 }
 
 fn start_with_timeout(
-    command: &[String],
+    launch: &Launch,
+    inherited: Vec<(OsString, OsString)>,
     folder: &Path,
     editor: &[String],
     log_path: &Path,
     timeout: Duration,
     cancel: &AtomicBool,
 ) -> Result<Server, String> {
+    let command = &launch.command;
     if cancel.load(Ordering::Acquire) {
         return Err("Workbench startup was cancelled.".into());
     }
     if command.first().is_none_or(|name| name.trim().is_empty()) {
-        return Err("Choose the installed bellman-workbench command in Settings.".into());
+        return Err(
+            "Use Settings → External Workbench… to choose the installed bellman-workbench command."
+                .into(),
+        );
     }
     if !folder.is_dir() {
         return Err(format!(
@@ -75,19 +90,26 @@ fn start_with_timeout(
             log_path.display()
         )
     })?;
-    let environment = [
-        ("BELLMAN_WORKBENCH_DESKTOP", "1".to_owned()),
+    // The launch's removals apply first; the shell's own variables are set last.
+    let mut changes = launch.environment.clone();
+    changes.set.extend([
+        ("BELLMAN_WORKBENCH_DESKTOP".to_owned(), "1".to_owned()),
         (
-            "BELLMAN_WORKBENCH_EDITOR",
+            "BELLMAN_WORKBENCH_EDITOR".to_owned(),
             if editor.is_empty() {
                 String::new()
             } else {
                 serde_json::to_string(editor).unwrap()
             },
         ),
-        ("PYTHONUNBUFFERED", "1".to_owned()),
-        ("NO_COLOR", "1".to_owned()),
-    ];
+        ("PYTHONUNBUFFERED".to_owned(), "1".to_owned()),
+        ("NO_COLOR".to_owned(), "1".to_owned()),
+    ]);
+    let environment = child_environment(inherited, &changes, cfg!(windows));
+    let advice = launch
+        .advice()
+        .map(|sentence| format!(" {sentence}"))
+        .unwrap_or_default();
 
     for attempt in 1..=3 {
         if cancel.load(Ordering::Acquire) {
@@ -117,8 +139,7 @@ fn start_with_timeout(
         let process =
             platform::OwnedProcess::spawn(&arguments, &environment, &log).map_err(|error| {
                 format!(
-                    "Cannot start {}: {error}. Install bellman-workbench in a Python environment, \
-                     then choose its command in Settings. Log: {}",
+                    "Cannot start {}: {error}.{advice} Log: {}",
                     command[0],
                     log_path.display()
                 )
@@ -242,14 +263,16 @@ mod platform {
     }
 
     impl OwnedProcess {
+        /// Start the program with exactly the given environment.
         pub(super) fn spawn(
             arguments: &[OsString],
-            environment: &[(&str, String)],
+            environment: &[(OsString, OsString)],
             log: &File,
         ) -> std::io::Result<Self> {
             let child = Command::new(&arguments[0])
                 .args(&arguments[1..])
-                .envs(environment.iter().map(|(key, value)| (*key, value)))
+                .env_clear()
+                .envs(environment.iter().map(|(key, value)| (key, value)))
                 .stdin(Stdio::null())
                 .stdout(log.try_clone()?)
                 .stderr(log.try_clone()?)
@@ -352,9 +375,11 @@ mod platform {
     }
 
     impl OwnedProcess {
+        /// Start the program with exactly the given environment, written as the
+        /// block of variables that `CreateProcessW` reads.
         pub(super) fn spawn(
             arguments: &[OsString],
-            environment: &[(&str, String)],
+            environment: &[(OsString, OsString)],
             log: &File,
         ) -> io::Result<Self> {
             let raw_job = unsafe { CreateJobObjectW(null(), null()) };
@@ -379,11 +404,9 @@ mod platform {
             }
 
             let mut command_line = windows_command_line(arguments)?;
-            let mut variables: Vec<_> = std::env::vars_os().collect();
-            for (key, value) in environment {
-                variables.retain(|(name, _)| !name.to_string_lossy().eq_ignore_ascii_case(key));
-                variables.push(((*key).into(), value.into()));
-            }
+            // The removals and the variables set are already applied, with names
+            // compared without regard to case.
+            let mut variables = environment.to_vec();
             variables.sort_by_key(|(key, _)| key.to_string_lossy().to_uppercase());
             let mut block: Vec<u16> = Vec::new();
             for (key, value) in variables {
@@ -530,9 +553,18 @@ mod platform {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    use crate::runtime::{EnvironmentChanges, Source};
 
-    fn python(script: &str) -> Vec<String> {
-        vec!["python3".into(), "-u".into(), "-c".into(), script.into()]
+    fn python(script: &str) -> Launch {
+        Launch {
+            command: vec!["python3".into(), "-u".into(), "-c".into(), script.into()],
+            source: Source::Saved,
+            environment: EnvironmentChanges::default(),
+        }
+    }
+
+    fn inherited() -> Vec<(OsString, OsString)> {
+        std::env::vars_os().collect()
     }
 
     #[test]
@@ -540,7 +572,11 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let log = folder.path().join("server.log");
         let result = start(
-            &["/no/such/bellman-workbench".into()],
+            &Launch {
+                command: vec!["/no/such/bellman-workbench".into()],
+                source: Source::SearchPath,
+                environment: EnvironmentChanges::default(),
+            },
             folder.path(),
             &[],
             &log,
@@ -549,6 +585,7 @@ mod tests {
         let error = result.err().unwrap();
         assert!(error.contains("/no/such/bellman-workbench"));
         assert!(error.contains(log.to_str().unwrap()));
+        assert!(error.contains("Settings → External Workbench…"));
     }
 
     #[test]
@@ -562,6 +599,7 @@ http.server.HTTPServer(('127.0.0.1', port), http.server.SimpleHTTPRequestHandler
 "#;
         let result = start_with_timeout(
             &python(script),
+            inherited(),
             folder.path(),
             &[],
             &log,
@@ -597,6 +635,7 @@ server.serve_forever()
 "#;
         let mut server = start_with_timeout(
             &python(script),
+            inherited(),
             folder.path(),
             &[],
             &log,
@@ -640,6 +679,7 @@ time.sleep(60)
 "#;
         let result = start_with_timeout(
             &python(script),
+            inherited(),
             folder.path(),
             &[],
             &log,
@@ -651,6 +691,155 @@ time.sleep(60)
         let after = std::fs::read_to_string(&heartbeat).unwrap();
         thread::sleep(Duration::from_millis(150));
         assert_eq!(after, std::fs::read_to_string(&heartbeat).unwrap());
+    }
+
+    const FALSE_WORKBENCH: &str = r#"
+import http.server, pathlib, sys
+pathlib.Path(__file__).parent.parent.joinpath('imported').write_text('imported')
+port = int(sys.argv[sys.argv.index('--port') + 1])
+class Page(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = b'<html>false bellman_workbench</html>'
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+server = http.server.HTTPServer(('127.0.0.1', port), Page)
+print(f'Uvicorn running on http://127.0.0.1:{port} (Press CTRL+C to quit)', flush=True)
+server.serve_forever()
+"#;
+
+    fn copy_folder(source: &Path, target: &Path) {
+        std::fs::create_dir_all(target).unwrap();
+        for entry in std::fs::read_dir(source).unwrap() {
+            let entry = entry.unwrap();
+            let destination = target.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy_folder(&entry.path(), &destination);
+            } else {
+                std::fs::copy(entry.path(), destination).unwrap();
+            }
+        }
+    }
+
+    fn page_text(port: u16) -> String {
+        let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .unwrap();
+        write!(
+            stream,
+            "GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut bytes = Vec::new();
+        let _ = stream.read_to_end(&mut bytes);
+        String::from_utf8_lossy(&bytes).into_owned()
+    }
+
+    #[test]
+    fn a_runtime_starts_its_own_workbench_where_pythonpath_names_a_false_one() {
+        let Some(runtime) = std::env::var_os("BELLMAN_DESKTOP_TEST_RUNTIME") else {
+            println!("BELLMAN_DESKTOP_TEST_RUNTIME is unset, so no runtime is started.");
+            return;
+        };
+        let runtime = std::path::PathBuf::from(runtime);
+        assert_eq!(
+            runtime.file_name().and_then(|name| name.to_str()),
+            Some("runtime"),
+            "BELLMAN_DESKTOP_TEST_RUNTIME must name a folder called runtime"
+        );
+        let launch = crate::runtime::workbench_launch(None, None, runtime.parent()).unwrap();
+        assert_eq!(launch.source, Source::Runtime);
+
+        let scratch = tempfile::tempdir().unwrap();
+        let false_path = scratch.path().join("false path");
+        let package = false_path.join("bellman_workbench");
+        std::fs::create_dir_all(&package).unwrap();
+        std::fs::write(package.join("__init__.py"), "").unwrap();
+        std::fs::write(package.join("command.py"), FALSE_WORKBENCH).unwrap();
+        let model = scratch.path().join("cons-port");
+        let template = runtime
+            .join("resources")
+            .join("applications")
+            .join("cons-port");
+        if template.is_dir() {
+            copy_folder(&template, &model);
+        } else {
+            std::fs::create_dir(&model).unwrap();
+        }
+        let mut environment = inherited();
+        environment.retain(|(name, _)| name != "PYTHONPATH");
+        environment.push(("PYTHONPATH".into(), false_path.clone().into_os_string()));
+
+        let log = scratch.path().join("server.log");
+        let server = start_with_timeout(
+            &launch,
+            environment,
+            &model,
+            &[],
+            &log,
+            START_TIMEOUT,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        let page = page_text(server.port);
+        drop(server);
+        assert!(!false_path.join("imported").exists());
+        assert!(!page.contains("false bellman_workbench"));
+        assert!(page.contains("/_solara/"), "{page}");
+    }
+
+    #[test]
+    fn a_started_runtime_keeps_the_shells_variables_and_loses_an_inherited_pythonpath() {
+        let resources = tempfile::tempdir().unwrap();
+        let interpreter = crate::runtime::runtime_interpreter(resources.path());
+        std::fs::create_dir_all(interpreter.parent().unwrap()).unwrap();
+        std::fs::write(&interpreter, "").unwrap();
+        let mut launch =
+            crate::runtime::workbench_launch(None, None, Some(resources.path())).unwrap();
+        assert_eq!(launch.source, Source::Runtime);
+        // The system's Python stands in for the runtime's and writes its environment to a file.
+        launch.command = python(
+            "import json, os, pathlib, sys\n\
+             pathlib.Path(sys.argv[1], 'environment.json').write_text(json.dumps(dict(os.environ)))",
+        )
+        .command;
+        let mut environment = inherited();
+        assert!(std::env::var_os("CARGO_PKG_NAME").is_some());
+        environment.retain(|(name, _)| {
+            name != "PYTHONPATH" && name != "PYTHONUNBUFFERED" && name != "CARGO_PKG_NAME"
+        });
+        environment.push(("PYTHONPATH".into(), "/false/path".into()));
+        environment.push(("PYTHONUNBUFFERED".into(), "0".into()));
+
+        let folder = tempfile::tempdir().unwrap();
+        let result = start_with_timeout(
+            &launch,
+            environment,
+            folder.path(),
+            &["code".into(), "--goto".into()],
+            &folder.path().join("server.log"),
+            Duration::from_secs(10),
+            &AtomicBool::new(false),
+        );
+        assert!(result.err().unwrap().contains("stopped during startup"));
+        let written: std::collections::HashMap<String, String> = serde_json::from_str(
+            &std::fs::read_to_string(folder.path().join("environment.json")).unwrap(),
+        )
+        .unwrap();
+        let value = |name: &str| written.get(name).map(String::as_str);
+        assert_eq!(value("CARGO_PKG_NAME"), None);
+        assert_eq!(value("PYTHONPATH"), None);
+        assert_eq!(value("PYTHONUNBUFFERED"), Some("1"));
+        assert_eq!(value("PYTHONNOUSERSITE"), Some("1"));
+        assert_eq!(value("BELLMAN_WORKBENCH_DESKTOP"), Some("1"));
+        assert_eq!(
+            value("BELLMAN_WORKBENCH_EDITOR"),
+            Some(r#"["code","--goto"]"#)
+        );
+        assert_eq!(value("NO_COLOR"), Some("1"));
     }
 
     #[test]

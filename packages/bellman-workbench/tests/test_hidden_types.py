@@ -127,12 +127,12 @@ def test_cons_drawn_as_names(ranges):
     alone, an annotation its identity alone, and a line with no group is
     unchanged."""
     drawn = ranges[CONS_PATH]["drawn"]
-    assert drawn[12] == "[arvl_to_dcsn] {"
-    assert drawn[20] == "[cntn_to_dcsn] {"
-    assert drawn[30] == "[policy] {"
+    assert drawn[11] == "[arvl_to_dcsn] {"
+    assert drawn[19] == "[cntn_to_dcsn] {"
+    assert drawn[28] == "[policy] {"
     assert drawn[7] == "𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)         :: [util]"
-    assert drawn[31] == "    c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[>])   :: [optimality]"
-    assert drawn[17] == "    a = m_d - c"
+    assert drawn[29] == "    c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[>])   :: [optimality]"
+    assert drawn[16] == "    a = m_d - c"
 
 
 def test_edge_lines_drawn(ranges):

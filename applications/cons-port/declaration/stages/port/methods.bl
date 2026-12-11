@@ -8,10 +8,10 @@
 # quadrature at every occurrence of the expectation; the envelope line of the
 # decision value; the linear representation of the decision value and of its
 # stated derivative on the capital grid; and the forward law drawn by Monte
-# Carlo. The line euler stands in place of the maximization at the operative
-# level, and stage.declared keeps the maximization. Each grid is its own
-# typing entry at its place; methods.reference.bl writes the fixed reference's
-# handlers on an evenly spaced grid.
+# Carlo. The line euler is a line of the policy block in the methodized
+# stage, and the maximization stays in the block as a line marked !doc. Each
+# grid is its own typing entry at its place; methods.reference.bl writes the
+# fixed reference's handlers on an evenly spaced grid.
 
 n_k : ℕ              :: ["number of points of the capital grid"]
 k_min : ℝ₊           :: ["lower bound of the capital grid"]
@@ -25,8 +25,7 @@ sim_seed : ℕ         :: ["seed of the simulation"]
 [id=policy, policy.method : !time_iteration
     | policy.handler : "cons-port:share_search"
     | policy.grid : !Cartesian(ς=(Γ_ς, n_ς))
-    | E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)
-    | E_Ψ_θ.handler : "cons-port:gauss_hermite"] {
+    | E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)] {
     ς = solve_{ς}(E_{Ψ,θ}(D_{w}V[>]*(Ψ - R)))       :: [id=euler]
 }
 

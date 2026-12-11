@@ -19,12 +19,12 @@ topic: [calculus]
 # Appendix F — Operator algebra
 
 > [!summary]
-> Operator composition combines transition, reward, selection and evaluation operations with compatible types. The transition operators have a distribution/function pairing; optimizing operations require additional assumptions. This appendix distinguishes exact algebraic identities from numerical convergence claims.
+> Operator composition combines transition, reward, selection and evaluation operations with compatible types. The transition expectation pairs with the forward update of measures under stated integrability assumptions; optimizing operations require further assumptions. This appendix distinguishes exact algebraic identities from numerical convergence claims.
 
 > [!info]- Relationship with other documents
 > **Builds on** — [Operators and builders](./05-Operators%20and%20builders.md) defines the stage operators.
 > **Formal account** — [Initial-algebra semantics](./APPX-B-INITIAL-ALGEBRA.md) proves exact refinement for specified interpretations.
-> **Used by** — [Methodization](../Bellman-Sym/04-methodization.md) attaches the methods, settings and calibration whose obligations §6 states; Bellman-SYM's [Appendix C](../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md) and [Appendix D](../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing.md) state the reading of the authored equations and their boundaries.
+> **Used by** — [Methodization](../Bellman-Sym/04-methodization.md) attaches the calibration, methods and settings whose obligations §6 states; Bellman-SYM's [Appendix C](../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md) and [Appendix D](../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing.md) state the reading of the authored equations and their boundaries.
 > **See also** — [The stage term](./APPX-C-STAGE-TERM.md) distinguishes mathematical composition from concrete source and storage.
 
 “Operator algebra” here concerns composition of the Bellman calculus's operations, not a functional-analytic algebra of bounded operators. We state which additional structures each interpretation uses.
@@ -33,9 +33,9 @@ topic: [calculus]
 
 ## 1. Signatures and operator types
 
-A stage has two mathematical many-sorted signatures, together with model data and an interpretation. The **sorts** of its state signature name state spaces, and those of its operator signature name spaces of value functions, spaces of measures and the set of policies. The **operation symbols** of a signature have ranks $\omega:s_1\times\cdots\times s_n\to s$. In a categorical presentation, objects represent these sorts and a **morphism** is a typed operation between them. A signature alone does not supply categorical products or coproducts.
+A stage has two mathematical many-sorted signatures, together with model data and an interpretation. The **sorts** of its state signature name state spaces, and those of its operator signature name spaces of representing-function tuples, spaces of finite measures and the set of policies. The **operation symbols** of a signature have ranks $\omega:s_1\times\cdots\times s_n\to s$. In a categorical presentation, objects represent these sorts and a **morphism** is a typed operation between them. A signature alone does not supply categorical products or coproducts.
 
-At perch $p$, write $\mathsf V_p$ for a chosen value-function space on state space $\mathsf X_p$, and $\mathsf M_p$ for the finite measures on that state space, of which the probability measures are those of mass one ([Stages and perches](./03-Stages%20and%20perches.md) §1.2). Let $\mathsf L$ be the value line, the declared set of a value field, $\Gamma(x)$ the feasible actions, $\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}$, and $\mathsf Q_\Gamma$ a chosen space of measurable choice-value functions on those pairs. The spaces must satisfy the closure and integrability requirements of the displayed operations.
+At perch $p$, write $\mathsf V_p$ for a chosen value-function space on state space $\mathsf X_p$, and $\mathsf M_p$ for the finite measures on that state space, of which the probability measures are those of mass one ([Stages and perches](./03-Stages%20and%20perches.md) §1.2). Let $\mathsf L$ be the value line, the declared set of a value variable, $\Gamma(x)$ the feasible actions, $\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}$, and $\mathsf Q_\Gamma$ a chosen space of measurable choice-value functions on those pairs. The spaces must satisfy the closure and integrability requirements of the displayed operations.
 
 Operators have domain sorts and a codomain sort, which together form the operator's rank. A first-order signature can treat them solely as operation symbols, without declaring an additional carrier of operator-valued data. This is a choice of signature, not a claim that functions can never be elements of a function space. [Kinds and sorts](./APPX-D-KINDS-AND-SORTS.md) §3, D1, defines the signature and the rank, and §6 there gives the two signatures of a stage.
 
@@ -47,47 +47,50 @@ A categorical presentation must declare its generators, their types, the allowed
 
 Composition $g\circ f$ requires compatible intermediate types. In the deterministic interpretation, a tensor $f\otimes g$ acts on paired inputs. In a stochastic interpretation a tensor typically specifies independent joint transitions; this is not automatically a categorical product. Builder symbols can be primitive in a coarse signature and derived compositions in a finer one.
 
-For a continuation field $V_\succ$ with decision-measurable state $X$ and feasible action $A$, the trajectory payoff field is
+For a continuation variable $\mathrm V_\succ$ with decision-measurable state $\mathrm X$ and feasible action $\mathrm A$, the trajectory payoff variable is
 
 $$
-Q=\mathbb E[\mathrm G_\succ(V_\succ,X,A,\eta)\mid\mathcal F_\sim].
+\mathrm Q=\mathbb E[G_\succ(\mathrm V_\succ,\mathrm X,\mathrm A,\eta)\mid\mathcal F_\sim].
 $$
 
 Here $\mathcal F_\sim$ is decision information and $\eta$ the post-decision shock. The integrability actually required is that of the displayed local payoff. To compare every feasible action, specify instead the pointwise objective
 
 $$
-(B_\succ\mathrm v_\succ)(x,a)
-=\int\mathrm G_\succ\bigl(\mathrm v_\succ(\mathrm g_\succ(x,a,\eta)),x,a,\eta\bigr)\,\mu_\eta(d\eta),
+(B_\succ v_\succ)(x,a)
+=\int G_\succ\bigl(v_\succ(g_\succ(x,a,\eta)),x,a,\eta\bigr)\,\mu_\eta(d\eta),
 $$
 
-with absolute integrability on every required pair. The map $\mathrm g_\succ$ is the decision-to-continuation transition, $\mathrm G_\succ$ the scalar payoff aggregator, and $\mu_\eta$ its conditional shock law, with state/action arguments suppressed only when unnecessary. State representation and conditional-law assumptions relate this function to the trajectory identity almost surely; that identity does not determine counterfactual action values. A map written outside the integral, $B_\succ=\mathrm G^{\mathrm{out}}_\succ(\int\cdots)$, is the two-map form of [Stages and perches](./03-Stages%20and%20perches.md) §2.3a; the display is its case with the outer map the identity.
+with absolute integrability on every required pair. The map $g_\succ$ is the decision-to-continuation transition, $G_\succ$ the scalar payoff aggregator, and $\mu_\eta$ the conditional law of the shock $\eta$, with state/action arguments suppressed only when unnecessary. State representation and conditional-law assumptions relate this function to the trajectory identity almost surely; that identity does not determine counterfactual action values. A map written outside the integral, $B_\succ=G^{\mathrm{out}}_\succ(\int\cdots)$, is the two-map form of [Stages and perches](./03-Stages%20and%20perches.md) §2.3a; the display is its case with the outer map the identity.
 
-Let $\Pi_\Gamma$ be feasible measurable policies. On a domain admitting a specified measurable maximizing selection,
+Let $\Pi_\Gamma$ be the feasible measurable policies. The maximizing set $\operatorname{argmax}Q$ holds the policies that attain the maximum of $Q(x,\cdot)$ over $\Gamma(x)$ at every state; it may be empty and chooses no member ([Operators](./catalogues/operators.md#argmax)). On a domain admitting a specified measurable maximizing selection $s$,
 
 $$
-\operatorname{argmax}:\mathsf Q_\Gamma\to\Pi_\Gamma,
+\operatorname{argmax}:\mathsf Q_\Gamma\to\mathcal P(\Pi_\Gamma),
 \qquad
-\operatorname{evaluate}:\mathsf Q_\Gamma\times\Pi_\Gamma\to\mathsf V_\sim,
+s:\mathsf Q_\Gamma\rightharpoonup\Pi_\Gamma,\ s(Q)\in\operatorname{argmax}Q,
 \qquad
-\operatorname{evaluate}(Q,\pi)(x)=Q(x,\pi(x)).
-$$
-
-Then optimizing evaluation and its derived maximum satisfy
-
-$$
-\mathbb T_\succ=\operatorname{evaluate}\circ\langle B_\succ,\operatorname{argmax}\circ B_\succ\rangle,
+\iota^{*}:\mathsf Q_\Gamma\times\Pi_\Gamma\to\mathsf V_\sim,
 \qquad
-\max=\operatorname{evaluate}\circ\langle\mathrm{id}_{\mathsf Q_\Gamma},\operatorname{argmax}\rangle.
+\iota^{*}(Q,\pi)(x)=Q(x,\pi(x)).
 $$
 
-Without attainment the supremum value need not have this selected-policy representation. Direct search and first-order inversion approximate the same optimum only under their feasibility, sufficiency, selection and domain-coverage assumptions; at ties they need not select the same policy. Fixed-policy evaluation is $\mathbb T_{\succ,\pi}v=\operatorname{evaluate}(B_\succ v,\pi)$.
+Here $\iota^{*}$ is [policy insertion](./catalogues/operators.md#policyinsertion), distinct from Evaluation, the identity into the declared carrier. Then the optimizing decision builder and its derived maximum satisfy
 
-For the arrival transition $\mathrm g_\prec$, pre-decision shock $\zeta$, law $\mu_\zeta$, and local aggregator $\mathrm G_\prec$, arrival evaluation is
+$$
+\mathbb T_\succ=\iota^{*}\circ\langle B_\succ,s\circ B_\succ\rangle
+\ \text{on}\ \{v\in\mathsf V_\succ:B_\succ v\in\operatorname{dom}s\},
+\qquad
+\max=\iota^{*}\circ\langle\mathrm{id}_{\mathsf Q_\Gamma},s\rangle\ \text{on}\ \operatorname{dom}s.
+$$
+
+Without attainment the supremum value need not have this selected-policy representation. Direct search and first-order inversion approximate the same optimum only under their feasibility, sufficiency, selection and domain-coverage assumptions; at ties they need not select the same policy. Fixed-policy evaluation is $\mathbb T_{\succ,\pi}v=\iota^{*}(B_\succ v,\pi)$.
+
+For the arrival transition $g_\prec$, pre-decision shock $\zeta$, law $\mu_\zeta$, and local aggregator $G_\prec$, arrival evaluation is
 
 $$
 \mathbb T_\prec=B_\prec:\mathsf V_\sim\to\mathsf V_\prec,
 \qquad
-(B_\prec v)(x_\prec)=\int\mathrm G_\prec\bigl(v(\mathrm g_\prec(x_\prec,\zeta)),x_\prec,\zeta\bigr)\,\mu_\zeta(d\zeta).
+(B_\prec v)(x_\prec)=\int G_\prec\bigl(v(g_\prec(x_\prec,\zeta)),x_\prec,\zeta\bigr)\,\mu_\zeta(d\zeta).
 $$
 
 The optimizing stage operator is $\mathbb T=\mathbb T_\prec\circ\mathbb T_\succ$, and its fixed-policy counterpart is $\mathbb T_\pi=\mathbb T_\prec\circ\mathbb T_{\succ,\pi}$.
@@ -102,18 +105,18 @@ An algebra supplies carriers and operations of the declared ranks. For ground te
 
 | Interpretation | Objects and operations | Conditions |
 |---|---|---|
-| Value recursion | value functions, local aggregation and selection/evaluation | pointwise domains, integrability and specified selection where required |
+| Value recursion | value functions, local aggregation, selection and policy insertion | pointwise domains, integrability and specified selection where required |
 | Probability propagation | state distributions and transition kernels under a supplied policy | measurable transitions and conditional laws |
 
 Copying is available in the Markov category of probability kernels: a state can be duplicated by the diagonal map. What fails for a general stochastic transition is preservation of that copying. Duplicating one random draw produces the same outcome twice, while two independent draws need not agree. Deterministic transitions preserve the diagonal. Fritz (2020), §10, Definition 10.1 and Remark 10.2, describes this distinction; it does not prove that every operation in a particular Bellman diagram preserves copying.
 
-DisCoPy supplies typed graph representations and composition operations. Any claimed universal property or equation-preserving interpretation still needs its own mathematical argument. The field and functional graphs represent the same authored equations under the assumptions of Bellman-SYM's Appendix C; they are not independently authored model sources.
+The Python library DisCoPy, on which the package builds its diagrams, supplies typed graph representations and composition operations. Any claimed universal property or equation-preserving interpretation still needs its own mathematical argument. The initial diagrams and the functional diagram of [Variables, functions and types](./04-fields,%20functions%20and%20types.md) §4 represent the same authored equations under the assumptions of Bellman-SYM's Appendix C; they are not independently authored model sources.
 
 <a id="f4-two-readings-transpose-under-the-pairing"></a>
 
 ## 4. Transition pairing
 
-Write $P_\prec$ and $P_{\succ,\pi}$ for undiscounted transition expectations and $\mathbb M_\prec,\mathbb M_{\succ,\pi}$ for their forward probability propagation. With $\langle\mu,f\rangle=\int f\,d\mu$,
+Write $P_\prec$ and $P_{\succ,\pi}$ for undiscounted transition expectations and $\mathbb M_\prec,\mathbb M_{\succ,\pi}$ for the corresponding forward maps of measures. With $\langle\mu,f\rangle=\int f\,d\mu$,
 
 $$
 \langle\mathbb M_\prec\mu,f\rangle=\langle\mu,P_\prec f\rangle,
@@ -121,7 +124,7 @@ $$
 \langle\mathbb M_{\succ,\pi}\mu,f\rangle=\langle\mu,P_{\succ,\pi}f\rangle.
 $$
 
-These identities hold for bounded measurable $f$ and extend to absolutely integrable evaluations. They compose with reversed order. Constant-discount expected utility instead gives $\mathbb T_{\succ,\pi}f=\bar r_\pi+\beta P_{\succ,\pi}f$, where $\bar r_\pi$ is expected reward and $0<\beta<1$ is the constant discount factor. An arrival reward or nonlinear aggregator also remains outside the transition pairing. Neither optimization nor a generic reward-bearing backward graph is the transpose of probability propagation.
+These identities hold for every measurable $f$ integrable under $\mathbb M_\prec\mu$, respectively $\mathbb M_{\succ,\pi}\mu$, in particular for bounded measurable $f$, and for every nonnegative measurable $f$ with both sides in $[0,\infty]$ ([Kinds and sorts](./APPX-D-KINDS-AND-SORTS.md) §6). They compose with reversed order. Constant-discount expected utility instead gives $\mathbb T_{\succ,\pi}f=\bar r_\pi+\beta P_{\succ,\pi}f$, where $\bar r_\pi$ is expected reward and $0<\beta<1$ is the constant discount factor. An arrival reward or nonlinear aggregator also remains outside the transition pairing. Neither optimization nor a generic reward-bearing backward graph is the transpose of probability propagation.
 
 <a id="f5-branching"></a>
 
@@ -157,7 +160,7 @@ $$
 \longrightarrow\text{package computation}.
 $$
 
-Calibration fixes parameter values in the model, at one point of their admissible set. In a modular model this assignment comes from the declaration’s recorded sources at every occurrence ([Kinds and sorts](./APPX-D-KINDS-AND-SORTS.md) §4). Method assignment specifies a numerical procedure; settings choose its resolution or tolerances. A **reference approximation** is the numerical map defined by that procedure and its settings, independently of one implementation. A **handler** is the package routine intended to compute it. Equations and stages are authored in `.bl`, and so are the methods, in a methods file that declares the settings they read; the calibration and the values of the settings are YAML, as Bellman-SYM's rules for [methodization](../wiki/methodization.md) describe.
+Calibration fixes parameter values in the model, at one point of their admissible set. In a modular model this assignment comes from the declaration’s recorded sources at every occurrence ([Kinds and sorts](./APPX-D-KINDS-AND-SORTS.md) §4). Method assignment specifies a numerical procedure; settings choose its resolution or tolerances. A **reference approximation** is the numerical map defined by that procedure and its settings, independently of one implementation. A **handler** is the package routine intended to compute it. Equations and stages are authored in `.bl`, and so are the methods, in a methods file that declares the settings they read; the calibration and the values of the settings are written in YAML files, as Bellman-SYM's rules for [methodization](../wiki/methodization.md) describe.
 
 ### 6.1 Conditions on realization
 
@@ -170,7 +173,7 @@ The mathematical obligations therefore have two parts: relate the reference appr
 
 ### 6.2 Endogenous-grid methods and envelopes
 
-Nested endogenous-grid methods and candidate-envelope methods may use different decompositions. Some methods compare outer choices while solving an inner conditional problem; others compare several candidate controls or values at the same state. Their dimensionality, interpolation and selection rules depend on the declared model and the method. A numerical envelope step need not be an authored `upper_env` equation, and a method name alone does not establish a particular rank or convergence theorem. The supported authoring boundaries are specified in Bellman-SYM's Appendix D.
+Nested endogenous-grid methods and candidate-envelope methods may use different decompositions. Some methods compare outer choices while solving an inner conditional problem; others compare several candidate controls or values at the same state. Their dimensionality, interpolation and selection rules depend on the declared model and the method. A numerical envelope step need not be an authored `upper_env` equation, and a method name alone does not establish a particular rank or convergence theorem. Bellman-SYM's Appendix D specifies the places at which a numerical method may attach.
 
 <a id="f7-typing-operators"></a>
 
@@ -190,9 +193,9 @@ The result has one component per coordinate, on the common domain where those de
 
 ## 8. Model data and induced operations
 
-The transitions $\mathrm g_\prec,\mathrm g_\succ$, local aggregators $\mathrm G_\prec,\mathrm G_\succ$, feasibility correspondence $\Gamma$, and shock laws are model data. A coarse signature may use them only as the data that define its builders' interpretations. A finer signature may expose the functions as typed operations or values in chosen function spaces. The distinction depends on the chosen signature; it is not an absolute division between functions that may and may not be operators.
+The transitions $g_\prec,g_\succ$, local aggregators $G_\prec,G_\succ$, feasibility correspondence $\Gamma$, and shock laws are model data. A coarse signature may use them only as the data that define its builders' interpretations. A finer signature may expose the functions as typed operations or values in chosen function spaces. The distinction depends on the chosen signature; it is not an absolute division between functions that may and may not be operators.
 
-Transition expectations require measurable transitions and conditional laws. Value evaluation requires integrable local payoffs on its stated domain. Optimization additionally needs an appropriate objective, feasible actions, and selection conditions when a policy is required. A general recursive preference cannot be inferred from one pointwise integrand if it uses additional normalization or a different order of expectation and aggregation. The extension to such preferences remains unfinished. #todo
+Transition expectations require measurable transitions and conditional laws. A backward builder requires integrable local payoffs on its stated domain. Optimization additionally needs an appropriate objective, feasible actions, and selection conditions when a policy is required. A general recursive preference cannot be inferred from one pointwise integrand if it uses additional normalization or a different order of expectation and aggregation. The extension to such preferences remains unfinished. #todo
 
 With identity payoff aggregation and one feasible action, the decision builder reduces to its transition expectation. When the transition kernel is the point mass at the current state, this expectation is the identity. A scalar-multiplication method is not implied by the absence of choice.
 
@@ -214,7 +217,7 @@ For a finite hierarchical tree, a cut chooses operation boundaries so each path 
 | Settings | resolution, tolerances and numerical conventions | stated accuracy or convergence conditions |
 | Package handler | computation of the reference approximation | agreement with the reference, including implementation error |
 
-Connectors identify compatible fields between stages or periods. A nonidentity transformation must be authored explicitly; a renaming alone does not define it. [Stage composition](./07-stage-composition.md) and [Periods and trellis](./08-periods-and-trellis.md) discuss these connections. A global categorical presentation remains subject to its declared equations and verified interpretation, rather than following from the table.
+Connectors identify compatible variables between stages or periods. A nonidentity transformation must be authored explicitly; a renaming alone does not define it. [Stage composition](./07-stage-composition.md) and [Periods and trellis](./08-periods-and-trellis.md) discuss these connections. A global categorical presentation remains subject to its declared equations and verified interpretation, rather than following from the table.
 
 ## 11. Related documents
 

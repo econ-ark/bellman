@@ -3,7 +3,7 @@
 Every expected node below is derived from the surface text of port.bl in
 its colon-and-tilde spelling and from the generated term constructors
 (bellman.sym.terms, generated from dynspec_full.asdl), not copied from the
-saved port.bl.ast.json. The file is parsed fresh through the Lark route
+JSON text of its parsed term. The file is parsed fresh through the Lark route
 (stage.lark, then the ToAst lowering) and each top-level item is compared
 with its expectation. Runnable under pytest or directly:
 

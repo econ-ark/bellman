@@ -45,7 +45,7 @@ Sort('tenure:measure:arvl', 'measure', perch='arvl', role='measure', domain=None
 Sort('tenure:measure:dcsn', 'measure', perch='dcsn', role='measure', domain=None, coordinates=('tenure:dcsn:a_d', 'tenure:dcsn:h_d', 'tenure:dcsn:z_d'), derivatives=())
 Sort('tenure:measure:cntn:keep', 'measure', perch='cntn', role='measure', domain=None, coordinates=('tenure:cntn:w_kp', 'tenure:cntn:h_kp', 'tenure:cntn:z_kp'), derivatives=())
 Sort('tenure:measure:cntn:adjust', 'measure', perch='cntn', role='measure', domain=None, coordinates=('tenure:cntn:w_adj', 'tenure:cntn:z_adj'), derivatives=())
-Sort('tenure:measure:arvl:with-distribution:ε', 'measure', perch='arvl', role='measure', domain=None, coordinates=('tenure:arvl:a', 'tenure:arvl:h', 'tenure:arvl:z', 'tenure:shck:ε'), derivatives=())
+Sort('tenure:measure:arvl:with-shock:ε', 'measure', perch='arvl', role='measure', domain=None, coordinates=('tenure:arvl:a', 'tenure:arvl:h', 'tenure:arvl:z', 'tenure:shck:ε'), derivatives=())
 
 ==== conditions of the stage ====
 external-callable-signature-and-provider (required): external:exp; arvl_to_dcsn.income_state
@@ -54,9 +54,9 @@ joint-distribution-factorization (required): tenure:distribution:ε; arvl_to_dcs
     The joint distribution for arvl_to_dcsn is assumed to be the product of the declared conditional distributions given their named parents and the source coordinates: ε given (a, h, z) by tenure:distribution:ε.
 mass-conservation (required): dcsn_to_cntn:Pushforward; dcsn_to_cntn.keep.cash_on_hand; dcsn_to_cntn.keep.housing_kept; dcsn_to_cntn.keep.3; dcsn_to_cntn.adjust.total_wealth; dcsn_to_cntn.adjust.2
     The masses of μ_keep≻, μ_adjust≻ sum to the mass of μ: the policy sends every decision state to one label, and every line of a branch writes a value in the declared set of its field.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.choice_value; cntn_to_dcsn.age; cntn_to_dcsn:Aggregation:V:result; V(a_d, h_d, z_d) ∈ ℝ
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.choice_value; cntn_to_dcsn.age; cntn_to_dcsn:Aggregation:V:result; V∼(a_d, h_d, z_d) ∈ ℝ
     The equations at cntn_to_dcsn.choice_value, cntn_to_dcsn.age must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.choice_value; cntn_to_dcsn.age; cntn_to_dcsn:Aggregation:age:result; age ∈ Age
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.choice_value; cntn_to_dcsn.age; cntn_to_dcsn:Aggregation:age:result; age∼ ∈ Age
     The equations at cntn_to_dcsn.choice_value, cntn_to_dcsn.age must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
 expectation-integrability (required): dcsn_to_arvl.value:Expectation:1; dcsn_to_arvl.value; V; tenure:distribution:ε
     The integrand V at dcsn_to_arvl.value must be integrable for dcsn_to_arvl.value:Expectation:1 under tenure:distribution:ε.
@@ -66,7 +66,7 @@ aggregation-admissibility (required): dcsn_to_arvl:Aggregation; dcsn_to_arvl.val
     The equations at dcsn_to_arvl.value must define dcsn_to_arvl:Aggregation on its declared inputs with values in its declared output sets.
 function-argument-domain-inclusion (required): arvl_to_dcsn.income_state; bellman:function:exp; x; undeclared; ℝ
     The argument for x of bellman:function:exp at arvl_to_dcsn.income_state, from an undeclared set, must belong to ℝ.
-range-compatibility (required): dcsn_to_cntn.keep.cash_on_hand; ℝ₊; ℝ₊₊; R · a_d + Y[age_kp] · z_d + y_R[age_kp] ∈ ℝ₊₊
+range-compatibility (required): dcsn_to_cntn.keep.cash_on_hand; ℝ₊; ℝ₊₊; R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻] ∈ ℝ₊₊
     w_kp is declared in ℝ₊₊ while R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]] is declared in ℝ₊, so the construction assumes every value the line dcsn_to_cntn.keep.cash_on_hand writes lies in ℝ₊₊
 law-support (required): tenure:shck:ε
     The distribution of ε gives probability only to values in the declared shock set.
@@ -84,9 +84,9 @@ external-callable-signature-and-provider (required): external:exp; arvl_to_dcsn.
     The callable exp used at arvl_to_dcsn.income_state needs a declared signature and provider.
 joint-distribution-factorization (required): tenure:distribution:ε; arvl_to_dcsn
     The joint distribution for arvl_to_dcsn is assumed to be the product of the declared conditional distributions given their named parents and the source coordinates: ε given (a, h, z) by tenure:distribution:ε.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.choice_value; cntn_to_dcsn.age; cntn_to_dcsn:Aggregation:V:result; V(a_d, h_d, z_d) ∈ ℝ
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.choice_value; cntn_to_dcsn.age; cntn_to_dcsn:Aggregation:V:result; V∼(a_d, h_d, z_d) ∈ ℝ
     The equations at cntn_to_dcsn.choice_value, cntn_to_dcsn.age must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.choice_value; cntn_to_dcsn.age; cntn_to_dcsn:Aggregation:age:result; age ∈ Age
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.choice_value; cntn_to_dcsn.age; cntn_to_dcsn:Aggregation:age:result; age∼ ∈ Age
     The equations at cntn_to_dcsn.choice_value, cntn_to_dcsn.age must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
 expectation-integrability (required): dcsn_to_arvl.value:Expectation:1; dcsn_to_arvl.value; V; tenure:distribution:ε
     The integrand V at dcsn_to_arvl.value must be integrable for dcsn_to_arvl.value:Expectation:1 under tenure:distribution:ε.
@@ -212,7 +212,7 @@ mass-conservation (required): dcsn_to_cntn:Pushforward; dcsn_to_cntn.keep.cash_o
     The masses of μ_keep≻, μ_adjust≻ sum to the mass of μ: the policy sends every decision state to one label, and every line of a branch writes a value in the declared set of its field.
 function-argument-domain-inclusion (required): arvl_to_dcsn.income_state; bellman:function:exp; x; undeclared; ℝ
     The argument for x of bellman:function:exp at arvl_to_dcsn.income_state, from an undeclared set, must belong to ℝ.
-range-compatibility (required): dcsn_to_cntn.keep.cash_on_hand; ℝ₊; ℝ₊₊; R · a_d + Y[age_kp] · z_d + y_R[age_kp] ∈ ℝ₊₊
+range-compatibility (required): dcsn_to_cntn.keep.cash_on_hand; ℝ₊; ℝ₊₊; R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻] ∈ ℝ₊₊
     w_kp is declared in ℝ₊₊ while R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]] is declared in ℝ₊, so the construction assumes every value the line dcsn_to_cntn.keep.cash_on_hand writes lies in ℝ₊₊
 law-support (required): tenure:shck:ε
     The distribution of ε gives probability only to values in the declared shock set.
@@ -400,21 +400,21 @@ the same as initial backward: conditions
 
 ==== builders backward builder: listing ====
 cntn_to_dcsn
-  Pullback of 𝑉_kp≻, 𝑎𝑔𝑒_kp≻ along the law of motion 𝑔
-  Pullback of 𝑉_adj≻, 𝑎𝑔𝑒_adj≻ along the law of motion 𝑔
+  Pullback of 𝑉_kp≻, 𝑎𝑔𝑒_kp≻ along the law of motion 𝑔≻
+  Pullback of 𝑉_adj≻, 𝑎𝑔𝑒_adj≻ along the law of motion 𝑔≻
   Value aggregation 𝐺
-  Evaluation of 𝑉, 𝑎𝑔𝑒
+  Evaluation of 𝑉∼, 𝑎𝑔𝑒∼
 dcsn_to_arvl
-  Pullback of 𝑉 along the law of motion 𝑔
+  Pullback of 𝑉∼ along the law of motion 𝑔≺
   Expectation of the statement value under the distribution of ε
   Value aggregation 𝐺
   Evaluation of 𝑉≺, 𝑎𝑔𝑒≺
 policy
-  Pullback of 𝑉_kp≻, 𝑎𝑔𝑒_kp≻ along the law of motion 𝑔
-  Pullback of 𝑉_adj≻, 𝑎𝑔𝑒_adj≻ along the law of motion 𝑔
+  Pullback of 𝑉_kp≻, 𝑎𝑔𝑒_kp≻ along the law of motion 𝑔≻
+  Pullback of 𝑉_adj≻, 𝑎𝑔𝑒_adj≻ along the law of motion 𝑔≻
   Apply 𝐺 of the statement choice
   Argmax of the statement choice
-  Evaluation of 𝑑
+  Evaluation of 𝑑∼
 
 ==== builders backward builder: wiring ====
 inputs: tenure:function:cntn:age_kp, tenure:function:cntn:age_adj, tenure:function:cntn:V_kp, tenure:function:cntn:V_adj
@@ -488,19 +488,19 @@ policy
             writes: policy:Evaluation:d:result
 
 ==== builders backward sub-builder: listing ====
-Pullback of 𝑉_kp≻, 𝑎𝑔𝑒_kp≻ along the law of motion 𝑔
-Pullback of 𝑉_adj≻, 𝑎𝑔𝑒_adj≻ along the law of motion 𝑔
+Pullback of 𝑉_kp≻, 𝑎𝑔𝑒_kp≻ along the law of motion 𝑔≻
+Pullback of 𝑉_adj≻, 𝑎𝑔𝑒_adj≻ along the law of motion 𝑔≻
 Value aggregation 𝐺
-Evaluation of 𝑉, 𝑎𝑔𝑒
-Pullback of 𝑉 along the law of motion 𝑔
+Evaluation of 𝑉∼, 𝑎𝑔𝑒∼
+Pullback of 𝑉∼ along the law of motion 𝑔≺
 Expectation of the statement value under the distribution of ε
 Value aggregation 𝐺
 Evaluation of 𝑉≺, 𝑎𝑔𝑒≺
-Pullback of 𝑉_kp≻, 𝑎𝑔𝑒_kp≻ along the law of motion 𝑔
-Pullback of 𝑉_adj≻, 𝑎𝑔𝑒_adj≻ along the law of motion 𝑔
+Pullback of 𝑉_kp≻, 𝑎𝑔𝑒_kp≻ along the law of motion 𝑔≻
+Pullback of 𝑉_adj≻, 𝑎𝑔𝑒_adj≻ along the law of motion 𝑔≻
 Apply 𝐺 of the statement choice
 Argmax of the statement choice
-Evaluation of 𝑑
+Evaluation of 𝑑∼
 
 ==== builders backward sub-builder: wiring ====
 inputs: tenure:function:cntn:age_kp, tenure:function:cntn:age_adj, tenure:function:cntn:V_kp, tenure:function:cntn:V_adj
@@ -578,10 +578,10 @@ the same as initial forward: conditions
 
 ==== builders forward builder: listing ====
 arvl_to_dcsn
-  Extension of the measure by the distribution of ε
-  Push-forward through the law of motion 𝑔
+  Draw of the shock ε
+  Push-forward through the law of motion 𝑔≺
 dcsn_to_cntn
-  Push-forward through 𝑔 at 𝑑
+  Push-forward through 𝑔≻ at 𝑑∼
 
 ==== builders forward builder: wiring ====
 inputs: tenure:measure:arvl
@@ -592,12 +592,12 @@ arvl_to_dcsn
     inside:
         inputs: tenure:measure:arvl
         outputs: tenure:measure:dcsn
-        arvl_to_dcsn:DistributionExtension:ε [DistributionExtension]
+        arvl_to_dcsn:ShockDraw:ε [ShockDraw]
             reads: tenure:measure:arvl
-            writes: tenure:measure:arvl:with-distribution:ε
+            writes: tenure:measure:arvl:with-shock:ε
             refers to: tenure:distribution:ε
         arvl_to_dcsn:Pushforward [Pushforward]
-            reads: tenure:measure:arvl:with-distribution:ε
+            reads: tenure:measure:arvl:with-shock:ε
             writes: tenure:measure:dcsn
             refers to: tenure:g:arvl_to_dcsn
 dcsn_to_cntn
@@ -612,19 +612,19 @@ dcsn_to_cntn
             refers to: tenure:g:dcsn_to_cntn, tenure:function:dcsn:d
 
 ==== builders forward sub-builder: listing ====
-Extension of the measure by the distribution of ε
-Push-forward through the law of motion 𝑔
-Push-forward through 𝑔 at 𝑑
+Draw of the shock ε
+Push-forward through the law of motion 𝑔≺
+Push-forward through 𝑔≻ at 𝑑∼
 
 ==== builders forward sub-builder: wiring ====
 inputs: tenure:measure:arvl
 outputs: tenure:measure:cntn:keep, tenure:measure:cntn:adjust
-arvl_to_dcsn:DistributionExtension:ε [DistributionExtension]
+arvl_to_dcsn:ShockDraw:ε [ShockDraw]
     reads: tenure:measure:arvl
-    writes: tenure:measure:arvl:with-distribution:ε
+    writes: tenure:measure:arvl:with-shock:ε
     refers to: tenure:distribution:ε
 arvl_to_dcsn:Pushforward [Pushforward]
-    reads: tenure:measure:arvl:with-distribution:ε
+    reads: tenure:measure:arvl:with-shock:ε
     writes: tenure:measure:dcsn
     refers to: tenure:g:arvl_to_dcsn
 dcsn_to_cntn:Pushforward [Pushforward]

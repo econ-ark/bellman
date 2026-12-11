@@ -1,42 +1,12 @@
 """The table of the rules of the language and their code, `SEMANTIC_RULES`.
 
-The page `docs/Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md`
-(`APPENDIX`) states the rules by which the equations of a stage file
-determine the objects of the Bellman calculus: its sections 2.1 to 2.5
-state the syntax and the typing context, and its rules R1 to R12 the
-denotations. `SEMANTIC_RULES` holds one row, a `SemanticRule`, for each
-rule item of those sections and rules, and each row names the functions of
-the package that implement the item and check it, the refusal rules raised
-when a file breaks it, and one test that exercises it. The page
+Each row follows a rule item of the page `APPENDIX`, and the page
 `docs/Bellman-Sym/reference/rules.md` is printed from the table by
-`docs/_hooks/reference_pages.py`.
-
-A row with `checked` false states a rule that the language is meant to have
-and that the package does not yet check, or does not yet get right:
-`package_today` says what the package does today, and `example` is the
-smallest text that shows it. `UNCHECKED_ELSEWHERE` holds the rules of that
-kind that no section 2.1 to 2.5 and no rule R1 to R12 states, each with the
-section of the page or the other page that states it. The two tables are
-the one source of those rules: the table of section 5.3 of the page is
-printed from them, and the other pages point to that section.
-
-An example is one text or several, with an empty line between two texts
-(`example_texts`). A text is the text of a stage file. A line that begins
-with `@methods:` and the lines after it, up to a last line that begins with
-`stage.`, are a methods file of the stage, and such a last line is a call
-on the stage, in which `methods` names that methods file. The package reads
-every text of an example, or refuses every one under the rule that
-`refused_under` names, and the test of the table runs each text. When the
-package starts to check the rule, the example no longer behaves as its row
-says: a row of `SEMANTIC_RULES` is then given `checked` true, the functions
-that check the rule, the refusals and a test, and a row of
-`UNCHECKED_ELSEWHERE` is removed.
-
-`RULES_STATED_ELSEWHERE` maps each refusal rule that another page states,
-a rule of a methods file, of a kernel, of a law, of a query or of the
-Bellman factory, to that page. Every rule of the three vocabularies of
-`bellman.refusals` stands in a row of `SEMANTIC_RULES` or in
-`RULES_STATED_ELSEWHERE`.
+`docs/_hooks/reference_pages.py`. The test of the table runs each example
+text; when the package starts to check a rule, its example no longer behaves
+as its row says, and the row is given `checked` true or leaves
+`UNCHECKED_ELSEWHERE`. Every rule of the three vocabularies of
+`bellman.refusals` stands in `SEMANTIC_RULES` or `RULES_STATED_ELSEWHERE`.
 """
 
 from __future__ import annotations
@@ -266,7 +236,7 @@ SEMANTIC_RULES = (
         section="2.1",
         item=(
             "A name declared at the top level is a parameter where no block header lists it "
-            "and a field where one does, and no line writes a parameter."
+            "and a variable where one does, and no line writes a parameter."
         ),
         implements=(
             "bellman.typing.declarations:Declarations.roles",
@@ -346,7 +316,7 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="2.1",
         item="A category name is no term of the file, and arithmetic reads the integer codes.",
-        implements=("bellman.stage.kernels:compile_kernel",),
+        implements=("bellman.stage.kernels:kernel_of",),
         checks=("bellman.typing.declarations:Declarations.check_names_in_scope",),
         refusals=("name-in-scope",),
         test=(
@@ -404,8 +374,8 @@ SEMANTIC_RULES = (
         section="2.1",
         item=(
             "The set of a parameter, of a setting or of a derived parameter reads parameters, "
-            "derived parameters, named sets and numbers, and no field; a shock is read inside "
-            "an expectation over it where its law reads no field."
+            "derived parameters, named sets and numbers, and no variable; a shock is read inside "
+            "an expectation over it where its law reads no variable."
         ),
         implements=("bellman.typing.declarations:Declarations.field_read_in_set",),
         checks=("bellman.typing.declarations:Declarations.check_parameter_sets",),
@@ -534,7 +504,7 @@ SEMANTIC_RULES = (
         section="2.1",
         item=(
             "The test of a definition by cases reads what a branch reads, parameters, derived "
-            "parameters and finite numbers: a set, a field or a function there is refused, and "
+            "parameters and finite numbers: a set, a variable or a function there is refused, and "
             "so is a label of a finite set, as it is in arithmetic."
         ),
         implements=("bellman.typing.context:TypingContext._typed_expression",),
@@ -574,8 +544,8 @@ SEMANTIC_RULES = (
         item=(
             "A branch written `inf` or `-inf` is admitted only in a definition whose declared "
             "set can hold that infinity, as the form of the set decides, and the set ℝ of a "
-            "definition that declares none holds neither; calibration holds the value, finite "
-            "or infinite, to the declared set."
+            "definition that declares none holds neither; parameterization holds the value, "
+            "finite or infinite, to the declared set."
         ),
         implements=(
             "bellman.typing.declarations:infinities_written",
@@ -615,11 +585,11 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="2.1",
         item=(
-            "A bound of a declared set may call `log`, `exp`, `min` and `max`, which calibration "
-            "evaluates as in a derived parameter's definition, and a bound that computes with a "
-            "name valued at an infinity, or with the written `inf`, has no value and refuses the "
-            "calibration; a bound that calls another function is not decided, whatever it "
-            "computes with."
+            "A bound of a declared set may call `log`, `exp`, `min` and `max`, which "
+            "parameterization evaluates as in a derived parameter's definition, and a bound that "
+            "computes with a name valued at an infinity, or with the written `inf`, has no value "
+            "and refuses the calibration; a bound that calls another function is not decided, "
+            "whatever it computes with."
         ),
         implements=("bellman.stage.calibration_requirements:_bound_at",),
         checks=("bellman.stage.calibration_requirements:judged",),
@@ -671,7 +641,7 @@ SEMANTIC_RULES = (
             "The package compares the intervals of the type alone, by those of their endpoints "
             "that are numbers or ratios of two integers. A set of another form and an endpoint "
             "that is a formula enter no comparison. The package reads both texts, and "
-            "`calibrate` then refuses every value given for `β`."
+            "parameterization then refuses every value given for `β`."
         ),
         example=("@stage: t\nβ : ℝ₊₊ @ (-2,-1)\n\n@stage: t\nβ : (0,1) @ (2*1, 3)\n"),
     ),
@@ -687,16 +657,16 @@ SEMANTIC_RULES = (
             ("Bellman-Sym/API/stage/09-binding-verbs.md", "2"),
         ),
         package_today=(
-            "`calibrate` decides the membership of a number in a set of extended reals: a finite "
-            "number lies in every such set, and an infinity in the sets that hold it, so that "
-            "`inf` is refused for `ℝ_{-∞}`. A value that is no number, a string or the "
+            "Parameterization decides the membership of a number in a set of extended reals: a "
+            "finite number lies in every such set, and an infinity in the sets that hold it, so "
+            "that `inf` is refused for `ℝ_{-∞}`. A value that is no number, a string or the "
             "floating-point value NaN (not a number), is still bound there, and "
             "`stage.obligations()` lists its membership as the condition "
             "`calibration-domain-membership`, which stays required. In an interval whose bound "
             "is an expectation over a shock, such as `(0, E_{y}(y))`, it binds any number in the "
             "same way."
         ),
-        example=('@stage: t\nx : ℝ_{-∞}\nstage.calibrate({"x": float("nan")})\n'),
+        example=('@stage: t\nx : ℝ_{-∞}\nstage.bind({"x": float("nan")})\n'),
     ),
     SemanticRule(
         section="2.1",
@@ -725,9 +695,9 @@ SEMANTIC_RULES = (
         see_also=(("Bellman-Sym/appendices/12-equation-parsing-rules.md", "4"),),
         package_today=(
             "The package reads the stage and records the requirement as the condition "
-            "`law-support`, which `stage.obligations()` lists as required. Calibration decides "
-            "the condition for a truncated lognormal law, and leaves it required for a normal, a "
-            "lognormal and a uniform law."
+            "`law-support`, which `stage.obligations()` lists as required. Parameterization "
+            "decides the condition for a truncated lognormal law, and leaves it required for a "
+            "normal, a lognormal and a uniform law."
         ),
         example=(
             "@stage: t\n"
@@ -851,7 +821,7 @@ SEMANTIC_RULES = (
         section="2.2",
         item=(
             "A derivative line states the derivative of the value that its block writes, "
-            "once for each derivative term, and adds no field and no output."
+            "once for each derivative term, and adds no variable and no output."
         ),
         implements=(
             "bellman.typing.line_unknowns:derivative_left_side",
@@ -864,29 +834,27 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="2.2",
         item=(
-            "The mark `[~]` names a field at the decision perch, and a perch mark on a name "
+            "The mark `[~]` names a variable at the decision perch, and a perch mark on a name "
             "agrees with the perch word of the side that lists the name."
         ),
-        checked=False,
-        also_concerns=("1.1",),
-        see_also=(
-            ("Bellman-Sym/reference/symbols-conventions.md", "3"),
-            ("Bellman-Sym/appendices/13-perch-tagging-rules.md", "1"),
+        implements=(
+            "bellman.syntax.lower:ToAst.bracketed_name",
+            "bellman.typing.declarations:Declarations.perch_of_mark",
         ),
-        package_today=(
-            "The package reads `x[~]` as the bare name `x` and checks nothing about the mark. A "
-            "name marked `[~]` on an arrival side or on a continuation side is read as the field "
-            "of that side: for the text, `stage.fields()` lists `x` as a state at the arrival "
-            "perch."
+        checks=(
+            "bellman.typing.declarations:Declarations.perch_of",
+            "bellman.typing.declarations:Declarations.check_decision_marks",
         ),
-        example=(
-            "@stage: t\n[id=arvl_to_dcsn, (x[~] : ℝ) : !arvl -> (y : ℝ) : !dcsn] { y = x[~] }\n"
+        refusals=("field-perch", "name-in-scope"),
+        test=(
+            f"{_REFUSALS}"
+            "test_a_mark_on_a_listing_that_names_a_perch_other_than_the_word_of_its_side_is_refused"
         ),
     ),
     SemanticRule(
         section="2.2",
         item=(
-            "Where one block writes a field and another reads it, the set written lies in the set "
+            "Where one block writes a variable and another reads it, the set written lies in the set "
             "read."
         ),
         checked=False,
@@ -899,7 +867,7 @@ SEMANTIC_RULES = (
         package_today=(
             "The package refuses under `set-mismatch` only an inclusion that it decides to fail. "
             "Where it cannot decide the inclusion, as with an endpoint that names a parameter, it "
-            "reads the stage, records no condition, leaves the field with no declared set, and "
+            "reads the stage, records no condition, leaves the variable with no declared set, and "
             "binds a calibration at which the inclusion fails, as the first text shows at `ā = "
             "5`. Where the block that writes a control also holds a line marked `!doc` with the "
             "control on its left side, it compares no sets for the control: the second text is "
@@ -910,7 +878,7 @@ SEMANTIC_RULES = (
             "ā : ℝ₊₊\n"
             "[id=arvl_to_dcsn, (x : ℝ) : !arvl -> (y : [0, ā]) : !dcsn] { y = x }\n"
             "[id=dcsn_to_cntn, (y : [0, 1]) : !dcsn -> (w : ℝ) : !cntn] { w = y }\n"
-            'stage.calibrate({"ā": 5.0})\n'
+            'stage.bind({"ā": 5.0})\n'
             "\n"
             "@stage: t\n"
             "[id=dcsn_to_cntn, (m : ℝ₊, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : ℝ) : !cntn] { a = m - "
@@ -948,7 +916,7 @@ SEMANTIC_RULES = (
         section="2.3",
         item=(
             "A statement marked `!doc` defines no equation of its block, and the binder of a "
-            "documentary maximization declares the feasible set of its control."
+            "maximization marked `!doc` declares the feasible set of its control."
         ),
         implements=(
             "bellman.stage.construction:_line_role",
@@ -989,7 +957,7 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="2.3",
         item=(
-            "A clause after `⟂` carries one bound, written with the bounded quantity first, "
+            "A clause after `⟂` carries one bound, written with the bounded expression first, "
             "or, after an equation, two bounds in ascending order."
         ),
         implements=("bellman.typing.declarations:Declarations.clause_reads",),
@@ -1027,7 +995,7 @@ SEMANTIC_RULES = (
             "block or of a forward block is read and enters no rule and no condition of the "
             "builder. A multiplier declared there is recorded as a multiplier at the continuation "
             "perch, no observable set is formed, and a value line that reads it keeps it free in "
-            "its rule: for the text the card prints `𝑉(m) = 𝑐(m) + 𝑉≻(𝑔≻(m, 𝑐(m))) + ν≻`."
+            "its rule: for the text the card prints `𝑉∼(m) = 𝑐∼(m) + 𝑉≻(𝑔≻(m, 𝑐∼(m))) + ν≻`."
         ),
         example=(
             "@stage: t\n"
@@ -1055,7 +1023,7 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="2.4",
         item=(
-            "The declared set of a field is the intersection of the sets written for it at "
+            "The declared set of a variable is the intersection of the sets written for it at "
             "its declaration and at its listings."
         ),
         implements=(
@@ -1070,7 +1038,7 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="2.4",
         item=(
-            "The set on which a block writes a field lies in the set on which each other "
+            "The set on which a block writes a variable lies in the set on which each other "
             "block reads it."
         ),
         implements=("bellman.typing.sets:within",),
@@ -1081,8 +1049,8 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="2.4",
         item=(
-            "A field has one perch, and a name has one role and one meaning: a field, a "
-            "function, a named set, a shock or a parameter."
+            "A variable other than a shock has one perch. A name has exactly one meaning: one "
+            "variable, function, named set or parameter, with one role."
         ),
         implements=(
             "bellman.typing.declarations:Declarations.roles",
@@ -1124,9 +1092,9 @@ SEMANTIC_RULES = (
             "The package computes the intersection of sets that are written identically, of the "
             "sets `ℝ`, `ℝ₊` and `ℝ₊₊`, and of intervals whose endpoints are numbers or infinity. "
             "For other sets, such as a named set beside the set that defines it, or an interval "
-            "with an endpoint that names a parameter, it records the field with no set and "
+            "with an endpoint that names a parameter, it records the variable with no set and "
             "refuses nothing, and the stage loses the condition `range-compatibility` of the line "
-            "that writes the field."
+            "that writes the variable."
         ),
         example=(
             "@stage: t\n"
@@ -1137,7 +1105,7 @@ SEMANTIC_RULES = (
     ),
     SemanticRule(
         section="2.4",
-        item="The sets written for one field at its several places have a value in common.",
+        item="The sets written for one variable at its several places have a value in common.",
         checked=False,
         see_also=(
             ("Bellman-Sym/reference/symbols-conventions.md", "9.3"),
@@ -1145,10 +1113,10 @@ SEMANTIC_RULES = (
             ("Bellman-Sym/appendices/13-perch-tagging-rules.md", "2"),
         ),
         package_today=(
-            "The package compares only the set of a block that writes the field with the set of a "
+            "The package compares only the set of a block that writes the variable with the set of a "
             "block that reads it. A set declared on a line of its own beside the set of a header, "
-            "and the sets of two blocks that read the field, are not compared: the stage is read, "
-            "and the field is recorded with no set."
+            "and the sets of two blocks that read the variable, are not compared: the stage is read, "
+            "and the variable is recorded with no set."
         ),
         example=(
             "@stage: t\n"
@@ -1158,7 +1126,7 @@ SEMANTIC_RULES = (
     ),
     SemanticRule(
         section="2.4",
-        item="Every field, a shock included, has a declared set.",
+        item="Every variable, a shock included, has a declared set.",
         checked=False,
         also_concerns=("R1", "R6"),
         see_also=(
@@ -1166,11 +1134,11 @@ SEMANTIC_RULES = (
             ("Bellman-Sym/appendices/13-perch-tagging-rules.md", "2"),
         ),
         package_today=(
-            "A field that the block headers list with no set at any place is read: "
-            "`stage.fields()` prints it with no set, the signature of its builder prints "
-            "`UNRESOLVED[k≺; argument set]`, and `calibrate` admits the stage. A shock with a law "
-            "and no set is read as well. Only a name that the file declares nowhere is refused, "
-            "under `name-in-scope`."
+            "A variable that the block headers list with no set at any place is read: "
+            "`stage.variables()` prints it with no set, the signature of its builder prints "
+            "`UNRESOLVED[k≺; argument set]`, and parameterization admits the stage. A shock with "
+            "a law and no set is read as well. Only a name that the file declares nowhere is "
+            "refused, under `name-in-scope`."
         ),
         example=("@stage: t\n[id=arvl_to_dcsn, (k) : !arvl -> (m) : !dcsn] { m = k }\n"),
     ),
@@ -1184,10 +1152,10 @@ SEMANTIC_RULES = (
         see_also=(("Bellman-Sym/01-stage.md", "2"),),
         package_today=(
             "The package reads the declaration, and a line may read the nested names, but "
-            "`stage.par`, the list of the parameters, omits them. `calibrate` requires no value "
-            "for them and judges no value against their sets."
+            "`stage.par`, the list of the parameters, omits them. Parameterization requires no "
+            "value for them and judges no value against their sets."
         ),
-        example=('@stage: t\n((p, q) : ℝ₊ × ℝ₊, r : ℝ)\nstage.calibrate({"r": 1.0, "p": -1.0})\n'),
+        example=('@stage: t\n((p, q) : ℝ₊ × ℝ₊, r : ℝ)\nstage.bind({"r": 1.0, "p": -1.0})\n'),
     ),
     # --- 2.5 Binders, free names, and bound names ---
     SemanticRule(
@@ -1301,7 +1269,7 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="R1",
         item=(
-            "A backward header lists the value fields that its block reads and writes and "
+            "A backward header lists the values that its block reads and writes and "
             "the controls at which its lines are read, and no state."
         ),
         implements=(
@@ -1315,8 +1283,8 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="R1",
         item=(
-            "A forward header lists every field that the lines of its block read and no "
-            "earlier line defines, and a backward header every value field and every control "
+            "A forward header lists every variable that the lines of its block read and no "
+            "earlier line defines, and a backward header every value and every control "
             "that its lines read."
         ),
         implements=("bellman.typing.line_unknowns:listed_identity",),
@@ -1357,7 +1325,7 @@ SEMANTIC_RULES = (
         section="R1",
         item=(
             "The stage reads the continuation values and the arrival state and writes the "
-            "arrival values and the continuation state, and every field is produced and "
+            "arrival values and the continuation state, and every variable is produced and "
             "consumed."
         ),
         implements=("bellman.stage.construction:_stage_hypergraph",),
@@ -1382,7 +1350,7 @@ SEMANTIC_RULES = (
     ),
     SemanticRule(
         section="R1",
-        item="One block writes a field between two perches.",
+        item="One block writes a variable between two perches.",
         checks=("bellman.typing.declarations:Declarations.check_one_builder_per_output",),
         refusals=("one-builder-per-output",),
         test=f"{_EXAMPLE}[one-builder-per-output]",
@@ -1408,9 +1376,9 @@ SEMANTIC_RULES = (
         package_today=(
             "The package compares the lines of a block with one another only. A line that writes "
             "an input, a state, a control or a value, is read, the lines that follow read what "
-            "the line writes in place of the input, and `calibrate` admits the stage. For the "
-            "text the kernel of the operation is `𝐺(V≻, m, c) = c + 0`, in which the continuation "
-            "value is unused."
+            "the line writes in place of the input, and parameterization admits the stage. For "
+            "the text the kernel of the operation prints `V∼ = 𝐺≻(V≻, m, c) = c + 0`, in which "
+            "the continuation value is unused."
         ),
         example=(
             "@stage: t\n"
@@ -1476,7 +1444,7 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="R3",
         item=(
-            "An output side with several coordinates is a tuple of fields, each defined by "
+            "An output side with several coordinates is a tuple of variables, each defined by "
             "its own statement."
         ),
         implements=(
@@ -1508,8 +1476,8 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="R3",
         item=(
-            "A tuple of names typed on a product declares one field for each factor, and a "
-            "name typed on a product is one field whose coordinates a selection reads."
+            "A tuple of names typed on a product declares one variable for each factor, and a "
+            "name typed on a product is one variable whose coordinates a selection reads."
         ),
         implements=(
             "bellman.typing.line_unknowns:group_coordinates",
@@ -1550,8 +1518,8 @@ SEMANTIC_RULES = (
         see_also=(("Bellman-Sym/appendices/13-perch-tagging-rules.md", "5"),),
         package_today=(
             "The package reads such a law and puts the law of motion of the other alternative for "
-            "the state that the line names: for the text the law of motion is `𝑔(a_d, d) = (a_d + "
-            "a_d, a_d)`."
+            "the state that the line names: for the text the law of motion is "
+            "`𝑔≻(a_d, d) = (a_d + a_d, a_d)`."
         ),
         example=(
             "@stage: t\n"
@@ -1568,7 +1536,10 @@ SEMANTIC_RULES = (
     # --- R4 Scope, binding, and information ---
     SemanticRule(
         section="R4",
-        item="A perch mark names the perch of a field and binds no name.",
+        item=(
+            "A perch mark is a convention of spelling from which the language reads the perch "
+            "type of a variable, and it binds no name."
+        ),
         implements=(
             "bellman.typing.line_unknowns:perch_of_spelling",
             "bellman.typing.line_unknowns:listed_identity",
@@ -1578,7 +1549,7 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="R4",
         item=(
-            "A line reads a field of a later perch, on its right side and in its clause, "
+            "A line reads a variable of a later perch, on its right side and in its clause, "
             "only inside an expectation over each shock drawn on the edges between the two "
             "perches."
         ),
@@ -1606,7 +1577,7 @@ SEMANTIC_RULES = (
             "A shock that the header of a backward block lists, and that is drawn on an earlier "
             "edge or on no edge, is read as known on the lines of the block. The line is read, "
             "the rule that the card prints for the value function keeps the shock free, here "
-            "`𝑉(m) = 𝑉≻(𝑔≻(m)) + y`, and no condition records the reading."
+            "`𝑉∼(m) = 𝑉≻(𝑔≻(m)) + y`, and no condition records the reading."
         ),
         example=(
             "@stage: t\n"
@@ -1621,7 +1592,7 @@ SEMANTIC_RULES = (
         section="R4",
         item=(
             "The two sides of an implicit equation are one relation: a term on either side that "
-            "reads a field of a later perch is composed with the law of motion and, across an "
+            "reads a variable of a later perch is composed with the law of motion and, across an "
             "edge that draws a shock, stands inside an expectation over that shock."
         ),
         checked=False,
@@ -1666,12 +1637,12 @@ SEMANTIC_RULES = (
         ),
         refused_under="shock-observed",
     ),
-    # --- R5 Fields to functions ---
+    # --- R5 Representing functions ---
     SemanticRule(
         section="R5",
         item=(
-            "A field is represented by a function on the declared sets of the state "
-            "coordinates of its perch."
+            "A variable measurable with respect to its perch state has a representing function "
+            "on that state domain under the measurable-space assumptions of the appendix."
         ),
         implements=(
             "bellman.stage.carriers:_wire_type",
@@ -1704,7 +1675,7 @@ SEMANTIC_RULES = (
         section="R5",
         item=(
             "A decision state read at the continuation perch is supplied by a coordinate "
-            "line, `m_d[>] = a + c[>]`, and no other field of an earlier perch is read at a "
+            "line, `m_d[>] = a + c[>]`, and no other variable of an earlier perch is read at a "
             "later one."
         ),
         implements=(
@@ -1741,8 +1712,8 @@ SEMANTIC_RULES = (
         package_today=(
             "Where a block writes an alias before the output statement, the card of the builder "
             "prints the line of the alias as the rule of the output, while the function that the "
-            "operation computes is the expanded expression. For the text the card prints `𝑉(m) = "
-            "𝑐(m)`, and the kernel of the operation is `𝐺(V≻, m, c) = c + V≻`."
+            "operation computes is the expanded expression. For the text the card prints `𝑉∼(m) = "
+            "𝑐∼(m)`, and the kernel of the operation prints `V∼ = 𝐺≻(V≻, m, c) = c + V≻`."
         ),
         example=(
             "@stage: t\n"
@@ -1762,7 +1733,7 @@ SEMANTIC_RULES = (
         ),
         checked=False,
         package_today=(
-            "A line whose left side is the bare control and whose right side reads a field of a "
+            "A line whose left side is the bare control and whose right side reads a variable of a "
             "later perch through an alias is refused under `not-constructed`. The same reading "
             "written in the line itself, `c = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`, is read, and so is the alias "
             "inside `solve_{c}(…)`."
@@ -1792,11 +1763,11 @@ SEMANTIC_RULES = (
         package_today=(
             "The package rewrites only the identification `c = c[>]` of a block that writes the "
             "coordinate line. A block that writes the candidate line and the final line without "
-            "the coordinate line is read, as the text is: the card prints the type of `𝑐` in "
+            "the coordinate line is read, as the text is: the card prints the type of `𝑐∼` in "
             "place of a rule for the operation of the final line, the record of that operation is "
             "`UNRESOLVED[policy.2:Pullback; solution coordinate relation]`, and no refusal, "
             "condition or diagnostic reports it. With the coordinate line `m[>] = a + c[>]` and "
-            "another right side on the final line, `c = 1*c[>]`, the card prints `𝑐(m) = 1 · "
+            "another right side on the final line, `c = 1*c[>]`, the card prints `𝑐∼(m) = 1 · "
             "UNRESOLVED[c≻; free mathematical reference]`."
         ),
         example=(
@@ -1861,21 +1832,13 @@ SEMANTIC_RULES = (
             "A backward line reads a decision state by its bare name, also where the stage places "
             "a state of the same name at another perch."
         ),
-        checked=False,
-        also_concerns=("1.1",),
-        package_today=(
-            "The package refuses the line under `name-in-scope`, with the bare name and with the "
-            "name marked `[~]`. The refusal tells the author to write `w` for the decision state, "
-            "which is the spelling that it has just refused."
+        implements=("bellman.typing.line_unknowns:perch_of_spelling",),
+        checks=("bellman.typing.declarations:Declarations.refuse_two_perch_state",),
+        refusals=("name-in-scope",),
+        test=(
+            "packages/bellman/tests/test_backward_blocks.py::"
+            "test_a_value_line_reads_the_decision_state_beside_a_continuation_state_of_its_name"
         ),
-        example=(
-            "@stage: t\n"
-            "[id=dcsn_to_cntn, (w : ℝ₊, c : !ctrl @ ℝ₊) : !dcsn -> (w[>] : ℝ) : !cntn] { w[>] = "
-            "w - c }\n"
-            "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = c "
-            "+ V[>] + 0*w }\n"
-        ),
-        refused_under="name-in-scope",
     ),
     # --- R7 The operations a line writes ---
     SemanticRule(
@@ -2188,27 +2151,16 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="R7",
         item=(
-            "No method is attached to a statement marked `!doc`, which is a declaration and forms "
-            "no operation."
+            "A function representation is typed at a `!node` line, at the Evaluation that "
+            "closes a builder, at an `evaluate` occurrence or at a declared function; a line not "
+            "marked `!node` and a correspondence take none."
         ),
-        checked=False,
-        see_also=(("Bellman-Sym/10-constraints.md", "1"),),
-        package_today=(
-            "The id of a `!doc` line is a place of the kind `statement`. `methodize` reads a "
-            "representation such as `!Linear` typed there, holds the entry in `stage.methods`, "
-            "and the policy card prints it under `Method`."
-        ),
-        example=(
-            "@stage: t\n"
-            "[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ) : !cntn] { a = m - "
-            "c }\n"
-            "[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {\n"
-            "c = argmax_{c}(c + V[>]) :: [id=optimality, !doc]\n"
-            "c = m/2\n"
-            "}\n"
-            "@methods: t\n"
-            "policy.optimality.method : !Linear\n"
-            "stage.methodize(methods)\n"
+        checks=("bellman.stage.places:_check_admission",),
+        refusals=("method-admission",),
+        test=(
+            "packages/bellman/tests/test_representations.py::"
+            "test_a_typing_entry_that_its_place_cannot_read_is_refused_at_its_line_in_the_addition"
+            "[representation-at-a-line-not-marked-node]"
         ),
     ),
     # --- R8 Evaluation and policy ---
@@ -2246,7 +2198,7 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="R8",
         item=(
-            "The derivative of a value is no field: a line reads it by the term "
+            "A line reads the derivative of a representing value function by the term "
             "`D_{a}V[>]`, in a state coordinate of the perch at which the value is read."
         ),
         implements=(
@@ -2270,7 +2222,7 @@ SEMANTIC_RULES = (
         ),
         implements=(
             "bellman.fold.backward:stated_derivatives",
-            "bellman.stage.levels:operative_level",
+            "bellman.stage.levels:construct",
             "bellman.stage.stage_answers:_symbolic_obligations",
         ),
         test=(
@@ -2282,13 +2234,12 @@ SEMANTIC_RULES = (
         section="R8",
         item=(
             "The lines of a solution method typed on the policy builder are the rows of the "
-            "operative builder, the declared builder keeps the maximization, and the "
-            "endogenous grid method records the condition `egm-eligibility`."
+            "builder, the maximization they replace stays in the block as a line marked "
+            "`!doc`, and the endogenous grid method records the condition `egm-eligibility`."
         ),
         implements=(
-            "bellman.stage.levels:operative_level",
             "bellman.stage.levels:construct",
-            "bellman.stage.levels:declared_version",
+            "bellman.stage.levels:_methodized_tree",
         ),
         checks=("bellman.stage.levels:_refuse_formula_only",),
         refusals=("explicit-solution",),
@@ -2330,8 +2281,8 @@ SEMANTIC_RULES = (
         section="R8",
         item=(
             "Differentiability of a value at the point where a line reads its derivative is a "
-            "condition that the stage records, the value being read as a locally Lipschitz "
-            "function whose derivative is set-valued at a kink."
+            "condition that the stage records, including points at which a locally Lipschitz "
+            "value function may have a kink."
         ),
         checked=False,
         package_today=(
@@ -2375,7 +2326,7 @@ SEMANTIC_RULES = (
             "argmax_{c}(c + V[>]) }\n"
             "@methods: t\n"
             "[id=policy, method : !explicit] { c = m/2 }\n"
-            "stage.methodize(methods)\n"
+            "stage.bind({}).bind(methods)\n"
         ),
     ),
     # --- R9 The forward reading ---
@@ -2558,7 +2509,7 @@ SEMANTIC_RULES = (
         ),
         test=(
             "packages/bellman/tests/test_kernels.py::"
-            "test_compile_kernel_refuses_the_identification_of_the_policy_block_as_a_relation"
+            "test_the_function_of_the_identification_of_the_policy_block_is_refused_as_a_relation"
         ),
     ),
     SemanticRule(
@@ -2628,7 +2579,7 @@ SEMANTIC_RULES = (
             "D_{a}V[>] ⟂ m - c >= 0 }\n"
             "@methods: t\n"
             "policy.solve.method : !root_find\n"
-            "stage.methodize(methods)\n"
+            "stage.bind({}).bind(methods)\n"
         ),
         refused_under="name-in-scope",
     ),
@@ -2771,7 +2722,10 @@ SEMANTIC_RULES = (
 # Each rule that the package does not yet check and that no section 2.1 to
 # 2.5 and no rule R1 to R12 states: the two rules of the bindings, which
 # section 5.2 of the page states beside the Methodization page, the page of
-# the binding verbs and the wiki's entry on settings.
+# the layering steps and the wiki's entry on settings. `stage.bind` binds the
+# settings after the calibration, each once, so that both cases arise only
+# where an operator of `stage/binding_verbs.py` is applied in another order
+# or again: as a function, or by the trellis functions.
 UNCHECKED_ELSEWHERE = (
     UncheckedElsewhere(
         sections=("5.2",),
@@ -2784,11 +2738,15 @@ UNCHECKED_ELSEWHERE = (
             ("Bellman-Sym/API/stage/09-binding-verbs.md", "3"),
         ),
         package_today=(
-            "`configure` admits a value whose set names a parameter while no calibration is "
-            "bound, and `calibrate` judges no setting bound before it. The value stays bound "
-            "outside its set until a later `configure` refuses it under `setting-outside-set`. In "
-            "the order `calibrate`, `methodize`, `configure`, the call of `configure` refuses the "
-            "same value."
+            "`stage.bind` binds the settings after the calibration, and settingization then "
+            "refuses a value outside its set under `setting-outside-set`. Two routes bind a "
+            "setting first: the functions `configure` and `calibrate` of "
+            "`bellman.stage.binding_verbs` applied in that order, and `configure_trellis` "
+            "before `calibrate_trellis`. Each admits a value whose set "
+            "names a parameter while no calibration is bound, and the calibration bound "
+            "afterwards judges no setting, so that the value stays bound outside its set. The "
+            "text holds the stage file and the methods file of such a stage, for the settings "
+            "`tol_s: 5.0` and the calibration `R: 1.04`."
         ),
         example=(
             "@stage: t\n"
@@ -2797,7 +2755,6 @@ UNCHECKED_ELSEWHERE = (
             "@methods: t\n"
             "tol_s : (0, R)\n"
             "arvl_to_dcsn.method : !deterministic\n"
-            'stage.methodize(methods).configure({"tol_s": 5.0}).calibrate({"R": 1.04})\n'
         ),
     ),
     UncheckedElsewhere(
@@ -2811,12 +2768,17 @@ UNCHECKED_ELSEWHERE = (
             ("wiki/settings.md", "2"),
         ),
         package_today=(
-            "`configure` decides the membership at the calibration that is bound, and refuses a "
-            "bound outside the set there under `grid-bounds`. `calibrate` judges no bound of a "
-            "grid again, so a calibration that replaces an earlier one leaves a bound outside the "
-            "set of its coordinate, as in the text. Before a calibration is bound, `configure` "
-            "refuses every bound on a coordinate whose set names a parameter, as not decidably "
-            "inside the declared set."
+            "Settingization decides the membership at the calibration that is bound, and "
+            "refuses a bound outside the set there under `grid-bounds`. `stage.bind` binds each "
+            "layer once. A second call of the function `calibrate` of "
+            "`bellman.stage.binding_verbs` or of `calibrate_trellis` replaces "
+            "the calibration and judges no bound of a grid again, so that the bound stays "
+            "outside the set of its coordinate. The text holds the stage file and the methods "
+            "file of such a stage: the settings `k_min: 1.0` and `k_max: 2.0` are bound under "
+            "the calibration `k_lo: 0.0`, which the calibration `k_lo: 1.5` then replaces. "
+            "Before a calibration is bound, the function `configure` and "
+            "`configure_trellis` refuse every bound on a coordinate whose set names a "
+            "parameter, as not decidably inside the declared set."
         ),
         example=(
             "@stage: t\n"
@@ -2830,8 +2792,6 @@ UNCHECKED_ELSEWHERE = (
             "k_max : ℝ\n"
             "dcsn_to_arvl.evaluate.method : !Linear\n"
             "dcsn_to_arvl.evaluate.grid : !Cartesian(k=(k_min, k_max, n_k))\n"
-            'stage.calibrate({"k_lo": 0.0}).methodize(methods).configure({"n_k": 5, "k_min": '
-            '1.0, "k_max": 2.0}).calibrate({"k_lo": 1.5})\n'
         ),
     ),
 )
@@ -2859,6 +2819,7 @@ RULES_STATED_ELSEWHERE = MappingProxyType(
         "distribution-domain": "Bellman-Sym/reference/laws.md",
         "constant-dependence": "Bellman-Sym/01-stage.md",
         "continuation-input": "Bellman-Sym/API/stage/01-the-stage.md",
+        "supplied-result": "Bellman-Sym/API/stage/01-the-stage.md",
         "law-requirement": "Bellman-Sym/API/stage/04-builder.md",
         "policy-feasibility": "Bellman-Sym/10-constraints.md",
         "policy-objective": "Bellman-Sym/03-field-equations.md",

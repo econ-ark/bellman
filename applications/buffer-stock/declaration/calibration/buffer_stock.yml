@@ -1,0 +1,14 @@
+# A calibration of the buffer-stock stage at the default parameters of HARK's
+# IndShockConsumerType (version 0.17.2): CRRA 2, DiscFac 0.96, Rfree 1.03,
+# PermGroFac 1.01, PermShkStd and TranShkStd 0.1, and UnempPrb 0.05, the
+# probability p_zero of the zero transitory draw. Two settings of HARK differ
+# from its defaults so that its model is the stage's: income in the zero
+# state is zero (IncUnemp = 0), and no one dies (LivPrb = 1).
+calibration:
+  β: 0.96
+  ρ: 2.0
+  R: 1.03
+  Γ: 1.01
+  σ_ψ: 0.1
+  σ_ξ: 0.1
+  p_zero: 0.05

@@ -1,8 +1,10 @@
-"""External file requests and the configured editor, with Matsya disabled."""
+"""External file requests and the configured editor, with Matsya disabled,
+and the environment in which the editor and Matsya's client start."""
 
 from __future__ import annotations
 
 import json
+import shlex
 import sys
 from types import SimpleNamespace
 from urllib.parse import urlencode
@@ -20,7 +22,7 @@ from workbench_support import (
     wait_until,
 )
 
-from bellman_workbench import desktop
+from bellman_workbench import desktop, matsya_client
 
 
 def test_item_1_requests_stay_inside_the_model_folder(tmp_path):
@@ -75,11 +77,42 @@ def test_item_2_editor_receives_a_literal_path_and_line(tmp_path, monkeypatch):
             desktop.open_in_editor(tmp_path, target.name, 7, command)
 
 
+def test_the_editor_and_matsyas_client_start_without_the_runtimes_python_variables(
+    tmp_path, monkeypatch
+):
+    runtime_only = (
+        "PYTHONNOUSERSITE",
+        "PYTHONDONTWRITEBYTECODE",
+        "PYTHONSAFEPATH",
+        "BELLMAN_WORKBENCH_RESOURCES",
+    )
+    for name in runtime_only:
+        monkeypatch.setenv(name, "1")
+    target = tmp_path / "stage.bl"
+    target.write_text("@stage: a\n")
+    received = tmp_path / "environment.json"
+    printing = "import json, os; print(json.dumps(dict(os.environ)))"
+    writing = (
+        "import json, os, pathlib, sys; "
+        "pathlib.Path(sys.argv[1]).write_text(json.dumps(dict(os.environ)))"
+    )
+    desktop.open_in_editor(
+        tmp_path, target.name, 1, json.dumps([sys.executable, "-c", writing, str(received)])
+    )
+    wait_until(received.exists, 5, "the editor's environment")
+    editor = json.loads(received.read_text())
+    client_command = shlex.join([sys.executable, "-c", printing])
+    monkeypatch.setenv(matsya_client.COMMAND_VARIABLE, client_command)
+    client = matsya_client.run([]).answer
+    assert "PATH" in editor and "PATH" in client
+    assert [name for name in runtime_only if name in editor or name in client] == []
+
+
 def test_item_3_latest_request_selects_after_elaboration_and_keeps_edits(
-    app_state, scratch_folder, monkeypatch
+    open_in_app, scratch_folder, monkeypatch
 ):
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA", "off")
-    app = app_state(scratch_folder)
+    app = open_in_app(scratch_folder)
     app.on_desktop_open({"file": PORT, "line": 25})
     app.apply_desktop_request()
     assert app.desktop_pending.value["line"] == 25

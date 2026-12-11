@@ -10,7 +10,9 @@ Start with an empty project folder and a description of a model. You’ll review
 
 Before you start, [install Workbench](../overview/00-install.md) and [set up the Matsya client](../matsya/user-guide/02-working-from-the-command-line.md) §1 in the Python environment Workbench uses.
 
-This walkthrough uses the Workbench build that offers **Prepare build** after you select **Build declaration** in the composer. If the composer button itself says **Build declaration**, first open a recipe or trellis. In that interface, the composer sends your text to the session and then shows the files for review. Use the review card's **Build declaration** button to start the job. To start from prose alone on that installation, use [the Matsya command line](../matsya/user-guide/02-working-from-the-command-line.md) §2.
+Workbench runs the client command `bellman-matsya` from the folder of the Python interpreter that runs Workbench, or else the one on the command search path. If the command is in neither place, set `BELLMAN_WORKBENCH_MATSYA` to its full path before starting Workbench. The desktop app's built-in Workbench holds no Matsya client, and the search path of an app opened from Finder or the Dock seldom holds the command. To use a client installed in a Python environment of your own, choose that environment's `bellman-workbench` under **Settings → External Workbench…**. Without the command, the Matsya column reads `Bellman Matsya's client bellman-matsya was not found`. When the service does not answer, the column reads `Bellman Matsya did not answer`.
+
+This walkthrough uses a Workbench installation whose composer offers **Prepare build** once you select **Build declaration**. In an earlier installation, the composer button itself says **Build declaration**. There, first open a recipe or trellis: the composer sends your text to the session and then shows the files for review, and the review card's **Build declaration** button starts the job. That installation does not list external terminal inputs on the job card or show a job started from the chat. To start from prose alone on that installation, use [the Matsya command line](../matsya/user-guide/02-working-from-the-command-line.md) §2.
 
 ## 1 Connect a project
 
@@ -46,7 +48,7 @@ Reopen the project to see a job again. When an interrupted request offers **Resu
 ## 3 Inspect the result
 
 1. On the job card, read **Comments on the prose** and **Unresolved assumptions**. **Semantic convergence** means successive declarations agree under Matsya’s comparison. Check that the files also match your description. If Matsya stops with a question, see [Replying to a job’s questions](../matsya/user-guide/02-working-from-the-command-line.md) §3.
-2. Select **Download returned files**. Check **Construction and binding** for problems reading the model or supplying its inputs. The build with **Prepare build** lists external terminal value functions on the card. In the other interface, [inspect the terminal period](03-inspect-a-model.md#4-check-what-the-model-still-needs). Solving the model is a separate step.
+2. Select **Download returned files**. Check **Construction and binding** for problems reading the model or supplying its inputs. That part of the card lists, as **External terminal input**, each continuation value that the terminal period takes as data; [inspect the terminal period](03-inspect-a-model.md#4-check-what-the-model-still-needs) to see these inputs in the graph. Solving the model is a separate step.
 
     ![Job card after download showing convergence and an external terminal value still needed.](../_assets/workbench/matsya-job-result.png){ width="440" }
 
@@ -71,6 +73,10 @@ Reopen the project to see a job again. When an interrupted request offers **Resu
 
 Select a citation to read the passage or open the source location when Workbench has the file. In source search, **Discuss** beside a passage puts the quotation in the composer so you can add your question. If you work in a local-only environment, start Workbench with `BELLMAN_WORKBENCH_MATSYA=off` to hide the Matsya column.
 
-If you explicitly ask Matsya to build in chat, it can start a job from the session. In the Workbench build with **Prepare build**, the chat-started job appears in the panel. Use the reviewed build flow when Matsya should also read your selected local declaration files.
+The composer's input box is a text area. **Enter** sends the text, and **Shift+Enter** begins a new line. Pasted text keeps its line breaks. The box grows with its text to eight lines and then scrolls. Drag the top edge of the composer to set the box's height, and double-click that edge to return the box to the height of its text. **Escape** in the box moves the focus to the conversation.
+
+The questions and answers stay in the column while the page is open. Opening another folder, as **New trellis** does, empties the conversation. In a folder not connected to Matsya, **Ask** puts the question in a conversation named by the first twelve characters of the SHA-256 digest of the folder's path, so that no question sends the folder's name. Workbench names no language model for that question; the client's own settings choose it.
+
+If you explicitly ask Matsya to build in chat, Matsya can start a job from the session, and that job appears in the panel. Use the reviewed build flow when Matsya should also read your selected local declaration files.
 
 Use [the cited material and the model files](../matsya/user-guide/01-the-roles-and-the-work-of-a-job.md) to check the answer before relying on it.

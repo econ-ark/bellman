@@ -35,12 +35,13 @@ def constant_stage(domain, declarations=""):
 )
 def test_constant_membership(domain, valid, invalid):
     stage = constant_stage(domain)
-    values = {"L": valid}
+    limit = stage.cntn["L"].func
+    values = {limit: valid}
     assert stage.check_inputs(values) == ()
-    assert values["L"] is valid
+    assert values[limit] is valid
     assert next(iter(supplied_constants(stage, values).values())) is valid
     with pytest.raises(ConstructionError) as refused:
-        stage.check_inputs({"L": invalid})
+        stage.check_inputs({limit: invalid})
     assert refused.value.rule == "continuation-input"
     assert refused.value.file == "terminal.bl"
     assert "L" in refused.value.message
@@ -53,28 +54,38 @@ def test_fixed_callables_leave_membership_undecided(domain):
     def supplied(_point):
         pytest.fail("The checker must not evaluate a supplied function.")
 
-    conditions = stage.check_inputs({"L": supplied})
+    conditions = stage.check_inputs({stage.cntn["L"].func: supplied})
     assert len(conditions) == 1
     assert conditions[0].status == "required"
 
 
-@pytest.mark.parametrize("values", [{}, {"L[>]": -1}, {"L": -1, "V": 0}, [-1]])
+@pytest.mark.parametrize(
+    "values",
+    [
+        pytest.param(lambda stage: {}, id="missing"),
+        pytest.param(lambda stage: {stage.cntn["L"]: -1}, id="an-address"),
+        pytest.param(
+            lambda stage: {stage.cntn["L"].func: -1, stage.dcsn["B"].func: 0}, id="unknown"
+        ),
+        pytest.param(lambda stage: [-1], id="no-mapping"),
+    ],
+)
 def test_exact_input_mapping(values):
     stage = constant_stage("(-inf, 0]")
     with pytest.raises(ConstructionError, match="inputs"):
-        stage.check_inputs(values)
+        stage.check_inputs(values(stage))
     assert tuple(continuation_inputs(stage)) == ("L",)
 
 
 def test_calibrated_domain_and_unchanged_obligations():
     stage = constant_stage("[0, n]", "n : ℝ₊₊")
-    assert stage.check_inputs({"L": 3})[0].status == "required"
-    stage.calibrate({"n": 2})
+    assert stage.check_inputs({stage.cntn["L"].func: 3})[0].status == "required"
+    stage = stage.bind({"n": 2})
     before = tuple(str(item) for item in stage.obligations())
-    assert stage.check_inputs({"L": 1}) == ()
+    assert stage.check_inputs({stage.cntn["L"].func: 1}) == ()
     assert tuple(str(item) for item in stage.obligations()) == before
     with pytest.raises(ConstructionError, match="L"):
-        stage.check_inputs({"L": 3})
+        stage.check_inputs({stage.cntn["L"].func: 3})
 
 
 @pytest.mark.parametrize("marked", [False, True])
@@ -87,16 +98,16 @@ def test_constant_domain_reads_another_supplied_constant(marked):
 """
     name = "L[>]" if marked else "L"
     stage = elaborate_text(text.replace("L", name), "terminal.bl")
-    assert stage.check_inputs({name: 2, "C": 1}) == ()
+    limit, bound = stage.cntn[name].func, stage.cntn["C"].func
+    assert stage.check_inputs({limit: 2, bound: 1}) == ()
     with pytest.raises(ConstructionError, match="C"):
-        stage.check_inputs({name: 2, "C": 3})
+        stage.check_inputs({limit: 2, bound: 3})
 
 
 def test_undefined_domain_is_a_located_refusal():
-    stage = constant_stage("[0, 1/(n-1)]", "n : ℝ")
-    stage.calibrate({"n": 1})
+    stage = constant_stage("[0, 1/(n-1)]", "n : ℝ").bind({"n": 1})
     with pytest.raises(ConstructionError, match="declared set") as refused:
-        stage.check_inputs({"L": 0})
+        stage.check_inputs({stage.cntn["L"].func: 0})
     assert refused.value.address == "inputs.L"
 
 
@@ -118,7 +129,7 @@ def test_interior_constant_is_not_supplied_again():
 
 def test_calibration_membership_keeps_its_existing_undecided_result():
     stage = elaborate_text("@stage: t\nx : ℝ_{-∞}", "calibration.bl")
-    stage.calibrate({"x": float("nan")})
+    stage = stage.bind({"x": float("nan")})
     conditions = tuple(stage.obligations())
     assert any(
         condition.condition == "calibration-domain-membership" and condition.status == "required"

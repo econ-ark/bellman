@@ -1,63 +1,10 @@
-"""The pieces of a stage, each reached from the piece that contains it
-(AMD-SG-010 §4).
+"""The pieces of a stage, each reached from the piece that contains it.
 
-One root, the stage, and the same verbs at every level where they make sense:
-`denote()`, `list()`, `diagram()`, `kernel()`, `compile_kernel()`,
-`signature()`, `methods`, with `graph` and `box` giving the DisCoPy object,
-and `kernels()` on a builder, the record of its pieces' kernels.
-Below the stage `denote()` is the one verb that says what a piece is and what
-it denotes, and `view` is no verb of these objects (AMD-SG-021 §2.1); the
-stage keeps both, being an occurrence with an inventory and not a phrase.
-
-`stage.initial` holds the two initial diagrams, `backward` and `forward`, and
-`stage.builder` the builders, each read by the ordered pair of perches it
-joins: `stage.builder["cntn", "dcsn"]` is the backward builder from
-continuation to decision, and `stage.builder["arvl", "dcsn"]` the forward
-builder from arrival to decision. `stage.builder.policy` is the policy
-builder, the backward builder that writes the controls. `stage.builder.bwd`
-and `stage.builder.fwd` are the two builders graphs: the backward builders a
-solution applies, and the forward builders a simulation applies. The pair is
-read from the perches the wire table holds for the block a builder denotes
-(`builder_pairs.builder_pairs`), and never from the block id the author
-wrote, which may be any name. The perch handles `stage.arvl`, `stage.dcsn`
-and `stage.cntn` reach the builders of the edge that leaves each perch, each
-path defined as one key of `stage.builder`: `stage.dcsn.builder.bwd` is
-`stage.builder["cntn", "dcsn"]`, `stage.dcsn.builder.fwd` is
-`stage.builder["dcsn", "cntn"]`, and `stage.dcsn.builder.policy` is
-`stage.builder.policy`. A block or a builder is also a key of the graph that
-holds it, `stage.initial.backward["cntn_to_dcsn"]` and
-`stage.builder.bwd["cntn_to_dcsn"]`; `["pullback"]` is the primitive box
-inside a builder, `["risk_ce", "expectation:1"]` a box inside the sub-builder
-of a node, and `.primitives` the same graph or piece with its bubbles opened.
-
-Each of these is a navigation object: a frozen record holding the version and
-the object it addresses, and nothing else. Its verbs forward to the module
-functions, `denotations.denotation_of(stage, box)`,
-`kernels.kernel(stage, box)`, `kernels.compile_kernel(stage, box)`,
-`grains.graph_of(stage, level, direction, grain)`,
-`drawing.to_drawing(graph)` with the arguments `drawing_arguments(stage,
-graph)` of this module gives it, and `builder_kernels(stage, builder)` of
-this module, which are the implementation beneath the object forms and are
-bound as no method of the stage. Nothing is stored and nothing is
-cached: the box a handle holds is the box the stored graph holds, and the
-handle is made when it is asked for. The tables `stage.par` and
-`stage.settings` and the methods every piece answers are read-only mappings
-of the same kind: each reads the one place the version holds what it answers,
-the definitions table and the bindings, and keeps no copy.
-
-A record of `records.py` cannot hold its stage: a field pointing back at the
-stage would be a cycle, and `hypergraphs.copy_native`, which every binding verb
-applies, refuses one. The stage is therefore bound when the attribute is read.
-`stage.definitions`, `stage.initial` and `stage._builders` are descriptors
-(`StoredAttribute`), each of which stores the record it is given. The first
-two answer with the navigation object made at that moment from the version and
-that record. `_builders` answers the record itself, but the package reads that
-record with `stored(stage, "_builders")` and never through the attribute; the
-builders are reached through the property `stage.builder`, a `BuilderPairs`
-made from the version when it is read. A version reached through a chain,
-`stage.calibrate(values).builder["cntn", "dcsn"]`, is therefore read as easily
-as one bound to a name, because the navigation object holds its version while
-it lives.
+Each piece is a navigation object: a frozen record holding the version and the
+object it addresses, and nothing else, made when it is asked for. Its verbs
+forward to module functions, which are the implementation beneath the object
+forms. `stage.builder["cntn_to_dcsn"]` selects a builder by the authored
+block name. Its ordered pair of perches is read from the block's wires.
 """
 
 from __future__ import annotations
@@ -76,7 +23,6 @@ from bellman.display.printed_records import (
     Listing,
     Methods,
     NamedListing,
-    PieceKernel,
 )
 from bellman.distributions.conditionals import conditioning_shocks
 from bellman.fold.conditions import numerical_law
@@ -87,26 +33,27 @@ from bellman.fold.wire_terms import (
     symbol_occurrences,
     term_nodes,
 )
-from bellman.native.hypergraphs import BellmanHypergraph
+from bellman.native.hypergraphs import BellmanHypergraph, Block
 from bellman.native.labels import is_wiring
 from bellman.native.predicates import And
-from bellman.native.versions import store, stored
-from bellman.refusals import ConstructionError, NotConstructed
+from bellman.native.records import binding_call
+from bellman.native.versions import _Handle, store, stored
+from bellman.refusals import NotConstructed
 from bellman.stage.boxes import (
     box_obligations,
     boxes_inside,
     bubble_at,
     bubble_listing,
     graph_listing,
-    is_block,
+    handlers,
     level_listing,
     lines_with_no_wire,
     methods_bound_within,
     methods_of_line,
     methods_within,
-    piece_named,
     piece_word,
     row_of,
+    rows_of,
 )
 from bellman.stage.builder_pairs import (
     BACKWARD_PAIRS,
@@ -135,7 +82,6 @@ from bellman.stage.grains import (
     block_id_of,
     derived_graph_at_grain,
     graph_of,
-    is_relation,
     kind_of,
     wire_table,
 )
@@ -146,16 +92,16 @@ from bellman.stage.kernel_records import derivative_kernel
 from bellman.stage.kernels import (
     _NamedPiece,
     compile_guards,
-    compile_kernel,
     conditioning,
+    derivative_kernels,
     derivative_piece,
-    derivative_piece_kernel,
     derivative_pieces,
     integrated_shocks,
-    kernel,
-    piece_output_kernels,
+    kernel_of,
 )
+from bellman.stage.objects import Shocks, at_perch, perch_listing, perch_measure
 from bellman.stage.places import places_by_address
+from bellman.stage.results import supplied_matrix
 from bellman.stage.stage_answers import (
     UNBOUND,
     _add_primitive_guard,
@@ -176,8 +122,8 @@ from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, DECISION, PERCH_WOR
 
 class StoredAttribute:
     """One of the five attributes whose stored value is a record of this
-    version: `definitions` and `initial`, whose read is a navigation object
-    (AMD-SG-010 §4), and `_builders`, `bindings` and `provenance`, whose read
+    version: `definitions` and `initial`, whose read is a navigation object,
+    and `_builders`, `bindings` and `provenance`, whose read
     is the record itself. The
     package reads that record with `stored(stage, "_builders")`, never through
     the attribute, and `stage.builder` is the public attribute that reads the
@@ -188,7 +134,7 @@ class StoredAttribute:
     descriptor keeps the record under its own name in the object's dictionary
     and, for `definitions` and `initial`, builds the navigation object, which
     holds the version, when the attribute is read. So a version reached
-    through a chain, `stage.calibrate(values).initial.backward`, is read as
+    through a chain, `stage.bind(values).initial.backward`, is read as
     easily as one bound to a name, and nothing outside the object is
     consulted. Code inside the package that wants the record reads it with
     `stored(stage, name)`.
@@ -219,31 +165,14 @@ def navigation_of(stage, attribute, record):
     return record
 
 
-class _Handle:
-    """What every navigation object shares: it is made when it is asked for,
-    so two of them for one piece of one version are two objects and must
-    compare equal. Equality is the same version — the same object, not a stage
-    equal to it — and the same piece of it."""
-
-    def _addresses(self):
-        raise NotImplementedError
-
-    def __eq__(self, other):
-        if type(self) is not type(other):
-            return NotImplemented
-        return self.version is other.version and self._addresses() == other._addresses()
-
-    def __hash__(self):
-        return hash((type(self).__name__, id(self.version), self._addresses()))
-
-
 @dataclasses.dataclass(frozen=True, eq=False)
 class Definitions(Mapping):
-    """The version's read-only definitions table, from each identity to its
-    record in file order. `list()` groups identities by kind and
-    `denote(identity)` answers a declaration or authored line's card.
-    `version` is the stage whose definitions are read. Tables compare by
-    contents and are not hashable.
+    """The version's read-only definitions table, from each identity to the
+    handle of its record, in file order. `stage.definitions[identity].math`
+    answers a declaration's or an authored line's card, and `list()` groups
+    the identities by kind. `version` is the stage whose definitions are
+    read. Two tables compare by the records they hold, and a table is not
+    hashable.
 
     See `docs/Bellman-Sym/API/stage/08-definitions.md` §1."""
 
@@ -254,15 +183,24 @@ class Definitions(Mapping):
     def table(self):
         raise AttributeError(
             "the stored table is read inside the package with "
-            "versions.stored(stage, 'definitions'); this object answers a record by its "
-            "identity, list() and denote(identity)"
+            "versions.stored(stage, 'definitions'); this object answers the handle of a "
+            "record by its identity, whose math is the card, and list()"
         )
 
     def __repr__(self):
         return f"Definitions({self.version.name!r}, {len(self._table)} records)"
 
+    def __eq__(self, other):
+        if isinstance(other, Definitions):
+            return dict(self._table) == dict(other._table)
+        return NotImplemented
+
     def __getitem__(self, identity):
-        return self._table[identity]
+        """The handle of the record `identity`: its card is `math`, and the
+        stored `Definition` is `record`.
+
+        See `docs/Bellman-Sym/API/stage/08-definitions.md` §3."""
+        return DefinitionHandle(self.version, self._table[identity])
 
     def __iter__(self):
         return iter(self._table)
@@ -278,12 +216,69 @@ class Definitions(Mapping):
         return definitions_listing(self.version, self._table)
 
     def denote(self, identity):
-        """One definition's denotation: its positioned declaration, denoted
+        """The card `self[identity].math` answers, which is the read to use.
+
+        See `docs/Bellman-Sym/API/stage/08-definitions.md` §3."""
+        return self[identity].math
+
+
+@dataclasses.dataclass(frozen=True, eq=False)
+class DefinitionHandle(_Handle):
+    """One record of the definitions table of a `version`,
+    `stage.definitions[identity]`. `math` answers its card, `sympy` its
+    supported equations in SymPy, `identity` and `kind` those of the record,
+    and `record` the stored `Definition`.
+
+    See `docs/Bellman-Sym/API/stage/08-definitions.md` §3."""
+
+    version: object
+    record: object
+
+    def _addresses(self):
+        return (self.record.identity,)
+
+    def __repr__(self):
+        return f"Definition({self.version.name!r}, {str(self.record.identity)!r})"
+
+    def __str__(self):
+        return str(self.math)
+
+    @property
+    def identity(self):
+        """The identity of the record, its key in the definitions table.
+
+        See `docs/Bellman-Sym/API/stage/08-definitions.md` §3."""
+        return self.record.identity
+
+    @property
+    def kind(self):
+        """The definition kind of the record, such as `set` or `line`.
+
+        See `docs/Bellman-Sym/API/stage/08-definitions.md` §3."""
+        return self.record.kind
+
+    @property
+    def sympy(self):
+        """The supported equations of the record in declaration order, as
+        SymPy expressions.
+
+        See `docs/Bellman-Sym/API/stage/08-definitions.md` §3."""
+        return self.record.sympy
+
+    @property
+    def math(self):
+        """The definition's denotation: its positioned declaration, denoted
         objects and cited rules, descriptions, conditions and bindings. An
         authored line answers its statement, tags, control and methods.
 
         See `docs/Bellman-Sym/API/stage/08-definitions.md` §3."""
-        return denotation_of_definition(self.version, self._table[identity])
+        return denotation_of_definition(self.version, self.record)
+
+    def denote(self):
+        """The card `math` answers, which is the read to use.
+
+        See `docs/Bellman-Sym/API/stage/08-definitions.md` §3."""
+        return self.math
 
 
 # --- the two graphs of a level ---
@@ -392,13 +387,13 @@ class GraphHandle(_Handle):
     def __repr__(self):
         """The short form: the project's word for the graph, read from its
         level, with the stage and the direction, and the grain where it is not
-        the builder grain (AMD-SG-021 §4.6), named by the attribute that
+        the builder grain, named by the attribute that
         reaches it, `BuildersGraph('cons', 'backward', sub_builders)`."""
         word = "BuildersGraph" if self.level == "builders" else "InitialDiagram"
         return f"{word}({self.version.name!r}, {self.direction!r}{_grain_named(self.grain)})"
 
     def __str__(self):
-        return str(self.denote())
+        return str(self.math)
 
     @property
     def graph(self):
@@ -415,7 +410,7 @@ class GraphHandle(_Handle):
         primitives of its own builder.
 
         See `docs/Bellman-Sym/API/stage/03-build.md` §3."""
-        return graph_listing(self.graph)
+        return graph_listing(self.version, self.graph)
 
     @property
     def primitives(self):
@@ -455,7 +450,8 @@ class GraphHandle(_Handle):
             self.version, level=self.level, direction=self.direction, grain=self.grain
         )
 
-    def denote(self):
+    @property
+    def math(self):
         """The graph's mathematical record. A builders graph answers its typed
         wires and composed builders; an initial diagram answers its authored
         relation and blocks. A refused graph answers its refusal card.
@@ -464,6 +460,12 @@ class GraphHandle(_Handle):
         return denotation_of_graph(
             self.version, level=self.level, direction=self.direction, grain=self.grain
         )
+
+    def denote(self):
+        """The record `math` answers, which is the read to use.
+
+        See `docs/Bellman-Sym/API/stage/03-build.md` §3."""
+        return self.math
 
     def obligations(self):
         """Conditions owned by this graph's builders together with those of the
@@ -483,19 +485,19 @@ class GraphHandle(_Handle):
             methods_within(self.version, [box for box in self.graph.boxes if not is_wiring(box)]),
         )
 
+    def handlers(self):
+        """The handler entries within this graph.
+
+        See `docs/Bellman-Sym/API/stage/03-build.md` §6."""
+        return handlers(self.version, [box for box in self.graph.boxes if not is_wiring(box)])
+
     def __getitem__(self, key):
         """One box of this graph by its whole name,
         `stage.builder.bwd.primitives["cntn_to_dcsn:Aggregation"]`. At a
         grain that opens the bubbles this is the only route to a box the grain
         merges, which no builder then contains."""
         boxes = [box for box in self.graph.boxes if not is_wiring(box)]
-        if isinstance(key, tuple):
-            if not key:
-                raise KeyError("a key is a name or a tuple of names, one per level")
-            return _walk(
-                _handle_named(self.version, None, key[0], boxes, "this graph"), key[1:], key[0]
-            )
-        return _handle_named(self.version, None, key, boxes, "this graph")
+        return _keyed(self.version, None, key, boxes, "this graph")
 
 
 # the key of `stage.builder` that reads the policy builder
@@ -516,10 +518,7 @@ def _perch_pair(key):
     if isinstance(key, str) and key == POLICY:
         return POLICY
     if not (isinstance(key, tuple) and len(key) == 2):
-        raise KeyError(
-            'a key of stage.builder is a pair of perches, `stage.builder["cntn", "dcsn"]`, '
-            f'or "policy"; {key!r} is neither'
-        )
+        raise KeyError(f"a key of stage.builder is a block name or a pair of perches; got {key!r}")
     for word in key:
         if not isinstance(word, str) or word not in PERCH_WORD:
             raise KeyError(_no_perch(word))
@@ -527,9 +526,7 @@ def _perch_pair(key):
 
 
 def _direction_of(pair):
-    """The direction whose builders join `pair`: `forward` for a pair of
-    `FORWARD_PAIRS`, `backward` for a pair of `BACKWARD_PAIRS`, and None for
-    any other pair."""
+    """The direction whose builders join `pair`, or None for another pair."""
     if pair in FORWARD_PAIRS:
         return "forward"
     return "backward" if pair in BACKWARD_PAIRS else None
@@ -537,15 +534,13 @@ def _direction_of(pair):
 
 def _direction_word(stage, box):
     """`bwd` or `fwd`: the word of the direction the wire table gives the
-    block that `box` denotes, which is the direction of the builders graph
-    holding `box`."""
+    block that `box` denotes."""
     return DIRECTION_WORDS[wire_table(stage).direction[box.name]]
 
 
 def _two_or_more(stage, boxes, what):
     """The refusal of a key that two or more builders answer, `boxes`, each
-    named with the key that reads it by its block id; `what` says what the
-    builders share."""
+    named with the key that reads it by its block id."""
     count = "two" if len(boxes) == 2 else len(boxes)
     ids = " and ".join(
         f"stage.builder.{_direction_word(stage, box)}[{box.name!r}]" for box in boxes
@@ -558,15 +553,15 @@ def _two_or_more(stage, boxes, what):
 
 @dataclasses.dataclass(frozen=True, eq=False)
 class BuilderPairs(_Handle, Mapping):
-    """The builders of a `version` by the ordered pair of perches each joins,
-    `stage.builder`: `stage.builder["cntn", "dcsn"]` is the backward builder
+    """The builders of a `version` by block name or ordered pair of perches.
+    `stage.builder["cntn", "dcsn"]` is the backward builder
     from continuation to decision, `stage.builder["arvl", "dcsn"]` the
     forward builder from arrival to decision, and `stage.builder.policy` the
     policy builder, which the key `"policy"` also reads. `bwd` and `fwd`
     answer the two builders graphs. A pair no builder joins, or two or more
     builders join, is refused with the reason, and a pair of a direction the
-    construction refused raises that refusal. Iteration gives the keys the
-    mapping answers, and `list()` names every builder.
+    construction refused raises that refusal. Iteration gives the unambiguous
+    perch pairs and policy key. `list()` names every builder.
 
     See `docs/Bellman-Sym/API/stage/03-build.md` §1."""
 
@@ -584,10 +579,21 @@ class BuilderPairs(_Handle, Mapping):
         return builder_pairs(self.version)
 
     def __getitem__(self, key):
-        """The builder that joins the ordered pair of perches
-        `(source, target)`. The key `"policy"` answers the policy builder.
+        """The builder with the written block name or ordered perch pair.
+        The reserved key `"policy"` selects the policy builder.
 
         See `docs/Bellman-Sym/API/stage/03-build.md` §1."""
+        if isinstance(key, str) and key != POLICY:
+            wires = wire_table(self.version)
+            if key in wires.refusals:
+                raise wires.refusals[key]
+            direction = wires.direction.get(key)
+            if direction is None:
+                raise KeyError(
+                    f"stage {self.version.name!r}: no builder named {key!r}; "
+                    "stage.builder.list() gives the block names"
+                )
+            return GraphHandle(self.version, "builders", direction)[key]
         pair = _perch_pair(key)
         pairs, policies, refused = self._table()
         if pair == POLICY:
@@ -608,9 +614,7 @@ class BuilderPairs(_Handle, Mapping):
 
     def _policy(self, policies, refused):
         """The policy builder, the one backward builder that writes the
-        controls; the refusal of the backward builders graph where the
-        construction refused it; and a refusal where no builder, or two or
-        more builders, write the controls."""
+        controls; a refusal where there is none or more than one."""
         if "backward" in refused:
             raise refused["backward"]
         if len(policies) == 1:
@@ -632,9 +636,7 @@ class BuilderPairs(_Handle, Mapping):
         )
 
     def _keys(self):
-        """The keys `__getitem__` answers, in the order of the listing: each
-        pair of two perches that exactly one builder joins, then `policy`
-        where exactly one backward builder writes the controls."""
+        """The keys `__getitem__` answers, in the order of the listing."""
         pairs, policies, _ = self._table()
         keys = [
             pair
@@ -711,6 +713,9 @@ class BuilderPairs(_Handle, Mapping):
         holds none.
 
         See `docs/Bellman-Sym/API/stage/07-methods.md` §3."""
+        return BoundMethods(self.version, methods_within(self.version, self._builder_boxes()))
+
+    def _builder_boxes(self):
         boxes = []
         for direction in DIRECTIONS:
             try:
@@ -718,7 +723,13 @@ class BuilderPairs(_Handle, Mapping):
             except NotConstructed:
                 continue
             boxes += [box for box in graph.boxes if not is_wiring(box)]
-        return BoundMethods(self.version, methods_within(self.version, boxes))
+        return boxes
+
+    def handlers(self):
+        """The handler entries of both builders graphs.
+
+        See `docs/Bellman-Sym/API/stage/03-build.md` §6."""
+        return handlers(self.version, self._builder_boxes())
 
 
 @dataclasses.dataclass(frozen=True, eq=False)
@@ -746,8 +757,7 @@ class PerchBuilders(_Handle):
 
     def _pair(self, word):
         """The pair of `stage.builder` that the path `word`, `fwd` or `bwd`,
-        reads at this perch; at continuation, the refusal with the reason, and
-        at a word that names no perch, the refusal naming the three."""
+        reads at this perch; at continuation, the refusal with the reason."""
         if self.perch == CONTINUATION:
             if word == "fwd":
                 raise AttributeError(
@@ -766,9 +776,8 @@ class PerchBuilders(_Handle):
         return (self.perch, following) if word == "fwd" else (following, self.perch)
 
     def _reach(self, word):
-        """The builder that the path `word` names, `stage.builder[pair]`; a
-        key the mapping refuses is refused as an attribute, and a direction
-        the construction refused raises its refusal."""
+        """The builder that the path `word` names, `stage.builder[pair]`; a key
+        the mapping refuses is refused as an attribute."""
         pair = self._pair(word)
         try:
             return self.version.builder[pair]
@@ -835,11 +844,10 @@ class PerchBuilders(_Handle):
 
 @dataclasses.dataclass(frozen=True, eq=False)
 class PerchHandle(_Handle):
-    """One perch of a `version`, `stage.arvl`, `stage.dcsn` or `stage.cntn`:
-    an information set, from which `builder` reaches the builders of the edge
-    that leaves it, `fwd` and `bwd` at arrival and at decision with `policy`
-    beside them at decision, and none at continuation, which no edge of the
-    stage leaves.
+    """A named stage node with associated information, selected by
+    `stage.arvl`, `stage.dcsn` or `stage.cntn`. Its `builder` accessor
+    exposes `fwd` and `bwd` at arrival and decision, plus `policy` at
+    decision. No within-stage edge leaves continuation.
 
     See `docs/Bellman-Sym/API/stage/01-the-stage.md` §2."""
 
@@ -851,6 +859,32 @@ class PerchHandle(_Handle):
 
     def __repr__(self):
         return f"Perch({self.version.name!r}, {self.perch!r})"
+
+    def __getitem__(self, name):
+        """The address of the variable `name` at this perch, `stage.cntn["V"]`:
+        a name, written with or without the mark of this perch.
+
+        See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md` §1."""
+        return at_perch(self.version, self.perch, name)
+
+    __iter__ = None
+
+    def list(self):
+        """The variables of this perch, the states first, each with its role
+        and the attachment status of its function, and the shocks drawn
+        before this perch.
+
+        See `docs/Bellman-Sym/API/stage/01-the-stage.md` §2."""
+        return perch_listing(self.version, self.perch)
+
+    @property
+    def dist(self):
+        """The joint law of the states of this perch, the measure that the
+        forward builders write there, with the rule that gives it;
+        `stage.cntn["a"].dist` is its marginal on one state.
+
+        See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md` §2."""
+        return perch_measure(self.version, self.perch)
 
     @property
     def builder(self):
@@ -868,9 +902,7 @@ _GRAIN_ATTRIBUTES = {"primitive": "primitives", "node": "sub_builders"}
 
 def _grain_named(grain):
     """`, primitives` or `, sub_builders` for a piece at a finer grain, named
-    by the attribute that reaches it; nothing at the builder grain. A grain no
-    attribute reaches, which the snapshot recorder alone asks for, is named by
-    its token."""
+    by the attribute that reaches it; nothing at the builder grain."""
     if grain == "builder":
         return ""
     return f", {_GRAIN_ATTRIBUTES.get(grain, repr(grain))}"
@@ -886,11 +918,21 @@ def drawing_arguments(stage, graph) -> dict:
     return {"wire_names": drawn_wire_names(stage, graph), "laws": drawn_laws(stage, graph)}
 
 
+def _forward_pair(stage, box):
+    """The pair of perches that `box` joins where it is a builder of the
+    forward builders graph, and None for any other box."""
+    if isinstance(box, Block):
+        return None
+    pairs, _, _ = builder_pairs(stage)
+    for pair, boxes in pairs.items():
+        if pair in FORWARD_PAIRS and any(held is box for held in boxes):
+            return pair
+    return None
+
+
 def _drawing(stage, graph, title=None):
-    """The `Drawing` of one graph of `stage` (AMD-SG-007 §7), which a graph's
-    or a bubble's `diagram()` answers: its wires and its pullbacks named as
-    the stage names them, and the title a graph's level, direction and grain
-    give it; the interior of one bubble names no graph and carries no title."""
+    """The `Drawing` of one graph of `stage`, which a graph's or a bubble's
+    `diagram()` answers, its wires and its pullbacks named by the stage."""
     return to_drawing(graph, title=title, **drawing_arguments(stage, graph))
 
 
@@ -909,7 +951,6 @@ def _handle_named(stage, holder, key, choices, where):
         # a block's authored line that reads no wire is in no graph and is
         # reached by its name from the block, as every other line is, by its
         # key within the block or by its address, the name the listing prints
-        # (AMD-SG-021 §4.5)
         wireless = {} if holder is None else lines_with_no_wire(stage, holder)
         found = [line for inner, line in wireless.items() if key in (inner, line.address)]
         if len(chosen) == 0 and len(found) == 1:
@@ -927,11 +968,8 @@ def _handle_named(stage, holder, key, choices, where):
 
 
 def _matches(box, holder, key):
-    """Whether `key` names `box`. Inside a bubble the key may be the part of
-    the name after the holder's segment, its kind compared without regard to
-    case (`"pullback"` names `cntn_to_dcsn:Pullback`); at a graph, where
-    the boxes of several builders stand together, the key is the whole name
-    (AMD-SG-010 §4)."""
+    """Whether `key` names `box`: the whole name exactly, or inside a bubble
+    the part after the holder's segment, compared without regard to case."""
     if box.name == key:
         return True
     if holder is None or not isinstance(key, str):
@@ -941,11 +979,17 @@ def _matches(box, holder, key):
     return inner is not None and inner.lower() == key.lower()
 
 
-def _walk(found, key, holder):
-    """A tuple of keys walks one level down per element after the first."""
-    for step in key:
+def _keyed(stage, holder, key, choices, where):
+    """The handle `key` names among `choices`, a name or a tuple of names that
+    walks one level down per element after the first."""
+    if not isinstance(key, tuple):
+        return _handle_named(stage, holder, key, choices, where)
+    if not key:
+        raise KeyError("a key is a name or a tuple of names, one per level")
+    found = _handle_named(stage, holder, key[0], choices, where)
+    for step in key[1:]:
         if not isinstance(found, BubbleHandle):
-            raise KeyError(f"{holder!r}: {step!r} has no bubble to look inside")
+            raise KeyError(f"{key[0]!r}: {step!r} has no bubble to look inside")
         found = found[step]
     return found
 
@@ -966,7 +1010,7 @@ class BubbleHandle(_Handle):
 
     def __repr__(self):
         """The short form: the project's word for the piece, read from the
-        class of the box and the kind of its identity (AMD-SG-021 §4.6), and,
+        class of the box and the kind of its identity, and,
         for a piece opened at a finer grain, the grain it was opened at, named
         by the attribute that reaches it, `Builder('cons', 'cntn_to_dcsn',
         primitives)`."""
@@ -975,7 +1019,7 @@ class BubbleHandle(_Handle):
         return f"{piece_word(self.box)}({self.version.name!r}, {self.box.name!r}{grain})"
 
     def __str__(self):
-        return str(self.denote())
+        return str(self.math)
 
     def list(self):
         """The tree of the interior's pieces in order of application, each
@@ -985,15 +1029,14 @@ class BubbleHandle(_Handle):
         them, a sub-builder's row unnumbered with its primitives under it;
         `primitives.list()` opens the sub-builders and lists the primitives
         alone with the same numbers; a block's lines, the `!doc` line among
-        them, unnumbered. A block of an initial diagram lists the lines its
-        own box holds, on the version that holds the box: the stage file's
-        lines and the lines an addition appends, since a solution method's
-        rows stand in no block of an initial diagram (`levels.construct`).
+        them, unnumbered: the stage file's lines and the lines an addition
+        appends.
 
         See `docs/Bellman-Sym/API/stage/04-builder.md` §1."""
         return bubble_listing(self.version, self.box)
 
-    def denote(self):
+    @property
+    def math(self):
         """This piece's mathematical record, with typed wires and contained
         pieces. An authored block also retains its positioned statements,
         header, control and bindings.
@@ -1001,9 +1044,15 @@ class BubbleHandle(_Handle):
         See `docs/Bellman-Sym/API/stage/04-builder.md` §1."""
         return (
             denotation_of_block(self.version, self.box)
-            if is_block(self.box)
+            if isinstance(self.box, Block)
             else denotation_of_builder(self.version, self.box)
         )
+
+    def denote(self):
+        """The record `math` answers, which is the read to use.
+
+        See `docs/Bellman-Sym/API/stage/04-builder.md` §1."""
+        return self.math
 
     @property
     def primitives(self):
@@ -1037,21 +1086,119 @@ class BubbleHandle(_Handle):
 
     def kernels(self, *, inputs=None):
         """The kernels of this builder as one `BuilderKernels` record, from
-        which a numerical operator is constructed with no stage in hand: for
-        each primitive operator in order of application, the function its
-        `compile_kernel()` answers with the names of its arguments and its
-        outputs, the parameters it reads with the values the calibration
-        binds, the wires it reads and writes and its printed kernel, and for
-        a row with no explicit function its printed relation in place of a
-        function; then the builder's parameters with their values and the
-        sets its pieces are read on. With `inputs`, the mapping of authored
-        continuation names to supplied values, the builder checks the
-        declared inputs and constructs grids and laws at its constants.
-        A block of an initial diagram applies no kernel and is refused;
-        its builder answers.
+        which a numerical operator is constructed with no stage in hand: the
+        `Kernel` of each primitive operator in order of application, then of
+        each derivative line, with the builder's parameters and their values
+        and the sets its kernels are read on; `kernels()[key]` answers the
+        kernel whose key is `key`, `kernels()["marginal:Derivative:1"]` among
+        them. With `inputs`, the mapping from the function reading of each
+        continuation input, `stage.cntn["V"].func`, to its supplied value, the
+        builder checks the declared inputs, as `check_inputs` does, and
+        constructs grids and laws at its constants. A block of an initial
+        diagram applies no kernel and is refused; its builder answers.
 
         See `docs/Bellman-Sym/API/stage/04-builder.md` §5."""
         return builder_kernels(self.version, self, inputs=inputs)
+
+    @property
+    def g(self):
+        """The kernel of the law of motion of this forward builder, the
+        `Kernel` of its push-forward, which holds the one complete law of
+        motion of its edge, `stage.builder["dcsn_to_cntn"].g`. A builder
+        that is no forward builder is refused, a backward builder with the
+        forward builder whose law its pullbacks read.
+
+        See `docs/Bellman-Sym/API/stage/04-builder.md` §5."""
+        if _forward_pair(self.version, self.box) is not None:
+            laws = [key for key, kind in self._operations() if kind == "Pushforward"]
+            if len(laws) == 1:
+                return self[laws[0]].kernel
+        table = stored(self.version, "definitions")
+        owners = tuple(
+            dict.fromkeys(
+                table[row.definition].address
+                for row in rows_of(self.version, block_id_of(self.box))
+                if row.kind == "Pullback"
+                and getattr(row, "definition", None) in table
+                and table[row.definition].kind == "g"
+            )
+        )
+        reason = (
+            f"{self.box.name!r} is no forward builder: its pullbacks read the law of motion "
+            f"of the forward builder {', '.join(map(repr, owners))}, which owns it and answers "
+            + " and ".join(f'stage.builder["{owner}"].g' for owner in owners)
+            if owners
+            else f"{self.box.name!r} is no forward builder with one push-forward; the law of "
+            "motion of an edge is read at its forward builder, and stage.builder.fwd.list() "
+            "names the forward builders"
+        )
+        raise AttributeError(f"stage {self.version.name!r}: {reason}")
+
+    @property
+    def G(self):
+        """The kernel of the value aggregator of this backward value builder
+        or node, the `Kernel` of its own aggregation,
+        `stage.builder["cntn_to_dcsn"].G` and
+        `stage.builder["cntn_to_dcsn"]["risk_ce"].G`. The policy builder has
+        several kernels and no aggregation of its own, and is refused with
+        the keys of its kernels; a forward builder is refused with its read
+        `g`.
+
+        See `docs/Bellman-Sym/API/stage/04-builder.md` §5."""
+        operations = self._operations()
+        if ("Aggregation", "Aggregation") in operations:
+            return self["Aggregation"].kernel
+        if _forward_pair(self.version, self.box) is not None:
+            reason = (
+                f"{self.box.name!r} is a forward builder, whose kernel is its law of motion, "
+                f'read at stage.builder["{self.box.name}"].g'
+            )
+        else:
+            # the keys of the record of the builder, those of the operations
+            # inside a node included
+            keys = [piece.key for piece in self.kernels().pieces if piece.name is not None]
+            reason = (
+                f"{self.box.name!r} has no aggregation of its own; each of its kernels is read "
+                "at its operation's kernel, and the keys of its kernels are "
+                f"{', '.join(map(repr, keys)) or 'none'}"
+            )
+        raise AttributeError(f"stage {self.version.name!r}: {reason}")
+
+    def _operations(self):
+        """The key and the kind of each primitive operator directly inside
+        this builder or node, in order of application."""
+        return tuple(
+            (entry.key, kind_of(self[entry.key].box))
+            for entry in self.list().entries
+            if entry.kind == "primitive" and isinstance(entry.key, str)
+        )
+
+    @property
+    def shocks(self):
+        """The shocks drawn on the edge of this forward builder, a read-only
+        mapping from the name of each shock, in the order of the draws, to its
+        address, with `dist`, their joint law, and `list()`, each shock with
+        its declared set; a forward builder that draws no shock answers an
+        empty mapping. A backward builder, the policy builder, a sub-builder
+        and a block of an initial diagram have no shocks.
+
+        See `docs/Bellman-Sym/API/stage/04-builder.md` §1."""
+        pair = _forward_pair(self.version, self.box)
+        if pair is None:
+            raise AttributeError(
+                f"stage {self.version.name!r}: {self.box.name!r} is no forward builder; the "
+                "shocks of an edge are read at its forward builder, and "
+                "stage.builder.fwd.list() names the forward builders"
+            )
+        return Shocks(self.version, self.box.name, pair[0])
+
+    @property
+    def tmat(self):
+        """The numerical transition matrix supplied at this forward builder.
+
+        See `docs/Bellman-Sym/API/stage/04-builder.md` §6.
+        """
+        return supplied_matrix(self)
 
     def state_choice_measure(self):
         """The joint measure of state and choice for a forward
@@ -1077,21 +1224,19 @@ class BubbleHandle(_Handle):
         See `docs/Bellman-Sym/API/stage/07-methods.md` §3."""
         return BoundMethods(self.version, methods_within(self.version, self.box))
 
+    def handlers(self):
+        """The handlers within this builder or covering this sub-builder.
+
+        See `docs/Bellman-Sym/API/stage/04-builder.md` §7."""
+        return handlers(self.version, self.box)
+
     def __getitem__(self, key):
         """One box inside it by name, the kind compared without regard to
         case; a tuple of keys walks one level down per element. A piece of a
         block of an initial diagram is read on the version that holds the
         block, as `list()` names it."""
         inside = boxes_inside(self.box)
-        if isinstance(key, tuple):
-            if not key:
-                raise KeyError("a key is a name or a tuple of names, one per level")
-            return _walk(
-                _handle_named(self.version, self.box, key[0], inside, repr(self.box.name)),
-                key[1:],
-                key[0],
-            )
-        return _handle_named(self.version, self.box, key, inside, repr(self.box.name))
+        return _keyed(self.version, self.box, key, inside, repr(self.box.name))
 
 
 @dataclasses.dataclass(frozen=True, eq=False)
@@ -1109,11 +1254,11 @@ class BoxHandle(_Handle):
 
     def __repr__(self):
         """The short form: the project's word for the piece, read from the
-        class of the box and the kind of its identity (AMD-SG-021 §4.6)."""
+        class of the box and the kind of its identity."""
         return f"{piece_word(self.box)}({self.version.name!r}, {self.box.name!r})"
 
     def __str__(self):
-        return str(self.denote())
+        return str(self.math)
 
     def list(self):
         """The pieces below this box: none, since a primitive operator or an
@@ -1123,7 +1268,8 @@ class BoxHandle(_Handle):
         See `docs/Bellman-Sym/API/stage/05-piece.md` §1."""
         return Listing(())
 
-    def denote(self):
+    @property
+    def math(self):
         """This box's mathematical record and card: an operator's mapping,
         typed wires, kernel and conditions, or an authored line's positioned
         statement, tags, control and methods.
@@ -1131,22 +1277,20 @@ class BoxHandle(_Handle):
         See `docs/Bellman-Sym/API/stage/05-piece.md` §1."""
         return denotation_of(self.version, self.box)
 
-    def kernel(self, *, across_expectation=False):
-        """The kernel applied by this operator, with its defining records in
-        `origins`. `across_expectation` requests the supported extension across
-        an expectation.
+    def denote(self):
+        """The record `math` answers, which is the read to use.
+
+        See `docs/Bellman-Sym/API/stage/05-piece.md` §1."""
+        return self.math
+
+    @property
+    def kernel(self):
+        """The kernel this operation applies, as its `Kernel` record, with
+        its printed text `math`, its declared sets `sort`, its function
+        `func` and its definition records `origins`.
 
         See `docs/Bellman-Sym/API/stage/05-piece.md` §2."""
-        return kernel(self.version, self.box, across_expectation=across_expectation)
-
-    def compile_kernel(self):
-        """The kernel as one plain Python function, the text `kernel().python`
-        executed, on a symbolic or a calibrated version: its arguments are the
-        kernel's own and then the parameters it reads, whose values
-        `kernel().parameter_values` holds.
-
-        See `docs/Bellman-Sym/API/stage/05-piece.md` §2."""
-        return compile_kernel(self.version, self.box)
+        return kernel_of(self.version, self.box)
 
     def signature(self):
         """The typed inputs and outputs of this box.
@@ -1170,6 +1314,12 @@ class BoxHandle(_Handle):
         See `docs/Bellman-Sym/API/stage/05-piece.md` §3."""
         return BoundMethods(self.version, methods_within(self.version, self.box))
 
+    def handlers(self):
+        """The handler entries computing this operation.
+
+        See `docs/Bellman-Sym/API/stage/05-piece.md` §7."""
+        return handlers(self.version, self.box)
+
 
 @dataclasses.dataclass(frozen=True, eq=False)
 class LineHandle(_Handle):
@@ -1189,14 +1339,21 @@ class LineHandle(_Handle):
         return f"Line({self.version.name!r}, {self.definition.address!r})"
 
     def __str__(self):
-        return str(self.denote())
+        return str(self.math)
 
-    def denote(self):
+    @property
+    def math(self):
         """The authored relation, positioned statement and annotations of this
         line, as the same record a line with a box answers.
 
         See `docs/Bellman-Sym/API/stage/05-piece.md` §4."""
         return denotation_of_definition(self.version, self.definition)
+
+    def denote(self):
+        """The record `math` answers, which is the read to use.
+
+        See `docs/Bellman-Sym/API/stage/05-piece.md` §4."""
+        return self.math
 
     @property
     def methods(self):
@@ -1212,19 +1369,17 @@ class LineHandle(_Handle):
 
 def builder_kernels(stage, builder, *, inputs=None):
     """The `BuilderKernels` record of one builder or sub-builder handle of
-    `stage`, which its `kernels()` answers. The pieces are the primitive
-    operators its `list()` numbers, in that order, each read through its own
-    handle with `kernel()` and `compile_kernel()`. A piece that
-    `compile_kernel()` refuses under `kernel-target` has no explicit function
-    and holds its printed kernel alone, and a row among them that states a
-    relation holds that text as its relation; every other refusal is raised.
-    The parameters of the record are those its pieces read, in the order the
-    stage declares them (`parameters_of`), with the values the pieces are
-    called with. Its grids are the realized grid of each place within the
-    builder that types a grid, at the bound settings (`grids.grid_records`).
-    Nothing is stored on the stage, and the record refers to no object of the
-    stage."""
-    if is_block(builder.box):
+    `stage`, which its `kernels()` answers. The pieces are the `Kernel`
+    records of the primitive operators its `list()` numbers, in that order,
+    each read through its own handle at `kernel`, then those of the
+    derivative lines of the builder, each line after the integrands of the
+    expectations it holds (`kernels.derivative_kernels`). The parameters of
+    the record are those its pieces read, in the order the stage declares
+    them (`parameters_of`), with the values the pieces are called with. Its
+    grids are the realized grid of each place within the builder that types
+    a grid, at the bound settings (`grids.grid_records`). Nothing is stored
+    on the stage, and the record refers to no object of the stage."""
+    if isinstance(builder.box, Block):
         raise TypeError(
             f"stage {stage.name!r}: {builder.box.name!r} is a block of an initial diagram, "
             "which applies no kernel; the builder of the same name in stage.builder.bwd or "
@@ -1235,23 +1390,26 @@ def builder_kernels(stage, builder, *, inputs=None):
     constants = supplied_constants(stage, inputs)
     block = block_id_of(builder.box)
     native_guards = primitive_guards(stage, block)
-    pieces, arguments = [], []
-    laws, guards, outputs = {}, {}, {}
+    pieces, laws, guards = [], {}, {}
     plan = None
     for entry in builder.list().entries:
         if entry.kind != "primitive":
             continue
         handle = builder[entry.key]
-        piece, declared = _piece_kernel(stage, entry.key, handle, builder.box.name)
+        piece = handle.kernel
         row = row_of(stage, handle.box)
-        if row.kind in ("Expectation", "DistributionExtension"):
+        if row.kind in ("Expectation", "ShockDraw"):
             if plan is None:
                 plan = stage_blocks_of(stage)
             integrated = integrated_shocks(stage, row) if row.kind == "Expectation" else None
             given = conditioning(stage, row) if integrated is not None else ()
             law = numerical_law(
-                stage, builder=row.builder, integrated=integrated, given=given,
-                inputs=inputs, plan=plan,
+                stage,
+                builder=row.builder,
+                integrated=integrated,
+                given=given,
+                inputs=inputs,
+                plan=plan,
             )
             if law is not None:
                 laws[piece.key] = law
@@ -1259,30 +1417,29 @@ def builder_kernels(stage, builder, *, inputs=None):
             guards[piece.key] = compile_guards(
                 stage, handle.box, row.builder, native_guards[row.identity]
             )
-        outputs[piece.key] = piece_output_kernels(stage, handle.box, row, piece)
         pieces.append(piece)
-        arguments.extend(declared)
 
     for address in derivative_pieces(stage, builder.box.name):
         owner, entry, aggregation = derivative_piece(stage, address)
         scope = derivative_kernel(stage, owner, entry, aggregation)
         gathered = {}
-        for part in (*scope.expectations, scope):
+        parts = (*scope.expectations, scope)
+        # the name of each expectation result of the line, which a guard of
+        # an integrand reads where the integrand itself does not
+        named = {key: part.names[place] for part in parts for key, place in part.index.items()}
+        for part, piece in zip(parts, derivative_kernels(stage, owner, entry, aggregation)):
             extracted = part is not scope
-            target = str(part.segment) if extracted else address
-            kind = "Expectation" if extracted else "Derivative"
-            holder = (
-                address.split(".", 1)[-1]
-                if extracted and part.segment.address != entry[2] else None
-            )
-            piece = derivative_piece_kernel(stage, target, part, kind=kind, holder=holder)
             if piece.integrated:
                 if plan is None:
                     plan = stage_blocks_of(stage)
                 given, history = _derivative_conditioning(plan, part, gathered)
                 laws[piece.key] = numerical_law(
-                    stage, builder=owner.builder, integrated=piece.integrated,
-                    given=given, inputs=inputs, plan=plan,
+                    stage,
+                    builder=owner.builder,
+                    integrated=piece.integrated,
+                    given=given,
+                    inputs=inputs,
+                    plan=plan,
                 )
                 if extracted:
                     result = dataclasses.replace(part.segment, mark="result")
@@ -1290,11 +1447,14 @@ def builder_kernels(stage, builder, *, inputs=None):
             selected = _derivative_guards(owner, entry, part, native_guards, extracted=extracted)
             if selected:
                 guards[piece.key] = compile_guards(
-                    stage, _NamedPiece(target), owner.builder, selected, scope=part
+                    stage,
+                    _NamedPiece(piece.address),
+                    owner.builder,
+                    selected,
+                    scope=part,
+                    named=named,
                 )
-            outputs[piece.key] = MappingProxyType({})
             pieces.append(piece)
-            arguments.extend(zip(part.names, part.argument_sets))
 
     manifest = (*pieces, *(guard for records in guards.values() for guard in records))
     bound, unbound = {}, set()
@@ -1313,12 +1473,11 @@ def builder_kernels(stage, builder, *, inputs=None):
         pieces=tuple(pieces),
         parameters=names,
         parameter_values=None if unbound else tuple(bound[name] for name in names),
-        sets=_declared_sets(stage, arguments),
+        sets=_declared_sets(stage, tuple(pair for piece in pieces for pair in piece.sort.inputs)),
         grids=grids,
         grid_factors=factors,
         laws=MappingProxyType(laws),
         guards=MappingProxyType(guards),
-        output_kernels=MappingProxyType(outputs),
     )
 
 
@@ -1377,50 +1536,12 @@ def _derivative_guards(owner, entry, scope, native_guards, *, extracted):
     )
 
 
-def _piece_kernel(stage, key, piece, holder):
-    """The `PieceKernel` of one primitive operator handle, reached by `key`
-    from its builder, whose box is named `holder`, and the pairs of argument
-    name and declared set term of its kernel. Its name relative to the
-    builder is the one `piece_named` answers, which the identity of its box
-    writes. `compile_kernel()` is asked once; its refusal under
-    `kernel-target` leaves the piece with no function."""
-    record = piece.kernel()
-    try:
-        function = piece.compile_kernel()
-    except ConstructionError as refusal:
-        if refusal.rule != "kernel-target":
-            raise
-        function = None
-    box, values = piece.box, record.parameter_values
-    made = PieceKernel(
-        key=key,
-        relative_name=piece_named(box, holder),
-        name=box.name,
-        kind=kind_of(box),
-        function=function,
-        arguments=tuple(name for name, _ in record.arguments),
-        outputs=tuple(record.outputs),
-        parameters=tuple(record.parameters),
-        parameter_values=None if values is None else tuple(values),
-        reads=tuple(wire_name(stage, sort) for sort in box.dom.inside),
-        writes=tuple(wire_name(stage, sort) for sort in box.cod.inside),
-        kernel=str(record),
-        relation=str(record) if function is None and is_relation(row_of(stage, box)) else None,
-        python=None if function is None else record.python,
-    )
-    return made, record.arguments
-
-
 def _declared_sets(stage, arguments):
     """The declared sets the pieces of a builder are read on, as pairs of a
-    name and the set's source text: each argument of a piece's function with
-    the set the stage declares for it, once and in order of first appearance,
-    an argument with no declared set left out; then each named set those
-    sets name, followed through the definitions it names in turn, with its
-    definition."""
+    name and the set's source text, then each named set those sets name."""
     definitions = {
         record.identity.field: record.equations[0]
-        for record in stage.definitions.values()
+        for record in stored(stage, "definitions").values()
         if record.kind == "set" and record.equations
     }
     pairs, named, seen = [], [], set()
@@ -1501,18 +1622,13 @@ def components_bound_at(stage, bound, place):
 
 def _is_protocol_name(name):
     """Whether `name` is written as Python writes the names of its own
-    protocols, with two underscores before and after it, `__deepcopy__`: a
-    copy, a pickle and a display ask a table for such names, and no parameter
-    or setting is read by one."""
+    protocols, with two underscores before and after it."""
     return name.startswith("__") and name.endswith("__")
 
 
 def _is_attribute_name(name):
     """Whether `name`, written after a dot in Python source, reaches
-    `__getattr__` as written: a string that is an identifier, no keyword of
-    Python, such as `lambda`, no name of Python's protocols, and its own
-    normal form NFKC, the form in which Python reads a name of the source,
-    so that `ℓ`, read as `l`, is no such name."""
+    `__getattr__` as written."""
     return (
         isinstance(name, str)
         and name.isidentifier()
@@ -1585,7 +1701,7 @@ class Parameters(_NamedRecords):
         `AttributeError`, so that `hasattr` and completion read it as absent.
         A parameter that no calibration binds on this version has no value,
         and reading it so is refused, as an `AttributeError` that names the
-        record's key and the verb `calibrate`; the record, which prints
+        record's key and the call `bind`; the record, which prints
         `unbound`, is read by the key. The table's own attributes, `version`,
         `list`, `view`, `keys`, `items`, `values` and `get`, answer before any
         parameter, so a parameter of one of these names is read by the key
@@ -1601,10 +1717,11 @@ class Parameters(_NamedRecords):
         except KeyError as refusal:
             raise AttributeError(refusal.args[0]) from None
         if isinstance(record.value, str) and record.value == UNBOUND:
+            call = binding_call("parameters", self.version.bindings.settings is not None)
             raise AttributeError(
                 f"stage {self.version.name!r}: the parameter {name!r} has no value on this "
                 f'version, which no calibration has bound; stage.par["{name}"] answers its '
-                f"record, and calibrate(stage, source) binds its value"
+                f"record, and {call} binds its value"
             )
         return record.value
 
@@ -1628,16 +1745,16 @@ class Parameters(_NamedRecords):
 class Settings(_NamedRecords):
     """The version's settings, `stage.settings`: a read-only mapping from each
     setting, by its name, to its record: the settings the methods file
-    declares, in declaration order, then the names a configuration bound
+    declares, in declaration order, then the names the settings step bound
     that no file declares, in binding order.
     `stage.settings["n_a"]` prints as one line, `n_a = 800 : ℕ`, with the
     places whose components read the setting after it and, where the grid
     typed there reads the setting, as a bound or a count of one of its
     factors or as the declared points of `!Points`, the grid's outer word,
-    and its `value` is the configured value, which `stage.settings.n_a`
+    and its `value` is the bound value, which `stage.settings.n_a`
     answers alone. Each
     record is read from the setting's declaration in the definitions table,
-    the configured value in `stage.bindings.settings` and the components
+    the bound value in `stage.bindings.settings` and the components
     that name the setting, and none is kept. `list()` answers the table the
     mapping prints.
 
@@ -1653,7 +1770,7 @@ class Settings(_NamedRecords):
             raise KeyError(
                 f"stage {self.version.name!r}: {name!r} is no setting of this version; its "
                 f"settings are {', '.join(found) or 'none'}; a setting is declared in the "
-                "methods file, and configure(stage, source) values it"
+                f"methods file, and {binding_call('settings')} values it"
                 + (f"; the bound methods read {read}" if read else "")
             )
         return found[name]
@@ -1661,7 +1778,7 @@ class Settings(_NamedRecords):
     def __getattr__(self, name):
         """The value alone of one setting, read by its name as an attribute,
         `stage.settings.n_a`: the `value` of the record
-        `stage.settings["n_a"]`, the configured value. The name is looked up
+        `stage.settings["n_a"]`, the bound value. The name is looked up
         as the key is, and a name that is no setting of this version is
         refused with the key's reason as an `AttributeError`, so that
         `hasattr` and completion read it as absent. The table's own

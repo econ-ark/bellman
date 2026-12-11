@@ -1,7 +1,7 @@
-"""The acceptance file of AMD-MAT-013 on the side of the client: the four
-commands of a project folder of the amendment's §3, `bellman-matsya project init`,
+"""The client's acceptance file of a project folder: the four commands of a
+project folder, `bellman-matsya project init`,
 `submit`, `status` and `pull`, and the orientation `bellman-matsya` prints in a
-project folder (AMD-MAT-015 §2). Against the stand-in of the service:
+project folder. Against the stand-in of the service:
 `init` writes `.bellman-matsya/project.json` and `.bellman-matsya/README.md`, names the
 session after the folder and writes or prints the paragraph for a local
 model; `submit` appends `economics.md` only when its digest has changed and

@@ -18,108 +18,129 @@ type: overview
 # The Bellman-SYM language
 
 > [!summary]
-> A stage is written in a stage file (a `.bl` file), and we read the buffer-stock file part by part. Every object has a type, and a field's type says where the field is known and what values it takes. The file opens with a preamble that declares parameters, shocks and functions. Its five blocks follow: two state the laws of motion, two state how value is computed backward, and one states the choice. Annotations give blocks and equations addresses; a numerical method can attach at an address only when the constructed object there admits that method.
-
-Now that we have the core concepts, let's turn to the Bellman-SYM language. We write the stage of the previous page as a stage file, and the next page joins stage files into periods and a trellis. 
+> In the buffer-stock model, income shocks determine the resources available for consumption and saving. The stage file states the laws of motion, the value equations and the consumption choice. The methods file specifies how to compute the consumption policy on a grid.
 
 ## 1 The stage syntax
 
-We declare a stage in a stage file (a `.bl` file). A stage file declares the objects of a stage ([The stage](02-stage.md) §1), together with their types. The types are the information, necessary and sufficient, that Bellman-SYM needs in order to turn the equations of the file, which are written as in a paper, into the operators that give the model its meaning. 
-
-It is useful to understand what the types do before writing a file.
+[The stage](02-stage.md) introduced a simple model with assets `b` and one income draw `y`. The [buffer-stock application](../examples/buffer-stock/buffer_stock.md) writes arrival assets as `k` and distinguishes a permanent income shock `ψ` from a transitory shock `ξ`. The individual observes market resources `m` before choosing consumption `c` and saving the remainder `a`.
 
 ### 1.1 Typing
 
-#type 
-Every object in a stage is typed with a colon `:`. A field's type gives its set of values and its perch: `b : ℝ₊ @ !arvl` declares `b` a field known on arrival with values in ℝ₊. A field known at decision need not be known on arrival; seen from the arrival perch it is random, and a law of motion, with its shock, determines it from the arrival fields. Each object is typed once in the stage file. 
+#type
 
-#type #classifier #type/join 
+A colon introduces a type. For example, `β : (0,1)` gives the discount factor its declared set, the interval strictly between zero and one.
 
-A type may have several components: a set, a role word such as `!ctrl` for the control, and a perch word such as `!arvl`, joined by `@` in any order. A shock's distribution is not a type and is written on its own line with `~`. [Stages](../Bellman-Sym/01-stage.md) states the typing rules in full.
+#type #classifier #type/join
+
+The symbol `@` combines the parts of a type. In `c : ℝ₊₊ @ !ctrl`, the set requires positive consumption and the role identifies consumption as the control the individual chooses. [Stages](../Bellman-Sym/01-stage.md) gives the typing rules.
 
 ## 2 The buffer-stock stage file
 
-#bl-file #preamble 
+#bl-file #preamble
 
 ### 2.1 Preamble
 
-The buffer-stock stage file first declares its parameters, its shocks and its functions, in what we call informally the 'preamble' of the stage. Each declaration is a name, a colon and a type: `β : (0,1)` says that the discount factor lies in the open unit interval.  Here is the buffer-stock preamble. 
+The preamble of `buffer_stock.bl` names the sets `Xm` for resources and `Xa` for assets and savings. The symbol `~` assigns each income shock its probability law. Definitions begin with `:=`, including those for utility, marginal utility, inverse marginal utility and the set of feasible consumption choices `Γ_c`.
+
 ```bl
 @stage: buffer_stock
 
-# Declare parameters, shocks and functions
-β : (0,1)
-ρ : (1, inf)
-R : ℝ₊₊
-μ_y : ℝ
-σ_y : ℝ₊
-y : ℝ₊₊
-y ~ LogNormal(μ_y, σ_y)
-𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)
+Xm := ℝ
+Xa := ℝ
+
+β : (0,1)        :: ["discount factor"]
+ρ : (1, inf)     :: ["coefficient of relative risk aversion, greater than one"]
+R : ℝ₊₊          :: ["gross interest rate"]
+Γ : ℝ₊₊          :: ["deterministic permanent income growth factor"]
+σ_ψ : ℝ₊         :: ["standard deviation of the log permanent shock"]
+σ_ξ : ℝ₊         :: ["standard deviation of the log transitory shock, conditional on a positive draw"]
+p_zero : (0,1)   :: ["probability ℘ of a zero transitory draw"]
+μ_ξ := -log(1 - p_zero) - σ_ξ^2/2   :: ["log-mean of the positive transitory draw, at which E[ξ] = 1"]
+
+ψ : ℝ₊₊
+ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)
+ξ : ℝ₊
+ξ ~ Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_ξ, σ_ξ)))
+
+𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)         :: [id=util]
+𝑑𝑢(c : ℝ₊₊) := c^(-ρ)               :: [id=marg_util]
+𝑑𝑢𝑖𝑛𝑣(v : ℝ₊₊) := v^(-1/ρ)     :: [id=inv_marg_util]
+
+Γ_c(x : Xm) := {c : ℝ₊₊ | c < x + h_min[>]}   :: [id=feasible_consumption]
 ```
+
+At market resources `m`, the last line requires positive consumption below `m + h_min[>]`, where `h_min[>]` is minimum human wealth at continuation. Savings must therefore exceed `−h_min[>]`, the borrowing limit. In the stationary application, future income can be zero in each period, so minimum human wealth and the borrowing limit are both zero. Feasible savings then satisfy $0<a<m$, although `Xa` is the whole real line. The simple model of [The stage](02-stage.md) §1 admits `c = m`; this set does not.
 
 ### 2.2 Blocks
 
-A **block** connects one perch to the next, forward or backward. Its header, an annotation in square brackets, names the block and types its inputs and outputs; its body, in braces, holds the equations. Two blocks state the laws of motion, `arvl_to_dcsn` and `dcsn_to_cntn`; two state how value is computed backward, `cntn_to_dcsn` and `dcsn_to_arvl`; and the `policy` block states the choice. Let's look at the `arvl_to_dcsn` block:
+A **block** has a header in square brackets and equations in braces. A forward header lists the states, shocks and controls used to compute the next state. The first forward block takes assets at arrival (`!arvl`) to resources at decision (`!dcsn`).
 
 ```bl
-[id=arvl_to_dcsn, (b : ℝ₊ @ !arvl, y) -> (m : ℝ₊₊ @ !dcsn)] {
-    m = R*b + y                  :: [id=resources]
+[id=arvl_to_dcsn, (k : Xa, ψ, ξ) : !arvl -> (m : Xm) : !dcsn] {
+    m = R*k/(Γ*ψ) + ξ               :: [id=market_resources]
 }
 
-```
-
-#annotations 
-Note that the body of a block begins with `{` and ends with `}`, and that within it each equation has a field on its left side and a formula on its right. A block is annotated in the square brackets before its body, and an equation after the `::` symbol: the annotation `:: [id=resources]` gives the equation its address. An `id` has no mathematical meaning: it gives the line an address, by which a methods file names it. [Methodization](../Bellman-Sym/04-methodization.md) lists the constructed operators, [evaluated fields](08-fields-evaluation-and-methods.md) and [builders](../wiki/builder.md) to which methods can attach.
-
-A forward block's header lists every field its equations read that no earlier line of the block defines, including a control or a shock, and the state fields it writes. A backward block's header lists the value fields it reads and writes and the controls at which its equations are read, and no state. For example, the value equation `V = 𝑢(c, H_d) + β*V[>]` in a housing stage reads `H_d`, a decision state, without listing it: that state is a coordinate of the decision value. A state of the backward block's input perch must instead be reached through the law of motion. A state listed on a backward header is refused.
-
-A field can also be defined within a block. Such a field is neither a state nor a control; it is just an intermediate quantity. For instance:
-
-```bl
-[id=arvl_to_dcsn, (b : ℝ₊ @ !arvl, y) -> (m : ℝ₊₊ @ !dcsn)] {
-    rtrns_b = R*b  
-    m = rtrns_b + y                  :: [id=resources]
-}
-
-```
-
-The underscore in `rtrns_b` is part of the name and indexes nothing. 
-
-Combining the other blocks, the whole stage file is:
-
-```bl
-@stage: buffer_stock
-
-# Declare parameters, shocks and functions
-β : (0,1)
-ρ : (1, inf)
-R : ℝ₊₊
-μ_y : ℝ
-σ_y : ℝ₊
-y : ℝ₊₊
-y ~ LogNormal(μ_y, σ_y)
-𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)
-
-# Blocks
-
-[id=arvl_to_dcsn, (b : ℝ₊ @ !arvl, y) -> (m : ℝ₊₊ @ !dcsn)] {
-    m = R*b + y                  :: [id=resources]
-}
-[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : ℝ₊) : !cntn] {
-    a = m - c                    :: [id=savings]
-}
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {
-    V = 𝑢(c) + β*V[>]            :: [id=value]
-}
-[id=dcsn_to_arvl, V : !dcsn -> (V[<] : ℝ @ !vlu) : !arvl] {
-    V[<] = E_{y}(V)              :: [id=value]
-}
-[id=policy, V[>] : !cntn -> c] {
-    c = argmax_{c}(𝑢(c) + β*V[>]) :: [id=choice]
+[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {
+    a = m - c                       :: [id=savings]
 }
 ```
 
-In the blocks above, `V[>]` is the continuation value the stage receives, `V` the decision value, and `V[<]` the arrival value; the marks `[>]` and `[<]` select perches, not calendar periods. Listing `y` among the inputs of the first block makes income an argument of its law of motion; it does not place `y` at the arrival perch, whose information is everything known before income is drawn. The operator `E_{y}` averages over the income law, and `argmax_{c}` gives the set of feasible maximizers: the policy block states that the policy lies in that set, and choosing one member of it is the task of a numerical method ([Stages](../Bellman-Sym/01-stage.md) §4 says when a maximizer exists). 
+A perch name on one side of a header applies to the states there. The shocks `ψ` and `ξ` belong to no perch and are drawn between arrival and decision. Arrival assets `k` are in units of the previous period’s permanent income. Permanent income grows by the factor `Γ*ψ`, so `R*k/(Γ*ψ)` expresses the asset return in current units. Adding `ξ` gives resources in those units. The second block subtracts consumption to obtain savings at continuation (`!cntn`).
 
-Note that the file has no line for the borrowing constraint: the equation `a = m - c` and the declared domains of `c` and `a` jointly impose `0 < c ≤ m`, and the maximization ranges over these feasible choices.
+#annotations
+
+The `id` names a block or an equation within it. A methods file can refer to a block by its name, such as `dcsn_to_arvl`, or to a particular equation within the block. The marks `[<]`, `[~]` and `[>]` identify arrival, decision and continuation within the same stage at any date. The decision mark is usually omitted in the file, and the package prints it, `𝑉∼` and `𝑐∼`.
+
+```bl
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {
+    V = 𝑢(c) + β*V[>]               :: [id=value]
+    h_min = h_min[>]                 :: [id=minimum_human_wealth]
+}
+
+[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {
+    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)     :: [id=value]
+    h_min[<] = if σ_ψ > 0 then 0 else Γ*h_min/R :: [id=borrowing_bound]
+}
+```
+
+A backward value header lists the values read and written and any control at which its equations are evaluated. The state at the output perch is the argument of the resulting value function and is omitted from the header. At decision the individual receives current utility plus discounted continuation value. At arrival the stage averages decision value over the two shocks. Value is measured in units of permanent income raised to $1-\rho$, hence the factor `(Γ*ψ)^(1-ρ)`. The decision block carries minimum human wealth back from continuation. The arrival block sets it to zero when `σ_ψ > 0`, as in the application’s calibration.
+
+```bl
+[id=policy, (V[>] : ℝ @ !vlu, h_min[>]) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {
+    c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[>])     :: [id=optimality]
+}
+```
+
+For each feasible trial consumption `cp`, the objective evaluates the continuation value function at savings `m − cp`. The `argmax` identifies the set of maximizers. A solution method selects a consumption policy from that set when several policies attain the maximum. For the stationary buffer-stock continuation value, the maximizer is unique at each positive level of resources. [Appendix C, rules R7–R8](../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md#r7-the-operations-a-line-writes) gives the general interpretation.
+
+## 3 The methods file
+
+The accompanying `methods.bl` identifies the same `policy` block and assigns the **endogenous grid method** (`!egm`). The method fixes savings points $a_j$ and computes the corresponding resource levels. The first savings point is `extra_grid` above the borrowing limit, or 0.001 in the stationary application.
+
+```bl
+[id=policy, policy.method : !egm | policy.grid : !Cartesian(a=(extra_grid - h_min[>], a_max, n_a))
+    | policy.evaluate.method : !Linear] {
+    c[>] = (β*D_{a}V[>])^(-1/ρ)       :: [id=InvEuler]
+    m[>] = a + c[>]                 :: [id=g_cntn_to_dcsn]
+    c[~] = c[>]                     :: [id=cons_choice]
+}
+```
+
+The first line computes candidate consumption $f(a)$ from marginal continuation value. The second gives the resources $\varphi(a)=a+f(a)$ required to save $a$ and consume $f(a)$. The third states the relation to the consumption policy, $\pi(\varphi(a))=f(a)$. [Appendix C §4.6](../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md#46-the-endogenous-grid-policy-with-and-without-its-final-line) gives the conditions under which these pairs identify the policy.
+
+The header assigns linear interpolation (`!Linear`) to `policy.evaluate`, the operation that evaluates the policy between the computed resource levels. The methods file gives no rule for resources below the first such level. At the smallest arrival asset point in the stationary application, a zero transitory draw can put resources in this interval. Extending the first positive consumption value as a constant would make consumption exceed resources near zero.
+
+```bl
+[id=cntn_to_dcsn] {
+    D_{m}V = 𝑑𝑢(c)                                  :: [id=marginal]
+}
+
+[id=dcsn_to_arvl
+    | E_ψ_ξ.method : !gauss_hermite(n_ψ=n_ψ_nodes, n_ξ=n_ξ_nodes)
+    | evaluate.method : !Linear
+    | evaluate.grid : !Cartesian(k=(k_min, k_max, n_k))] {
+    D_{k}V[<] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)    :: [id=marginal]
+}
+```
+
+The remaining two entries add derivatives to the decision and arrival value equations. The arrival entry uses quadrature to approximate the expectation over the income shocks and linear interpolation on a grid of assets `k` to represent arrival value and its derivative. [Methodization](../Bellman-Sym/04-methodization.md) describes how methods are assigned to a [builder](../wiki/builder.md), the operation defined by a block, or to a [function to represent numerically](08-fields-evaluation-and-methods.md).

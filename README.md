@@ -2,6 +2,8 @@
 
 Project Bellman provides a modular and highly expressive language system and AI-interface for recursive dynamic programming in economics and finance. 
 
+A stage file states what a problem is, and nothing of how it is solved or simulated. Parameter values, numerical methods and their settings are bound afterwards, each from a file of its own ([Core concepts](docs/overview/01-concepts.md#problem-and-method)).
+
 The project is in pre-release. The core of the language and of the package is in place, 
 and the syntax and the interfaces may still change between versions, with no promise of 
 backward compatibility. The documentation and the applications are under active development. 
@@ -9,7 +11,11 @@ Feedback and contributions are welcome.
 
 ## Install
 
-Python 3.12 or later and git are required.
+To install Bellman and the Workbench for use, follow [Install Bellman Workbench](docs/overview/00-install.md). It gives three routes for the Python packages: from a checkout, from built wheels, and on a machine without network access. It also gives two routes for the desktop application, which carries its own Python and needs none installed: a download for a Mac with Apple silicon, and the build from the source.
+
+### Developer set-up
+
+The developer's set-up installs the repository's packages from a checkout. Python 3.12 or later and git are required.
 
 ```bash
 git clone https://github.com/econ-ark/bellman.git
@@ -19,7 +25,7 @@ source venv/bin/activate
 ```
 
 `install-dev.sh` creates `venv/`, installs `requirements.txt`, and installs 
-`bellman` and `bellman-workbench` in editable mode.
+`bellman`, `bellman-workbench` and `meaning-map-training` in editable mode.
 
 To check the install:
 
@@ -30,11 +36,6 @@ python -m bellman applications/cons-port/declaration/stages/cons/cons.bl
 This prints the consumption stage of the portfolio–consumption model.
 
 <!-- AAS to AI: can we do this wihtout an extra step? these are drawings in the denotatiosn I assume? any other way to frame this? also "Node.js after `npm ci`" makes no sense to me. -->
-
-
-### Installing workbench 
-
-For the Workbench and the desktop application, see [Install Bellman Workbench](docs/overview/00-install.md).
 
 ## Contents
 

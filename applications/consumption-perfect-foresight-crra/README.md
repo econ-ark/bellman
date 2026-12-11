@@ -7,7 +7,7 @@ type: index
 
 A household with constant relative risk aversion chooses consumption from its market resources and saves the rest at a fixed return. Permanent income grows at a known factor. At the stationary solution, consumption is a fixed fraction of total wealth.
 
-The stage file `declaration/stages/perfect_foresight/perfect_foresight.bl` sends human wealth backward as a constant field. It takes in `h[>]`, computes `h = 1 + h[>]`, and sends `h[<] = h*Γ/R`. Feasibility requires `c < m + h[>]`. Only the return patience factor `q` is a derived stage parameter.
+The stage file `declaration/stages/perfect_foresight/perfect_foresight.bl` sends human wealth backward as a value that does not depend on the state (`!cnst`). It takes in `h[>]`, computes `h = 1 + h[>]`, and sends `h[<] = h*Γ/R`. Feasibility requires `c < m + h[>]`. Only the return patience factor `q` is a derived stage parameter.
 
 Two methods files stand beside the stage:
 
@@ -16,7 +16,7 @@ Two methods files stand beside the stage:
 
 The calibration remains in `declaration/calibration/perfect_foresight.yml`. [The economics](economics.md) gives the stationary solution and its conditions. [The stage description](declaration/stages/perfect_foresight/perfect_foresight.md) explains the declarations and methods.
 
-The module `code/closed_form_check.py` calls `elaborate`, `methodize`, `calibrate`, and `configure` separately. Every numerical route checks the complete continuation mapping before constructing kernels or grids. The returned `input_conditions` retain callable conditions that the package cannot decide.
+The module `code/closed_form_check.py` elaborates the stage file and takes the three [layering steps](../../docs/Bellman-Sym/API/stage/09-binding-verbs.md), parameterization, methodization and settingization, separately. Every numerical route checks the complete continuation mapping before constructing kernels or grids. The returned `input_conditions` retain callable conditions that the package cannot decide.
 
 `closed_form` evaluates the compiled stationary solution. `gridded_route` iterates the endogenous grid method to its stationary solution, with human wealth computed step by step from the zero that the last period takes in. `gridded_step` computes one backward step for supplied continuation value, human wealth, and marginal value. The notebook `code/closed-form-and-grid.ipynb` shows these computations and the human-wealth recursion.
 

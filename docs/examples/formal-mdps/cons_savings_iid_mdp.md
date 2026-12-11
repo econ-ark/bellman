@@ -3,9 +3,9 @@ audience: user
 type: example
 topic: [applications]
 ---
-# Formal MDP: Consumption--Savings with IID Income (`consumption_savings_iid_egm_doloplus`)
+# Formal MDP: Consumption–Savings with IID Income (`consumption_savings_iid_egm_doloplus`)
 
-> Source: the stage file `consumption_savings_iid_egm_doloplus/stage.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository.
+> Source: the stage file `consumption_savings_iid_egm_doloplus/stage.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository. The current stage file of this model, `applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl`, described on the [example page](../cons-iid/consumption_savings_iid.md), differs from this page in its income: income $y$ enters in levels, zero with probability $p_{\text{zero}}$ and otherwise lognormal, so that cash on hand is $w = y + bR$, with $R$ the gross return.
 
 ## Rosetta Stone
 
@@ -31,7 +31,7 @@ $$
 **Shock process.**  An IID log-income shock $y$ is drawn between arrival and decision:
 
 $$
-y \sim \mathcal{N}(\mu_y, \sigma_y).
+y \sim \mathcal{N}(\mu_y, \sigma_y^2).
 $$
 
 At the arrival perch the agent knows only $b$; at the decision perch the agent knows $(b, y)$ and hence $w$.  This is the canonical "expectation-outside-the-max" timing.
@@ -52,7 +52,7 @@ $$
 
 ## Bellman Equation
 
-The Bellman equation decomposes into two sub-problems, one at each builder.
+The Bellman equation decomposes into two sub-problems, one at each [backward builder](../../wiki/backward_builder.md), the operator that constructs the value function at one perch from the value function at the next.
 
 **Decision value.**  Conditional on having observed $(b,y)$ and hence knowing $w = e^y + b\,r$, the agent solves
 
@@ -68,7 +68,7 @@ $$
 v_{\prec}(b) = \mathbb{E}_y \bigl[ v(e^y + b\,r) \bigr] = \int v(e^y + b\,r)\,\phi(y)\,\mathrm{d}y,
 $$
 
-where $\phi$ is the density of $\mathcal{N}(\mu_y, \sigma_y)$.
+where $\phi$ is the density of $\mathcal{N}(\mu_y, \sigma_y^2)$.
 
 **Marginal values.**  By the envelope theorem,
 
@@ -88,25 +88,25 @@ $$
 
 The EGM exploits this by working on the continuation grid.  Given $v'_{\succ}(a)$ for each grid point $a$:
 
-1. **Inverse Euler.**  Recover consumption on the continuation grid:
+1. **Inverse Euler.**  Compute candidate consumption at each savings point $a$:
 
 $$
 \hat{c}(a) = \bigl(\beta \, v'_{\succ}(a)\bigr)^{-1/\gamma}.
 $$
 
-2. **Reverse transition.**  Recover the endogenous decision-grid point:
+2. **Reverse transition.**  Compute the endogenous decision-grid point, the cash on hand at which saving $a$ is chosen:
 
 $$
 \hat{w}(a) = a + \hat{c}(a).
 $$
 
-This produces pairs $(\hat{w}(a), \hat{c}(a))$ on an endogenous grid, which are interpolated onto a regular $w$-grid.
+The candidate $\hat{c}$ is a function of savings, and the policy $c^*$ is a function of cash on hand. At each savings point where the Euler equation holds, the pair $(\hat{w}(a), \hat{c}(a))$ gives the policy value $c^*(\hat{w}(a)) = \hat{c}(a)$; these pairs on the endogenous grid are interpolated onto a regular $w$-grid.
 
 ## Forward Operator (Population Dynamics)
 
 Given a distribution $\mu_{\prec}$ over arrival states $b$, the forward operator acts in two steps.
 
-1. **Shock realization.** Draw $y \sim \mathcal{N}(\mu_y, \sigma_y)$ and form $w = e^y + b\,r$.  The decision-state distribution is
+1. **Shock realization.** With $b \sim \mu_{\prec}$ and $y \sim \mathcal{N}(\mu_y, \sigma_y^2)$ independent, the decision-state distribution is the law of $w = e^y + b\,r$:
 
 $$
 \mu(A) = \int \Pr(e^y + b\,r \in A)\,\mathrm{d}\mu_{\prec}(b).

@@ -11,11 +11,13 @@ from pathlib import Path
 import pytest
 from workbench_support import (
     CONS,
+    CONS_PATH,
     DEMO_STAGES,
     DISC,
     PENSIONS_RECIPE,
     PENSIONS_WORKING_YEARS,
     RECIPE_FILE,
+    RETIREMENT_CHOICE,
     ROOT,
     TENURE,
     WORKER_SAVING,
@@ -26,7 +28,8 @@ from workbench_support import (
     unsaved_of,
 )
 
-from bellman.stage import admitted_methods, elaborate_text
+from bellman.refusals import TARGET_RULES, TargetError
+from bellman.stage import MakeStage, admitted_methods, elaborate_text
 from bellman.trellis import load_recipe
 from bellman_workbench import creation, model, recipe, trellis
 
@@ -37,19 +40,16 @@ RECIPE = recipe.Source("recipe", RECIPE_FILE)
 def test_the_sources_of_a_folders_trellis(
     model_folder, pension_folder, consport_folder, cagetti_folder, lifecycle_folder, tmp_path
 ):
-    """A folder with a recipe offers its recipe alone, and a click on the
-    trellis file it reads shows the recipe's trellis; a folder with none
-    offers its YAML files tagged `!trellis`, nearest the top first, as the
-    eight trellis files of cons-port's `declaration/`; a folder with neither
-    offers nothing (decision B-D5), as cagetti's does. In each folder the recipes offered are
-    the files of its `declaration/` to which the tree gives the role
-    `recipe`, where the one layout of a model folder places them. The
-    portfolio model's folder holds its recipe since 4 October 2026, and
-    `buffer-stock` holds neither."""
+    """A folder offers its recipes, or its trellis files if it has no recipe.
+
+    A folder containing only a stage offers no sources. Selecting a trellis
+    file used by a recipe selects that recipe.
+    """
     open_folder = model.open_folder
     assert recipe.model_sources(open_folder(model_folder)) == [RECIPE]
-    neither = repository_copy(ROOT / "applications/buffer-stock", tmp_path / "buffer-stock")
-    assert recipe.model_sources(open_folder(neither)) == []
+    (tmp_path / CONS).parent.mkdir(parents=True)
+    shutil.copyfile(model_folder / CONS, tmp_path / CONS)
+    assert recipe.model_sources(open_folder(tmp_path)) == []
     pension = open_folder(pension_folder)
     assert recipe.model_sources(pension) == [RECIPE]
     assert recipe.model_sources(open_folder(lifecycle_folder)) == [RECIPE]
@@ -134,15 +134,16 @@ def test_a_buffer_is_bound_as_the_occurrence_wanted_with_the_origin_its_record_w
     folder = model.open_folder(lifecycle_folder)
     found = recipe.find_occurrence(folder, RECIPE, DISC, (1, "disc"))
     assert found.position == (1, "disc") and found.origin == str(folder.root / DISC)
-    stage = elaborate_text(Path(found.origin).read_text(encoding="utf-8"), found.origin)
-    late = recipe.bind_occurrence(stage, found)
+    text = Path(found.origin).read_text(encoding="utf-8")
+    levels = model.elaborate_buffer(text, found.origin).levels
+    late = recipe.bind_occurrence(levels, found)
     assert late.occurrence == "periods[1] / disc" and late.stage.par["β"].value == 0.96
     terminal = recipe.find_occurrence(folder, RECIPE, DISC, (0, "disc"))
-    assert recipe.bind_occurrence(stage, terminal).stage.par["β"].value == 0.9
+    assert recipe.bind_occurrence(levels, terminal).stage.par["β"].value == 0.9
     assert recipe.find_occurrence(folder, RECIPE, DISC, (1, "cons")).position == (0, "disc")
     cons = recipe.find_occurrence(folder, RECIPE, CONS)
     text = Path(cons.origin).read_text(encoding="utf-8")
-    bound = recipe.bind_occurrence(elaborate_text(text, cons.origin), cons)
+    bound = recipe.bind_occurrence(model.elaborate_buffer(text, cons.origin).levels, cons)
     assert bound.notes == []
     assert [recipe.relative(folder, path) for path in recipe.watched_files(folder, cons)] == [
         "declaration/spec.yml",
@@ -153,22 +154,26 @@ def test_a_buffer_is_bound_as_the_occurrence_wanted_with_the_origin_its_record_w
     ]
 
 
-def test_a_file_no_source_holds_and_a_folder_without_a_source(model_folder, pension_folder, cons):
-    """A stage file the recipe holds no occurrence of is answered as it is
-    with one note and its path as its origin; without a source, no note, no
-    occurrence and no watched file."""
+def test_a_file_no_source_holds_and_a_folder_without_a_source(
+    model_folder, pension_folder, cons_text
+):
+    """A stage file the recipe holds no occurrence of is answered at its
+    declared level with one note and its path as its origin; without a
+    source, no note, no occurrence and no watched file."""
     pension = model.open_folder(pension_folder)
     absent = "declaration/stages/none/none.bl"
     none = recipe.find_occurrence(pension, RECIPE, absent)
     assert none.origin == absent
     assert none.notes == [f"declaration/spec.yml holds no occurrence of {absent}"]
-    assert recipe.bind_occurrence(cons, none) == (
-        cons,
+    levels = model.elaborate_buffer(cons_text, CONS_PATH).levels
+    assert recipe.bind_occurrence(levels, none) == (
+        levels.declared,
         None,
         None,
         [f"declaration/spec.yml holds no occurrence of {absent}"],
         None,
         (),
+        None,
     )
     alone = recipe.find_occurrence(model.open_folder(model_folder), None, CONS)
     assert alone == recipe.Found(None, None, None, CONS, [])
@@ -223,8 +228,9 @@ def test_a_folder_whose_recipe_stands_at_its_top_offers_no_source_and_says_why(
         ],
     )
     text = (copy / path).read_text(encoding="utf-8")
-    stage = elaborate_text(text, path)
-    bound = recipe.bind_occurrence(stage, found)
+    levels = model.elaborate_buffer(text, path).levels
+    stage = levels.declared
+    bound = recipe.bind_occurrence(levels, found)
     assert bound.stage is stage and bound.occurrence is None and bound.notes == found.notes
     assert set(model.input_digests(bound.stage, text)) == {"text"}
     assert recipe.watched_files(folder, found) == []
@@ -283,8 +289,9 @@ def test_the_workbench_binds_a_stage_of_a_new_folder_as_its_recipes_occurrence(r
     found = recipe.find_occurrence(folder, sources[0], CONS)
     assert found.origin == str(created.folder / CONS)
     text = (created.folder / CONS).read_text(encoding="utf-8")
-    stage = elaborate_text(text, found.origin)
-    bound = recipe.bind_occurrence(stage, found)
+    levels = model.elaborate_buffer(text, found.origin).levels
+    stage = levels.declared
+    bound = recipe.bind_occurrence(levels, found)
     assert (bound.occurrence, bound.notes) == ("periods[0] / cons", [])
     assert bound.stage is not stage
     assert set(model.input_digests(bound.stage, text)) == {
@@ -308,7 +315,7 @@ def test_the_workbench_binds_a_stage_of_a_new_folder_as_its_recipes_occurrence(r
     ]
 
 
-def test_the_pension_stage_file_is_bound_as_its_first_occurrence_with_the_calibration_skipped(
+def test_the_pension_stage_file_is_bound_as_its_first_occurrence_and_waits_for_its_values(
     pension_folder, tmp_path
 ):
     """On the pension registry, whose recipe binds the worker's calibration
@@ -316,9 +323,9 @@ def test_the_pension_stage_file_is_bound_as_its_first_occurrence_with_the_calibr
     and its settings through `settings/worker_saving.yml`,
     `declaration/stages/worker_saving/worker_saving.bl` is bound as
     `periods[0] / worker_saving`, elaborated with the origin `load_recipe`
-    writes: the stage is answered methodized by its addition and configured
-    by its settings file and not calibrated, with no note, since a verb
-    skipped is no refusal (unit L, Task 21; K-D29), and the files watched
+    writes: the stage is answered at its declared level, its methods and
+    settings unbound until its parameters have values, with no note, since a
+    stage that waits for its values is no refusal, and the files watched
     are the recipe, its trellis file, the settings file and the addition,
     the binding source files the recipe names for the stage (decision
     S7-W2). On a copy whose trellis
@@ -338,18 +345,157 @@ def test_the_pension_stage_file_is_bound_as_its_first_occurrence_with_the_calibr
         found = recipe.find_occurrence(folder, RECIPE, stage_file)
         assert found.position == (0, "worker_saving") and found.notes == []
         assert found.origin == str(root.resolve() / stage_file)
-        stage = elaborate_text(Path(found.origin).read_text(encoding="utf-8"), found.origin)
-        bound = recipe.bind_occurrence(stage, found)
+        text = Path(found.origin).read_text(encoding="utf-8")
+        levels = model.elaborate_buffer(text, found.origin).levels
+        stage = levels.declared
+        bound = recipe.bind_occurrence(levels, found)
         assert bound.occurrence == "periods[0] / worker_saving"
         assert bound.stage is not stage and bound.stage.bindings.calibration is None
-        assert bound.stage.bindings.settings is not None and bound.stage.methods
-        assert bound.notes == []
+        assert bound.stage.bindings.settings is None and not bound.stage.methods
+        assert (bound.notes, bound.failures, bound.declared) == ([], (), None)
         assert recipe.watched_files(folder, found) == [
             root.resolve() / "declaration/spec.yml",
             root.resolve() / "declaration" / trellis_name,
             root.resolve() / "declaration/settings/worker_saving.yml",
             root.resolve() / "declaration/stages/worker_saving/methods.bl",
         ]
+
+
+def cons_bound_with(model_folder: Path, **sources) -> recipe.Bound:
+    """The cons stage of the portfolio model bound as its occurrence, with
+    `sources` in place of the sources of the occurrence's record."""
+    found = recipe.find_occurrence(model.open_folder(model_folder), RECIPE, CONS)
+    found = found._replace(record={**found.record, **sources})
+    text = Path(found.origin).read_text(encoding="utf-8")
+    return recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
+
+
+def test_a_refused_value_ends_the_steps_at_the_declared_level_with_one_refusal(model_folder):
+    found = recipe.find_occurrence(model.open_folder(model_folder), RECIPE, CONS)
+    # ρ is declared in [1, ∞) in cons.bl
+    bound = cons_bound_with(model_folder, calibration={**found.record["calibration"], "ρ": 0.5})
+    (failure,) = bound.failures
+    assert (failure.operation, failure.occurrences) == ("calibrate", ((0, "cons"),))
+    assert bound.stage.bindings.calibration is None and bound.stage.bindings.settings is None
+    assert not bound.stage.methods and bound.declared is None
+
+
+def test_the_stage_as_declared_holds_the_parameter_values_without_methods_or_settings(
+    model_folder,
+):
+    bound = cons_bound_with(model_folder)
+    assert bound.declared.par["ρ"].value == 6.0 and bound.declared.bindings.settings is None
+    assert not bound.declared.methods
+    assert bound.stage.bindings.settings is not None and bound.stage.methods
+
+
+def test_a_stage_without_parameters_takes_the_empty_calibration(tmp_path):
+    root = repository_copy(RETIREMENT_CHOICE, tmp_path / "retirement-choice")
+    folder = model.open_folder(root)
+    path = "declaration/stages/bequest/bequest.bl"
+    found = recipe.find_occurrence(folder, recipe.model_sources(folder)[0], path)
+    text = (root / path).read_text(encoding="utf-8")
+    bound = recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
+    assert dict(bound.stage.bindings.calibration) == {} and bound.declared is not None
+    assert "calibration" in model.input_digests(bound.stage, text)
+
+
+@pytest.mark.parametrize(
+    "others",
+    [
+        pytest.param({}, id="settings follow the methods"),
+        pytest.param({"settings": {}}, id="the methods are the last source"),
+    ],
+)
+def test_a_methods_source_that_is_no_methods_file_is_refused_at_the_parameterized_level(
+    model_folder, others
+):
+    bound = cons_bound_with(model_folder, methods=["declaration/settings/cons.yml"], **others)
+    (failure,) = bound.failures
+    assert (failure.operation, failure.rule) == ("methodize", "readable-form")
+    assert bound.stage.par["ρ"].value == 6.0 and bound.stage.bindings.settings is None
+    assert bound.declared is None
+
+
+def test_a_target_the_stage_lacks_is_a_refusal_of_methodize(model_folder, monkeypatch):
+    bind = MakeStage.bind
+
+    def lacking(self, source, *, files=None):
+        # the methods source of the record is a list, and only its step refuses
+        if not isinstance(source, list):
+            return bind(self, source, files=files)
+        message = "'no_such_builder' in stage 'cons' names no builder"
+        raise TargetError("no_such_builder", "cons", TARGET_RULES[0], (), message)
+
+    monkeypatch.setattr(MakeStage, "bind", lacking)
+    (failure,) = cons_bound_with(model_folder).failures
+    assert (failure.operation, failure.rule) == ("methodize", TARGET_RULES[0])
+
+
+def test_a_refused_setting_names_the_place_of_its_key_in_the_settings_file(model_folder):
+    found = recipe.find_occurrence(model.open_folder(model_folder), RECIPE, CONS)
+    # n_a is declared in ℕ in the methods file of cons
+    bound = cons_bound_with(model_folder, settings={**found.record["settings"], "n_a": 2.5})
+    (failure,) = bound.failures
+    (place,) = failure.related
+    assert (failure.operation, failure.rule) == ("configure", "setting-outside-set")
+    assert (place.role, Path(place.file).name, place.address) == (
+        "rejected setting",
+        "cons.yml",
+        "n_a",
+    )
+
+
+def test_a_setting_that_names_a_parameter_is_judged_by_the_settings_step_alone(model_folder):
+    found = recipe.find_occurrence(model.open_folder(model_folder), RECIPE, CONS)
+    # ρ is a parameter of cons.bl, and its methods file declares no setting ρ
+    bound = cons_bound_with(model_folder, settings={**found.record["settings"], "ρ": 3.0})
+    assert bound.failures == () and bound.stage.bindings.settings["ρ"] == 3.0
+    assert bound.stage.par["ρ"].value == 6.0
+
+
+def test_a_settings_mapping_under_its_section_is_bound_as_the_flat_mapping(model_folder):
+    found = recipe.find_occurrence(model.open_folder(model_folder), RECIPE, CONS)
+    bound = cons_bound_with(model_folder, settings={"settings": found.record["settings"]})
+    assert bound.failures == ()
+    assert dict(bound.stage.bindings.settings) == found.record["settings"]
+
+
+def test_a_methods_source_that_is_the_path_of_a_yaml_file_is_refused_by_methodize(model_folder):
+    bound = cons_bound_with(model_folder, methods="declaration/settings/cons.yml")
+    (failure,) = bound.failures
+    assert (failure.operation, failure.rule) == ("methodize", "readable-form")
+
+
+def test_an_empty_methods_source_leaves_no_stage_as_declared(model_folder):
+    bound = cons_bound_with(model_folder, methods=[])
+    assert bound.failures == () and bound.stage.bindings.settings is not None
+    assert bound.declared is None
+
+
+def test_the_steps_end_at_the_last_source_that_is_not_empty(model_folder):
+    bound = cons_bound_with(model_folder, settings={})
+    assert bound.failures == () and bound.stage.methods
+    assert bound.stage.bindings.settings is None
+
+
+def test_the_settings_tab_of_a_stage_that_waits_says_so(model_folder):
+    folder = model.open_folder(model_folder)
+    bound = cons_bound_with(model_folder, calibration={})
+    assert recipe.settings_tab(folder, bound.stage, bound.record, "cons") == recipe.Tab(
+        (), None, "the settings of cons are bound once its parameters have values"
+    )
+
+
+def test_the_tab_of_an_empty_source_does_not_say_that_the_stage_waits(model_folder):
+    folder = model.open_folder(model_folder)
+    found = recipe.find_occurrence(folder, RECIPE, CONS)
+    refused = {**found.record["calibration"], "ρ": 0.5}
+    bound = cons_bound_with(model_folder, calibration=refused, settings={})
+    assert recipe.settings_tab(folder, bound.stage, bound.record, "cons").sentence is None
+    assert recipe.methods_tab(folder, bound.stage, bound.record, "cons").sentence == (
+        "the methods of cons are bound once its parameters have values"
+    )
 
 
 def test_a_recipes_trellis_file_is_the_file_the_package_reads(scratch_lifecycle):
@@ -838,7 +984,7 @@ def test_value_place_is_the_place_of_the_last_source_that_sets_the_parameter(lif
     terminal period's own calibration for `periods[0]` and at line 4 of the
     portfolio calibration for `periods[1]`; a name no calibration sets has
     no place, and neither has a name of a stage that no record binds
-    (`recipe.value_place`; AMD-MI-002 §5 rule 3)."""
+    (`recipe.value_place`)."""
     folder = model.open_folder(lifecycle_folder)
     cons = recipe.find_occurrence(folder, RECIPE, CONS)
     assert recipe.value_place(folder, cons.record, "calibration", "ρ") == recipe.Place(
@@ -862,8 +1008,7 @@ def test_a_parameter_s_value_is_written_as_typed_and_judged_by_the_package_s_cal
     """The Parameters tab composes no sentence about a value's form: a value
     typed for a parameter is written whatever it reads as, and the package's
     check of the calibration judges it against the set the declaration
-    names when the stage is bound again (unit L, Task 16; defect 4 of the
-    UX simulation; AMD-MI-002 §5 rule 3). On a copy of the retirement-choice
+    names when the stage is bound again. On a copy of the retirement-choice
     model, whose `worker_cons.bl` declares `y : ℝ₊₊` and whose
     `calibration/retirement.yml` writes `y: 20` at line 6: with `y` declared
     in `ℕ`, `21.5` is written, and the stage bound with it is refused in the
@@ -886,7 +1031,8 @@ def test_a_parameter_s_value_is_written_as_typed_and_judged_by_the_package_s_cal
         # the notes of the stage bound with the calibration as the file now
         # writes it that name the parameter `y`
         again = recipe.find_occurrence(folder, RECIPE, path)
-        bound = recipe.bind_occurrence(elaborate_text(stage_text, again.origin), again)
+        levels = model.elaborate_buffer(stage_text, again.origin).levels
+        bound = recipe.bind_occurrence(levels, again)
         return [note for note in bound.notes if "parameter 'y'" in note]
 
     written = recipe.write_value(
@@ -933,7 +1079,7 @@ def test_a_value_typed_for_an_unvalued_parameter_is_added_as_the_writer_writes_i
     before = source.read_bytes()
     found = recipe.find_occurrence(folder, RECIPE, TENURE, (3, "tenure"))
     text = (scratch_durables / TENURE).read_text(encoding="utf-8")
-    tenure = recipe.bind_occurrence(elaborate_text(text, found.origin), found)
+    tenure = recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
     for typed in ("--- 1.05", "\ufeff1.05"):
         rows = recipe.parameters_tab(folder, tenure.stage, tenure.record, "tenure").rows
         assert next(row.value for row in rows if row.name == "R_H") == "unvalued"
@@ -953,7 +1099,7 @@ def test_a_value_no_file_writes_as_an_entry_of_its_own_is_refused_and_written_no
     """A value typed for a parameter whose row shows a value that no file of
     the occurrence's calibration list writes as an entry of its own is
     refused in one sentence naming the files of that kind, and nothing is
-    written (AMD-MI-002 §5 rule 6, §6a rule 2). On a copy of the lifecycle
+    written. On a copy of the lifecycle
     registry at `periods[1]/disc`, the portfolio calibration writing `β`
     through a merge key, `<<: {β: 0.96}`, the row of `β` shows the record's
     `0.96` with no place, and `0.95` typed for it is refused, the file as
@@ -1015,21 +1161,21 @@ def test_the_methods_tab_offers_at_each_target_the_tags_the_package_admits_there
     """Each row of the Methods tab is a place of the version at which a
     component is typed, read from `stage.methods` (decision S7-W1 of
     specification 0.7), and offers the words that the package admits at the
-    place, `admitted_methods` of `bellman.stage` (AMD-MI-002 §5 rule 5; unit
-    L, Task 18; K-I150). On the portfolio model's `cons.bl`, bound as the
+    place, `admitted_methods` of `bellman.stage`. On the portfolio model's
+    `cons.bl`, bound as the
     recipe binds it by the addition beside it: the two forward builders, the
     decision builder's Evaluation, which one entry types for the value and
     its stated derivative (D4), and the policy builder, whose row offers
     `!egm` among the words a builder admits; the Evaluation offers the three
     base representation families of the registry, `!Linear`, `!pchip` and
-    `!closed_form` (AMD-MT-003 build contract §3), and nothing else; the
+    `!closed_form`, and nothing else; the
     forward decision builder, which the addition gives a handler and no
     word, shows `handler only` and offers the words too, a choice there
     appending the entry."""
     folder = model.open_folder(model_folder)
     found = recipe.find_occurrence(folder, RECIPE, CONS)
     text = Path(found.origin).read_text(encoding="utf-8")
-    cons = recipe.bind_occurrence(elaborate_text(text, found.origin), found)
+    cons = recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
     tab = recipe.methods_tab(folder, cons.stage, cons.record, "cons")
     assert (tab.file, tab.sentence) == ("declaration/stages/cons/methods.bl", None)
     assert [(row.target, row.tag, row.bound) for row in tab.rows] == [
@@ -1079,7 +1225,7 @@ def test_a_refused_methods_entry_binds_no_method_and_a_branching_stage_offers_it
         # the stage file `path` bound as `periods[1] / <key>` of the recipe
         found = recipe.find_occurrence(folder, source, path, (1, key))
         text = (copy / path).read_text(encoding="utf-8")
-        return recipe.bind_occurrence(elaborate_text(text, found.origin), found)
+        return recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
 
     renter = bound(RENTER_CONS, "renter_cons")
     tab = recipe.methods_tab(folder, renter.stage, renter.record, "renter_cons")

@@ -15,7 +15,7 @@ Open a model folder to work with its source files and diagrams together. In an e
 
 Open the folder above `declaration/` to see the whole project. Workbench opens the recipe or trellis when the folder contains one, and otherwise opens the first stage file. A **recipe** names the files used to assemble the model. A **trellis** describes its periods and their connections. [Recipes and model files](../Bellman-Sym/reference/model-directory-layout.md#22-what-a-recipe-names) · [Trellises](../Bellman-Sym/07-trellis.md)
 
-A desktop link can open a file at a particular line. Use the form `bellman://open?folder=<absolute-folder>&file=<relative-file>&line=<line-number>`. URL-encode each value, use a file path relative to the model folder, and count lines from one. A link to a folder already open in Workbench uses its existing window. In the browser, add `?file=<relative-file>&line=<line-number>` to the address of the running project.
+A desktop link can open a file at a particular line. Use the form `bellman://open?folder=<absolute-folder>&file=<relative-file>&line=<line-number>`. URL-encode each value, use a file path relative to the model folder, and count lines from one. A link to a folder already open in Workbench uses its existing window. In the browser, add `?file=<relative-file>&line=<line-number>` to the address of the running project. An optional `&box=<name>` in that address selects the graph box of that name. Workbench selects the block that holds the line once it has read the file. A link cannot open a file outside the model folder, and opening a link keeps the unsaved text of the open files.
 
 ## 2 Set up the window
 
@@ -23,15 +23,17 @@ A desktop link can open a file at a particular line. Use the form `bellman://ope
 |---|---|
 | **Files** | Open a file or find changes marked `unsaved`. |
 | Editor | Edit the open file and switch between its tabs. |
-| **Inspector** | Read the open file's fields or the files named by its recipe. |
+| **Inspector** | Read the open file's declarations or the files named by its recipe. |
 | **Semantic graph** and **Details** | Select a box to inspect its operation and find the corresponding source. |
 | **Matsya** | Discuss a model or request a declaration. [Building a model with Matsya](01-matsya.md) |
 
 Use **Files**, **Inspector**, **Details** and **Matsya** in the main bar to open or close their areas. Drag a divider to resize adjacent areas. Double-click its handle to reset it. Workbench remembers sizes and folds for each folder in the browser. Use **Tab** to reach the main controls and **Enter** to activate a focused button.
 
-In the desktop app, **Settings → Workbench command…** chooses the `bellman-workbench` executable in your Bellman Python environment. **Settings → Editor command…** chooses the VS Code or Cursor executable. Open a new model window after changing it. With a source block selected, **Open in editor** opens its line in the configured editor. [Install Bellman Workbench](../overview/00-install.md#3-build-and-install-the-desktop-application)
+The desktop app runs its own built-in Workbench. To run one from a Python environment of your own instead, choose **Settings → External Workbench…** and select that environment's `bellman-workbench`; **Settings → Built-in Workbench** returns to the app's own. **Settings → Editor command…** chooses the VS Code or Cursor executable. Open a new model window after changing either choice. With a source block selected, **Open in editor** opens its line in the configured editor. [Install Bellman Workbench](../overview/00-install.md#3-install-the-desktop-application)
 
-Use **Types** to show or fold the detailed annotations in stage headers. Use **Notes** to show explanatory annotations as written. A note glyph also previews its text on hover. The minimap at the right of the editor takes you to the selected line. These controls change the display.
+The editor opens the file as it is saved on disk, and unsaved text stays in Workbench. In the browser version, set the environment variable `BELLMAN_WORKBENCH_EDITOR` before starting Workbench to offer **Open in editor**. Its value is a JSON list of the editor's command and its arguments, such as `'["code", "--goto"]'` or `'["cursor", "--goto"]'`. On Windows, the command names the editor's executable, such as `Code.exe` or `Cursor.exe`; Workbench refuses a `.cmd` or `.bat` command.
+
+Use **Types** to show or fold the detailed annotations in stage headers. With **Types** folded, the editor hides the spans that the VS Code extension's setting `dynspec.collapseHeaders` hides. Use **Notes** to show explanatory annotations as written. A note glyph also previews its text on hover. The minimap at the right of the editor takes you to the selected line. These controls change the display.
 
 ## 3 Save an edit
 

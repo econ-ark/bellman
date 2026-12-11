@@ -12,15 +12,15 @@ topic: [stage-object]
 # The builders graphs
 
 > [!summary]
-> `stage.builder` reaches each builder of a stage by the ordered pair of [perches](../../../wiki/perch.md) it joins, `stage.builder["cntn", "dcsn"]`, and each perch reaches the builders of the edge that leaves it, `stage.dcsn.builder.bwd`, a path defined as one such pair. The builders stand in two builders graphs: `stage.builder.bwd`, the backward builders on value functions that a solution applies, and `stage.builder.fwd`, the forward builders on measures that a simulation applies. Each graph answers the verbs of §3 and opens to a finer grain by an attribute. Every listing is printed by the package from `applications/portfolio-choice/declaration/stages/cons/cons.bl`.
+> Select a builder by the block name in the stage file, for example `stage.builder["cntn_to_dcsn"]`. At a [perch](../../../wiki/perch.md), `stage.dcsn.builder.bwd` selects the backward builder of the edge leaving decision. The backward builders graph, `stage.builder.bwd`, acts on value functions. The forward builders graph, `stage.builder.fwd`, acts on measures. The examples use the consumption stage of the portfolio-choice model.
 
 > [!info]- Relationship with other documents
 > **Builds on** — [The stage](01-the-stage.md): the object `stage` below; [The initial diagrams](02-initial.md): the blocks these graphs read as operators.
 > **Used by** — [A builder](04-builder.md) and [A piece](05-piece.md): what a builder and an operator inside it answer.
 > **Formal account** — [Operators and builders](../../../bellman-calculus/05-Operators%20and%20builders.md): the operators these graphs denote.
-> **See also** — [API](../index.md) §2.4: every path of the stage object in one table.
+> **See also** — [API](../index.md) §2.4: every path of the stage object in one table; [Handlers](../../04a-handlers.md): the programs named at operator places and their cover of the parts.
 
-A **builders graph** holds the [blocks](../../01-stage.md#3-builder-blocks) of one direction as the operators they denote, one box per block. That box is the block's **builder**: in the backward graph an operator on value functions, in the forward graph an operator on finite measures over the states. The block and its builder share the block's id and are two objects, so that a request about the block, `stage.initial.backward["cntn_to_dcsn"]`, and one about the builder, `stage.builder["cntn", "dcsn"]`, are different requests. Reaching a builder neither solves nor simulates anything; it answers what the operator is.
+A **builders graph** holds the [blocks](../../01-stage.md#3-builder-blocks) of one direction as the operators they denote, one box per block. That box is the block’s **builder**. A backward builder acts on value functions. A forward builder’s card shows the update of an individual’s state variables (`!var → !var`) and the induced map of their joint finite measures (`!measure → !measure`). The block and its builder share the block's id and are two objects, so that a request about the block, `stage.initial.backward["cntn_to_dcsn"]`, and one about the builder, `stage.builder["cntn_to_dcsn"]`, are different requests. Reaching a builder neither solves nor simulates anything; it answers what the operator is.
 
 ```python
 from bellman.stage import elaborate_stage, load_stage
@@ -30,7 +30,7 @@ stage = elaborate_stage(load_stage("applications/portfolio-choice/declaration/st
 
 ## 1 The builders by their two ends
 
-A builder joins two perches in order: it reads the objects of the first perch and writes those of the second, as the header of its block declares them. The block `cntn_to_dcsn` reads the value at the continuation perch, `!cntn`, and writes the value at the decision perch, `!dcsn`, so its builder joins `cntn` to `dcsn`. That ordered pair is the builder's identity, and `stage.builder` is the mapping from each pair to the builder that joins it: `stage.builder["cntn", "dcsn"]` is the backward builder from continuation to decision, whatever id its block has. The words of a pair are the three perch words `"arvl"`, `"dcsn"` and `"cntn"`, which `bellman.stage` exports, so that after `from bellman.stage import cntn, dcsn` the same builder is `stage.builder[cntn, dcsn]`.
+The stage file gives each block a unique name. For example, `stage.builder["cntn_to_dcsn"]` selects the block’s backward builder from continuation to decision. The block header separately specifies the [perches](../../../wiki/perch.md) where the builder reads and writes. The ordered pair `stage.builder["cntn", "dcsn"]` selects the same builder whenever exactly one non-policy builder joins those perches. The perch words are also exported by `bellman.stage`, so `stage.builder[cntn, dcsn]` works after `from bellman.stage import cntn, dcsn`.
 
 ```python
 print(repr(stage.builder))
@@ -52,18 +52,18 @@ In the notation of the calculus, the five builders of the consumption stage are 
 
 | Read as | Block | The builder | In the calculus |
 |---|---|---|---|
-| `stage.builder["arvl", "dcsn"]` | `arvl_to_dcsn` | carries the measure at arrival to the measure at decision | $\mathbb M_\prec$ |
-| `stage.builder["dcsn", "cntn"]` | `dcsn_to_cntn` | carries the measure at decision to the measure at continuation, at a policy | $\mathbb M_{\succ,\pi}$ |
-| `stage.builder["cntn", "dcsn"]` | `cntn_to_dcsn` | constructs the value functions at decision from those at continuation, at a policy | $\mathbb T_{\succ,\pi}$ |
-| `stage.builder["dcsn", "arvl"]` | `dcsn_to_arvl` | constructs the value functions at arrival from those at decision | $\mathbb T_\prec$ |
-| `stage.builder.policy` | `policy` | constructs the policy, the controls as functions of the decision state | the policy builder |
+| `stage.builder["arvl_to_dcsn"]` | `arvl_to_dcsn` | carries the measure at arrival to the measure at decision | $\mathbb M_\prec$ |
+| `stage.builder["dcsn_to_cntn"]` | `dcsn_to_cntn` | carries the measure at decision to the measure at continuation, at a policy | $\mathbb M_{\succ,\pi}$ |
+| `stage.builder["cntn_to_dcsn"]` | `cntn_to_dcsn` | constructs the value functions at decision from those at continuation, at a policy | $\mathbb T_{\succ,\pi}$ |
+| `stage.builder["dcsn_to_arvl"]` | `dcsn_to_arvl` | constructs the value functions at arrival from those at decision | $\mathbb T_\prec$ |
+| `stage.builder["policy"]` | `policy` | constructs the policy, the controls as functions of the decision state | the policy builder |
 
 The title of a builder's card prints its pair and after it, in brackets, the id of its block; the policy builder's title prints its key alone, `POLICY BUILDER policy`:
 
 ```python
-decision = stage.builder["cntn", "dcsn"]
+decision = stage.builder["cntn_to_dcsn"]
 print(repr(decision))
-print(str(decision.denote()).splitlines()[0])
+print(str(decision.math).splitlines()[0])
 ```
 
 ```text
@@ -84,9 +84,9 @@ except KeyError as refusal:
 stage 'cons': no builder joins cntn → arvl; the builders are arvl → dcsn, dcsn → cntn, cntn → dcsn, dcsn → arvl, policy
 ```
 
-A pair that two builders join, as two forward blocks from arrival to decision may, is refused in the same way, and the refusal names the two builders, each with the key of its graph that reads it by the id of its block (§3). Where the construction refused the graph of one direction, a pair of that direction raises the construction's refusal, `NotConstructed` ([Refusals](../../reference/refusals.md)), while the pairs of the other direction still answer.
+When two blocks join the same pair, select each builder by its written block name. The pair alone raises a `KeyError` naming both blocks. Iterating over `stage.builder` yields unambiguous perch pairs and the key `"policy"` when one policy builder exists. For the written block names use `stage.builder.list()`. If construction refused an entire direction, the corresponding pair raises the construction’s refusal ([Refusals](../../reference/refusals.md)).
 
-The declared builders, the operators the blocks of the stage file denote as elaboration builds them, are read by the same pairs through `stage.declared`: `stage.declared["cntn", "dcsn"]`, `stage.declared.policy` and `stage.declared.bwd` answer as `stage.builder` does. The two differ as soon as a methods file adds a line: a derivative line the file adds stands at the Evaluation of the operative builder and not at the declared one's, and the lines of a solution method stand in the operative builder in place of the stage file's, `stage.declared` keeping each builder as the stage file states it ([Methodization](../../04-methodization.md) §5; [Binding verbs](09-binding-verbs.md); [A builder](04-builder.md) §2). The card of a declared builder prints no binding, nor do the cards of the blocks and the lines of the initial diagrams, so that no binding changes them; their `methods` answers the methods the stage binds within them, which the cards of `stage.builder` print.
+The **stage as declared** is the stage object before methodization, the declared or the parameterized **level** of a stage ([The layering steps](09-binding-verbs.md)), and its builders are the operators that the blocks of the stage file denote. Methodization, the call `stage.bind(source)` with the methods file, makes the **methodized stage**, the methodized level, which is the stage of the union of the stage file and its methods file and whose builders are read by the same keys; the levels made before it are left unchanged ([Methodization](../../04-methodization.md) §5). The two stages differ where a methods file adds a line. A derivative line that the methods file adds stands at the Evaluation of its builder in the methodized stage, and the lines of a solution method are the lines of their block, each line of the stage file that they replace staying in the block as a documentation line marked `!doc` ([A builder](04-builder.md) §2). The cards of the methodized stage, those of its blocks among them, print the methods bound within each piece, and `methods` answers them; the cards of the stage as declared print none.
 
 ## 2 The perch paths
 
@@ -109,7 +109,7 @@ perches = {"arrival": stage.arvl, "decision": stage.dcsn, "continuation": stage.
 for name, perch in perches.items():
     print(name)
     print(perch.builder.list())
-print(stage.dcsn.builder.bwd == stage.builder["cntn", "dcsn"])
+print(stage.dcsn.builder.bwd == stage.builder["cntn_to_dcsn"])
 ```
 
 ```text
@@ -172,7 +172,7 @@ BuildersGraph('cons', 'forward')
 Builder('cons', 'cntn_to_dcsn')
 ```
 
-The short form of a graph names the builders graph and its direction. A builders graph answers `list()`, its builders in order of application with the functions or measures each writes; `signature()`, the functions or measures it reads and those it writes, each with its type; `denote()`, its printed record, the operator the graph denotes with the builders within it; `diagram()`, its drawing, a `Drawing`; `obligations()`, the conditions its builders own together with those of the whole stage, each with its status; `methods`, the methods bound within it, which on this symbolic version are none ([Methods and places](07-methods.md) §3); and `graph`, the DisCoPy hypergraph, an object of the diagram library the package keeps its graphs in ([The initial diagrams](02-initial.md) §2).
+The short form of a graph names the builders graph and its direction. A builders graph answers `list()`, its builders in order of application with the functions or measures each writes; `signature()`, the functions or measures it reads and those it writes, each with its type; `.math`, its printed record, the operator the graph denotes with the builders within it; `diagram()`, its drawing, a `Drawing`; `obligations()`, the conditions its builders own together with those of the whole stage, each with its status; `methods`, the methods bound within it, which on this symbolic version are none ([Methods and places](07-methods.md) §3); and `graph`, the DisCoPy hypergraph, an object of the diagram library the package keeps its graphs in ([The initial diagrams](02-initial.md) §2).
 
 ```python
 print(stage.builder.bwd.list())
@@ -186,14 +186,14 @@ print(stage.builder.bwd.methods)
 ```
 
 ```text
-1  cntn_to_dcsn  builder  → 𝑉
+1  cntn_to_dcsn  builder  → 𝑉∼
 2  dcsn_to_arvl  builder  → 𝑉≺
-3  policy        builder  → 𝑐
-in         𝑉≻ : Xa → [−∞, ∞)
-out        𝑉≺ : Xm → ℝ
-out        𝑐(m_d) : 𝒫({c ∈ (Xm → ℝ₊₊) | c(m_d) ∈ Γ(m_d)})
+3  policy        builder  → 𝑐∼
+in         𝑉≻ : (a : Xa) → [−∞, ∞)
+out        𝑉≺ : (m : Xm) → ℝ
+out        𝑐∼(m_d) : 𝒫({c ∈ ((m_d : Xm) → ℝ₊₊) | c(m_d) ∈ Γ(m_d)})
 
-1  arvl_to_dcsn  builder  → μ
+1  arvl_to_dcsn  builder  → μ∼
 2  dcsn_to_cntn  builder  → μ≻
 in         μ≺ : finite measure on Xm × ℝ₊
 out        μ≻ : finite measure on Xa
@@ -202,72 +202,72 @@ Drawing
 none
 ```
 
-The policy stands on no [wire](02-initial.md) into the decision builder: the decision builder is the operator at a policy, and the policy's type is printed once, on the output of the policy builder, `𝑐(m_d)` above.
+The policy stands on no [wire](02-initial.md) into the decision builder: the decision builder is the operator at a policy, and the policy's type is printed once, on the output of the policy builder, `𝑐∼(m_d)` above.
 
-Read as one operator, the backward graph takes the value functions supplied at the continuation perch to those of the arrival perch, the stage's contribution to the Bellman operator. Its wires carry value functions, or sets of functions where an operation admits several: an operation of the kind `Argmax`, whose output is the set of maximizing policies, and an operation whose output is among the unknowns of its own rule, such as `identification:Pullback`, the identification of the policy builder once the methods file has brought the lines of the endogenous grid method, which equates the policy at the cash on hand of each saving with the candidate consumption there ([A builder](04-builder.md) §2; [Operations](../../reference/operations.md) §§1 and 4). An exact evaluation keeps such a set as it is, selecting no member. The policy builder states the policy, and which policy stands at the decision builder in a computation is stated at [methodization](07-methods.md). The policy is read where the control appears: in the law of motion, the aggregator and a conditional distribution of a decision builder, and in the push-forward of a forward decision builder, each of which the builder is stated at. An evaluation reads, selects and inserts no policy: it returns the field's function, and a set of feasible policies as that same set. The backward graph's printed record:
+Read as one operator, the backward graph takes the value functions supplied at the continuation perch to those of the arrival perch, the stage's contribution to the Bellman operator. Its wires carry value functions, or sets of functions where an operation admits several: an operation of the kind `Argmax`, whose output is the set of maximizing policies, and an operation whose output is among the unknowns of its own rule, such as `identification:Pullback`. In the methodized stage, whose policy block holds the lines of the endogenous grid method, that operation is the identification of the policy builder: it equates the policy at the cash on hand of each saving with the candidate consumption there ([A builder](04-builder.md) §2; [Operations](../../reference/operations.md) §§1 and 4). An exact evaluation keeps such a set as it is, selecting no member. The policy builder states the policy, and which policy stands at the decision builder in a computation is stated at [methodization](07-methods.md). The policy is read where the control appears: in the law of motion, the aggregator and a conditional distribution of a decision builder, and in the push-forward of a forward decision builder, each of which the builder is stated at. An evaluation reads, selects and inserts no policy: it returns the variable's function, and a set of feasible policies as that same set. The backward graph's printed record:
 
 ```python
-print(stage.builder.bwd.denote())
+print(stage.builder.bwd.math)
 ```
 
 ```text
 STAGE cons / BACKWARD BUILDERS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : Xa → [−∞, ∞)
+  in   𝑉≻  : (a : Xa) → [−∞, ∞)
        ──────────────────────────────────────────────────────────────────────
-  out  𝑉≺  : Xm → ℝ
-       𝑐   : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  out  𝑉≺  : (m : Xm) → ℝ
+       𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 At
-  𝑐  : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Operations
       cntn_to_dcsn
-      in: 𝑉≻                            out: 𝑉
+      in: 𝑉≻                            out: 𝑉∼
       ───────────────────────────────────────────────────────────────────────
-      rule: 𝑉 : Xm → [−∞, ∞)
+      rule: 𝑉∼ : (m_d : Xm) → [−∞, ∞)
 
    1    Pullback
-        in: 𝑉≻                          out: 𝑉≻ ∘ 𝑔≻(·, 𝑐)
+        in: 𝑉≻                          out: 𝑉≻ ∘ 𝑔≻(·, 𝑐∼)
         ─────────────────────────────────────────────────────────────────────
-        rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
+        rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐∼))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
 
    2    Aggregation
-        in: (1)                         out: 𝑉
+        in: (1)                         out: 𝑉∼
         ─────────────────────────────────────────────────────────────────────
-        rule: 𝑉(m_d) = 𝑢(𝑐(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
+        rule: 𝑉∼(m_d) = 𝑢(𝑐∼(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
 
    3    Evaluation
-        in: 𝑉                           out: 𝑉
+        in: 𝑉∼                          out: 𝑉∼
         ─────────────────────────────────────────────────────────────────────
-        rule: 𝑉 : Xm → [−∞, ∞)
-              D_{m_d}𝑉(m_d) = 𝑑𝑢(𝑐(m_d))
+        rule: 𝑉∼ : (m_d : Xm) → [−∞, ∞)
+              D_{m_d}𝑉∼(m_d) = 𝑑𝑢(𝑐∼(m_d))
 
       dcsn_to_arvl
-      in: 𝑉                             out: 𝑉≺
+      in: 𝑉∼                            out: 𝑉≺
       ───────────────────────────────────────────────────────────────────────
-      rule: 𝑉≺ : Xm → ℝ
+      rule: 𝑉≺ : (m : Xm) → ℝ
 
    4    Pullback
-        in: 𝑉                           out: 𝑉 ∘ 𝑔≺
+        in: 𝑉∼                          out: 𝑉∼ ∘ 𝑔≺
         ─────────────────────────────────────────────────────────────────────
-        rule: (𝑉 ∘ 𝑔≺)(m, l) = 𝑉(𝑔≺(m, l))
+        rule: (𝑉∼ ∘ 𝑔≺)(m, l) = 𝑉∼(𝑔≺(m, l))
 
    5    Aggregation
         in: (4)                         out: 𝑉≺
         ─────────────────────────────────────────────────────────────────────
-        rule: 𝑉≺ = 𝑉(𝑔≺(m, l))                             on (m, l) ∈ Xm × ℝ₊
+        rule: 𝑉≺ = 𝑉∼(𝑔≺(m, l))                            on (m, l) ∈ Xm × ℝ₊
 
    6    Evaluation
         in: 𝑉≺                          out: 𝑉≺
         ─────────────────────────────────────────────────────────────────────
-        rule: 𝑉≺ : Xm → ℝ
+        rule: 𝑉≺ : (m : Xm) → ℝ
 
       policy
-      in: 𝑉≻                            out: 𝑐
+      in: 𝑉≻                            out: 𝑐∼
       ───────────────────────────────────────────────────────────────────────
-      rule: 𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+      rule: 𝑐∼ : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
    7    Pullback
         in: 𝑉≻                          out: 𝑉≻ ∘ 𝑔≻
@@ -280,20 +280,20 @@ Operations
         rule: (m_d, c) ↦ 𝑢(c) + 𝑉≻(𝑔≻(m_d, c))
 
    9    optimality:Argmax
-        in: (8)                         out: 𝑐
+        in: (8)                         out: 𝑐∼
         ─────────────────────────────────────────────────────────────────────
-        rule: 𝑐(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]
+        rule: 𝑐∼(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]
 
   10    Evaluation
-        in: 𝑐                           out: 𝑐
+        in: 𝑐∼                          out: 𝑐∼
         ─────────────────────────────────────────────────────────────────────
-        rule: 𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+        rule: 𝑐∼ : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Conditions
-  cntn_to_dcsn:Aggregation       𝑉(m_d) ∈ [−∞, ∞)
+  cntn_to_dcsn:Aggregation       𝑉∼(m_d) ∈ [−∞, ∞)
   dcsn_to_arvl:Aggregation       𝑉≺(m) ∈ ℝ
   dcsn_to_arvl:Aggregation       𝑉≺(m, l) ∈ ℝ
-  policy.optimality:Aggregation  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[>] ∈ [−∞, −∞])
+  policy.optimality:Aggregation  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
   𝑢                              ¬(1 − ρ = 0)
   cntn_to_dcsn.marginal          marginal-reading: the right side of each
                                    derivative line equals the derivative, in
@@ -328,12 +328,12 @@ Definitions referenced
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
-The card names the policy under `At` and writes the law of motion at that policy out in its rules, `𝑉≻(𝑔≻(m_d, 𝑐(m_d)))`; on a version whose policy builder holds the lines of a solution method, it states the stage file's maximization under `Declared`, with the constructed output substituted ([A builder](04-builder.md) §2). The graph holds the chain of the two backward builders and, beside it, the policy builder, which reads a copy of the continuation functions. No wire joins the policy builder's output to the decision builder, whose pullback, aggregation or conditional distribution refers to the policy by a free name ([A builder](04-builder.md) §1), so the pieces form no chain: they stand in the order of their dependencies, each after every piece that writes a wire it reads, and the drawing shows the wiring.
+The card names the policy under `At` and writes the law of motion at that policy out in its rules, `𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))`; on the methodized stage, whose policy builder holds the lines of a solution method, it states the stage file's maximization, the documentation line of the policy block, under `Declared`, with the constructed output substituted ([A builder](04-builder.md) §2). The graph holds the chain of the two backward builders and, beside it, the policy builder, which reads a copy of the continuation functions. No wire joins the policy builder's output to the decision builder, whose pullback, aggregation or conditional distribution refers to the policy by a free name ([A builder](04-builder.md) §1), so the pieces form no chain: they stand in the order of their dependencies, each after every piece that writes a wire it reads, and the drawing shows the wiring.
 
-The forward graph is the operator on measures that a simulation, or the computation of a stationary distribution, iterates, and it is a chain: `arvl_to_dcsn` carries the arrival measure to the decision measure, and `dcsn_to_cntn` pushes that measure forward through the law of motion at the policy, the map `m_d ↦ 𝑔≻(m_d, 𝑐(m_d))`, taking as kernel data any conditional distribution of a shock that depends on the policy. Its printed record, the pieces of each builder in order of application:
+The forward graph is the operator on measures that a simulation, or the computation of a stationary distribution, iterates, and it is a chain: `arvl_to_dcsn` carries the arrival measure to the decision measure, and `dcsn_to_cntn` pushes that measure forward through the law of motion at the policy, the map `m_d ↦ 𝑔≻(m_d, 𝑐∼(m_d))`, taking as kernel data any conditional distribution of a shock that depends on the policy. Its printed record, the pieces of each builder in order of application:
 
 ```python
-print(stage.builder.fwd.denote())
+print(stage.builder.fwd.math)
 ```
 
 ```text
@@ -344,34 +344,44 @@ Signature
        ────────────────────────────────────────
   out  μ≻  : finite measure on Xa
 
+Forward interpretations
+  !var → !var
+    map  Compose the individual updates.
+    in   (m≺, l≺)
+    out  a≻
+  !measure → !measure
+    map  Compose the measure operations.
+    in   μ≺ on (m≺, l≺)
+    out  μ≻ on a≻
+
 At
-  𝑐  : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Operations
      arvl_to_dcsn
-     in: μ≺                             out: μ
+     in: μ≺                             out: μ∼
      ──────────────────────────────────────────
-     rule: μ : finite measure on Xm
+     rule: μ∼ : finite measure on Xm
 
   1    Pushforward
-       in: μ≺                           out: μ
+       in: μ≺                           out: μ∼
        ────────────────────────────────────────
-       rule: μ(B) = μ≺({m≺, l≺ ∈ Xm × ℝ₊ | 𝑔≺(m≺, l≺) ∈ B})
+       rule: μ∼(B) = μ≺({m, l ∈ Xm × ℝ₊ | 𝑔≺(m, l) ∈ B})
 
      dcsn_to_cntn
-     in: μ                              out: μ≻
+     in: μ∼                             out: μ≻
      ──────────────────────────────────────────
      rule: μ≻ : finite measure on Xa
 
   2    Pushforward
-       in: μ                            out: μ≻
+       in: μ∼                           out: μ≻
        ────────────────────────────────────────
-       rule: μ≻(B) = μ({m_d ∈ Xm | 𝑔≻(m_d, 𝑐(m_d)) ∈ B})
+       rule: μ≻(B) = μ∼({m_d ∈ Xm | 𝑔≻(m_d, 𝑐∼(m_d)) ∈ B})
 
 Conditions
   𝑢                         ¬(1 − ρ = 0)
-  policy.optimality         ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[>] ∈ [−∞, −∞])
-  cntn_to_dcsn:Aggregation  𝑉(m_d) ∈ [−∞, ∞)
+  policy.optimality         ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
+  cntn_to_dcsn:Aggregation  𝑉∼(m_d) ∈ [−∞, ∞)
   cntn_to_dcsn.marginal     marginal-reading: the right side of each
                               derivative line equals the derivative, in the
                               named coordinate, of the value the builder
@@ -414,19 +424,19 @@ print(repr(stage.builder.bwd.primitives["cntn_to_dcsn:Aggregation"]))
 ```text
 BuildersGraph('cons', 'backward', primitives)
 1  cntn_to_dcsn:Pullback          primitive
-2  cntn_to_dcsn:Aggregation       primitive  → 𝑉
-3  cntn_to_dcsn:Evaluation        primitive  → 𝑉
+2  cntn_to_dcsn:Aggregation       primitive  → 𝑉∼
+3  cntn_to_dcsn:Evaluation        primitive  → 𝑉∼
 1  dcsn_to_arvl:Pullback          primitive
-2  dcsn_to_arvl:Aggregation       primitive  → 𝑉
+2  dcsn_to_arvl:Aggregation       primitive  → 𝑉≺
 3  dcsn_to_arvl:Evaluation        primitive  → 𝑉≺
 1  policy:Pullback                primitive
 2  policy.optimality:Aggregation  primitive
-3  policy.optimality:Argmax       primitive  → 𝑐
-4  policy:Evaluation              primitive  → 𝑐
+3  policy.optimality:Argmax       primitive  → 𝑐∼
+4  policy:Evaluation              primitive  → 𝑐∼
 Operator('cons', 'cntn_to_dcsn:Aggregation')
 ```
 
-A primitive operator's name is its builder and its kind, `cntn_to_dcsn:Pullback`, with a number where one builder holds several of one kind; an operator that realizes one line of the file carries that line's address in place of the bare builder, `policy.optimality:Aggregation`. [Operations](../../reference/operations.md) lists the kinds an operator can be. A box that acts on every value function its block reads on one base carries no field in its name, whether that is one function or several: `cntn_to_dcsn:Pullback` and `dcsn_to_arvl:Pullback` each act on the one value their block reads. Where two boxes of one kind and one law of motion remain in one builder, because they act on functions of different states, each keeps in its name the field it acts on; no stage under `applications/` has two such boxes. The address of a line is the stable name: adding a statement to a file can merge two boxes of one kind into one box, whose name is then the builder's and no longer the line's, while the line's address is unchanged, which is why methods attach to lines.
+A primitive operator's name is its builder and its kind, `cntn_to_dcsn:Pullback`, with a number where one builder holds several of one kind; an operator that realizes one line of the file carries that line's address in place of the bare builder, `policy.optimality:Aggregation`. [Operations](../../reference/operations.md) lists the kinds an operator can be. A box that acts on every value function its block reads on one base carries no variable in its name, whether that is one function or several: `cntn_to_dcsn:Pullback` and `dcsn_to_arvl:Pullback` each act on the one value their block reads. Where two boxes of one kind and one law of motion remain in one builder, because they act on functions of different states, each keeps in its name the name of the value whose function it acts on; no stage under `applications/` has two such boxes. The address of a line is the stable name: adding a statement to a file can merge two boxes of one kind into one box, whose name is then the builder's and no longer the line's, while the line's address is unchanged, which is why methods attach to lines.
 
 The consumption stage writes no line marked `!node`, so its two finer grains hold the same boxes. The smooth-ambiguity savings stage `applications/smooth-ambiguity-savings/declaration/stages/sa_savings/sa_savings.bl` marks two, the risk and the ambiguity certainty equivalents that [A builder](04-builder.md) §4 reads, and its backward graph counts a different number of boxes at each grain:
 
@@ -450,7 +460,7 @@ Reaching a piece resolves its pair, its perch path or its name against the store
 
 ```python
 stored  = stage.dcsn.builder.bwd["pullback"].box
-again   = stage.builder["cntn", "dcsn"]["pullback"].box
+again   = stage.builder["cntn_to_dcsn"]["pullback"].box
 derived = stage.builder.bwd.primitives["cntn_to_dcsn:Pullback"].box
 print("the same box twice:     ", again is stored)
 print("a box of a finer grain: ", derived is stored, "but equal:", derived == stored)
@@ -495,3 +505,9 @@ dom_wires  (0,)
   policy         in (0,)  out (3,)
 cod_wires  (2, 3)
 ```
+
+## 6 Handlers of the graphs
+
+`stage.builder.handlers()` lists the handler entries of both builders graphs, one row per named place. A **handler** is the program computing an operator and everything inside it ([Handlers](../../04a-handlers.md)). `stage.builder.bwd.handlers()` limits the listing to the backward graph; `stage.builder.fwd.handlers()` limits it to the forward graph. Each answer is a `Rows` listing with columns `place` and `handler`, the address and the program name as the methods file writes them. Before any handler is named, the listing is empty and prints `none`.
+
+The read computes its answer from the stage's places and entries; no graph keeps a second copy. A handler named at a definition belongs to no builder and is absent from these listings. The graphs of `stage.initial` answer the same read for the operator places their boxes hold. [A builder](04-builder.md) §7 and [A piece](05-piece.md) §7 describe the read on a smaller piece.

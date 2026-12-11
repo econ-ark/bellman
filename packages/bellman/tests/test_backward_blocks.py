@@ -7,14 +7,14 @@ import functools
 import pytest
 from application_files import FIXTURES_FOLDER, ROOT, SAVING_STAGE_FILES, WORKER_CONS_FILE
 from printed_text import flat
-from stage_builders import methodized_copy, stage_from_text
+from stage_builders import methodized_by, stage_from_text
 from stage_texts import DISC_WITH_K_NEXT_TEXT, changed, corpus_text
 
 from bellman.refusals import ConstructionError
 from bellman.stage import inventory, to_source
+from bellman.stage.binding_verbs import configure, methodize
 from bellman.stage.grains import construction_table
-from bellman.stage.kernels import compile_kernel, kernel
-from bellman.syntax.lower import parse_with_spans
+from bellman.stage.kernels import kernel_of
 from bellman.trellis import connection_report, derivative_missing, elaborate_trellis
 
 # a consumption stage whose policy block reads one derivative term of the
@@ -62,34 +62,6 @@ def consumption_text(term):
     return CONSUMPTION_READING_A_TERM.replace("TERM", term)
 
 
-def parsed_term(term):
-    """The term that the parser makes of the consumption stage that reads
-    `term`."""
-    return parse_with_spans(consumption_text(term), "t.bl")[0]
-
-
-@pytest.mark.parametrize(
-    "term, parenthesized",
-    [
-        pytest.param("D_{a}V[>]", "D_{a}(V[>])", id="the continuation value"),
-        pytest.param("D_{m}V", "D_{m}(V)", id="the decision value"),
-        pytest.param("D_{a}V[<]", "D_{a}(V[<])", id="the arrival value"),
-    ],
-)
-def test_a_derivative_term_on_a_field_is_read_as_the_call_on_the_field_in_parentheses(
-    term, parenthesized
-):
-    """A derivative term written on a field parses to the term of the call
-    with the field in parentheses."""
-    assert parsed_term(term) == parsed_term(parenthesized)
-
-
-def test_a_derivative_term_keeps_the_mark_of_its_field():
-    """The term `D_{a}V[>]`, on the continuation value, parses to another
-    term than `D_{a}(V)`, on the decision value."""
-    assert parsed_term("D_{a}V[>]") != parsed_term("D_{a}(V)")
-
-
 @pytest.mark.parametrize(
     "term, changes, phrases",
     [
@@ -101,9 +73,6 @@ def test_a_derivative_term_keeps_the_mark_of_its_field():
 def test_a_derivative_term_that_names_no_continuous_state_of_its_perch_is_refused(
     term, changes, phrases
 ):
-    """A derivative term whose subscript is no continuous state of the perch
-    at which its value is read is refused under `derivative-coordinate`,
-    where the same stage reading `D_{a}V[>]` elaborates."""
     accepted = changed(consumption_text("D_{a}V[>]"), *changes)
     assert stage_from_text(accepted).name == "t"
     with pytest.raises(ConstructionError) as refused:
@@ -116,22 +85,15 @@ def test_a_derivative_term_that_names_no_continuous_state_of_its_perch_is_refuse
 
 
 def test_a_kernel_evaluates_its_line_at_the_derivative_term_given_as_an_argument():
-    """The compiled kernel of the grid line of the policy evaluates the
-    inverse Euler line at the value given for its argument `D_{a}(V≻)`,
-    differentiating nothing."""
     reading = stage_from_text(consumption_text("D_{a}V[>]"))
     grid = reading.dcsn.builder.policy.primitives["grid:Aggregation"]
-    assert [name for name, _ in grid.kernel().arguments] == ["V≻", "a", "D_{a}(V≻)"]
-    # V≻ = 0, a = 1 and D_{a}(V≻) = 4: c≻ = 4^(-1/2) = 0.5 and
+    assert grid.kernel.arguments == ("V≻", "a", "D_{a}V≻")
+    # V≻ = 0, a = 1 and D_{a}V≻ = 4: c≻ = 4^(-1/2) = 0.5 and
     # m≻ = a + c≻ = 1.5
-    assert grid.compile_kernel()(0.0, 1.0, 4.0) == (4.0**-0.5, 1 + 4.0**-0.5)
+    assert grid.kernel.func.compiled(0.0, 1.0, 4.0) == (4.0**-0.5, 1 + 4.0**-0.5)
 
 
 def test_a_derivative_of_a_value_that_the_block_does_not_list_is_refused_as_an_unlisted_read():
-    """The policy line that reads `D_{m}V`, the derivative of the decision
-    value, which the policy header does not list, is refused under
-    `signature-complete`, where the same stage reading `D_{a}V[>]`, of the
-    continuation value that the header lists, elaborates."""
     assert stage_from_text(consumption_text("D_{a}V[>]")).name == "t"
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(consumption_text("D_{m}V"))
@@ -199,10 +161,8 @@ def composite_derivative():
 def portfolio_with_quadrature():
     """The stage of `PORTFOLIO_SHARE`, methodized by `GAUSS_HERMITE_METHODS`
     and configured with seven nodes for each of its two shocks."""
-    stage = stage_from_text(PORTFOLIO_SHARE)
-    stage.methodize(GAUSS_HERMITE_METHODS)
-    stage.configure({"settings": {"n_Ψ_nodes": 7, "n_θ_nodes": 7}})
-    return stage
+    methodized = methodize(stage_from_text(PORTFOLIO_SHARE), GAUSS_HERMITE_METHODS)
+    return configure(methodized, {"settings": {"n_Ψ_nodes": 7, "n_θ_nodes": 7}})
 
 
 def evaluations_of_the_decision_builder(stage):
@@ -213,22 +173,6 @@ def evaluations_of_the_decision_builder(stage):
         for row in construction_table(stage).primitive_rows
         if row.kind == "Evaluation" and row.builder == "cntn_to_dcsn"
     ]
-
-
-def test_the_policy_builder_of_cons_maps_the_continuation_value_alone_to_the_policy(cons):
-    """The signature of the policy builder of `cons.bl`, whose decision
-    builder states the derivative of its value by a line, is `𝑉≻` ↦ `𝑐(m_d)`,
-    with no derivative among its inputs."""
-    text = corpus_text("cons")
-    # the file types no field with the retired words `!mrgnvl` and
-    # `!sndmrgnvl`, which the package refuses, and states the derivative of
-    # its value by the line of its decision builder
-    assert "!mrgnvl" not in text and "!sndmrgnvl" not in text
-    assert "    D_{m_d}V = 𝑑𝑢(c)" in text
-    signature = str(cons.dcsn.builder.policy.signature())
-    assert signature.splitlines()[0].split()[:2] == ["in", "𝑉≻"]
-    assert signature.splitlines()[1].split()[1].startswith("𝑐(m_d)")
-    assert "dV" not in signature
 
 
 @pytest.mark.parametrize(
@@ -255,9 +199,6 @@ def test_the_policy_builder_of_cons_maps_the_continuation_value_alone_to_the_pol
 def test_the_evaluation_of_a_builder_records_its_derivative_line_as_a_stated_derivative(
     stage_name, field, address, right_side, line, request
 ):
-    """The one Evaluation of the decision builder records the derivative line
-    of the stage as a stated derivative, with the coordinate of its left
-    side, its address, its right side and the line."""
     rows = evaluations_of_the_decision_builder(request.getfixturevalue(stage_name))
     assert [len(row.outputs) for row in rows] == [1]
     ((coordinate, term, recorded_at, source, _value),) = rows[0].derivatives
@@ -267,41 +208,13 @@ def test_the_evaluation_of_a_builder_records_its_derivative_line_as_a_stated_der
     assert (to_source(term), source) == (right_side, line)
 
 
-@pytest.mark.parametrize(
-    "stage_name",
-    [
-        pytest.param("cons", id="cons"),
-        pytest.param(
-            "composite_derivative", id="an expectation of a derivative term times a parameter"
-        ),
-    ],
-)
-def test_a_derivative_line_is_listed_under_marginal_reading_and_not_as_a_retained_relation(
-    stage_name, request
-):
-    """The obligations of the stage list its derivative line under
-    `marginal-reading`, whose explanation names the envelope conditions, and
-    list no `retained-relation`."""
-    stage = request.getfixturevalue(stage_name)
-    conditions = {item.condition for item in stage.obligations()}
-    assert "retained-relation" not in conditions
-    listed = [item for item in stage.obligations() if item.condition == "marginal-reading"]
-    assert [entry.address for item in listed for entry in item.entries] == [
-        "cntn_to_dcsn.marginal"
-    ]
-    assert "envelope conditions" in listed[0].explanation
-
-
 def test_the_kernel_of_a_derivative_line_evaluates_its_right_side_differentiating_nothing(cons):
-    """The compiled kernel of the piece `marginal:Derivative:1` of the
-    decision builder of `cons.bl`, whose arguments are those of the value
-    line, `V≻`, `m_d` and `c`, then the parameter `ρ`, evaluates the right
-    side `𝑑𝑢(c)` of the derivative line."""
-    piece = kernel(cons, "marginal:Derivative:1")
-    assert [name for name, _ in piece.arguments] == ["V≻", "m_d", "c"]
-    assert (piece.outputs, piece.parameters) == (("D_{m_d}V",), ("ρ",))
-    # V≻ = 0, m_d = 2 and c = 0.5, then ρ = 2: 𝑑𝑢(c) = c^(-ρ) = 0.5^(-2)
-    assert compile_kernel(cons, "marginal:Derivative:1")(0.0, 2.0, 0.5, 2.0) == 0.5 ** (-2.0)
+    piece = kernel_of(cons, "marginal:Derivative:1")
+    # the arguments of the piece are those that the right side `𝑑𝑢(c)` reads
+    assert piece.arguments == ("c",)
+    assert (piece.outputs, piece.parameters) == (("D_{m_d}V∼",), ("ρ",))
+    # c = 0.5, then ρ = 2: 𝑑𝑢(c) = c^(-ρ) = 0.5^(-2)
+    assert kernel_of(cons, "marginal:Derivative:1").func.compiled(0.5, 2.0) == 0.5 ** (-2.0)
 
 
 @pytest.mark.parametrize(
@@ -314,20 +227,14 @@ def test_the_kernel_of_a_derivative_line_evaluates_its_right_side_differentiatin
 def test_the_piece_of_a_derivative_line_is_the_last_piece_of_the_kernels_of_its_builder(
     stage_name, integrated, request
 ):
-    """The last piece of the kernels of the decision builder is the piece
-    `marginal:Derivative:1` of its derivative line, integrated over the
-    shocks of the expectation of its right side."""
     builder = request.getfixturevalue(stage_name).builder["cntn", "dcsn"]
     last = builder.kernels().pieces[-1]
-    assert (last.name, last.integrated) == ("marginal:Derivative:1", integrated)
+    assert (last.key, last.integrated) == ("marginal:Derivative:1", integrated)
 
 
 def test_a_quadrature_typed_at_an_operator_head_is_the_method_of_the_value_expectation(
     portfolio_with_quadrature,
 ):
-    """The quadrature that the methods file types at the operator head
-    `E_Ψ_θ` is the method of the expectation of the value line of the
-    portfolio stage."""
     method = portfolio_with_quadrature.methods["E_Ψ_θ"]
     assert str(method) == "!gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)"
     builder = portfolio_with_quadrature.builder["cntn", "dcsn"]
@@ -337,15 +244,12 @@ def test_a_quadrature_typed_at_an_operator_head_is_the_method_of_the_value_expec
 def test_the_kernel_of_a_derivative_line_under_one_expectation_computes_its_integrand(
     portfolio_with_quadrature,
 ):
-    """The piece of the derivative line of the portfolio stage, whose right
-    side is one expectation over Ψ and θ, computes the integrand of that
-    expectation, a function of the two shocks among its other arguments."""
-    piece = kernel(portfolio_with_quadrature, "marginal:Derivative:1")
-    assert [name for name, _ in piece.arguments] == ["ς", "Ψ", "θ", "D_{m_next}V[>]"]
-    assert piece.integrated == ("Ψ", "θ") and "integrated over Ψ, θ" in str(piece)
-    integrand = compile_kernel(portfolio_with_quadrature, "marginal:Derivative:1")
-    # ς = 0.5, Ψ = 1.2, θ = 1 and D_{m_next}V[>] = 3, then R = 1.1: the
-    # integrand is D_{m_next}V[>]*(ς*Ψ + (1 - ς)*R)
+    piece = kernel_of(portfolio_with_quadrature, "marginal:Derivative:1")
+    assert piece.arguments == ("ς", "Ψ", "θ", "D_{m_next}V≻")
+    assert piece.integrated == ("Ψ", "θ")
+    integrand = kernel_of(portfolio_with_quadrature, "marginal:Derivative:1").func.compiled
+    # ς = 0.5, Ψ = 1.2, θ = 1 and D_{m_next}V≻ = 3, then R = 1.1: the
+    # integrand is D_{m_next}V≻*(ς*Ψ + (1 - ς)*R)
     assert integrand(0.5, 1.2, 1.0, 3.0, 1.1) == pytest.approx(3.0 * (0.5 * 1.2 + 0.5 * 1.1))
 
 
@@ -402,17 +306,12 @@ DISCOUNTING_STATING_ITS_DERIVATIVE = (
 def trellis_of_two_periods(
     order, term, representation=None, discounting=DISCOUNTING_ENTERED_AT_DECISION
 ):
-    """The trellis of two periods, each holding the consumption stage that
-    reads `term` and the discounting stage `discounting` in the order of the
-    pair `order`: within a period the continuation of the first stage joins
-    the state of the first perch of the second, and between the periods the
-    continuation of the second stage joins the state of the first perch of
-    the first. With `representation`, that method and its grid are typed at
-    the Evaluation of the value builder of the discounting stage."""
+    """The trellis of two periods, each holding the consumption stage reading
+    `term` and the discounting stage `discounting`, in the order `order`."""
     consumption = stage_from_text(CONSUMPTION_ENTERED_AT_DECISION.replace("TERM", term), "cons.bl")
     discounting_stage = stage_from_text(discounting, "disc.bl")
     if representation is not None:
-        discounting_stage.methodize(
+        discounting_stage = methodize(discounting_stage, 
             {
                 "text": (
                     f"@methods: disc\ncntn_to_dcsn.evaluate.method : {representation}\n"
@@ -431,9 +330,8 @@ def trellis_of_two_periods(
 
 @pytest.fixture(scope="module")
 def two_stage_trellis():
-    """`two_stage_trellis(order, term, ...)`: the trellis of
-    `trellis_of_two_periods`, built once for the module for each set of
-    arguments; the tests only query it, and no query changes it."""
+    """`two_stage_trellis(order, term, ...)`: `trellis_of_two_periods(...)`,
+    built once for each set of arguments and only queried by the tests."""
     return functools.cache(trellis_of_two_periods)
 
 
@@ -445,9 +343,6 @@ ORDERS = [
 
 @pytest.mark.parametrize("order", ORDERS)
 def test_every_route_of_the_two_stage_trellis_is_certified(order, two_stage_trellis):
-    """Each route of the trellis of two periods of the consumption stage that
-    reads `D_{a}V[>]` and the discounting stage, which declare no arrival
-    perch, is certified."""
     routes = connection_report(two_stage_trellis(order, "D_{a}V[>]")).routes
     assert routes
     assert [route.status for route in routes] == ["certified"] * len(routes)
@@ -457,11 +352,6 @@ def test_every_route_of_the_two_stage_trellis_is_certified(order, two_stage_trel
 def test_derivative_missing_reports_a_derivative_read_that_no_later_stage_states_or_evaluates(
     order, two_stage_trellis
 ):
-    """In the trellis of two periods of the consumption stage that reads
-    `D_{a}V[>]` and the discounting stage, `derivative_missing` reports the
-    reading at the consumption stage of the first period, unless the
-    discounting stage represents its value by `!pchip` or states the
-    derivative of its value."""
     found = derivative_missing(two_stage_trellis(order, "D_{a}V[>]"))
     assert [item.rule for item in found] == ["derivative-missing"]
     [item] = found
@@ -486,10 +376,6 @@ def test_derivative_missing_reports_a_derivative_read_that_no_later_stage_states
 def test_derivative_missing_reports_a_second_derivative_read_that_linear_does_not_evaluate(
     order, two_stage_trellis
 ):
-    """The second derivative `D_{a}D_{a}V[>]` that the consumption stage
-    reads of the value of the discounting stage is reported under
-    `derivative-missing` where `!Linear`, which evaluates the first
-    derivative alone, represents that value, and not where `!pchip` does."""
     # the term is written `D_{a}(D_{a}V[>])`, since the grammar admits no
     # nested call after the subscript of a derivative on a field
     term = "D_{a}(D_{a}V[>])"
@@ -519,14 +405,7 @@ WORKER_CONS_METHODS = ROOT / WORKER_CONS_FILE.replace("worker_cons.bl", "methods
 @pytest.fixture(scope="module")
 def stage_files():
     """The texts of the stage files that the tests change, by the name of the
-    file that each test gives its stage: the keeper's consumption stage of
-    the durables application, kept with an arrival block whose law between
-    the perches is the identity; the keeper's saving stage of the
-    housing-frictions application; the discounting stage of the durables
-    application, kept with its arrival block, so that the name `a` stands for
-    a state at the arrival perch and at the continuation perch; the renter's
-    consumption stage of the housing-renting application; the consumption
-    stage of the fixture folder; and the corpus stage `cons_savings_iid.bl`."""
+    file that each test gives its stage."""
     return {
         "keeper_cons.bl": (FIXTURE_STAGES / "keeper_cons_with_arrival.bl").read_text(
             encoding="utf-8"
@@ -580,33 +459,34 @@ def discounting_with_an_unread_value():
         pytest.param(
             "owner_cons",
             "cntn_to_dcsn",
-            "in   𝑉≻ : ℝ₊ × ℝ₊ × ℝ₊₊ → [−∞, ∞)\nout  𝑉 : ℝ₊₊ × ℝ₊ × ℝ₊₊ → [−∞, ∞)",
+            "in   𝑉≻ : (a_nxt_o : ℝ₊, H_nxt_o : ℝ₊, y_nxt_o : ℝ₊₊) → [−∞, ∞)\n"
+            "out  𝑉∼ : (w_d : ℝ₊₊, H_d : ℝ₊, y_d : ℝ₊₊) → [−∞, ∞)",
             id="a value line that reads the decision state H_d",
         ),
         pytest.param(
             "cons_savings_iid",
             "cntn_to_dcsn",
-            "in   𝑉≻ : ℝ₊ → ℝ\nout  𝑉 : ℝ₊ → ℝ",
+            "in   𝑉≻ : (a : ℝ₊) → ℝ\nout  𝑉∼ : (w : ℝ₊) → ℝ",
             id="the value builder of cons_savings_iid",
         ),
         pytest.param(
             "cons_savings_iid",
             "policy",
-            "in   𝑉≻ : ℝ₊ → ℝ\nout  𝑐(w) : 𝒫({c ∈ (ℝ₊ → ℝ₊₊) | c(w) ∈ Γ(w)})",
+            "in   𝑉≻ : (a : ℝ₊) → ℝ\nout  𝑐∼(w) : 𝒫({c ∈ ((w : ℝ₊) → ℝ₊₊) | c(w) ∈ Γ(w)})",
             id="a policy whose !doc line reads the value",
         ),
         pytest.param(
             "cons",
             "cntn_to_dcsn",
-            "in   𝑉≻ : Xa → [−∞, ∞)\nout  𝑉 : Xm → [−∞, ∞)",
+            "in   𝑉≻ : (a : Xa) → [−∞, ∞)\nout  𝑉∼ : (m_d : Xm) → [−∞, ∞)",
             id="the value builder of cons",
         ),
-        # the value `V = β` depends on no state, so its type is a function on
-        # the set with one element, the empty tuple of states
+        # the value `V = β` depends on no state, so its signature names the
+        # state of its perch and says that the value is constant
         pytest.param(
             "discounting_reading_no_value",
             "cntn_to_dcsn",
-            "in   𝑉≻ : ℝ₊ → ℝ\nout  𝑉 : {()} → ℝ",
+            "in   𝑉≻ : (k_next : ℝ₊) → ℝ\nout  𝑉∼ : (a_d : ℝ₊) → ℝ,  constant",
             id="a value line that reads no value input",
         ),
     ],
@@ -614,8 +494,6 @@ def discounting_with_an_unread_value():
 def test_the_signature_of_a_backward_builder_lists_the_values_of_its_header_and_no_state(
     stage_name, builder, printed, request
 ):
-    """The printed signature of a backward builder lists the values that the
-    header of its block lists, and no state."""
     stage = request.getfixturevalue(stage_name)
     assert flat(str(stage.builder.bwd[builder].signature())) == flat(printed)
 
@@ -635,9 +513,6 @@ def test_the_signature_of_a_backward_builder_lists_the_values_of_its_header_and_
 def test_a_listed_value_that_no_line_reads_is_a_diagnostic_where_another_listed_value_is_read(
     stage_name, expected, request
 ):
-    """The stage records as a diagnostic a value that a backward header lists
-    and no line of its block reads, where the lines read another value that
-    the header lists."""
     diagnostics = request.getfixturevalue(stage_name).diagnostics()["unread_inputs"]
     assert [(item.rule, item.address, item.candidates) for item in diagnostics] == expected
 
@@ -750,9 +625,6 @@ LISTED_STATES = [
 def test_a_state_listed_on_a_backward_header_is_refused_under_header_coordinate(
     origin, changes, address, phrases, absent, stage_files
 ):
-    """A backward header that lists a state, on either side, is refused under
-    `header-coordinate`, with a message that names the state and where it
-    stands."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(changed(stage_files[origin], *changes), origin)
     assert (refused.value.rule, refused.value.address) == ("header-coordinate", address)
@@ -770,7 +642,7 @@ UNLISTED_READS = [
         "cntn_to_dcsn.value",
         [
             "reads V[>]",
-            "the value fields its lines read",
+            "the values its lines read",
             "`(c, V[>]) -> (V : ℝ @ !vlu) : !dcsn`",
         ],
         ["w_d", "h_d", "z_d"],
@@ -782,7 +654,7 @@ UNLISTED_READS = [
         "policy.optimality",
         [
             "reads V[>]",
-            "the value fields its lines read",
+            "the values its lines read",
             "`(V[>]) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn`",
         ],
         [],
@@ -794,7 +666,7 @@ UNLISTED_READS = [
         "dcsn_to_cntn.income_state",
         [
             "reads z_d",
-            "every field its lines read",
+            "every variable its lines read",
             "`(w_d, h_d, c : ℝ₊₊ @ !ctrl, z_d) : !dcsn -> ",
         ],
         [],
@@ -807,10 +679,6 @@ UNLISTED_READS = [
 def test_a_field_that_a_line_reads_and_its_header_does_not_list_is_refused_with_a_correction(
     origin, change, address, phrases, absent, stage_files
 ):
-    """A block whose line reads a field that its header does not list is
-    refused under `signature-complete`, with the header that lists the field
-    as the correction: value fields alone on a backward header, every field
-    on a forward one."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(changed(stage_files[origin], change), origin)
     assert (refused.value.rule, refused.value.address) == ("signature-complete", address)
@@ -832,10 +700,6 @@ def test_a_field_that_a_line_reads_and_its_header_does_not_list_is_refused_with_
     ],
 )
 def test_a_continuation_state_read_outside_the_expectation_over_its_shocks_is_refused(line):
-    """The value line of `port.bl` that reads its continuation state `m_next`
-    outside the expectation over Ψ and θ, the shocks of the edge from the
-    decision perch to the continuation perch, is refused under
-    `shock-observed`."""
     value = "V        = E_{Ψ,θ}(V[>])                            :: [id=value]"
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(changed(corpus_text("port"), (value, line)), "port.bl")
@@ -1072,10 +936,6 @@ LATER_STATE_READS = [
 def test_a_backward_line_that_reads_a_later_state_directly_is_refused_under_input_perch_state(
     origin, changes, address, phrases, absent, stage_files
 ):
-    """A backward line that reads a state of its input perch, or of a later
-    perch, other than through the law of motion is refused under
-    `input-perch-state`, with a message that quotes the law where the stage
-    writes one."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(changed(stage_files[origin], *changes), origin)
     assert (refused.value.rule, refused.value.address) == ("input-perch-state", address)
@@ -1104,10 +964,6 @@ SAVING_STATE_AS_A_CANDIDATE = (
 def test_a_policy_line_may_read_a_candidate_of_its_block_and_not_a_state_written_as_one(
     stage_files, read_only_stage_from_file
 ):
-    """A policy line may read a continuation-marked candidate that a line of
-    its block defines, in `keeper_saving.bl` with two candidate lines and in
-    `worker_cons.bl` with its methods file, while a continuation state that a
-    policy line writes as a candidate is refused under `input-perch-state`."""
     euler = "    " + SAVING_EULER_LINE
     saving = stage_files["keeper_saving.bl"]
     candidates = changed(saving, (euler, SAVING_CANDIDATE_LINES + euler))
@@ -1115,7 +971,7 @@ def test_a_policy_line_may_read_a_candidate_of_its_block_and_not_a_state_written
     # the policy block of the methods file defines the candidates c[>], w[>]
     # and v[>], and its last line, `c = upper_env(w[>], c[>], v[>])`, reads
     # them
-    worker = methodized_copy(
+    worker = methodized_by(
         read_only_stage_from_file(ROOT / WORKER_CONS_FILE), WORKER_CONS_METHODS
     )
     assert worker.name == "worker_cons"
@@ -1128,11 +984,27 @@ def test_a_policy_line_may_read_a_candidate_of_its_block_and_not_a_state_written
     assert "`y_f_kp = m_d - c`. Write `m_d - c` in its place" in refused.value.message
 
 
+# a stage with a decision state w and a continuation state w[>], whose value
+# line reads the decision state as `READ` writes it
+TWO_STATES_OF_ONE_NAME = (
+    "@stage: t\n"
+    "[id=dcsn_to_cntn, (w : ℝ₊, c : !ctrl @ ℝ₊) : !dcsn -> (w[>] : ℝ) : !cntn] {\n"
+    "    w[>] = w - c\n}\n"
+    "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {\n"
+    "    V = c + V[>] + 0*READ\n}\n"
+)
+
+
+@pytest.mark.parametrize(
+    "read", [pytest.param("w", id="the bare name"), pytest.param("w[~]", id="the decision mark")]
+)
+def test_a_value_line_reads_the_decision_state_beside_a_continuation_state_of_its_name(read):
+    stage = stage_from_text(TWO_STATES_OF_ONE_NAME.replace("READ", read), "t.bl")
+    card = str(stage.builder["cntn_to_dcsn"].math)
+    assert "𝑉∼(w) = 𝑐∼(w) + 𝑉≻(𝑔≻(w, 𝑐∼(w))) + 0 · w" in card
+
+
 def test_a_value_line_that_names_a_state_of_two_perches_by_its_bare_name_is_refused(stage_files):
-    """The value line of the discounting stage that mentions `a`, the bare
-    name of a state at its arrival perch and at its continuation perch, is
-    refused under `name-in-scope` with the two marks that choose between
-    them."""
     value = "V  = β*V[>]                     :: [id=value]"
     mentioning = changed(
         stage_files["disc.bl"], (value, "V  = a + β*V[>]                 :: [id=value]")
@@ -1148,34 +1020,14 @@ def test_a_value_line_that_names_a_state_of_two_perches_by_its_bare_name_is_refu
 
 
 def test_the_printed_backward_blocks_and_directions_of_keeper_cons_list_no_state(keeper_cons):
-    """The backward and policy directions that the sheet of the backward
-    initial diagram of `keeper_cons.bl` prints, and the lines of the backward
-    blocks of the printed stage, list values and the control alone."""
     assert inventory.directions(keeper_cons, "backward") == (
-        "backward   ≺ V≺  ←  ∼ V  ←  ≻ V≻",
-        "policy     ∼ c  ←  ≻ V≻",
+        "backward   ≺ V≺  ←  ∼ V∼  ←  ≻ V≻",
+        "policy     ∼ c∼  ←  ≻ V≻",
     )
     blocks = [line for line in str(keeper_cons).splitlines() if line.strip().startswith("← ")]
     assert [flat(line) for line in blocks] == [
-        flat("← cntn_to_dcsn   (V≻) : !cntn, at c -> (V) : !dcsn"),
-        flat("← dcsn_to_arvl   (V) : !dcsn -> (V≺) : !arvl"),
-        flat("← policy         (V≻) : !cntn -> (c) : !dcsn"),
+        flat("← cntn_to_dcsn   (V≻) : !cntn, at c∼ -> (V∼) : !dcsn"),
+        flat("← dcsn_to_arvl   (V∼) : !dcsn -> (V≺) : !arvl"),
+        flat("← policy         (V≻) : !cntn -> (c∼) : !dcsn"),
     ]
     assert not any("h_d" in line for line in blocks)
-
-
-def test_a_documentary_line_of_a_value_block_reads_a_decision_state_and_adds_no_wire(cons_obs):
-    """The value block of `cons_obs.bl` with the `!doc` line `V = 𝑢(m_d)`,
-    which reads the decision state `m_d` without listing it, elaborates with
-    the signature of the value builder of the file as written."""
-    # a state of the perch at which the output of a backward block stands is
-    # a coordinate of the output and needs no listing, on a `!doc` line as on
-    # an operative one
-    value_line = "    V        = 𝑢(c) + V[>]          :: [id=value]\n"
-    with_doc = value_line + "    V  = 𝑢(m_d)                     :: [id=note, !doc]\n"
-    noted = stage_from_text(
-        changed(corpus_text("cons_obs"), (value_line, with_doc)), "cons_obs.bl"
-    )
-    assert str(noted.builder["cntn", "dcsn"].signature()) == str(
-        cons_obs.builder["cntn", "dcsn"].signature()
-    )

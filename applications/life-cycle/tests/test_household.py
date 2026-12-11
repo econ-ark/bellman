@@ -9,6 +9,7 @@ import pytest
 
 from bellman.refusals import ConstructionError
 from bellman.trellis import connection_report
+from bellman.stage.binding_verbs import configure
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
 import household
@@ -23,6 +24,14 @@ def configured():
 
 def zero(z, a):
     return 0.0
+
+
+def terminal_inputs(trellis, **values):
+    """The terminal inputs of `trellis` that `solve` takes: each value under
+    the function reading of the variable of its name at the continuation
+    perch of the terminal stage."""
+    stage = trellis["periods"][0]["stages"]["terminal"]
+    return {stage.cntn[name].func: value for name, value in values.items()}
 
 
 def test_age_connections(configured):
@@ -57,19 +66,19 @@ def test_terminal_inputs_are_checked_before_compiling(configured, monkeypatch):
 
     monkeypatch.setattr(type(consumption.builder.policy), "kernels", unexpected_kernels)
     monkeypatch.setattr(household, "grid_points", unexpected_kernels)
-    for inputs, absent_or_invalid in (
-        ({"age": 8}, r"V\[>\]"),
-        ({"V[>]": zero}, "age"),
-        ({"V[>]": 0.0, "age": 8}, r"V\[>\]"),
-        ({"V[>]": zero, "age": 9}, "age"),
+    for values, absent_or_invalid in (
+        ({"age": 8}, r"V\[>\]|cntn\[\"V\"\]"),
+        ({"V": zero}, "age"),
+        ({"V": 0.0, "age": 8}, r"V\[>\]"),
+        ({"V": zero, "age": 9}, "age"),
     ):
         with pytest.raises(ConstructionError, match=absent_or_invalid) as error:
-            solve(configured, inputs, terminal_marginal=zero)
+            solve(configured, terminal_inputs(configured, **values), terminal_marginal=zero)
         assert error.value.rule == "continuation-input"
     with pytest.raises(TypeError, match="terminal asset derivative"):
-        solve(configured, {"V[>]": zero, "age": 8}, terminal_marginal=0.0)
+        solve(configured, terminal_inputs(configured, V=zero, age=8), terminal_marginal=0.0)
     with pytest.raises(ValueError, match="negative household age"):
-        solve(configured, {"V[>]": zero, "age": 7}, terminal_marginal=zero)
+        solve(configured, terminal_inputs(configured, V=zero, age=7), terminal_marginal=zero)
 
 
 def test_supplied_terminal_age_value_and_marginal(configured, monkeypatch):
@@ -79,10 +88,11 @@ def test_supplied_terminal_age_value_and_marginal(configured, monkeypatch):
         "inter_connectors": configured["inter_connectors"][:1],
     }
     supplied_age = 3
-    inputs = {"V[>]": lambda z, a: 4.0 + 2.0*a, "age": supplied_age}
+    inputs = terminal_inputs(short_trellis, V=lambda z, a: 4.0 + 2.0*a, age=supplied_age)
     actual, _, _ = solve(short_trellis, inputs, terminal_marginal=lambda z, a: 2.0)
     baseline, _, _ = solve(
-        short_trellis, {"V[>]": zero, "age": supplied_age}, terminal_marginal=zero
+        short_trellis, terminal_inputs(short_trellis, V=zero, age=supplied_age),
+        terminal_marginal=zero,
     )
     assert [period["ages"] for period in actual] == [(2,) * 4, (1,) * 4]
     assert actual[0]["policy_method"].method.name == "egm"
@@ -100,13 +110,13 @@ def test_supplied_terminal_age_value_and_marginal(configured, monkeypatch):
 
     def capture_endpoint(record, key, inputs):
         outputs = evaluate(record, key, inputs)
-        if key == "inverse_euler:Aggregation" and np.any(np.isposinf(inputs["D_{a_4}(V≻)"])):
+        if key == "inverse_euler:Aggregation" and np.any(np.isposinf(inputs["D_{a_4}V≻"])):
             endpoint_consumption.append(outputs["c≻"][:, 0])
         return outputs
 
     monkeypatch.setattr(household, "evaluate", capture_endpoint)
     with_infinite_bound, _, _ = solve(
-        short_trellis, {"V[>]": lambda z, a: np.sqrt(a), "age": 3},
+        short_trellis, terminal_inputs(short_trellis, V=lambda z, a: np.sqrt(a), age=3),
         terminal_marginal=sqrt_marginal,
     )
     (limit,) = endpoint_consumption
@@ -123,7 +133,7 @@ def test_consume_all_requires_a_flat_continuation_without_inverse_euler(configur
         if key in ("consume_all:Aggregation", "inverse_euler:Aggregation"):
             calls.append(key)
         if key == "inverse_euler:Aggregation":
-            assert np.all(inputs["D_{a_4}(V≻)"] > 0)
+            assert np.all(inputs["D_{a_4}V≻"] > 0)
         return evaluate(record, key, inputs)
 
     monkeypatch.setattr(household, "evaluate", checked_evaluate)
@@ -133,7 +143,8 @@ def test_consume_all_requires_a_flat_continuation_without_inverse_euler(configur
         "inter_connectors": configured["inter_connectors"][:1],
     }
     actual, _, _ = solve(
-        short_trellis, {"V[>]": lambda z, a: z, "age": 3}, terminal_marginal=zero
+        short_trellis, terminal_inputs(short_trellis, V=lambda z, a: z, age=3),
+        terminal_marginal=zero,
     )
     flat, positive = actual
     assert calls == ["consume_all:Aggregation", "inverse_euler:Aggregation"]
@@ -152,13 +163,16 @@ def test_consume_all_requires_a_flat_continuation_without_inverse_euler(configur
         (lambda z, a: a, lambda z, a: 1.0 if a == 0 else np.inf),
     ):
         with pytest.raises(ValueError, match="constant in assets.*positive discounted marginal"):
-            solve(short_trellis, {"V[>]": value, "age": 3}, terminal_marginal=marginal)
+            solve(
+                short_trellis, terminal_inputs(short_trellis, V=value, age=3),
+                terminal_marginal=marginal,
+            )
     assert calls == []
 
 
 def test_household_uses_the_terminal_grid_and_matches_indexed_by_age(configured):
     actual, assets, requirements = solve(
-        configured, {"V[>]": zero, "age": 8}, terminal_marginal=zero
+        configured, terminal_inputs(configured, V=zero, age=8), terminal_marginal=zero
     )
     (boundary,) = requirements
     assert boundary.condition == "continuation-input"
@@ -171,7 +185,7 @@ def test_household_uses_the_terminal_grid_and_matches_indexed_by_age(configured)
     last = configured["periods"][0]
     stages = last["stages"]
     changed_grid = 1.25 * expected_grid
-    terminal = stages["terminal"].configure({"settings": {"savings_grid": changed_grid.tolist()}})
+    terminal = configure(stages["terminal"], {"settings": {"savings_grid": changed_grid.tolist()}})
     short_trellis = {
         **configured,
         "periods": [{**last, "stages": {**stages, "terminal": terminal}}],
@@ -183,7 +197,7 @@ def test_household_uses_the_terminal_grid_and_matches_indexed_by_age(configured)
         sampled.append((z, a))
         return 0.0
 
-    inputs = {"V[>]": terminal_value, "age": 8}
+    inputs = terminal_inputs(short_trellis, V=terminal_value, age=8)
     record = terminal.builder["dcsn", "arvl"].kernels(inputs=inputs)
     grid = record.grids["dcsn_to_arvl.evaluate[V[<]]"]
     assert sampled == []
@@ -202,9 +216,8 @@ def test_income_at_the_previous_age_changes_the_solution(tmp_path):
     assert text.count(correct) == 1
     wrong = "𝑦(z_3, max((age_next - 2, 0)))"
     consumption.write_text(text.replace(correct, wrong), encoding="utf-8")
-    actual, _, _ = solve(
-        build(directory)[-1], {"V[>]": zero, "age": 8}, terminal_marginal=zero
-    )
+    trellis = build(directory)[-1]
+    actual, _, _ = solve(trellis, terminal_inputs(trellis, V=zero, age=8), terminal_marginal=zero)
     reference = solve_by_age(calibration(), savings_grid())
     difference = max(
         np.max(np.abs(held["consumption"] - expected["consumption"]))

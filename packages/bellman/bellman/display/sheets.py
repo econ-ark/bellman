@@ -196,14 +196,6 @@ def _over_width(groups):
     return any(len(line) > WIDTH for group in groups for line in group)
 
 
-def unlabeled(lines, indent=INDENT):
-    """Content with no label column: one line each at `indent`, wrapped."""
-    out = []
-    for text in lines:
-        out.extend(wrapped(text, indent))
-    return tuple(out)
-
-
 def filled(parts, separator, indent):
     """`parts` joined by `separator` and laid out from `indent`, broken between
     two parts and never inside one: a record's print may contain a space, as
@@ -281,10 +273,8 @@ def wrapped(text, indent):
 
 
 def _breakable_commas(text):
-    """The places after the commas at which an expression may continue on the
-    next line: the commas inside a bracket that is no interval, square or
-    bare and two-ended, `(0, 1)`. Each place follows its comma, so that the
-    comma stays with the coordinate or set member it closes."""
+    """The places just after the commas of `text` inside a bracket that is no
+    interval, square or bare (`(0, 1)`), at which a line may continue."""
     stack, found = [], []
     for place, character in enumerate(text):
         if character in OPENING:
@@ -339,21 +329,16 @@ def break_parts(text, indent=INDENT):
 
 
 def _broken(part, indent, is_named):
-    """One part of a line broken until each piece fits or nothing else can be
-    done. The divisions are tried in the order written: at the spaces outside
-    every bracket, around one parenthesized map or product, after the bar of a
-    comprehension, after the commas of one group; a declared set or tuple is
-    then kept whole; then at the products and arrows outside every bracket,
-    and within a bracketed group that ends the part. Each part a division
-    gives is broken again. Where none applies, the part is broken at the
-    spaces beside no map or product sign, and on a `PathLine` after each
-    `/`."""
+    """One part of a line broken, by the divisions in the order written, until
+    each piece fits at `indent` or nothing else can be done. A set written by
+    comprehension breaks at its bar before a map inside it is divided, so that
+    the parentheses of the map stand on one line."""
     if len(part) + indent <= WIDTH:
         return (part,)
     divided = (
         _space_division(part)
-        or _parenthesized_map_parts(part, indent)
         or _bar_parts(part)
+        or _parenthesized_map_parts(part, indent)
         or _comma_group_parts(part, indent)
     )
     if divided is None:
@@ -366,11 +351,8 @@ def _broken(part, indent, is_named):
 
 
 def _space_division(part):
-    """The parts of `part` between the spaces outside every bracket, where
-    there are two or more; where one of those parts is a lone arrow or product
-    sign, the parts between the spaces beside no such sign
-    (`_parts_keeping_maps_whole`), where there are two or more; None
-    otherwise."""
+    """The two or more parts of `part` between the spaces outside all brackets,
+    or, where one is a lone `→` or `×`, beside no such sign; None otherwise."""
     free = outer_space_parts(part)
     if len(free) < 2:
         return None
@@ -384,7 +366,7 @@ def outer_space_parts(text):
     """The parts of `text` between the spaces that stand outside every pair of
     brackets, parentheses and braces, each part carrying the space that opens
     it. A break at any other space would cut a subscript, a bracket or a
-    coordinate tuple in two — `E_{Ψ,` above `θ}`, `𝐴𝑀𝐵(m_d,` above `c)` — and
+    coordinate tuple in two — `E_{Ψ,` above `θ}`, `𝐴𝑀𝐵∼(m_d,` above `c)` — and
     read as two names."""
     return _split_at(
         text, (place for place in _outer_places(text) if place and text[place] == " ")
@@ -392,14 +374,18 @@ def outer_space_parts(text):
 
 
 def _parts_keeping_maps_whole(text):
-    """The ordinary-space parts of `text`, except that neither space beside a
-    map arrow or product sign is a break. Spaces within a long operand remain
-    available. Thus `A long set × B long set` may break within either set, but
-    never immediately before or after `×`."""
+    """The parts of `text` between its spaces, except a space beside a map
+    arrow or product sign, inside a short-form declared set or tuple, or
+    inside the named domain of a map, `(k : Xa) → ℝ`."""
     protected = [
         (pair.opened, pair.closed)
         for pair in _bracket_pairs(text)
         if _atomic_bracket(text[pair.opened : pair.closed + 1])
+        or (
+            pair.opening == "("
+            and text[pair.closed + 1 :].lstrip().startswith(("→", "⇉"))
+            and " : " in text[pair.opened : pair.closed + 1]
+        )
     ]
     places = []
     for place, character in enumerate(text):
@@ -417,8 +403,7 @@ def _parts_keeping_maps_whole(text):
 
 def _atomic_bracket(part):
     """Whether `part` is one short-form declared set or tuple, not a
-    comprehension. Such an object is moved beneath its label where necessary;
-    splitting its comma-separated print would read as two objects."""
+    comprehension."""
     text = part.strip()
     if len(text) < 2 or text[0] not in OPENING or text[-1] not in CLOSING:
         return False
@@ -432,10 +417,8 @@ def _atomic_bracket(part):
 
 
 def _parenthesized_map_parts(part, indent):
-    """The parts of `part` around one parenthesized map or product, the
-    outermost and longest of those that fit at `indent`, so that it stands
-    whole on a line of its own rather than a named finite set inside it being
-    cut; None where there is none, or where `part` fits."""
+    """The parts of `part` around its outermost and longest parenthesized map
+    or product that fits at `indent`; None where none does or `part` fits."""
     groups = []
     for pair in _bracket_pairs(part):
         inside = part[pair.opened + 1 : pair.closed]
@@ -454,10 +437,8 @@ def _parenthesized_map_parts(part, indent):
 
 
 def _bar_parts(part):
-    """A set written by comprehension, `{x ∈ X | condition}`, broken after its
-    bar, so that a continuation opens with the condition and never inside the
-    list of bound names. The bars used are the shallowest ones inside the
-    outermost bracket; `None` where there is none."""
+    """A set written by comprehension, `{x ∈ X | condition}`, broken after the
+    shallowest bars inside its outermost bracket; None where there is none."""
     text = part.strip()
     if not text or text[0] not in OPENING:
         return None
@@ -488,12 +469,8 @@ def _bar_parts(part):
 
 
 def _comma_group_parts(part, indent):
-    """The parts of one long subscript, tuple or argument list, broken after
-    its commas: the outermost and longest group with a comma at its own depth,
-    each comma on the line of the member it closes and the group's brackets
-    on its first and last parts, so that joining the parts gives `part` back.
-    A square-bracketed interval and a bare two-ended interval, `(0, 1)`, are
-    no such group; None where there is none, or where `part` fits."""
+    """`part` broken after the commas of its outermost and longest bracketed
+    group that is no interval; None where there is none or `part` fits."""
     groups = []
     for pair in _bracket_pairs(part):
         inside = part[pair.opened + 1 : pair.closed]
@@ -522,42 +499,21 @@ def _comma_group_parts(part, indent):
 
 def _map_division(part):
     """The parts of `part` between the products and arrows outside every
-    bracket, where there are two or more; None otherwise. A bare product
-    longer than even the body column has no comma at which it can continue;
-    each operator stays with the factor to its right, so that no line ends in
-    a dangling × or →."""
-    maps = outer_map_parts(part)
+    bracket, where there are two or more; None otherwise."""
+    maps = _split_at(
+        part,
+        (
+            place
+            for place in _outer_places(part)
+            if place and part[place] == " " and part[place + 1 : place + 3] in ("× ", "→ ")
+        ),
+    )
     return maps if len(maps) > 1 else None
 
 
-def outer_map_parts(text):
-    """The parts of a line of sets between the products and the arrows that
-    stand outside every pair of brackets, parentheses and braces, each part
-    carrying the separator that opens it. An arrow within a set — the map of a
-    comprehension, `{f : X → Y | …}` — is no break, since a sheet holds no set
-    broken across lines."""
-    return _split_at(
-        text,
-        (
-            place
-            for place in _outer_places(text)
-            if place and text[place] == " " and text[place + 1 : place + 3] in ("× ", "→ ")
-        ),
-    )
-
-
 def _within_one_bracket(part):
-    """The parts of the last bracketed group in a piece, where that group runs
-    to the end of the piece. This includes a bare group and an application such
-    as `required[condition](...)` or `𝒷({...})`.
-
-    The wrapper, the contents and the closing bracket remain literal pieces;
-    joining the result therefore gives `part` back. The contents break only at
-    spaces outside their nested groups, with maps and products kept whole. A
-    long comprehension can consequently wrap without splitting one of its
-    maps, while a short declared set remains untouched because this function is
-    reached only after the whole piece has exceeded the available width. None
-    where no such group ends the piece or its contents give no part."""
+    """The parts of `part` at the outer spaces inside the bracketed group that
+    ends it, maps and products kept whole; or None."""
     text = part.rstrip()
     last = [
         pair for pair in _bracket_pairs(text) if pair.depth == 0 and pair.closed == len(text) - 1
@@ -573,9 +529,7 @@ def _within_one_bracket(part):
 
 def _maps_whole(parts):
     """`parts` with the two sides of a map and the factors of a product joined
-    into one part, so that a break within a bracket never falls at an arrow or
-    at a product: `{f : X × Y → Z | …}` keeps `X × Y → Z` on one line, since
-    its two halves on two lines read as two sets."""
+    into one part."""
     whole = []
     for part in parts:
         if whole and (part.strip() in ("→", "×") or whole[-1].rstrip().endswith((" →", " ×"))):
@@ -586,12 +540,8 @@ def _maps_whole(parts):
 
 
 def _last_division(part, is_named):
-    """A part no division applies to: broken at every space beside no map or
-    product sign, so that even the last break keeps every map and product
-    chain whole (deep comprehensions reach this case when several nested
-    binders share one closing expression, and a bare space break would leave
-    `→` or `×` at a line boundary); a part with no space on a `PathLine`
-    after each `/`; otherwise whole."""
+    """A part broken at every space beside no map or product sign; one with no
+    space on a `PathLine` (`is_named`) after each `/`; otherwise whole."""
     if " " in part.strip():
         return _parts_keeping_maps_whole(part)
     if is_named and "/" in part.strip().rstrip("/"):
@@ -604,8 +554,7 @@ def _last_division(part, is_named):
 
 def _outer_places(text):
     """The places of the characters of `text` that stand outside every pair of
-    brackets, parentheses and braces, the brackets themselves left out; a
-    closing bracket with no opening one before it closes nothing."""
+    brackets, parentheses and braces, the brackets themselves left out."""
     depth = 0
     for place, character in enumerate(text):
         if character in OPENING:

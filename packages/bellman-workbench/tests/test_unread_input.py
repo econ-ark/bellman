@@ -9,7 +9,7 @@ the file and the line of the header, under the heading `Headers to check`,
 and the mark counts it among the problems to review and not among the
 errors. The fixture was re-recorded in unit D3 of Model Interface 0.9, since
 the policy header the earlier fixture read lists `V[>]` alone, which its line
-reads (AMD-MB-001).
+reads.
 """
 
 from __future__ import annotations
@@ -29,13 +29,13 @@ SENTENCE = "the header lists `W[>]`, which no line of the block reads"
 
 
 def test_item_4_a_listed_input_no_line_reads_is_listed_to_review_and_the_stage_is_drawn(
-    app_state, scratch_folder
+    open_in_app, scratch_folder
 ):
     stage = scratch_folder / CONS
     text = stage.read_text(encoding="utf-8")
     assert text.count(HEADER) == 1
     stage.write_text(text.replace(HEADER, LISTED), encoding="utf-8")
-    app_state(scratch_folder)
+    open_in_app(scratch_folder)
     app.open_file(CONS)
     app.run_loop()
     current = app.shown.value
@@ -76,4 +76,3 @@ def test_item_4_a_listed_input_no_line_reads_is_listed_to_review_and_the_stage_i
         assert line.attributes["data-severity"] == "warning"
     finally:
         rendered.close()
-        app.errors_open.value = False

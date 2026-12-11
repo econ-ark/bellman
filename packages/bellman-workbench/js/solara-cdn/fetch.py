@@ -1,20 +1,22 @@
 """Copies Solara's own interface files into Bellman Workbench's package
 (model interface specification 0.4, §8 G (5); unit G, G-D12): the files of
-three npm packages that the page of Solara 1.62.1 reads from a content
+two npm packages that the page of Solara 1.62.1 reads from a content
 delivery network, which Solara serves at /_solara/cdn/ from the folder
 SOLARA_ASSETS_PROXY_CACHE_DIR names, here bellman_workbench/solara-cdn/
 (command.server_environment).
 
 Each tarball is fetched from the npm registry and refused unless its digest
 is the integrity recorded below. The files copied are those Solara's page
-template names (solara/server/templates/solara.html.j2, lines 20, 27, 249,
-251 and 286) for ipywidgets 8, every file their stylesheets name by
+template names (solara/server/templates/solara.html.j2, lines 20, 249, 251
+and 286) for ipywidgets 8, every file their stylesheets name by
 url() except the font sources `fallback_sources` leaves out, and the
 application's chunks and license file; LICENSES.txt is written beside
-them. The files for ipywidgets 7 are not copied, because the package
-requires version 8 or later (pyproject.toml). Each file copied holds the
-bytes its tarball holds. No stylesheet is
-rewritten, so each still names the sources left out. Run with the
+them. The stylesheet that line 27 names is not copied, because the
+Workbench's server leaves that line out of the page
+(command.server_environment). The files for ipywidgets 7 are not copied,
+because the package requires version 8 or later (pyproject.toml). Each file
+copied holds the bytes its tarball holds. No stylesheet is rewritten, so
+each still names the sources left out. Run with the
 repository's interpreter from any directory:
 venv/bin/python packages/bellman-workbench/js/solara-cdn/fetch.py.
 It prints the rows of the record in README.md."""
@@ -34,17 +36,13 @@ from pathlib import Path
 
 WORKBENCH = Path(__file__).resolve().parents[2]
 TARGET = WORKBENCH / "bellman_workbench" / "solara-cdn"
-# the three packages, by the folder under TARGET Solara names each by, with
+# the two packages, by the folder under TARGET Solara names each by, with
 # the address of its tarball and the tarball's integrity as the npm
 # registry records them (read on 4 October 2026)
 PACKAGES = {
     "requirejs@2.3.6": (
         "https://registry.npmjs.org/requirejs/-/requirejs-2.3.6.tgz",
         "sha512-ipEzlWQe6RK3jkzikgCupiTbTvm4S0/CAU5GlgptkN5SO6F3u0UD0K18wy6ErDqiCyP4J4YYe1HuAShvsxePLg==",
-    ),
-    "font-awesome@4.5.0": (
-        "https://registry.npmjs.org/font-awesome/-/font-awesome-4.5.0.tgz",
-        "sha512-XGGY8CN/NT8e5fKOC/K7CESNQ3+2oYOfZqwZcKgEMtcmTiHtFIH+XZWRoU0HtcdwhtSkpWXLfTIUlTdJ4PhX8A==",
     ),
     "@widgetti/solara-vuetify3-app@5.2.0": (
         "https://registry.npmjs.org/@widgetti/solara-vuetify3-app/-/solara-vuetify3-app-5.2.0.tgz",
@@ -58,7 +56,6 @@ APP = "@widgetti/solara-vuetify3-app@5.2.0/dist/"
 # are copied and those of version 7 are not.
 NAMED = [
     "requirejs@2.3.6/require.js",
-    "font-awesome@4.5.0/css/font-awesome.min.css",
     APP + "fonts.css",
     APP + "main8.css",
     APP + "solara-vuetify-app8.min.js",
@@ -172,29 +169,18 @@ def head(files: dict[str, bytes], path: str) -> str:
 
 def notices(files: dict[str, bytes]) -> str:
     """LICENSES.txt: for each package its folder, its declared license, the
-    head comment of its file and the license's text: the MIT License as
-    Solara's own distribution holds it, and the SIL Open Font License 1.1 as
-    the notice of STIX Two Math beside the graph's bundle holds it. The
-    three tarballs hold no license file."""
+    head comment of its file and the license's text, the MIT License as
+    Solara's own distribution holds it. The two tarballs hold no license
+    file."""
     solara = metadata.distribution("solara-ui").read_text("licenses/LICENSE")
     # the license's terms, after its title and its copyright line
     mit = solara.split("\n\n", 2)[2]
-    stix = WORKBENCH / "bellman_workbench/public/flow/STIX-Two-Math-OFL.txt"
-    ofl = stix.read_text(encoding="utf-8")
-    ofl = ofl[ofl.index("SIL OPEN FONT LICENSE Version 1.1") :]
     sections = [
         "The license notices of Solara's own interface files, which Bellman Workbench"
         " serves from bellman_workbench/solara-cdn/, written by js/solara-cdn/fetch.py.",
         "requirejs@2.3.6\nlicense: MIT\n"
         + head(files, "requirejs@2.3.6/require.js")
         + "\n\nThe MIT License\n\nCopyright jQuery Foundation and other contributors\n\n"
-        + mit,
-        "font-awesome@4.5.0\nlicense: OFL-1.1 AND MIT\n"
-        + head(files, "font-awesome@4.5.0/css/font-awesome.min.css")
-        + "\n\nThe fonts under fonts/ are licensed under the SIL Open Font License 1.1,"
-        " and the stylesheet under the MIT License.\n\n"
-        + ofl
-        + "\n\nThe MIT License\n\n"
         + mit,
         "@widgetti/solara-vuetify3-app@5.2.0\nlicense: MIT\n"
         "A package of Solara's repository, github.com/widgetti/solara, whose license"

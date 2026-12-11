@@ -2,8 +2,8 @@
 Sort('sa_savings:cntn:V', 'field', perch='cntn', role='value', domain='ℝ₊₊', coordinates=('sa_savings:cntn:a',), derivatives=())
 Sort('sa_savings:dcsn:V', 'field', perch='dcsn', role='value', domain='ℝ₊₊', coordinates=('sa_savings:dcsn:m_d',), derivatives=())
 Sort('sa_savings:dcsn:c', 'field', perch='dcsn', role='control', domain='ℝ₊₊', coordinates=(), derivatives=())
-Sort('sa_savings:alias:cntn_to_dcsn.risk_ce:CE', 'field', perch=None, role='alias', domain=None, coordinates=(), derivatives=())
-Sort('sa_savings:alias:cntn_to_dcsn.ambiguity_ce:AMB', 'field', perch=None, role='alias', domain=None, coordinates=(), derivatives=())
+Sort('sa_savings:alias:cntn_to_dcsn.risk_ce:CE', 'field', perch=None, role='aux', domain=None, coordinates=(), derivatives=())
+Sort('sa_savings:alias:cntn_to_dcsn.ambiguity_ce:AMB', 'field', perch=None, role='aux', domain=None, coordinates=(), derivatives=())
 Sort('sa_savings:dcsn:m_d', 'field', perch='dcsn', role='state', domain='ℝ₊₊', coordinates=(), derivatives=())
 Sort('sa_savings:shck:Ψ', 'field', perch='shck', role='shock', domain='ℝ₊₊', coordinates=(), derivatives=())
 Sort('sa_savings:cntn:a', 'field', perch='cntn', role='state', domain='ℝ₊₊', coordinates=(), derivatives=())
@@ -29,8 +29,8 @@ Sort('policy.objective:Aggregation:result', 'function', perch=None, role='value'
 Sort('policy.objective:Argmax:c:result', 'function', perch='dcsn', role='control', domain='ℝ₊₊', coordinates=('sa_savings:dcsn:m_d',), derivatives=())
 Sort('sa_savings:measure:dcsn', 'measure', perch='dcsn', role='measure', domain=None, coordinates=('sa_savings:dcsn:m_d',), derivatives=())
 Sort('sa_savings:measure:cntn', 'measure', perch='cntn', role='measure', domain=None, coordinates=('sa_savings:cntn:a',), derivatives=())
-Sort('sa_savings:measure:dcsn:with-distribution:ν', 'measure', perch='dcsn', role='measure', domain=None, coordinates=('sa_savings:dcsn:m_d', 'sa_savings:shck:ν'), derivatives=())
-Sort('sa_savings:measure:dcsn:with-distribution:Ψ', 'measure', perch='dcsn', role='measure', domain=None, coordinates=('sa_savings:dcsn:m_d', 'sa_savings:shck:ν', 'sa_savings:shck:Ψ'), derivatives=())
+Sort('sa_savings:measure:dcsn:with-shock:ν', 'measure', perch='dcsn', role='measure', domain=None, coordinates=('sa_savings:dcsn:m_d', 'sa_savings:shck:ν'), derivatives=())
+Sort('sa_savings:measure:dcsn:with-shock:Ψ', 'measure', perch='dcsn', role='measure', domain=None, coordinates=('sa_savings:dcsn:m_d', 'sa_savings:shck:ν', 'sa_savings:shck:Ψ'), derivatives=())
 
 ==== conditions of the stage ====
 arithmetic-definedness (required): policy.objective:Aggregation; (1 − β) · c^(1 − ρ) + β · (policy.objective:Expectation:1(m_d, c)^(1/(1 − η)))^(1 − ρ) ∈ (0, inf]
@@ -43,7 +43,7 @@ expectation-integrability (required): cntn_to_dcsn.risk_ce:Expectation:1; cntn_t
     The integrand V[>]^(1 - γ) at cntn_to_dcsn.risk_ce must be integrable for cntn_to_dcsn.risk_ce:Expectation:1 under sa_savings:distribution:Ψ.
 expectation-integrability (required): cntn_to_dcsn.ambiguity_ce:Expectation:1; cntn_to_dcsn.ambiguity_ce; CE^(1 - η); sa_savings:distribution:ν
     The integrand CE^(1 - η) at cntn_to_dcsn.ambiguity_ce must be integrable for cntn_to_dcsn.ambiguity_ce:Expectation:1 under sa_savings:distribution:ν.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V(m_d) ∈ ℝ₊₊
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V∼(m_d) ∈ ℝ₊₊
     The equations at cntn_to_dcsn.value must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
 expectation-integrability (required): policy.objective:Expectation:2; policy.objective; V[>]^(1 - γ); sa_savings:distribution:Ψ
     The integrand V[>]^(1 - γ) at policy.objective must be integrable for policy.objective:Expectation:2 under sa_savings:distribution:Ψ.
@@ -242,28 +242,28 @@ the same as conditions of the stage
 
 ==== builders backward builder: listing ====
 cntn_to_dcsn
-  risk_ce → 𝐶𝐸(m_d, ν)
-    Pullback of 𝑉≻ along 𝑔 at 𝑐
+  risk_ce → 𝐶𝐸∼(m_d, ν)
+    Pullback of 𝑉≻ along 𝑔≻ at 𝑐∼
     Apply 𝐺 of the statement risk_ce, occurrence 1
     Expectation of the statement risk_ce under the distribution of Ψ
     Value aggregation 𝐺 of the statement risk_ce
-    Evaluation of 𝐶𝐸
-  ambiguity_ce → 𝐴𝑀𝐵(m_d)
+    Evaluation of 𝐶𝐸∼
+  ambiguity_ce → 𝐴𝑀𝐵∼(m_d)
     Apply 𝐺 of the statement ambiguity_ce, occurrence 1
     Expectation of the statement ambiguity_ce under the distribution of ν
     Value aggregation 𝐺 of the statement ambiguity_ce
-    Evaluation of 𝐴𝑀𝐵
+    Evaluation of 𝐴𝑀𝐵∼
   Value aggregation 𝐺
-  Evaluation of 𝑉
+  Evaluation of 𝑉∼
 policy
-  Pullback of 𝑉≻ along the law of motion 𝑔
+  Pullback of 𝑉≻ along the law of motion 𝑔≻
   Apply 𝐺 of the statement objective, occurrence 2
   Expectation of the statement objective under the distribution of Ψ
   Apply 𝐺 of the statement objective, occurrence 1
   Expectation of the statement objective under the distribution of ν
   Apply 𝐺 of the statement objective
   Argmax of the statement objective
-  Evaluation of 𝑐
+  Evaluation of 𝑐∼
 
 ==== builders backward builder: wiring ====
 inputs: sa_savings:function:cntn:V
@@ -366,27 +366,27 @@ policy
             writes: policy:Evaluation:c:result
 
 ==== builders backward sub-builder: listing ====
-risk_ce → 𝐶𝐸(m_d, ν)
-  Pullback of 𝑉≻ along 𝑔 at 𝑐
+risk_ce → 𝐶𝐸∼(m_d, ν)
+  Pullback of 𝑉≻ along 𝑔≻ at 𝑐∼
   Apply 𝐺 of the statement risk_ce, occurrence 1
   Expectation of the statement risk_ce under the distribution of Ψ
   Value aggregation 𝐺 of the statement risk_ce
-  Evaluation of 𝐶𝐸
-ambiguity_ce → 𝐴𝑀𝐵(m_d)
+  Evaluation of 𝐶𝐸∼
+ambiguity_ce → 𝐴𝑀𝐵∼(m_d)
   Apply 𝐺 of the statement ambiguity_ce, occurrence 1
   Expectation of the statement ambiguity_ce under the distribution of ν
   Value aggregation 𝐺 of the statement ambiguity_ce
-  Evaluation of 𝐴𝑀𝐵
+  Evaluation of 𝐴𝑀𝐵∼
 Value aggregation 𝐺
-Evaluation of 𝑉
-Pullback of 𝑉≻ along the law of motion 𝑔
+Evaluation of 𝑉∼
+Pullback of 𝑉≻ along the law of motion 𝑔≻
 Apply 𝐺 of the statement objective, occurrence 2
 Expectation of the statement objective under the distribution of Ψ
 Apply 𝐺 of the statement objective, occurrence 1
 Expectation of the statement objective under the distribution of ν
 Apply 𝐺 of the statement objective
 Argmax of the statement objective
-Evaluation of 𝑐
+Evaluation of 𝑐∼
 
 ==== builders backward sub-builder: wiring ====
 inputs: sa_savings:function:cntn:V
@@ -477,25 +477,25 @@ policy:Evaluation [Evaluation]
     writes: policy:Evaluation:c:result
 
 ==== builders backward primitive: listing ====
-Pullback of 𝑉≻ along 𝑔 at 𝑐
+Pullback of 𝑉≻ along 𝑔≻ at 𝑐∼
 Apply 𝐺 of the statement risk_ce, occurrence 1
 Expectation of the statement risk_ce under the distribution of Ψ
 Value aggregation 𝐺 of the statement risk_ce
-Evaluation of 𝐶𝐸
+Evaluation of 𝐶𝐸∼
 Apply 𝐺 of the statement ambiguity_ce, occurrence 1
 Expectation of the statement ambiguity_ce under the distribution of ν
 Value aggregation 𝐺 of the statement ambiguity_ce
-Evaluation of 𝐴𝑀𝐵
+Evaluation of 𝐴𝑀𝐵∼
 Value aggregation 𝐺
-Evaluation of 𝑉
-Pullback of 𝑉≻ along the law of motion 𝑔
+Evaluation of 𝑉∼
+Pullback of 𝑉≻ along the law of motion 𝑔≻
 Apply 𝐺 of the statement objective, occurrence 2
 Expectation of the statement objective under the distribution of Ψ
 Apply 𝐺 of the statement objective, occurrence 1
 Expectation of the statement objective under the distribution of ν
 Apply 𝐺 of the statement objective
 Argmax of the statement objective
-Evaluation of 𝑐
+Evaluation of 𝑐∼
 
 ==== builders backward primitive: wiring ====
 inputs: sa_savings:function:cntn:V
@@ -590,9 +590,9 @@ the same as initial forward: conditions
 
 ==== builders forward builder: listing ====
 dcsn_to_cntn
-  Extension of the measure by the distribution of ν
-  Extension of the measure by the distribution of Ψ
-  Push-forward through 𝑔 at 𝑐
+  Draw of the shock ν
+  Draw of the shock Ψ
+  Push-forward through 𝑔≻ at 𝑐∼
 
 ==== builders forward builder: wiring ====
 inputs: sa_savings:measure:dcsn
@@ -603,37 +603,37 @@ dcsn_to_cntn
     inside:
         inputs: sa_savings:measure:dcsn
         outputs: sa_savings:measure:cntn
-        dcsn_to_cntn:DistributionExtension:ν [DistributionExtension]
+        dcsn_to_cntn:ShockDraw:ν [ShockDraw]
             reads: sa_savings:measure:dcsn
-            writes: sa_savings:measure:dcsn:with-distribution:ν
+            writes: sa_savings:measure:dcsn:with-shock:ν
             refers to: sa_savings:distribution:ν, sa_savings:function:dcsn:c
-        dcsn_to_cntn:DistributionExtension:Ψ [DistributionExtension]
-            reads: sa_savings:measure:dcsn:with-distribution:ν
-            writes: sa_savings:measure:dcsn:with-distribution:Ψ
+        dcsn_to_cntn:ShockDraw:Ψ [ShockDraw]
+            reads: sa_savings:measure:dcsn:with-shock:ν
+            writes: sa_savings:measure:dcsn:with-shock:Ψ
             refers to: sa_savings:distribution:Ψ, sa_savings:function:dcsn:c
         dcsn_to_cntn:Pushforward [Pushforward]
-            reads: sa_savings:measure:dcsn:with-distribution:Ψ
+            reads: sa_savings:measure:dcsn:with-shock:Ψ
             writes: sa_savings:measure:cntn
             refers to: sa_savings:g:dcsn_to_cntn, sa_savings:function:dcsn:c
 
 ==== builders forward sub-builder: listing ====
-Extension of the measure by the distribution of ν
-Extension of the measure by the distribution of Ψ
-Push-forward through 𝑔 at 𝑐
+Draw of the shock ν
+Draw of the shock Ψ
+Push-forward through 𝑔≻ at 𝑐∼
 
 ==== builders forward sub-builder: wiring ====
 inputs: sa_savings:measure:dcsn
 outputs: sa_savings:measure:cntn
-dcsn_to_cntn:DistributionExtension:ν [DistributionExtension]
+dcsn_to_cntn:ShockDraw:ν [ShockDraw]
     reads: sa_savings:measure:dcsn
-    writes: sa_savings:measure:dcsn:with-distribution:ν
+    writes: sa_savings:measure:dcsn:with-shock:ν
     refers to: sa_savings:distribution:ν, sa_savings:function:dcsn:c
-dcsn_to_cntn:DistributionExtension:Ψ [DistributionExtension]
-    reads: sa_savings:measure:dcsn:with-distribution:ν
-    writes: sa_savings:measure:dcsn:with-distribution:Ψ
+dcsn_to_cntn:ShockDraw:Ψ [ShockDraw]
+    reads: sa_savings:measure:dcsn:with-shock:ν
+    writes: sa_savings:measure:dcsn:with-shock:Ψ
     refers to: sa_savings:distribution:Ψ, sa_savings:function:dcsn:c
 dcsn_to_cntn:Pushforward [Pushforward]
-    reads: sa_savings:measure:dcsn:with-distribution:Ψ
+    reads: sa_savings:measure:dcsn:with-shock:Ψ
     writes: sa_savings:measure:cntn
     refers to: sa_savings:g:dcsn_to_cntn, sa_savings:function:dcsn:c
 

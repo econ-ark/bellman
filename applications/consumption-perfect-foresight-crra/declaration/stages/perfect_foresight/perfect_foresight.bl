@@ -1,7 +1,7 @@
 @stage: perfect_foresight
 
 # Perfect foresight consumption with human wealth sent backward.
-# The decision field h includes this period's income; h[>] is the present
+# Human wealth h at decision includes this period's income; h[>] is the present
 # value of the next period's human wealth. The stage sends h*Γ/R backward.
 # The last period takes in zero. Feasibility reads h[>], with bound -h[>].
 

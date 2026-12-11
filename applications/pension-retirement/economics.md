@@ -62,9 +62,9 @@ worker's post-states `y_f` and `y_p` to its decision states. `trellis.yml`
 holds fifteen periods, the number the paper solves (§6.1). Its terminal
 period, `periods[0]`, is written out with a fourth stage,
 `declaration/stages/terminal/terminal.bl`, a connector from the six
-continuation fields that leave the period, both branches of
+continuation coordinates that leave the period, from both branches of
 `retire_choice` and the retiree's own savings, to the terminal stage's
-arrival fields `y_f_T` and `y_p_T`, and the connector of `period.yml`
+arrival coordinates `y_f_T` and `y_p_T`, and the connector of `period.yml`
 written again; the fourteen earlier periods repeat `period.yml`. One inter-period mapping carries the work branch to next
 period's `worker_saving`, and the retire branch and the retiree's savings
 to next period's `retiree_saving`, so no path leads back to work. The

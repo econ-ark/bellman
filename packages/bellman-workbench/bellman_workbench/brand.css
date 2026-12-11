@@ -51,10 +51,12 @@
      forward and decision to arrival backward, and a tint of ice over the
      lit navy, at 34 percent, for the policy builder (Q-D18). The segments
      alone take these colors; the builder's frame, the card's fill and
-     every other surface are unchanged. AMD-MI-001 §3a's rule that orange
-     marks a refusal alone is amended by this one use (S-D14). */
+     every other surface are unchanged. The rule that orange marks a
+     refusal alone is amended by this one use (S-D14). */
   --bl-graph-pair-cntn: var(--bl-orange);
   --bl-graph-pair-arvl: var(--bl-mint);
+  /* The handler mark and the cover line. */
+  --bl-graph-handler: var(--bl-ink-2);
   --bl-graph-pair-policy: color-mix(in srgb, var(--bl-ice) 34%, var(--bl-navy));
   /* The arrival perch's overlay. */
   --bl-graph-arrival: var(--bl-ice-2);
@@ -148,6 +150,7 @@
   --bl-t-code-name: 500 12.5px/18px var(--bl-face-code);
   --bl-t-small: 500 11px/16px var(--bl-face-ui);
   --bl-t-code-small: 400 11px/16px var(--bl-face-code);
+  --bl-t-code-small-name: 500 11px/16px var(--bl-face-code);
   /* Mark, the graph's smallest text (design pass 13 §3): the counts of a
      cable's wires, the band of a selected card and the attribution. */
   --bl-t-mark: 400 9.5px/12px var(--bl-face-code);
@@ -529,8 +532,7 @@ vscode-textfield, vscode-textarea, vscode-single-select {
 
 /* The page: the main bar across the first row, the regions on a grid
    under it, the status line across the foot, the window's ground the
-   chrome and no rule between the regions (spec 0.4 §§5.1 and 5.2;
-   AMD-MI-002 §3 rule 3; design pass 10 §2). The window has column gaps of
+   chrome and no rule between the regions. The window has column gaps of
    36 px, --bl-column-gap, as frame 7b has, and no outer margin: the left
    padding held the rail of unit L and left with it (design pass 10 §2),
    and the right padding of 60 px leaves too, so that the chrome runs to the
@@ -768,7 +770,7 @@ body:has(.bl-window) #loader-container {
   background: var(--bl-navy);
 }
 
-/* The main bar (design pass 10 §§2 and 3; AMD-MI-002 §3 rules 3 and 4): the
+/* The main bar: the
    first row of the window, 36 px high, across the folder's, the text's and
    the graph's columns, ending at the graph's column (spec 0.4 §5.1), on the
    ground with a hairline below, drawn as an inset shadow, so that the
@@ -927,9 +929,9 @@ button.bl-crumb:focus-visible {
 .bl-crumb-separator {
   color: var(--bl-ink-3);
 }
-/* What the path does not name of the selected occurrence (AMD-MI-002 §3
-   rule 5; design pass 10 §2): the occurrence the open file is bound as in
-   Code small, then the choice among the file's positions in the recipe,
+/* What the path does not name of the selected occurrence: the occurrence
+   the open file is bound as in Code small, then the choice among the
+   file's positions in the recipe,
    or the recipes that hold the file, each a link; it holds nothing while
    the path names the occurrence, and then takes no width (unit K,
    K-D30). */
@@ -1139,7 +1141,7 @@ button.bl-crumb:focus-visible {
 }
 
 /* The mark a thing refused keeps while its refusal stands, its sentence in
-   the list under the error mark (AMD-MI-002 §6a rule 1): a cell's input or
+   the list under the error mark: a cell's input or
    select, a row's input or select, and the entries of the box `add field`,
    a table's last row (unit L, L-D21), in an orange border; a text button
    in orange. */
@@ -1156,7 +1158,7 @@ button.bl-crumb:focus-visible {
 .bl-window vscode-toolbar-button.bl-refusal-mark {
   --vscode-icon-foreground: var(--bl-alarm);
 }
-/* The handles on the regions' edges (AMD-MI-002 §6 rule 2): each a strip
+/* The handles on the regions' edges: each a strip
    seven pixels across, from whose drag window.vue sizes the region. A
    handle on a right edge stands in its region, centered in the column gap
    after it (spec 0.4 §5.1); a handle on a top edge is centered on the
@@ -2186,8 +2188,7 @@ a.bl-term:hover {
   --bl-line-number: var(--bl-ice-3);
 }
 
-/* The BellmanType panel under the editor (model interface
-   specification 0.3, unit T, §4; AMD-MI-002 §5): its strip
+/* The BellmanType panel under the editor: its strip
    (.bl-inspector-strip, below; design pass 10 §4), which holds the
    buttons of the four tabs and the open file's name, then the tab shown:
    the three tables of Fields, or the rows of Parameters, Settings or Methods; the
@@ -2773,7 +2774,7 @@ span.bl-class-field {
    weight 500 on a line of 18 px (G.stageLine); and a wire's label, STIX
    Two Math, upright, at the port size on a line of 12 px (G.joinLine),
    since a function is in mathematical italic by its letters and a field's
-   name is roman (AMD-SG-012 §2). Every stack ends in a generic family. The
+   name is roman. Every stack ends in a generic family. The
    stage view, which opens at the reading scale where its width does not
    fit, keeps its labels' face, .bf-t-label, .bf-t-layer and
    .bf-t-boundary. */
@@ -2800,6 +2801,10 @@ span.bl-class-field {
    layout (design pass 13 §§2 and 3). */
 .bf-t-mark { font: var(--bl-t-mark); }
 .bf-t-small { font: var(--bl-t-small); }
+/* The two faces of a handler, which the region measures before the layout:
+   the package and the function. */
+.bf-t-handler { font: var(--bl-t-code-small); }
+.bf-t-handler-name { font: var(--bl-t-code-small-name); }
 .bl-view-host .bf-box, .bl-view-host .bf-layer {
   position: relative;
   width: 100%;
@@ -2832,6 +2837,10 @@ span.bl-class-field {
 .bl-view-host .bf-box:focus-visible,
 .bl-view-host .bf-layer:focus-visible,
 .bl-view-host .bf-toggle:focus-visible {
+  outline: 1px solid var(--bl-ink-1);
+  outline-offset: 2px;
+}
+.bl-view-host .bf-method-mark:focus-visible {
   outline: 1px solid var(--bl-ink-1);
   outline-offset: 2px;
 }
@@ -2926,6 +2935,80 @@ span.bl-class-field {
 .bl-view-host .bf-card > .bf-toggle.bf-chevron > .codicon,
 .bl-view-host .bf-layer:not(.bf-card) > .bf-toggle > .codicon {
   transform: scale(0.75);
+}
+/* The method mark: the Codicon gear at
+   three quarters, in ink-3, as the chevron of an open frame. In a box and
+   in a closed builder its target is 40 by 32 px at the top right corner,
+   and the glyph's center stands at (w - 14, 15). In an open frame its
+   target is 40 by 40 px, 46 px from the right edge, and the glyph's center
+   stands at (w - 54, 14). */
+.bl-view-host .bf-method-mark {
+  appearance: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  width: 40px;
+  height: 32px;
+  margin: 0;
+  padding: 7px 6px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--bl-ink-3);
+  cursor: pointer;
+}
+.bl-view-host .bf-layer:not(.bf-box) > .bf-method-mark {
+  top: 6px;
+  right: 46px;
+  height: 40px;
+  padding: 0;
+}
+.bl-view-host .bf-method-mark > .codicon {
+  transform: scale(0.75);
+  pointer-events: none;
+}
+/* The handler line: a row of 16 px across the piece, above the targets of
+   the method mark and of the chevron, in Code small and ink-3, cut with an
+   ellipsis. A box's line stands 29 px below its top edge, a closed
+   builder's 34 px, and an open frame's 32 px. */
+.bl-view-host .bf-handler-line {
+  position: absolute;
+  top: 29px;
+  left: 1px;
+  right: 1px;
+  z-index: 2;
+  box-sizing: border-box;
+  height: 16px;
+  padding: 0 9px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--bl-t-code-small);
+  color: var(--bl-ink-3);
+  cursor: inherit;
+}
+.bl-view-host .bf-box.bf-closed > .bf-handler-line {
+  top: 34px;
+}
+.bl-view-host .bf-layer:not(.bf-box) > .bf-handler-line {
+  top: 32px;
+  padding: 0 8px;
+}
+/* The cover line of an open frame: one line in the handler's ink, from
+   46 px below the frame's top edge to 8 px above its bottom edge, centered
+   under the handler mark. */
+.bl-view-host .bf-cover-line {
+  position: absolute;
+  top: 46px;
+  bottom: 8px;
+  left: 10px;
+  width: var(--bf-line, 1px);
+  background: var(--bl-graph-handler);
+  pointer-events: none;
 }
 /* The name of the graph's own Inputs and Outputs, centered in the box; in
    a trellis graph their joined ports' marks are drawn as a card's are, not
@@ -3064,7 +3147,7 @@ span.bl-class-field {
 .bl-view-host .bf-toggle > .codicon {
   pointer-events: none;
 }
-/* The legend of the graph drawn (AMD-MI-001, decisions A1-D2 and A1-D4):
+/* The legend of the graph drawn:
    the label of the collection, then a group for each kind of entry the
    graph holds, each after its title: the levels with their swatches, the
    bound methods, the marks with their sentences, the colors of the perch
@@ -3163,6 +3246,58 @@ span.bl-class-field {
 /* The sentence after a mark wraps where the legend is narrow. */
 .bl-legend-sentence {
   white-space: normal;
+}
+/* The legend's table of the places: three
+   columns 16 px apart, on lines of 20 px; the column titles in Small and
+   ink-3, the gear before `Method` and the handler mark before `Handler`;
+   the place in ink-2, the method in ink-1, and the handler in the two inks
+   of a handler line. */
+.bl-legend-places {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+  column-gap: var(--bl-s4);
+  align-self: stretch;
+  margin: 2px 0;
+  font: var(--bl-t-code-small);
+  line-height: 20px;
+  white-space: nowrap;
+}
+.bl-legend-places-head {
+  display: flex;
+  align-items: center;
+  font: var(--bl-t-small);
+  line-height: 20px;
+  color: var(--bl-ink-3);
+}
+.bl-legend-gear {
+  margin: 0 3px 0 -2px;
+  transform: scale(0.75);
+}
+.bl-legend-place { color: var(--bl-ink-2); }
+.bl-legend-method { color: var(--bl-ink-1); }
+.bl-legend-handler { color: var(--bl-ink-3); }
+.bl-legend-handler .bl-named-at-word,
+.bl-legend-handler .bl-none-named {
+  line-height: 20px;
+}
+/* The entry `Handler's boxes`: a cover line of 12 px, 3 px before the
+   swatch of a primitive operator, on one ground 20 px wide; its words in
+   Small and ink-2. */
+.bl-legend-ground:has(> .bl-legend-cover) {
+  width: 20px;
+  gap: 3px;
+  align-items: center;
+}
+.bl-legend-cover {
+  display: inline-block;
+  flex: none;
+  width: 1px;
+  height: 12px;
+  background: var(--bl-graph-handler);
+}
+.bl-legend-ground:has(> .bl-legend-cover) + .bl-legend-text {
+  font: var(--bl-t-small);
+  color: var(--bl-ink-2);
 }
 /* A perch's swatch is a line in its overlay's color, as the overlays draw
    lines, 3 px high across the swatch's 12 px, on its ground's middle. */
@@ -3517,6 +3652,125 @@ details[open] > .bl-fold-summary > .bl-closed-twistie {
   color: var(--bl-ink-1);
   text-decoration: underline;
 }
+/* One handler, in the graph, the popover,
+   Details and the legend: the handler mark, a bar of 3 by 11 px, 6 px
+   before the handler; the package in ink-3; the function in ink-1 at
+   weight 500. Two handlers on one line stand 12 px apart. */
+.bl-handler {
+  white-space: nowrap;
+}
+.bl-handler + .bl-handler {
+  margin-left: 12px;
+}
+.bl-handler-bar {
+  display: inline-block;
+  width: 3px;
+  height: 11px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  background: var(--bl-graph-handler);
+}
+.bl-handler-package {
+  color: var(--bl-ink-3);
+}
+.bl-handler-function {
+  font: var(--bl-t-code-small-name);
+  color: var(--bl-ink-1);
+}
+/* The entries of a place, in the popover and in Details: the place's name
+   in Code name and ink-1, a link without an underline at rest; then rows
+   of 16 px, 1 px apart, each its word in Small and ink-3 in a column of
+   51 px, or 64 px in Details, and its value 8 px after it in Code small and
+   ink-1. Two places stand 10 px apart. */
+.bl-place + .bl-place {
+  margin-top: 10px;
+}
+.bl-place-name {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  font: var(--bl-t-code-name);
+  color: var(--bl-ink-1);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.bl-place-name:hover {
+  color: var(--bl-ink-1);
+  text-decoration: underline;
+}
+.bl-entry-row {
+  display: grid;
+  grid-template-columns: var(--bl-entry-key, 51px) minmax(0, 1fr);
+  gap: 0 var(--bl-s2);
+  font: var(--bl-t-code-small);
+  color: var(--bl-ink-1);
+}
+.bl-place-name + .bl-entry-row {
+  margin-top: 2px;
+}
+.bl-entry-row + .bl-entry-row {
+  margin-top: 1px;
+}
+.bl-entry-key {
+  font: var(--bl-t-small);
+  color: var(--bl-ink-3);
+  white-space: nowrap;
+}
+.bl-entry-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bl-setting {
+  white-space: nowrap;
+}
+.bl-setting + .bl-setting {
+  margin-left: 4px;
+}
+.bl-setting-name {
+  color: var(--bl-ink-2);
+}
+.bl-setting-eq {
+  margin: 0 5px;
+  color: var(--bl-ink-3);
+}
+.bl-setting-value {
+  color: var(--bl-ink-1);
+}
+.bl-named-at {
+  white-space: nowrap;
+}
+.bl-named-at-word {
+  margin-right: 5px;
+  font: var(--bl-t-small);
+  color: var(--bl-ink-3);
+}
+.bl-named-at-place {
+  color: var(--bl-ink-2);
+}
+.bl-none-named {
+  font: var(--bl-t-small);
+  color: var(--bl-ink-3);
+}
+/* The body of Details: the rows Inputs, Outputs, At and Rule, each 24 px
+   high with its text 4 px from its top, as a row .bl-attribute stands; the
+   entries 8 px under them. The key column of both is 64 px, so that each
+   value starts 72 px from the text edge. */
+.bl-detail-rows, .bl-detail-places {
+  --bl-entry-key: 64px;
+}
+.bl-detail-row {
+  box-sizing: border-box;
+  min-height: var(--bl-row-h);
+  padding: var(--bl-s1) 0;
+}
+.bl-detail-places {
+  margin-top: var(--bl-s2);
+}
 .bl-source-line, .bl-definition-link, .bl-definition, .bl-link {
   white-space: pre-wrap;
 }
@@ -3622,7 +3876,7 @@ details[open] > .bl-fold-summary > .bl-closed-twistie {
 
 /* The choice after a save met a changed file, its box in orange, the mark
    of the refused save, whose sentence stands in the list under the error
-   mark (AMD-MI-002 §6a rule 1). */
+   mark. */
 .bl-choice {
   margin: var(--bl-s2) var(--bl-s3);
   padding: var(--bl-s1) var(--bl-s2);
@@ -4787,7 +5041,8 @@ details[open] > .bl-fold-summary > .bl-closed-twistie {
    prose line of 20 px; the explanation's Markdown with no margin above its
    first block or below its last, its strong emphasis at 600, its code in
    the mono face at the source text's size, and KaTeX's mathematics in
-   KaTeX's own faces, served from the package (public/codemirror/katex/). */
+   KaTeX's own faces, served from the package (solara-cdn/, where Solara's
+   stylesheet main8.css declares them). */
 .bl-editor .cm-tooltip.bl-note {
   box-sizing: border-box;
   max-width: 480px;
@@ -4916,6 +5171,51 @@ details[open] > .bl-fold-summary > .bl-closed-twistie {
   max-height: 60%;
   overflow-y: auto;
   font: var(--bl-t-label);
+}
+/* The popover of a method mark: the form
+   of an overlay of the page, over the graph, at least 8 px from each side
+   edge of the region. flow-canvas.js writes its top and left, and the
+   left of its caret. The caret is a square of 10 px turned by 45 degrees,
+   whose center stands on the popover's bottom edge, or on its top edge for
+   a popover below its piece. */
+.bl-view-host .bf-method-popover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 9px 12px 10px;
+  border: 1px solid var(--bl-control-border);
+  border-radius: var(--bl-radius);
+  background: var(--bl-raised);
+  box-shadow: var(--bl-overlay-shadow);
+  font: var(--bl-t-code-small);
+  color: var(--bl-ink-1);
+  text-align: left;
+  white-space: normal;
+  cursor: default;
+}
+.bl-view-host .bf-popover-caret {
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-right: 1px solid var(--bl-control-border);
+  border-bottom: 1px solid var(--bl-control-border);
+  background: var(--bl-raised);
+  transform: rotate(45deg);
+}
+.bl-view-host .bf-popover-below > .bf-popover-caret {
+  top: -6px;
+  bottom: auto;
+  border: 0;
+  border-top: 1px solid var(--bl-control-border);
+  border-left: 1px solid var(--bl-control-border);
 }
 .bl-view-host .bf-shared-list { width: min(360px, 100%); }
 .bl-view-host .bf-shared-list .bf-stage-item {
@@ -5461,6 +5761,35 @@ details[open] > .bl-fold-summary > .bl-closed-twistie {
 .bl-view-host .bf-toggle:not(.bf-chevron, .bf-builder-toggle):hover { color: var(--bl-ink-1); }
 .bl-view-host .bf-layer.bf-card { --bf-edge: var(--bl-control-border); }
 .bl-view-host .bf-box:hover, .bl-view-host .bf-card:hover { --bf-edge: var(--bl-ink-3); }
+/* The states of the signs. A method mark
+   under the pointer, in focus, lit or with its popover open is ink-1 with
+   no fill; a lit handler line prints the whole handler in ink-1. While
+   pressed, the glyph of the method mark and of a chevron stands 1 px lower
+   at its present scale. A box that the handler under the pointer covers
+   takes the edge of a box under the pointer; an output box keeps its
+   accent edge, then 1 px of its fill, then the ink-3 edge inside. */
+.bl-view-host .bf-method-mark:hover,
+.bl-view-host .bf-method-mark:focus-visible,
+.bl-view-host .bf-method-mark.bf-lit-sign,
+.bl-view-host .bf-method-mark.bf-mark-open {
+  color: var(--bl-ink-1);
+}
+.bl-view-host .bf-handler-line.bf-lit-sign .bl-handler-package {
+  color: var(--bl-ink-1);
+}
+.bl-view-host .bf-method-mark:active > .codicon,
+.bl-view-host .bf-layer:not(.bf-card) > .bf-toggle:active > .codicon {
+  transform: translateY(1px) scale(0.75);
+}
+.bl-view-host .bf-box.bf-covered {
+  --bf-edge: var(--bl-ink-3);
+}
+.bl-view-host .bf-box.bf-output.bf-covered {
+  box-shadow:
+    inset 0 0 0 var(--bf-line, 1px) var(--bf-edge),
+    inset 0 0 0 calc(2 * var(--bf-line, 1px)) var(--bl-navy),
+    inset 0 0 0 calc(3 * var(--bf-line, 1px)) var(--bl-ink-3);
+}
 .bl-view-host .bf-card > .bf-in,
 .bl-view-host .bf-card > .bf-out {
   position: absolute;

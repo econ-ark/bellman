@@ -1,17 +1,10 @@
 """The DisCoPy classes of a stage, their immutable subclasses, and the copy of
 a stage version's objects.
 
-`BellmanHypergraph` is the hypergraph class of a stage, and `Block` and
-`Builder` are the bubbles of a block of an initial diagram and of a builder
-of a builders graph; the public DisCoPy classes are not modified.
-`freeze_native` makes the immutable form of a value a stage holds, in which
-each DisCoPy object is an instance of the immutable subclass of its class.
-`copy_native` gives a new version its own objects, one copy of each object
-however often it is referred to. A scalar, a class and an empty tuple are
-held as they are. A mapping the two make is a `MappingProxyType`, which the
+The public DisCoPy classes are not modified. In the immutable form of a value
+a stage holds, each DisCoPy object is an instance of the immutable subclass of
+its class. A mapping the copier makes is a `MappingProxyType`, which the
 standard pickle writes as a call of `_mapping_proxy` on a plain dict.
-`_Encoder` and `_Decoder` write a bubble's interior as a JSON tree and read
-it back.
 """
 
 from __future__ import annotations
@@ -274,10 +267,7 @@ _FIELD_NAMES = {}
 
 def _kind_of(cls):
     """The kind of the values of class `cls`, tested in the order the copier
-    applies: a scalar or a class is held as it is; then a DisCoPy object, a
-    tuple or a list, a named tuple (a tuple subclass with `_fields`, such as
-    the `Diagnostic` the kept diagnostics hold), a set or a frozenset, a
-    mapping and a frozen record."""
+    applies."""
     if cls in _SCALARS or issubclass(cls, type):
         kind = _KEEP
     elif issubclass(cls, _NATIVE):
@@ -408,9 +398,8 @@ class _Copier:
         )
 
     def _copy_named_tuple(self, value, component, structural):
-        """A named tuple of the copies of its fields, of the value's own
-        class; the value itself where every field is kept and the walk does
-        not copy frozen objects."""
+        """A named tuple of the copies of its fields; the value itself where
+        every field is kept and the walk does not copy frozen objects."""
         copy = self.copy
         children = [copy(child, component, structural) for child in value]
         if not self.copy_frozen and all(a is b for a, b in zip(value, children)):
@@ -451,9 +440,9 @@ class _Copier:
 
 def _cached_properties(cls):
     """The names of the cached properties of `cls`, each name read where the
-    class and its bases first define it: the value an object remembers under
-    such a name is no data of the object, so the copier passes over it. An
-    identity remembers its spelling this way."""
+    class and its bases first define it."""
+    # the value an object remembers under such a name is no data of the
+    # object, so the copier passes over it
     names = _CACHED_PROPERTIES.get(cls)
     if names is None:
         first = {}
@@ -478,13 +467,8 @@ def _field_names(cls):
 
 
 def _check_native_wiring(value):
-    """The library constructor's consistency checks in one pass over the ports.
-
-    A public hypergraph may have had a box or a type changed after its
-    construction. These are the checks of ``Hypergraph.__init__`` on the
-    retained attributes, raising the same errors, without rebuilding the
-    port list once per port as the library does.
-    """
+    """The checks of ``Hypergraph.__init__`` on the retained attributes of
+    `value`, raising the same errors, in one pass over the ports."""
     cls = getattr(type(value), "_native_class", type(value))
     objects, arrows = cls.category.ob, cls.category.ar
     assert_isinstance(value.dom, objects)
@@ -519,19 +503,14 @@ def _check_native_wiring(value):
 
 
 def _mapping_proxy(entries):
-    """The read-only mapping over the dict `entries`. The reducer registered
-    below writes a mapping the copier makes as a call of this function, which
-    the standard pickle records by its module and name; pickle cannot record
-    the type `MappingProxyType` so, since it finds no `mappingproxy` among the
-    built-in names. `copy.deepcopy` reads the same reducer. Importing this
-    module registers the reducer with `copyreg` for `types.MappingProxyType`
-    in the whole Python process, so that `pickle` and `copy.deepcopy`, which
-    otherwise refuse a read-only mapping, then accept any read-only mapping
-    in that process and write it as this function applied to a copy of its
-    entries."""
+    """The read-only mapping over the dict `entries`."""
+    # pickle cannot record the type `MappingProxyType`, since it finds no
+    # `mappingproxy` among the built-in names
     return MappingProxyType(entries)
 
 
+# registered in the whole Python process, so that `pickle` and `copy.deepcopy`,
+# which otherwise refuse a read-only mapping, accept any read-only mapping
 copyreg.pickle(MappingProxyType, lambda proxy: (_mapping_proxy, (dict(proxy),)))
 
 

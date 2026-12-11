@@ -45,7 +45,9 @@ The word is the one of programming-language theory, where elaboration translates
 
 Two maps that a language model computes stand around the elaborator. The [[bellman_sym_writer|Bellman-SYM writer]] $\Upsilon_0 : M \to D$ writes a declaration from a description $M$ of the model in prose and displayed equations, named BellmanStageProse, and the [[prose_writer|prose writer]] $\Upsilon_1 : E \to M'$ writes a description from the elaborated stage's printed form. Each is a map and not the instruction text under which the model computes it, and the elaborator followed by the prose writer, $\Upsilon_1 \circ S$, is a reading of Υ in words. The Bellman-SYM writer works against Υ: many files have one meaning, and it must find one of them.
 
-## 2 What is interpreted
+<a id="2-what-is-interpreted"></a>
+
+## 2 Interpreted parts of a stage file
 
 An equation supplies its mathematical relationship. The header of a [block](../Bellman-Sym/01-stage.md#3-builder-blocks) supplies its declared inputs, outputs, domains, and information contexts; the [[signature|builder signature]] is derived from the [[operator]] the block denotes. Scope determines which occurrences a definition or expectation binds. A block name identifies the block; its spelling does not manufacture a transition or objective.
 
@@ -62,4 +64,4 @@ $$
 
 Here the $t_i$ are well-sorted syntactic arguments, $\omega$ is a constructor, and $\omega^{\mathcal B}$ is its declared interpretation. [[initial_algebra|Initial-algebra semantics]] states the setting in which this extension is unique. Binding and equations imposed on syntax require their own treatment; the display alone does not provide it.
 
-Reading the stage's [[field|fields]] as functions of its states additionally needs conditions such as state sufficiency, integrability, and a measurable feasible policy. These obligations are distinct from grammar checks and from the correctness of a software implementation. [Semantics](../bellman-calculus/APPX-A-SEMANTICS.md) and the [construction account](../Bellman-Sym/API/stage/01-the-stage.md) distinguish these responsibilities.
+Representing the stage's [[field|variables]] by functions of the states of their perches additionally needs conditions such as state sufficiency, integrability, and a measurable feasible policy. These obligations are distinct from grammar checks and from the correctness of a software implementation. [Semantics](../bellman-calculus/APPX-A-SEMANTICS.md) and the [construction account](../Bellman-Sym/API/stage/01-the-stage.md) distinguish these responsibilities.

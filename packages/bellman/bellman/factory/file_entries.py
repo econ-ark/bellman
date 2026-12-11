@@ -3,40 +3,11 @@ recipe, the trellis file and the period files, and the calibration, settings
 and methods files they name.
 
 An entry is reached by its address, written as the factory's refusals write
-one, keys joined by "." and indices in brackets, `stages.cons.methods.all[0]`
-or `periods[0].connectors[0]`, a key that holds a "." or a bracket written in
-quotes, `periods[0].stages['cons']`, or given as a sequence of keys and
-indices. `entry_span` answers the lines and the columns at which the entry's
-value is written, counted from one, the columns in code points, as a stage
-file's spans count them; `entry_value` answers the value as the package's
-reader of YAML files reads it (`stage.sources.TagPreservingLoader`), every
-tag kept, the whole document for the empty address; `replace_entry` answers
-the text with the characters of the entry's value alone replaced by a
-string, within the value's quotes where it is quoted, or by a number, a
-boolean or a tag, written plain, so that every comment, every other entry
-and the layout stay as written and no parsed mapping is written back (the
-model interface's specification 0.3, §3.2, and AMD-MI-002 §5);
-`append_to_mapping` and `append_to_sequence` answer the text with one entry
-added at the end of the mapping or the list at an address, every other
-character kept as well; `insert_in_sequence` answers it with one item placed
-before the item at an index of a list, and `split_entry` with an entry that
-writes `repeat: n` written twice, its two repeats summing to n, every other
-character kept again; `remove_from_sequence` and `remove_from_mapping`
-answer it with one item of a list, or one key of a mapping, taken out, the
-collection written `[]` or `{}` where its only entry goes; and `written_at`
-moves an address of the expanded trellis, `periods[h]…` or
-`inter_connectors[h]…`, to the file and the address at which a trellis
-file, or the period file one of its entries names, writes it, the reverse
-of the expansion of `loading.read_trellis_file`. `period_entries` answers,
-for each period, the entry that writes it and the periods that entry
-writes, and `connector_entry` the file, the address and the text of the
-line a drag from an unjoined writing port of the trellis graph to a reading
-port types.
-The single-entry queries and writers refuse an absent address with a
-KeyError naming the step, and unreadable YAML with a ValueError.
-`written_spans` resolves several expanded addresses together, returning
-the source path and span of each, or None where that source is unavailable.
-"""
+one, keys joined by "." and indices in brackets, `periods[0].connectors[0]`,
+a key that holds a "." or a bracket written in quotes, or given as a
+sequence of keys and indices. The single-entry queries and writers refuse
+an absent address with a KeyError naming the step, and unreadable YAML with
+a ValueError."""
 
 from __future__ import annotations
 
@@ -137,8 +108,7 @@ def _address(path):
 
 def _composed(text):
     """The node tree of a YAML text as the package's reader composes it; a
-    text that does not read is refused with a ValueError, and so is a text
-    nested deeper than the reader can follow."""
+    text that does not read is refused with a ValueError."""
     try:
         return yaml.compose(text, Loader=TagPreservingLoader)
     except yaml.YAMLError as error:
@@ -148,12 +118,9 @@ def _composed(text):
 
 
 def _node_at(text, address):
-    """The node of the value at `address` in a YAML text: a key of a mapping,
-    an index of a sequence; a scalar stands for a list of itself at index
-    0, as the recipe's reader takes a list written as one name. A step the
-    text does not hold is refused with a KeyError, and a text that does not
-    read, or is nested deeper than the reader can follow, with a ValueError
-    (`_composed`)."""
+    """The node of the value at `address` in a YAML text, a scalar standing
+    for a list of itself at index 0."""
+    # the recipe's reader takes a list written as one name
     return _node_in(_composed(text), address)
 
 
@@ -186,12 +153,10 @@ def _node_in(node, address):
 
 def _value_end(node, text):
     """The index in `text` just after the last character of the value of
-    `node`: a block mapping or a block sequence ends where its last item
-    ends, a block scalar, written after "|" or ">", before its trailing line
-    breaks, and every other node, a plain or quoted scalar, a flow
-    collection or an empty value, where the YAML composer ends it. The
-    composer ends a block collection at the next token, after the comments
-    that follow it, and a block scalar after its trailing line breaks."""
+    `node`."""
+    # the YAML composer ends a block collection at the next token, after the
+    # comments that follow it, and a block scalar after its trailing line
+    # breaks
     # the composer gives a block collection the flow style False, and a
     # sequence written at its key's indentation the flow style None
     if isinstance(node, yaml.MappingNode) and not node.flow_style and node.value:
@@ -256,11 +221,10 @@ def entry_value(text, address=()):
 
 def _value_at(value, address):
     """The value at `address` within `value`, a document as `entry_value`
-    reads it: a key of a mapping, an index of a list; a scalar stands for a
-    list of itself at index 0. A step the document does not hold is refused
-    with a KeyError."""
+    reads it, a scalar standing for a list of itself at index 0."""
     for step in entry_path(address):
         if isinstance(step, int):
+            # the recipe's reader takes a list written as one name
             if not isinstance(value, (list, dict)) and step == 0:
                 continue
             if not isinstance(value, list) or step >= len(value):
@@ -286,8 +250,7 @@ def _with_value(value, path, written):
 
 def _quoted(written, quote):
     """The string `written` within the quotes `quote`, a single or a double
-    quote, escaped as YAML reads it there: a single quote doubled within
-    single quotes, and within double quotes the escapes JSON writes."""
+    quote, escaped as YAML reads it there."""
     if quote == "'":
         return "'" + written.replace("'", "''") + "'"
     return json.dumps(written, ensure_ascii=False)
@@ -295,17 +258,7 @@ def _quoted(written, quote):
 
 def _plain(written, address):
     """The text that writes the number, the boolean or the tag `written`
-    plain, and the words for its kind, `("1.0e-05", "a number")`. A number,
-    an int or a float, and a boolean are written as YAML writes them,
-    `0.95`, `400`, `1.0e-05`, `true`; a tag, given as `entry_value` reads a
-    tagged scalar, `{"__yaml_tag__": "egm", "value": ""}`, is written as "!"
-    and the tag, followed by its value after one space where the value is
-    not empty, `!egm` or `!path grid.yml`. A value of any other kind is
-    refused with a ValueError naming `address` and the value's kind, `a
-    list`, `a mapping`, `a tag on a collection` (a tag written on a list or
-    a mapping) or `a value of type <name>`, and not the value's text, whose
-    length for a list or a mapping read through aliases grows exponentially
-    with the levels of aliases."""
+    plain, and the words for its kind, `("1.0e-05", "a number")`."""
     if isinstance(written, bool):
         return ("true" if written else "false"), "a boolean"
     if isinstance(written, (int, float)):
@@ -335,6 +288,9 @@ def _plain(written, address):
         kind = "a tag on a collection"
     else:
         kind = f"a value of type {type(written).__name__}"
+    # the refusal names the kind and not the value's text, whose length for a
+    # list or a mapping read through aliases grows exponentially with the
+    # levels of aliases
     raise ValueError(
         f"{kind} is no string, int, float, boolean or tag, and cannot be written at {address!r}"
     )
@@ -351,8 +307,8 @@ def replace_entry(text, address, written):
     a tag, given as `entry_value` reads one, `{"__yaml_tag__": "egm",
     "value": ""}`, plain as "!" and the tag, followed by its value after one
     space where the value is not empty, `!egm` or `!path grid.yml`; each
-    replaces the value's quotes as well where the value is quoted
-    (AMD-MI-002 §5). Every other character of the text is kept, so that the
+    replaces the value's quotes as well where the value is quoted.
+    Every other character of the text is kept, so that the
     comments, the other entries and the layout stay as written. The result
     is read back, and one in which the entry does not read as `written`, or
     another entry changed, is refused with a ValueError, as is a value of
@@ -409,9 +365,7 @@ def replace_entry(text, address, written):
 
 def _shape(node, within=()):
     """What the node `node` composes to, its tags and its scalar values in
-    nested tuples, without its styles and its positions. A node met again
-    inside itself through an alias answers `("recursive",)`; None, which an
-    empty text composes to, answers None."""
+    nested tuples, without its styles and its positions."""
     if node is None:
         return None
     if any(node is held for held in within):
@@ -435,26 +389,18 @@ def _entries(node):
 
 def _with_line_after(text, number, line):
     """`text` with `line` on a line of its own after its line `number`,
-    counted from one as `entry_span` counts lines, so that a comment ending
-    that line stays on it. The new line ends as that line does; after a last
-    line that has no line ending, it ends with a carriage return and a line
-    feed where another line of the text ends so, and with a line feed
-    otherwise."""
+    counted from one as `entry_span` counts lines."""
     breaks = list(_LINE_BREAK.finditer(text))
     if number <= len(breaks):
         after = breaks[number - 1]
         return text[: after.end()] + line + after.group() + text[after.end() :]
-    newline = "\r\n" if "\r\n" in text else "\n"
+    newline = _newline(text, len(text))
     return text + newline + line + newline
 
 
 def _appended(text, address, node, entry):
     """`text` with `entry` written as the last entry of the collection
-    `node`, which stands at `address`: in flow style before its closing
-    brace or bracket, after a comma where it holds an entry; in block style
-    on a line of its own after the line on which `entry_span` ends the
-    collection, at the column at which `entry_span` begins it, a list's
-    entry after a dash."""
+    `node`, which stands at `address`."""
     if node.flow_style:
         # the composer ends a flow collection just after its closing brace or
         # bracket
@@ -475,12 +421,8 @@ def _not_extendable(address):
 
 
 def _checked(new, address, kind, former, is_new, at=None):
-    """`new`, the text a writer made, where the collection at `address` is
-    of the node class `kind` and holds the entries `former`, in order, and
-    one entry more for which `is_new` answers True: after them, or at the
-    index `at` among them where `at` is given. Otherwise, and where `new`
-    does not read as YAML, a ValueError that names the address and says
-    that the file's layout there cannot be extended as text."""
+    """`new` where the `kind` at `address` holds `former`, in order, and one
+    entry more at index `at`, or last, for which `is_new` answers True."""
     try:
         node = _node_at(new, address)
     except (KeyError, ValueError):
@@ -558,18 +500,12 @@ def append_to_sequence(text, address, item):
 
 def _dash_line(text, address, sequence, index):
     """Where the line that holds the dash of item `index` of the block list
-    `sequence`, which stands at `address`, begins in `text`, and the spaces
-    written before that dash. The dash is the last "-" before the item and
-    after the end of the item before it, or after the list's start for the
-    first item. Where no dash stands there, and where the dash is not the
-    first character of its line other than spaces, as in a list nested in a
-    list's item, the ValueError of a layout that cannot be extended as text
-    is raised."""
+    `sequence` begins in `text`, and the spaces written before that dash."""
     after = (
         sequence.start_mark.index if index == 0 else _value_end(sequence.value[index - 1], text)
     )
     dash = text.rfind("-", after, sequence.value[index].start_mark.index)
-    start = max(text.rfind(mark, 0, dash) for mark in "\r\n\x85\u2028\u2029") + 1
+    start = _line_start(text, dash)
     if dash < 0 or text[start:dash].strip(" "):
         raise _not_extendable(address)
     return start, text[start:dash]
@@ -577,9 +513,7 @@ def _dash_line(text, address, sequence, index):
 
 def _newline(text, index):
     """The line break that ends the line of `text` that holds the index
-    `index`; where that line has none, as the last line may not, a carriage
-    return and a line feed where another line of the text ends so, and a
-    line feed otherwise, as `_with_line_after` writes one."""
+    `index`, else the line break that `_with_line_after` writes."""
     found = _LINE_BREAK.search(text, index)
     if found:
         return found.group()
@@ -593,8 +527,8 @@ def insert_in_sequence(text, address, index, item):
     new line ending as that line ends; in flow style just before that item,
     followed by a comma and a space. An `index` equal to the list's length
     appends `item` as `append_to_sequence` does. It is one of the two
-    writers model interface spec 0.4 §3.6 adds for a period added between
-    two periods. `item` is written as given, and every other character of
+    writers for a period added between two periods. `item` is written as
+    given, and every other character of
     the text is kept, so that a comment ending the line of the item before
     stays on it and a comment on a line of its own stays before the new
     line. An address at which no list stands, an `index` that is no whole
@@ -635,8 +569,7 @@ def insert_in_sequence(text, address, index, item):
 
 def _repeated(shape, count):
     """The shape (`_shape`) of the mapping whose shape is `shape` with the
-    value of its key `repeat` the integer `count`, written plain, as
-    `replace_entry` writes it."""
+    value of its key `repeat` the integer `count`, written plain."""
     tag, pairs = shape
     number = _shape(_composed(str(count)))
     return (
@@ -650,8 +583,8 @@ def split_entry(text, address, at):
     writes `repeat: n`, written twice in its place, the first time with
     `repeat: at` and the second with `repeat: n - at`, so that the two
     entries stand for the periods the entry stood for. It is the writer
-    that model interface spec 0.4 §3.6 names for a period added between two
-    periods that one entry writes. In a block list the lines of the entry,
+    for a period added between two periods that one entry writes. In a
+    block list the lines of the entry,
     from the line of its dash to the end of its value, are written again
     before that line, the comments within the entry with them, and a
     comment that ends the entry's last line stays with the second entry;
@@ -739,9 +672,7 @@ def _line_end(text, index):
 
 def _with_comment_lines(text, start):
     """`start`, the index at which a line of `text` begins, moved back over
-    the lines just above it that hold a comment alone, so that a removal of
-    the entry written from `start` takes those lines with it; a blank line,
-    or a line that holds anything but spaces and a comment, ends them."""
+    the lines just above it that hold a comment alone."""
     while start > 0:
         above = _line_start(text, start - 1)
         if not text[above:start].strip(" \t\r\n\x85  ").startswith("#"):
@@ -751,11 +682,8 @@ def _with_comment_lines(text, start):
 
 
 def _removed_checked(new, address, kind, former, at, tag):
-    """`new`, the text a removal made, where the collection at `address` is
-    of the node class `kind`, keeps the tag `tag` and holds the entries
-    `former`, in order, but the one at the index `at`. Otherwise, and where
-    `new` does not read as YAML, the ValueError of a layout that does not
-    admit the removal (`_not_removable`)."""
+    """`new` where the `kind` at `address` keeps the tag `tag` and holds
+    `former`, in order, but the entry at index `at`."""
     try:
         node = _node_at(new, address)
     except (KeyError, ValueError):
@@ -767,18 +695,8 @@ def _removed_checked(new, address, kind, former, at, tag):
 
 
 def _without_entry(text, address, node, at, starts, ends):
-    """`text` with the entry `at` of the collection `node`, which stands at
-    `address`, taken out: `starts` and `ends` give, for each entry, where it
-    begins and where its value ends. The only entry is replaced, with the
-    collection, by `[]` or `{}`, the comments around it kept. In flow style
-    an entry before the last goes with the comma and the spaces after it,
-    and the last with the comma before it. In block style the lines from
-    the line on which the entry begins to the line on which its value ends
-    go, with the comment ending that last line and, for an entry after the
-    first, the lines just above it that hold a comment alone; an entry that
-    does not begin its line, the first key of a mapping written on its
-    list's dash, goes with everything up to the next key, and a later entry
-    that does not begin its line is refused (`_not_removable`)."""
+    """`text` with the entry `at` of the collection `node` taken out, where
+    `starts` and `ends` give where each entry begins and its value ends."""
     if len(starts) == 1:
         empty = "[]" if isinstance(node, yaml.SequenceNode) else "{}"
         return text[: node.start_mark.index] + empty + text[_value_end(node, text) :]
@@ -787,6 +705,8 @@ def _without_entry(text, address, node, at, starts, ends):
             return text[: starts[at]] + text[starts[at + 1] :]
         return text[: ends[at - 1]] + text[ends[at] :]
     line = _line_start(text, starts[at])
+    # the first key of a mapping written on its list's dash does not begin
+    # its line, and goes with everything up to the next key
     if text[line : starts[at]].strip(" "):
         if at != 0:
             raise _not_removable(address)
@@ -806,7 +726,7 @@ def remove_from_sequence(text, address, index):
     or, for the last item, from the item before it. Where the list's only
     item goes, the list is written `[]` in its place, the comments around it
     kept. It is one of the two writers by which a join of the trellis graph
-    is removed (unit J's decisions J-D33 and J-D34). An address at which no
+    is removed. An address at which no
     list stands and an `index` that is no whole number within the list are
     refused with a ValueError, and an address the text does not hold with a
     KeyError. The result is composed by the package's reader of YAML files,
@@ -849,7 +769,7 @@ def remove_from_mapping(text, address, key):
     the mapping is written `{}` in its place, the comments around it kept,
     so that an inter-period mapping left empty still stands for its pairs.
     It is one of the two writers by which a join of the trellis graph is
-    removed (unit J's decisions J-D33 and J-D34). An address at which no
+    removed. An address at which no
     mapping stands and a key the mapping does not hold are refused with a
     ValueError, and an address the text does not hold with a KeyError. The
     result is composed by the package's reader of YAML files, and the
@@ -877,8 +797,7 @@ def written_at(file, address, texts=None):
     part of its expanded trellis at `address`, the periods and the adjacent
     pairs counted as `loading.read_trellis_file` counts them. `texts` maps a
     file's resolved path to the text read in its place, for the trellis file
-    and the period files, as the loader reads them (model interface spec 0.4
-    §3.1).
+    and the period files, as the loader reads them.
 
     Under `periods[h]`, the answer is the entry of the file's `periods` list
     that writes period `h`: `periods[n]` in `file`, or, where that entry
@@ -972,16 +891,14 @@ def written_spans(file, addresses, texts=None):
 
 def _text(path, texts):
     """The text `texts` holds for the resolved path of `path`, else the text
-    of the file at `path` (model interface spec 0.4 §3.1)."""
+    of the file at `path`."""
     held = _text_path(path, texts)
     return Path(path).read_text(encoding="utf-8") if held is None else texts[held]
 
 
 def _trellis_read(file, texts):
-    """The document the trellis file `file` writes, read once, from the text
-    `texts` holds for it or from the file, and the number of periods each
-    entry of its `periods` list stands for, by the loader's own rule
-    (`loading.period_and_repeat`)."""
+    """The document the trellis file `file` writes, and the number of
+    periods each entry of its `periods` list stands for."""
     document = entry_value(_text(file, texts))
     repeats = [
         period_and_repeat(entry, file.parent, file, f"periods[{number}]", texts)[1]
@@ -992,9 +909,7 @@ def _trellis_read(file, texts):
 
 def _written_in(file, document, repeats, path):
     """`written_at`'s answer for `path`, an address under `periods[h]` or
-    `inter_connectors[h]` given as its keys and indices, in the trellis file
-    `file`, whose document and whose entries' numbers of periods
-    `_trellis_read` answers."""
+    `inter_connectors[h]`, from what `_trellis_read` answers for `file`."""
     entries = document.get("periods") or []
     if path[0] == "inter_connectors":
         mappings = document.get("inter_connectors") or []
@@ -1026,8 +941,7 @@ def period_entries(file, texts=None):
     every period, in order, whose entry stands at that file and address. The
     trellis file is read once, each entry's number of periods counted by the
     loader's own rule (`loading.period_and_repeat`); `texts` maps a file's
-    resolved path to the text read in its place, as the loader reads it
-    (model interface spec 0.4 §3.1, §3.5; unit J's brief, rule 3)."""
+    resolved path to the text read in its place, as the loader reads it."""
     file = Path(file)
     document, repeats = _trellis_read(file, texts)
     places = [_written_in(file, document, repeats, ("periods", h)) for h in range(sum(repeats))]
@@ -1038,8 +952,7 @@ def period_entries(file, texts=None):
 
 class ConnectorEntry(namedtuple("ConnectorEntry", "file address periods text reason shared held")):
     """Where the line a drag from an unjoined writing port to a reading port
-    types is written, as `connector_entry` answers it (model interface spec
-    0.4 §3.1; unit J's decisions J-D4 and J-D42): `file`, the path of the
+    types is written, as `connector_entry` answers it: `file`, the path of the
     file that writes the line, and `address`, the line's address in it, a
     mapping to which the line adds its key or a list to which it adds an
     item; `periods`, the indices of the periods the line reaches, in order;
@@ -1062,18 +975,17 @@ class ConnectorEntry(namedtuple("ConnectorEntry", "file address periods text rea
 
 def connector_entry(trellis, writing, reading, texts=None, *, selection=None, replacing=()):
     """The `ConnectorEntry` of a drag from the writing port `writing`, a
-    continuation state field, to the reading port `reading`, an arrival
-    state field, of the forward trellis graph of `trellis`, an elaborated
+    continuation state, to the reading port `reading`, an arrival
+    state, of the forward trellis graph of `trellis`, an elaborated
     trellis whose provenance names its trellis file; each port is `(h, key,
-    field)`, the period's index, the stage occurrence's key and the field's
-    name. The rule is that of model interface spec 0.4 §3.1 and §3.3 and of
-    AMD-COMP-001 §3. The ports are read through `joins.unjoined_fields`
+    field)`, the period's index, the stage occurrence's key and the variable's
+    name. The ports are read through `joins.unjoined_fields`
     from the trellis's one selection of its connections
     (`connections.trellis_selection`), and the trellis file is read once,
     through `texts`, which maps a file's resolved path to the text read in
     its place, to reverse its expansion as `written_at` reverses it. No
     stage is constructed, and a drag the rule does not admit is answered as
-    a fact, never raised (unit J's decision J-D4).
+    a fact, never raised.
 
     `selection`, when supplied, belongs to this exact trellis version.
     `replacing` names inferred pairs from that selection whose arrows are
@@ -1086,17 +998,17 @@ def connector_entry(trellis, writing, reading, texts=None, *, selection=None, re
     A reading port that stands neither in the writing port's period nor in
     the period after it in time, `periods[h - 1]`, or that stands on the
     writing port's own stage occurrence, is `not-adjacent`; a writing port
-    that a pair already reads, since a continuation field joins one arrival
-    field, and a reading port that is no arrival state field of the
+    that a pair already reads, since a continuation variable joins one arrival
+    variable, and a reading port that is no arrival state of the
     trellis, are `port-joined`. A reading port that pairs already reach
-    takes a further source, an arrival field taking several sources within
+    takes a further source, an arrival variable taking several sources within
     its period and from the period before (docs/Bellman-Sym/07-trellis.md
-    §2; unit J's decisions J-D41 and J-D42).
+    §2).
 
     The line is the shortest spelling that resolves back to the dragged
     pair, and to that pair alone, in every period the entry it joins
     reaches: the spellings are tried in the order `a: b`, `S.a: b`, `a:
-    T.b`, `S.a: T.b`, the stage key written before a field only where the
+    T.b`, `S.a: T.b`, the stage key written before a variable only where the
     bare name resolves to no use or to several there, and each is checked
     by resolving the authored entries against the selection's uses
     (`_round_trips`), so that the line written is the one the reader
@@ -1116,7 +1028,7 @@ def connector_entry(trellis, writing, reading, texts=None, *, selection=None, re
     to that list where no mapping is empty, and it reaches every period
     whose connectors that list writes. Where neither the period's entry nor
     its period file writes a `connectors` list, the reason is `no-mapping`
-    at the address of the entry (the plan's decision J-D25). `shared`
+    at the address of the entry. `shared`
     names the first other occurrence of a reached period that holds a
     dragged name at the same perch, and `held` what it holds, the dragged
     period searched first.
@@ -1168,12 +1080,8 @@ def connector_entry(trellis, writing, reading, texts=None, *, selection=None, re
 
 
 def _sharing(holders, h, own, perch, name):
-    """`[(shared, held)]`, the `ConnectorEntry` fields of the name `name`
-    that the stage occurrences of `periods[h]` hold at `perch`, `holders`
-    being their keys in order, where more than one holds it: `shared`, `(h,
-    key)` of the first key other than `own`, the dragged occurrence's; and
-    `held`, `(perch, name, keys)`. The list is empty where one occurrence
-    holds the name alone."""
+    """`[(shared, held)]`, the `ConnectorEntry` fields of the name `name` at
+    `perch` of `periods[h]`, empty where fewer than two `holders` hold it."""
     if len(holders) < 2:
         return []
     other = next(held for held in holders if held != own)
@@ -1182,8 +1090,7 @@ def _sharing(holders, h, own, perch, name):
 
 def _spellings(key, field, key2, field2):
     """The spellings of a line from `field` of the stage `key` to `field2`
-    of the stage `key2`, shortest first: bare, the writing stage's key
-    written, the reading stage's key written, both written."""
+    of the stage `key2`, shortest first."""
     return (
         (field, field2),
         (f"{key}.{field}", field2),
@@ -1193,16 +1100,8 @@ def _spellings(key, field, key2, field2):
 
 
 def _round_trips(periods, inter_connectors, index, addresses, writing, reading):
-    """Whether the trellis with its `periods` and `inter_connectors`
-    replaced, a line written into them, resolves the authored pair from
-    `writing` to `reading`, as `(key, field)` each, at every address of
-    `addresses`, `(p, hw, address)` per period or adjacent pair the entry
-    reaches, `hw` the period of the writing use and `p` of the reading one:
-    the reader resolves the line to the dragged pair, which it does at no
-    endpoint that names no use or several. Whether the pair is compatible
-    or its route complete is the selection's answer and no condition of
-    the writing. `index` holds the unchanged eligible uses of the supplied
-    selection."""
+    """Whether the trellis with `periods` and `inter_connectors` resolves
+    the authored pair `writing` to `reading` at each of `addresses`."""
     pairs, _, _, _ = _authored_connections(periods, inter_connectors, index)
     return all(
         any(
@@ -1219,14 +1118,8 @@ def _round_trips(periods, inter_connectors, index, addresses, writing, reading):
 def _connector_within(
     trellis, index, file, document, repeats, writing, reading, texts, sources=(), group_sources=()
 ):
-    """`connector_entry`'s answer for a drag within one period, from
-    `writing`, admitted as unjoined, to `reading`, unjoined or reached by
-    the pairs whose entries `sources` names (`joins.unjoined_fields`);
-    `file` is the trellis file, whose document and whose entries' numbers of
-    periods `_trellis_read` answers, and `index` the eligible uses of the
-    selection before the line. `group_sources` names authored mappings
-    between the same two stages, tried after those reaching the arrival field.
-    """
+    """`connector_entry`'s answer for a drag within one period from `writing`,
+    admitted as unjoined, to `reading`, unjoined or reached by `sources`."""
     (h, key, field), (_, key2, field2) = writing, reading
     place = _written_in(file, document, repeats, ("periods", h, "connectors"))
     periods = tuple(
@@ -1279,6 +1172,8 @@ def _connector_within(
         number, connector, keyed = extended
         spellings = ((field, field2),) if keyed else _spellings(key, field, key2, field2)
         entries = connector["fields"] if keyed else connector
+        path = ("connectors", number, "fields") if keyed else ("connectors", number)
+        destination, address = _written_in(file, document, repeats, ("periods", h, *path))
         occupied = False
         for source, target in spellings:
             if source in entries:
@@ -1290,14 +1185,10 @@ def _connector_within(
                 else {**connector, source: target}
             )
             if admitted(number, candidate):
-                path = ("connectors", number, "fields") if keyed else ("connectors", number)
-                destination, address = _written_in(file, document, repeats, ("periods", h, *path))
                 return ConnectorEntry(
                     destination, address, periods, f"{{{source}: {target}}}", None, shared, held
                 )
         if occupied:
-            path = ("connectors", number, "fields") if keyed else ("connectors", number)
-            destination, address = _written_in(file, document, repeats, ("periods", h, *path))
             source, target = spellings[-1]
             return ConnectorEntry(
                 destination, address, periods, f"{{{source}: {target}}}",
@@ -1333,15 +1224,7 @@ def _connector_within(
 
 def _extended(period, sources, key, key2):
     """The connector of `period` to which a drag from the stage occurrence
-    `key` to an arrival field of the stage occurrence `key2`, reached by
-    the pairs whose entries `sources` names (`joins.unjoined_fields`), adds
-    its key (unit J's decision J-D42): `(number, connector, keyed)` for the
-    first connector of the period's `connectors` list that writes one of
-    those pairs and can hold the key, `keyed` where it is written in the
-    keyed form from `key` to `key2` and False where it is flat; None where
-    no connector of the list writes such a pair, the inferred pairs and
-    those of the inter-period mapping being written by no connector of the
-    period."""
+    `key` to `key2` adds its key, as `(number, connector, keyed)`, or None."""
     connectors = period.get("connectors") or []
     paths = [entry_path(address) for address in sources if address is not None]
     numbers = sorted({path[3] for path in paths if path[2:3] == ("connectors",)})
@@ -1360,12 +1243,7 @@ def _extended(period, sources, key, key2):
 
 def _entry_between(trellis, index, file, document, repeats, writing, reading):
     """`connector_entry`'s answer for a drag from `writing` in `periods[h]`
-    to `reading` in `periods[h - 1]`, `writing` admitted as unjoined and
-    `reading` unjoined or reached by pairs, the line a key of the
-    inter-period mapping either way, resolved separately at each adjacent
-    pair the mapping joins; `file` is the trellis file, whose document and
-    whose entries' numbers of periods `_trellis_read` answers, and
-    `index` the eligible uses of the selection before the line."""
+    to `reading` in `periods[h - 1]`, a key of the inter-period mapping."""
     (h, key, field), (_, key2, field2) = writing, reading
     try:
         place = _written_in(file, document, repeats, ("inter_connectors", h - 1))

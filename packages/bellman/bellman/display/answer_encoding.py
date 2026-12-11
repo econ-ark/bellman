@@ -1,13 +1,12 @@
 """A detached mathematical answer written as JSON data, with no display text
 (`encode_answer`).
 
-Each node of the data carries the kind of the schema `stage-encoding/2.6`
-under which it is written, `records.Wire`, `terms.Sym`, read from `KINDS`,
-the one table from the classes the encoder writes to those kinds. A kind is
-spelled `<namespace>.<Kind>` in one of the schema's five namespaces, `terms`,
-`semantic`, `records`, `predicates` and `methods`; a namespace is a name of
-the schema and names no module of the package, so that a class may be moved
-or renamed while the documents already written stay as written.
+Each node of the data carries the kind of the schema `stage-encoding/2.8`
+under which it is written, `records.Wire`, `terms.Sym`, read from `KINDS`.
+A kind is spelled `<namespace>.<Kind>` in one of the schema's five
+namespaces, `terms`, `semantic`, `records`, `predicates` and `methods`; a
+namespace names no module of the package, so that a class may be moved or
+renamed while the documents already written stay as written.
 """
 
 from __future__ import annotations
@@ -56,8 +55,7 @@ _EncodingTables = namedtuple("_EncodingTables", "aliases identities")
 
 def _aliases_by_field(answer):
     """The identities each field name stands for, read from every denoted
-    object reached from the answer through its wires, pieces, records,
-    mappings and sequences."""
+    object reached from `answer`."""
     aliases = {}
     pending = [answer]
     seen = set()
@@ -91,11 +89,8 @@ def _aliases_by_field(answer):
 
 
 def _encode(value, frames, tables):
-    """One value as JSON data: an identity by its reference, a record, a term
-    or a typed expression as a node of its kind, a scoped term with its bound
-    variables by depth and position, and a mapping, a sequence, a set or a
-    number in the forms the schema gives them. `frames` holds the variables
-    of each enclosing scope, the innermost last."""
+    """One value as JSON data, `frames` holding the variables of each
+    enclosing scope, the innermost last."""
     if isinstance(value, Identity):
         return _reference(value, frames, tables)
     if isinstance(value, C.Wire):
@@ -142,42 +137,14 @@ def _encode(value, frames, tables):
         return _encode_scope(value, scope, frames, tables)
     if isinstance(value, T.Key) and any(value.at in frame for frame in frames):
         return _node(value, {"at": _reference(value.at, frames, tables)})
-    if isinstance(
-        value,
-        (
-            R.ResolvedName,
-            T.Constant,
-            T.Named,
-            T.Variable,
-            T.Var,
-            T.In,
-            T.TimeValue,
-            T.Call,
-            T.Coordinate,
-            R.ExpressionType,
-        ),
-    ):
-        key = (
-            "identity"
-            if isinstance(value, R.ResolvedName)
-            else "fun"
-            if isinstance(value, T.Call)
-            else "var"
-            if isinstance(value, T.In)
-            else "stem"
-            if isinstance(value, T.Coordinate)
-            else "domain"
-            if isinstance(value, R.ExpressionType)
-            else "name"
-        )
+    key = _REFERENCE_FIELDS.get(type(value))
+    if key is not None:
         return _node(
             value,
             {
                 f.name: (
                     _reference(getattr(value, f.name), frames, tables)
-                    if f.name == key
-                    and getattr(value, f.name) is not None
-                    and isinstance(getattr(value, f.name), (str, Identity))
+                    if f.name == key and isinstance(getattr(value, f.name), (str, Identity))
                     else _encode(getattr(value, f.name), frames, tables)
                 )
                 for f in fields(value)
@@ -209,6 +176,16 @@ def _encode(value, frames, tables):
             evidence=[{"textual": text} for text in value.evidence],
         )
         return _node(value, entries)
+    if isinstance(value, C.Rule):
+        # the names of the laws a rule holds are display text
+        return _node(
+            value,
+            {
+                f.name: _encode(getattr(value, f.name), frames, tables)
+                for f in fields(value)
+                if f.compare
+            },
+        )
     if isinstance(value, C.OperatorCard):
         return _node(
             value,
@@ -247,15 +224,30 @@ def _encode(value, frames, tables):
     raise TypeError(f"no mathematical encoding for a {type(value).__name__}")
 
 
+# The field of each class that `_encode` writes as a reference, where it holds
+# a name or an identity.
+_REFERENCE_FIELDS = {
+    R.ResolvedName: "identity",
+    T.Constant: "name",
+    T.Named: "name",
+    T.Variable: "name",
+    T.Var: "name",
+    T.In: "var",
+    T.TimeValue: "name",
+    T.Call: "fun",
+    T.Coordinate: "stem",
+    R.ExpressionType: "domain",
+}
+
+
 def _node(value, entries):
     """A node of the kind of `value`, with its fields."""
     return {"node": schema_kind(value), "fields": entries}
 
 
 def _binds_its_subscripts(operator):
-    """Whether an operator's subscripts are variables it binds, which the
-    encoding writes as a scope: `forall` and `exists`, and an `argmax` or a
-    `solve` over explicit domains, whose every subscript is `x ∈ X`."""
+    """Whether an operator's subscripts are variables it binds: `forall` and
+    `exists`, and an `argmax` or a `solve` whose every subscript is `x ∈ X`."""
     explicit_choice = operator.head in ("argmax", "solve") and all(
         isinstance(sub, T.In) for sub in operator.subs
     )
@@ -263,9 +255,8 @@ def _binds_its_subscripts(operator):
 
 
 def _encode_unscoped_operator(value, frames, tables):
-    """An operator whose subscripts select declared names: its head, each
-    subscript with the name it selects as a reference read outside every
-    scope, and its arguments."""
+    """An operator whose subscripts select declared names, each selected name
+    as a reference read outside every scope."""
     subscripts = []
     for sub in value.subs:
         key = "name" if isinstance(sub, T.Var) else "var"
@@ -295,11 +286,8 @@ def _encode_unscoped_operator(value, frames, tables):
 
 
 def _encode_scope(value, scope, frames, tables):
-    """A term that binds variables, from its `scope`, the variables, the
-    terms outside the scope and the bodies inside it: the metadata of each
-    variable, the outside terms (an operator's domains each in the scope of
-    the variables bound before it), the bodies in the scope of all of them,
-    and the shape the bound variables form."""
+    """A term that binds variables, from its `scope`: the variables, the
+    terms outside the scope and the bodies inside it."""
     variables, outside, bodies = scope
     inner = frames + (tuple(S.variable_identity(v) for v in variables),)
     outer = [_encode(v, frames, tables) for v in outside]
@@ -344,10 +332,8 @@ _PRIMITIVE_NAMES = (
 
 
 def _reference(value, frames, tables):
-    """A reference to what a name stands for: a variable bound by an enclosing
-    scope by its depth and position, a document identity, a field name that
-    stands for one identity, a primitive name, or an unresolved name with its
-    reason."""
+    """A reference to what a name stands for: a bound variable by its depth
+    and position, a document identity, a primitive or an unresolved name."""
     name = S.variable_identity(value)
     for depth, frame in enumerate(reversed(frames)):
         for position, variable in enumerate(frame):
@@ -370,12 +356,12 @@ def _reference(value, frames, tables):
 
 
 def _identity_entry(identity, tables):
-    """The reference to a document identity; its fields are written into the
-    table of identities when it is first met, the entry held empty while they
-    are written, so that an identity whose fields refer to it is written
-    once."""
+    """The reference to a document identity, whose fields are written into
+    the table of identities when it is first met."""
     key = str(identity)
     if key not in tables.identities:
+        # the entry is held empty while the fields are written, so that an
+        # identity whose fields refer to it is written once
         tables.identities[key] = None
         tables.identities[key] = {
             f.name: _encode(getattr(identity, f.name), (), tables) for f in fields(identity)
@@ -384,10 +370,8 @@ def _identity_entry(identity, tables):
 
 
 def _bound_pattern(value, frames, tables):
-    """The pattern the variables a comprehension binds form, `(x, y)` or a
-    group, each variable by its reference and each part written outside the
-    pattern (a classifier, a coordinate's annotation) read from outside the
-    innermost scope."""
+    """The pattern the variables a comprehension binds form, each variable by
+    its reference, each other part read from outside the innermost scope."""
     if isinstance(value, (T.Tuple, T.Subject)):
         key = "items" if isinstance(value, T.Tuple) else "coordinates"
         return _node(
@@ -443,9 +427,9 @@ def _encode_outside(item, frames, tables):
 
 def _shift_bound_depths(tree, local=0):
     """`tree` with each reference to a variable bound outside it, at a depth
-    of `local` or more, one scope deeper; the scopes inside `tree` count in
-    `local`, an operator's domains each in the scope of the variables bound
-    before it."""
+    of `local` or more, one scope deeper."""
+    # the scopes inside `tree` count in `local`, an operator's domains each in
+    # the scope of the variables bound before it
     if isinstance(tree, list):
         return [_shift_bound_depths(v, local) for v in tree]
     if isinstance(tree, dict):
@@ -567,9 +551,9 @@ KINDS = {
     T.Value: "terms.Value",
     T.Var: "terms.Var",
     T.Variable: "terms.Variable",
-    # the typing entries of specification 0.7: the path of a component, the
+    # the typing entries: the path of a component, the
     # method word with its keyword arguments, the grid as one outer grid word
-    # (AMD-MT-003 build contract §2) and the handler binding
+    # and the handler binding
     T.Path: "terms.Path",
     T.Segment: "terms.Segment",
     T.Term: "terms.Term",
@@ -647,6 +631,7 @@ KINDS = {
     C.TitleBlock: "records.TitleBlock",
     R.UndeclaredSet: "records.UndeclaredSet",
     C.Wire: "records.Wire",
+    C.PolicyFunction: "records.Wire",
     # predicates
     P.And: "predicates.And",
     P.Compare: "predicates.Compare",

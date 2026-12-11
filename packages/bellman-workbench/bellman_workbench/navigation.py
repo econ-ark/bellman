@@ -1,14 +1,13 @@
 """The places of one tab of Bellman Workbench, its history of them, and the
-breadcrumb (model interface specification 0.3, amendment AMD-MI-002 §3
-rules 3 to 5 and 7): what a place holds, how the history records the place
+breadcrumb: what a place holds, how the history records the place
 a handler leaves and steps back and forward, the layers the view opens to
 show a place, and the parts of the breadcrumb read from the tab's state.
 
 The module holds no state, reads no file and imports no part of the page:
 each function answers new values from its arguments and changes none. The
-page, `app.py`, keeps the tab's one history for the tab's life (A2-D5),
+page, `app.py`, keeps the tab's one history for the tab's life,
 and neither the history nor the context of a place is written in the model
-folder (rule 7)."""
+folder."""
 
 from __future__ import annotations
 
@@ -19,8 +18,8 @@ from bellman.stage import LAYER_ID_ENDING
 
 
 class Place(NamedTuple):
-    """A place of the tab, the pair of a view and a selection (AMD-MI-002 §3
-    rule 4): `view`, `trellis` or `stage`; `recipe`, the source of the tab's
+    """A place of the tab, the pair of a view and a selection: `view`,
+    `trellis` or `stage`; `recipe`, the source of the tab's
     trellis, a `recipe.Source`, None where the folder offers none;
     `restriction`, the restriction of the trellis view, a
     `trellis.Restriction`, None for the whole trellis; `position`, the head,
@@ -40,7 +39,7 @@ class Place(NamedTuple):
 
 
 class History(NamedTuple):
-    """The tab's history of places (AMD-MI-002 §3 rule 4): `behind`, the
+    """The tab's history of places: `behind`, the
     places a step back shows, the last one first; and `ahead`, the places a
     step forward shows, the first one first."""
 
@@ -50,9 +49,8 @@ class History(NamedTuple):
 
 def moved(left: Place, arrived: Place) -> bool:
     """Whether the tab moved from `left` to `arrived`: their view, recipe,
-    position or file differ. A change of the selection alone is no move, as
-    the brief of AMD-MI-002 decides in its rule 4, and neither is a change
-    of the graph or of the restriction alone."""
+    position or file differ. A change of the selection alone is no move,
+    and neither is a change of the graph or of the restriction alone."""
     return (left.view, left.recipe, left.position, left.file) != (
         arrived.view,
         arrived.recipe,
@@ -97,7 +95,7 @@ def opened_layers(defaults, node_id: str, occurrence: str = "") -> list[str]:
     stage occurrence of a trellis view, `occurrence`, the address the
     package's `node_place` gives it, `periods[40]/tenure`, that
     occurrence's period and its layer, `periods[40]` and
-    `periods[40]/tenure` (AMD-MI-002 §3 rule 4: back to a trellis opens the
+    `periods[40]/tenure` (back to a trellis opens the
     occurrence's period and layer); and, where the selected node `node_id`
     is a layer, `periods[1]/cons/policy___group___` (`LAYER_ID_ENDING`),
     that layer and each layer that holds it. A box inside a closed builder
@@ -132,7 +130,7 @@ def breadcrumb(
     positions: tuple = (),
     chosen: tuple | None = None,
 ) -> list[Crumb]:
-    """The parts of the breadcrumb (AMD-MI-002 §3 rules 3 and 5, A2-D3),
+    """The parts of the breadcrumb,
     read from the tab's state, the name of the folder `folder` first. With
     no `stage`, the trellis view of the recipe `recipe`, `durables ›
     spec.yml`. For the stage file `stage` shown, bound through `recipe`,
@@ -142,8 +140,7 @@ def breadcrumb(
     chosen, the stage's key and then the period of the occurrence it is
     bound as, its first, `durables › spec.yml › tenure › periods[0]`, so
     that the path names the occurrence once and the count of its positions
-    stands once, in the select after the path (design pass 13 §3; the fix
-    wave Q3b of unit Q, item 19, C19); and where the recipe holds no
+    stands once, in the select after the path; and where the recipe holds no
     occurrence of the file, or no recipe is given, the file alone,
     `durables › tenure.bl`. The recipe and the stage file are named by
     their file names. Every part but the last is a link, but a stage's key

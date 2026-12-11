@@ -5,7 +5,7 @@ topic: [applications]
 ---
 # Formal MDP: Portfolio Stage (`port_stage`)
 #no-port-cons
-> Source: the stage file `port-with-shocks/library/port_stage.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository.
+> Source: the stage file `port-with-shocks/library/port_stage.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository. The current stage file, `applications/cons-port/declaration/stages/port/port.bl`, begins at the decision perch with capital $k$, has no arrival perch, names the continuation resources $w$, and draws $(\Psi, \theta)$ from a joint lognormal law whose covariance contains $\rho_\zeta$.
 
 ## Rosetta Stone
 
@@ -13,7 +13,7 @@ topic: [applications]
 |---|---|
 | Stage name | `port_stage` |
 | Arrival state $x_{\prec}$ | $k$ |
-| Decision state $x$ | $k$ |
+| Decision state $x$ | $k_d$ (equal to $k$) |
 | Continuation state $x_{\succ}$ | $m$ |
 | Control | $\varsigma$ |
 | Exogenous shocks | $\Psi, \theta$ (post-decision) |
@@ -31,7 +31,7 @@ $$
 \theta \sim \text{LogNormal}(\mu_\theta, \sigma_\theta).
 $$
 
-A correlation parameter $\rho_\zeta$ is declared but not yet wired.
+The stage file writes the correlation parameter $\rho_\zeta$ in the covariance of the normal vector $\zeta$ underlying the two shocks. The calibration sets $\rho_\zeta = 0$, so that $\Psi$ and $\theta$ are independent.
 
 **Transitions.**  The arrival-to-decision transition is the identity $k_d = k$.  After the decision and shock realization, cash-on-hand is
 
@@ -55,7 +55,7 @@ $$
 \varsigma^*(k) \coloneqq \operatorname*{arg\,max}_{\varsigma \in [0,1]} \; \mathbb{E}_{\Psi,\theta} \Bigl[ v_{\succ}\!\bigl(k(\varsigma \Psi + (1-\varsigma)R) + \theta\bigr) \Bigr].
 $$
 
-The arrival value function is the identity: $v_{\prec}(k) = v(k)$.
+The arrival value function equals the decision value function: $v_{\prec}(k) = v(k)$.
 
 ## First-Order Conditions
 
@@ -73,7 +73,7 @@ Given a distribution $\mu$ over arrival states $k$, the forward operator pushes 
 
 $$
 m = k\bigl(\varsigma^*(k)\,\Psi + (1-\varsigma^*(k))\,R\bigr) + \theta,
-\qquad k \sim \mu, \quad (\Psi,\theta) \text{ drawn independently}.
+\qquad k \sim \mu, \quad (\Psi,\theta) \text{ drawn independently of } k.
 $$
 
 The continuation-state distribution is

@@ -16,14 +16,14 @@ where $V$ is the value of the young before the occupational choice (the stage `y
 
 ## Perches
 
-A perch is one of the stage's three information sets; a field is a named quantity at a perch.
+A perch is a named node of the stage with an associated information set.
 
-| Perch | Fields | What they are |
+| Perch | State coordinates | Economic meaning |
 |---|---|---|
 | Arrival | `a_wa`, `y_wa`, `θ_wa` | The worker's assets at the end of the previous year and that year's abilities, joined from `worker` by the inter-period connector. |
 | Decision | `a`, `y`, `θ` | Assets and this year's abilities, after the draws. |
-| Continuation, young | `a_wa_yc`, `y_wa_yc`, `θ_wa_yc` | Joined to the arrival fields of `young_choice`. |
-| Continuation, old | `a_wa_rt` | Joined to the arrival field of `retiree`. |
+| Continuation, young | `a_wa_yc`, `y_wa_yc`, `θ_wa_yc` | If the worker stays young, `young_choice` receives assets, working ability and entrepreneurial ability. |
+| Continuation, old | `a_wa_rt` | If the worker ages, `retiree` receives the worker’s assets. |
 
 ## Declarations and laws
 

@@ -1,6 +1,6 @@
 """Validate the encoding of every stage file that the tests of the recordings
-elaborate against the JSON schema, and record the SHA-256 digests of each
-encoding.
+elaborate against the JSON schema, and record the digests of each encoding,
+each the first 16 hexadecimal characters of a SHA-256 digest.
 
 Run this file from `packages/bellman` with the project interpreter after a
 change has altered an encoding or the schema, once the differences that the
@@ -21,7 +21,6 @@ encodings in FOLDER, outside the repository:
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from importlib.resources import files
@@ -39,11 +38,11 @@ if __name__ == "__main__":
 from stage_builders import stage_from_file  # noqa: E402
 
 from snapshot.record import (  # noqa: E402
-    CORPUS_RECORDINGS,
     ELABORATED_FILES,
     WRITE_ENCODINGS_COMMAND,
+    digest,
+    digest_key,
     encoding_as_stored,
-    recording_path,
 )
 
 if TYPE_CHECKING:
@@ -63,31 +62,12 @@ ENCODING_DIFFERENCE_INSTRUCTION = (
 
 def schema_bytes() -> bytes:
     """The bytes of the JSON schema of the encoding of a stage."""
-    return files("bellman.display").joinpath("stage-encoding-2.6.schema.json").read_bytes()
-
-
-def digest(data: bytes) -> str:
-    """The SHA-256 digest of `data`, in hexadecimal."""
-    return hashlib.sha256(data).hexdigest()
-
-
-def digest_key(stage_path: Path | str) -> str:
-    """The key of the stage file `stage_path` in `encoding_digests.json`,
-    `<application>/<file>.bl`: the folder and the name that `recording_path`
-    gives the recordings of the file under `corpus/`."""
-    return recording_path(stage_path, "").relative_to(CORPUS_RECORDINGS).as_posix()
+    return files("bellman.display").joinpath("stage-encoding-2.8.schema.json").read_bytes()
 
 
 def digests_of_text(text: str) -> dict[str, str]:
-    """The SHA-256 digests of the stored text `text` of an encoding, by
-    section.
-
-    The key `encoding` holds the digest of `text` in UTF-8. Each other key
-    names one section: a top-level key of the encoding other than `derived`,
-    or `derived.<key>` for a key of `derived`. Its value is the digest of the
-    section written as JSON with sorted keys, in UTF-8. An encoding with a
-    top-level key named `encoding` raises a `ValueError`, since the digest of
-    that section would take the place of the digest of the whole text."""
+    """The digests of the stored text `text` of an encoding, by
+    section, with the digest of the whole text under the key `encoding`."""
     encoding = json.loads(text)
     if "encoding" in encoding:
         raise ValueError(
@@ -106,16 +86,14 @@ def digests_of_text(text: str) -> dict[str, str]:
 
 
 def encoding_digests(stage: ElaboratedStage) -> dict[str, str]:
-    """The SHA-256 digests of the encoding of `stage`, by section: those
-    that `digests_of_text` gives of the text that `record.py` stores for the
-    encoding, `encoding_as_stored(stage)`."""
+    """The digests of the encoding of `stage`, by section, of the text
+    that `record.py` stores for it."""
     return digests_of_text(encoding_as_stored(stage))
 
 
 def recorded_digests(relative: str) -> dict[str, str]:
     """The digests that `encoding_digests.json` records for the stage file
-    whose key is `relative`, or an empty mapping when the table or its entry
-    is missing."""
+    keyed `relative`; empty when the table or its entry is missing."""
     if not DIGESTS_FILE.is_file():
         return {}
     return json.loads(DIGESTS_FILE.read_text(encoding="utf-8"))["encodings"].get(relative, {})
@@ -123,21 +101,15 @@ def recorded_digests(relative: str) -> dict[str, str]:
 
 def digest_message(relative: str, recorded: dict[str, str], live: dict[str, str]) -> str:
     """The failure message for the stage file `relative`, whose live digests
-    `live` differ from its recorded digests `recorded`.
-
-    The message names the stage file and the sections whose digests differ,
-    in sorted order. It leaves out `encoding`, whose digest differs whenever
-    that of a section does. When the section `package_version` differs, it
-    says that the package's version changed. It then says how to read the
-    differences of the two encodings, and ends with the command that records
-    the digests again once the differences have been read. A stage file with
-    no recorded digests gives a message that ends with the same command."""
+    `live` differ from its recorded digests `recorded`."""
     if not recorded:
         return (
             f"{relative}: {DIGESTS_FILE.name} records no digests of this stage file.\n"
             "After reading its encoding, run from packages/bellman the command "
             f"that records the digests: {RECORD_DIGESTS_COMMAND}"
         )
+    # `encoding` is left out, since its digest differs whenever that of a
+    # section does
     differing = sorted(
         key
         for key in set(recorded) | set(live)
@@ -161,11 +133,8 @@ def digest_message(relative: str, recorded: dict[str, str], live: dict[str, str]
 
 
 def validate_encodings_and_record_digests() -> dict[str, object]:
-    """Validate the live encoding of every stage file that the tests of the
-    recordings elaborate against the schema. Then write the table of digests
-    of those encodings to `encoding_digests.json`, and return that table. A
-    file whose encoding the schema refuses raises the validator's error
-    before the table is written."""
+    """Validate the live encoding of every stage file of `ELABORATED_FILES`
+    against the schema, then write the table of digests and return it."""
     from jsonschema import Draft202012Validator
 
     schema = schema_bytes()

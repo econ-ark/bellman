@@ -7,6 +7,7 @@ import pytest
 
 from bellman.stage import elaborate_stage, load_stage
 from bellman.stage.grids import check_grid_factor_points
+from bellman.stage.binding_verbs import calibrate, configure
 
 APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP / "code"))
@@ -16,11 +17,9 @@ import cons_port_tool as tool
 def consumption(methods="methods.bl", lower=0.01):
     folder = APP / "declaration/stages/cons"
     stage = elaborate_stage(load_stage(folder / "cons.bl"))
-    stage.methodize(folder / methods)
-    stage.calibrate({"ρ": 2.0})
-    stage.configure({"n_a": 20, "a_min": 0.0, "a_max": 100.0,
-                     "n_m": 20, "m_min": lower, "m_max": 100.0, "n_c": 1001})
-    return stage
+    return stage.bind({"ρ": 2.0}).bind(folder / methods).bind(
+        {"n_a": 20, "a_min": 0.0, "a_max": 100.0,
+         "n_m": 20, "m_min": lower, "m_max": 100.0, "n_c": 1001})
 
 
 def continuation():
@@ -36,8 +35,7 @@ def test_stage_operator_checks_all_inputs_and_keeps_detached_data():
     before = operator(value)
     assert operator.input_conditions
     assert all(condition.status == "required" for condition in operator.input_conditions)
-    stage.calibrate({"ρ": 3.0})
-    stage.configure({"a_max": 200.0, "m_max": 200.0})
+    stage = configure(calibrate(stage, {"ρ": 3.0}), {"a_max": 200.0, "m_max": 200.0})
     after = operator(value)
     np.testing.assert_array_equal(after.values, before.values)
     np.testing.assert_array_equal(after.policy["c"], before.policy["c"])
@@ -45,7 +43,7 @@ def test_stage_operator_checks_all_inputs_and_keeps_detached_data():
 
 def test_exponential_spacing_has_the_declared_upper_endpoint():
     stage = consumption()
-    record = stage.builder.policy.kernels(inputs={"V[>]": continuation()})
+    record = stage.builder.policy.kernels(inputs={stage.cntn["V"].func: continuation()})
     points = tool.cartesian_points(record, "policy")
     assert points[-1] == 100.0
     check_grid_factor_points(record.grid_factors["policy"], points)
@@ -55,7 +53,7 @@ def test_corrected_search_matches_an_independent_objective():
     stage = consumption("methods.vfi_reference.bl", 1e-10)
     # Smooth, strictly concave objective: -1/c - 1/(1 + m - c).
     value = continuation()
-    record = stage.dcsn.builder.bwd.kernels(inputs={"V[>]": value})
+    record = stage.dcsn.builder.bwd.kernels(inputs={stage.cntn["V"].func: value})
     factor = record.grid_factors["cntn_to_dcsn"]
     for resources in (1e-10, 0.25, 2.0, 10.0):
         candidates = tool.feasible_points(factor, {"m": resources}, inset=1e-6)
@@ -83,22 +81,21 @@ def test_corrected_search_matches_an_independent_objective():
 def portfolio():
     folder = APP / "declaration/stages/port"
     stage = elaborate_stage(load_stage(folder / "port.bl"))
-    stage.methodize(folder / "methods.bl")
-    stage.calibrate(APP / "declaration/calibration/portfolio.yml")
-    stage.configure({"n_k": 10, "k_min": 1e-10, "k_max": 10.0, "n_ς": 7,
-                     "n_Ψ_nodes": 3, "n_θ_nodes": 3, "n_sim": 10, "sim_seed": 0})
-    return stage
+    stage = stage.bind(APP / "declaration/calibration/portfolio.yml")
+    stage = stage.bind(folder / "methods.bl")
+    return stage.bind({"n_k": 10, "k_min": 1e-10, "k_max": 10.0, "n_ς": 7,
+                            "n_Ψ_nodes": 3, "n_θ_nodes": 3, "n_sim": 10, "sim_seed": 0})
 
 
 def test_detached_lognormal_law_keeps_its_calibrated_parameters():
     stage, value = portfolio(), continuation()
-    inputs = {"V[>]": value}
+    inputs = {stage.cntn["V"].func: value}
     stage.check_inputs(inputs)
     record = stage.dcsn.builder.bwd.kernels(inputs=inputs)
     shocks, means, covariance = tool.lognormal_law(record)
     assert shocks == ("Ψ", "θ")
     before = means.copy(), covariance.copy()
-    stage.calibrate({**{name: record.value for name, record in stage.par.items()}, "μ_Ψ": 0.5})
+    stage = calibrate(stage, {**{name: record.value for name, record in stage.par.items()}, "μ_Ψ": 0.5})
     after = tool.lognormal_law(record)
     np.testing.assert_array_equal(after[1], before[0])
     np.testing.assert_array_equal(after[2], before[1])
@@ -116,7 +113,7 @@ def test_ordinary_portfolio_maximum_has_no_finite_floor():
 
 def test_repeated_share_interval_still_checks_each_state():
     stage = portfolio()
-    inputs = {"V[>]": continuation()}
+    inputs = {stage.cntn["V"].func: continuation()}
     stage.check_inputs(inputs)
     factor = stage.builder.policy.kernels(inputs=inputs).grid_factors["policy"]
     cache = {}
@@ -133,7 +130,7 @@ def test_ordinary_portfolio_uses_the_continuation_domain(power):
     stage = portfolio()
     grid = np.linspace(0.0, 100.0, 10001)
     value = tool.ValueFn(grid, grid**power, power * grid**(power - 1))
-    inputs = {"V[>]": value}
+    inputs = {stage.cntn["V"].func: value}
     stage.check_inputs(inputs)
     record = stage.dcsn.builder.bwd.kernels(inputs=inputs)
     method = tool.method_at(stage, tool.expectation_place(stage))
@@ -147,7 +144,7 @@ def test_ordinary_portfolio_uses_the_continuation_domain(power):
     resources = 10.0 * returns + nodes["θ"]
     direct = value(resources) @ weights
     best = int(np.argmax(direct))
-    result = tool.stage_operator(stage, inputs)(value)
+    result = tool.stage_operator(stage, {"V[>]": value})(value)
     assert shares[best] == 1.0
     assert result.policy["varsigma"][-1] == shares[best]
     np.testing.assert_allclose(result.values[-1], direct[best], rtol=1e-14)

@@ -289,32 +289,23 @@ def expectation_rule(record, handler, counts):
 
 
 def piece_function(record, key):
-    """The function of one piece of a builder's `kernels()` record, the piece `key` reaches from its builder,
-    called with the values the record's calibration binds to its parameters after its own arguments."""
-    found = [held for held in record.pieces if held.key == key]
-    if len(found) != 1:
-        raise ValueError(f"the builder {record.builder!r} holds no one piece {key!r}; its pieces are "
-                         f"{', '.join(str(held.key) for held in record.pieces)}")
-    (piece,) = found
-    if piece.function is None:
+    """The function `func` of the kernel `key` of a builder's `kernels()` record, `record[key].func`, which
+    takes the kernel's arguments and binds its parameters at the values of the record's calibration."""
+    piece = record[key]
+    if piece.python is None:
         raise ValueError(f"the builder {record.builder!r}: the piece {key!r} has no function, since its line is not "
                          "in closed form, an expectation among such lines (kernel-form); this tool evaluates "
                          "compiled pieces alone")
     if piece.parameter_values is None:
         raise ValueError(f"the builder {record.builder!r} is of a version no calibration binds; this tool reads "
                          "calibrated stages")
-    function, values = piece.function, tuple(piece.parameter_values)
-    return lambda *arguments: function(*arguments, *values)
+    return piece.func
 
 
 def piece_arguments(record, key):
-    """The names of the arguments of one piece of a builder's `kernels()` record, in the order its function
-    takes them."""
-    found = [held for held in record.pieces if held.key == key]
-    if len(found) != 1:
-        raise ValueError(f"the builder {record.builder!r} holds no one piece {key!r}; its pieces are "
-                         f"{', '.join(str(held.key) for held in record.pieces)}")
-    return tuple(str(name) for name in found[0].arguments)
+    """The names of the arguments of the kernel `key` of a builder's `kernels()` record, in the order its
+    function takes them."""
+    return record[key].arguments
 
 
 def by_name(record, key, supplied):
@@ -330,7 +321,7 @@ def by_name(record, key, supplied):
 
 def derivative_input(record, key):
     """The name under which the piece `key` takes the derivative of the continuation value its line reads, the
-    term's printed form, such as `D_{m_next}V[>]`."""
+    derivative with the mark of the continuation perch, such as `D_{m_next}V≻`."""
     (name,) = [name for name in piece_arguments(record, key) if name.startswith("D_")]
     return name
 
@@ -341,9 +332,7 @@ def integrand_inputs(record, key, shocks, law_names, integrated):
     to `integrated`. The piece must name under `integrated` the shocks `shocks` whose nodes the tool holds: a
     derivative line whose right side is one expectation compiles as its integrand over those shocks, and the
     quadrature of the value's expectation applies to it; any other piece is refused."""
-    piece_arguments(record, key)
-    (piece,) = [held for held in record.pieces if held.key == key]
-    named = tuple(str(shock) for shock in piece.integrated)
+    named = tuple(str(shock) for shock in record[key].integrated)
     if sorted(named) != sorted(shocks):
         raise ValueError(f"the builder {record.builder!r}: the piece {key!r} is integrated over "
                          f"({', '.join(named)}), and the tool holds the nodes of ({', '.join(shocks)}); this tool "
@@ -394,7 +383,7 @@ def consumption_search(decision, *, input_conditions=()):
     factor = decision.grid_factors["cntn_to_dcsn"]
     law, aggregate = piece_function(decision, "Pullback"), piece_function(decision, "Aggregation")
     # whether the aggregation writes the marginal value beside the value, as its piece's outputs name them
-    pair = len(next(held for held in decision.pieces if held.key == "Aggregation").outputs) > 1
+    pair = len(decision["Aggregation"].outputs) > 1
 
     def operator(continuation):
         values, chosen = np.full(len(resources), LOW), np.zeros(len(resources))
@@ -538,8 +527,16 @@ def marginal_key(record):
     return found[0] if found else f"{MARGINAL_LINES[0]}:Derivative:1"
 
 
+def readings(stage, inputs):
+    """The continuation inputs `inputs`, each value by the name of its variable at the continuation perch, under
+    the function readings of `stage` that `check_inputs` and `kernels` take."""
+    return {stage.cntn[name].func: value for name, value in inputs.items()}
+
+
 def stage_operator(stage, inputs):
-    """An operator constructed after checking the complete continuation mapping."""
+    """An operator constructed after checking the complete continuation mapping `inputs`, each value by the name
+    of its variable at the continuation perch, `{"V[>]": value}`."""
+    inputs = readings(stage, inputs)
     conditions = stage.check_inputs(inputs)
     decision = stage.dcsn.builder.bwd.kernels(inputs=inputs)
     expected = expectation_place(stage)
@@ -574,13 +571,13 @@ def terminal_value(consumption, grid):
     """The value of ending with the resources `grid`: all of it consumed and nothing continued, the consumption
     stage's aggregation 𝐺(V≻, m, c) at V≻ = 0 and c = m, and the stated derivative of the value at the same
     point; the values −10¹⁰ and 10¹⁰ where a point is not positive."""
-    inputs = {"V[>]": zero_value}
+    inputs = {consumption.cntn["V"].func: zero_value}
     conditions = consumption.check_inputs(inputs)
     record = consumption.dcsn.builder.bwd.kernels(inputs=inputs)
     arguments = (np.zeros_like(grid), grid, grid)
     value = piece_function(record, "Aggregation")(*arguments)
-    # D4 of AMD-MB-001: the stated derivative's kernel is the piece `<line id>:Derivative:1`, which takes the
-    # inputs of the Aggregation
+    # the stated derivative's kernel is the piece `<line id>:Derivative:1`, which takes the arguments that the
+    # right side of its line reads, each of them an input of the Aggregation
     marginal = by_name(record, marginal_key(record), dict(zip(piece_arguments(record, "Aggregation"), arguments)))
     return ValueFn(grid, np.where(grid > 0, value, LOW), np.where(grid > 0, marginal, HIGH),
                    input_conditions=conditions)

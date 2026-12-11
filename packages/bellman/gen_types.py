@@ -3,8 +3,8 @@
 
 Each ASDL sum becomes a plain base class; each constructor becomes a
 frozen dataclass subclassing it, fields in ASDL order, with a tuple for
-every sequence slot. One hierarchy is generated: the stored form of
-AMD-SG-005 §2a is the only form a term takes (AMD-SG-016 §2). A
+every sequence slot. One hierarchy is generated: the stored form is the
+only form a term takes. A
 qualified field (optional `?` or sequence `*`) gets a default only when
 every field after it is qualified too — dataclass rules; construction in
 the transformers is positional either way. A constructor with a sequence
@@ -35,8 +35,8 @@ def emit(module):
         "",
         "The terms of Bellman-SYM: one constructor per ASDL constructor,",
         "frozen, with tuple children, so that a term is a hashable value the",
-        "lowering builds once and a stage version owns (AMD-SG-005 §2a;",
-        "AMD-SG-016 §2). A constructor with a sequence slot stores a list",
+        "lowering builds once and a stage version owns.",
+        "A constructor with a sequence slot stores a list",
         "given for it as the tuple a term holds, so that a term written by",
         "hand — by a test, by the second parsing route, by dataclasses.replace",
         '— is the same value as the one the lowering builds."""',

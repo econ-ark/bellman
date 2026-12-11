@@ -21,13 +21,13 @@ type: reference
 
 > [!info]- Relationship with other documents
 > **Builds on** — [Functions](./functions.md) describes the model functions used by these operators.
-> **Used by** — [Operations](../../Bellman-Sym/reference/operations.md) and [Shock distributions](../../Bellman-Sym/reference/laws.md), the reference catalogues of the language, whose rows link to what they denote here; [Field equations](../../Bellman-Sym/03-field-equations.md) and [Methodization](../../Bellman-Sym/04-methodization.md) give the block forms and the places of methods, and Bellman-SYM's [Appendix D](../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing.md) defines the supported places that §8 names.
+> **Used by** — [Operations](../../Bellman-Sym/reference/operations.md) and [Shock distributions](../../Bellman-Sym/reference/laws.md), the reference catalogues of the language, whose rows link to what they denote here; [Stage equations](../../Bellman-Sym/03-field-equations.md) and [Methodization](../../Bellman-Sym/04-methodization.md) give the block forms and the places of methods, and Bellman-SYM's [Appendix D](../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing.md) defines the supported places that §8 names.
 > **Formal account** — [Operator algebra](../APPX-F-OPERATOR-ALGEBRA.md) qualifies composition, copying and numerical approximation.
 > **See also** — [Methods](../06-Methods.md) discusses numerical procedures.
 
 An **operator** maps objects in a specified domain, such as a space of functions or of measures, to objects in a specified codomain. Its **rank** lists its input and output sorts ([Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §3). In a first-order signature, operators can be operation symbols without an additional carrier of operator-valued data; they nevertheless have ranks. Whether a builder is primitive or a named composite depends on the chosen signature.
 
-At perch $p$, $\mathsf X_p$ is the state space, $\mathsf B_p$ the tuple carrier of the representing functions of all value-type fields, and $\mathsf M_p$ the finite measures on $\mathsf X_p$, of which the probability measures are those of mass one. The scalar formulas below use the one-field specialization $\mathsf V_p$. Let $\mathsf L$ be the declared set of that scalar value field, $\Gamma(x)$ the feasible actions, $\mathsf Q_\Gamma$ the choice-value functions on $\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}$, and $\Pi_\Gamma$ the feasible measurable policies. Domains below are restricted so the operations are defined, integrable when required, and closed under the stated compositions.
+At perch $p$, $\mathsf X_p$ is the state space, $\mathsf B_p$ the tuple carrier of the representing functions of all variables of value type, and $\mathsf M_p$ the finite measures on $\mathsf X_p$, of which the probability measures are those of mass one. The scalar formulas below use the one-variable specialization $\mathsf V_p$. Let $\mathsf L$ be the declared set of that scalar value variable, $\Gamma(x)$ the feasible actions, $\mathsf Q_\Gamma$ the choice-value functions on $\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}$, and $\Pi_\Gamma$ the feasible measurable policies. Domains below are restricted so the operations are defined, integrable when required, and closed under the stated compositions.
 
 <a id="structural-morphisms-category-plumbing"></a>
 
@@ -43,8 +43,8 @@ These operations describe composition of inputs and alternatives. The product in
 | $\iota_j$ | $\mathsf X_j\to\bigsqcup_k\mathsf X_k$ | identify an alternative by its label |
 | $[f_j]_j$ | $\bigsqcup_j\mathsf X_j\to\mathsf Y$ | apply the corresponding $f_j$ to a labeled input |
 | $\operatorname{codiag}$ | $\bigsqcup_j\mathsf X\to\mathsf X$ | discard a label when all alternatives share the same state space |
-| Connector | boundary fields, each written on a set inside the set on which it is read ([Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §5) | identify or rename fields between stages |
-| Inter-period connector | boundary fields, each written on a set inside the set on which it is read | identify or rename fields between periods |
+| Connector | the paired variables, each written on a set inside the set on which it is read ([Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §5) | identify or rename variables between stages |
+| Inter-period connector | the paired variables, each written on a set inside the set on which it is read | identify or rename variables between periods |
 
 A nonidentity state transformation must be authored explicitly; a connector renaming does not define it. Copying is available in the probability-kernel interpretation, but a general stochastic map need not preserve it. [Operator algebra](../APPX-F-OPERATOR-ALGEBRA.md) §§2–3 gives the distinction.
 
@@ -54,15 +54,15 @@ A nonidentity state transformation must be authored explicitly; a connector rena
 
 | Operator | Rank | Meaning |
 |---|---|---|
-| $\mathbb T_\succ$ | $\mathsf B_\succ\to\mathsf B_\sim$ | evaluate all fields at the selected measurable maximizer |
-| $\mathbb T_{\succ,\pi}$ | $\mathsf B_\succ\to\mathsf B_\sim$ | evaluate every decision field under the supplied policy |
-| $\mathbb T_\prec$ | $\mathsf B_\sim\to\mathsf B_\prec$ | evaluate the arrival field equations, with their authored expectations |
+| $\mathbb T_\succ$ | $\mathsf B_\succ\to\mathsf B_\sim$ | evaluate all variables at the selected measurable maximizer |
+| $\mathbb T_{\succ,\pi}$ | $\mathsf B_\succ\to\mathsf B_\sim$ | evaluate every variable at the decision perch under the supplied policy |
+| $\mathbb T_\prec$ | $\mathsf B_\sim\to\mathsf B_\prec$ | evaluate the equations at arrival, with their authored expectations |
 | $\mathbb T=\mathbb T_\prec\circ\mathbb T_\succ$ | $\mathsf B_\succ\to\mathsf B_\prec$ | optimizing stage evaluation |
 | $\mathbb T_\pi=\mathbb T_\prec\circ\mathbb T_{\succ,\pi}$ | $\mathsf B_\succ\to\mathsf B_\prec$ | fixed-policy stage evaluation |
 
-Each backward operator reads and returns the complete tuple of value-type fields. Its partial domain requires every coordinate and operation to be defined. A supplied constant may select a law or a forward transition. The scalar formulas in §4 describe the maximized coordinate; the other coordinates follow their own equations at the same selected policy.
+Each backward operator reads and returns the complete tuple of variables of value type. Its partial domain requires every coordinate and operation to be defined. A supplied constant may select a law or a forward transition. The scalar formulas in §4 describe the maximized coordinate; the other coordinates follow their own equations at the same selected policy.
 
-These are mathematical names, not prescribed block identifiers. Stage equations are `.bl`; current block and method-place forms belong to Bellman-SYM's pages on field equations and methodization.
+These are mathematical names, not prescribed block identifiers. Stage equations are written in `.bl`; the forms of blocks and of method places belong to Bellman-SYM's pages on stage equations and methodization.
 
 <a id="forward-builders-measure-side"></a>
 
@@ -82,13 +82,13 @@ $$
 \langle\mathbb M_{\succ,\pi}\mu,f\rangle=\langle\mu,P_{\succ,\pi}f\rangle.
 $$
 
-The equalities hold for bounded measurable test functions, or absolutely integrable evaluations. Reward-bearing $\mathbb T_{\succ,\pi}$ is not $P_{\succ,\pi}$: with constant discount $\beta$ and expected reward $\bar r_\pi$, it equals $\bar r_\pi+\beta P_{\succ,\pi}$. General arrival aggregation and optimization also remain outside this pairing.
+The equalities hold for every test function integrable under the image measure, $\mathbb M_\prec\mu$ or $\mathbb M_{\succ,\pi}\mu$, in particular every bounded measurable one, and for every nonnegative measurable test function, with both sides in $[0,\infty]$. Reward-bearing $\mathbb T_{\succ,\pi}$ is not $P_{\succ,\pi}$: with constant discount $\beta$ and expected reward $\bar r_\pi$, it is the map $f\mapsto\bar r_\pi+\beta P_{\succ,\pi}f$. General arrival aggregation and optimization also remain outside this pairing.
 
 <a id="primitive-operators"></a>
 
 ## 4. Constituent operations
 
-The induced aggregator $B_\succ$ maps a continuation function to its choice-value function. It composes pullback along the law of motion, pointwise aggregation by the value aggregator and shock integration on every required feasible pair. The optimizing decision builder then takes two further steps, which the table keeps apart: $\operatorname{argmax}$ answers the set of maximizing policies and chooses none of them, and a selection chooses one member of that set.
+The induced aggregator $B_\succ$ maps a continuation function to its choice-value function. It composes pullback along the law of motion, pointwise aggregation by the value aggregator and shock integration on every required feasible pair. The optimizing decision builder then takes two further steps, which the table keeps apart: $\operatorname{argmax}$ returns the set of maximizing policies and chooses none of them, and a selection chooses one member of that set.
 
 For $Q\in\mathsf Q_\Gamma$ the **maximizing set** is
 
@@ -98,7 +98,7 @@ $$
 
 the feasible measurable policies that attain the maximum of $Q(x,\cdot)$ over $\Gamma(x)$ at every state. It is empty when that maximum is not attained at some state, and also when no measurable policy attains it at every state. A **selection** is a partial map $s:\mathsf Q_\Gamma\rightharpoonup\Pi_\Gamma$ with $s(Q)\in\operatorname{argmax}Q$ for every $Q$ in its domain $\operatorname{dom}s$, which is therefore contained in $\{Q:\operatorname{argmax}Q\neq\varnothing\}$. The maximizing set supplies no selection; a composite that needs one policy names its selection. A policy builder returns the one policy defined by its rule. An implicit equation or an explicit formula can also define that rule, without claiming a maximizer.
 
-Every member $\pi$ of $\operatorname{argmax}Q$ gives $Q(x,\pi(x))=\max_{a\in\Gamma(x)}Q(x,a)$ at every state, so the scalar maximized coordinate takes the same value whichever selection it names. Other fields evaluated at the selected action need not agree across maximizing selections. The optimizing decision builder, $(\mathbb T_\succ v)(x)=\sup_{a\in\Gamma(x)}(B_\succ v)(x,a)$ where that supremum lies in $\mathsf L$, is an explicit selection from the maximizing set followed by the insertion of the selected policy into the choice-value function:
+Every member $\pi$ of $\operatorname{argmax}Q$ gives $Q(x,\pi(x))=\max_{a\in\Gamma(x)}Q(x,a)$ at every state, so the scalar maximized coordinate takes the same value whichever selection it names. Other variables evaluated at the selected action need not agree across maximizing selections. The optimizing decision builder, $(\mathbb T_\succ v)(x)=\sup_{a\in\Gamma(x)}(B_\succ v)(x,a)$ where that supremum lies in $\mathsf L$, is an explicit selection from the maximizing set followed by the insertion of the selected policy into the choice-value function:
 
 $$
 \mathbb T_\succ=\iota^{*}\circ\langle B_\succ,s\circ B_\succ\rangle\ \text{on}\ \{v\in\mathsf V_\succ:B_\succ v\in\operatorname{dom}s\},
@@ -123,7 +123,7 @@ In the display, $\iota^{*}$ inserts a policy into a choice-value function, as th
 | <a id="policyinsertion"></a>`PolicyInsertion` | $\iota^{*}$, with $\iota_\pi(x)=(x,\pi(x))$ | $\mathsf Q_\Gamma\times\Pi_\Gamma\to\mathsf V_\sim$; on measures, for each $\pi\in\Pi_\Gamma$, finite measures on $\mathsf X_\sim$ → finite measures on $\operatorname{Gr}(\Gamma)$ | insert the policy: $\iota^{*}(Q,\pi)=Q\circ\iota_\pi$, the choice value $Q(x,\pi(x))$ at the policy; on measures $\lambda\mapsto(\iota_\pi)_\#\lambda$, and $\langle(\iota_\pi)_\#\lambda,Q\rangle=\langle\lambda,\iota^{*}(Q,\pi)\rangle$ for bounded measurable $Q$ | [realized by](../../Bellman-Sym/reference/operations.md#policy-insertion) |
 | <a id="evaluation"></a>`Evaluation` | $f\mapsto f$ | the derived carrier of an object, the set its construction places it in → its declared carrier, the set the stage declares it to lie in | the identity into the declared carrier: a function is carried as the same function and a set of policies as the same set; defined where the object lies in the declared carrier, and an inclusion where the derived carrier does; selects nothing | [realized by](../../Bellman-Sym/reference/operations.md#evaluation) |
 | <a id="pushforward"></a>`Pushforward` | $g_\#$ | finite measures on the domain of $g$ → finite measures on its codomain | the image measure, $(g_\#\lambda)(B)=\lambda(g^{-1}(B))$ | [realized by](../../Bellman-Sym/reference/operations.md#pushforward) |
-| <a id="distributionextension"></a>`DistributionExtension` | $\lambda\mapsto\lambda\otimes\mu$ | finite measures on retained arguments $H$ → finite measures on $H\times\mathsf Z$ | extend a measure by the conditional distribution of the shock, $(\lambda\otimes\mu)(B)=\int\mu(\{z:(h,z)\in B\}\mid h)\,\lambda(dh)$; followed by $g_\#$ it gives the Markov propagation of a transition with a shock | [realized by](../../Bellman-Sym/reference/operations.md#distribution-extension) |
+| <a id="shockdraw"></a>`ShockDraw` | $\lambda\mapsto\lambda\otimes\mu$ | finite measures on retained arguments $H$ → finite measures on $H\times\mathsf Z$ | extend a measure by the conditional distribution of the shock, $(\lambda\otimes\mu)(B)=\int\mu(\{z:(h,z)\in B\}\mid h)\,\lambda(dh)$; followed by $g_\#$ it gives the Markov propagation of a transition with a shock | [realized by](../../Bellman-Sym/reference/operations.md#shock-draw) |
 
 An operation whose result is a set, the maximizing set here or the solution set of §7, keeps that set until a selection is named. Placing a builder's result in the declared space of its output selects nothing: a function is carried as the same function, and a set of policies as the same set.
 
@@ -131,11 +131,11 @@ At a policy $\pi$, a law of motion $g_\succ$ on the feasible pairs is read at th
 
 <a id="shock-distribution"></a>
 
-The **conditional distribution** $\mu$ of a shock with values in $\mathsf Z$, given retained arguments with values in $H$, is a probability kernel: $\mu(\cdot\mid h)$ is a probability measure on $\mathsf Z$ for each $h\in H$, and $h\mapsto\mu(B\mid h)$ is measurable for each measurable $B\subseteq\mathsf Z$. A distribution that reads no retained argument is constant in $h$. The expectation integrates against it, the distribution extension extends a measure by it, and the shock discretization of §7 approximates it.
+The **conditional distribution** $\mu$ of a shock with values in $\mathsf Z$, given retained arguments with values in $H$, is a probability kernel: $\mu(\cdot\mid h)$ is a probability measure on $\mathsf Z$ for each $h\in H$, and $h\mapsto\mu(B\mid h)$ is measurable for each measurable $B\subseteq\mathsf Z$. A distribution that reads no retained argument is constant in $h$. The expectation integrates against it, the shock draw extends a measure by it, and the shock discretization of §7 approximates it.
 
 The value of a function at a point and a numerical interpolation of that function are different descriptions: a numerical routine may interpolate internally, and representing a function on a grid adds no operation to this catalogue.
 
-For an invertible transformation $\varphi$ on the declared set of the value field, a certainty equivalent may take the form $R_z^\varphi=\varphi^{-1}\circ\mathbb E_z\circ\varphi$ when the integrals and inverse are defined. It reduces to expectation for $\varphi=\mathrm{id}$. This formula does not make every recursive preference a single local integrand; that extension remains unfinished. #todo
+For an invertible transformation $\varphi$ on the declared set of the value variable, a certainty equivalent may take the form $R_z^\varphi=\varphi^{-1}\circ\mathbb E_z\circ\varphi$ when the integrals and inverse are defined. It reduces to expectation for $\varphi=\mathrm{id}$. This formula does not make every recursive preference a single local integrand; that extension remains unfinished. #todo
 
 A vector shock can be integrated sequentially with its conditional laws, under the conditions for iterated integration. Replacing those laws by independent marginals requires independence; the tower property does not supply it. Intermediate numerical integrations do not introduce new information perches by themselves.
 
@@ -152,7 +152,7 @@ A named expression can remain a derived operation or be treated as a primitive s
 | $\max_J$ | $\mathsf L^J\to\mathsf L$ for finite nonempty $J$ | largest branch value |
 | $\mathbb E_J$ | $\mathsf L^J\to\mathsf L$ for a fixed finite probability vector | weighted branch value |
 
-The post-decision value function is $\mathfrak w=Wf$. Its derivative $\mathfrak w'$ is the marginal value function where differentiability holds; in the language it is the derivative operator applied to the value field, the term `D_{a}V[>]`, and is no field of its own. Additive expected utility with constant discount separates the choice value into reward plus $\beta Wf$ after the appropriate post-decision transition. A general nonlinear aggregator need not have that separation. [Operators and builders](../05-Operators%20and%20builders.md) §10 fixes the timing convention.
+The post-decision value function is $\mathfrak w=Wf$. Its derivative $\mathfrak w'$ is the marginal value function where differentiability holds; in the language the term `D_{a}V[>]` reads this derivative without declaring a second variable. Additive expected utility with constant discount separates the choice value into reward plus $\beta Wf$ after the appropriate post-decision transition. A general nonlinear aggregator need not have that separation. [Operators and builders](../05-Operators%20and%20builders.md) §10 fixes the timing convention.
 
 <a id="branching-operators"></a>
 
@@ -179,7 +179,7 @@ Envelope selection belongs to a numerical method and is not an operation a stage
 | Linear solution | compatible $(A,b)$ → selected solution of $Ax=b$ | uniqueness or a specified solution rule |
 
 > [!note] Derivatives and names
-> A derivative operation and a name given to a function are distinct. Differentiation of a declared function in one of its formal coordinates yields a function, and the derivative term on a value field, `D_{a}V[>]`, yields the derivative of that value; naming a function defines nothing further, and no field stands for a derivative. [Functions](./functions.md) lists their domains and codomains.
+> A derivative operation and a name given to a function are distinct. Differentiation of a declared function in one of its formal coordinates yields a function, and the term `D_{a}V[>]` reads the derivative of the continuation value function with respect to savings. A function name alone imposes no derivative relation. [Functions](./functions.md) lists their domains and codomains.
 
 > [!note] Iterated transitions
 > Stationary distributions are fixed points of probability propagation; tail behavior is an asymptotic property. They require further assumptions and analysis beyond a one-step transition or finite branch operation. This catalogue does not prohibit defining a solver operator for them.

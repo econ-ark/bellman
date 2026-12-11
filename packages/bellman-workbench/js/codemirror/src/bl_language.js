@@ -14,7 +14,8 @@
 // grammar's patterns (AAS, 1 October 2026: the tags seen as tags, the block
 // ids seen as the blocks' names): a statement's annotation, from `::` to
 // the end of the line, is one muted run in which a marked tag keeps its
-// own color, and the brackets of a block header are punctuation.
+// own color, and the brackets of a block header and the two colons before
+// the brace of its body are punctuation.
 //
 // A marked tag is of three kinds, colored apart by spec 0.4 §5.2 (unit R,
 // brief rule 5; R-D18): a perch tag, `!arvl`, `!dcsn` or `!cntn`; a role
@@ -51,6 +52,9 @@ const SELECTION_BEFORE = /[\w)\]]$/;
 const BUILTIN_CALL = /^(exp|log|sqrt|abs)\b(?=\s*\()/;
 const CALL_HEAD = /^[\p{L}][\p{L}\p{Nd}_]*(?=\s*\()/u;
 const OPERATOR = /^(->|:=|<-|∈|⟂|×|≤|≥|<=|>=|=)/;
+// the two colons before the brace of a block's body, with no character but
+// spaces or tabs between the colons and the brace
+const BODY_SEPARATOR = /^::(?=[ \t]*\{)/;
 const ANNOTATION_MARK = /^::/;
 // a run of an annotation up to the next `!`, which may begin a marked tag
 const ANNOTATION_RUN = /^[^!]+/;
@@ -165,6 +169,7 @@ function token(stream, state) {
   if (SELECTION_BEFORE.test(before) && stream.match(SELECTION_BRACKET)) return "selector";
   if (atWordStart && stream.match(BUILTIN_CALL)) return "builtinMath";
   if (stream.match(CALL_HEAD)) return "callHead";
+  if (stream.match(BODY_SEPARATOR)) return "bracket";
   if (stream.match(ANNOTATION_MARK)) {
     state.annotation = true;
     return "annotation";

@@ -32,4 +32,4 @@ A **forward calculation** starts from a distribution and a specified policy, the
 
 If a stage reads age, the user supplies its terminal value and the stage equations compute earlier ages. A forward equation that needs the current age reads the incoming constant and its authored update, for example `age_next - 1`; it does not infer age from the trellis position or invert the backward value operator.
 
-[[perch|Perch]] marks `[<]` and `[>]` describe information within one stage; they do not mean calendar lags and leads. YAML list order does not replace [[field]] dependencies. The [[period]] and [[trellis]] entries give the respective composition and index rules.
+The marks `[<]` and `[>]` in the spelling of a name give the [[perch]] type of the variable it names within one stage, the arrival or the continuation perch, by a convention of spelling; they do not mean calendar lags and leads. YAML list order does not replace [[field|variable]] dependencies. The [[period]] and [[trellis]] entries give the respective composition and index rules.

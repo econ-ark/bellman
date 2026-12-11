@@ -5,7 +5,7 @@ topic: [applications]
 ---
 # Application 2: Continuous Housing Investment with Frictions
 
-*Source: Dobrescu and Shanker (2026), Section 2.2. The paper is the canonical reference for the economic model; this page records the notation and staged Bellman representation used in the codebase.*
+*Source: Dobrescu and Shanker (2026), Section 2.2. The paper is the canonical reference for the economic model; this page records the notation and staged Bellman representation of the application folder [`applications/durables/`](https://github.com/econ-ark/bellman/tree/main/applications/durables), whose stage files are `tenure.bl`, `keeper_cons.bl` and `adjuster_cons.bl` under `declaration/stages/`.*
 
 ## Notation
 
@@ -110,7 +110,7 @@ $$
 (1+\tau)\, u_1(c, H') \geq u_2(c, H') + \beta \mathbb{E}_y \left\{ \mathcal{I}_{t+1}(a', H', y')\, u_1(c', H'') \right\} + \beta \mathbb{E}_y \left\{ (1 - \mathcal{I}_{t+1}(a', H', y')) \bigl[ \Theta_{t+1}(a', H', y') + u_2(c', H') \bigr] \right\}.
 $$
 
-The multiplier $\Theta_t$ collects the continuation marginal value of housing when the household does not adjust:
+The function $\Theta_t$ collects the continuation marginal value of housing when the household does not adjust:
 
 $$
 \Theta_t(a, H, y) = \beta \mathbb{E}_y \left\{ \mathcal{I}_{t+1}(a', H', y')\, u_1(c', H'') \right\} + \beta \mathbb{E}_y \left\{ (1 - \mathcal{I}_{t+1}(a', H', y')) \bigl[ \Theta_{t+1}(a', H', y') + u_2(c', H') \bigr] \right\}.
@@ -129,19 +129,19 @@ with $c$, $c'$, and $H''$ defined as above.
 The formulation above is the standard one: one Bellman equation with a discrete choice embedded in the budget constraint. We now rewrite the same model in staged Bellman form. In the code, each period is split into linked subproblems with their own state spaces and Bellman operators.
 
 > [!note] Timing and naming
-> We use the multi-stage Bellman notation of [Carroll (2026)](https://llorracc.github.io/SolvingMicroDSOPs/) and [Carroll and Shanker (2026)](../../bellman-calculus/index.md). Each stage has three perches — by which we mean ordered locations, each associated with a distinct information set:
+> We use the multi-stage Bellman notation of [Carroll (2026)](https://llorracc.github.io/SolvingMicroDSOPs/) and [Carroll and Shanker (2026)](../../bellman-calculus/index.md). Each stage has three named [perches](../../wiki/perch.md). Each has associated information.
 >
-> - **Arrival** ($\prec$): perch on entering the stage.
-> - **Decision** (unmarked): perch on which the agent makes a decision.
-> - **Continuation** ($\succ$): perch after the choice and transition.
+> - **Arrival** ($\prec$): the incoming state before this stage’s shocks and actions.
+> - **Decision** (unmarked): the agent chooses with the information available here.
+> - **Continuation** ($\succ$): the state after this stage’s shocks and actions is available for the next connection.
 >
-> Within a stage we use perch indices. The paper's time subscripts label periods in the mathematical exposition; a trellis position is only an address. The application sends age backward as a constant field and reads fixed income tables at that age. Greek letters denote arrival quantities (e.g. $\xi$ for the persistent income state at arrival); Roman letters denote quantities realized or chosen inside the period (e.g. $z$ once the income innovation resolves, $\nu$ for housing at the continuation perch). Housing at arrival is $h$; the carried or chosen housing at the continuation perch is $\nu$.
+> Within a stage we use perch indices. The paper's time subscripts label periods in the mathematical exposition; a trellis position is only an address. The application passes age backward as a constant across states and reads fixed income tables at that age. Greek letters denote arrival states (e.g. $\xi$ for the persistent income state at arrival); Roman letters denote variables realized or chosen inside the period (e.g. $z$ once the income innovation resolves, $\nu$ for housing at the continuation perch). Housing at arrival is $h$; the carried or chosen housing at the continuation perch is $\nu$.
 >
 
 
 A household lives for $T$ periods, holding financial assets $a \ge 0$ and housing $h \ge 0$ at the start of each period.
 
-Each period it draws an i.i.d. innovation $\varepsilon \sim N(0,1)$, updates the persistent income state via $\log z = \rho \log \xi + \sigma \varepsilon$, earns income $\mathrm{y}(z)$, and makes a discrete tenure choice $d \in \{0, 1\}$ — keep or adjust housing — followed by a non-durable consumption choice $c$ (plus, on the adjuster branch, a choice of the housing $\nu$ held at the continuation perch). Financial assets earn gross return $R = 1+r$; adjusting housing costs $\tau\,\nu$. The stage equations below keep $\delta$ (housing depreciation) and $R_\nu$ (housing gross return) as free parameters; the simplest case of the main text sets $\delta = 0$ and $R_\nu = 1$.
+Each period it draws an i.i.d. innovation $\varepsilon \sim N(0,1)$, updates the persistent income state via $\log z = \rho \log \xi + \sigma \varepsilon$, earns income $\mathrm{y}(z)$, and makes a discrete tenure choice $d \in \{0, 1\}$ — keep or adjust housing — followed by a non-durable consumption choice $c$ (plus, on the adjuster branch, a choice of the housing $\nu$ held at the continuation perch). Financial assets earn gross return $R = 1+r$; adjusting housing costs $\tau\,\nu$. The stage equations below keep $\delta$ (housing depreciation) and $R_\nu$ (housing gross return, `R_H` in `tenure.bl`) as free parameters; the simplest case of the main text sets $\delta = 0$ and $R_\nu = 1$.
 
 ### Stage decomposition
 
@@ -164,15 +164,15 @@ The bequest takes in age 71. Each consumption stage keeps the age it takes in. T
 | Perch | States | Description |
 |-------|-----------------|-------------|
 | Arrival $(\prec)$ | $a,\; h,\; \xi$ | Assets, housing, arrival persistent income state |
-| Decision | $a,\; h,\; \xi$ | Identity transition; single perch shared by both alternatives |
+| Decision | $a,\; h,\; z$ | Assets, housing and realized income state; single perch shared by both alternatives |
 | Continuation $(\succ)$ — **kp** | $w_{\mathrm{kp}},\; \nu_{\mathrm{kp}},\; z$ | Cash-on-hand, carried housing, realized income (keep arm) |
 | Continuation $(\succ)$ — **adj** | $w_{\mathrm{adj}},\; z$ | Total liquid wealth, realized income (adjust arm) |
 
 The two continuation rows are the two alternatives of the same decision-to-continuation transition, not stages encountered in sequence.
 
-**Arrival → decision (identity).** Identity transformation; the arrival state passes through unchanged.
+**Arrival → decision (the income draw).** The innovation $\varepsilon \sim N(0,1)$ resolves on this transition, producing $z = \xi^{\rho}\exp(\sigma\,\varepsilon)$; assets and housing pass through unchanged. The household therefore knows $z$ when it chooses between keeping and adjusting.
 
-**Decision → continuation (the branching).** The branching lives on this transition, not at the decision perch. The innovation $\varepsilon \sim N(0,1)$ resolves here, producing $z = \xi^{\rho}\exp(\sigma\,\varepsilon)$, and the transition divides into two alternatives that each map the same decision-perch $(a, h)$ into a branch-specific continuation:
+**Decision → continuation (the branching).** The branching lives on this transition, not at the decision perch. The transition divides into two alternatives that each map the same decision-perch $(a, h, z)$ into a branch-specific continuation:
 
 - *Keep arm* — housing depreciates and is retained:
 
@@ -231,13 +231,13 @@ $$
 \partial_c \mathrm{u}(c, \nu) = \beta\, \partial_a \mathrm{v}_{\succ}(a_{\succ}, \nu).
 $$
 
-*EGM step.* Fix $a_{\succ}$ on the exogenous grid. The financial Euler inverts analytically:
+*EGM step.* Fix $a_{\succ}$ on the exogenous grid. The financial Euler inverts analytically and gives candidate consumption $c_{\succ}$ at each savings point:
 
 $$
 c_{\succ} = (\partial_c \mathrm{u})^{-1}\!\bigl(\beta\, \partial_a \mathrm{v}_{\succ}(a_{\succ}, \nu)\bigr), \qquad w_{\succ} = a_{\succ} + c_{\succ},
 $$
 
-which yields the endogenous cash-on-hand grid. FUES selects the upper envelope from the pooled constrained and unconstrained EGM points.
+which yields the endogenous cash-on-hand grid. The candidate $c_{\succ}$ is a function of savings, and the policy $c^\star$ is a function of cash on hand $w$. FUES selects the upper envelope from the pooled constrained and unconstrained EGM points, and the points on the envelope give the policy.
 
 *Non-concavity.* The continuation $\mathrm{v}_{\succ}(a_{\succ}, \nu)$ is next period's tenure-stage arrival value. The branching $\max$ introduces primary kinks at the keep/adjust switching threshold; future switching thresholds propagate backward as *secondary kinks* — the DC-EGM mechanism of [Iskhakov et al. (2017)](https://doi.org/10.3982/QE643). $\partial_a \mathrm{v}_{\succ}(\cdot, \nu)$ is non-monotone, and the EGM-constructed $w_{\succ}(a_{\succ})$ mapping has crossing segments.
 
@@ -247,7 +247,7 @@ $$
 \partial_w \mathrm{v}_{\mathrm{kp}}(w, \nu) = \partial_c \mathrm{u}(c^\star, \nu), \qquad \partial_\nu \mathrm{v}_{\mathrm{kp}}(w, \nu) = \partial_\nu \mathrm{u}(c^\star, \nu) + \beta\, \partial_\nu \mathrm{v}_{\succ}(a_{\succ}, \nu).
 $$
 
-The marginal $\partial_\nu \mathrm{v}_{\mathrm{kp}}$ — housing-services value plus the continuation shadow value — is the quantity $\Theta$ in §2's stopping-time representation.
+In the stopping-time representation of §1.2, the continuation shadow value $\beta\, \partial_\nu \mathrm{v}_{\succ}$ is $\Theta$, so that the marginal $\partial_\nu \mathrm{v}_{\mathrm{kp}}$ is the housing-services value plus $\Theta$.
 
 #### Stage `adjuster_cons` — adjuster consumption (2D partial EGM + FUES)
 
@@ -271,9 +271,9 @@ $$
 
 The housing FOC equates the marginal cost $(1+\tau)\, \partial_c \mathrm{u}$ to the marginal benefit $\partial_\nu \mathrm{u} + \beta\, \partial_\nu \mathrm{v}_{\succ}$.
 
-*Partial EGM.* Fix $\nu_{\succ}$ on an exogenous grid. For each $\hat{\nu}_i$: invert the financial Euler to obtain $c_{\succ}(a_{\succ}, \hat{\nu}_i)$, recover the endogenous wealth $m_{\succ} = a_{\succ} + c_{\succ} + (1+\tau)\, \hat{\nu}_i$, and evaluate the Bellman value $\hat{\mathrm{v}}$. Pool candidates across the full $(a_{\succ}, \hat{\nu}_i)$ grid and apply FUES to recover $(c^\star, \nu_{\succ}^\star)$ as functions of $m$.
+*Partial EGM.* Fix $\nu_{\succ}$ on an exogenous grid. For each $\hat{\nu}_i$: invert the financial Euler to obtain candidate consumption $c_{\succ}(a_{\succ}, \hat{\nu}_i)$, recover the endogenous wealth $m_{\succ} = a_{\succ} + c_{\succ} + (1+\tau)\, \hat{\nu}_i$, and evaluate the Bellman value $\hat{\mathrm{v}}$. Pool candidates across the full $(a_{\succ}, \hat{\nu}_i)$ grid and apply FUES to recover $(c^\star, \nu_{\succ}^\star)$ as functions of $m$.
 
-*Multiple roots.* The mapping $a_{\succ} \mapsto m_{\succ}$ is **non-monotone** for two compounding reasons: (i) secondary kinks from future tenure switches make $\partial_a \mathrm{v}_{\succ}(\cdot, \nu)$ non-monotone; (ii) housing is simultaneously a consumption good and an asset, and the resulting intertemporal income effects produce discontinuous drops in housing investment at tenure-switch thresholds. The housing policy $\nu_{\succ}^\star(m)$ exhibits upward and downward jumps. MSS and LTM require locally isolated monotone segments and cannot resolve this structure. FUES scans the full cloud in a single $O(n \log n)$ pass.
+*Multiple roots.* The mapping $a_{\succ} \mapsto m_{\succ}$ is **non-monotone** for two compounding reasons: (i) secondary kinks from future tenure switches make $\partial_a \mathrm{v}_{\succ}(\cdot, \nu)$ non-monotone; (ii) housing is simultaneously a consumption good and an asset, and the resulting intertemporal income effects produce discontinuous drops in housing investment at tenure-switch thresholds. The housing policy $\nu_{\succ}^\star(m)$ exhibits upward and downward jumps. The monotone segment selection (MSS) of Iskhakov et al. (2017) and the local triangulation method (LTM) of Druedahl and Jørgensen (2017) require locally isolated monotone segments and cannot resolve this structure. FUES scans the full set of candidate points in a single $O(n \log n)$ pass.
 
 **Envelope condition.** The stage declares no arrival perch: its decision value is the value the stage exports, which the tenure stage reads on the adjust branch. The envelope theorem gives
 

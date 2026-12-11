@@ -2,24 +2,17 @@
 declared sets of the names it reads: an interval whose endpoints are rounded
 outward, so that it holds the exact values.
 
-Beside the ranges, three operations on terms of the same kind as the
-Kuhn–Tucker system of `stage/term_operations.py`: `clause_regions`, the
-regions of a clause, its Kuhn–Tucker condition written case by case on the
-slacks; `law_solved_for`, the law of motion solved for one decision
-coordinate at the candidates of the controls; and `compare_terms`, two terms
-compared by algebraic simplification with every function read as an opaque
-symbol. The construction reads the last two to check a grid line against the
-law of motion (the rule `grid-line-consistency`).
-
-The functions in this module inspect terms and declared sets only. They do
-not read calibration values and do not assert that a restricted domain is
-nonempty.
+Beside the ranges, the module holds three operations on terms of the same
+kind as the Kuhn–Tucker system of `stage/term_operations.py`. The functions in
+this module inspect terms and declared sets only. They do not read
+calibration values and do not assert that a restricted domain is nonempty.
 """
 
 from __future__ import annotations
 
 import dataclasses
 import math
+import operator
 from fractions import Fraction
 from numbers import Real
 from typing import NamedTuple
@@ -27,6 +20,7 @@ from typing import NamedTuple
 from bellman.native.predicates import And, Compare, Or
 from bellman.syntax import terms as T
 from bellman.syntax.vocabulary import EXTENDED_REAL
+from bellman.syntax.walk import nodes
 from bellman.typing import sets
 from bellman.typing.sets import Bounds, set_of_bounds
 
@@ -347,39 +341,31 @@ class _Rounded(NamedTuple):
     exact: bool
 
 
+_OPERATIONS = {
+    "add": operator.add,
+    "mul": operator.mul,
+    "div": operator.truediv,
+    "pow": operator.pow,
+}
+
+
 def _rounded_outward(left, right, operation, lower):
     """A floating result rounded outward, and whether it is exact."""
-    if (
+    apply = _OPERATIONS[operation]
+    infinite = (
         isinstance(left, float)
         and math.isinf(left)
         or isinstance(right, float)
         and math.isinf(right)
-    ):
-        try:
-            value = {
-                "add": lambda: left + right,
-                "mul": lambda: left * right,
-                "div": lambda: left / right,
-                "pow": lambda: left**right,
-            }[operation]()
-        except (ArithmeticError, OverflowError, TypeError, ValueError):
-            return None
-        return None if isinstance(value, float) and math.isnan(value) else _Rounded(value, True)
+    )
     try:
-        if operation == "add":
-            value = left + right
-            exact = _fraction(left) + _fraction(right)
-        elif operation == "mul":
-            value = left * right
-            exact = _fraction(left) * _fraction(right)
-        elif operation == "div":
-            value = left / right
-            exact = _fraction(left) / _fraction(right)
-        else:
-            value = left**right
-            exact = _fraction(left) ** right
+        value = apply(left, right)
+        if not infinite:
+            exact = apply(_fraction(left), right if operation == "pow" else _fraction(right))
     except (ArithmeticError, OverflowError, TypeError, ValueError):
         return None
+    if infinite:
+        return None if isinstance(value, float) and math.isnan(value) else _Rounded(value, True)
     if not isinstance(value, float):
         return _Rounded(value, _fraction(value) == exact)
     if math.isnan(value):
@@ -903,10 +889,7 @@ def clause_regions(condition):
 
 def _clause_parts(condition):
     """The residual, the relations of its own sign, and each slack with the
-    relation of its product, read from a Kuhn–Tucker condition: a conjunction
-    of comparisons with zero in which each product is the residual times a
-    slack that another conjunct states nonnegative, one product for one bound
-    and two for a chain."""
+    relation of its product, read from a Kuhn–Tucker condition."""
     conjuncts = _conjuncts(condition)
     zero = T.Number(0)
     refused = ValueError(f"{condition!r} is no Kuhn–Tucker condition of a clause")
@@ -951,12 +934,11 @@ def _conjuncts(predicate):
 
 
 def _residual_sign(residual, admitted):
-    """The comparison of the residual with zero that admits exactly the signs
-    `admitted`, as a list of one, or the empty list where every sign is
-    admitted. An intersection of the sets `_ADMITTED_SIGNS` holds is itself
-    one of them."""
+    """The comparison of `residual` with zero that admits exactly the signs
+    `admitted`, in a list of one; empty where every sign is admitted."""
     if admitted == _EVERY_SIGN:
         return []
+    # an intersection of the sets `_ADMITTED_SIGNS` holds is itself one of them
     (relation,) = [relation for relation, signs in _ADMITTED_SIGNS.items() if signs == admitted]
     return [Compare(residual, relation, T.Number(0))]
 
@@ -1106,11 +1088,8 @@ def _occurrences(term, identifier):
 
 
 def _declared_nonzero(term, declared_sets):
-    """Whether the declarations show `term` nonzero: an enclosing interval
-    that excludes zero; a product or a negation of nonzero terms; the
-    exponential of a real number; or a coordinate of a family declared on a
-    product of sets that are all positive or all negative, `R_vec[r_type]`
-    with `R_vec` declared on `ℝ₊₊ × ℝ₊₊`."""
+    """Whether the declarations show `term` nonzero: by an enclosing interval,
+    or as a product, a negation, an exponential or a family's coordinate."""
     if _known_nonzero(term, declared_sets):
         return True
     if isinstance(term, T.Mul):
@@ -1136,11 +1115,9 @@ def _declared_nonzero(term, declared_sets):
 
 
 def _tidy(term):
-    """`term` with its sums written flat: a negation distributed over a sum,
-    a double negation removed and a negative number written as a difference,
-    the first positive summand first. `a − (−c − (1 + τ)·h)` is
-    `a + c + (1 + τ)·h`. The value is unchanged; it is the form a refusal
-    prints."""
+    """`term` with its sums written flat, negations distributed and negative
+    numbers written as differences, the first positive summand first."""
+    # the value is unchanged; it is the form a refusal prints
     summands = []
 
     def collect(part, sign):
@@ -1215,10 +1192,10 @@ def compare_terms(left, right):
 
 
 def _quotient(term):
-    """The term as a quotient `(numerator, denominator)` of two polynomials,
-    each a mapping from a monomial, a tuple of (symbol, exponent) pairs
-    sorted by symbol, to its nonzero rational coefficient; None where the
-    term is read as no such quotient."""
+    """The term as a quotient `(numerator, denominator)` of two polynomials, or
+    None where it is read as no such quotient."""
+    # a polynomial maps each monomial, a tuple of (symbol, exponent) pairs
+    # sorted by symbol, to its nonzero rational coefficient
     if isinstance(term, T.Number):
         value = _exact(term.value)
         return None if value is None else (_constant(value), _one())
@@ -1256,8 +1233,7 @@ def _quotient(term):
 
 def _atom(term):
     """The opaque symbol a term stands for in a quotient: a name, a marked
-    field, a function applied to the keys of its arguments, or the term
-    itself."""
+    field, a function applied to the keys of its arguments, or the term."""
     if isinstance(term, T.Sym) and isinstance(term.symbol, T.Constant):
         return ("name", term.symbol.name)
     if isinstance(term, T.Sym) and isinstance(term.symbol, T.Variable):
@@ -1301,16 +1277,11 @@ def _integer_power(exponent):
 def _functions_in(item):
     """The names of the functions applied in a monomial, a symbol or a
     term."""
-    if isinstance(item, tuple):
-        if len(item) == 3 and item[0] == "call":
-            yield str(item[1])
-        for part in item:
-            yield from _functions_in(part)
-    elif dataclasses.is_dataclass(item) and not isinstance(item, type):
-        if isinstance(item, T.Call):
-            yield str(item.fun)
-        for field in dataclasses.fields(item):
-            yield from _functions_in(getattr(item, field.name))
+    for node in nodes(item):
+        if isinstance(node, tuple) and len(node) == 3 and node[0] == "call":
+            yield str(node[1])
+        elif isinstance(node, T.Call):
+            yield str(node.fun)
 
 
 def _exact(value):

@@ -19,12 +19,10 @@ def _read(key):
 
 
 def test_a_constant_listed_by_a_forward_block_stands_at_the_continuation_perch():
-    """`consumption.bl` lists the constant `age_next` on the arrival side of
-    its forward block `arvl_to_dcsn`. The backward block `cntn_to_dcsn` takes
-    that constant in at the continuation perch, so the listing names the
-    field of the continuation perch, as the constructed stage reads it."""
     fields = header_fields(*_read("consumption"))
     held = {address: (str(field.identity), field.role) for address, field in fields.items()}
+    # the backward block `cntn_to_dcsn` takes the constant `age_next` in at the
+    # continuation perch
     assert held["arvl_to_dcsn.in.age_next"] == ("consumption:cntn:age_next", "value")
     assert held["cntn_to_dcsn.in.age_next"] == ("consumption:cntn:age_next", "value")
     assert held["arvl_to_dcsn.in.z_3"] == ("consumption:arvl:z_3", "state")
@@ -35,18 +33,10 @@ def test_a_constant_listed_by_a_forward_block_stands_at_the_continuation_perch()
 
 @pytest.mark.parametrize("key", ("consumption", "draw", "mortality"))
 def test_the_listings_are_those_of_the_span_table_and_the_fields_those_of_the_stage(key):
-    """The mapping holds one entry for each listing of the span table, in its
-    order, and the fields of each side of a block are those the constructed
-    stage reads that side to list (`header_of`), a branch's outputs after one
-    another on the output side of their block."""
     text, origin = _read(key)
     fields = header_fields(text, origin)
     spans = source_spans(text, origin)
-    listed = [
-        address
-        for address in spans
-        if address.rpartition(".")[0].endswith((".in", ".out"))
-    ]
+    listed = [address for address in spans if address.rpartition(".")[0].endswith((".in", ".out"))]
     assert list(fields) == listed
     stage = elaborate_text(text, origin)
     for direction in ("forward", "backward"):
@@ -63,9 +53,6 @@ def test_the_listings_are_those_of_the_span_table_and_the_fields_those_of_the_st
 
 
 def test_a_text_whose_construction_is_refused_in_a_line_still_answers_its_headers():
-    """A line that reads a name nothing declares refuses the construction of
-    the stage and leaves the headers as they were, so the mapping is the one
-    of the accepted text."""
     text, origin = _read("draw")
     refused = text.replace("a_d = a_2", "a_d = a_2 + nothing_declares_this")
     with pytest.raises(ConstructionError):
@@ -76,8 +63,6 @@ def test_a_text_whose_construction_is_refused_in_a_line_still_answers_its_header
 
 
 def test_a_header_that_places_no_perch_is_refused_as_the_construction_refuses_it():
-    """A side without a perch word, whose field carries no mark, is refused
-    under `field-perch`, the rule under which `elaborate_text` refuses it."""
     text, origin = _read("draw")
     unplaced = text.replace("(z_3 : Z, a_3 : Xa) : !cntn", "(z_3 : Z, a_3 : Xa)")
     assert unplaced != text

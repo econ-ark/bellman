@@ -12,21 +12,23 @@ topic: [stage-object]
 # The initial diagrams
 
 > [!summary]
-> `stage.initial` holds the two initial diagrams of a stage, `backward` and `forward`: the [blocks](../../01-stage.md#3-builder-blocks) of each direction on the [fields](../../../wiki/field.md) they read and write. A block is read by its id as a key of the diagram that holds it, and a line of a block by a second key. This page states what each of them answers, with every listing printed by the package from `applications/portfolio-choice/declaration/stages/cons/cons.bl`.
+> The two initial diagrams record which variables each authored block reads and writes. `stage.initial.backward` and `stage.initial.forward` select the direction. Read a block by its identifier and a line within the block by a second key. The examples use the consumption stage in the portfolio application.
 
 > [!info]- Relationship with other documents
 > **Builds on** — [The stage](01-the-stage.md): the object `stage` below.
 > **Used by** — [The builders graphs](03-build.md): the same blocks as the operators they denote.
 > **See also** — [API](../index.md) §2.4: every path of the stage object in one table.
 
-The stage holds four graphs, and two words name any one of them: its **level**, the field level of the initial diagrams on this page or the operator level of [the builders graphs](03-build.md), and its **direction**, `backward` or `forward`, which the paths of the builders write `bwd` and `fwd` ([The builders graphs](03-build.md) §1). `stage.initial.forward` is the graph at the field level in the forward direction, and `stage.builder.bwd` the graph at the operator level in the backward direction.
+An **initial diagram** records the connections between the blocks of a stage file. A box stands for an authored block. Its **ports** are its ordered inputs and outputs. A **wire** connects ports that refer to the same declared variable. On an initial diagram a wire has the type `!object`: it identifies one declared variable, and a signature prints it as the variable's declaration, with its name, its declared set, its role and its perch, `V≻ : [−∞, ∞) @ !vlu @ !cntn` for the continuation value. For example, the wire `a≻` stands for continuation savings with its declared set, role and perch. Its interpretation as a population variable is read at `stage.cntn["a"].var`. [Variables and functions](01a-variables-and-functions.md)
 
-An **initial diagram** is a graph of the stage whose boxes are the blocks of the stage file and whose **wires**, the typed connections along which the boxes read and write, carry fields, one graph for each direction. The **backward initial diagram** holds the blocks whose outputs are values or the policy's control; the **forward initial diagram** holds the blocks whose outputs are states of a later [perch](../../../wiki/perch.md). The two are separate graphs and no path puts them in one picture. They hold no operator: the operators stand in [the builders graphs](03-build.md).
+The backward initial diagram records blocks producing values or controls. The forward initial diagram records blocks producing states at a later [perch](../../../wiki/perch.md). Each direction also has a builders graph giving the operations those blocks denote. The two kinds of graph, initial diagrams and builders graphs, each in two directions, are the four graphs that a stage holds. [The builders graphs](03-build.md)
+
+The listings hold the consumption stage under one name, `stage`, by `MakeStage`. Its reads answer the declared **level**, the stage of the stage file alone, until §3 takes the **layering steps** of parameterization and methodization ([The layering steps](09-binding-verbs.md)).
 
 ```python
-from bellman.stage import elaborate_stage, load_stage
+from bellman.stage import MakeStage, load_stage
 
-stage = elaborate_stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+stage = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
 ```
 
 ## 1 The two diagrams
@@ -49,7 +51,7 @@ dcsn_to_cntn   block, forward
 
 ## 2 One diagram
 
-`stage.initial.backward` answers one diagram. `list()` names its blocks with the fields each writes; `signature()` names the fields supplied to the diagram and the fields it produces; `denote()` answers the diagram's printed record, one entry per block and the lines of the file the blocks hold; `diagram()` answers its drawing, a `Drawing` that displays in a notebook and writes SVG by `svg()`; `graph` answers the hypergraph itself, an object of DisCoPy, the diagram library the package keeps its graphs in.
+`stage.initial.backward.list()` names each block and its outputs. On the same diagram, `signature()` gives the diagram’s inputs and outputs, and `.math` shows each block with its authored lines. Use `diagram()` for the notebook drawing and its `svg()` representation. The `graph` attribute holds the underlying DisCoPy hypergraph. Its `wires` entries index the wire sorts in `spider_types` within that graph. A sort records an identity, role, perch and domain.
 
 ```python
 print(repr(stage.initial.backward))
@@ -59,42 +61,42 @@ print(stage.initial.backward.signature())
 
 ```text
 InitialDiagram('cons', 'backward')
-cntn_to_dcsn  block  → V
+cntn_to_dcsn  block  → V∼
 dcsn_to_arvl  block  → V≺
-policy        block  → c
-in         V≻ : {V≻}
-out        V≺ : {V≺}
-out        c : {c}
+policy        block  → c∼
+in         V≻ : [−∞, ∞) @ !vlu @ !cntn
+out        V≺ : ℝ @ !vlu @ !arvl
+out        c∼ : ℝ₊₊ @ !ctrl @ !dcsn
 ```
 
-The diagram's printed record states which fields are supplied to each block on a wire and which each writes, not what any of them computes. A coordinate stands on no wire, and a derivative line adds none: the line `cntn_to_dcsn.marginal`, `D_{m_d}V = 𝑑𝑢(c)`, states the derivative of the value `V` that its block writes, reads only the coordinate `c` and writes no field of its own. The backward diagram's record, then the forward one's:
+The printed record identifies the variables supplied to and produced by each block. For instance, the authored line `cntn_to_dcsn.marginal` states the derivative `D_{m_d}V = 𝑑𝑢(c)`. The block produces the variable `V`. The line reads the control coordinate `c` and introduces no additional output wire. The following records show the two directions.
 
 ```python
-print(stage.initial.backward.denote())
+print(stage.initial.backward.math)
 ```
 
 ```text
 STAGE cons / BACKWARD INITIAL DIAGRAM
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
+  in   V≻  : [−∞, ∞) @ !vlu @ !cntn
        ────────────────────────────────────────
-  out  V≺  : {V≺}
-       c   : {c}
+  out  V≺  : ℝ @ !vlu @ !arvl
+       c∼  : ℝ₊₊ @ !ctrl @ !dcsn
 
 Operations
   cntn_to_dcsn
-  in: V≻                                out: V
+  in: V≻                                out: V∼
 
   dcsn_to_arvl
-  in: V                                 out: V≺
+  in: V∼                                out: V≺
 
   policy
-  in: V≻                                out: c
+  in: V≻                                out: c∼
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons.bl
-  backward  ≺ V≺  ←  ∼ V  ←  ≻ V≻
-  policy    ∼ c  ←  ≻ V≻
+  backward  ≺ V≺  ←  ∼ V∼  ←  ≻ V≻
+  policy    ∼ c∼  ←  ≻ V≻
   21        V        = 𝑢(c) + V[>]                       :: [id=value]
   22        D_{m_d}V = 𝑑𝑢(c)                             :: [id=marginal]
   26        V[<] = V                                     :: [id=value]
@@ -103,38 +105,42 @@ Source  cons.bl
 ```
 
 ```python
-print(stage.initial.forward.denote())
+print(stage.initial.forward.math)
 ```
 
 ```text
 STAGE cons / FORWARD INITIAL DIAGRAM
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   m≺  : {m≺}
-       l≺  : {m≺, l≺}
-       ─────────────────────────────────────────
-  out  a≻  : {a≻}
+  in   m≺  : Xm @ !state @ !arvl
+       l≺  : ℝ₊ @ !state @ !arvl
+       ──────────────────────────────────────────
+  out  a≻  : Xa @ !state @ !cntn
 
 Operations
   arvl_to_dcsn
-  in: m≺, l≺                            out: m_d
+  in: m≺, l≺                            out: m_d∼
 
   dcsn_to_cntn
-  in: m_d                               out: a≻
+  in: m_d∼                              out: a≻
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons.bl
-  forward  ≺ m≺, l≺  →  ∼ m_d  →  ≻ a≻
+  forward  ≺ m≺, l≺  →  ∼ m_d∼  →  ≻ a≻
   13       m_d = m
   17       a = m_d - c
+
+Definitions referenced
+  Xm    cons:set:Xm
+  Xa    cons:set:Xa
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
 > [!note]
-> DisCoPy's own class `Diagram` names something else, the interior of one box. These pages write "DisCoPy `Diagram`" for the class and "initial diagram" for the field-level graph of a stage.
+> DisCoPy's own class `Diagram` names something else, the interior of one box. These pages write "DisCoPy `Diagram`" for the class and "initial diagram" for the graph of a stage’s declared connections.
 
 ## 3 A block and its lines
 
-A block is read by its id, as a key of the diagram that holds it. It answers `list()`, the lines it holds, and `denote()`, its wires, its conditions and the lines of the file it holds. A control that a block lists among its inputs is the coordinate its lines are written in and no wire, so the block's `signature()` does not list it: `cntn_to_dcsn` lists `c` among its inputs, and its only input wire is `V≻`.
+A block is read by its id, as a key of the diagram that holds it. It answers `list()`, the lines it holds, and `.math`, its wires, its conditions and the lines of the file it holds. A control that a block lists among its inputs is the coordinate its lines are written in and no wire, so the block's `signature()` does not list it: `cntn_to_dcsn` lists `c` among its inputs, and its only input wire is `V≻`.
 
 ```python
 block = stage.initial.backward["cntn_to_dcsn"]
@@ -145,28 +151,28 @@ print(block.signature())
 
 ```text
 Block('cons', 'cntn_to_dcsn')
-value     line  → V
+value     line  → V∼
 marginal  line
-in         V≻ : {V≻}
-out        V : {V}
+in         V≻ : [−∞, ∞) @ !vlu @ !cntn
+out        V∼ : [−∞, ∞) @ !vlu @ !dcsn
 ```
 
 The block's printed record, its card, gives its wires, the conditions on its outputs and the lines of the file it holds:
 
 ```python
-print(block.denote())
+print(block.math)
 ```
 
 ```text
 STAGE cons / BACKWARD BLOCK cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
-       ──────────
-  out  V   : {V}
+  in   V≻  : [−∞, ∞) @ !vlu @ !cntn
+       ────────────────────────────
+  out  V∼  : [−∞, ∞) @ !vlu @ !dcsn
 
 Conditions
-  𝑉(m_d) ∈ [−∞, ∞)
+  𝑉∼(m_d) ∈ [−∞, ∞)
   marginal-reading: the right side of each derivative line equals the
     derivative, in the named coordinate, of the value the builder writes,
     under the envelope conditions: concavity of the continuation value,
@@ -181,12 +187,12 @@ Source  cons.bl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
-A line of a block is read by a second key, its id, and answers `denote()`, the statement the file writes with its position, `signature()`, `obligations()` and `methods`. A line marked `!doc` states what the control is and is no equation a method solves, so it has no box in the diagram and forms no operation of the builder: the builder's card prints it under `Declared`, with the constructed output substituted, and the line as the file writes it under `Source` ([The builders graphs](03-build.md) §3). It is still read by its key. The consumption stage marks no line so; its maximization `optimality` forms an operation, and the portfolio stage `port.bl` of the same application marks its maximization `objective`.
+A line of a block is read by a second key, its id, and answers `.math`, the statement the file writes with its position, `signature()`, `obligations()` and `methods`. A line marked `!doc` is a **documentation line**: it states the rule that the other lines of its block compute, and no operation reads it, so it has no box in the diagram, forms no operation of the builder and answers `.math` and `methods` alone. The builder's card prints it under `Declared`, with the constructed output substituted, and the line as the file writes it under `Source` ([The builders graphs](03-build.md) §3). It is still read by its key. The consumption stage file marks no line so, and its maximization `optimality` forms an operation:
 
 ```python
 line = stage.initial.backward["cntn_to_dcsn", "value"]
 print(repr(line))
-print(line.denote())
+print(line.math)
 print(repr(stage.initial.backward["policy", "optimality"]))
 ```
 
@@ -195,12 +201,27 @@ Line('cons', 'cntn_to_dcsn.value')
 STAGE cons / BACKWARD BLOCK cntn_to_dcsn / value
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  𝑉(m_d) ∈ [−∞, ∞)
+  𝑉∼(m_d) ∈ [−∞, ∞)
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons.bl
   21  V        = 𝑢(c) + V[>]  :: [id=value]
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Line('cons', 'policy.optimality')
+```
+
+In the methodized stage, the level that methodization makes from the stage file and its methods file, the three lines of the endogenous grid method are lines of the policy block, and the maximization `optimality` that they replace stays in the block as a documentation line, with no wire after it in the block's listing ([Methodization](../../04-methodization.md) §5). The portfolio stage `port.bl` of the same application marks its maximization `objective` with `!doc` in the stage file itself. The listing takes the two steps on `stage`, whose reads then answer the methodized level:
+
+```python
+stage.bind({"ρ": 6.0})
+stage.bind("applications/portfolio-choice/declaration/stages/cons/methods.bl")
+print(stage.initial.backward["policy"].list())
+```
+
+```text
+optimality      line
+InvEuler        line  → c≻
+grid            line  → m_d≻
+identification  line  → c∼
 ```
 
 A key that names no block, or a line the block does not hold, is refused with a `KeyError` that names the keys the diagram or the block holds.

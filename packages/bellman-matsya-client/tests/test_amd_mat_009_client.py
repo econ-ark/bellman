@@ -1,5 +1,5 @@
-"""The acceptance file of AMD-MAT-009 on the side of the client: item 5 of
-the amendment's §7 against the stand-in of the service, whose turn starts a
+"""The client's acceptance test of item 5, a job that a turn submits,
+against the stand-in of the service, whose turn starts a
 job from the session when the question asks for one ("submit this as a
 job") and names it under `job_started`. `bellman-matsya ask` prints the job's line
 when the result names a job and nothing when it holds null; with `--follow

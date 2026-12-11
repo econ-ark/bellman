@@ -13,7 +13,7 @@
 --     line (entry 107): stage.asdl does not yet give it a home. It carries
 --     the optional trailing annotation as Statement does, so that a
 --     description an author writes on a parameter or a shock declaration,
---     `beta : (0,1) :: ["discount factor"]`, is retained (AMD-SG-014 section 3).
+--     `beta : (0,1) :: ["discount factor"]`, is retained.
 
 module dynspec
 {
@@ -27,7 +27,7 @@ module dynspec
   stmt = Equation(expr lhs, expr rhs)
        | Inequality(expr lhs, relop op, expr rhs)   -- lhs <= rhs: an inequality statement,
                                         -- valid spelling of an occasionally
-                                        -- binding constraint (D20, 9 Sep 2026)
+                                        -- binding constraint (ruling of 9 Sep 2026)
        | Residual(expr form)
        | Assignment(symbol target, expr value)
        | PathAssignment(variable target, range? bound, expr value)

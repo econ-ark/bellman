@@ -5,7 +5,7 @@ topic: [applications]
 ---
 # Formal MDP: No-Portfolio Stage (`noport_stage`)
 #no-port-cons
-> Source: the stage file `port-with-shocks/library/noport_stage.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository.
+> Source: the stage file `port-with-shocks/library/noport_stage.yaml` of the [earlier dolo-plus YAML design](../index.md); the file is no longer in the repository. The section "YAML" below quotes it abridged, with the file's word `mover` written as `builder`. The current stage file, `applications/cons-port/declaration/stages/noport/noport.bl`, begins at the decision perch with capital $k$ and has no arrival perch.
 
 ## Rosetta Stone
 
@@ -101,7 +101,7 @@ $$
 \mu_{\succ}(A) = \int \Pr(kR + \theta \in A) \, \mathrm{d}\mu_{\prec}(k).
 $$
 
-Since the arrival builder is identity, $\mu = \mu_{\prec}$ and the full forward map is $\mathrm{F} = \mathrm{F}_{\succ}$.
+Since the arrival-to-decision transition $\mathrm{g}_{\prec\sim}$ is the identity, $\mu = \mu_{\prec}$ and the full forward map is $\mathrm{F} = \mathrm{F}_{\succ}$.
 
 ## YAML
 

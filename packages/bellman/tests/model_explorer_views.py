@@ -51,10 +51,8 @@ def attribute_of(item, key):
 
 
 def occurrence_of(node_id):
-    """The period and the key of the stage occurrence that a node of a
-    trellis view stands in, `("periods[1]", "disc")`, read from the prefix of
-    its id; None for a boundary node, `start:periods[5]/port/…`, which stands
-    at the graph's root."""
+    """The period and the key of the stage occurrence of a trellis view's node,
+    read from the prefix of its id; None for a boundary node."""
     parts = node_id.split("/")
     return tuple(parts[:2]) if parts[0].startswith("periods[") else None
 
@@ -100,9 +98,8 @@ def builders_graphs(collection):
 
 
 def reached_box_identity(stage, direction, namespace, identity):
-    """The identity of the box the stage's handles reach by the segments of
-    a namespace, a builder and then a sub-builder, and then by the key of
-    the box within the last of them."""
+    """The identity of the box that the stage's handles of `direction` reach by
+    the segments of `namespace`, then by the key of `identity` in the last."""
     handle = stage.builder.bwd if direction == "backward" else stage.builder.fwd
     for segment in namespace.split("/"):
         handle = handle[segment]
@@ -110,11 +107,8 @@ def reached_box_identity(stage, direction, namespace, identity):
 
 
 def collection_in_viewer_classes(collection):
-    """A view as the viewer's own Python classes hold it: its JSON form read
-    back by dacite, which leaves out the fields the viewer's page reads and
-    those classes do not declare, the color of a node's label and the colors
-    of a layer (the records `_NodeStyle` and `_LayerConfig` of the package's
-    module `bellman.factory.model_explorer`)."""
+    """A view as the viewer's own Python classes hold it: its dictionary form
+    read back by dacite, without the fields those classes do not declare."""
     import dacite
     from model_explorer import graph_builder as gb
 
@@ -128,8 +122,7 @@ def collection_as_json(collection):
 
 def layers_of(graph):
     """The namespaces of the layers the viewer draws for a graph: every
-    leading part of a node's namespace, `periods[2]`, `periods[2]/cons` and
-    `periods[2]/cons/policy` for a node in `periods[2]/cons/policy`."""
+    leading part of a node's namespace."""
     return {
         "/".join(parts[:count])
         for parts in (node.namespace.split("/") for node in graph.nodes if node.namespace)
@@ -138,11 +131,9 @@ def layers_of(graph):
 
 
 def applied_layer_style(configs, namespace):
-    """The layout and the fill, border and label colors the viewer's page
-    gives the layer `namespace` from a graph's layer configurations
-    `configs`: the layout of the first configuration whose pattern it finds
-    in the namespace (`RegExp.test`), and each color from the first such
-    configuration that sets that color; None for what none gives."""
+    """The layout and the fill, border and label colors that the viewer's page
+    gives the layer `namespace` from the layer configurations `configs`."""
+    # the page finds each pattern in the namespace, by `RegExp.test`
     found = [config for config in configs if re.search(config.namespaceRegex, namespace)]
     applied = [found[0].layoutDirection if found else None]
     for color in ("backgroundColor", "borderColor", "textColor"):
@@ -153,9 +144,8 @@ def applied_layer_style(configs, namespace):
 
 @contextlib.contextmanager
 def answering_server(text, status=200):
-    """A standard-library server on a free port of this machine that answers
-    every request with `status` and `text`, run in a daemon thread; yields
-    its port. No viewer is needed."""
+    """A server on a free port of this machine that answers every GET request
+    with `status` and `text`, run in a daemon thread; yields its port."""
 
     class Handler(http.server.BaseHTTPRequestHandler):
         """A handler that answers every request alike."""
@@ -181,10 +171,8 @@ def answering_server(text, status=200):
 
 
 def two_period_lesson_trellis(cons, port):
-    """The trellis of two periods of the lesson on periods and trellises, with
-    the stages port, cons and disc in each,
-    the arrival `m` joined to `m_next` within a period and the saving `a` to
-    `k` between the periods."""
+    """The trellis of two periods of the stages port, cons and disc, with
+    `m_next` joined to `m` within a period and `a` to `k` between periods."""
     disc = elaborate_stage(
         load_stage(str(ROOT / "applications/portfolio-choice/declaration/stages/disc/disc.bl"))
     )

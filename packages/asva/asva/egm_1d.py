@@ -309,8 +309,9 @@ def egm(policy, decision, savings, evaluation, *, margin=1e-10):
     ``stage.dcsn.builder.bwd.kernels()``; asva imports nothing of that
     package. From each record egm reads ``pieces``, in order of
     application, ``parameters`` and ``parameter_values``, and from each
-    piece its ``name``, its ``function``, which is ``None`` for a row that
-    states a relation, and the names of its ``arguments``, its ``outputs``
+    piece its ``address``, its ``python``, the source text of its function,
+    which is ``None`` for a row that states a relation, its function
+    ``func.compiled``, and the names of its ``arguments``, its ``outputs``
     and its ``parameters``. A function takes its arguments and then the
     values of its parameters, in the order the piece names them. In
     ``policy`` the pieces with a function must be the inverse Euler
@@ -392,17 +393,18 @@ def egm(policy, decision, savings, evaluation, *, margin=1e-10):
 
 
 def _explicit_functions(record, builder, form):
-    """The function of each piece of ``record`` that has one, in order of
-    application, with the values of the parameters it takes. Refused unless
-    the numbers of the pieces' arguments and outputs are those of ``form``
-    and the record binds a value to every parameter the functions take."""
+    """The function ``func.compiled`` of each piece of ``record`` whose
+    source text ``python`` is not ``None``, in order of application, with the
+    values of the parameters it takes. Refused unless the numbers of the
+    pieces' arguments and outputs are those of ``form`` and the record binds
+    a value to every parameter the functions take."""
     pieces = tuple(piece for piece in record.pieces
-                   if piece.function is not None)
+                   if piece.python is not None)
     shapes = tuple((len(piece.arguments), len(piece.outputs))
                    for piece in pieces)
     if shapes != tuple(shape for shape, _ in form):
         held = "; ".join(
-            f"{piece.name}, ({', '.join(map(str, piece.arguments))}) → "
+            f"{piece.address}, ({', '.join(map(str, piece.arguments))}) → "
             f"({', '.join(map(str, piece.outputs))})"
             for piece in pieces) or "none"
         raise ValueError(
@@ -411,14 +413,14 @@ def _explicit_functions(record, builder, form):
             f"with a function are {held}")
     bound = ({} if record.parameter_values is None
              else dict(zip(record.parameters, record.parameter_values)))
-    unbound = [f"{name} of {piece.name}" for piece in pieces
+    unbound = [f"{name} of {piece.address}" for piece in pieces
                for name in piece.parameters if name not in bound]
     if unbound:
         raise ValueError(
             f"the {builder}'s record binds no value to {', '.join(unbound)}; "
             "the record of a stage that is not calibrated holds no "
             "parameter values")
-    return tuple((piece.function,
+    return tuple((piece.func.compiled,
                   tuple(bound[name] for name in piece.parameters))
                  for piece in pieces)
 

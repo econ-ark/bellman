@@ -1,5 +1,4 @@
-"""The backend of Bellman Workbench, without Solara (model interface
-specification 0.3, §2.1, §2.2 rules 1 to 4, §2.4, §2.5 and §11).
+"""The backend of Bellman Workbench, without Solara.
 
 Every function here reads the model folder, the stage object or git and
 answers a plain record; the Solara page `app.py` and the console command
@@ -15,13 +14,13 @@ and `export_trellis`, which write a view's files and its record under
 `write_paper`, which writes a stage's two files under `paper/` once; and
 the git commands, which run `git` as a subprocess in the folder. Every
 query of a stage is total on a stage with a refused direction: a refused
-builders graph contributes nothing to a count and raises nothing
-(specification §2.2 rule 4).
+builders graph contributes nothing to a count and raises nothing.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import functools
 import hashlib
 import importlib.metadata
@@ -31,7 +30,9 @@ import logging
 import os
 import posixpath
 import re
+import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -39,8 +40,9 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-from model_explorer.graph_builder import EdgeOverlaysData
-
+from bellman.factory.graph_records import EdgeOverlaysData
+from bellman.native.identity import box_identity, piece_identity
+from bellman.native.records import entry_position, setting_names
 from bellman.refusals import (
     ConstructionError,
     Diagnostic as PackageDiagnostic,
@@ -55,13 +57,13 @@ from bellman.stage import (
     PERCH_MARK,
     PRIMITIVE_SETS,
     ROLE_WORD,
+    MakeStage,
     arvl,
     box_attributes,
     branches,
     card_sections,
     cntn,
     dcsn,
-    elaborate_text,
     graph_refusal,
     header_fields,
     header_line,
@@ -75,6 +77,10 @@ from bellman.stage import (
     wire_counts,
     write_model_explorer,
 )
+from bellman.stage.boxes import merged_lines
+from bellman.stage.places import components_by_place, inventory, typings
+from bellman.stage.stage_answers import UNBOUND
+from bellman.syntax import terms as T
 
 __all__ = [
     "HIDDEN_NAMES",
@@ -83,6 +89,7 @@ __all__ = [
     "FACTORY_FOLDER",
     "RECIPE_STEM",
     "RECIPE",
+    "KINDS",
     "LOOP_STATES",
     "Folder",
     "open_folder",
@@ -91,6 +98,8 @@ __all__ = [
     "is_addition",
     "is_addition_file",
     "folder_tree",
+    "GIT_ABSENT",
+    "git_absent",
     "git_marks",
     "git_summary",
     "git_commit",
@@ -120,11 +129,10 @@ __all__ = [
     "refused_directions",
     "input_digests",
     "collection",
-    "two_levels",
-    "at_level",
     "builder_sections",
     "requirements",
     "edge_overlays",
+    "graph_entries",
     "block_at",
     "nodes_of_block",
     "node_attributes",
@@ -162,22 +170,23 @@ __all__ = [
     "set_completions",
     "Replacement",
     "classification_edits",
+    "RESOURCES_VARIABLE",
+    "resources_root",
     "SNIPPETS",
     "unicode_shortcuts",
 ]
 
 # The names the folder tree leaves out, beside every name that begins with
-# ".": `model-explorer`, the generated folder of the views (specification
-# §2.6); `.bellman`, the editor's own per-user folder; and, at AAS's ruling
-# of 1 October 2026, `__pycache__`, Python's cache of compiled modules.
+# ".": `model-explorer`, the generated folder of the views; `.bellman`, the
+# editor's own per-user folder; and `__pycache__`, Python's cache of compiled
+# modules.
 HIDDEN_NAMES = ("model-explorer", ".bellman", "__pycache__")
 
 # The folder at the top of a model folder that holds the saved copies of the
-# files a Matsya job returned, one folder per download (specification 0.6,
-# unit G2; amendment 06 of spec 0.4, §4 and D-2). The tree shows it; no
+# files a Matsya job returned, one folder per download. The tree shows it; no
 # source of the model folder is read from it (`recipe.model_sources`), and
 # the guarded save writes nothing within it (`read_only`), so that a copy
-# stays as the download wrote it (amendment 06 §2 item 21).
+# stays as the download wrote it.
 OUTPUT_FOLDER = "bellman-matsya-output"
 
 # The folder, relative to the model folder, that holds the files the
@@ -188,17 +197,37 @@ OUTPUT_FOLDER = "bellman-matsya-output"
 # `creation.py` writes a new folder's recipe. Since `creation.py` imports
 # this module, this module cannot import it without a cycle, so the names
 # and `factory_path` stand here and `creation.py` imports them: one
-# constant places the factory's files (merge note M8 of unit C). The
+# constant places the factory's files. The
 # recipe's name is written once, by its stem `RECIPE_STEM`, `spec`: a model
-# folder's recipe is `spec.yml`, and a variant beside it `spec.<name>.yml`
-# (AAS, 2 October 2026). `_role` and the order of a folder's recipes
+# folder's recipe is `spec.yml`, and a variant beside it `spec.<name>.yml`.
+# `_role` and the order of a folder's recipes
 # (`recipe.model_sources`) read the stem.
 FACTORY_FOLDER = "declaration"
 RECIPE_STEM = "spec"
 RECIPE = f"{RECIPE_STEM}.yml"
 
-# The four states of the loop as the status line names them (specification
-# §2.2 rule 4): `not parsed`, the parser refused the text and no term
+# A trellis of more than this many periods opens the occurrence layers of
+# its last three periods alone, periods 0 to 2, and the other periods as
+# closed layers, so that the page draws a long trellis in seconds; a click
+# opens any other period (the trellis's load time
+# first). The two names stand here, and not in `trellis.py`, because
+# `creation.py` reads `OPEN_PERIODS_WHOLE` and `trellis.py` imports
+# `creation.py`.
+OPEN_PERIODS_WHOLE = 6
+OPEN_OCCURRENCES_UP_TO = 2
+
+# the three kinds of binding source, in the order of the columns of the
+# Recipe tab, which is the order a row of the recipe
+# writes them
+KINDS = ("calibration", "settings", "methods")
+
+# the refusals the factory raises, which a reading reports and does not
+# raise; a target a methods file names and the stage lacks is a
+# `TargetError`, a LookupError, which `recipe.bind_occurrence` catches too
+_REFUSALS = (ConstructionError, FactoryError, ValueError, LookupError, TypeError)
+
+# The four states of the loop as the status line names them: `not parsed`, the
+# parser refused the text and no term
 # exists; `parsed, refused`, the term exists and the construction refused
 # it; `constructed, forward refused` and `constructed, backward refused`,
 # the stage exists and the construction refused one builders graph; and
@@ -211,9 +240,9 @@ LOOP_STATES = (
     "constructed",
 )
 
-# The environment of every git command (specification §5). With
+# The environment of every git command. With
 # GIT_TERMINAL_PROMPT=0, git asks no question on the terminal. With
-# GIT_SSH_COMMAND, which §5 requires, ssh runs in batch mode, in which it
+# GIT_SSH_COMMAND, ssh runs in batch mode, in which it
 # asks no question; this variable replaces an ssh command the user sets in
 # core.sshCommand. With GCM_INTERACTIVE=never, Git Credential Manager opens
 # no window. With GIT_ASKPASS empty, git runs no askpass program. Git reads
@@ -230,17 +259,17 @@ _GIT_ENVIRONMENT = {
 }
 
 # The one lock under which `save_file` compares the digest of a file with
-# the digest expected and writes the file (specification §2.2 rule 3).
+# the digest expected and writes the file.
 _SAVE_LOCK = threading.Lock()
 
 # The directions of the two builders graphs, by the name the page uses and
 # the attribute of `stage.builder` that holds each.
 _GRAPH_OF_DIRECTION = {"backward": "bwd", "forward": "fwd"}
 
-# The three binding verbs in the order a stage is bound, each with the key
-# of the recipe record that holds its source (`factory/recipe.py`,
-# `_syntactic_periods`), which is also the key of the stage's provenance
-# under `sources` and the attribute of `stage.bindings`.
+# The operators of the three layering steps in the order a stage is bound,
+# each with the key of the recipe record that holds its source
+# (`factory/recipe.py`, `_syntactic_periods`), which is also the key of the
+# stage's provenance under `sources` and the attribute of `stage.bindings`.
 _BINDING_VERBS = (
     ("calibration", "calibrate"),
     ("methods", "methodize"),
@@ -287,10 +316,9 @@ def factory_path(name: str) -> str:
 
 
 # The metadata line that opens an addition, a methods file that the
-# semantics unions with its stage file (specification 0.7 §4), where a stage
+# semantics unions with its stage file, where a stage
 # file opens with `@stage:`. The Workbench never elaborates an addition as a
-# stage: it opens as text, and the package reads it with its stage
-# (decisions S7-W1 and S7-W2).
+# stage: it opens as text, and the package reads it with its stage.
 ADDITION_LINE = "@methods:"
 
 
@@ -323,7 +351,7 @@ def _role(relative: Path, root: Path) -> str:
     where the stem is `RECIPE_STEM`; a `.yml` file under a folder
     named `calibration` or `settings`, named after the kind, or named
     `*_calibration.yml` or `*_settings.yml`, is of that kind; a methods
-    file is an addition alone (decision S7-W6); any other file is
+    file is an addition alone; any other file is
     `other`."""
     name = relative.name
     if relative.suffix == ".bl":
@@ -407,15 +435,53 @@ class GitResult(NamedTuple):
     sentence: str
 
 
+# The sentence of every git command where git is absent (`git_absent`).
+GIT_ABSENT = "git is not installed"
+
+
+@functools.cache
+def _developer_tools_installed() -> bool:
+    """Whether `xcode-select -p` ends with status 0 on macOS, that is,
+    whether `/usr/bin/git` runs git and not the installer of the developer
+    tools. Asked once for each process."""
+    try:
+        completed = subprocess.run(
+            ["/usr/bin/xcode-select", "-p"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return False
+    return completed.returncode == 0
+
+
+def git_absent() -> bool:
+    """Whether git is absent: no `git` program is on the search path, or,
+    on macOS, the program found is `/usr/bin/git` and the developer tools
+    are not installed (`_developer_tools_installed`). On macOS,
+    `/usr/bin/git` without the developer tools opens a window that offers
+    to install them, so it is never started."""
+    found = shutil.which("git")
+    if found is None:
+        return True
+    if sys.platform == "darwin" and Path(found).resolve() == Path("/usr/bin/git"):
+        return not _developer_tools_installed()
+    return False
+
+
 def _git(root: Path, *arguments: str, report: str = "stdout") -> GitResult:
     """The result of `git <arguments>` run in `root` with no terminal
     prompt, ssh in batch mode and no standard input. A command that
     succeeds answers the stream `report` names, its standard output, or its
     standard error for a command that writes its report there, as `git
     push` does; one that fails answers its standard error, or its standard
-    output when that is empty. A git that cannot be run answers the
-    operating system's sentence, so no git failure raises through the
-    page."""
+    output when that is empty. Where git is absent (`git_absent`), nothing
+    is run and the failure is the sentence `GIT_ABSENT`. A git that cannot
+    be run answers the operating system's sentence, so no git failure
+    raises through the page."""
+    if git_absent():
+        return GitResult(ok=False, sentence=GIT_ABSENT)
     try:
         completed = subprocess.run(
             ["git", *arguments],
@@ -446,7 +512,7 @@ def git_marks(folder: Folder) -> dict[str, str]:
 
 def git_summary(folder: Folder) -> str:
     """One line on git's state of the folder, counting tracked files only,
-    hidden or not (specification §2.1): `git: <n> modified`, where a
+    hidden or not: `git: <n> modified`, where a
     modified file carries any mark but `??`, the mark of an untracked
     file, which the line does not count; `git: not a repository` outside
     one."""
@@ -460,7 +526,7 @@ def git_summary(folder: Folder) -> str:
 def git_commit(folder: Folder, message: str, paths: list[str]) -> GitResult:
     """The result of `git commit --only -m <message> -- <paths>` in the
     folder, which records the named paths as they stand in the working
-    tree and leaves the rest of the index as it is (specification §5); a
+    tree and leaves the rest of the index as it is; a
     deleted path records its deletion, and a rename is named by both its
     paths. Paths are relative to `folder.root`. Each path is passed to git
     as `:(literal)<path>`, so that git reads it as that file and not as a
@@ -519,7 +585,7 @@ def _relative(folder: Folder, path: str) -> str | None:
 def git_changes(folder: Folder) -> tuple[GitChange, ...]:
     """Each file `git status --porcelain -z --untracked-files=all` reports
     under `folder.root`, in git's order: what the tree's letters show and
-    what the commit form lists (specification §2.1 and §5). Empty outside a
+    what the commit form lists. Empty outside a
     repository or when git fails."""
     if folder.git_root is None:
         return ()
@@ -545,7 +611,7 @@ def git_changes(folder: Folder) -> tuple[GitChange, ...]:
 
 
 class GitPlace(NamedTuple):
-    """Where a folder stands in git (specification §4): `root`, the root of
+    """Where a folder stands in git: `root`, the root of
     the repository that holds it; `branch`, its current branch, named
     before the first commit too; and `destination`, the push URL of the
     remote the branch's configuration names. Each is None where there is
@@ -576,8 +642,7 @@ def git_place(folder: Folder) -> GitPlace:
 
 def holds_password(destination: str) -> bool:
     """Whether the URL `destination` carries a password,
-    `https://user:password@host/…`, which the Workbench does not hold
-    (specification §5)."""
+    `https://user:password@host/…`, which the Workbench does not hold."""
     return "://" in destination and urlsplit(destination).password is not None
 
 
@@ -590,7 +655,7 @@ _REMOTE_HELPER = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9+.-]*)?::")
 
 def destination_refusal(destination: str) -> str | None:
     """The sentence that refuses the push destination `destination`, or
-    None where it is accepted (specification §5 and §10: the Workbench
+    None where it is accepted (the Workbench
     holds no credential). Refused: a URL that carries a password
     (`holds_password`); an http or https URL that carries user information,
     `https://<token>@host/…`, the form in which a token is often written; a
@@ -621,8 +686,8 @@ def init_repository(path, destination: str | None = None) -> GitResult:
     and, where `destination` is given, the push destination of its current
     branch: the remote `origin` at that URL and the branch's configuration
     `branch.<branch>.remote` and `branch.<branch>.merge`, so that `git
-    push` sends the branch there before any push has set an upstream
-    (specification §4, D10). A destination that `destination_refusal`
+    push` sends the branch there before any push has set an upstream. A
+    destination that `destination_refusal`
     refuses is refused with its sentence before git runs. Answers the first
     failing command's result, or the last one's."""
     refusal = destination_refusal(destination) if destination else None
@@ -648,17 +713,17 @@ def init_repository(path, destination: str | None = None) -> GitResult:
 
 # --- the export record ---
 
-# the folder of the generated views under a model folder (specification
-# §2.6), which the tree hides and git ignores
+# the folder of the generated views under a model folder, which the tree hides
+# and git ignores
 EXPORT_FOLDER = "model-explorer"
 
 
 def _write_export_files(folder: Folder, shown):
     """Reads package versions and HEAD before writing the view's two files
-    and its folder's missing .gitignore (specification §5; G-D10). Answers
+    and its folder's missing .gitignore. Answers
     the folder, the written paths, the versions and the commit. In a saved
     copy of a job's returned files nothing is written, and the sentence of
-    `read_only` is raised as a PermissionError (amendment 06 §2 item 21)."""
+    `read_only` is raised as a PermissionError."""
     refusal = read_only(folder)
     if refusal is not None:
         raise PermissionError(refusal)
@@ -675,7 +740,7 @@ def _write_export_files(folder: Folder, shown):
 
 def _export_source_files(folder: Folder, source_digests: dict, commit: str | None):
     """The source paths, held digests and uncommitted marks, with git's
-    marks for the folder (specification §5; G-D10). Paths within the folder
+    marks for the folder. Paths within the folder
     are relative to it; other paths are absolute."""
     marks = git_marks(folder)
     files = []
@@ -703,7 +768,7 @@ def export_view(
 ) -> Path:
     """Writes the view of `stage` under `model-explorer/` of the folder, the
     two files of the package's `write_model_explorer`, and beside them
-    its export record, `<stem>.export.json` (specification §5); answers the
+    its export record, `<stem>.export.json`; answers the
     record's path. The record names `file`, the stage file whose buffer
     `text` is; `occurrence` and `direction`, the recipe's occurrence the
     stage is bound as and the graph shown; `inputs`, the digest of the
@@ -768,13 +833,13 @@ def export_trellis(
     buffered: dict | None = None,
 ) -> Path:
     """Writes the whole held trellis with `write_model_explorer` and its
-    record, `model-explorer/trellis.export.json` (spec 0.4 §4; G-D10), and
+    record, `model-explorer/trellis.export.json`, and
     answers the record's path. The record names `source`, the recipe or
     trellis file; `restriction`, the drawing's restriction or None; and
     `direction`, the graph shown. `source_files` lists every held file's
     path, SHA-256 digest and uncommitted mark, and `"buffer": true` for
     each file whose path `buffered` holds, a file the reading took from an
-    unsaved buffer (`TrellisShown.buffered`; spec 0.4 §3.3, brief rule 5).
+    unsaved buffer (`TrellisShown.buffered`).
     `write_model_explorer` writes the view with the keyword `unjoined` off,
     so that it compares with the lessons' recorded files. `generated` names
     the two written files and their digests; `package` names the versions of
@@ -783,9 +848,9 @@ def export_trellis(
     Versions and HEAD are read before any write; the drawing's restriction
     does not restrict the exported trellis. Source marks refer to the
     recorded repository, including files outside the opened subfolder; a
-    source outside that repository is uncommitted (G-R56). A held digest
+    source outside that repository is uncommitted. A held digest
     that differs from the recorded commit's exact bytes is uncommitted,
-    even where the current source file is clean (spec 0.4 §4)."""
+    even where the current source file is clean."""
     views, written, package, commit = _write_export_files(folder, trellis)
     source_files, _ = _export_source_files(folder, files, commit)
     # `_export_source_files` answers one entry for each file, in the order
@@ -802,6 +867,9 @@ def export_trellis(
             except ValueError:
                 entry["uncommitted"] = True
             else:
+                if git_absent():
+                    entry["uncommitted"] = True
+                    continue
                 try:
                     blob = subprocess.run(
                         ["git", "cat-file", "blob", f"{commit}:{relative}"],
@@ -839,7 +907,7 @@ def export_trellis(
 # --- the paper files ---
 
 # the folder beside `declaration/` into which `write_paper` writes a stage's
-# Markdown and drawing (spec 0.4 §5.5; decision 38)
+# Markdown and drawing
 PAPER_FOLDER = "paper"
 
 
@@ -857,7 +925,7 @@ def write_paper(
     folder: Folder, stage, relpath: str, text: str, source_digests: dict
 ) -> tuple[str, ...]:
     """Writes `paper/<stage>.md` and `paper/<stage>.svg` under the folder
-    (spec 0.4 §5.5; brief rule 7; review 2; R-D17, R-D37) and answers their
+    and answers their
     paths, relative to the folder; answers the empty tuple and writes
     nothing where `paper/<stage>.md` exists, so that each file is written
     once. The drawing is the stage's backward builders graph,
@@ -869,9 +937,9 @@ def write_paper(
     The footnote gives the path and the SHA-256 digest of the stage file
     `relpath`, whose text is `text`, and of each file of `source_digests`,
     the files the stage was bound from, by path with their digests (the
-    page's `Shown.source_digests`). No PDF is written (R-D6). In a saved
+    page's `Shown.source_digests`). No PDF is written. In a saved
     copy of a job's returned files nothing is written, and the sentence of
-    `read_only` is raised as a PermissionError (amendment 06 §2 item 21)."""
+    `read_only` is raised as a PermissionError."""
     refusal = read_only(folder)
     if refusal is not None:
         raise PermissionError(refusal)
@@ -906,8 +974,10 @@ def write_paper(
 
 
 class FileText(NamedTuple):
-    """The text of a file and `digest`, the SHA-256 of its UTF-8 bytes in
-    hexadecimal."""
+    """The text of a file, or of an editor's unsaved buffer of the file,
+    and `digest`, the SHA-256 of the UTF-8 bytes of the file's text as it
+    was last read or written, in hexadecimal, which the guarded save
+    compares."""
 
     text: str
     digest: str
@@ -918,6 +988,10 @@ def _digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds")
+
+
 def read_file(folder: Folder, relpath: str) -> FileText:
     """The text of the file at `relpath` under `folder.root`, read as UTF-8
     with its newlines as written, and its digest."""
@@ -926,10 +1000,17 @@ def read_file(folder: Folder, relpath: str) -> FileText:
     return FileText(text=text, digest=_digest(text))
 
 
+def _read_text(path: str | Path) -> str:
+    """The text of the file at `path`, read as UTF-8 with its line ends as
+    written, as `read_file` reads it."""
+    with open(path, encoding="utf-8", newline="") as stream:
+        return stream.read()
+
+
 def read_only(folder: Folder, relpath: str | None = None) -> str | None:
     """The sentence that refuses a change within a saved copy of a job's
-    returned files, None where the change is admitted (amendment 06 §2 item
-    21): with `relpath`, for the file at that path under the folder, whose
+    returned files, None where the change is admitted: with `relpath`, for the
+    file at that path under the folder, whose
     resolved path has a folder named `OUTPUT_FOLDER` above it; without it,
     for the folder itself, where a folder of that name is the folder or
     holds it, as a copy opened as a model folder of its own is held."""
@@ -971,10 +1052,10 @@ def save_file(folder: Folder, relpath: str, text: str, expected_digest: str | No
     then renamed over the file (`os.replace`), so that a reader of the file
     sees the old text or the new and never a part of either, and the
     answer carries the new digest. A write that fails leaves no temporary
-    file behind. Modification times decide nothing (specification §2.2
-    rule 3). A file within a saved copy of a job's returned files is not
+    file behind. Modification times decide nothing. A file within a saved copy
+    of a job's returned files is not
     written, and the answer carries the sentence of `read_only` as its
-    reason, the text on disk and its digest (amendment 06 §2 item 21)."""
+    reason, the text on disk and its digest."""
     path = folder.root / relpath
     refusal = read_only(folder, relpath)
     with _SAVE_LOCK:
@@ -1032,8 +1113,8 @@ def _replace_contents(path: Path, text: str) -> None:
 class Diagnostic(NamedTuple):
     """One reported failure or check, the Workbench's one record of it,
     which the editor's underline, the Problems list, Details, the refusing
-    node of a refused graph and the binding rows all read (Model Interface
-    0.9 §4). Every record is made by `diagnostic_of` from what the package
+    node of a refused graph and the binding rows all read. Every record is made
+    by `diagnostic_of` from what the package
     raised or recorded; nothing of it is a second description.
 
     The position and the sentence: `file`; `line`, `column`, `end_line` and
@@ -1099,8 +1180,7 @@ def calibration_parameters(stage) -> tuple[str, ...]:
     """The names of the parameters a calibration of `stage` gives, in the
     order `stage.par` lists them: the declared parameters, and no derived
     parameter, whose value its definition computes from them and which a
-    calibration that names it is refused for (`stage.par[name].derived`;
-    AMD-MT-003 build contract §5)."""
+    calibration that names it is refused for (`stage.par[name].derived`)."""
     return tuple(name for name in stage.par if not stage.par[name].derived)
 
 
@@ -1134,7 +1214,7 @@ def is_refusal(error: BaseException) -> bool:
     """Whether `error` is of a class of the package's refusals,
     `ConstructionError`, `FactoryError` or `TargetError`. The classes alone
     decide: a `ValueError` of another class is an exception of no refusal
-    class, an internal failure (Model Interface 0.9 §4)."""
+    class, an internal failure."""
     return isinstance(error, (ConstructionError, FactoryError, TargetError))
 
 
@@ -1146,8 +1226,7 @@ def diagnostic_of(error, operation: str = "elaborate", file: str | None = None) 
     text; a `FactoryError` with the position of its key where the reader
     knows it; a `TargetError` with its rule and no position; a diagnostic
     the package recorded without raising, a connection finding or an unread
-    input, as a `check`; the sentence of a refusal the package kept as
-    text, as `bind_stage` does by default without `on_refusal`, as a
+    input, as a `check`; the sentence of a refusal kept as text, as a
     refusal with that sentence and no rule or position; and an exception of
     any other class as an `internal` failure, written to the page's log
     with its traceback under an identifier the record names (`LOG`,
@@ -1233,8 +1312,8 @@ def package_versions() -> dict[str, str]:
 
 
 class RuleEntry(NamedTuple):
-    """The entry of one rule that the Rule link of a line shows (Model
-    Interface 0.9 §6 item 4): `text`, the entry as the catalogue of the
+    """The entry of one rule that the Rule link of a line shows: `text`, the
+    entry as the catalogue of the
     imported Bellman prints it, and `address`, the rule's entry on the
     published Refusals page of that version, whose fragment is the rule's
     name."""
@@ -1249,8 +1328,8 @@ def rule_entry(rule: str) -> RuleEntry | None:
     Bellman (`bellman.refusal_catalogue.entry`), with the address of the
     rule's entry on its published page (`REFERENCE_PAGE` of the same
     module); None wherever no entry can be answered, so that the line shows
-    the identifier alone: where the imported Bellman has no `entry`, as a
-    release before Model Interface 0.9 has none, answers none for `rule`, a
+    the identifier alone: where the imported Bellman has no `entry`,
+    answers none for `rule`, a
     name no vocabulary of its rules holds, or fails, the failure then
     written to the page's log (`LOG`) with its traceback. The module is
     imported on demand and each rule's entry read once per process, from
@@ -1272,23 +1351,29 @@ def rule_entry(rule: str) -> RuleEntry | None:
 
 
 class Elaboration(NamedTuple):
-    """The result of elaborating one buffer: `stage`, the `ElaboratedStage`,
-    None when the text is refused; `diagnostics`, the refusals; `origin`,
-    the file's path given as the source; `revision`, the number the caller
-    gave the buffer; `digest`, the SHA-256 of the text; `seconds`, the time
-    the elaboration took; and `counts`, what `counts` answers for a stage,
-    `{"blocks": n}` for a text whose term parsed and whose construction
-    was refused, with `n` the top-level blocks of the term, and `{}` for a
-    text that did not parse. `loop_state` names the state of the loop
-    from this record."""
+    """The result of elaborating one buffer: `levels`, the `MakeStage` of
+    the text at its declared level, None when the text is refused, and its
+    property `stage`, that declared level; `diagnostics`, the refusals;
+    `origin`, the file's path given as the source; `revision`, the number
+    the caller gave the buffer; `digest`, the SHA-256 of the text;
+    `seconds`, the time the elaboration took; and `counts`, what `counts`
+    answers for the declared level, `{"blocks": n}` for a text whose term
+    parsed and whose construction was refused, with `n` the top-level
+    blocks of the term, and `{}` for a text that did not parse.
+    `loop_state` names the state of the loop from this record."""
 
-    stage: object
+    levels: object
     diagnostics: tuple[Diagnostic, ...]
     origin: str
     revision: int
     digest: str
     seconds: float
     counts: dict
+
+    @property
+    def stage(self):
+        """The declared level of `levels`, None for a refused text."""
+        return None if self.levels is None else self.levels.declared
 
 
 def _term_counts(text: str, origin: str, diagnostic: Diagnostic) -> dict:
@@ -1306,8 +1391,10 @@ def _term_counts(text: str, origin: str, diagnostic: Diagnostic) -> dict:
 
 
 def elaborate_buffer(text: str, origin: str, revision: int = 0) -> Elaboration:
-    """The `Elaboration` of `text` with `origin` recorded as its source, by
-    `elaborate_text` of `bellman.stage`. A refusal of the package's classes
+    """The `Elaboration` of `text` with `origin` recorded as its source: the
+    `MakeStage` of `bellman.stage` built from a record that holds the text
+    and empty calibration, settings and methods sources, and so at its
+    declared level. A refusal of the package's classes
     (`is_refusal`) becomes one `Diagnostic` (`diagnostic_of`), a syntax
     refusal's range ending where the refused text ends (`_token_end`);
     nothing else is caught, so that an exception of another class reaches
@@ -1316,12 +1403,19 @@ def elaborate_buffer(text: str, origin: str, revision: int = 0) -> Elaboration:
     diagnostic: `refused_directions` names the refusal."""
     started = time.perf_counter()
     try:
-        stage = elaborate_text(text, origin)
+        levels = MakeStage(
+            {
+                "stage": {"text": text, "origin": origin},
+                "calibration": {},
+                "settings": {},
+                "methods": [],
+            }
+        )
     except (ConstructionError, FactoryError, TargetError) as error:
         seconds = time.perf_counter() - started
         diagnostic = _token_end(text, diagnostic_of(error, "elaborate", origin))
         return Elaboration(
-            stage=None,
+            levels=None,
             diagnostics=(diagnostic,),
             origin=origin,
             revision=revision,
@@ -1331,13 +1425,13 @@ def elaborate_buffer(text: str, origin: str, revision: int = 0) -> Elaboration:
         )
     seconds = time.perf_counter() - started
     return Elaboration(
-        stage=stage,
+        levels=levels,
         diagnostics=(),
         origin=origin,
         revision=revision,
         digest=_digest(text),
         seconds=seconds,
-        counts=counts(stage),
+        counts=counts(levels.declared),
     )
 
 
@@ -1383,7 +1477,7 @@ def _builder_names(stage, direction: str) -> tuple:
 
 
 def counts(stage, collection: dict | None = None) -> dict:
-    """The counts of the object for the status line (specification §2.5),
+    """The counts of the object for the status line,
     total on a stage with a refused direction: `blocks_backward` and
     `blocks_forward`, the blocks of each initial diagram
     (`stage.initial.backward.list()` and `.forward.list()`), and `blocks`,
@@ -1432,7 +1526,7 @@ def _bound_digests(stage) -> dict[str, str]:
     the stage is bound by: `stage.provenance["sources"][kind]["sha256"]`
     for each kind of `_BINDING_VERBS` the stage is bound by, a calibration or
     settings binding that is not None, and for the methods the additions the
-    provenance records (specification 0.7 §6; the methods of a version are
+    provenance records (the methods of a version are
     the components of its signatures and no binding record). A source the
     provenance names for an unbound kind is the digest of an empty mapping
     and is left out."""
@@ -1451,7 +1545,7 @@ def _bound_digests(stage) -> dict[str, str]:
 
 
 def input_digests(stage, text: str) -> dict[str, str]:
-    """The digest of every input of the shown object (specification §2.5):
+    """The digest of every input of the shown object:
     `text`, the SHA-256 of `text`, the buffer's text, then each binding
     source the stage's provenance names and the stage is bound by, keyed
     `calibration`, `methods` or `settings` (`_bound_digests`)."""
@@ -1461,15 +1555,13 @@ def input_digests(stage, text: str) -> dict[str, str]:
 # --- the view ---
 
 
-def collection(stage, operative: bool = True) -> dict:
+def collection(stage) -> dict:
     """The graph collection of the stage as a plain dictionary,
     `dataclasses.asdict(to_model_explorer(stage))`: the one object the
     component's property `graphCollections` takes inside a list, and what
     `write_model_explorer` writes to `<stem>.graph.json`. A refused
-    direction is its graph of one node, `<direction>:refused`. Where
-    `operative` is false, the collection of the declared builders,
-    `to_model_explorer(stage, declared=True)` (specification 0.6 §9)."""
-    return dataclasses.asdict(to_model_explorer(stage, declared=not operative))
+    direction is its graph of one node, `<direction>:refused`."""
+    return dataclasses.asdict(to_model_explorer(stage))
 
 
 _CONNECTOR_FIELD_ID = re.compile(r"(?:un)?joined:[^:]+:(arvl|dcsn|cntn):([^:]+)")
@@ -1536,27 +1628,6 @@ def forward_display_collection(collection: dict | None) -> dict | None:
     return {**collection, "graphs": graphs}
 
 
-def two_levels(stage) -> bool:
-    """Whether the declared builders of the stage, `stage.declared`, differ
-    from its operative builders, `stage.builder`: whether a solution
-    method's lines open a builder, the rows the stage's bindings record
-    under `blocks` (specification 0.6 §7; specification 0.7 D8), since the
-    two handles of a stage into which an addition has been read compare
-    unequal where no line opens a builder (SE-37). Where they are one
-    object, the layers button does not act (decision SE-5)."""
-    return bool(stage.bindings.blocks)
-
-
-def at_level(stage, operative: bool = True):
-    """The stage version whose builders the view shows: `stage` itself at
-    the operative level, and at the declared level the version
-    `stage.declared` reads, whose builders are the declared builders and
-    whose initial diagrams are the stage's (specification 0.6 §7), so that a
-    piece of the declared builders graph is read as a piece of the
-    operative one is (`piece`, `boxes_reading`)."""
-    return stage if operative else stage.declared.version
-
-
 # the function `collection` under a second name, for the functions whose
 # parameter `collection` is the dictionary it answers
 _collection_of = collection
@@ -1567,9 +1638,239 @@ def edge_overlays(stage) -> dict:
     named `perches`, as a plain dictionary: the form of the second file
     `write_model_explorer` writes, `<stem>.edge-overlays.json`, and what
     the component's configuration `edgeOverlaysDataListLeftPane` takes as
-    one entry (specification §2.3). The overlays are the package's
+    one entry. The overlays are the package's
     `perch_overlays(stage)`."""
     return dataclasses.asdict(EdgeOverlaysData(name="perches", overlays=perch_overlays(stage)))
+
+
+def _value(value) -> str:
+    """The value of a setting as its row prints it: the word `unbound` for a
+    setting that no settings source has valued, the value's `repr` otherwise."""
+    return UNBOUND if isinstance(value, str) and value == UNBOUND else repr(value)
+
+
+def graph_entries(stage, graph: dict, direction: str, relative=str) -> dict:
+    """The entries of the methods file at the pieces of one drawn builders
+    graph, as one plain record for the canvas, Details and the legend.
+
+    `graph` is the entry of the collection whose id is `direction`,
+    `backward` or `forward`. `relative` turns the file of an entry into the
+    path that `open_at` takes.
+
+    A place stands at one or more drawn pieces: at each box that realizes
+    it (`handle.methods`); at each box of its line where the place is
+    realized by a line that is no drawn layer; at the layer it names; and
+    otherwise at the innermost layer that holds it.
+
+    The record has four keys. `named` says whether a piece of the graph
+    names a handler. `pieces` holds one record for each drawn piece, by its
+    node id. `places` gives, for each place, the node ids of the pieces at
+    which it stands. `legend` holds one row for each place.
+    """
+    empty = {"named": False, "pieces": {}, "places": {}, "legend": []}
+    if direction not in _GRAPH_OF_DIRECTION or not graph or not graph.get("nodes"):
+        return empty
+    if any(node["id"] == f"{direction}:refused" for node in graph["nodes"]):
+        return empty
+    root = getattr(stage.builder, _GRAPH_OF_DIRECTION[direction])
+    held = components_by_place(stage)
+    typed = [place for place in inventory(stage) if place.address in held]
+    order = {place.address: position for position, place in enumerate(typed)}
+
+    # 1. the drawn pieces: each layer and each box, with its handle and the namespace that holds it
+    handles, inside_of = {}, {}
+    for namespace in graph.get("groupNodeAttributes") or {}:
+        handle = root
+        for segment in namespace.split("/"):
+            handle = handle[segment]
+        handles[namespace + LAYER_ID_ENDING] = handle
+        inside_of[namespace + LAYER_ID_ENDING] = namespace.rpartition("/")[0]
+    layer_of = {handle.box.name: node_id for node_id, handle in handles.items()}
+    for node in graph["nodes"]:
+        if node["id"] in BOUNDARY_IDS:
+            continue
+        handles[node["id"]] = root.primitives[node["id"]]
+        inside_of[node["id"]] = node.get("namespace") or ""
+
+    def within(node_id, layer_id):
+        """Whether the piece `node_id` stands inside the layer `layer_id`."""
+        namespace = layer_id[: -len(LAYER_ID_ENDING)]
+        holder = inside_of[node_id]
+        return holder == namespace or holder.startswith(namespace + "/")
+
+    # 2. the places at each piece
+    at = {}
+    for node_id, handle in handles.items():
+        if node_id.endswith(LAYER_ID_ENDING):
+            keys = {piece_identity(handle.box.name)}
+            found = []
+        else:
+            address = box_identity(handle.box).address or ""
+            lines = merged_lines(stage, handle.box) or ((address,) if "." in address else ())
+            keys = {piece_identity(line) for line in lines if line not in layer_of}
+            found = [str(place) for place in handle.methods]
+        found += [
+            place.address
+            for place in typed
+            if place.address not in found and any(key in keys for key, _ in place.keys)
+        ]
+        at[node_id] = found
+    # a place within a layer that stands at no piece stands at the innermost layer holding it
+    placed = {address for found in at.values() for address in found}
+    attached = {node_id: [] for node_id in handles}
+    layers = [node_id for node_id in handles if node_id.endswith(LAYER_ID_ENDING)]
+    for node_id in sorted(layers, key=lambda layer: -layer.count("/")):
+        for address in map(str, handles[node_id].methods):
+            if address not in placed:
+                attached[node_id].append(address)
+                placed.add(address)
+    for node_id in handles:
+        at[node_id] = sorted(at[node_id] + attached[node_id], key=order.get)
+    stands_at = {}
+    for node_id, found in at.items():
+        for address in found:
+            stands_at.setdefault(address, []).append(node_id)
+
+    # 3. the handlers named at each piece, and the handlers around a piece that names none
+    def named(node_id):
+        found = {}
+        for address in at[node_id]:
+            handler = held[address].handler
+            if handler is not None and address not in attached[node_id]:
+                found.setdefault(handler, address)
+        return [(address, handler) for handler, address in found.items()]
+
+    names = {node_id: named(node_id) for node_id in handles}
+
+    def outside(node_id):
+        """The handler entries that compute the piece `node_id` from a place around it: the rows of the
+        piece's read `handlers()` whose place stands neither at the piece nor at a piece inside it."""
+        own = set(at[node_id])
+        if node_id.endswith(LAYER_ID_ENDING):
+            own.update(address for other in handles if within(other, node_id) for address in at[other])
+        return [(row["place"], row["handler"]) for row in handles[node_id].handlers() if row["place"] not in own]
+
+    around = {node_id: [] if names[node_id] else outside(node_id) for node_id in handles}
+
+    def printer(node_id):
+        """The piece whose handler line prints the handler computing `node_id`."""
+        if names[node_id]:
+            return node_id
+        for address, _ in around[node_id]:
+            for other in stands_at.get(address, ()):
+                if any(address == place for place, _ in names[other]):
+                    return other
+        return None
+
+    # 4. the entries of a place, as they print at one piece
+    first = {}
+    for typing in typings(stage):
+        first.setdefault(typing.place.address, typing.record.address)
+
+    def position(address):
+        record = first.get(address)
+        generated = held[address].generated_from
+        if record is None and generated is not None:
+            record = first.get(generated.rsplit(".", 1)[0])
+        file, line, column = entry_position(record) if record else (None, None, None)
+        return (relative(file) if file else None), line, column
+
+    configured = stage.settings
+
+    def settings(components):
+        read = dict.fromkeys(
+            [*setting_names(components.method), *setting_names(components.grid, declared=configured)]
+        )
+        return [
+            {"name": name, "value": _value(configured[name].value), "title": str(configured[name])}
+            for name in read
+            if name in configured
+        ]
+
+    def computed_by(node_id):
+        """The handlers computing the piece `node_id`, each with the place naming it: the handlers named at
+        the piece's own places, or else the handlers at the nearest place around the piece."""
+        return [{"handler": handler, "at": place} for place, handler in (names[node_id] or around[node_id])]
+
+    def rows(address, node_id):
+        """The rows `Handler` of the place `address` as it stands at the piece `node_id`."""
+        handler = held[address].handler
+        if handler is not None:
+            return [{"handler": handler, "at": None}]
+        return computed_by(node_id)
+
+    def entry(address, node_ids):
+        components = held[address]
+        file, line, column = position(address)
+        found = []
+        for node_id in node_ids:
+            for row in rows(address, node_id):
+                if row not in found:
+                    found.append(row)
+        return {
+            "place": address,
+            "file": file,
+            "line": line,
+            "column": column,
+            "method": to_source(T.Method(components.method)) if components.method else None,
+            "generated": components.generated_from,
+            "grid": to_source(T.Grid(components.grid)) if components.grid else None,
+            "settings": settings(components),
+            "handlers": found,
+        }
+
+    def tag(addresses):
+        words = []
+        for address in addresses:
+            components = held[address]
+            # a place with a grid and no method takes the word of its grid, `!Cartesian`
+            word = components.word or (
+                to_source(T.Grid(components.grid)).split("(")[0] if components.grid is not None else ""
+            )
+            if word and word not in words:
+                words.append(word)
+        return ", ".join(words)
+
+    def typed_here(addresses):
+        return any(held[a].method is not None or held[a].grid is not None for a in addresses)
+
+    pieces = {}
+    for node_id in handles:
+        is_layer = node_id.endswith(LAYER_ID_ENDING)
+        inner = [other for other in handles if other != node_id and is_layer and within(other, node_id)]
+        deeper = sorted(
+            {address for other in inner for address in at[other]} - set(at[node_id]), key=order.get
+        )
+        every = sorted(set(at[node_id]) | set(deeper), key=order.get)
+        if not (at[node_id] or deeper or around[node_id]):
+            continue
+        pieces[node_id] = {
+            "mark": typed_here(at[node_id]),
+            "markClosed": typed_here(every),
+            "tag": tag(at[node_id]),
+            "tagClosed": tag(every),
+            "handlers": [handler for _, handler in names[node_id]],
+            "computedBy": computed_by(node_id),
+            "handlerPiece": printer(node_id),
+            "covers": inner if names[node_id] else [],
+            "open": [entry(address, [node_id]) for address in at[node_id]],
+            "closed": [
+                entry(address, [node_id] if address in at[node_id]
+                      else [other for other in inner if address in at[other]])
+                for address in every
+            ],
+        }
+    legend = [
+        {**{key: found[key] for key in ("place", "file", "line", "column", "handlers")},
+         "tag": tag([address])}
+        for address, found in ((a, entry(a, stands_at[a])) for a in sorted(stands_at, key=order.get))
+    ]
+    return {
+        "named": any(names.values()),
+        "pieces": pieces,
+        "places": dict(sorted(stands_at.items(), key=lambda item: order[item[0]])),
+        "legend": legend,
+    }
 
 
 # --- the blocks of the text and the boxes of the view ---
@@ -1607,15 +1908,16 @@ def nodes_of_block(collection: dict, graph: str, block: str) -> list[str]:
 
 
 class Piece(NamedTuple):
-    """What the panel shows for one node of the view (specification §2.4):
+    """What the panel shows for one node of the view:
     `node_id` and `direction`, the graph's id; `kind`, `box` for a
     primitive operator, `layer` for a builder or a sub-builder, `boundary`
     for the graph's own `Inputs` or `Outputs` node (a word of this record
     alone, printed nowhere), `refusal` for the one node of a refused
     graph, `block` and `field` for the nodes of an initial diagram; `card`,
-    the printed `denote()` of the piece, or the refusal's sentence;
-    `kernel`, the printed `kernel()` of a box, or for a box of one branch
-    the printed kernel of the branch's section, `kernel().section`;
+    the printed `math` of the piece, or the refusal's sentence;
+    `kernel`, the printed mathematics `kernel.math` of a box, or for a box
+    of one branch that of the kernel of the branch's section,
+    `kernel.section.math`;
     `attributes`, the rows the exporter writes on the node, or the
     refusal's position and rule;
     `address`, the block or line address the piece is born at, or the
@@ -1629,8 +1931,8 @@ class Piece(NamedTuple):
     builder or of the graph for its boundary nodes; and `sections`, for a
     builder's layer, the sections `Declared`, `Conditions` and `Method` its
     card holds (`builder_sections`), each `(heading, text)`; and `requires`,
-    for a builder's layer at the declared level, the derivatives a bound
-    method of the builder reads that no route supplies
+    for a builder's layer of the stage as declared, the derivatives a bound
+    method of the methodized stage's builder reads that no route supplies
     (`requirements`), which the page adds to the piece. `boundary_display`
     holds the title and explanation for a forward boundary."""
 
@@ -1651,8 +1953,7 @@ class Piece(NamedTuple):
     boundary_display: tuple[str, str] | None = None
 
 
-# The sections of a builder's card that Details prints after its signature
-# (specification 0.6 §9; the controller's third ruling on design pass 15),
+# The sections of a builder's card that Details prints after its signature,
 # by the keys of their headings in the package's card.
 BUILDER_SECTIONS = ("declared", "conditions", "method")
 
@@ -1677,11 +1978,11 @@ def requirements(stage, builder: str) -> tuple:
     """The unmet requirements of the builder `builder` of the stage: each
     derivative a line of the builder reads of a value the stage writes that
     the value carries neither by a stated line nor by a representation whose
-    row evaluates it, spelled as the amendment spells the term, `D_{a}V[>]`,
+    row evaluates it, spelled in the form `D_{a}V[>]`,
     in the order of the package's answer
     `stage.diagnostics()["derivative_missing"]`, whose address is the
     reading builder and whose candidates are the value's identity and the
-    coordinates (AMD-MB-001 §5.3, D6); none for a builder that reads no such
+    coordinates; none for a builder that reads no such
     derivative."""
     found = []
     for diagnostic in stage.diagnostics().get("derivative_missing", ()):
@@ -1779,13 +2080,13 @@ def _quoted_lines(record) -> list[tuple[int, str]]:
 
 def _declaration_line(stage, identity) -> int | None:
     """The line of the declaration of the definition `identity`: the first
-    line the card of the definition quotes, `stage.definitions.denote(
-    identity)`, which for a declaration is the declaration's own line;
+    line the card of the definition quotes, `stage.definitions[identity]
+    .math`, which for a declaration is the declaration's own line;
     None where the definitions table does not hold the identity, as for a
     field function a block header supplies."""
     if identity not in stage.definitions:
         return None
-    quoted = source_lines(stage.definitions.denote(identity))
+    quoted = source_lines(stage.definitions[identity].math)
     return next((line.number for line in quoted if line.number is not None), None)
 
 
@@ -1844,7 +2145,7 @@ def _layer_piece(stage, direction: str, node_id: str, collection: dict) -> Piece
     """The `Piece` of a layer, a builder or a sub-builder: its handle is
     reached from the builders graph of `direction` by the segments of its
     namespace, `stage.builder.bwd["cntn_to_dcsn"]["risk_ce"]`; its card
-    `str(handle.denote())`, its signature `str(handle.signature())`, its
+    `str(handle.math)`, its signature `str(handle.signature())`, its
     attributes the layer's rows of the collection
     (`groupNodeAttributes[namespace]`: `inputs`, `outputs`, `where`,
     `feasible set`, `parameter` and `setting`, numbered where several),
@@ -1856,7 +2157,7 @@ def _layer_piece(stage, direction: str, node_id: str, collection: dict) -> Piece
         handle = handle[segment]
     graph = next((entry for entry in collection["graphs"] if entry["id"] == direction), {})
     attributes = dict(graph.get("groupNodeAttributes", {}).get(namespace, {}))
-    record = handle.denote()
+    record = handle.math
     return _piece(
         node_id,
         direction,
@@ -1871,13 +2172,13 @@ def _layer_piece(stage, direction: str, node_id: str, collection: dict) -> Piece
 
 
 def piece(stage, direction: str, node_id: str, collection: dict | None = None) -> Piece:
-    """The `Piece` of the node `node_id` of the graph `direction`
-    (specification §2.4). For a builders graph, `backward` or `forward`:
+    """The `Piece` of the node `node_id` of the graph `direction`. For a
+    builders graph, `backward` or `forward`:
     a box's handle is `stage.builder.bwd.primitives[node_id]` or `.fwd.`,
-    its card `str(handle.denote())`, its kernel `str(handle.kernel())`, or
-    for a box of one branch of a branching block the kernel the package
-    gives for that branch's section, `str(handle.kernel().section)`
-    (usability walkthrough §4 item 14; unit K, Task 14; decision K-I203),
+    its card `str(handle.math)`, its kernel the printed mathematics
+    `handle.kernel.math`, or for a box of one branch of a branching block
+    that of the kernel the package gives for that branch's section,
+    `handle.kernel.section.math`,
     its attributes the package's `box_attributes(stage, direction,
     handle.box)`, its address and block those of the box's identity,
     `handle.box.identity`, its source lines those the card quotes
@@ -1901,7 +2202,7 @@ def piece(stage, direction: str, node_id: str, collection: dict | None = None) -
         if node_id.endswith(LAYER_ID_ENDING):
             # a perch's layer of the diagram: its rows are the layer's own,
             # and it has no card and no signature, since no builder is its
-            # handle (design pass 14 §7, rule 6)
+            # handle
             namespace = node_id[: -len(LAYER_ID_ENDING)]
             graph = next((entry for entry in collection["graphs"] if entry["id"] == direction), {})
             rows = graph.get("groupNodeAttributes") or {}
@@ -1911,7 +2212,7 @@ def piece(stage, direction: str, node_id: str, collection: dict | None = None) -
         attributes = node_attributes(collection, direction, node_id)
         word = next(key for key, value in INITIAL_IDS.items() if value == direction)
         if attributes.get("kind") == "block":
-            record = getattr(stage.initial, word)[node_id].denote()
+            record = getattr(stage.initial, word)[node_id].math
             return _piece(
                 node_id,
                 direction,
@@ -1946,15 +2247,15 @@ def piece(stage, direction: str, node_id: str, collection: dict | None = None) -
         )
     handle = graph.primitives[node_id]
     identity = handle.box.identity
-    record = handle.denote()
-    kernel = handle.kernel()
+    record = handle.math
+    kernel = handle.kernel
     node = _node(collection, direction, node_id)
     return Piece(
         node_id=node_id,
         direction=direction,
         kind="box",
         card=str(record),
-        kernel=str(kernel if kernel.section is None else kernel.section),
+        kernel=(kernel if kernel.section is None else kernel.section).math,
         attributes=box_attributes(stage, direction, handle.box),
         address=identity.address,
         block=identity.block,
@@ -1970,12 +2271,12 @@ def piece(stage, direction: str, node_id: str, collection: dict | None = None) -
 
 def block_record(stage, block: str) -> str:
     """The printed record of the block `block` from the initial diagram it
-    belongs to, `str(stage.initial.backward[block].denote())` or
+    belongs to, `str(stage.initial.backward[block].math)` or
     `.forward`; a KeyError names a block neither diagram holds."""
     direction = _initial_direction(stage, block)
     if direction is None:
         raise KeyError(f"no initial diagram of the stage holds a block {block!r}")
-    return str(getattr(stage.initial, direction)[block].denote())
+    return str(getattr(stage.initial, direction)[block].math)
 
 
 def _definition_lines(stage, identity) -> set[int]:
@@ -1987,16 +2288,16 @@ def _definition_lines(stage, identity) -> set[int]:
     definitions table does not hold the identity."""
     if identity not in stage.definitions:
         return set()
-    definition = stage.definitions[identity]
+    definition = stage.definitions[identity].record
     lines = {
         line.number
-        for line in source_lines(stage.definitions.denote(identity))
+        for line in source_lines(stage.definitions[identity].math)
         if line.number is not None
     }
     if definition.kind in ("g", "G"):
         direction = _initial_direction(stage, definition.address)
         if direction is not None:
-            header = header_line(getattr(stage.initial, direction)[definition.address].denote())
+            header = header_line(getattr(stage.initial, direction)[definition.address].math)
             if header is not None and header.number is not None:
                 lines.add(header.number)
     return lines
@@ -2004,7 +2305,7 @@ def _definition_lines(stage, identity) -> set[int]:
 
 def boxes_reading(stage, line: int) -> list[str]:
     """The ids of the boxes of both builders graphs whose meaning reads the
-    line `line`: the boxes whose `kernel().origins` name a law of motion or
+    line `line`: the boxes whose `kernel.origins` name a law of motion or
     a value aggregator whose block is headed at the line or holds a
     statement at it, or whose record names (`definitions`, the records
     the card's `Definitions referenced` is written from) a definition
@@ -2012,7 +2313,7 @@ def boxes_reading(stage, line: int) -> list[str]:
     graph's primitives and then the forward graph's. Both are queries of
     the object; a refused direction contributes nothing. The declaration
     of 𝑢 at line 8 of `cons.bl` reaches the boxes whose rules call 𝑢
-    through their records' definitions, since `kernel().origins` names
+    through their records' definitions, since `kernel.origins` names
     the aggregator and not the functions it calls."""
     found = []
     for direction, word in _GRAPH_OF_DIRECTION.items():
@@ -2021,8 +2322,8 @@ def boxes_reading(stage, line: int) -> list[str]:
         primitives = getattr(stage.builder, word).primitives
         for node_id in primitives.list().names:
             handle = primitives[node_id]
-            named = [origin.identity for origin in handle.kernel().origins]
-            named.extend(denoted.identity for denoted in handle.denote().definitions)
+            named = [origin.identity for origin in handle.kernel.origins]
+            named.extend(denoted.identity for denoted in handle.math.definitions)
             if any(line in _definition_lines(stage, identity) for identity in named):
                 found.append(node_id)
     return found
@@ -2030,18 +2331,33 @@ def boxes_reading(stage, line: int) -> list[str]:
 
 def stage_sheets(stage) -> dict[str, str]:
     """The printed sheets of the stage the panel reaches when nothing is
-    selected (specification §2.4): `view`, `str(stage.view())`;
+    selected: `view`, `str(stage.view())`;
     `definitions`, `str(stage.definitions.list())`; `fields`,
-    `str(stage.fields())`; `obligations`, `str(stage.obligations())`; and
+    `str(stage.variables())`; `obligations`, `str(stage.obligations())`; and
     `diagnostics`, `str(stage.diagnostics())`. Each prints on a stage with
     a refused direction."""
     return {
         "view": str(stage.view()),
         "definitions": str(stage.definitions.list()),
-        "fields": str(stage.fields()),
+        "fields": str(stage.variables()),
         "obligations": str(stage.obligations()),
         "diagnostics": str(stage.diagnostics()),
     }
+
+
+# --- the periods of a note ---
+
+
+def _runs(periods) -> str:
+    """The periods `periods`, in order, each run of consecutive periods
+    written as a range, `0–5`, and a period alone by its number, `0–2, 4`."""
+    runs = []
+    for h in periods:
+        if runs and h == runs[-1][1] + 1:
+            runs[-1][1] = h
+        else:
+            runs.append([h, h])
+    return ", ".join(f"{first}–{last}" if last > first else f"{first}" for first, last in runs)
 
 
 # --- the occurrences of a name ---
@@ -2063,8 +2379,8 @@ def occurrences(text: str, name: str) -> list[tuple[int, int]]:
 # a name of the text: a run of letters, digits and underscores
 _NAME = re.compile(r"\w+")
 
-# the marks a kernel writes after the name of a field at the arrival or the
-# continuation perch, `≺` and `≻`, read from the package's table
+# the marks a kernel writes after the name of a field at a perch, `≺`, `∼`
+# and `≻`, read from the package's table
 _PERCH_MARKS = tuple(mark for mark in PERCH_MARK.values() if mark)
 
 
@@ -2093,8 +2409,8 @@ def name_at(text: str, line: int, column: int) -> str | None:
 
 
 class NameReport(NamedTuple):
-    """What the panel lists for the name under the cursor (specification
-    §3.2, the reference view): `name`; `declaration`, the line
+    """What the panel lists for the name under the cursor: `name`;
+    `declaration`, the line
     `name_report` reads as its declaration, None where it reads none;
     `occurrences`, each whole-word `(line, column)` of the name in the
     text, those on the declaration's line first (`occurrences`); and
@@ -2110,7 +2426,7 @@ class NameReport(NamedTuple):
 def _box_contains(handle, name: str, named: list, field: bool) -> bool:
     """Whether the box `handle` depends on `name` (`name_report`, the page's
     term `depends on`): the definitions the package's record of the box
-    rests on, `denote().definitions`, which follows the record's references
+    rests on, `math.definitions`, which follows the record's references
     through the definitions they use, hold one of the definitions `named` by
     its identity; or the kernel's `parameters` hold a parameter of that
     name; or, where `field`, a name of the kernel's `arguments` or
@@ -2121,7 +2437,7 @@ def _box_contains(handle, name: str, named: list, field: bool) -> bool:
     The kernel is built only where a parameter or a field is to be read in
     it."""
     if named:
-        record = {denoted.identity for denoted in handle.denote().definitions}
+        record = {denoted.identity for denoted in handle.math.definitions}
         if any(identity in record for identity in named):
             return True
     parameter = any(identity.kind == "parameter" for identity in named)
@@ -2131,10 +2447,10 @@ def _box_contains(handle, name: str, named: list, field: bool) -> bool:
         wires = (*handle.box.dom.inside, *handle.box.cod.inside)
         if any(sort.identity.field == name for sort in wires):
             return True
-    kernel = handle.kernel()
+    kernel = handle.kernel
     if parameter and name in kernel.parameters:
         return True
-    written = [argument for argument, _ in kernel.arguments] + list(kernel.outputs)
+    written = [*kernel.arguments, *kernel.outputs]
     return field and any(_unmarked(str(each)) == name for each in written)
 
 
@@ -2161,7 +2477,7 @@ def name_report(stage, collection: dict, text: str, name: str) -> NameReport:
     the kernel reads or writes it, any perch mark removed, or one of the
     box's wires carries it, so that `V` of cons.bl lists four boxes through
     a wire alone; or where the definitions the package's record of the box
-    rests on, `denote().definitions`, followed through the definitions they
+    rests on, `math.definitions`, followed through the definitions they
     use, include one of the name's definitions by identity, so that
     `dcsn_to_arvl:Pullback` of cons.bl, whose kernel is the law of motion
     `m_d = m`, is listed for `ρ` through the definitions of the values its
@@ -2171,7 +2487,9 @@ def name_report(stage, collection: dict, text: str, name: str) -> NameReport:
         for identity in stage.definitions.keys()
         if identity.field == name or name in identity.subjects
     ]
-    fields_named = [identity for identity, _ in stage.fields().items() if identity.field == name]
+    fields_named = [
+        identity for identity, _ in stage.variables().items() if identity.field == name
+    ]
     found = occurrences(text, name)
     if not named and not fields_named:
         return NameReport(name, None, found, [])
@@ -2201,15 +2519,14 @@ def name_report(stage, collection: dict, text: str, name: str) -> NameReport:
     return NameReport(name, declaration, found, boxes)
 
 
-# --- the classification table (unit T of the model interface specification
-# 0.3) ---
+# --- the classification table ---
 
-# The three tables, headed by the perches as the file writes them (rule 1).
+# The three tables, headed by the perches as the file writes them.
 TABLE_PERCHES = (arvl, dcsn, cntn)
 
 # The class of each role in the tables, by which `ADD_TARGETS` names the side
-# that takes a new field (rule 4). A shock, at no perch, and a multiplier,
-# which a block body declares, stand in no table (T-R4).
+# that takes a new field. A shock, at no perch, and a multiplier,
+# which a block body declares, stand in no table.
 ROLE_CLASS = {
     "state": "state",
     "control": "control",
@@ -2230,11 +2547,11 @@ ROLE_CHOICES = tuple(role_word(role) for role in ROLE_CLASS)
 _ROLE_OF_WORD = {role_word(role): role for role in ROLE_CLASS}
 
 # The sides of block headers that take a field the file does not yet
-# declare (rule 4, T-R6), by the table and the class of the field's role,
+# declare, by the table and the class of the field's role,
 # each side the builder by the pair of perches it joins and its inputs or
 # outputs. The first side takes the field's declaration. A second side, that
 # of a decision state, lists the field by its name alone on the inputs of
-# the builder joining `dcsn` and `cntn`, which reads it (AAS, L-D1).
+# the builder joining `dcsn` and `cntn`, which reads it.
 ADD_TARGETS = {
     (arvl, "state"): (((arvl, dcsn), "in"),),
     (dcsn, "state"): (((arvl, dcsn), "out"), ((dcsn, cntn), "in")),
@@ -2249,15 +2566,14 @@ ADD_TARGETS = {
 # fields every branch holds, a state the nested block of each branch writes,
 # and the fields whose branch no query answers: a value the builder joining
 # `cntn` and `dcsn` does not type on the states of one branch, as where that
-# builder is refused, or a state no nested block writes (rule 5, T-C12). The
+# builder is refused, or a state no nested block writes. The
 # group stands in every branching stage, holding a row or none, and its box
-# writes a new field into the block of every branch (AMD-MI-002 §5 rule 2,
-# A2-D12).
+# writes a new field into the block of every branch.
 ALL_BRANCHES = "all branches"
 
 
 class Listing(NamedTuple):
-    """One listing of a field on a side of a block header (rule 2), from
+    """One listing of a field on a side of a block header, from
     the package's span table: `name`, the field as the header writes it,
     `V[>]`; `at`, the span of the field with its typing; and `domain`,
     `role` and `perch`, the spans of the set, the role word and the perch
@@ -2271,7 +2587,7 @@ class Listing(NamedTuple):
 
 
 class Row(NamedTuple):
-    """One row of a table (rule 1): `identity`, as the fields table prints
+    """One row of a table: `identity`, as the fields table prints
     it, `cons:cntn:V`; `stem`, the field's name without a perch mark;
     `field`, the field as the header that first lists it writes it,
     `V[>]`; `set`, the declared set as the fields table prints it, the
@@ -2289,12 +2605,12 @@ class Row(NamedTuple):
 
 
 class Target(NamedTuple):
-    """The side of a block header that takes a new field (rule 4): `at`,
+    """The side of a block header that takes a new field: `at`,
     the span of the side, from its `(` to the end of its typing; `last`,
     the span of its last listing, None for an empty side `()`; `bare`,
     whether the side is one field written without parentheses;
     `name_alone`, whether the side takes the field's name alone, its
-    declaration standing on another side (AAS, L-D1); and `names`, each
+    declaration standing on another side; and `names`, each
     field its listings write, as the header writes it, `V[>]`, in the order
     written."""
 
@@ -2307,7 +2623,7 @@ class Target(NamedTuple):
 
 class Group(NamedTuple):
     """One table, or one group of the continuation table of a branching
-    stage (rules 1 and 5): `perch`; `branch`, a label of
+    stage: `perch`; `branch`, a label of
     `branches(stage)`, whose group holds the states of that branch that
     not every branch holds and the values the stage types on them,
     `ALL_BRANCHES`, or None for a table of one group; `rows`, in the order
@@ -2316,9 +2632,9 @@ class Group(NamedTuple):
     `Target`s of the sides the box writes a new field of that class into,
     in one edit: one side, except a state of the group `ALL_BRANCHES`,
     which takes the side of each branch, and a decision state, which a
-    second side lists by its name alone (L-D1); and `heading`, the heading
+    second side lists by its name alone; and `heading`, the heading
     of a group of a branching stage, `cntn · d = keep`, None for a table of
-    one group (AMD-MI-002 §5 rule 2, A2-D12)."""
+    one group."""
 
     perch: str
     branch: str | None
@@ -2371,9 +2687,9 @@ def _listings_by_field(stage, spans) -> dict[str, tuple[Listing, ...]]:
     of the file: each side of a block header paired, place by place, with
     the identities the object reads that side to list, and the output side
     of each branch's nested block, `dcsn_to_cntn.work.out`, with the fields
-    `branches(stage)` answers for the label (T-R3). A side whose listings
+    `branches(stage)` answers for the label. A side whose listings
     and identities differ in number is paired with none, so that no
-    listing is guessed (rule 7)."""
+    listing is guessed."""
     found = {}
 
     def pair(side, identities):
@@ -2420,8 +2736,7 @@ def header_pairs(spans, text: str) -> dict:
     and the block whose value it reads, gives no block. The sides that take
     a new field read these pairs where the package refused every builder of
     the stage, as for the empty stage "new stage" writes, whose blocks
-    declare no field (`_targets`; unit L, Task 17; defect 7 of the UX
-    simulation)."""
+    declare no field (`_targets`)."""
     lines = text.split("\n")
     found = {}
     for address in spans:
@@ -2459,18 +2774,18 @@ def _targets(
     perches the rule names. In a branching stage, whose branches are
     `labels`, a branch's group takes a state into the output side of its
     nested block and a value into the inputs of the builder joining `cntn`
-    and `dcsn`, the side the rule names for a continuation value (rule 5,
-    T-C12); the group `ALL_BRANCHES` takes a state into the output side of
+    and `dcsn`, the side the rule names for a continuation value; the group
+    `ALL_BRANCHES` takes a state into the output side of
     the nested block of every branch, and a value into those inputs, the
-    side every branch's value is written into (AMD-MI-002 §5 rule 2,
-    A2-D12). A class takes no side where the span table or the stage's
+    side every branch's value is written into. A class takes no side where the
+    span table or the stage's
     builders lack one of the sides of its declaration. The side that lists
-    a decision state by its name alone (AAS, L-D1) is placed by the same
+    a decision state by its name alone is placed by the same
     rule, and where the stage lacks it the declaration stands alone. Where
     the package refused every builder of the stage, the pairs the block
     headers write, `headers` (`header_pairs`), stand for the builders, so
     that the box writes the first fields of a stage whose blocks declare
-    none (unit L, Task 17)."""
+    none."""
     blocks = _builder_blocks(stage) or dict(headers or {})
     found = {}
     for (table, kind), sides in ADD_TARGETS.items():
@@ -2516,8 +2831,8 @@ def _value_branches(stage, labels) -> dict:
     """The label of each continuation value that the builder joining `cntn`
     and `dcsn` types on the states of one branch, by the perch and the name
     of the value's field: the label whose fields `branches(stage)` answers
-    are the coordinates of that builder's input function, in their order
-    (rule 5, T-C12). A stage where that builder does not stand
+    are the coordinates of that builder's input function, in their order. A
+    stage where that builder does not stand
     answers none."""
     if (cntn, dcsn) not in _builder_blocks(stage):
         return {}
@@ -2544,7 +2859,7 @@ def _selecting_control(stage, labels) -> str | None:
     (`docs/Bellman-Sym/API/stage/02-initial.md` §3). None where that
     header names no control, a branch drawn by nature, which a shock over
     the labels selects, and where no initial diagram holds the block."""
-    fields = stage.fields()
+    fields = stage.variables()
     written = {str(i) for identities in labels.values() for i in identities}
     for inputs, outputs in _declared_sides(stage).values():
         if written & {str(i) for i in outputs}:
@@ -2554,8 +2869,8 @@ def _selecting_control(stage, labels) -> str | None:
 
 
 def _heading(perch: str, branch: str | None, control: str | None) -> str | None:
-    """The heading of a group of a branching stage (AMD-MI-002 §5 rule 2,
-    A2-D12): `cntn · d = keep` for the branch `keep` the control `d`
+    """The heading of a group of a branching stage: `cntn · d = keep` for the
+    branch `keep` the control `d`
     selects, `cntn · survive` for a branch drawn by nature, and
     `cntn · all branches`; None for a table of one group."""
     if branch is None:
@@ -2593,7 +2908,7 @@ def _branch_of_states(labels: dict) -> dict:
 
 
 def _stage_reading(stage, spans) -> _Reading:
-    """The rows of the fields `stage.fields()` holds at each perch, in its
+    """The rows of the fields `stage.variables()` holds at each perch, in its
     order, each with its set and its role as that table prints them and its
     listings in the block headers, read from `spans`, the package's span
     table of the text the stage was elaborated from (`source_spans`); the
@@ -2604,7 +2919,7 @@ def _stage_reading(stage, spans) -> _Reading:
     branch_of = _branch_of_states(labels)
     placed = _value_branches(stage, labels) if labels else {}
     rows = {}
-    for identity, sort in stage.fields().items():
+    for identity, sort in stage.variables().items():
         if sort.perch not in TABLE_PERCHES or sort.role not in ROLE_CLASS:
             continue
         branch = None
@@ -2620,27 +2935,27 @@ def _stage_reading(stage, spans) -> _Reading:
 
 
 def classification(stage, spans, text: str | None = None, headers: dict | None = None) -> tuple:
-    """The three tables of the classification table (rule 1), in the order
+    """The three tables of the classification table, in the order
     `arvl`, `dcsn`, `cntn`, each holding its rows, each row with its set and
     its role as the fields table prints them and its listings in the block
     headers. Without `text`, the rows are those of the fields
-    `stage.fields()` holds, their listings read from `spans`, the package's
+    `stage.variables()` holds, their listings read from `spans`, the package's
     span table of the text the stage was elaborated from (`source_spans`).
     With `text`, the rows are read from the parse of `text`, whose span
     table is `spans`, and `stage` is the last construction of the file, of
     that text or of an earlier one, which answers only what the text alone
-    does not (`_text_reading`; unit R, R-D57). In a branching stage the
+    does not (`_text_reading`). In a branching stage the
     continuation table is one group per label of the branches, holding the
     fields that label's nested block writes and the values the builder
-    joining `cntn` and `dcsn` types on those fields (rule 5, T-C12), then
+    joining `cntn` and `dcsn` types on those fields, then
     the group `ALL_BRANCHES`, holding a field the nested block of every
     branch writes and a value or a state that no query places on one
-    branch, each group with its heading (AMD-MI-002 §5 rule 2, A2-D12). A
-    field stands in one group alone (rules 1 and 2). The sides that take a
+    branch, each group with its heading. A
+    field stands in one group alone. The sides that take a
     new field are read from `spans`, and the block that joins each pair of
     perches from `stage`, or from `headers`, the pairs the block headers of
     the text of `spans` write (`header_pairs`), where the package refused
-    every builder of `stage` (`_targets`; unit L, Task 17)."""
+    every builder of `stage` (`_targets`)."""
     if text is None:
         reading = _stage_reading(stage, spans)
     else:
@@ -2673,7 +2988,7 @@ _ROLE_OF_TEXT = {"!" + word: role for role, word in ROLE_WORD.items()}
 
 
 class _Listed(NamedTuple):
-    """One listing of a field as the text alone gives it (R-D57):
+    """One listing of a field as the text alone gives it:
     `listing`; `address`, the address the span table gives it,
     `cntn_to_dcsn.in.V[>]`; `block`, the block whose header writes it;
     `label`, the branch whose nested block writes it, None on a block's own
@@ -2783,7 +3098,7 @@ def _listed_in_text(spans, lines: list) -> list:
 
 def _text_reading(stage, spans, text: str) -> _Reading:
     """The rows of the fields the block headers of `text` list, read from
-    its parse, whose span table is `spans` (unit R, R-D57: while the
+    its parse, whose span table is `spans` (while the
     construction of a text is refused, its rows are read from the text, so
     that a write lands in the text as it is). A field is a name with its
     perch, its identity `<stage>:<perch>:<name>` under the name of
@@ -2812,7 +3127,7 @@ def _text_reading(stage, spans, text: str) -> _Reading:
     the branches is the first control the inputs of their block list."""
     lines = text.split("\n")
     listed = _listed_in_text(spans, lines)
-    known_roles = {identity.field: sort.role for identity, sort in stage.fields().items()}
+    known_roles = {identity.field: sort.role for identity, sort in stage.variables().items()}
     printed = _printed_sets(stage)
     roles = {}
     for each in listed:
@@ -2893,10 +3208,10 @@ def _placed_by_the_package(text: str, origin: str | None):
 
 
 def named_rows(groups, places) -> dict:
-    """The rows of the tables `groups` that a refusal names (unit R, R-D57):
+    """The rows of the tables `groups` that a refusal names:
     each row one of whose listings holds one of `places`, each `(line,
     column, sentence)` for a position of the file that a refusal's record
-    names, its own or a related location's (Model Interface 0.9 §4), mapped
+    names, its own or a related location's, mapped
     to the sentence of the first such place."""
     found = {}
     for group in groups:
@@ -2927,7 +3242,7 @@ def add_roles(group: Group) -> tuple[str, ...]:
 
 
 def set_completions(stage) -> tuple[str, ...]:
-    """The completions of a set cell (rule 6): the names of the sets the
+    """The completions of a set cell: the names of the sets the
     file defines, then the glyph of each primitive set of the language
     (`PRIMITIVE_SETS`), each once."""
     named = [d.identity.field for d in stage.definitions.values() if d.kind == "set"]
@@ -2936,7 +3251,7 @@ def set_completions(stage) -> tuple[str, ...]:
 
 
 class Replacement(NamedTuple):
-    """One replacement of a text (rule 3): the span from `line` and
+    """One replacement of a text: the span from `line` and
     `column` to `end_line` and `end_column`, counted from one in code
     points as the package counts them, the end just after the last
     character replaced, and `text`, written there; an insertion ends where
@@ -2967,14 +3282,13 @@ def _first_component(listing: Listing):
 
 def classification_edits(groups, change: dict) -> tuple:
     """The replacements one change of the classification table makes in
-    the text the tables were read from (rules 2 to 4), in the order of
+    the text the tables were read from, in the order of
     the text. `change` is what a cell or a box sends: `{"kind": "set" |
     "role", "identity", "value"}` for a cell and `{"kind": "add", "perch",
     "branch", "field", "set", "role"}` for the box `add field`. A set or a
-    role is written only where a block header declares the field (T-C22),
-    in every declaration of the field (rule 3), which for a field of the
-    group `ALL_BRANCHES` stands in the block of each branch (AMD-MI-002 §5
-    rule 2, A2-D12).
+    role is written only where a block header declares the field,
+    in every declaration of the field, which for a field of the
+    group `ALL_BRANCHES` stands in the block of each branch.
     A change the table cannot write is refused with a ValueError whose
     sentence the page shows; the text the change makes is the
     elaborator's to judge, as after typing."""
@@ -2989,17 +3303,17 @@ def classification_edits(groups, change: dict) -> tuple:
 
 
 def _component_edits(groups, change: dict) -> list:
-    """The edits of a set or a role changed in a cell (rule 3, T-C22). A
+    """The edits of a set or a role changed in a cell. A
     listing declares the field where its typing writes a set, a role word
     or a perch word, and the table writes into these declarations alone,
-    since the lowering keeps the components of block headers only (T-R2).
+    since the lowering keeps the components of block headers only.
     A component is rewritten in every declaration that writes it. A field
     with no set at all, which the elaborator admits, has the set written
     before the first component of each declaration; where no declaration
     writes a role word and the field is a state, the role chosen is
     written after each declaration's typing. The role `state` replaces a
     written role word by `!state`, and for a state whose declarations
-    write no role word it writes nothing (T-R5). A change is refused where
+    write no role word it writes nothing. A change is refused where
     the component the row shows is written in no declaration of the
     field: any change where no block header declares the field, a set
     change where the row shows a set no declaration writes, and a role
@@ -3049,15 +3363,15 @@ def _component_edits(groups, change: dict) -> list:
 
 
 def _added_field(groups, change: dict) -> list:
-    """The edits of the box `add field` (rule 4, T-R6): the declaration
+    """The edits of the box `add field`: the declaration
     `field : set @ !role`, the set or the word left out where not given,
     written into each side the group's targets hold for the role's class,
     in one edit: the side of a table of one group or of a branch's group,
-    and in the group `ALL_BRANCHES` the side of every branch (AMD-MI-002
-    §5 rule 2, A2-D12); a decision state's name is also listed on the
-    inputs of the block joining `dcsn` and `cntn` (AAS, L-D1). A field the
+    and in the group `ALL_BRANCHES` the side of every branch; a decision
+    state's name is also listed on the inputs of the block joining `dcsn` and
+    `cntn`. A field the
     table already lists at the group's perch is declared where the file
-    holds it and is written nowhere else (rule 2)."""
+    holds it and is written nowhere else."""
     key = (change.get("perch"), change.get("branch"))
     group = next((g for g in groups if (g.perch, g.branch) == key), None)
     if group is None:
@@ -3085,12 +3399,12 @@ def _added_field(groups, change: dict) -> list:
 
 def _declaration_edits(target: Target, field: str, parts: list, perch: str) -> list:
     """The edits that write the declaration of `field` with its typing
-    `parts`, its set and its role word, into the side `target` (T-R6):
+    `parts`, its set and its role word, into the side `target`:
     after the side's last field, inside the parentheses of an empty side,
     and around a bare side, which the same edit parenthesizes. On a bare
     side the declaration ends with the table's perch word `perch`, `!dcsn`
     on the decision table, because the parenthesized side writes no perch
-    word of its own. A side that takes the name alone (AAS, L-D1) is
+    word of its own. A side that takes the name alone is
     written `field`, with no set and no role word, the side's perch word
     standing for it, and nothing where the side already lists `field`."""
     if target.name_alone:
@@ -3109,11 +3423,23 @@ def _declaration_edits(target: Target, field: str, parts: list, perch: str) -> l
     return [_inserted(target.last.end_line, target.last.end_column, f", {declaration}")]
 
 
-# The one file of the Unicode shortcuts of the VS Code extension (rule 6),
-# beside this package in the checkout the editable install reads.
-SNIPPETS = (
-    Path(__file__).resolve().parents[3] / "editor" / "dynspec-vscode" / "snippets" / "dynspec.json"
-)
+# The variable that names the folder of the Workbench's resources: the
+# application corpus `applications/`, which holds the templates, and the
+# snippets file of the VS Code extension under `editor/`.
+RESOURCES_VARIABLE = "BELLMAN_WORKBENCH_RESOURCES"
+
+
+def resources_root() -> Path:
+    """The folder of the Workbench's resources: the folder that
+    `RESOURCES_VARIABLE` names, else the checkout that holds this package,
+    three folders above it, which an editable install reads."""
+    named = os.environ.get(RESOURCES_VARIABLE)
+    return Path(named).resolve() if named else Path(__file__).resolve().parents[3]
+
+
+# The one file of the Unicode shortcuts of the VS Code extension, in the
+# folder of the resources, read when the module is imported.
+SNIPPETS = resources_root() / "editor" / "dynspec-vscode" / "snippets" / "dynspec.json"
 
 
 def unicode_shortcuts(path: Path = SNIPPETS) -> dict[str, str]:

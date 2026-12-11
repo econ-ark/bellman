@@ -43,7 +43,7 @@ and their free declarations are:
 * Expectation: H, Z, L, Lout, mu (mu is free only in equation 1).
 * Evaluation: F, Fout (the derived and declared carriers).
 * PolicyInsertion: X, C, H, pi.
-* Pushforward: D, Y, g; DistributionExtension: H, Z, mu.
+* Pushforward: D, Y, g; ShockDraw: H, Z, mu.
 * Argmax: X, C, H, L, Gamma.
 * Relation: W, X, C, D, F, A, h, R.
   W is an arbitrary input set; D is the set of the pairs a relation may
@@ -51,7 +51,7 @@ and their free declarations are:
 
 The kinds of the operator rows are the keys Pullback, Aggregation,
 Expectation, Evaluation, Argmax, Pushforward, PolicyInsertion and
-DistributionExtension; Argmax is keyed apart from `argmax`, the operator head
+ShockDraw; Argmax is keyed apart from `argmax`, the operator head
 a statement writes, which names no definition here. Relation is the
 definition of no kind: every row whose output is its own unknown reads it,
 whatever its kind, the identification of a policy block (a Pullback) and an
@@ -87,27 +87,46 @@ law of location m and scale s > 0, and finite probability mixtures. Zero v
 or s of N and LogNormal denotes a point mass. Extrema and Mixture use
 I={0,...,n-1}, n a positive integer. Mixture components are probability
 measures; point_mass
-gives the exact meaning of a numeric component. Multivariate normal
+gives the exact meaning of a numeric component. Normal(m,s) is the normal
+law of mean m and standard deviation s > 0, and PointMass(x) the law of the
+one point x, each on the reals. Four operations take a probability measure
+D on a formal set Z as their first argument, as Mixture takes its
+components; for them Z is a Borel set of real numbers. Truncated(D,l,u) is
+D conditional on the points x of Z with l <= x <= u, for extended-real
+l < u where that set has positive probability; Scaled(D,c) is the image
+of D under x -> c*x for c > 0, on a set Z containing a*x for each of its
+points x and each a > 0;
+Standardized(D,m,s) is the image of D under x -> m + s*(x - E)/sd on the
+reals, for s > 0, with E the mean and sd the standard deviation of D, where
+D has a finite mean and a finite, positive variance; and MeanOne(D) is the
+image of D under x -> x/E on (0, inf), where a draw of D is positive with
+probability one and D has a finite mean. The three images are written with
+the helper of Pushforward. exp keeps one definition, the function of
+numbers; exponential_law gives exp applied to a law, the image of D under
+that function on (0, inf). Multivariate normal
 distributions and inverses on nonnumeric sets are outside these definitions
 and must remain unresolved.
 
-The version and structural digest belong only to PRIMITIVE_DEFINITIONS. The
-module stores no stage or provenance information.
+The module stores no stage or provenance information.
 """
 
 from __future__ import annotations
 
-import json
-from dataclasses import fields, is_dataclass
-from hashlib import sha256
 from types import MappingProxyType
 from typing import NamedTuple
 
 from bellman.distributions.families import (
+    EXPONENTIAL,
     EXTREME_VALUE,
     LOGNORMAL,
+    MEAN_ONE,
     MIXTURE,
     NORMAL,
+    NORMAL_BY_DEVIATION,
+    POINT_MASS,
+    SCALED,
+    STANDARDIZED,
+    TRUNCATED,
     TRUNCATED_LOGNORMAL,
     TRUNCATED_NORMAL,
     UNIFORM,
@@ -149,7 +168,7 @@ def _rules():
         _relation(),
         _pushforward(),
         _policy_insertion(),
-        _distribution_extension(),
+        _shock_draw(),
         *_elementary(),
         _extremum("min"),
         _extremum("max"),
@@ -158,24 +177,19 @@ def _rules():
         _normal(NORMAL),
         _normal(LOGNORMAL),
         _uniform(),
-        _truncated_normal(),
-        _truncated_lognormal(),
+        _truncated(TRUNCATED_NORMAL),
+        _truncated(TRUNCATED_LOGNORMAL),
         _extreme_value(),
         _mixture(),
+        _normal_by_deviation(),
+        _point_mass(),
+        _truncation(),
+        _scaling(),
+        _standardization(),
+        _mean_one(),
     )
-    version = "internal-dev-0.01"
-    contents = [version, [_canonical(definition) for definition in definitions]]
-    digest = sha256(
-        json.dumps(contents, ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode(
-            "ascii"
-        )
-    ).hexdigest()
     return MappingProxyType(
-        {
-            "version": version,
-            "digest": digest,
-            "definitions": MappingProxyType({d.identity.field: d for d in definitions}),
-        }
+        {"definitions": MappingProxyType({d.identity.field: d for d in definitions})}
     )
 
 
@@ -305,10 +319,8 @@ def _evaluation():
 
 def _argmax():
     """The set of the measurable maximizing selections of an objective `q` on
-    the graph of the feasibility correspondence `Gamma`: the policies `pi`
-    with `pi(x)` in `Gamma(x)` and `q(x, pi(x)) >= q(x, c)` for every
-    feasible `c`, at every state `x`. The set may be empty or hold several
-    policies."""
+    the graph of the feasibility correspondence `Gamma`."""
+    # the set may be empty or hold several policies
     name = "Argmax"
     xset, cset, hset, low = map(T.Named, ("X", "C", "H", "L"))
     x, c = bound_variable(name, "x", xset), bound_variable(name, "c", cset)
@@ -345,15 +357,7 @@ def _argmax():
 
 def _relation():
     """The one relation definition, read by every row whose output is its own
-    unknown: at the inputs `w`, the candidate functions `f` of `F` that
-    satisfy the relation `R` at every pair `d` of `D` the inputs admit,
-    `A(w)`, the function read at the point `h(w, d)` of its domain,
-    `{f ∈ F | ∀ d ∈ {d ∈ D | d ∈ A(w)}: R(w, d, f(h(w, d))) = 1}`. The pair
-    ranges over `D` restricted by `A(w)`, so that a caller binds it to its
-    own coordinates by the set `D`, as it binds the point of a Pullback. With
-    `R` the truth of an equality `y = z(w, d)` it is the set of the functions
-    whose pullback along `h` equals `z` on the admitted pairs, which is empty
-    where two admitted pairs reach one point with different values."""
+    unknown: the `f` of `F` that satisfy `R` at every pair of `D` in `A(w)`."""
     name = "Relation"
     wset, xset, cset, pairs, candidates = map(T.Named, ("W", "X", "C", "D", "F"))
     w, f, d = (
@@ -367,6 +371,8 @@ def _relation():
         "=",
         _ONE,
     )
+    # the pair ranges over `D` restricted by `A(w)`, so that a caller binds it
+    # to its own coordinates by the set `D`
     admitted = _subset(d, P.Member(_sym(d.variable), _at(_sym("A"), _sym(w.variable))))
     result = _subset((f.variable, candidates), _forall((d.variable, admitted), holds))
     return _definition(
@@ -422,8 +428,8 @@ def _policy_insertion():
     )
 
 
-def _distribution_extension():
-    name = "DistributionExtension"
+def _shock_draw():
+    name = "ShockDraw"
     hset, zset = T.Named("H"), T.Named("Z")
     domain = T.Product((hset, zset))
     lam, h, z = (
@@ -580,8 +586,7 @@ def _normal(name):
 
 def _uniform():
     """The uniform law on [a, b]: the mass of an event B is the Lebesgue
-    measure of B ∩ [a, b] divided by b − a. It is a probability measure
-    exactly where a < b."""
+    measure of B ∩ [a, b] divided by b − a."""
     name = UNIFORM
     a, b = bound_variable(name, "a", _REAL), bound_variable(name, "b", _REAL)
     x = bound_variable(name, "x", _REAL)
@@ -609,74 +614,18 @@ def _uniform():
     )
 
 
-def _truncated_normal():
-    """The normal law of mean m and standard deviation s conditional on
-    [l, u]: with x = m + s·z and z a standard normal coordinate, the mass of
-    an event B is the standard normal mass of the z with x in B and in
-    [l, u], divided by the standard normal mass of the z with x in [l, u].
-    The endpoints are extended reals; the law is a probability measure
-    exactly where l < u, and the normalizing mass is the denominator, not a
-    number the definition computes."""
-    name = TRUNCATED_NORMAL
+def _truncated(name):
+    """The law `name` conditional on [l, u]: the normal law of mean m and
+    standard deviation s, or the lognormal law whose logarithm has mean m and
+    standard deviation s, conditional on the interval [l, u] of the draw."""
+    target = _REAL if name == TRUNCATED_NORMAL else _POSITIVE
     m, s = bound_variable(name, "m", _REAL), bound_variable(name, "s", _POSITIVE)
-    low, high = bound_variable(name, "l", _EXTENDED), bound_variable(name, "u", _EXTENDED)
-    z = bound_variable(name, "z", _REAL)
-    event = bound_variable(name, "B", measurable_sets(_REAL, name))
-    image = T.Add(_sym(m.variable), T.Mul(_sym(s.variable), _sym(z.variable)))
-    inside = (
-        P.Compare(_sym(low.variable), "<=", image),
-        P.Compare(image, "<=", _sym(high.variable)),
-    )
-    preimage = _subset(z, P.Member(image, _sym(event.variable)), *inside)
-    window = _subset(z, *inside)
-    density = _standard_normal(z)
-    measure = S.Measure(
-        _REAL,
-        event,
-        T.Div(
-            S.Integral((z.variable, preimage), _LEBESGUE, density),
-            S.Integral((z.variable, window), _LEBESGUE, density),
-        ),
-    )
-    order = P.Compare(_sym(low.variable), "<", _sym(high.variable))
-    admitted = _forall(
-        m,
-        _forall(
-            s,
-            _forall(
-                low,
-                _forall(
-                    (high.variable, _subset(high, order)),
-                    P.Member(measure, S.ProbabilityMeasureSet(_REAL)),
-                ),
-            ),
-        ),
-    )
-    return _definition(
-        name,
-        S.Lambda((m, s, low, high), measure),
-        requirements=(("distribution-parameters-in-domain", admitted),),
-        output=S.ProbabilityMeasureSet(_REAL),
-        domain=_admitted_arguments((m, s, low, high), order),
-    )
-
-
-def _truncated_lognormal():
-    """The lognormal law whose logarithm has mean m and standard deviation s,
-    conditional on the interval [l, u] of the draw: with x = exp(m + s·z) and
-    z a standard normal coordinate, the mass of an event B of (0, ∞) is the
-    standard normal mass of the z with x in B and in [l, u], divided by the
-    standard normal mass of the z with x in [l, u]. The lower endpoint is a
-    nonnegative real and the upper an extended real; the law is a
-    probability measure exactly where l < u, and the normalizing mass is the
-    denominator, not a number the definition computes (AMD-SG-036 §3)."""
-    name = TRUNCATED_LOGNORMAL
-    m, s = bound_variable(name, "m", _REAL), bound_variable(name, "s", _POSITIVE)
-    low = bound_variable(name, "l", _NONNEGATIVE)
+    low = bound_variable(name, "l", _EXTENDED if name == TRUNCATED_NORMAL else _NONNEGATIVE)
     high = bound_variable(name, "u", _EXTENDED)
     z = bound_variable(name, "z", _REAL)
-    event = bound_variable(name, "B", measurable_sets(_POSITIVE, name))
-    image = _exp(T.Add(_sym(m.variable), T.Mul(_sym(s.variable), _sym(z.variable))))
+    event = bound_variable(name, "B", measurable_sets(target, name))
+    affine = T.Add(_sym(m.variable), T.Mul(_sym(s.variable), _sym(z.variable)))
+    image = affine if name == TRUNCATED_NORMAL else _exp(affine)
     inside = (
         P.Compare(_sym(low.variable), "<=", image),
         P.Compare(image, "<=", _sym(high.variable)),
@@ -685,7 +634,7 @@ def _truncated_lognormal():
     window = _subset(z, *inside)
     density = _standard_normal(z)
     measure = S.Measure(
-        _POSITIVE,
+        target,
         event,
         T.Div(
             S.Integral((z.variable, preimage), _LEBESGUE, density),
@@ -701,7 +650,7 @@ def _truncated_lognormal():
                 low,
                 _forall(
                     (high.variable, _subset(high, order)),
-                    P.Member(measure, S.ProbabilityMeasureSet(_POSITIVE)),
+                    P.Member(measure, S.ProbabilityMeasureSet(target)),
                 ),
             ),
         ),
@@ -710,17 +659,16 @@ def _truncated_lognormal():
         name,
         S.Lambda((m, s, low, high), measure),
         requirements=(("distribution-parameters-in-domain", admitted),),
-        output=S.ProbabilityMeasureSet(_POSITIVE),
+        output=S.ProbabilityMeasureSet(target),
         domain=_admitted_arguments((m, s, low, high), order),
     )
 
 
 def _extreme_value():
-    """The maximum type-I extreme-value law of location m and scale s: with
-    x = m + s·z, the mass of an event B is the integral of the standard
-    density exp(−z − exp(−z)) over the z with x in B. The factor 1/s of the
-    density in x is the Jacobian of the substitution, so that the cumulative
-    distribution is exp(−exp(−(x − m)/s))."""
+    """The maximum type-I extreme-value law of location m and scale s, the mass
+    of B the integral of exp(−z − exp(−z)) over the z with m + s·z in B."""
+    # the factor 1/s of the density in x is the Jacobian of the substitution,
+    # so that the cumulative distribution is exp(−exp(−(x − m)/s))
     name = EXTREME_VALUE
     m, s = bound_variable(name, "m", _REAL), bound_variable(name, "s", _POSITIVE)
     z = bound_variable(name, "z", _REAL)
@@ -763,12 +711,205 @@ def _mixture():
     )
 
 
+def _normal_by_deviation():
+    """The normal law of mean m and standard deviation s > 0: the mass of B is
+    the standard normal mass of the z with m + s·z in B."""
+    name = NORMAL_BY_DEVIATION
+    m, s = bound_variable(name, "m", _REAL), bound_variable(name, "s", _POSITIVE)
+    z = bound_variable(name, "z", _REAL)
+    event = bound_variable(name, "B", measurable_sets(_REAL, name))
+    affine = T.Add(_sym(m.variable), T.Mul(_sym(s.variable), _sym(z.variable)))
+    preimage = _subset(z, P.Member(affine, _sym(event.variable)))
+    measure = S.Measure(
+        _REAL, event, S.Integral((z.variable, preimage), _LEBESGUE, _standard_normal(z))
+    )
+    return _definition(name, S.Lambda((m, s), measure), output=S.ProbabilityMeasureSet(_REAL))
+
+
+def _point_mass():
+    """The law of the one point x: the mass of B is one where x lies in B and
+    zero otherwise."""
+    name = POINT_MASS
+    x = bound_variable(name, "x", _REAL)
+    event = bound_variable(name, "B", measurable_sets(_REAL, name))
+    measure = S.Measure(_REAL, event, _indicator(name, _sym(x.variable), _sym(event.variable)))
+    return _definition(name, S.Lambda((x,), measure), output=S.ProbabilityMeasureSet(_REAL))
+
+
+def _truncation():
+    """The law D on the formal set Z conditional on the closed interval from l
+    to u: the mass of B is D(B ∩ A)/D(A), with A the points x of Z with
+    l ≤ x ≤ u, defined where l < u and D(A) > 0."""
+    name = TRUNCATED
+    zset = T.Named("Z")
+    law = bound_variable(name, "D", S.ProbabilityMeasureSet(zset))
+    low, high = bound_variable(name, "l", _EXTENDED), bound_variable(name, "u", _EXTENDED)
+    x = bound_variable(name, "x", zset)
+    event = bound_variable(name, "B", measurable_sets(zset, name))
+    inside = (
+        P.Compare(_sym(low.variable), "<=", _sym(x.variable)),
+        P.Compare(_sym(x.variable), "<=", _sym(high.variable)),
+    )
+    part = _subset(x, P.Member(_sym(x.variable), _sym(event.variable)), *inside)
+    window = _subset(x, *inside)
+    measure = S.Measure(
+        zset, event, T.Div(_at(_sym(law.variable), part), _at(_sym(law.variable), window))
+    )
+    admitted = P.And(
+        P.Compare(_sym(low.variable), "<", _sym(high.variable)),
+        P.Compare(_at(_sym(law.variable), window), ">", _ZERO),
+    )
+    return _definition(
+        name,
+        S.Lambda((law, low, high), measure),
+        coordinates=(("Z", S.PowerSet(_REAL)),),
+        output=S.ProbabilityMeasureSet(zset),
+        domain=_admitted_arguments((law, low, high), admitted),
+    )
+
+
+def _image_law(name, target, numbers, image, condition=None, zset=None):
+    """The law of image(x, numbers…) for a draw x of a law D on the formal set
+    Z, as the definition `name`: D and the numbers are its bindings, and the
+    image is formed by the helper of the definition `Pushforward`."""
+    zset = T.Named("Z") if zset is None else zset
+    law = bound_variable(name, "D", S.ProbabilityMeasureSet(zset))
+    bound = tuple(bound_variable(name, letter, carrier) for letter, carrier in numbers)
+    x = bound_variable(name, "x", zset)
+    function = S.Lambda(
+        (x,), image(_sym(law.variable), _sym(x.variable), *(_sym(b.variable) for b in bound))
+    )
+    measure = _push_measure(name, zset, target, function, _sym(law.variable))
+    bindings = (law, *bound)
+    domain = None if condition is None else _admitted_arguments(bindings, condition(law))
+    return S.Lambda(bindings, measure), domain
+
+
+def _law_mean(name, law, zset):
+    """The mean ∫ y D(dy) of the law `law` on `zset`."""
+    y = bound_variable(name, "y", zset)
+    return S.Integral((y.variable, zset), law, _sym(y.variable))
+
+
+def _finite_mean(name, law, zset):
+    """The condition that the law `law` on `zset` has a finite mean,
+    ∫ |y| D(dy) < ∞."""
+    y = bound_variable(name, "y", zset)
+    return P.Compare(S.Integral((y.variable, zset), law, _abs(_sym(y.variable))), "<", _INF)
+
+
+def _law_variance(name, law, zset):
+    """The variance ∫ (w − E[X])² D(dw) of the law `law` on `zset`."""
+    w = bound_variable(name, "w", zset)
+    centred = T.Pow(T.Sub(_sym(w.variable), _law_mean(name, law, zset)), T.Number(2))
+    return S.Integral((w.variable, zset), law, centred)
+
+
+def _scaling():
+    """The law of c·x for a draw x of D and a number c > 0. Z is a set of
+    numbers containing a·x for each of its points x and each a > 0, as ℝ and
+    (0, ∞) are, so that the law lies on Z."""
+    name = SCALED
+    zset = T.Named("Z")
+    lam, _ = _image_law(name, zset, (("c", _POSITIVE),), lambda law, x, c: T.Mul(c, x))
+    cone = bound_variable(name, "cone", S.PowerSet(_REAL))
+    point = bound_variable(name, "cone-point", _REAL)
+    factor = bound_variable(name, "cone-factor", _POSITIVE)
+    scaled = T.Mul(_sym(factor.variable), _sym(point.variable))
+    closed = _forall(
+        point,
+        _forall(
+            factor,
+            P.Or(
+                P.Not(P.Member(_sym(point.variable), _sym(cone.variable))),
+                P.Member(scaled, _sym(cone.variable)),
+            ),
+        ),
+    )
+    return _definition(
+        name,
+        lam,
+        coordinates=(("Z", _subset(cone, closed)),),
+        output=S.ProbabilityMeasureSet(zset),
+    )
+
+
+def _standardization():
+    """The law of m + s·(x − E[X])/sd(X) for a draw x of D, with E[X] the mean
+    and sd(X) the standard deviation of D, defined where D has a finite mean
+    and a finite, positive variance."""
+    name = STANDARDIZED
+    zset = T.Named("Z")
+
+    def image(law, x, m, s):
+        deviation = T.Pow(_law_variance(name, law, zset), T.Div(_ONE, T.Number(2)))
+        return T.Add(m, T.Div(T.Mul(s, T.Sub(x, _law_mean(name, law, zset))), deviation))
+
+    def condition(law):
+        variance = _law_variance(name, _sym(law.variable), zset)
+        return P.And(
+            _finite_mean(name, _sym(law.variable), zset),
+            P.And(P.Compare(_ZERO, "<", variance), P.Compare(variance, "<", _INF)),
+        )
+
+    lam, domain = _image_law(name, _REAL, (("m", _REAL), ("s", _POSITIVE)), image, condition)
+    return _definition(
+        name,
+        lam,
+        coordinates=(("Z", S.PowerSet(_REAL)),),
+        output=S.ProbabilityMeasureSet(_REAL),
+        domain=domain,
+    )
+
+
+def _mean_one():
+    """The law of x/E[X] for a draw x of D, with E[X] the mean of D, defined
+    where a draw of D is positive with probability one and D has a finite
+    mean."""
+    name = MEAN_ONE
+    zset = T.Named("Z")
+
+    def condition(law):
+        x = bound_variable(name, "positive-point", zset)
+        positive = _subset(x, P.Compare(_sym(x.variable), ">", _ZERO))
+        return P.And(
+            P.Compare(_at(_sym(law.variable), positive), "=", _ONE),
+            _finite_mean(name, _sym(law.variable), zset),
+        )
+
+    lam, domain = _image_law(
+        name, _POSITIVE, (), lambda law, x: T.Div(x, _law_mean(name, law, zset)), condition
+    )
+    return _definition(
+        name,
+        lam,
+        coordinates=(("Z", S.PowerSet(_REAL)),),
+        output=S.ProbabilityMeasureSet(_POSITIVE),
+        domain=domain,
+    )
+
+
+def exponential_law():
+    """The law of exp(x) for a draw x of a law D on the formal set Z, a
+    measure on (0, ∞): `exp` applied to a law, the image of D under the
+    function of the definition `exp`."""
+    return _EXPONENTIAL_LAW
+
+
+def _exponential_law():
+    function = PRIMITIVE_DEFINITIONS["definitions"][EXPONENTIAL].equations[0]
+    zset = T.Named("Z")
+    law = bound_variable(EXPONENTIAL, "D", S.ProbabilityMeasureSet(zset))
+    return S.Lambda(
+        (law,), _push_measure(EXPONENTIAL, zset, _POSITIVE, function, _sym(law.variable))
+    )
+
+
 def _definition(
     name, expression, *, coordinates=(), extra=(), requirements=(), output, domain=None
 ):
     """The definition `name` with its defining expression and conditions; its
-    range compatibility is stated on `domain`, the set of the admitted
-    arguments where it is smaller than the product of the bindings' sets."""
+    range compatibility is stated on `domain`, else on the bindings' sets."""
     identity = Identity("function", stage="bellman", field=name)
     if domain is None:
         domains = tuple(held for _, held in expression.bindings)
@@ -937,24 +1078,8 @@ def point_mass(point, domain):
     return S.Apply(S.Lambda((x,), measure), (point,))
 
 
-# --- the digest and the table ---
-
-
-def _canonical(value):
-    """The structural encoding of a value that the digest is computed from,
-    independent of displays and provenance."""
-    if is_dataclass(value):
-        return [
-            type(value).__name__,
-            [[f.name, _canonical(getattr(value, f.name))] for f in fields(value)],
-        ]
-    if isinstance(value, tuple):
-        return [_canonical(item) for item in value]
-    if isinstance(value, float) and value in (float("inf"), -float("inf")):
-        return ["infinity", 1 if value > 0 else -1]
-    if value is None or isinstance(value, (str, int, float, bool)):
-        return value
-    raise TypeError(f"no canonical semantic-rule encoding for {type(value).__name__}")
+# --- the table ---
 
 
 PRIMITIVE_DEFINITIONS = _rules()
+_EXPONENTIAL_LAW = _exponential_law()

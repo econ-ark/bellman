@@ -1,26 +1,17 @@
-"""The graphs of a stage and their grains (AMD-SG-010 §§1, 4; AMD-SG-006 §5).
+"""The graphs of a stage and their grains.
 
 One stored graph is read by its level, `initial` or `builders`, and its
-direction, `backward` or `forward`; a finer grain — the primitive operators,
-the sub-builders, the combined and the factored grains — is derived from the
-construction table by the wire table and kept for the version. The wiring
-query `chain_order` says whether the pieces of a composite form a chain and
-in what order; a bubble of one piece at a grain is `boxes.bubble_at`.
-
-The kind of a box, the builder that holds it and the primitive operators of a
-direction are read here, since each is a question about a graph. So is the
-reading a row of the construction table takes beyond its kind: whether its
-output is its own unknown (`is_relation`), the explicit function that
-relation holds, where it holds one (`explicit_side`), and the row that
-answers a wire, which for the output of an Evaluation is the row that
-answers the wire the Evaluation reads (`answering_row`). What one box says
-of itself is `boxes`; what the stage says is `stage_answers`.
+direction, `backward` or `forward`; a finer grain is derived from the
+construction table by the wire table and kept for the version. The kind of a
+box, the builder that holds it, the primitive operators of a direction and
+the reading of a row beyond its kind are read here, since each is a question
+about a graph; what one box says of itself is `boxes`, and what the stage
+says is `stage_answers`.
 """
 
 from __future__ import annotations
 
 import dataclasses
-from types import MappingProxyType
 from typing import NamedTuple
 
 from discopy.frobenius import Bubble
@@ -35,7 +26,7 @@ from bellman.graphs.wire_sorts import WireTable
 from bellman.native.hypergraphs import freeze_native
 from bellman.native.identity import box_identity
 from bellman.native.records import Refusal
-from bellman.native.versions import StageVersion, kept_answer, replace_stage, stored
+from bellman.native.versions import StageVersion, kept_answer, stored
 from bellman.refusals import NotConstructed
 from bellman.stage.term_operations import relation_of
 from bellman.syntax import terms as T
@@ -52,16 +43,16 @@ GRAIN_SPELLINGS = {"sub-builder": "node"}
 
 
 def graph_of(stage, level, direction, grain="builder"):
-    """One graph of the stage at a grain (AMD-SG-010 §1). `level` is `initial`
+    """One graph of the stage at a grain. `level` is `initial`
     or `builders`, `direction` `backward` or `forward`, `grain` one of
     `builder`, `primitive`, `sub-builder` (the code token `node`, the two
     being one value), `combined` and `factored`. At the builder grain the
     answer is the stored graph itself; a finer grain opens the bubbles — of a
     builders graph by the fold of the definitions table, a sub-builder's
-    adjacent pointwise segments merging when it is opened (AMD-SG-005 §1a
-    rule 5), of an initial diagram by the stored statement graphs — and prunes
-    by AMD-SG-004 §10.4. Memoized on the stage. A graph the construction
-    refused raises its `Refusal` as `NotConstructed` (AMD-SG-001 §2)."""
+    adjacent pointwise segments merging when it is opened, of an initial
+    diagram by the stored statement graphs — and the combined grain keeps the
+    boxes an output depends on. Memoized on the stage. A graph the
+    construction refused raises its `Refusal` as `NotConstructed`."""
     require_stage(stage)
     level, direction = stored_graph_name(level, direction)
     grain = grain_token(grain)
@@ -70,25 +61,35 @@ def graph_of(stage, level, direction, grain="builder"):
         held = _stored_graph(stage, level, direction)
         if isinstance(held, Refusal):
             raise NotConstructed(held.reason, **held.diagnostic)
-        if grain == "builder" and not (level == "builders" and _opened(stage, direction)):
-            # the stored graph itself, the declared builders, while no
-            # solution method's rows open a builder of this direction
-            # (specification 0.6 §7)
+        if grain == "builder":
             return held
         derived = (
             builders_graph_by_grain(wire_table(stage), direction, grains=(grain,))[grain]
             if level == "builders"
-            else initial_diagram_grains(wire_table(stage), direction, grains=(grain,))[grain]
+            else initial_diagram_grains(
+                wire_table(stage), direction, grains=(grain,), systems=jointly_solved(stage)
+            )[grain]
         )
         return freeze_native(derived)
 
     return kept_answer(stage, ("graph", level, direction, grain), compute)
 
 
+def jointly_solved(stage):
+    """The lines that one row of the construction table solves jointly, by the
+    identity of that row: the addresses of each relation that a row holds
+    with several statements, as the builders graph holds them in one box."""
+    return {
+        row.identity: tuple(row.statements)
+        for row in construction_table(stage).primitive_rows
+        if is_relation(row) and len(row.statements) > 1
+    }
+
+
 def stored_graph_name(level, direction):
     """One stored graph named: the level `initial`, the initial diagrams, or
     `builders`, the builders graphs, and the direction `backward` or
-    `forward` (AMD-SG-010 §1)."""
+    `forward`."""
     if level not in LEVELS:
         raise ValueError(f"level must be 'initial' or 'builders'; got {level!r}")
     if direction not in DIRECTIONS:
@@ -100,7 +101,7 @@ def stored_graph_name(level, direction):
 
 def grain_token(grain):
     """The code token of a grain: `sub-builder`, the documented spelling of
-    the grain at which sub-builders are closed (AMD-SG-006 §6a), is the
+    the grain at which sub-builders are closed, is the
     token `node`; the two are one value."""
     grain = GRAIN_SPELLINGS.get(grain, grain)
     if grain not in GRAINS:
@@ -111,118 +112,15 @@ def grain_token(grain):
 
 
 def wire_table(stage):
-    """The wire table of the stage from its construction table, the operative
-    one (`construction_table`), made once per stage."""
+    """The wire table of the stage from its construction table, made once per
+    stage."""
     return kept_answer(stage, "wire_table", lambda: WireTable(stage, construction_table(stage)))
 
 
 def construction_table(stage):
-    """The construction table of the stage's operative builders: the declared
-    table (`declared_table`) while no method block is bound, and otherwise
-    that table with the rows of each bound block in place of the rows of the
-    builder it opens, and the block's obligations added (specification 0.6
-    §7), made once per stage."""
-    blocks = bound_blocks(stage)
-    if not blocks:
-        return declared_table(stage)
-    return kept_answer(
-        stage, "operative table", lambda: operative_table(declared_table(stage), blocks)
-    )
-
-
-def declared_table(stage):
-    """The construction table of the declared builders, the rows the blocks
-    of the stage file fold to, folded once per stage from the declared
-    definitions table and the blocks (`stage_fold.fold_stage`): on a stage
-    with bound blocks, the fold reads a version holding the definitions the
-    stage file states and no block, so that a version read back from its
-    pickle, which keeps no answer, folds the same rows. A binding keeps it."""
-
-    def compute():
-        if not bound_blocks(stage):
-            return fold_stage(stage)
-        bindings = stored(stage, "bindings")
-        return fold_stage(
-            replace_stage(
-                stage,
-                definitions=declared_definitions(stage),
-                bindings=dataclasses.replace(bindings, blocks=None),
-            )
-        )
-
-    return kept_answer(stage, "table", compute)
-
-
-def declared_definitions(stage):
-    """The definitions table the stage file states: the stage's table without
-    the records the bound blocks add, and with the records they replaced."""
-    table = stored(stage, "definitions")
-    blocks = bound_blocks(stage)
-    if not blocks:
-        return table
-    restored = {record.identity: record for block in blocks for record in block.replaced}
-    added = {record.identity for block in blocks for record in block.definitions} - set(restored)
-    return MappingProxyType(
-        {
-            identity: restored.get(identity, record)
-            for identity, record in table.items()
-            if identity not in added
-        }
-    )
-
-
-def bound_blocks(stage):
-    """The method blocks bound to the stage, each a `BoundBlock`, in the
-    order they were bound; none for the stage under construction."""
-    if not isinstance(stage, StageVersion):
-        return ()
-    blocks = stored(stage, "bindings").blocks
-    return tuple(blocks.values()) if blocks else ()
-
-
-def operative_table(declared, blocks):
-    """The construction table `declared` with the rows of each bound block
-    in place of the rows of the builder it opens, at the place those rows
-    stood, the definitions the rows read added and the obligations of the
-    rows after the declared ones (specification 0.6 §7; specification 0.7
-    D8)."""
-    rows, closed = list(declared.primitive_rows), dict(declared.sub_builder_rows)
-    definitions = {record.identity: record for record in declared.definitions}
-    obligations = list(declared.obligations)
-    for block in blocks:
-        at = next(
-            (index for index, row in enumerate(rows) if row.builder == block.builder), len(rows)
-        )
-        rows = [row for row in rows if row.builder != block.builder]
-        rows[at:at] = block.rows
-        if block.sub_builder_rows:
-            closed[block.builder] = block.sub_builder_rows
-        else:
-            closed.pop(block.builder, None)
-        definitions.update((record.identity, record) for record in block.definitions)
-        # a condition recorded at a declared row the method's rows replace
-        # holds of no operative row, and the declared table keeps it
-        removed = {row.identity for row in declared.primitive_rows if row.builder == block.builder}
-        obligations = [item for item in obligations if not (item[1] and item[1][0] in removed)]
-        obligations.extend(item for item in block.obligations if item not in obligations)
-    return dataclasses.replace(
-        declared,
-        primitive_rows=tuple(rows),
-        sub_builder_rows=tuple(closed.items()),
-        definitions=tuple(definitions.values()),
-        obligations=tuple(obligations),
-    )
-
-
-def _opened(stage, direction):
-    """Whether a solution method's rows open a builder of `direction`, so
-    that the operative builders graph of that direction is built from the
-    operative rows rather than read from the stored record."""
-    blocks = bound_blocks(stage)
-    if not blocks:
-        return False
-    directions = wire_table(stage).direction
-    return any(directions.get(block.builder) == direction for block in blocks)
+    """The construction table of the stage, the rows its blocks fold to
+    (`stage_fold.fold_stage`), folded once per stage."""
+    return kept_answer(stage, "table", lambda: fold_stage(stage))
 
 
 def graph_refusal(stage, level, direction):
@@ -231,7 +129,7 @@ def graph_refusal(stage, level, direction):
     `graph_of` names it. This is the question a printed sheet asks before it
     reads a graph: a sheet states a refusal it finds, and reads the held
     record to find it rather than calling `graph_of` and catching what it
-    raises. The held record is the `Refusal` of AMD-SG-006 §4."""
+    raises. The held record is a `Refusal`."""
     require_stage(stage)
     level, direction = stored_graph_name(level, direction)
     held = _stored_graph(stage, level, direction)
@@ -242,8 +140,8 @@ def stored_graph(stage, level, direction):
     """The stored graph of one level and direction, read from the version's
     own record and kept nowhere, or None where the construction refused it.
     A place is looked for in the stored graphs before any grain is derived, so
-    that asking one box where it stands derives no graph of another direction
-    (AMD-SG-018 §4)."""
+    that asking one box where it stands derives no graph of another
+    direction."""
     held = _stored_graph(stage, level, direction)
     return None if isinstance(held, Refusal) else held
 
@@ -261,14 +159,14 @@ def kind_of(box):
     """The kind segment of a box's identity or, for a wiring box, of the
     first wire's identity. A primitive operator therefore gives
     `Pullback`, `Aggregation`, `Expectation`, `Evaluation`, `Argmax`,
-    `DistributionExtension`, `PolicyInsertion` or `Pushforward`; None for a
+    `ShockDraw`, `PolicyInsertion` or `Pushforward`; None for a
     builder, a sub-builder or a statement box; a wiring box may give a
     qualifier such as `arvl` or `function`."""
     identity = getattr(box, "identity", None)
     if identity is None:
         # a box of the wiring — a spider, a swap, a cup, a cap — which DisCoPy
         # names after the wires it joins and not after an identity; its kind
-        # is the second segment of its first wire's identity (AMD-SG-016 §3)
+        # is the second segment of its first wire's identity
         wires = tuple(box.dom.inside) + tuple(box.cod.inside)
         return wires[0].identity.second_segment if wires else None
     return None if identity.kind in ("block", "line") else identity.kind
@@ -281,8 +179,8 @@ def block_id_of(box):
 
 
 def operators_of(stage, direction=None):
-    """The primitive operator boxes of the builders graphs in dependency order
-    (AMD-SG-007 §3; AMD-SG-010 §2): with no direction those of the backward
+    """The primitive operator boxes of the builders graphs in dependency order:
+    with no direction those of the backward
     graph and then of the forward graph, a graph the construction refused being
     skipped; with `'backward'` or `'forward'` those of that one graph, whose
     refusal is raised. Any other argument is refused. A box's kind is
@@ -346,18 +244,18 @@ def explicit_side(stage, row):
     grid point and not at its own point; a joint solve names its unknowns
     under `solve`; a line holding its output on both sides, `𝑑𝑢(c) =
     dV[>]`, has no closed side. The relation itself, its clause included,
-    is the row's rule; this function is the part of it an operator computes
-    (`kernels.compile_kernel`)."""
+    is the row's rule; this function is the part of it an operator computes,
+    the function `func` of its kernel (`kernels.kernel_of`)."""
     if (
         not is_relation(row)
         or row.kind != "Aggregation"
         or len(row.outputs) != 1
         or len(row.maps) != 1
         or len(row.statements) != 1
-        or row.statements[0] not in stage.definitions
+        or row.statements[0] not in stored(stage, "definitions")
     ):
         return None
-    line = stage.definitions[row.statements[0]]
+    line = stored(stage, "definitions")[row.statements[0]]
     if not line.equations:
         return None
     relation = relation_of(line.equations[0])
@@ -477,13 +375,13 @@ class ApplicationOrder(NamedTuple):
 
 
 def pieces_in_dependency_order(pieces):
-    """The pieces of a composite that form no chain, in an order of application
-    (AMD-SG-021 §3.4): each piece after every piece that writes a wire it
+    """The pieces of a composite that form no chain, in an order of
+    application: each piece after every piece that writes a wire it
     reads, ties broken by the order of `list()`, and that order alone where the
     graph is not causal. The dependency counts the wires alone, so a free name,
-    which is no wire (AMD-SG-013 §1), orders no piece. The query reads the
+    which is no wire, orders no piece. The query reads the
     graph's wires and never `list()` alone or a printed name. It stands beside
-    `chain_order` and is reached through the verb `denote()`."""
+    `chain_order` and is reached through the read `math`."""
     pieces = list(pieces)
     writes = {}
     for place, box in enumerate(pieces):

@@ -12,6 +12,7 @@ from application_files import (
     CONS_CALIBRATION,
     CONS_METHODS,
     CONS_SETTINGS,
+    CONTROL_BRANCHING_STAGE_FILES,
     COPIED_FILES_FOLDER,
     CORPUS,
     DURABLES,
@@ -21,6 +22,8 @@ from application_files import (
     PERFECT_FORESIGHT_RESOURCES,
     RETIRE_CHOICE_WITH_ARRIVAL,
     ROOT,
+    SAVING_STAGE_FILES,
+    SHOCK_BRANCHING_STAGE_FILES,
 )
 from shared_stage_fixtures import (
     bound_port_cons_trellis,
@@ -55,11 +58,9 @@ from shared_stage_fixtures import (
 )
 from stage_builders import (
     closed_form_check,
-    control_branching_stage,
     corpus_stage,
     origin_of,
-    saving_stage,
-    shock_branching_stage,
+    read_only_stage,
     stage_from_file,
     stage_from_text,
 )
@@ -84,10 +85,15 @@ from stage_texts import (
     methods_addition,
     two_nodes_text_with_changes,
 )
-from two_sets import pytest_addoption, pytest_collection_modifyitems, pytest_report_header
+from two_sets import (
+    pytest_addoption,
+    pytest_collection_modifyitems,
+    pytest_configure,
+    pytest_configure_node,
+    pytest_report_header,
+)
 
-from bellman.native.hypergraphs import copy_native
-from bellman.trellis import elaborate_trellis, load_recipe
+from bellman.trellis import assemble_trellis, elaborate_trellis, load_recipe
 
 # pytest finds the fixtures of shared_stage_fixtures.py, which the root
 # tests/conftest.py also imports, and the hooks imported above by their names
@@ -119,6 +125,8 @@ __all__ = [
     "port",
     "pytest_addoption",
     "pytest_collection_modifyitems",
+    "pytest_configure",
+    "pytest_configure_node",
     "pytest_report_header",
     "retiree_death",
     "sa_savings",
@@ -165,12 +173,8 @@ def disc_with_k_next():
 
 @pytest.fixture(scope="module")
 def pension_trellis_with_arrival_builders():
-    """The trellis of the pension model with the retirement choice of each
-    period read from `RETIRE_CHOICE_WITH_ARRIVAL` and the period's connector
-    mapping `{"y_f": "y_f_d", "y_p": "y_p_d"}` removed, an empty mapping
-    standing where it was the only one, so that the trellis joins the
-    retirement choice's arrival states to the worker's continuation states of
-    the same names."""
+    """The pension trellis whose periods read their retirement choice from
+    `RETIRE_CHOICE_WITH_ARRIVAL` and have no mapping of `y_f` and `y_p`."""
     syntactic = load_recipe(PENSION, "spec.yml")
     text = RETIRE_CHOICE_WITH_ARRIVAL.read_text(encoding="utf-8")
     for period in syntactic["periods"]:
@@ -181,6 +185,8 @@ def pension_trellis_with_arrival_builders():
             "origin": "retire_choice_with_arrival.bl",
             "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         }
+        # without this mapping the trellis joins the retirement choice's
+        # arrival states to the worker's continuation states of the same names
         period["connectors"] = [
             mapping
             for mapping in period["connectors"]
@@ -206,21 +212,17 @@ def view_of(model_explorer_package):
 
 @pytest.fixture(scope="session")
 def cons_kt_text():
-    """The text of the consumption stage, named `cons_kt`, for Kuhn–Tucker, in
-    which the first-order condition with its clause,
-    `FIRST_ORDER_CONDITION_LINE`, is the operative line that states the policy
-    and the maximization is marked `!doc`: the first spelling of the
-    Kuhn–Tucker condition written as a line of its own, as section 4.1 of the
-    public page docs/Bellman-Sym/10-constraints.md describes it."""
+    """The text of the consumption stage `cons_kt`, whose operative policy line
+    is `FIRST_ORDER_CONDITION_LINE` and whose maximization is marked `!doc`."""
+    # the first spelling of the Kuhn–Tucker condition as a line of its own, in
+    # section 4.1 of the public page docs/Bellman-Sym/10-constraints.md
     return cons_text_with_policy_lines("cons_kt", FIRST_ORDER_CONDITION_LINE)
 
 
 @pytest.fixture(scope="session")
 def cons_kt(cons_kt_text):
-    """The symbolic stage `cons_kt` of the text `cons_kt_text`, whose
-    first-order condition with its clause is the operative line that states
-    the policy, beside the maximization marked `!doc`; the origin written for
-    it names no file."""
+    """The symbolic stage `cons_kt` of the text `cons_kt_text`."""
+    # the origin written for the stage names no file
     return stage_from_text(
         cons_kt_text, "applications/portfolio-choice/declaration/stages/cons_kt/cons_kt.bl"
     )
@@ -228,20 +230,15 @@ def cons_kt(cons_kt_text):
 
 @pytest.fixture(scope="session")
 def adjuster_cons_with_egm_lines():
-    """The symbolic stage of the stage file
-    `ADJUSTER_CONS_WITH_EGM_LINES_FILE`, the adjuster's consumption stage of
-    the durables model with two controls, whose policy block holds, after the
-    maximization marked `!doc`, an inverse Euler line, a grid line and the
-    joint solution of the two controls."""
-    return stage_from_file(ADJUSTER_CONS_WITH_EGM_LINES_FILE)
+    """The symbolic stage of `ADJUSTER_CONS_WITH_EGM_LINES_FILE`, the
+    adjuster's consumption stage of the durables model with two controls."""
+    return read_only_stage(ADJUSTER_CONS_WITH_EGM_LINES_FILE)
 
 
 @pytest.fixture(scope="session")
 def adjuster_cons_with_clause_on_candidate_line():
     """The adjuster's consumption stage of the durables model with the clause
-    `⟂ a_nxt_adj >= 0` on its inverse Euler line, under which the first
-    residual of its line `solve_{c, h_choice}` reads as the membership of the
-    consumption in the values that the inverse Euler line admits."""
+    `⟂ a_nxt_adj >= 0` on its inverse Euler line."""
     path = ADJUSTER_CONS_WITH_EGM_LINES_FILE
     text = (ROOT / path).read_text(encoding="utf-8")
     return stage_from_text(changed(text, (DURABLES_CANDIDATE_LINE, DURABLES_CLAUSE_LINE)), path)
@@ -250,9 +247,7 @@ def adjuster_cons_with_clause_on_candidate_line():
 @pytest.fixture(scope="module")
 def read_only_stage_from_text():
     """`read_only_stage_from_text(text)`: the symbolic stage of a stage text,
-    elaborated once for the module, which the tests read and of which they
-    calibrate copies, since a calibration binds the stage that it is called on.
-    """
+    elaborated once, which the tests read and calibrate only in copies."""
     return functools.cache(stage_from_text)
 
 
@@ -278,9 +273,8 @@ def buffer_stock_file_text():
 
 @pytest.fixture(scope="module")
 def two_nodes_stage():
-    """The two-node stage as written, the stage `two_nodes` of the module
-    `bellman.refusal_examples`, whose shocks y and z each have the law
-    N(0, 1)."""
+    """The two-node stage `two_nodes` of `bellman.refusal_examples` as written,
+    whose shocks y and z each have the law N(0, 1)."""
     return stage_from_text(two_nodes_text_with_changes())
 
 
@@ -302,9 +296,8 @@ def two_nodes_trellis(two_nodes_registry):
 
 @pytest.fixture(scope="module")
 def two_nodes_recipe(two_nodes_registry):
-    """The syntactic trellis of the recipe `spec.yml` of the two-node
-    registry, loaded with no slot bound: three periods of the two-node stage,
-    the terminal period with a calibration file of its own."""
+    """The syntactic trellis of the two-node registry's recipe, with no slot
+    bound: three periods, the terminal one with its own calibration file."""
     return load_recipe(two_nodes_registry, "spec.yml")
 
 
@@ -344,10 +337,8 @@ def cons_obs_file_text():
 
 @pytest.fixture(scope="module")
 def egm_stage_with_savings_grid_settings(stage_with_one_addition):
-    """The stage `EGM_STAGE`, the inverse Euler form of the consumption stage
-    with the endogenous grid method on its policy builder, read with the
-    methods file `SAVINGS_GRID_SETTINGS`, which declares the seven settings of
-    its two grids and values none of them."""
+    """`EGM_STAGE` read with the methods file `SAVINGS_GRID_SETTINGS`, which
+    declares the seven settings of its two grids and values none of them."""
     return stage_with_one_addition(EGM_STAGE, SAVINGS_GRID_SETTINGS)
 
 
@@ -355,10 +346,13 @@ def egm_stage_with_savings_grid_settings(stage_with_one_addition):
 def port_with_one_node_count(port):
     """`port` with a quadrature at its expectation whose node counts of the
     two shocks both name the setting `nodes`."""
-    return copy_native(port).methodize(
+    from bellman.stage.binding_verbs import methodize
+
+    return methodize(
+        port,
         methods_addition(
             "port", "nodes : ℕ", "E_Ψ_θ.method : !gauss_hermite(n_Ψ=nodes, n_θ=nodes)"
-        )
+        ),
     )
 
 
@@ -377,89 +371,88 @@ def one_period_cons_trellis(cons):
 @pytest.fixture(scope="session")
 def worker_saving():
     """The symbolic stage `worker_saving` of the pension model."""
-    return saving_stage("worker_saving")
+    return read_only_stage(SAVING_STAGE_FILES["worker_saving"])
 
 
 @pytest.fixture(scope="session")
 def retiree_saving():
     """The symbolic stage `retiree_saving` of the pension model."""
-    return saving_stage("retiree_saving")
+    return read_only_stage(SAVING_STAGE_FILES["retiree_saving"])
 
 
 @pytest.fixture(scope="session")
 def keeper_saving():
     """The symbolic stage `keeper_saving` of the housing model with
     frictions."""
-    return saving_stage("keeper_saving")
+    return read_only_stage(SAVING_STAGE_FILES["keeper_saving"])
 
 
 @pytest.fixture(scope="session")
 def adjuster_saving():
     """The symbolic stage `adjuster_saving` of the housing model with
     frictions."""
-    return saving_stage("adjuster_saving")
+    return read_only_stage(SAVING_STAGE_FILES["adjuster_saving"])
 
 
 @pytest.fixture(scope="session")
 def ret_choice():
     """The symbolic stage `ret_choice` of the retirement-choice model, a
     branching stage whose branches a control selects."""
-    return control_branching_stage("ret_choice")
+    return read_only_stage(CONTROL_BRANCHING_STAGE_FILES["ret_choice"])
 
 
 @pytest.fixture(scope="session")
 def house_choice():
     """The symbolic stage `house_choice` of the housing model with frictions,
     a branching stage whose branches a control selects."""
-    return control_branching_stage("house_choice")
+    return read_only_stage(CONTROL_BRANCHING_STAGE_FILES["house_choice"])
 
 
 @pytest.fixture(scope="session")
 def young_choice():
     """The symbolic stage `young_choice` of the model of Cagetti and De Nardi
     (2006), a branching stage whose branches a control selects."""
-    return control_branching_stage("young_choice")
+    return read_only_stage(CONTROL_BRANCHING_STAGE_FILES["young_choice"])
 
 
 @pytest.fixture(scope="session")
 def old_choice():
     """The symbolic stage `old_choice` of the model of Cagetti and De Nardi
     (2006), a branching stage whose branches a control selects."""
-    return control_branching_stage("old_choice")
+    return read_only_stage(CONTROL_BRANCHING_STAGE_FILES["old_choice"])
 
 
 @pytest.fixture(scope="session")
 def worker_ageing():
     """The symbolic stage `worker_ageing` of the model of Cagetti and De Nardi
     (2006), a branching stage whose branches a shock selects."""
-    return shock_branching_stage("worker_ageing")
+    return read_only_stage(SHOCK_BRANCHING_STAGE_FILES["worker_ageing"])
 
 
 @pytest.fixture(scope="session")
 def entrepreneur_death():
     """The symbolic stage `entrepreneur_death` of the model of Cagetti and De
     Nardi (2006), a branching stage whose branches a shock selects."""
-    return shock_branching_stage("entrepreneur_death")
+    return read_only_stage(SHOCK_BRANCHING_STAGE_FILES["entrepreneur_death"])
 
 
 @pytest.fixture(scope="session")
 def entrepreneur_ageing():
     """The symbolic stage `entrepreneur_ageing` of the model of Cagetti and De
     Nardi (2006), a branching stage whose branches a shock selects."""
-    return shock_branching_stage("entrepreneur_ageing")
+    return read_only_stage(SHOCK_BRANCHING_STAGE_FILES["entrepreneur_ageing"])
 
 
 @pytest.fixture(scope="session")
 def fecundity():
     """The symbolic stage `fecundity` of the childbearing model of de la Croix
     and Pommeret (2021), a branching stage whose branches a shock selects."""
-    return shock_branching_stage("fecundity")
+    return read_only_stage(SHOCK_BRANCHING_STAGE_FILES["fecundity"])
 
 
-# The bound versions of `cons` follow the order of the binding verbs:
-# calibrate, then methodize, then configure. A binding verb changes the stage
-# it is called on, so each fixture binds a stage of its own, and none binds
-# the stage of the fixture `cons`.
+# The bound versions of `cons` follow the order of the layering steps:
+# calibrate, then methodize, then configure. Each fixture binds a stage of
+# `cons.bl` elaborated anew.
 @pytest.fixture(scope="session")
 def cons_calibrated():
     """A stage of `cons.bl` of its own, calibrated by `CONS_CALIBRATION`."""
@@ -489,7 +482,7 @@ def encoding_validator():
     from jsonschema import Draft202012Validator
 
     schema = json.loads(
-        files("bellman.display").joinpath("stage-encoding-2.6.schema.json").read_text()
+        files("bellman.display").joinpath("stage-encoding-2.8.schema.json").read_text()
     )
     Draft202012Validator.check_schema(schema)
     return Draft202012Validator(schema)
@@ -510,10 +503,9 @@ def parsed_source():
 
 @pytest.fixture(scope="session")
 def read_only_stage_from_file():
-    """`read_only_stage_from_file(path)`: the symbolic stage of a stage file,
-    elaborated once for each path, for the tests that read a stage and bind
-    nothing, since a binding verb changes the stage it is called on."""
-    return functools.cache(stage_from_file)
+    """`read_only_stage_from_file(path)`: the stage of a stage file that
+    `read_only_stage` gives, which the tests read and do not bind."""
+    return read_only_stage
 
 
 @pytest.fixture(scope="session")
@@ -526,11 +518,7 @@ def corpus_path():
 @pytest.fixture(scope="session")
 def stage_with_one_addition():
     """`stage_with_one_addition(text, addition)`: the stage of the stage text
-    `text`, with the addition `addition` read into it.
-
-    The stage file is named `t.bl` and the addition `methods.bl`. The
-    declarations of the addition are the stage's settings, and its entries
-    type the places of the stage's builders."""
+    `text`, with the addition `addition` read into it."""
     from bellman.stage import elaborate_stage
 
     return lambda text, addition: elaborate_stage(
@@ -551,10 +539,16 @@ def durables_trellis():
 
 
 @pytest.fixture(scope="session")
+def assembled_durables_trellis():
+    """The trellis of the durables model that `assemble_trellis` makes of the
+    recipe `spec.yml`, bound once, which the tests read and do not bind."""
+    return assemble_trellis(DURABLES, "spec.yml")
+
+
+@pytest.fixture(scope="session")
 def perfect_foresight_solutions():
     """The solutions of the perfect-foresight application that several tests
-    compare, each computed once, as a record whose fields the comments below
-    name."""
+    compare, each computed once, as a record whose fields the comments name."""
     import numpy as np
 
     check = closed_form_check()
@@ -591,9 +585,9 @@ def perfect_foresight_solutions():
 
 @pytest.fixture(scope="session")
 def perfect_foresight_near_route(perfect_foresight_solutions):
-    """The gridded solution of the gridded stage of the perfect-foresight
-    application whose grid of savings starts just above the natural borrowing
-    limit, computed once. It is a fixture of its own, so that a refusal of
-    that grid stops the tests that read this solution and no other test."""
+    """The gridded solution of the perfect-foresight stage whose grid of
+    savings starts just above the natural borrowing limit, computed once."""
+    # a fixture of its own, so that a refusal of that grid stops the tests that
+    # read this solution and no other test
     solutions = perfect_foresight_solutions
     return solutions.check.gridded_route(solutions.near)

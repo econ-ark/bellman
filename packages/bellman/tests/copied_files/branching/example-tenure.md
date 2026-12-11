@@ -21,7 +21,7 @@ The block `dcsn_to_cntn` (`tenure.bl:22-32`) reads `(a_d, h_d, z_d)` at the coor
 
 **Definitions.** One law, `tenure:g:dcsn_to_cntn`, 𝑔≻ : ℝ₊ × ℝ₊₊ × ℝ₊₊ × {keep, adjust} → X_keep ⊔ X_adjust, holding the five nested lines with their labels as conditions, `d = keep` or `d = adjust` (E4); its sections 𝑔_keep≻ and 𝑔_adjust≻ are abbreviations of the builders that read them (E5). Five line records at the addresses of `item_addresses`: `dcsn_to_cntn.keep.cash_on_hand`, `dcsn_to_cntn.keep.housing_kept`, `dcsn_to_cntn.keep.3`, `dcsn_to_cntn.adjust.total_wealth`, `dcsn_to_cntn.adjust.2`. The aggregator `tenure:G:cntn_to_dcsn` is the pairing of the three selection kernels of `tenure.bl:35-37`, each a tuple indexed by `d`. `BlockData.branch_labels = ("keep", "adjust")`; `branches(stage)` answers `{keep: (w_kp, h_kp, z_kp), adjust: (w_adj, z_adj)}` (E12).
 
-**Operations.** Backward `cntn_to_dcsn`: `Pullback:keep`, `Pullback:adjust`, `Aggregation`, `Evaluation` at 𝑑 (see the cards of §4). Backward `dcsn_to_arvl`: `Pullback` along 𝑔≺, one `Expectation` over ε at the primitive grain (three occurrences at the sub-builder grain, AMD-SG-011 §3), `Aggregation`, `Evaluation`. Policy: the two pullbacks, `choice:Aggregation`, `choice:Solution`, `Evaluation`. Forward `arvl_to_dcsn`: `DistributionExtension:ε`, `Pushforward`, as `buffer_stock.bl` prints. Forward `dcsn_to_cntn`: one `Pushforward` at 𝑑 with two outputs.
+**Operations.** Backward `cntn_to_dcsn`: `Pullback:keep`, `Pullback:adjust`, `Aggregation`, `Evaluation` at 𝑑 (see the cards of §4). Backward `dcsn_to_arvl`: `Pullback` along 𝑔≺, one `Expectation` over ε at the primitive grain (three occurrences at the sub-builder grain, AMD-SG-011 §3), `Aggregation`, `Evaluation`. Policy: the two pullbacks, `choice:Aggregation`, `choice:Solution`, `Evaluation`. Forward `arvl_to_dcsn`: `ShockDraw:ε`, `Pushforward`, as `buffer_stock.bl` prints. Forward `dcsn_to_cntn`: one `Pushforward` at 𝑑 with two outputs.
 
 **Conditions, as terms.** On the Aggregation, K49's memberships (§4). On the Pushforward, each nested line's range at the source point (K65): `R · a_d + 𝑦(z_d) ∈ ℝ₊₊` is not established, a_d ∈ ℝ₊ and 𝑦 valued in ℝ₊, and prints; the other four are established by the declared sets and stay on `obligations()`, as does the conservation identity μ_keep≻(X_keep) + μ_adjust≻(X_adjust) = μ(ℝ₊ × ℝ₊₊ × ℝ₊₊), established by the exhaustive label set (E3, E7). The label conditions stand on the line records. On the Solution, its rule alone and no tie rule (E9).
 
@@ -44,7 +44,7 @@ Signature
        𝑑𝑉_h       : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ₊₊
 
 At
-  𝑑  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
+  𝑑∼  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
 
 Where
   𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
@@ -123,41 +123,44 @@ The signature lists each branch's values on that branch's set (E6); `at` types t
 STAGE tenure / FORWARD BUILDER dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ          : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
+  in   μ∼         : finite measure on ℝ₊ × ℝ₊₊ × ℝ₊₊
        ────────────────────────────────────────────────────────
   out  μ_keep≻    : finite measure on ℝ₊₊ × ℝ₊₊ × ℝ₊₊
        μ_adjust≻  : finite measure on ℝ₊₊ × ℝ₊₊
 
 At
-  𝑑  : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}
+  𝑑∼  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → {keep, adjust}
 
 Where
-  𝑔_keep≻    : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
-               𝑔_keep≻(a_d, h_d, z_d, age_kp) =
-                 (R · a_d + Y[age_kp] · z_d + y_R[age_kp], (1 − δ) · h_d, z_d)
-  𝑔_adjust≻  : ℝ₊ × ℝ₊₊ × ℝ₊₊ × Age → ℝ₊₊ × ℝ₊₊,
-               𝑔_adjust≻(a_d, h_d, z_d, age_adj)
+  𝑔_keep≻    : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_kp≻ : Age)
+                 → ℝ₊₊ × ℝ₊₊ × ℝ₊₊,
+               𝑔_keep≻(a_d, h_d, z_d, age_kp≻)
+                 = (R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻],
+                    (1 − δ) · h_d,
+                    z_d)
+  𝑔_adjust≻  : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊, age_adj≻ : Age) → ℝ₊₊ × ℝ₊₊,
+               𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)
                  = (R · a_d
                       + R_H · (1 − δ) · h_d
-                      + Y[age_adj] · z_d
-                      + y_R[age_adj],
+                      + Y[age_adj≻] · z_d
+                      + y_R[age_adj≻],
                     z_d)
 
 Operations
   1  Pushforward
-     in: μ                              out: μ_keep≻, μ_adjust≻
+     in: μ∼                             out: μ_keep≻, μ_adjust≻
      ──────────────────────────────────────────────────────────
      rule: μ_keep≻(B)
-             = μ({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
-                   𝑑(a_d, h_d, z_d) = keep
-                     ∧ 𝑔_keep≻(a_d, h_d, z_d, 𝑎𝑔𝑒_kp≻()) ∈ B})
+             = μ∼({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
+                    𝑑∼(a_d, h_d, z_d) = keep
+                      ∧ 𝑔_keep≻(a_d, h_d, z_d, age_kp≻) ∈ B})
            μ_adjust≻(B)
-             = μ({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
-                   𝑑(a_d, h_d, z_d) = adjust
-                     ∧ 𝑔_adjust≻(a_d, h_d, z_d, 𝑎𝑔𝑒_adj≻()) ∈ B})
+             = μ∼({a_d, h_d, z_d ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ |
+                    𝑑∼(a_d, h_d, z_d) = adjust
+                      ∧ 𝑔_adjust≻(a_d, h_d, z_d, age_adj≻) ∈ B})
 
 Conditions
-  Pushforward  R · a_d + Y[age_kp] · z_d + y_R[age_kp] ∈ ℝ₊₊
+  Pushforward  R · a_d + Y[age_kp≻] · z_d + y_R[age_kp≻] ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  tenure.bl
   24  w_kp = R*a_d + Y[age_kp[>]]*z_d + y_R[age_kp[>]]
@@ -249,7 +252,7 @@ The line is operative, not `!doc`, so it forms a Solution whose rule is the comp
 
 **Backward builders graph** (builder grain). `cntn_to_dcsn`: `Pullback:keep`, `Pullback:adjust`, `Aggregation`, `Evaluation`; the pullbacks' five output wires meet the Aggregation, drawn as two labelled groups and never as one bundle (E17). `dcsn_to_arvl`: `Pullback` along 𝑔≺, `Expectation` over ε, `Aggregation`, `Evaluation`, its input the bundle (𝑉, 𝑑𝑉_a, 𝑑𝑉_h). `policy`: the two pullbacks, `choice:Aggregation`, `choice:Solution`, `Evaluation`, 𝑑 at the boundary, no wire into a backward builder. 𝑉_kp≻ and 𝑉_adj≻ each enter two bubbles.
 
-**Forward builders graph.** `arvl_to_dcsn`: `DistributionExtension:ε`, `Pushforward`. `dcsn_to_cntn`: `Pushforward` at 𝑑, label `𝑔≻,𝑑∗μ`, two output wires to the boundary, μ_keep≻ and μ_adjust≻, on different bases and never bundled.
+**Forward builders graph.** `arvl_to_dcsn`: `ShockDraw:ε`, `Pushforward`. `dcsn_to_cntn`: `Pushforward` at 𝑑, label `𝑔≻,𝑑∗μ`, two output wires to the boundary, μ_keep≻ and μ_adjust≻, on different bases and never bundled.
 
 ## 6 The joins of the terminal period, the inter-period connector and the drawing of three periods
 
@@ -345,7 +348,7 @@ No plain-label sink is drawn, every output of `periods[1]` and `periods[2]` bein
 ## 7 What the present package prints instead today
 
 ```text
-applications/durables/declaration/stages/tenure/tenure.bl:23:5-27:6: make_stage cannot construct this nested block: task B02 (branching construction) adds its construction rule (address 'dcsn_to_cntn.keep'; rule not-constructed)
+applications/durables/declaration/stages/tenure/tenure.bl:23:5-27:6: make_sem_ontology cannot construct this nested block: task B02 (branching construction) adds its construction rule (address 'dcsn_to_cntn.keep'; rule not-constructed)
 ```
 
 `load_recipe` of `spec.yml` loads the 51 periods and 50 mappings, since loading elaborates nothing (A46); `elaborate_trellis` refuses at the first `tenure` occurrence with the line above, which `applications/durables/economics.md:243-252` records.

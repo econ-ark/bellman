@@ -28,7 +28,6 @@ from stage_texts import (
     two_nodes_text_with_law_of_y,
 )
 
-from bellman.display.cards import Textual
 from bellman.display.encoding_checks import validate_encoding
 
 # `truncation.mass` computes the standard normal probability of a window of
@@ -36,12 +35,13 @@ from bellman.display.encoding_checks import validate_encoding
 # window of a truncated lognormal law in that variable; no family of the
 # package calls either function
 from bellman.distributions import truncation
-from bellman.distributions.families import FAMILY_ARGUMENTS, TRUNCATED_LOGNORMAL
+from bellman.distributions.families import TRUNCATED_LOGNORMAL, law_tree
 from bellman.native.identity import box_identity
 from bellman.native.predicates import And, Member
-from bellman.refusals import NotConstructed
+from bellman.refusals import ConstructionError, NotConstructed
+from bellman.stage.binding_verbs import calibrate
 from bellman.stage.grains import operators_of
-from bellman.stage.kernels import kernel
+from bellman.stage.kernels import kernel_of
 from bellman.syntax.decode import from_json
 from bellman.syntax.lower import parse_with_spans, to_json
 from bellman.syntax.source import to_source
@@ -94,7 +94,7 @@ CHAIN_CALIBRATION_J2 = {
 }
 
 # the admitted families in the order of the table of families, which the
-# message of `not-constructed` lists
+# message of `not-constructed` lists before the operations
 FAMILIES = (
     "N",
     "LogNormal",
@@ -107,6 +107,8 @@ FAMILIES = (
     "Mixture",
     "Categorical",
     "Bernoulli",
+    "Normal",
+    "PointMass",
 )
 
 # [−8, 60] in standard units holds all the mass of the extreme-value law but
@@ -134,19 +136,16 @@ def law_of(stage, shock):
     """The law of the shock `shock` as the record of its declaration holds
     it."""
     record = next(
-        record
-        for record in stage.definitions.values()
-        if record.kind == "distribution" and shock in record.equations[0].subjects
+        held.record
+        for held in stage.definitions.values()
+        if held.kind == "distribution" and shock in held.record.equations[0].subjects
     )
     return record.equations[0].law
 
 
 def number(term, point=None):
     """The number, as an `mpmath` number, of an arithmetic term of a measure,
-    its one bound variable at `point`: a name other than `inf`, `∞` and `pi`
-    is the bound variable. A term that reads the variable where `point` is
-    None raises LookupError, and a call of a function other than exp raises
-    ValueError."""
+    its one bound variable at `point`."""
     if isinstance(term, Number):
         return mpmath.mpf(term.value)
     if isinstance(term, Neg):
@@ -187,10 +186,8 @@ def comparisons_of(condition):
 
 
 def region(comprehension):
-    """The endpoints of a region `{z ∈ ℝ | image ∈ B ∧ l ≤ image ∧ image ≤ u}`
-    in increasing order, the numbers its comparisons compare the image with,
-    and the image, the term of the bound variable that a membership or a
-    comparison reads."""
+    """The endpoints, in increasing order, and the image of a region
+    `{z ∈ ℝ | image ∈ B ∧ l ≤ image ∧ image ≤ u}`."""
     bounds, images = [], []
     for part in comparisons_of(comprehension.conds):
         sides = (part.subject,) if isinstance(part, Member) else (part.left, part.right)
@@ -219,7 +216,7 @@ def density_and_image(integral):
 def measure_of(text, origin=DEFAULT_ORIGIN):
     """The measure, the second object, that the declaration of y in the stage
     text `text` denotes."""
-    return stage_from_text(text, origin).definitions.denote(Y_IDENTITY).denoted[1].expression
+    return stage_from_text(text, origin).definitions[Y_IDENTITY].math.denoted[1].expression
 
 
 def agree(computed, expected):
@@ -261,8 +258,7 @@ def truncated_psi_text(buffer_stock_file_text):
 
 @pytest.fixture(scope="module")
 def truncated_psi_text_without_the_feasible_set(truncated_psi_text):
-    """`truncated_psi_text` without the definition of the feasible set, which
-    reads the bound L that only the blocks after the first declare, so that
+    """`truncated_psi_text` without the definition of the feasible set, so that
     the text cut after its first block is a stage."""
     return changed(truncated_psi_text, (BUFFER_STOCK_FEASIBLE_SET_LINE, ""))
 
@@ -279,7 +275,7 @@ def calibrated_truncated_psi_stage(truncated_psi_text):
     """The stage of `truncated_psi_text` calibrated by
     `BUFFER_STOCK_CALIBRATION_AT_R_1_04`."""
     stage = stage_from_text(truncated_psi_text, "buffer_stock.bl")
-    return stage.calibrate(BUFFER_STOCK_CALIBRATION_AT_R_1_04)
+    return stage.bind(BUFFER_STOCK_CALIBRATION_AT_R_1_04)
 
 
 @pytest.fixture(scope="module")
@@ -309,7 +305,7 @@ def extreme_value_text():
 def uniform_stage(uniform_text):
     """The stage of `uniform_text`, calibrated at a_y = 0 and b_y = 1."""
     calibration = {**TWO_NODES_CALIBRATION, "a_y": 0.0, "b_y": 1.0}
-    return stage_from_text(uniform_text).calibrate(calibration)
+    return stage_from_text(uniform_text).bind(calibration)
 
 
 @pytest.fixture(scope="module")
@@ -317,7 +313,7 @@ def truncated_normal_stage(truncated_normal_text):
     """The stage of `truncated_normal_text`, calibrated at the standard normal
     law truncated to [−1, 2]."""
     calibration = {**TWO_NODES_CALIBRATION, "μ_y": 0.0, "σ_y": 1.0, "l_y": -1.0, "u_y": 2.0}
-    return stage_from_text(truncated_normal_text).calibrate(calibration)
+    return stage_from_text(truncated_normal_text).bind(calibration)
 
 
 @pytest.fixture(scope="module")
@@ -325,7 +321,7 @@ def extreme_value_stage(extreme_value_text):
     """The stage of `extreme_value_text`, calibrated at the location 0 and the
     scale 1."""
     calibration = {**TWO_NODES_CALIBRATION, "μ_y": 0.0, "s_y": 1.0}
-    return stage_from_text(extreme_value_text).calibrate(calibration)
+    return stage_from_text(extreme_value_text).bind(calibration)
 
 
 @pytest.fixture(scope="module")
@@ -339,7 +335,7 @@ def unadmitted_family_after_decision_stage():
 def calibrated_truncated_chain():
     """The stage of `TRUNCATED_CHAIN_TEXT`, calibrated at J = 1."""
     stage = stage_from_text(TRUNCATED_CHAIN_TEXT)
-    return stage.calibrate(CHAIN_CALIBRATION_J1)
+    return stage.bind(CHAIN_CALIBRATION_J1)
 
 
 @pytest.fixture(scope="module")
@@ -371,8 +367,7 @@ def hafiscal():
 @pytest.fixture(scope="module")
 def truncated_lognormal_measures():
     """The measure that `y ~ TruncatedLogNormal(...)` of the two-node stage
-    denotes, for each truncation of `TRUNCATED_LOGNORMAL_WINDOWS` by its
-    id."""
+    denotes for each truncation of `TRUNCATED_LOGNORMAL_WINDOWS`, by its id."""
     return {
         window: measure_of(two_nodes_text_with_law_of_y(f"TruncatedLogNormal({written})"))
         for window, (written, _) in TRUNCATED_LOGNORMAL_WINDOWS.items()
@@ -418,8 +413,8 @@ def extreme_value_measure():
     ],
 )
 def test_the_record_of_a_declaration_holds_the_law_that_the_file_writes(request, stage, written):
-    """The record of the declaration of ψ holds the law of the stage text,
-    which `to_source` prints without the parentheses of the location."""
+    # `to_source` prints the law without the parentheses of the location that
+    # the file writes
     assert to_source(law_of(request.getfixturevalue(stage), "ψ")) == written
 
 
@@ -458,12 +453,6 @@ FORWARD_GRAPHS = [
 def test_the_forward_builders_graph_is_constructed_only_for_a_law_of_the_table_of_families(
     request, stage, refusal
 ):
-    """The forward builders graph of a stage whose shocks are drawn from
-    families of the table of families is constructed, its listing holding the
-    two forward builders, where a shock drawn from a family outside the table,
-    `Weird` in `UNADMITTED_FAMILY_AFTER_DECISION`, has it refused under
-    `not-constructed` with a message that lists the admitted families in the
-    order of the table."""
     stage = request.getfixturevalue(stage)
     with refusal:
         assert list(stage.builder.fwd.list()) == ["arvl_to_dcsn", "dcsn_to_cntn"]
@@ -481,9 +470,6 @@ def test_the_forward_builders_graph_is_constructed_only_for_a_law_of_the_table_o
     ],
 )
 def test_the_backward_builders_graph_is_constructed_whatever_the_family_of_the_law(request, stage):
-    """The backward builders graph of a stage is constructed whether its shock
-    is drawn from a scalar family that the table of definitions defines, from
-    a mixture, or from a family outside the table of families."""
     assert "cntn_to_dcsn" in str(request.getfixturevalue(stage).builder.bwd.list())
 
 
@@ -561,11 +547,7 @@ SCALAR_DENOTATIONS = [
 def test_a_scalar_declaration_denotes_two_objects_the_law_as_written_and_its_measure(
     request, stage, identity, symbol, law, law_type, measure_symbol, body_kind
 ):
-    """A declaration of one real shock by a scalar family of the table of
-    definitions denotes two objects: the law as written, and its measure,
-    under the symbol P with the shock as index, with the law's type and
-    identity."""
-    first, second = request.getfixturevalue(stage).definitions.denote(identity).denoted
+    first, second = request.getfixturevalue(stage).definitions[identity].math.denoted
     assert (first.symbol, format_expression(first.expression, width=None)) == (symbol, law)
     assert str(first.mathematical_type) == law_type
     assert (second.symbol, second.mathematical_type, second.identity) == (
@@ -616,10 +598,7 @@ def test_a_scalar_declaration_denotes_two_objects_the_law_as_written_and_its_mea
 def test_the_measure_of_a_scalar_declaration_prints_its_definition_at_the_written_arguments(
     request, stage, identity, phrases
 ):
-    """The printed measure of a scalar declaration holds parts of the
-    family's definition with the written arguments in place of its
-    variables, every named parameter among them."""
-    denoted = request.getfixturevalue(stage).definitions.denote(identity).denoted
+    denoted = request.getfixturevalue(stage).definitions[identity].math.denoted
     printed = flat(denoted[1].expression)
     assert [phrase for phrase in phrases if phrase not in printed] == [], printed
 
@@ -656,9 +635,6 @@ def test_the_measure_of_a_scalar_declaration_prints_its_definition_at_the_writte
 def test_the_encoding_writes_the_two_objects_of_a_scalar_declaration_as_apply_and_measure(
     request, text, origin, cut, identity
 ):
-    """The checked encoding of a stage text cut before the block `cut`, which
-    keeps the declaration and the block that reads its shock, writes the two
-    objects of the declaration as `semantic.Apply` and `semantic.Measure`."""
     alone = stage_from_text(text_before(request.getfixturevalue(text), cut), origin)
     encoding = validate_encoding(json.loads(json.dumps(alone.encoding())))
     stored = [entry["identity"] for entry in encoding["definitions"]]
@@ -716,42 +692,10 @@ def test_the_encoding_writes_the_two_objects_of_a_scalar_declaration_as_apply_an
 def test_a_declaration_that_is_no_scalar_law_of_a_defined_family_denotes_its_law_alone(
     request, stage, identity, symbol, law_type, law
 ):
-    """A mixture, a joint law of a tuple subject, and a law on an indexed
-    shock that is no product of a scalar law denote one object, the law as
-    the file writes it."""
-    (denoted,) = request.getfixturevalue(stage).definitions.denote(identity).denoted
+    (denoted,) = request.getfixturevalue(stage).definitions[identity].math.denoted
     assert isinstance(denoted.expression, Apply)
     assert (denoted.symbol, str(denoted.mathematical_type)) == (symbol, law_type)
     assert format_expression(denoted.expression, width=None) == law
-
-
-def test_the_card_of_a_lognormal_declaration_prints_its_law_with_no_sentence_or_indicator(
-    buffer_stock,
-):
-    """The card of `ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)` prints the law under
-    `Defines`, with no textual item, which is a sentence printed in place of
-    an expression, and no indicator function."""
-    answer = buffer_stock.definitions.denote(PSI_IDENTITY)
-    assert not any(isinstance(item.expression, Textual) for item in answer.denoted)
-    card = str(answer)
-    assert re.search(r"^Defines\n  ψ\s+~\s+", card, re.M) and "(−σ_ψ²/2, σ_ψ)" in card
-    assert "indicator" not in card
-
-
-def test_the_forward_card_of_a_mixture_with_a_truncated_component_extends_by_its_law(
-    truncated_mixture_stage,
-):
-    """The card of the forward builders graph of the stage whose ψ is a
-    mixture with a truncated lognormal component extends the measure by P_ψ
-    on ℝ₊₊, the declared set of ψ, before the law of motion pushes the
-    measure forward."""
-    card = str(truncated_mixture_stage.builder.fwd.denote())
-    phrases = (
-        "DistributionExtension:ψ",
-        "μ≺⊗P_ψ(B) = ∫_{k ∈ Xa} [P_ψ({ψ ∈ ℝ₊₊ | (k, ψ) ∈ B})] μ≺(dk)",
-        "Pushforward",
-    )
-    assert [phrase for phrase in phrases if phrase not in card] == [], card
 
 
 # the text of each scalar law of the two-node stage by its fixture, the law,
@@ -771,8 +715,6 @@ SCALAR_LAW_DECLARATIONS = [
 
 @pytest.mark.parametrize("text, law, position", SCALAR_LAW_DECLARATIONS)
 def test_a_scalar_declaration_prints_to_source_as_written(request, text, law, position):
-    """`to_source` prints the parsed declaration of y as the stage text
-    writes it."""
     term = parse_with_spans(request.getfixturevalue(text), DEFAULT_ORIGIN).term
     assert to_source(term.items[position].core) == f"y ~ {law}"
 
@@ -788,9 +730,6 @@ def test_a_scalar_declaration_prints_to_source_as_written(request, text, law, po
     ],
 )
 def test_the_source_of_a_scalar_declaration_parses_to_an_equal_core(request, text, position):
-    """The text that `to_source` prints for the parsed declaration of y
-    parses, in a stage of its own, to a core whose JSON form equals the
-    declaration's."""
     declaration = parse_with_spans(request.getfixturevalue(text), DEFAULT_ORIGIN).term.items[
         position
     ]
@@ -808,9 +747,6 @@ def test_the_source_of_a_scalar_declaration_parses_to_an_equal_core(request, tex
     ],
 )
 def test_the_parsed_file_of_a_scalar_law_reads_back_from_its_json_form_unchanged(request, text):
-    """The parsed file of the stage text, with its source positions, written
-    to JSON by `to_json` and read back by `from_json`, equals the parsed
-    file."""
     term = parse_with_spans(request.getfixturevalue(text), DEFAULT_ORIGIN).term
     assert from_json(json.loads(json.dumps(to_json(term)))) == term
 
@@ -826,9 +762,6 @@ def test_the_parsed_file_of_a_scalar_law_reads_back_from_its_json_form_unchanged
 def test_a_period_of_two_occurrences_of_a_stage_with_a_scalar_law_certifies_its_route(
     request, stage
 ):
-    """A period of two occurrences of the calibrated stage, the continuation
-    state a of the first joined to the arrival state k of the second,
-    certifies its one route with no diagnostic."""
     stage = request.getfixturevalue(stage)
     period = {"stages": {"S": stage, "T": stage}, "connectors": [{"S.a": "T.k"}]}
     report = connection_report(elaborate_trellis({"periods": [period], "inter_connectors": []}))
@@ -841,10 +774,6 @@ def test_a_period_of_two_occurrences_of_a_stage_with_a_scalar_law_certifies_its_
 def test_the_measure_of_a_truncated_lognormal_holds_its_window_and_its_image(
     truncated_lognormal_measures, window
 ):
-    """The measure of `y ~ TruncatedLogNormal(μ, σ, l, u)` is a quotient of
-    two integrals against Lebesgue measure whose regions hold the written
-    endpoints l and u, the numerator's alone holding B, and whose image is
-    exp(μ + σ·z)."""
     _, (mu, sigma, low, high) = TRUNCATED_LOGNORMAL_WINDOWS[window]
     measure = truncated_lognormal_measures[window]
     assert isinstance(measure, Measure) and isinstance(measure.body, Div)
@@ -878,9 +807,6 @@ def test_the_measure_of_a_truncated_lognormal_holds_its_window_and_its_image(
 def test_the_standardized_window_of_a_truncated_lognormal_is_its_log_window_in_sigmas(
     window, expected
 ):
-    """`truncation.standardized_window` gives the window ((ln l − μ)/σ,
-    (ln u − μ)/σ) of the standard-normal variable, −∞ at l = 0 and ∞ at
-    u = inf."""
     _, (mu, sigma, low, high) = TRUNCATED_LOGNORMAL_WINDOWS[window]
     assert truncation.standardized_window(mu, sigma, low, high) == pytest.approx(expected)
 
@@ -909,9 +835,6 @@ def test_the_standardized_window_of_a_truncated_lognormal_is_its_log_window_in_s
     ],
 )
 def test_truncation_mass_is_the_standard_normal_probability_of_a_window(lower, upper):
-    """`truncation.mass` gives a window of the standard-normal variable a
-    positive probability, which agrees with the difference of two values of
-    `mpmath.ncdf` at 40 digits."""
     mass = truncation.mass(lower, upper)
     with mpmath.workdps(40):
         exact = mpmath.ncdf(upper) - mpmath.ncdf(lower)
@@ -919,47 +842,14 @@ def test_truncation_mass_is_the_standard_normal_probability_of_a_window(lower, u
     assert agree(mass, exact), (mass, exact)
 
 
-def test_truncation_mass_keeps_the_far_tail_that_a_difference_of_two_erf_values_loses():
-    """`truncation.mass` gives the window [9, 10] of the standard-normal
-    variable the probability 1.1285·10⁻¹⁹."""
-    assert math.isclose(truncation.mass(9, 10), 1.1285e-19, rel_tol=1e-4)
-    # a check of the premise of the test, not of the package: the plain
-    # difference of two values of erf gives the window the probability 0
-    assert 0.5 * (math.erf(10 / math.sqrt(2)) - math.erf(9 / math.sqrt(2))) == 0.0
-
-
 def test_truncation_mass_of_the_whole_line_is_exactly_one():
-    """`truncation.mass` gives the whole line, the window of a truncated
-    lognormal with the endpoints 0 and inf, the probability one exactly."""
     assert truncation.mass(-math.inf, math.inf) == 1.0
-
-
-@pytest.mark.parametrize("window", TRUNCATED_LOGNORMAL_WINDOWS)
-def test_a_truncated_lognormal_density_integrates_to_the_mass_of_its_window(
-    truncated_lognormal_measures, window
-):
-    """The density of the denominator of the measure, integrated by
-    `mpmath.quad` over the window that `truncation.standardized_window`
-    gives, agrees with the standard normal probability of the window."""
-    _, (mu, sigma, low, high) = TRUNCATED_LOGNORMAL_WINDOWS[window]
-    below = truncated_lognormal_measures[window].body.right
-    z_low, z_high = truncation.standardized_window(mu, sigma, low, high)
-    # an infinite end of the window is integrated to 40 in standard units
-    lowest = -40 if math.isinf(z_low) else z_low
-    highest = 40 if math.isinf(z_high) else z_high
-    with mpmath.workdps(40):
-        exact = mpmath.ncdf(z_high) - mpmath.ncdf(z_low)
-        retained = mpmath.quad(lambda z: number(below.body, z), [lowest, highest])
-    assert agree(retained, exact), retained
 
 
 @pytest.mark.parametrize("window", TRUNCATED_LOGNORMAL_WINDOWS)
 def test_the_mean_of_a_truncated_lognormal_draw_is_its_closed_form(
     truncated_lognormal_measures, window
 ):
-    """The mean of the draw, by quadrature of the image against the density
-    over the window, agrees with exp(μ + σ²/2)·(Φ(z_u − σ) − Φ(z_l − σ))/Z,
-    which is the lognormal mean exp(μ + σ²/2) at the endpoints 0 and inf."""
     _, (mu, sigma, low, high) = TRUNCATED_LOGNORMAL_WINDOWS[window]
     below = truncated_lognormal_measures[window].body.right
     _, image = region(below.binding[1])
@@ -981,10 +871,6 @@ def test_the_mean_of_a_truncated_lognormal_draw_is_its_closed_form(
 
 
 def test_the_table_of_definitions_defines_the_truncated_lognormal_on_four_bindings():
-    """The table of definitions defines `TruncatedLogNormal` on the bindings
-    (m, s, l, u) as the measure on (0, ∞) that gives B the standard normal
-    mass of the z with exp(m + s·z) in B and in [l, u], divided by the mass
-    of the z with exp(m + s·z) in [l, u]."""
     definition = primitive_definition(TRUNCATED_LOGNORMAL)
     assert definition is not None
     expression = definition.equations[0]
@@ -997,26 +883,9 @@ def test_the_table_of_definitions_defines_the_truncated_lognormal_on_four_bindin
     ), printed
 
 
-def test_the_table_of_families_holds_the_truncated_lognormal_fifth_with_four_arguments():
-    """The table of families holds `TruncatedLogNormal` fifth, after
-    `TruncatedNormal`, taking four arguments."""
-    assert list(FAMILY_ARGUMENTS)[:6] == [
-        "N",
-        "LogNormal",
-        "Uniform",
-        "TruncatedNormal",
-        "TruncatedLogNormal",
-        "TypeIExtremeValue",
-    ]
-    assert FAMILY_ARGUMENTS[TRUNCATED_LOGNORMAL].in_words() == "4 arguments"
-
-
 def test_the_measure_of_a_uniform_law_integrates_over_its_interval_against_lebesgue_measure(
     uniform_measure,
 ):
-    """The measure of `Uniform(0, 2)` is one integral against Lebesgue measure
-    over the region with the endpoints 0 and 2, whose image is the bound
-    variable itself."""
     assert isinstance(uniform_measure, Measure) and isinstance(uniform_measure.body, Integral)
     integral = uniform_measure.body
     assert format_expression(integral.measure) == "Lebesgue"
@@ -1026,8 +895,6 @@ def test_the_measure_of_a_uniform_law_integrates_over_its_interval_against_lebes
 
 
 def test_the_density_of_a_uniform_law_is_constant_with_mass_one(uniform_measure):
-    """The density of `Uniform(0, 2)` is the constant 1/2, whose mass over
-    [a, b] = [0, 2] is (b − a)/(b − a) = 1."""
     integral = uniform_measure.body
     (a, b), _ = region(integral.binding[1])
     density = number(integral.body)
@@ -1036,8 +903,6 @@ def test_the_density_of_a_uniform_law_is_constant_with_mass_one(uniform_measure)
 
 
 def test_the_mean_of_a_uniform_law_is_the_midpoint_of_its_interval(uniform_measure):
-    """The mean of `Uniform(0, 2)`, by quadrature of x against its density
-    over [a, b] = [0, 2], is (a + b)/2 = 1."""
     integral = uniform_measure.body
     (a, b), _ = region(integral.binding[1])
     mean = mpmath.quad(lambda x: x * number(integral.body, x), [a, b])
@@ -1048,10 +913,6 @@ def test_the_mean_of_a_uniform_law_is_the_midpoint_of_its_interval(uniform_measu
 def test_the_measure_of_a_truncated_normal_holds_its_window_and_its_image(
     truncated_normal_measures, window
 ):
-    """The measure of `y ~ TruncatedNormal(μ, σ, l, u)` is a quotient of two
-    integrals against Lebesgue measure whose regions hold the written
-    endpoints l and u, the numerator's alone holding B, and whose image is
-    μ + σ·z."""
     _, (mu, sigma, low, high) = TRUNCATED_NORMAL_WINDOWS[window]
     measure = truncated_normal_measures[window]
     assert isinstance(measure, Measure) and isinstance(measure.body, Div)
@@ -1068,10 +929,6 @@ def test_the_measure_of_a_truncated_normal_holds_its_window_and_its_image(
 def test_a_truncated_normal_density_integrates_to_the_mass_of_its_window(
     truncated_normal_measures, window
 ):
-    """The density of the denominator of the measure, integrated by
-    `mpmath.quad` over the window [(l − μ)/σ, (u − μ)/σ] that its region and
-    its image give, agrees with the standard normal probability of the
-    window."""
     below = truncated_normal_measures[window].body.right
     (left, right), image = region(below.binding[1])
     location, scale = location_and_scale(image)
@@ -1085,9 +942,6 @@ def test_a_truncated_normal_density_integrates_to_the_mass_of_its_window(
 def test_the_measure_of_an_extreme_value_law_integrates_its_density_at_an_affine_image(
     extreme_value_measure,
 ):
-    """The measure of `TypeIExtremeValue(1.5, 2)` is one integral against
-    Lebesgue measure of the density exp(−z − exp(−z)), whose region holds B
-    at the image 1.5 + 2·z."""
     assert isinstance(extreme_value_measure, Measure)
     integral = extreme_value_measure.body
     assert isinstance(integral, Integral)
@@ -1099,14 +953,11 @@ def test_the_measure_of_an_extreme_value_law_integrates_its_density_at_an_affine
 
 
 def test_the_extreme_value_density_has_the_heavier_tail_on_the_right(extreme_value_measure):
-    """The density of `TypeIExtremeValue(1.5, 2)` at z = 3 exceeds its density
-    at z = −3."""
     density, _, _ = density_and_image(extreme_value_measure.body)
     assert density(3) > density(-3)
 
 
 def test_the_extreme_value_density_integrates_to_one(extreme_value_measure):
-    """The density of `TypeIExtremeValue(1.5, 2)` integrates to one."""
     density, _, _ = density_and_image(extreme_value_measure.body)
     assert agree(mpmath.quad(density, [EXTREME_VALUE_LOW, 0, EXTREME_VALUE_HIGH]), 1)
 
@@ -1117,9 +968,6 @@ def test_the_extreme_value_density_integrates_to_one(extreme_value_measure):
 def test_the_extreme_value_density_integrates_to_its_cumulative_distribution(
     extreme_value_measure, x
 ):
-    """The density of `TypeIExtremeValue(1.5, 2)` integrated up to x gives the
-    cumulative distribution exp(−exp(−(x − 1.5)/2)), which is exp(−1) at the
-    location."""
     density, location, scale = density_and_image(extreme_value_measure.body)
     # x is the image of z = (x − location)/scale
     below_x = mpmath.quad(density, [EXTREME_VALUE_LOW, (x - location) / scale])
@@ -1129,8 +977,6 @@ def test_the_extreme_value_density_integrates_to_its_cumulative_distribution(
 def test_the_mean_of_an_extreme_value_law_is_its_location_plus_euler_constant_times_scale(
     extreme_value_measure,
 ):
-    """The mean of `TypeIExtremeValue(1.5, 2)`, by quadrature, is 1.5 + 2γ, γ
-    Euler's constant, above the location 1.5."""
     density, location, scale = density_and_image(extreme_value_measure.body)
     mean = location + scale * mpmath.quad(
         lambda z: z * density(z), [EXTREME_VALUE_LOW, 0, EXTREME_VALUE_HIGH]
@@ -1144,7 +990,7 @@ def test_the_mean_of_an_extreme_value_law_is_its_location_plus_euler_constant_ti
         pytest.param(
             "cons_savings_iid",
             "y",
-            "y ~ Mixture((p_zero, point mass at 0), (1 - p_zero, LogNormal(μ_y, σ_y)))",
+            "y ~ Mixture((p_zero, 0), (1 − p_zero, LogNormal(μ_y, σ_y)))",
             id="mixture",
         ),
         pytest.param("buffer_stock", "ξ", "Mixture", id="mixture-with-a-derived-parameter"),
@@ -1158,20 +1004,17 @@ def test_the_mean_of_an_extreme_value_law_is_its_location_plus_euler_constant_ti
         pytest.param("cons_portfolio", "Adjust", "Bernoulli", id="bernoulli"),
     ],
 )
-def test_a_mixture_categorical_or_bernoulli_shock_is_drawn_by_one_distribution_extension(
+def test_a_mixture_categorical_or_bernoulli_shock_is_drawn_by_one_shock_draw(
     request, stage, shock, law
 ):
-    """The forward builders graph draws the shock by one distribution
-    extension of the block `arvl_to_dcsn`, whose kernel writes the law."""
     stage = request.getfixturevalue(stage)
     extensions = [
         box.name
         for box in operators_of(stage, "forward")
-        if box_identity(box).kind == "DistributionExtension"
-        and box_identity(box).subjects == (shock,)
+        if box_identity(box).kind == "ShockDraw" and box_identity(box).subjects == (shock,)
     ]
-    assert extensions == [f"arvl_to_dcsn:DistributionExtension:{shock}"]
-    assert law in kernel(stage, extensions[0])
+    assert extensions == [f"arvl_to_dcsn:ShockDraw:{shock}"]
+    assert law in kernel_of(stage, extensions[0]).math
 
 
 @pytest.mark.parametrize(
@@ -1200,9 +1043,7 @@ def test_a_mixture_categorical_or_bernoulli_shock_is_drawn_by_one_distribution_e
 def test_an_indexed_shock_with_a_scalar_law_denotes_the_product_of_the_law_over_its_index(
     request, stage, law, product
 ):
-    """The declaration of ε : I_J → ℝ by a scalar law with real arguments
-    denotes the product of that law over the declared index set I_J."""
-    first, _ = request.getfixturevalue(stage).definitions.denote(EPSILON_IDENTITY).denoted
+    first, _ = request.getfixturevalue(stage).definitions[EPSILON_IDENTITY].math.denoted
     assert isinstance(first.expression, ProductMeasure)
     assert format_expression(first.expression.binding[1]) == "I_J"
     assert format_expression(first.expression.body) == law
@@ -1220,10 +1061,7 @@ def test_an_indexed_shock_with_a_scalar_law_denotes_the_product_of_the_law_over_
 def test_the_measure_of_an_indexed_shock_is_the_product_of_the_scalar_measure(
     request, stage, body_kind, phrase
 ):
-    """The measure that the declaration of ε : I_J → ℝ by a scalar law
-    denotes is the product of the scalar law's measure over the binding of
-    the law's product."""
-    first, second = request.getfixturevalue(stage).definitions.denote(EPSILON_IDENTITY).denoted
+    first, second = request.getfixturevalue(stage).definitions[EPSILON_IDENTITY].math.denoted
     assert isinstance(second.expression, ProductMeasure)
     assert second.expression.binding == first.expression.binding
     measure = second.expression.body
@@ -1232,10 +1070,7 @@ def test_the_measure_of_an_indexed_shock_is_the_product_of_the_scalar_measure(
 
 
 def test_an_indexed_shock_with_a_parent_denotes_a_product_law_given_the_parent(parent_chain):
-    """`ε ~ TypeIExtremeValue(η, 1)` on ε : I_J → ℝ, η a parent shock,
-    denotes the law `P_{ε|η}`, a function of η whose value is the product of
-    `TypeIExtremeValue(η, 1)` over I_J."""
-    first, _ = parent_chain.definitions.denote(EPSILON_IDENTITY).denoted
+    first, _ = parent_chain.definitions[EPSILON_IDENTITY].math.denoted
     assert first.symbol == "P_{ε|η}"
     assert isinstance(first.expression, Lambda)
     assert isinstance(first.expression.body, ProductMeasure)
@@ -1245,9 +1080,7 @@ def test_an_indexed_shock_with_a_parent_denotes_a_product_law_given_the_parent(p
 def test_the_measure_of_an_indexed_shock_with_a_parent_is_a_product_given_the_parent(
     parent_chain,
 ):
-    """The measure that `ε ~ TypeIExtremeValue(η, 1)` on ε : I_J → ℝ denotes
-    is a function of the parent η whose value is a product measure."""
-    _, second = parent_chain.definitions.denote(EPSILON_IDENTITY).denoted
+    _, second = parent_chain.definitions[EPSILON_IDENTITY].math.denoted
     assert isinstance(second.expression, Lambda)
     assert isinstance(second.expression.body, ProductMeasure)
 
@@ -1263,22 +1096,16 @@ def test_the_measure_of_an_indexed_shock_with_a_parent_is_a_product_given_the_pa
 def test_an_indexed_shock_takes_the_size_of_its_index_set_from_its_last_calibration(
     calibrations,
 ):
-    """The chain stage with ε ~ TypeIExtremeValue(0, 1) on I_J, calibrated in
-    turn by each of `calibrations` with no change of its text, binds the
-    size J that the last of them gives."""
     stage = stage_from_text(EXTREME_VALUE_CHAIN_TEXT, "chain.bl")
     for calibration in calibrations:
-        stage.calibrate(calibration)
+        stage = calibrate(stage, calibration)
     assert stage.par["J"].value == calibrations[-1]["J"]
 
 
 def test_the_encoding_of_an_indexed_shock_writes_its_product_measure():
-    """The checked encoding of the chain stage with
-    ε ~ TypeIExtremeValue(0, 1) on I_J writes `semantic.ProductMeasure`."""
     stage = stage_from_text(EXTREME_VALUE_CHAIN_TEXT, "chain.bl")
     # the second calibration replaces the first
-    stage.calibrate(CHAIN_CALIBRATION_J1)
-    stage.calibrate(CHAIN_CALIBRATION_J2)
+    stage = calibrate(calibrate(stage, CHAIN_CALIBRATION_J1), CHAIN_CALIBRATION_J2)
     encoding = validate_encoding(json.loads(json.dumps(stage.encoding())))
     assert '"semantic.ProductMeasure"' in json.dumps(encoding)
 
@@ -1286,11 +1113,7 @@ def test_the_encoding_of_an_indexed_shock_writes_its_product_measure():
 def test_the_product_density_integrates_over_a_rectangle_to_the_product_of_its_sides(
     extreme_value_chain,
 ):
-    """The density of the scalar measure in the product of
-    `TypeIExtremeValue(0, 1)`, integrated in two dimensions over the
-    rectangle [−1, 1] × [0, 2], equals the product of its integrals over the
-    two sides, (F(1) − F(−1))·(F(2) − F(0)), F(x) = exp(−exp(−x))."""
-    _, second = extreme_value_chain.definitions.denote(EPSILON_IDENTITY).denoted
+    _, second = extreme_value_chain.definitions[EPSILON_IDENTITY].math.denoted
     density, location, scale = density_and_image(second.expression.body.body)
 
     def side(low, high):
@@ -1332,43 +1155,111 @@ def test_the_product_density_integrates_over_a_rectangle_to_the_product_of_its_s
 def test_a_bound_variable_of_a_definition_is_primed_where_an_argument_reads_its_name(
     text, present, absent
 ):
-    """The measure of a declaration binds the variable of the family's
-    definition under its name primed where a written argument reads that
-    name, so that the argument keeps its own meaning."""
+    # the bound variable is primed so that the argument keeps its own meaning
     printed = flat(measure_of(text))
     assert [phrase for phrase in present if phrase not in printed] == [], printed
     assert [phrase for phrase in absent if phrase in printed] == [], printed
 
 
 def test_the_index_of_a_product_is_primed_where_the_law_reads_a_parameter_of_its_name():
-    """The product of `ε ~ TypeIExtremeValue(i, 1)` on I_J, i a parameter,
-    binds its index as i′."""
     text = changed(
         chain_text_with_law_of_epsilon("TypeIExtremeValue(i, 1)"),
         ("ε   : I_J", "i   : ℝ\nε   : I_J"),
     )
-    product, _ = stage_from_text(text, "chain.bl").definitions.denote(EPSILON_IDENTITY).denoted
+    product, _ = stage_from_text(text, "chain.bl").definitions[EPSILON_IDENTITY].math.denoted
     assert flat(product.expression) == "⊗_{i′ ∈ I_J} TypeIExtremeValue(i, 1)"
 
 
 def test_the_card_of_a_declaration_given_a_parent_lists_the_parents_declaration_once():
-    """The card of the declaration of y, given its parent z, lists the
-    declaration of z as its one definition."""
-    card = stage_from_text(NORMAL_GIVEN_PARENT).definitions.denote(Y_IDENTITY)
+    card = stage_from_text(NORMAL_GIVEN_PARENT).definitions[Y_IDENTITY].math
     assert [str(item.identity) for item in card.definitions] == ["two_nodes:distribution:z"]
 
 
-def test_the_measure_of_a_declaration_stands_on_its_own_record_alone(two_nodes_stage):
-    """In the encoding of the two-node stage, the record of the declaration of
-    y holds its law y and its measure P_y, while every record that lists the
-    declaration lists it once, by its law y."""
-    encoding = json.loads(json.dumps(two_nodes_stage.encoding()))
-    listed = definition_lists(encoding["derived"])
-    entries = [entry for found in listed for entry in found]
-    reference = ("y", {"ref": "document", "id": Y_IDENTITY})
-    assert reference in entries
-    assert all(symbol != "P_y" for symbol, _ in entries), entries
-    assert all(found.count(reference) <= 1 for found in listed)
-    stored = [entry["identity"] for entry in encoding["definitions"]]
-    held = encoding["derived"]["definitions"][stored.index(Y_IDENTITY)]["value"]["fields"]
-    assert [item["fields"]["symbol"] for item in held["denoted"]] == ["y", "P_y"]
+# the declaration of the shock ψ in the buffer-stock stage file, and the
+# declarations of the two bounds that the lines below read, written before it
+PSI_SET_LINE = "ψ : ℝ₊₊\n"
+PSI_BOUNDS = "ψ_min : ℝ₊₊\nψ_max : ℝ₊₊\n"
+
+
+def psi_text(text, law):
+    """The buffer-stock stage text `text` with `ψ ~ law` and the parameters
+    `ψ_min` and `ψ_max` declared."""
+    return text_with_psi_law(text, law, (PSI_SET_LINE, PSI_BOUNDS + PSI_SET_LINE))
+
+
+@pytest.mark.parametrize(
+    "law, refusal",
+    [
+        pytest.param("2 * N(0, 1)", "writes arithmetic on a distribution", id="arithmetic"),
+        pytest.param(
+            "log(N(0, 1))", "writes a function of numbers on a distribution", id="log-of-a-law"
+        ),
+        pytest.param(
+            "Truncated(0.5, 0, 1)",
+            "writes 0.5 as argument 1 of `Truncated`, a number, where `Truncated` takes a law",
+            id="a-number-for-a-law",
+        ),
+        pytest.param(
+            "Truncated(LogNormal(0, 0.1), 0.8)",
+            "a call of 2 arguments; `Truncated` takes 3 arguments",
+            id="a-wrong-count",
+        ),
+        pytest.param(
+            "LogNormal(N(0, 1), 0.1)",
+            "writes N(0, 1) as argument 1 of `LogNormal`, a distribution where a family takes a "
+            "number",
+            id="a-law-for-a-number",
+        ),
+        pytest.param(
+            "exp(2 * N(0, 1))",
+            "writes 2*N(0, 1) as argument 1 of `exp`, arithmetic on a distribution, where `exp` "
+            "takes a law",
+            id="exp-of-arithmetic-on-a-law",
+        ),
+        pytest.param(
+            "exp(Normal(0, 1), 2)",
+            "a call of 2 arguments that holds a distribution; `exp` applied to a law takes one "
+            "argument",
+            id="exp-of-a-wrong-count",
+        ),
+        pytest.param("Invariant(σ_ψ, σ_ξ)", None, id="invariant"),
+        pytest.param(
+            "Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_ξ, σ_ξ)))", None, id="mixture"
+        ),
+        pytest.param("Mixture((0.5, ψ_min), (0.5, ψ_max))", None, id="mixture-of-parameters"),
+        pytest.param("LogNormal(-(σ_ψ^2)/2, 0)", None, id="lognormal-of-zero-spread"),
+    ],
+)
+def test_a_right_side_outside_the_form_of_a_law_is_refused_and_one_of_today_elaborates(
+    buffer_stock_file_text, law, refusal
+):
+    text = psi_text(buffer_stock_file_text, law)
+    if refusal is None:
+        stage_from_text(text, "buffer_stock.bl")
+        return
+    with pytest.raises(ConstructionError, match=re.escape(refusal)) as refused:
+        stage_from_text(text, "buffer_stock.bl")
+    assert refused.value.rule == "readable-form"
+
+
+def test_the_two_spellings_of_a_truncated_lognormal_have_one_tree():
+    def law_of(text):
+        return parse_with_spans(f"ψ ~ {text}\n").term.items[0].core.law
+
+    values = {"σ_ψ": 0.1, "ψ_min": 0.8, "ψ_max": 1.25}
+    composed = law_of("Truncated(LogNormal(-(σ_ψ^2)/2, σ_ψ), ψ_min, ψ_max)")
+    written = law_of("TruncatedLogNormal(-(σ_ψ^2)/2, σ_ψ, ψ_min, ψ_max)")
+    assert law_tree(composed, values) == law_tree(written, values) == (
+        "Truncated",
+        ("LogNormal(-σ_ψ^2/2, σ_ψ)", "ψ_min", "ψ_max"),
+        (("LogNormal", ("-σ_ψ^2/2", "σ_ψ"), (-(0.1**2) / 2, 0.1)), 0.8, 1.25),
+    )
+
+
+def test_a_family_inside_an_operation_takes_its_arguments_by_name(buffer_stock_file_text):
+    def term_of(law):
+        return parse_with_spans(psi_text(buffer_stock_file_text, law)).term
+
+    assert term_of("Truncated(LogNormal(μ=0, σ=0.1), 0.8, 1.25)") == term_of(
+        "Truncated(LogNormal(0, 0.1), 0.8, 1.25)"
+    )

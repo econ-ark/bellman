@@ -84,7 +84,7 @@ def test_item_1_the_pensions_record_lists_the_reviewed_files_and_each_choice_sen
     session = session_of(folder.root)
     disk = (folder.root / SHOCKS).read_text(encoding="utf-8")
     edited = disk + "# an edit not yet saved\n"
-    buffers = {SHOCKS: matsya_work.Buffer(edited, sha256(disk))}
+    buffers = {SHOCKS: model.FileText(edited, sha256(disk))}
 
     refused = matsya_work.prepare(folder, PENSIONS, "recipe", session, 3, buffers=buffers)
     assert refused.path is None

@@ -1,12 +1,12 @@
-"""The Solara page of Bellman Workbench (model interface specification 0.3,
-units A1 and M): the four regions over the stage files of one folder, the
+"""The Solara page of Bellman Workbench:
+the four regions over the stage files of one folder, the
 loop with its four states named on screen, the refusals in the text, the
 panel over every node of the view, the links from a box to the lines its
 meaning reads, the legend, the sheets of the stage and the status line,
-the error mark with the list of what stands refused (AMD-MI-002 §6a rule
-1), and, in the window's right column, Matsya's column of
+the error mark with the list of what stands refused,
+and, in the window's right column, Matsya's column of
 `matsya_window.py`, which the setting BELLMAN_WORKBENCH_MATSYA=off removes
-(spec 0.4 §6; `MATSYA_OFF`).
+(`MATSYA_OFF`).
 
 The page holds its state in module-level reactive values, which Solara
 stores once per browser tab (one virtual kernel per tab), and reads the
@@ -16,586 +16,12 @@ command sets, else the working directory. A tab shows that folder until
 "new trellis" opens the folder it wrote, and every reader of the model
 folder reads the tab's, `tab_folder`. A tab keeps one buffer per file
 it has opened until the file is saved or reloaded, so opening another file
-never discards unsaved text (specification §2.2 rule 3).
+never discards unsaved text.
 
 The tests' hook: when the environment variable BELLMAN_WORKBENCH_DELAY_MARKER
 names a text and the buffer holds it, the loop waits 1.5 s before writing
 its result, so a test of the discard knows that the marked revision's
 result is the one that finishes last.
-
-CSS class names the tests rely on:
-  bl-main-bar        the main bar, the window's first row (design pass 10
-                     §§2 and 3): .bl-main-start, holding .bl-mark, the
-                     brand's mark, a link to the page of the Workbench in
-                     the documentation, and .bl-back and .bl-forward, the
-                     icon buttons Back and Forward (vscode-toolbar-button),
-                     aria-disabled while no place stands behind or ahead;
-                     .bl-main-path, holding .bl-crumbs, the path the tab
-                     took, its title the whole path, its parts in
-                     .bl-crumbs-text, one .bl-crumb per part, a button with
-                     data-link (folder, recipe, period) for a part that is
-                     a link, .bl-occurrence-crumb on the two parts that
-                     name the selected occurrence, .bl-folder-crumb on the
-                     model's folder, the parts parted by
-                     .bl-crumb-separator, the Codicon chevron-right with
-                     the text `›` unseen, then .bl-path-occurrence, what
-                     the path does not name of the selected occurrence:
-                     .bl-path-note, the occurrence the open file is bound
-                     as, or the words that its source holds no occurrence
-                     of it, then .bl-recipe-positions, the choice among
-                     the file's positions in that source where it holds
-                     several, or .bl-path-holders with a .bl-recipe-holder
-                     button with data-path for each recipe that holds the
-                     file where that source holds none; .bl-main-end,
-                     holding .bl-goto-button (the icon button Go to, which
-                     opens Goto Anything) and one .bl-toggle per panel, a
-                     .bl-fold with data-fold (folder, inspector, details,
-                     matsya), holding its icon .bl-toggle-icon, a Codicon,
-                     a glyph .bl-toggle-glyph whose data-glyph names it, or
-                     both, its aria-label and title the panel's name
-                     (Files, Inspector, Details, Matsya), its
-                     aria-expanded whether the panel is open, which for the
-                     Inspector holds only while the panel shows the open
-                     file, and aria-disabled on the Inspector while it
-                     shows nothing, its title then `Nothing to inspect in
-                     <file>`
-  bl-region-head     the head of Details (L-D12; design pass 8 §5.5), also
-                     .bl-head, data-panel details: .bl-region-name, the
-                     name of its fold's toggle, Details,
-                     .bl-region-context, the panel's context, then
-                     .bl-head-actions, holding .bl-region-wide, the icon
-                     button of the Codicon window, and .bl-region-close,
-                     the icon button of the Codicon close, a .bl-fold with
-                     data-fold details in the panel's column
-  bl-inspector-strip the strip of the panel under the editor, its only
-                     head (unit N, Task 2; design pass 10 §4): the view
-                     tabs .bl-class-tabs, then .bl-inspector-file, the
-                     open file's name, its path as its hover, then
-                     .bl-region-wide, the icon button of the Codicon
-                     window
-  bl-window          the page, the grid of the main bar's row and the
-                     regions (window.vue): the custom properties
-                     --bl-folder-width, --bl-file-width, --bl-view-width
-                     and --bl-matsya-width hold the columns' widths the
-                     width function gives, --bl-classification-height and
-                     --bl-panel-height the heights dragged on the handles,
-                     and --bl-least-height the least height of a region in
-                     a column; data-folded-folder stands while the folder
-                     is folded, by the reader or by the width function,
-                     and data-folded-matsya while Matsya's column is
-                     folded, by the reader or while the trellis view is
-                     shown (unit K's decision K-D6), during which the
-                     column is not displayed and takes no width
-                     (K-D19); data-folded-inspector and
-                     data-folded-details while that panel is folded, by
-                     the main bar's toggle or Details' close (L-D12;
-                     design pass 10 §3), during which it is not displayed,
-                     the first folding the panel under the editor whether
-                     it shows the recipe or a stage (N-D4);
-                     data-contrast="high"
-                     while the high-contrast setting is on (spec 0.4 §5.8)
-  bl-errors          the error mark and its list (AMD-MI-002 §6a rule 1):
-                     .bl-error-mark, the button that opens and closes the
-                     list, .bl-quiet while nothing stands refused and
-                     .bl-active while the list is open, holding
-                     .bl-error-icon and .bl-error-count, the count of what
-                     stands refused or undone; .bl-error-list, the list
-                     under it, .bl-hidden while closed, one .bl-error-line
-                     per refusal, newest first, holding .bl-error-sentence
-                     and, where the refusal names a file and a line,
-                     .bl-error-place with data-path and data-line (opens
-                     the file at that line), or .bl-error-file where it
-                     names a file alone, and .bl-error-action, the text
-                     button `open <name>` beside the note of a model's
-                     declaration/ opened by itself (unit L, Task 28); or
-                     .bl-error-none, `nothing refused`
-  bl-refusal-mark    the mark, in the refusal's color, that a thing refused
-                     keeps while its refusal stands and its sentence stands
-                     in the list under the error mark: a cell or the box
-                     `add field` of the classification table, the input or
-                     the select of a value tab's row, or the tag of a
-                     Methods row that offers no choice, the select, the
-                     periods field or the button `New file` of a choice of
-                     the Recipe tab refused, the
-                     select of the trellis view's restriction, the button
-                     of git's line whose command was refused
-  bl-handle          a handle on a region's edge, data-handle naming the
-                     region (folder, file, classification, panel, matsya,
-                     a child of .bl-window on Matsya's left edge, and
-                     composer, the first child of Matsya's composer
-                     .bl-matsya-row on its top edge, which
-                     `matsya_window.Composer` draws): a drag sizes the
-                     region, a double click returns it to its default size
-                     (AMD-MI-002 §6 rule 2; amendment 07 of spec 0.4)
-  bl-folder          the folder region: .bl-folder-rail, the column's
-                     head, also .bl-head, holding the h2 `Files`, the
-                     folder's actions .bl-folder-bar (.bl-new-trellis,
-                     .bl-new-variant, .bl-new-stage, .bl-notebook, icon
-                     buttons of VSCode Elements) and .bl-rail-path, the
-                     folder's name with .bl-rail-open, the open file's
-                     path, drawn while the folder is folded; in .bl-tree
-                     the root row .bl-tree-root, the folder's name; every
-                     row of the tree and the checklist .bl-row; a folder
-                     row is .bl-folder-row with
-                     data-path, .bl-closed while its children are hidden,
-                     every folder closed but those on the path of a file
-                     opened, and a click opens or closes its children,
-                     holding its twistie .bl-twistie, the Codicon
-                     chevron-right or chevron-down; a
-                     file row is .bl-tree-file with the attribute data-path
-                     (relative to the folder), .bl-open on the open file,
-                     .bl-tree-name for its name
-                     and .bl-tree-mark for its mark, git's letters and the
-                     word unsaved; a name of a folder or a file is
-                     .bl-tree-name, holding .bl-name-word for each of its
-                     words, so that it is cut at its end after a whole
-                     word. The selected occurrence stands in the main
-                     bar's path (.bl-main-bar), and the whole-model checks
-                     in the graph bar's Problems list, not under the file
-                     tree.
-  bl-file            the file region: .bl-tab-row, the tabs' row, its
-                     first row, holding
-                     .bl-tabs with one .bl-tab-item per buffer in the
-                     order opened, .bl-active on the open file's, holding
-                     the button .bl-tab, data-path its path, .bl-active on
-                     the open file's, whose name is .bl-file-name with
-                     data-path, and .bl-modified (the mark unsaved, the
-                     Codicon circle-filled), then .bl-tab-close (the icon
-                     button of the Codicon close, named `Close <file>`,
-                     aria-disabled while the buffer is unsaved), then
-                     .bl-tab-actions, holding .bl-types-button (the text
-                     button Types, aria-pressed while the types are
-                     shown), .bl-notes-button (the text button Notes,
-                     aria-pressed while the notes are shown) and .bl-save
-                     (the primary button Save of VSCode Elements); .bl-editor (the editor's host),
-                     .bl-no-stage (the sentence of a folder with no stage
-                     file)
-  bl-classification  the BellmanType panel under the editor, one height on
-                     every tab, .bl-wide while it stands in its wide
-                     panel: its .bl-inspector-strip, holding
-                     .bl-class-tabs, VSCode Elements' tabs, with one
-                     .bl-class-tab per tab
-                     with data-tab (Fields, Parameters, Settings,
-                     Methods), .bl-active on the tab shown; .bl-class-empty, the sentence
-                     before the open file has elaborated; in the tab
-                     Fields, .bl-class-tables
-                     (.bl-stale while the buffer's text does not parse)
-                     holding .bl-class-perch with data-perch, side by side,
-                     .bl-class-perch-name, its title (`≺ Arrival`), its
-                     hover a sentence, holding .bl-class-sign, the sign,
-                     and .bl-class-perch-word, the word,
-                     .bl-class-group with data-group
-                     (`<perch>/<branch>`) and, in a branching stage,
-                     .bl-class-branch, the group's heading
-                     (`cntn · d = keep`), .bl-class-scroll, the table's
-                     area that scrolls past eight rows, .bl-class-row with
-                     data-identity (.bl-refusal-mark, with the refusal's
-                     sentence as its title, while a refusal names the
-                     field), .bl-class-field with data-line, the field's
-                     button with the accessible description `line <n>`
-                     (moves the editor to that line and selects the
-                     field's box) where the last construction holds the
-                     field, else its text, .bl-class-set in a cell
-                     carrying the set as data-set, and .bl-class-role in a
-                     cell carrying the role as data-role;
-                     .bl-add-field, the table's last row, in its tfoot
-                     (L-D21), with the entries [data-entry=field|set|role]
-                     in the three columns and .bl-add-button, the icon
-                     plus, in a fourth;
-                     .bl-class-note, the sentence of a change written; in
-                     the tabs Parameters, Settings and
-                     Methods (values.vue), .bl-values with data-tab
-                     (.bl-stale as .bl-class-tables) holding
-                     .bl-values-file with data-path (the file the tab
-                     writes), .bl-values-sentence, .bl-values-table with one
-                     .bl-values-row per row, data-name naming its
-                     parameter, setting or the place of a bound method,
-                     its cells .bl-values-name, holding the name's button
-                     with data-path and data-line and the accessible
-                     description `<file>:<line>` (opens the file at that
-                     line) where a file writes the row, .bl-values-detail
-                     (the set, the kind, or the method bound),
-                     .bl-values-value (the input of a value) and
-                     .bl-values-method (the select of the methods admitted)
-                     or .bl-values-tag; the panel's data-panel is types on
-                     these four tabs and recipe on the Recipe tab
-  bl-recipe-table    the Recipe tab of the panel under the editor (AAS,
-                     M-D17; design pass 9 §3), which stands while the open
-                     file is the recipe the trellis is read under: the
-                     .bl-classification (data-panel recipe) holds its
-                     .bl-inspector-strip with one .bl-class-tab, data-tab
-                     Recipe, then this table, role table, or
-                     .bl-class-empty, `Not read`, before a reading
-                     answers. It holds .bl-recipe-trellis-row, the key
-                     `trellis` and the trellis file's select;
-                     .bl-recipe-heads, the five column heads, each with
-                     its hover; one .bl-recipe-row per stage, data-stage
-                     its key, tabindex 0 and aria-expanded, "true" on the
-                     one open row, which is also .bl-recipe-open, and
-                     "false" on every row at rest (design pass 11 §2),
-                     whose .bl-recipe-cell (data-kind stage,
-                     calibration, settings, methods or periods) holds
-                     .bl-recipe-line rows: in the stage's cell the line
-                     .bl-recipe-key-line, the key .bl-recipe-key, with the
-                     stage file's entry in the open row, and at rest a
-                     second line with the file's name where it is not
-                     `<key>.bl`; in a kind's cell one line per entry, the
-                     first entry of a range list after its periods
-                     .bl-recipe-range,
-                     or .bl-recipe-none, `—`; in the periods cell the
-                     periods. At rest each entry is .bl-recipe-text, the
-                     entry as the table prints it, .bl-recipe-slot for a
-                     slot, and the periods are .bl-recipe-text, `All`
-                     also .bl-recipe-placeholder where the recipe writes
-                     none. In the open row the periods are the field
-                     .bl-recipe-periods, and each select stands in a
-                     .bl-recipe-entry with data-address, the entry's
-                     address in the recipe, holding a field of field.vue
-                     (.bl-refusal-mark while its choice stands refused)
-                     and, for a slot whose own file is missing,
-                     .bl-new-file, the icon button of the Codicon new-file,
-                     with data-address; each row's last child is
-                     .bl-remove-stage (data-stage), in the table's last
-                     column; after the table, in the panel,
-                     .bl-recipe-add holding .bl-recipe-add-stage, the
-                     text button `Stage`
-  bl-view            the graph column (design pass 8 §6): its first row,
-                     .bl-graph-bar, also .bl-bar, with data-graph the id of
-                     the graph shown (design pass 10 §2) and data-crowded
-                     while its items do not fit one row with its name,
-                     which is then not drawn (graph_bar.vue), holds
-                     .bl-graph-tools, holding the h2 .bl-graph-name,
-                     `Semantic graph`, then .bl-graph-choice: in a
-                     stage's view the select
-                     .bl-view-kind (named Graph: Operator, Initial), then
-                     the select .bl-view-direction (named Direction:
-                     Backward, Forward), each a field of field.vue,
-                     .bl-view-select, holding VSCode Elements' select, and
-                     the view tabs .bl-view-switch (unit K, K-D20),
-                     VSCode Elements' tabs holding the tab headers
-                     .bl-stage-button and .bl-trellis-button, the one of
-                     the graph shown .bl-active, each with aria-disabled
-                     "true" while it does not act; in the
-                     trellis view the bar also holds .bl-restriction-group
-                     (restriction.vue) with .bl-restriction, the select of
-                     the restriction, VSCode Elements' button, also
-                     .bl-view-select, holding .bl-restriction-text, and
-                     .bl-refusal-mark while the restriction's refusal
-                     stands; while open, its menu
-                     .bl-restriction-menu holds one .bl-restriction-item
-                     per item, a range .bl-restriction-range with
-                     data-text in .bl-restriction-ranges or a stage key
-                     .bl-restriction-stage with data-key in
-                     .bl-restriction-stages, each a .bl-row with
-                     .bl-restriction-mark, the separators
-                     .bl-restriction-rule and, at its foot,
-                     .bl-restriction-foot with the field
-                     .bl-restriction-field, VSCode Elements' text field
-                     (unit K, K-D17 and K-D18); and .bl-graph-head, the
-                     place in the bar where the forward trellis graph
-                     draws .bl-stages-button, the text button `Stages`
-                     that opens the stage list; then .bl-view-shown, `last
-                     constructed <digest>`, drawn while a stage's graph is
-                     dimmed; and after .bl-graph-tools, last, .bl-errors.
-                     The canvas, .bl-canvas,
-                     holds .bl-view-host and, floating inside its lower
-                     left, .bl-graph-controls, holding .bl-graph-icons,
-                     the toolbar buttons .bl-layout-button with
-                     data-layout and .bl-zoom-button with data-zoom, and
-                     Python's .bl-overlays-button. The host carries
-                     .bl-stale while a refusal stands; its .bf-region holds
-                     each .react-flow__node with data-id, containing .bf-box
-                     and .bf-name, or .bf-layer and .bf-layer-name for an
-                     open layer; a stage occurrence of a trellis graph,
-                     closed (.bf-box) or compact (.bf-layer.bf-compact), is
-                     a card, .bf-card, holding its chevron .bf-chevron, a
-                     row of each printed field name, .bf-in at the left and
-                     .bf-out at the right with its branch word .bf-branch,
-                     its ports' marks .bf-mark, .bf-open where no join
-                     reaches the field, and, compact, its builders'
-                     segments .bf-builder with data-pair (AAS, L-D16 and
-                     L-D25); two or more wires from one card to another of
-                     a period are one .react-flow__edge.bf-pair-bundle with
-                     data-from and data-to while neither card nor the
-                     bundle is selected (AAS, L-D25); the .bf-box of an
-                     open occurrence's own Inputs and Outputs holds the
-                     label of each reading port, .bf-in, and of each
-                     writing port, .bf-out (unit K, Task 21); in the
-                     forward trellis graph a port a drag can take is
-                     .bf-unjoined with data-port, its id in the
-                     graph JSON, where no join reaches it and .bf-joined
-                     where joins reach a reading port, and .bf-admitted
-                     while it would take the drag in progress (J-D41); a
-                     period's layer that the line of a drag would reach is
-                     .bf-reached, and .bf-region is .bf-connecting while a
-                     drag lasts; the frame of a stage occurrence, its
-                     .bf-layer or its closed .bf-box, that a drag between
-                     frames would reach is .bf-frame-target, the drag's
-                     line .bf-frame-line, and the list its release opens
-                     .bf-pair-list, with its head .bf-list-head (AAS,
-                     L-D14), holding the Codicon `link`, .bf-list-name,
-                     `join`, .bf-pair-head, the two occurrences, and the
-                     button .bf-list-close, holding the Codicon `close`,
-                     with the hover `close`, at its right (K-D24), and one
-                     .bf-pair-row per continuation field, with data-port,
-                     holding .bf-pair-tick, .bf-pair-from, .bf-pair-arrow
-                     and the select .bf-pair-to, then the foot
-                     .bf-list-foot with the buttons .bf-pair-cancel and
-                     .bf-pair-join (unit K, K-D8), the field of the side
-                     not chosen ending in .bf-pair-set, its declared set,
-                     and each option printing its field's set (K-D25);
-                     the same list opens
-                     for an end of a join wire of several entries moved,
-                     one row per field pair, the side moved its select,
-                     .bf-pair-to for a reading end and .bf-pair-from for a
-                     writing end (K-D23); the stage list over
-                     the graph is .bf-stage-list, with its head
-                     .bf-list-head, holding the Codicon
-                     `symbol-structure`, .bf-list-name, `Stages`, and the
-                     button .bf-list-close at its right, which closes the
-                     list as Escape and a click outside the list do
-                     (K-D24), then .bf-stage-heading where Python gives a
-                     heading, and one .bf-stage-item per item with
-                     data-item and data-kind, its .bf-stage-key holding
-                     the Codicon of its kind (design pass 8 §3), the last of a
-                     recipe's trellis, `From a
-                     folder…`, being also .bf-stage-folder with data-kind
-                     folder (K-D26); opened by a period's `+ stage`, the
-                     head holds .bf-stage-period, the period's name, and
-                     an item the period lists is .bf-listed, holding
-                     .bf-stage-listed, the word listed (unit K, K-D14); a
-                     `+ period` control is .bf-add-period with
-                     data-target, .bf-reached while an item would reach
-                     it, and a period's open layer holds .bf-add-stage,
-                     the control `+ stage` (K-D14); a join wire is the
-                     .react-flow__edge .bf-join-wire
-                     with data-from and data-to, the addresses of its two
-                     stage occurrences, .selected while selected, each
-                     end a drag can move .react-flow__edgeupdater and,
-                     while the wire is selected, drawn as .bf-wire-end
-                     with data-end, writing or reading (K-D23), and
-                     data-faces, the side its port faces, the square and
-                     the end's circle then keeping one size on the screen
-                     at every scale (K-D27); the piece
-                     that the wires of one adjacent pair of periods share
-                     between the two periods is also .bf-join-pair, its
-                     data-from the writers' period, periods[h] (unit K,
-                     K-D5), its reading end alone moved (K-D23)
-  bl-legend          the legend of the graph shown, in Details:
-                     .bl-legend-name (the collection's label: its name,
-                     then the version's states in .bl-legend-states) and
-                     one .bl-legend-group per group of the legend, with
-                     data-group (levels, methods, marks, perches, roles)
-                     and .bl-legend-title, each entry a .bl-legend-item
-                     holding .bl-legend-swatch with data-level or data-perch
-                     (.bl-legend-line for a perch), .bl-legend-text and
-                     .bl-legend-sentence
-  bl-panel           Details, under the view, .bl-wide while it stands in
-                     its wide panel: its .bl-region-head (data-panel
-                     details), whose context holds .bl-details-context,
-                     the selected node's name and position; .bl-panel-body,
-                     whose last element is
-                     .bl-legend-details, the details element whose summary
-                     .bl-fold-summary, a .bl-row, reads `Legend`, holding
-                     .bl-legend, or, for a stage occurrence, the removal
-                     row .bl-removal-buttons after it;
-                     .bl-panel-head (.bl-panel-word, the kind of a period
-                     or a builder after its identifier; .bl-panel-place, a
-                     stage occurrence's position, or a join wire's
-                     two occurrences;
-                     for a box .bl-panel-kind, its kind, and the second
-                     line .bl-panel-under, its identifier with
-                     .bl-panel-perches, the perches its builder joins),
-                     .bl-details-rows, the rows of a stage occurrence, of
-                     a join wire and of the open stage file's uses, each a
-                     .bl-details-row with data-key (file, refused, bound,
-                     periods, also, from, to, fields, methods, sources;
-                     for a join wire written, pairs or periods, measure,
-                     fields and also), holding .bl-details-key and
-                     .bl-details-value, one .bl-details-line per line,
-                     holding .bl-details-head and one .bl-details-item per
-                     part, holding the part: .bl-details-part, a text,
-                     .bl-link with data-path and data-line (opens the file
-                     at that line) or .bl-used-recipe (a recipe's periods,
-                     see .bl-used-at); or, for a join wire's fields, the
-                     table .bl-details-table, each of its rows a
-                     .bl-details-line;
-                     .bl-occurrence-details (a stage occurrence selected in
-                     the trellis view: its head, its rows and its buttons),
-                     .bl-attribute rows with data-key (.bl-attribute-key,
-                     .bl-attribute-value, which wraps and is never cut,
-                     holding one .bl-attribute-line per line where it has
-                     several); .bl-box-details (a box selected: its head,
-                     its rows, its blocks and its buttons); for a box the
-                     rows at, method, lines
-                     (.bl-lines-link with data-line), reads and
-                     writes (one .bl-port per port: .bl-port-label, whose
-                     hover is its type, .bl-port-perch, .bl-port-role and,
-                     in the trellis view, .bl-port-join,
-                     .bl-port-paired-by and .bl-port-outside), source (one
-                     .bl-source-line per line) and uses (one
-                     .bl-definition-link with data-line, or .bl-definition,
-                     per definition), and .bl-math blocks, the rule's
-                     .bl-rule and the kernel's .bl-kernel, each with its
-                     .bl-math-label and one .bl-math-line per line holding
-                     one .bl-math-part per part; .bl-signature,
-                     .bl-card-button (copies the card), .bl-copy-fallback
-                     (the card, where the browser refuses the clipboard),
-                     .bl-paper-button (writes the stage's files under
-                     paper/, drawn while it is offered),
-                     .bl-block-button, .bl-item-button (to a refusal's
-                     line); in the stage view a click on .bl-lines-link,
-                     .bl-source-line or .bl-definition-link moves the
-                     editor to its line, and in the trellis view, where
-                     each carries data-path, opens that file there;
-                     .bl-cursor-details, the details element whose summary
-                     .bl-fold-summary reads `Cursor`, open while nothing is
-                     selected,
-                     holding .bl-cursor-block and .bl-block-record (the
-                     block under the cursor and its record), the builder's
-                     .bl-builder-rows, .bl-block-nodes (the boxes of that
-                     block) and .bl-reading-nodes (the boxes whose kernels
-                     read the cursor's line); .bl-name (the name
-                     under the cursor, as written, standing above
-                     .bl-cursor-details), .bl-name-occurrences (its
-                     occurrences, each with data-line and data-column),
-                     .bl-name-calibration (the line of the calibration that
-                     sets it, a .bl-link) and .bl-name-boxes (the boxes
-                     that depend on it), .bl-refusal (the mark of a refusal
-                     of the open text: .bl-refusal-rule, its place and its
-                     rule), .bl-empty-panel holding .bl-empty,
-                     .bl-sheet-button with data-sheet
-                     and .bl-sheet (the sheets of the stage), .bl-used-at
-                     (where the shown stage file is used, AMD-MI-002 §3
-                     rule 6: the rows periods and also, one
-                     .bl-used-recipe with data-path per recipe that holds
-                     the file, the tab's first, its text the recipe's
-                     periods as ranges, its data-occurrence the occurrence
-                     its link shows in that recipe's trellis),
-                     .bl-occurrence-head, .bl-occurrence-open and
-                     .bl-occurrence-block (an occurrence's buttons in the
-                     trellis view), .bl-moved-ranges (for the terminal
-                     period, one .bl-moved-range per range or range key of
-                     the recipe a period typed first would move),
-                     .bl-join-details (the join wire selected: its head,
-                     its .bl-details-rows and its button .bl-join-remove),
-                     .bl-unpaired with .bl-link items
-                     carrying data-path and data-line (a refusing trellis
-                     node's joins and their links), and the trellis's or
-                     an occurrence's Inputs and Outputs, the rows inputs
-                     and outputs of .bl-port items
-  bl-trellis-refusal the mark of the trellis's refused reading in the panel,
-                     its place and its rule, with .bl-address-button (opens
-                     the file at the refusal's address)
-  bl-status          the foot: .bl-status-lines, the details (.bl-hidden
-                     while hidden), holding .bl-status-line with
-                     .bl-refused (the refusal count, .bl-refused-some,
-                     shown when it is not zero), .bl-state (the state of
-                     the loop) and .bl-digests, and .bl-git-line; then
-                     .bl-status-summary, the visible line, its separators
-                     .bl-unseen: .bl-status-where holding .bl-status-place
-                     (`8:33`), .bl-status-file and .bl-status-stage,
-                     .bl-status-loop holding .bl-status-construction with
-                     .bl-status-square (a Codicon) with data-state,
-                     .bl-status-state (the state, focusable) and
-                     .bl-status-digest, then .bl-status-refused,
-                     .bl-status-indent and .bl-status-language, or in the
-                     trellis view .bl-trellis-status, the trellis's line,
-                     its parts .bl-status-part, holding
-                     .bl-trellis-rest, its parts after the loop's
-                     seconds, where the whole line fits, which the details'
-                     line holds otherwise, headed there by the bindings
-                     applied where the line with them does not fit, and
-                     .bl-gesture-note, the line the last gesture of the
-                     trellis graph wrote; .bl-pending; .bl-status-note (the
-                     sentence of the file `paper` or `notebook` wrote); and
-                     .bl-status-toggle, the icon button More or Less, with
-                     aria-expanded
-  bl-choice          the choice after a save met a changed file, drawn in
-                     the refusal's color: .bl-choice-compare,
-                     .bl-choice-overwrite, .bl-choice-reload, and .bl-diff
-                     for the comparison
-  bl-term            a printed term carrying its definition in its title
-  bl-matsya          Matsya's column, the window's last column, from its
-                     first row to its foot, absent with the setting off,
-                     not displayed while folded, whose classes
-                     `matsya_window.py` lists
-  bl-goto            Goto Anything (goto.vue; spec 0.4 §5.8), the palette
-                     over the text, hidden while closed: .bl-goto-input,
-                     the field, and one .bl-goto-result per result, .bl-active
-                     on the current one, holding .bl-goto-text,
-                     .bl-goto-kind (block, box, line, text or command) and
-                     .bl-goto-address
-  bl-forms           the form open over the window: .bl-form with
-                     data-form (`new trellis`, `new variant`, `new stage`,
-                     `add stage`, `add period`, `commit`), also
-                     .bl-form-wide for `new trellis` and the form from a
-                     folder (AAS, L-D14); its .bl-form-top, holding its
-                     .bl-form-head, also .bl-head, the Codicon of its
-                     kind, .bl-form-icon, its h2, the form's name and its
-                     .bl-form-context, and .bl-form-close, the icon
-                     button of the Codicon close, then its .bl-form-note;
-                     its fields, each a field of field.vue, .bl-field with
-                     the field's class, two on one .bl-form-row in `new
-                     trellis`, a list's .bl-form-label, .bl-form-error,
-                     the refusal under the field it concerns, and
-                     .bl-form-buttons, holding the text button
-                     .bl-form-cancel, then the primary .bl-primary, a
-                     button of VSCode Elements; each
-                     row of a list or a choice .bl-list-item; in the
-                     commit form one checkbox .bl-commit-path per change,
-                     also .bl-commit-tick, with data-path and
-                     aria-checked, also .bl-unticked where left out, the
-                     message .bl-commit-message and .bl-commit-submit; in
-                     the form new trellis .bl-create-name,
-                     .bl-create-repeat, .bl-create-parent (unit L, Task
-                     13), .bl-create-destination,
-                     .bl-create-label, the list .bl-templates, also
-                     .bl-form-list, holding .bl-template-refused where the
-                     corpus cannot be read, and, with data-template and
-                     its .bl-template-name, .bl-template-model and
-                     .bl-template-refusal, in the place of each entry
-                     whose template the package refuses, and one
-                     .bl-template per
-                     template with data-template, also .bl-active once
-                     chosen, holding its .bl-template-button with
-                     data-template, role and aria-checked, whose
-                     .bl-template-name, .bl-template-model and
-                     .bl-template-calibration print its key, its model's
-                     folder and its parameters, and, once chosen, its
-                     .bl-create-key and .bl-create-period, whose two
-                     buttons carry data-period (every, terminal) and
-                     .bl-active with aria-pressed true on the one chosen
-                     (unit K, Task 12), and .bl-create-submit; in the
-                     form add stage the templates as in new trellis
-                     without .bl-create-period, the field .bl-create-key
-                     under the list, and .bl-add-submit, with
-                     .bl-add-period-file where the recipe's trellis file
-                     names two period files; opened by `From a folder…`
-                     (K-D26), the form add stage holds the field
-                     .bl-folder-path, the chooser .bl-folder-chooser,
-                     also .bl-form-list, holding .bl-form-list-head, the
-                     name of the folder listed, and .bl-folder-choices
-                     with one .bl-folder-entry per entry, each also
-                     .bl-choice-file with data-path, the one the field
-                     names also .bl-current, and either the stage's
-                     .bl-template with .bl-create-key under it or
-                     .bl-folder-reason, why the path names no stage, then
-                     .bl-folder-period where it holds a select of the
-                     period, and .bl-add-submit; in the form add period
-                     .bl-period-label, the checkboxes .bl-checks, also
-                     .bl-period-stages, one .bl-period-stage per stage of
-                     the recipe with data-key and aria-checked, and
-                     .bl-period-submit; in the form new variant
-                     .bl-variant-name and .bl-variant-submit; in the form
-                     new stage .bl-new-stage-key and .bl-new-stage-submit
-  bl-git-line        git's line: git's summary, .bl-git-commit,
-                     .bl-git-push, .bl-git-export, which writes the shown
-                     view and its record, each with .bl-refusal-mark while
-                     the refusal of its last command stands, and
-                     .bl-git-sentence, git's own sentence of the last
-                     command or the sentence of the last export, paper or
-                     notebook, where it was not refused
 """
 
 from __future__ import annotations
@@ -603,7 +29,6 @@ from __future__ import annotations
 import dataclasses
 import difflib
 import functools
-import hashlib
 import importlib.metadata
 import itertools
 import os
@@ -626,12 +51,14 @@ from bellman.stage import (
     LAYER_ID_ENDING,
     NODE_STYLE,
     OUTPUT_STYLE,
+    box_attributes,
+    card_sections,
     layers_to_open,
     node_place,
     source_spans,
 )
 from bellman.factory.file_entries import entry_path
-from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, DECISION, PERCH_SIGN, PERCH_WORD
+from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, DECISION, PERCH_MARK, PERCH_WORD
 from bellman_workbench import (
     creation,
     desktop,
@@ -645,13 +72,14 @@ from bellman_workbench import (
     returned,
     trellis,
 )
+from bellman_workbench.model import _digest
 
 HERE = Path(__file__).resolve().parent
 
-# the one stylesheet of the application (specification §9), the brand's
+# the one stylesheet of the application, the brand's
 BRAND_CSS = (HERE / "brand.css").read_text(encoding="utf-8")
 
-# Solara serves package files at /static/assets/<folder>/<file> (G-D12).
+# Solara serves package files at /static/assets/<folder>/<file>.
 # The second location supplies /static/assets/favicon.svg before Solara's.
 PUBLIC_FOLDER = HERE / "public"
 BRAND_FOLDER = PUBLIC_FOLDER / "brand"
@@ -660,7 +88,7 @@ for folder in (PUBLIC_FOLDER, BRAND_FOLDER):
         solara.server.settings.assets.extra_locations.append(str(folder))
 
 # the model folder of the process, read once at import: the folder a new
-# tab shows (C-R7)
+# tab shows
 FOLDER = model.open_folder(os.environ.get("BELLMAN_WORKBENCH_FOLDER") or os.getcwd())
 
 # the tests' hook: the text whose presence in the buffer delays the loop
@@ -669,7 +97,7 @@ DELAY_SECONDS = 1.5
 
 # Whether the setting BELLMAN_WORKBENCH_MATSYA=off holds, read once at
 # import, when the server starts: the page then renders neither Matsya's
-# column nor its handle, and no client is called (spec 0.4 §6; R-D8).
+# column nor its handle, and no client is called.
 MATSYA_OFF = matsya_client.switched_off()
 
 # the seconds between two readings of the open file's digest on disk
@@ -686,12 +114,12 @@ LOOP_LOCK = threading.Lock()
 
 # The lock under which a value typed in the Parameters or Settings tab is
 # added to the queue of values to write (`value_queue`) or taken from it, so
-# that no value is added or answered twice (unit L, Task 16).
+# that no value is added or answered twice.
 VALUE_LOCK = threading.Lock()
 # The lock that one writer of the queue holds from its first value to the
 # follow-up of its last write (`write_queued`), so that the values are
 # written in the order of their Enter, each once, and the buffers and the
-# tree are brought to the files' last texts (unit L, Task 16).
+# tree are brought to the files' last texts.
 WRITER_LOCK = threading.Lock()
 # the number of ids of answered values that `value_queue` keeps
 VALUE_ANSWERS = 64
@@ -699,8 +127,8 @@ VALUE_ANSWERS = 64
 # the depth of the namespaces the view opens for a stage, the lessons' depth
 LAYER_DEPTH = 1
 
-# The tables the region matches the exported styles against (spec 0.4 §2.1,
-# G-D2): a node's style, NODE_STYLE or OUTPUT_STYLE, and a layer's fill,
+# The tables the region matches the exported styles against:
+# a node's style, NODE_STYLE or OUTPUT_STYLE, and a layer's fill,
 # border and label by its level, LAYER_COLORS, each as the graph JSON
 # writes them.
 GRAPH_STYLES = {
@@ -719,29 +147,28 @@ WORKBENCH_PAGE = f"{DOCS_URL}overview/07-workbench/"
 SHEETS = ("view", "definitions", "fields", "obligations", "diagnostics")
 
 # the word on screen for a rule of the package whose name is not a word
-# (specification §2.4: one word per fact); every other rule is printed as
+# (one word per fact); every other rule is printed as
 # the package names it
 RULE_WORDS = {"not-constructed": "not constructed by this version"}
 
 # The Unicode shortcuts of the VS Code extension, prefix to body, read once
 # from its snippets file and passed to the editor and to the classification
-# tables as their property `shortcuts`, expanded on Tab (unit T, rule 6).
+# tables as their property `shortcuts`, expanded on Tab.
 SHORTCUTS = model.unicode_shortcuts()
 
 # The number of spaces of one indent of the editor, which Tab inserts where
-# no shortcut ends (R-D33).
+# no shortcut ends.
 INDENT = 4
 
 # The terms the status line and the panel print, each with its definition
 # in a few plain words, carried in the title of the printed word
-# (specification §2.4: every term carries its definition on hover or a link
-# to its page; AMD-MI-002 §6a rule 2: a hover carries at most one short
+# (every term carries its definition on hover or a link
+# to its page; a hover carries at most one short
 # sentence).
 TERMS = {
     "elaborated": "parsed and constructed by the package as a stage object",
     "not parsed": "the parser refused the text",
     "parsed, refused": "the text parsed, and the construction refused it",
-    # spec 0.4 §§5.6 and 5.7; unit R, brief §5; R-D19
     "constructed": "The language's check, not a verification of the economics.",
     "constructed, forward refused": "the stage object exists, its forward builders graph refused",
     "constructed, backward refused": (
@@ -758,8 +185,8 @@ TERMS = {
     "settings": "the sources that give a stage occurrence's grid sizes and tolerances",
     "symbolic": "as the stage file alone defines it, with nothing bound",
     "bound": "with the calibration, methods or settings the recipe names applied",
-    "partially bound": "some calibration, methods or settings applied while others were refused",
-    "bindings refused": "the package refused the assignments and applied none",
+    "partially bound": "some calibration, methods or settings applied, and the next refused",
+    "bindings refused": "the package refused the calibration and applied nothing",
     "unjoined internal entry fields": (
         "distinct state fields with no incoming connection after the first period, "
         "at arrival or at decision where a stage has no arrival perch"
@@ -774,9 +201,12 @@ TERMS = {
     "lines": "the lines of the file the box's record quotes",
     "method": "the numerical method bound within the piece, named by its tag",
     "requires": "the derivatives a bound method of the builder reads that no route supplies",
-    "handler": "the program the bound method's tag names, as the methods file writes it",
+    "handler": (
+        "the program named at this place or at a builder around it, "
+        "as the methods file writes it"
+    ),
     "option": "one option the methods file gives the bound method",
-    "card": "the printed record of the piece, denote(), which the button copies",
+    "card": "the printed record of the piece, math, which the button copies",
     "perch": (
         "the perch of the field whose function the wire carries, with the function's domain "
         "in type"
@@ -814,13 +244,11 @@ TERMS = {
     "outside": "the occurrence at the other end of a join, outside the view",
     "restriction": "the periods and the stage keys the trellis view holds",
     # the word `slots` under the recipe's blocks, before the keywords that
-    # bind the recipe's slots when it is loaded (K-D29; the factory page,
-    # §3.3)
+    # bind the recipe's slots when it is loaded (the factory page, §3.3)
     "slots": "the keywords that supply values to the recipe's slots when it is loaded",
     "declaration": "the line at which the stage file declares the name",
     "depends on": "the box's kernel, wires or definitions use the name",
-    # the keys of the rows of Details for a stage occurrence (design pass
-    # §2; unit K, K-D2)
+    # the keys of the rows of Details for a stage occurrence
     "file": "the file, relative to the model folder",
     "periods": "the periods at which the recipe shown uses the stage file",
     "also": "the folder's other recipes that use the stage file, with their periods",
@@ -832,8 +260,8 @@ TERMS = {
     "policies": "the controls of the occurrence's stage",
     "fields": "the stage's fields by perch, each with its set and, unless a state, its role",
     "sources": "the calibration, settings and methods files the recipe binds to the occurrence",
-    # the keys of the rows of Details for a join wire (design pass §2;
-    # unit K, Task 4), and the terms `JOIN_TERMS` names for its `periods`,
+    # the keys of the rows of Details for a join wire,
+    # and the terms `JOIN_TERMS` names for its `periods`,
     # `fields` and `also`
     "written": "the file and the entry that write the join, or the equal names that make it",
     "pairs": "the adjacent pairs of periods for which the entry writes the join",
@@ -842,15 +270,13 @@ TERMS = {
     "joined fields": "each continuation field and the arrival field it becomes, with its set",
     "same entry": "the other occurrences the same entry joins to the same reader",
     # the keys of the rows of Details for a box and the summary of the fold
-    # that holds the block under the cursor (design pass §2, "An operator
-    # box"; unit K, Task 5)
+    # that holds the block under the cursor
     "at": "the policies at which the box applies its operator",
     "reads": "the wires the box reads, each with its perch and its role",
     "writes": "the wires the box writes, each with its perch and its role",
     "uses": "the definitions the box's record names, each with the line that declares it",
     "cursor": "the block under the editor's cursor, its record and the boxes it concerns",
     # the label of the name under the cursor, outside the fold `cursor`
-    # (design pass §1 item 8; unit K, Task 6)
     "name": "the name under the editor's cursor",
 }
 
@@ -895,11 +321,13 @@ _place_numbers = itertools.count(1)
 @dataclasses.dataclass(eq=False)
 class Shown:
     """The last buffer of a file that elaborated, which the view and the
-    panel show: the file, its text and revision, the stage object (bound as
-    the folder's recipe binds it), the collection of the view, the
+    panel show: the file, its text and revision, the stage object (the
+    level made last as the folder's recipe binds it, `recipe.Bound.stage`),
+    the collection of the view, the
     layers to open per graph, the block spans of the text, the
     counts, the seconds the loop took, the digest of the text, the notes of
-    the bindings that did not apply, the occurrence the stage is bound as
+    the binding with the sentence of the layering step refused, where one
+    is, the occurrence the stage is bound as
     (None where no source binds the file), the version (`symbolic` or
     `bound`, `partially bound` or `bindings refused`), the digests of the
     inputs by name (`model.input_digests`),
@@ -911,17 +339,19 @@ class Shown:
     position of the file in that source (`recipe.Found`), none where the
     source holds no occurrence of it; `uses`, each source of the folder
     with its positions of the file (`recipe.uses_of`), the source the stage
-    was bound through first (AMD-MI-002 §3 rule 6); `made`, the moment
+    was bound through first; `made`, the moment
     the loop made it (`time.monotonic`), the moment of its binding notes in
-    the list under the error mark (AMD-MI-002 §6a rule 1); and `refusal`,
+    the list under the error mark; and `refusal`,
     the `model.Diagnostic` of the refused reading of the source, whose
     sentence is then the one note, None where the source reads
-    (`recipe.Found`; ruling R51); and `declared`, the collection of the
-    declared builders where a bound method block opens a builder
-    (`model.two_levels`), None where the two levels are one object, which
-    the layers button switches to and from (specification 0.6 §9); and
-    `failures`, the `model.Diagnostic` of each verb the package refused in
-    the binding (`recipe.Bound.failures`). Its property `places_refusal` is
+    (`recipe.Found`); `declared_stage`, the stage as declared, the
+    parameterized level, where a methods source was bound
+    (`recipe.Bound.declared`), None otherwise, and
+    `declared`, its collection, which the layers button switches to and
+    from; and
+    `failures`, the `model.Diagnostic` of the layering step the package
+    refused in the binding, or none (`recipe.Bound.failures`). Its
+    property `places_refusal` is
     the package's refusal to list the places of the stage, read once."""
 
     path: str
@@ -948,12 +378,13 @@ class Shown:
     refusal: model.Diagnostic | None = None
     declared: dict | None = None
     failures: tuple[model.Diagnostic, ...] = ()
+    declared_stage: object | None = None
 
     @functools.cached_property
     def places_refusal(self) -> str | None:
         """The package's refusal to list the places of the stage at which
         methods are bound (`recipe.places_refusal`), None where it lists
-        them (unit L, Task 18). It is read at the first read and kept, since
+        them. It is read at the first read and kept, since
         the list under the error mark is read at every render and `places()`
         took up to 0.3 s on a stage of the applications."""
         return recipe.places_refusal(self.stage)
@@ -973,7 +404,7 @@ class Outcome:
     the block spans of this revision's text, None when the parser refuses
     it or the file is no stage; and `made`, the moment the loop answered
     (`time.monotonic`), the moment of its refusals in the list under the
-    error mark (AMD-MI-002 §6a rule 1)."""
+    error mark."""
 
     path: str
     revision: int
@@ -998,7 +429,7 @@ folder_read = solara.reactive(False)
 git_line = solara.reactive("")
 # the paths of the folders of the tree the tab has open: none when a
 # folder opens, then those on the path of each file opened and those a click
-# opens (R-D52)
+# opens
 open_folders = solara.reactive(())
 # the file open in the editor, relative to the folder; None before one is
 open_path = solara.reactive(None)
@@ -1008,7 +439,7 @@ open_path = solara.reactive(None)
 # written to the disk; `document`, the text last given to the editor for
 # the file; and `document_revision`, the number that text was given under,
 # which every event of the editor carries back, so that an event of an
-# older document is dropped (specification §2.2 rule 1).
+# older document is dropped.
 buffers = solara.reactive({})
 # the loop's results by path: {"outcome", "shown", "revision", "rebind"}
 results = solara.reactive({})
@@ -1040,14 +471,14 @@ overwrite_pending = solara.reactive(False)
 # or after the file changed on disk under unsaved text: {"reason",
 # "disk_text", "disk_digest", "buffer_text", "made"}, `made` the moment
 # (`time.monotonic`); or None. Its reason stands in the list under the
-# error mark (AMD-MI-002 §6a rule 1).
+# error mark.
 conflict = solara.reactive(None)
 compare_open = solara.reactive(False)
-# the block the cursor stands in, the cursor's line, and the view's nodes
-# of that block
+# the block the cursor stands in and the cursor's line; Details computes
+# the boxes of that block in the graph shown when it draws them
+# (`_boxes_of_block`)
 cursor_block = solara.reactive(None)
 cursor_line = solara.reactive(None)
-block_nodes = solara.reactive([])
 # the cursor's place, `(line, column)` counted from one, the column in code
 # points, at which the panel reads the name under the cursor in the shown
 # object's own text; None until the cursor moves in a shown stage's text
@@ -1057,7 +488,7 @@ cursor_place = solara.reactive(None)
 # processed; a change of graph, of layout or of view mode sets no mark
 drawing = solara.reactive(False)
 # The graph region's refusal, with its sentence and time.monotonic moment
-# `made`; None after a successful layout (G-D9).
+# `made`; None after a successful layout.
 layout_refusal = solara.reactive(None)
 # An external file request waits for its own elaboration and graph.
 desktop_pending = solara.reactive(None)
@@ -1067,23 +498,23 @@ desktop_refusal = solara.reactive(None)
 hide_types = solara.reactive(False)
 # True while the editor draws every note, the quoted explanation of an
 # annotation, as written; False, the first value, draws each as its note
-# glyph (design pass 10 §§4 and 9; unit N, Task 4); the tab's own choice,
+# glyph; the tab's own choice,
 # kept across files and written nowhere
 show_notes = solara.reactive(False)
 # True while the view draws the perch overlays (the button `perch overlays`)
 overlays_on = solara.reactive(False)
-# True while the graph and Details show the operative builders,
-# `stage.builder`; False, the first value, shows the declared builders,
-# `stage.declared` (the layers button; specification 0.6 §9; SE-6); written
+# True while the graph and Details show the builders of the methodized
+# stage; False, the first value, shows those of the stage as declared
+# (`Shown.declared_stage`, the layers button); written
 # nowhere, so that every page and every folder opens on the declared builders
 builders_operative = solara.reactive(False)
 # the sheet of the stage the panel shows when nothing is selected, or None
 sheet_open = solara.reactive(None)
 # True while the foot shows the status line's details, the line of the
 # inputs' digests, the counts and the seconds, and git's line, which the
-# button `more` shows and `less` hides (spec 0.4 §5.7; R-D9)
+# button `more` shows and `less` hides
 show_status = solara.reactive(False)
-# Unit B (specification §3): the sources of the folder's trellis
+# The sources of the folder's trellis
 # (`recipe.model_sources`), the one whose trellis is shown or last was, and
 # whether the view shows the trellis or the open stage file
 sources = solara.reactive([])
@@ -1121,18 +552,17 @@ restriction_opening = solara.reactive("")
 # True while `_use_source` writes a new source's opening text into the bar,
 # before it sets the source
 writing_opening = solara.reactive(False)
-# The refusal of a change of the Recipe tab (design pass 9 §3),
+# The refusal of a change of the Recipe tab,
 # {"sentence", "address", "control", "file", "line", "made"}: the address of
 # the entry or the periods changed; the control refused, `select`, `new
-# file` (unit K's decision K-D7) or `periods`; the file that writes it, the
+# file` or `periods`; the file that writes it, the
 # entry's line there (None where none is found) and the moment of the
 # refusal (`time.monotonic`); or None
 choice_refusal = solara.reactive(None)
 # The model folder the tab shows: the process's folder, FOLDER, until "new
-# trellis" opens the folder it wrote (specification §4: the editor opens
+# trellis" opens the folder it wrote (the editor opens
 # the recipe). Every reader of the model folder reads this value; "new
-# trellis" writes, by default, in the folder that holds it (C-R7, amended
-# by unit L, Task 13).
+# trellis" writes, by default, in the folder that holds it.
 tab_folder = solara.reactive(FOLDER)
 # the form open over the window, None for none: "new trellis", "new
 # variant", "new stage", "add stage", "add period" or "commit"; and the
@@ -1143,22 +573,20 @@ variant_pending = solara.reactive(None)
 # the answer of the form "new trellis" that its last refusal concerns, the
 # `field` of a `creation.AnswerRefusal`, `parent` for a parent that is no
 # full path, None for a refusal that concerns no one answer, under which
-# field the form draws the refusal (design pass 4 §2; unit L's final
-# judgment, §6 item 10)
+# field the form draws the refusal
 form_error_field = solara.reactive(None)
 # the number of refusals of a form's gesture (`_refuse_form`), by whose
-# change the form from a folder gives its key field the focus again (AAS,
-# L-D5)
+# change the form from a folder gives its key field the focus again
 form_refusals = solara.reactive(0)
 # The answer to the last command of git's line or of the buttons `paper`
-# and `notebook` (R-D42), {"command", "sentence", "refused", "made"}, or
+# and `notebook`, {"command", "sentence", "refused", "made"}, or
 # None before any: the command, `commit`, `push`, `export`, `paper` or
 # `notebook`; git's own sentence of a commit or a push, or, where git
 # refused a commit and wrote none, a sentence that says so, or the sentence
 # of the export, of `paper` or of `notebook`; whether the command was
 # refused; and the moment of the answer (`time.monotonic`). Git's line
 # prints the sentence of an answer not refused, and the status line's note
-# that of `paper` or `notebook` (ruling R-P6); the list under the error
+# that of `paper` or `notebook`; the list under the error
 # mark holds that of a refused one.
 git_answer = solara.reactive(None)
 # the commit form: the changes git reported under the folder when it
@@ -1171,17 +599,17 @@ commit_message = solara.reactive("")
 # buffer read in place of its file (`read_checklist`)
 checklist = solara.reactive(())
 # The panel, `recipe`, `types` or `details`, that stands in its wide panel
-# over the window, or None (AAS, L-D12; design pass 3 §2; design pass 9
-# §2); the tab's own choice,
+# over the window, or None;
+# the tab's own choice,
 # written nowhere. Whether a panel is open or closed is window.vue's, which
 # keeps it for the folder in the browser's storage.
 region_wide = solara.reactive(None)
 # the place the editor moves to once the file being opened is open,
 # {"path", "line", "column"}, with "end" where the editor selects the text
-# up to `(end_line, end_column)` (J-D40), or None
+# up to `(end_line, end_column)`, or None
 pending_goto = solara.reactive(None)
-# The last edit the classification table asked of the editor (unit T, rule
-# 3): {"edits", "expected", "n"}, the replacements in code points, the text
+# The last edit the classification table asked of the editor:
+# {"edits", "expected", "n"}, the replacements in code points, the text
 # the tables were read from, and a count, so that each request is new.
 edit_request = solara.reactive(None)
 # The note of the last change of the Fields tab's tables, which stands while
@@ -1193,8 +621,8 @@ edit_request = solara.reactive(None)
 # sentence stands in the list under the error mark and its cell or box is
 # marked; a change written is told in its sentence under its group.
 table_note = solara.reactive(None)
-# The tab of the BellmanType panel shown, Fields until another is chosen
-# (AMD-MI-002 §5, A2-D7); the tab's own choice, written nowhere.
+# The tab of the BellmanType panel shown, Fields until another is chosen;
+# the tab's own choice, written nowhere.
 class_tab = solara.reactive("Fields")
 # The last refused write of the Parameters, Settings or Methods tab, which
 # stands while the panel shows the file, the occurrence and the source on
@@ -1209,8 +637,8 @@ value_note = solara.reactive(None)
 # reads its files again at once and does not show the method it replaced
 # until the loop has bound the stage again.
 value_writes = solara.reactive(0)
-# The values typed in the Parameters and Settings tabs (unit L, Task 16;
-# defect 5 of the UX simulation): {"queue", "answered"}. `queue` holds the
+# The values typed in the Parameters and Settings tabs:
+# {"queue", "answered"}. `queue` holds the
 # values typed and not yet written, in the order of their Enter, each
 # {"id", "tab", "name", "shown", "typed", "current", "folder"}: `id` the
 # text values.vue gave the Enter, `shown` the value the input showed,
@@ -1220,45 +648,39 @@ value_writes = solara.reactive(0)
 # queue, written or refused: by its change the tab shown reads its files
 # again, and values.vue stops holding the text typed under each id.
 value_queue = solara.reactive({"queue": (), "answered": ()})
-# The tab's history of places (AMD-MI-002 §3 rule 4), kept for the tab's
-# life and emptied by `open_model` (A2-D5), and written nowhere (rule 7).
+# The tab's history of places, kept for the tab's
+# life and emptied by `open_model`, and written nowhere.
 history = solara.reactive(navigation.History())
 # The place the history last showed again, which the view is asked to show
 # once its collection is the place's own (`view_request`): {"place", "n"},
 # `n` a number no other request of the process carries; None where no place
 # is asked.
 place_request = solara.reactive(None)
-# True while the list under the error mark is open (AMD-MI-002 §6a rule
-# 1); the tab's own choice, written nowhere
+# True while the list under the error mark is open;
+# the tab's own choice, written nowhere
 errors_open = solara.reactive(False)
-# The last fold a command asked of window.vue, which keeps the folds (spec
-# 0.4 §5.1; brief rule 3): {"region", "n"}, `region` `folder` or `matsya`,
+# The last fold a command asked of window.vue, which keeps the folds:
+# {"region", "n"}, `region` `folder` or `matsya`,
 # the folds the commands of Goto Anything name, and `n` a count, so that
 # each request is new; or None.
 fold_request = solara.reactive(None)
 # A count raised by each opening of Goto Anything, which goto.vue reads
-# (`open_goto`; spec 0.4 §5.8; ruling R-P2).
+# (`open_goto`).
 goto_open_request = solara.reactive(0)
 # A count raised by each run of the command `high contrast`, on which
-# window.vue turns the setting on or off for the browser (R-D24).
+# window.vue turns the setting on or off for the browser.
 contrast_request = solara.reactive(0)
-
-
-def _digest(text: str) -> str:
-    """The SHA-256 digest of the UTF-8 bytes of `text`, in hexadecimal."""
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def _session() -> str:
     """The name of the tab's conversation with Matsya: the first twelve
     characters of the SHA-256 digest of the tab's folder's path, so that
-    no question sends the folder's name off the machine (spec 0.4 §6,
-    decision 32; R-D21)."""
+    no question sends the folder's name off the machine."""
     return _digest(str(tab_folder.value.root))[:12]
 
 
 def matsya_context() -> matsya_window.Context:
-    """The context beside Matsya's composer (amendment 06 §2 item 1): the
+    """The context beside Matsya's composer: the
     file name of the recipe or trellis file the tab shows (`source`, or the
     folder's first source), else the open stage file; whether a file it
     reads holds unsaved text, by the files the trellis shown read where it
@@ -1268,7 +690,7 @@ def matsya_context() -> matsya_window.Context:
     (`matsya_window.discussed`); and the service's address, the project's
     where the folder is connected, else the one the client's settings name;
     the configuration is the service's default, since no configuration is
-    chosen (item 10)."""
+    chosen."""
     # a connection made in the column reads the context again
     matsya_window.connections.value
     folder = tab_folder.value
@@ -1295,10 +717,10 @@ def matsya_context() -> matsya_window.Context:
 
 
 def _matsya_buffers() -> dict:
-    """The editor's unsaved buffers as unit G2's `matsya_work.Buffer`, by
-    the file's path from the folder."""
+    """The editor's unsaved buffers as `model.FileText` records, by the
+    file's path from the folder."""
     return {
-        path: matsya_work.Buffer(held["text"], held["digest"])
+        path: model.FileText(held["text"], held["digest"])
         for path, held in buffers.value.items()
         if _dirty(held)
     }
@@ -1306,7 +728,7 @@ def _matsya_buffers() -> dict:
 
 def _open_cited(path: str, line: int | None) -> None:
     """Opens the file `path` a citation names, at its line where it names
-    one (amendment 06 §2 item 6)."""
+    one."""
     if line:
         open_at(path, line)
     else:
@@ -1328,7 +750,7 @@ def _is_stage(path: str | None) -> bool:
     """Whether `path` names a stage file: a `.bl` file that is no addition
     (`model.is_addition`), read from the editor's buffer of it where one is
     held and else from disk. An addition opens as text, the view unchanged,
-    and is read by the package with its stage (decision S7-W1)."""
+    and is read by the package with its stage."""
     if path is None or not path.endswith(".bl"):
         return False
     held = buffers.value.get(path)
@@ -1355,8 +777,8 @@ def _dirty_paths() -> set:
 def _newlines_as_loaded(text: str, loaded: str) -> str:
     """The editor's document `text` with the line endings of the `loaded`
     document: CodeMirror joins lines with LF whatever the file holds, so
-    a file read with CRLF is given CRLF back (specification §2.2 rule 3:
-    the application reformats nothing)."""
+    a file read with CRLF is given CRLF back
+    (the application reformats nothing)."""
     return text.replace("\n", "\r\n") if "\r\n" in loaded and "\r\n" not in text else text
 
 
@@ -1390,7 +812,7 @@ def first_stage(entries: list) -> str | None:
     """The path of the first stage file of the tree `entries`, in the
     tree's order, folders first and their files before the next entry,
     none from a folder named `model.OUTPUT_FOLDER`, whose saved copies are
-    models of their own (amendment 06 §2 item 21); None where the tree holds
+    models of their own; None where the tree holds
     none."""
     for entry in entries:
         if entry["kind"] == "folder" and entry["name"] == model.OUTPUT_FOLDER:
@@ -1405,7 +827,7 @@ def first_stage(entries: list) -> str | None:
 
 
 def first_file() -> str | None:
-    """The file the folder opens on (specification §2 and §3.1): the file of
+    """The file the folder opens on: the file of
     its first source of a trellis where it holds one, else its first stage
     file; None where it holds neither."""
     if sources.value:
@@ -1414,13 +836,13 @@ def first_file() -> str | None:
 
 
 def open_first() -> None:
-    """Reads the folder and opens it (specification §2 and §3.1): its first
+    """Reads the folder and opens it: its first
     file (`first_file`) as a click in the tree opens it, the trellis with the
     source's file open as text, or the first stage file with its view; a
     folder with neither leaves no file open, and the file region says what
     to add. A model's `declaration/` opened by itself, as the desktop
     application opens a folder chosen in its dialog, opens the model folder
-    above it instead (`open_model_above`; AAS, M-D14), so that the recipe at
+    above it instead (`open_model_above`), so that the recipe at
     `declaration/spec.yml` is read and the trellis is drawn."""
     refresh_folder()
     if open_path.value is not None:
@@ -1446,7 +868,7 @@ def toggle_folder(path: str) -> None:
 
 def open_folders_of(path: str) -> None:
     """Opens each folder of the tree on the path of the file `path`, so
-    that the file's row is seen (R-D52); the other folders keep their
+    that the file's row is seen; the other folders keep their
     state. A file outside the folder, `../portfolio-choice/...`, has no row
     and opens none."""
     parts = path.split("/")[:-1]
@@ -1462,9 +884,9 @@ def _clear_trellis() -> None:
     outcome of its last reading, the digests of the files its watcher
     compares, the occurrence the head names, the node selected in the view,
     whose id would name a node of another trellis, the refusal of a change
-    of the Recipe tab and its open row (design pass 11 §2), and the wide
+    of the Recipe tab and its open row, and the wide
     panel of the panel under the editor or
-    of Details (L-D12), which are closed so that they
+    of Details, which are closed so that they
     do not reopen over a later source and window.vue reads no Escape for
     a panel that is not drawn, and the gesture of the trellis graph that
     waits, with the note, the sentence and the text of the last gesture
@@ -1499,7 +921,7 @@ def _use_source(found: recipe.Source) -> None:
     the empty text, the whole trellis, for a shorter trellis and for a
     source the package refuses to read, whose reading reports the refusal.
     The source is read through the mapping of the tab's unsaved texts
-    (`unsaved_texts`; spec 0.4 §3.1). `writing_opening` stands while the
+    (`unsaved_texts`). `writing_opening` stands while the
     window writes that text, so that the change of restriction starts no
     reading of the source before. A text the reader wrote stays in the bar
     for the new source."""
@@ -1533,7 +955,7 @@ def _use_source(found: recipe.Source) -> None:
 
 
 def show_source(found: recipe.Source) -> None:
-    """Shows the trellis of the source `found` (specification §3.1): `found`
+    """Shows the trellis of the source `found`: `found`
     made the tab's source (`_use_source`), and the trellis view, on the
     graph `backward` unless a graph of a trellis is shown."""
     _use_source(found)
@@ -1547,7 +969,7 @@ def show_source(found: recipe.Source) -> None:
 def show_stage() -> None:
     """Shows the view of the open stage file. Where the trellis view is
     left, a gesture of the trellis graph that waits is withdrawn
-    (`withdraw_gesture`; brief rule 6), since the graph shown changes even
+    (`withdraw_gesture`), since the graph shown changes even
     where the stage's graph has the trellis graph's id, `forward`."""
     if view_mode.value != "stage":
         view_mode.value = "stage"
@@ -1567,17 +989,15 @@ def _bound_position(current: Shown | None):
 
 
 def choose_trellis() -> None:
-    """The view tab `Trellis` of the graph's bar (`ViewSwitch`; unit K,
-    K-D20; design pass 2 §4; design pass 8 §§4 and 6; R-D54, R-D56;
-    amendment 02 ruling 3). From a stage's view it shows the trellis of
+    """The view tab `Trellis` of the graph's bar (`ViewSwitch`).
+    From a stage's view it shows the trellis of
     the recipe the shown stage is bound through, the place the breadcrumb's
     recipe shows (`show_source`), or, where no stage is shown, of the
     source last shown or the folder's first, in the direction shown; the
     occurrence the stage is bound as (`_bound_position`) is drawn as
     `_draw_position` draws it, selected, and its period and layer opened in
     the view (`_ask`). While the trellis is shown it does nothing. The
-    place left is recorded, so that ← returns to it (AMD-MI-002 §3 rule
-    4)."""
+    place left is recorded, so that ← returns to it."""
     if view_mode.value == "trellis":
         return
     left = _place()
@@ -1601,12 +1021,12 @@ def choose_trellis() -> None:
 
 
 def choose_stage() -> None:
-    """The view tab `Stage` of the graph's bar (`ViewSwitch`; unit K,
-    K-D20; design pass 2 §4; design pass 8 §§4 and 6): while the trellis
+    """The view tab `Stage` of the graph's bar (`ViewSwitch`):
+    while the trellis
     is shown and the editor holds a stage file, the view of that file
     (`show_stage`), no file opened and the editor unchanged; nothing
     otherwise. The place left is recorded, so that ← returns to the
-    trellis (AMD-MI-002 §3 rule 4)."""
+    trellis."""
     if view_mode.value != "trellis" or not _is_stage(open_path.value):
         return
     left = _place()
@@ -1620,15 +1040,15 @@ def _show_work_area(pane: str) -> None:
 
 
 def open_from_tree(path: str) -> None:
-    """A click on a file of the tree (specification §2.1): a recipe, a
+    """A click on a file of the tree: a recipe, a
     trellis file, or the trellis file a recipe reads shows the trellis and
     opens the file as text; a stage file opens with its view, the head
     cleared, so that the stage is bound as its first occurrence in the
-    tab's recipe, no position chosen (AMD-MI-002 §3 rule 5, A2-D6), and the
+    tab's recipe, no position chosen, and the
     stage file already open keeps its head, the position chosen, since a
-    click on the open file changes nothing (`open_file`; ruling R55); any
+    click on the open file changes nothing (`open_file`); any
     other file opens as text with the view unchanged. The place left is
-    recorded (rule 4)."""
+    recorded."""
     left = _place()
     _show_work_area("file")
     found = recipe.source_of(tab_folder.value, path, sources.value)
@@ -1644,9 +1064,9 @@ def open_from_tree(path: str) -> None:
 
 def show_recipe(found: recipe.Source) -> None:
     """A click on a recipe of the folder's list or on the recipe of the
-    breadcrumb (AMD-MI-002 §3 rules 1 and 3): the trellis of the recipe
+    breadcrumb: the trellis of the recipe
     `found` (`show_source`), the open file as it stands. The place left is
-    recorded (rule 4)."""
+    recorded."""
     left = _place()
     show_source(found)
     _show_work_area("view")
@@ -1654,11 +1074,11 @@ def show_recipe(found: recipe.Source) -> None:
 
 
 def show_period(found: recipe.Source, position) -> None:
-    """A click on the period of the breadcrumb (AMD-MI-002 §3 rule 3), whose
+    """A click on the period of the breadcrumb, whose
     stage is shown at `position`, `(h, key)`: the trellis of the recipe
     `found`, as `show_recipe` shows it, drawn as `_draw_position` draws
     that occurrence, with the layer of `periods[h]` selected and opened in
-    the view (`_ask`). The place left is recorded (rule 4)."""
+    the view (`_ask`). The place left is recorded."""
     left = _place()
     show_source(found)
     _show_work_area("view")
@@ -1671,13 +1091,13 @@ def show_period(found: recipe.Source, position) -> None:
 def _draw_position(position) -> None:
     """Draws the occurrence at `position`, `(h, key)`, which a link shows in
     the trellis view: where the standing restriction omits it, the
-    restriction becomes `periods h` (the brief of AMD-MI-002, rule 6,
-    decided). That text is recorded as the window's (`restriction_opening`),
-    so that a new source writes its own opening text over it (ruling R39).
+    restriction becomes `periods h`.
+    That text is recorded as the window's (`restriction_opening`),
+    so that a new source writes its own opening text over it.
     A step back restores the restriction that stood before, since the place
-    the link leaves holds it (rule 4), and records it as the window's where
+    the link leaves holds it, and records it as the window's where
     it is the opening text of that place's recipe or `periods h` of that
-    place's position (`_restore`, rulings R57 and R59); a step forward to
+    place's position (`_restore`); a step forward to
     the place the link reached records `periods h` as the window's again."""
     h, key = position
     if not trellis.selects(restriction.value, h, key):
@@ -1686,11 +1106,10 @@ def _draw_position(position) -> None:
 
 
 def choose_position(position) -> None:
-    """A position chosen after the main bar's path (AMD-MI-002 §3 rule 5): the
+    """A position chosen after the main bar's path: the
     occurrence at `position`, `(h, key)`, becomes the head, and the open
     stage file is bound as it, which fixes the context as a double click on
-    that occurrence fixes it (rule 2). The place left is recorded (rule
-    4)."""
+    that occurrence fixes it. The place left is recorded."""
     left = _place()
     set_head(position)
     _record(left)
@@ -1698,22 +1117,22 @@ def choose_position(position) -> None:
 
 def bind_through(found: recipe.Source) -> None:
     """A recipe that the main bar names where the tab's recipe holds
-    no occurrence of the open stage file (AMD-MI-002 §3 rule 5; the brief's
-    rule 2): `found` becomes the tab's recipe (`_use_source`), which clears
+    no occurrence of the open stage file:
+    `found` becomes the tab's recipe (`_use_source`), which clears
     the head, so that the file is bound as its first occurrence there, and
-    the stage's view stays. The place left is recorded (rule 4)."""
+    the stage's view stays. The place left is recorded."""
     left = _place()
     _use_source(found)
     _record(left)
 
 
 def show_occurrence(found: recipe.Source, position) -> None:
-    """A link of the rows `periods` and `also` of Details (AMD-MI-002 §3
-    rule 6; unit K's decision K-D2): the trellis of the recipe `found`, as
+    """A link of the rows `periods` and `also` of Details:
+    the trellis of the recipe `found`, as
     `show_recipe` shows it, drawn as `_draw_position` draws the occurrence
     at `position`, `(h, key)`, which becomes the head; its layer is
     selected and opened in the view with its period (`_ask`), as a step
-    back from its stage shows it. The place left is recorded (rule 4)."""
+    back from its stage shows it. The place left is recorded."""
     left = _place()
     show_source(found)
     _draw_position(position)
@@ -1724,7 +1143,7 @@ def show_occurrence(found: recipe.Source, position) -> None:
     _ask(_place())
 
 
-# --- the history of places (AMD-MI-002 §3 rule 4) ---
+# --- the history of places ---
 
 
 def _place() -> navigation.Place:
@@ -1762,13 +1181,13 @@ def _ask(place: navigation.Place) -> None:
 def _is_window_text(place: navigation.Place, text: str) -> bool:
     """Whether `text`, the restriction of `place` restored, is a text the
     window writes at that place: `periods h` for the period h of the
-    place's position, the text `_draw_position` writes for a link (ruling
-    R59), or the opening text of the place's recipe, as `_use_source`
-    writes it, `periods 0–2` or the empty text (ruling R57). The recipe's
+    place's position, the text `_draw_position` writes for a link,
+    or the opening text of the place's recipe, as `_use_source`
+    writes it, `periods 0–2` or the empty text. The recipe's
     opening text is that of the syntactic trellis the trellis shown holds,
     where it is of that recipe, and otherwise that of the recipe read again
     (`recipe.read_source`), through the mapping of the tab's unsaved texts
-    (`unsaved_texts`; spec 0.4 §3.1)."""
+    (`unsaved_texts`)."""
     if place.position is not None and text == f"periods {place.position[0]}":
         return True
     if place.recipe is None:
@@ -1790,8 +1209,8 @@ def _is_window_text(place: navigation.Place, text: str) -> bool:
 
 
 def _restore(place: navigation.Place) -> None:
-    """Shows `place` again and records no place in the history (AMD-MI-002
-    §3 rule 4). The view is asked first to show the place, its selected
+    """Shows `place` again and records no place in the history.
+    The view is asked first to show the place, its selected
     node shown open (`_ask`), so that the render in which the view's
     collection becomes the place's own gives the view the request with it,
     and the view lays the collection out once. Then the place's recipe,
@@ -1801,9 +1220,9 @@ def _restore(place: navigation.Place) -> None:
     A restriction restored is recorded as the window's text
     (`restriction_opening`) in two cases (`_is_window_text`): where it is
     the opening text the window writes for the place's recipe,
-    `periods 0–2` or the empty text (ruling R57), and where it is
+    `periods 0–2` or the empty text, and where it is
     `periods h` for the period h of the place's position, the text a link
-    writes there (ruling R59). The next new source then writes its own
+    writes there. The next new source then writes its own
     opening text over it, as it would had the tab not left the place. Any
     other restriction restored leaves that record as it stands, so that a
     text the reader wrote stays in the bar for the next source."""
@@ -1825,7 +1244,7 @@ def _restore(place: navigation.Place) -> None:
 
 
 def go_back(data=None) -> None:
-    """The button ← and the keys Alt+← (AMD-MI-002 §3 rule 4, A2-D4): shows
+    """The button ← and the keys Alt+←: shows
     again the last place behind, the place left put first ahead; nothing
     where no place stands behind. `data` is the window's event, which
     carries nothing."""
@@ -1837,7 +1256,7 @@ def go_back(data=None) -> None:
 
 
 def go_forward(data=None) -> None:
-    """The button → and the keys Alt+→ (AMD-MI-002 §3 rule 4, A2-D4): undoes
+    """The button → and the keys Alt+→: undoes
     a step back, showing again the first place ahead, the place left put
     last behind; nothing where no place stands ahead. `data` is the
     window's event, which carries nothing."""
@@ -1854,9 +1273,10 @@ def go_forward(data=None) -> None:
 def _load_locked(path: str, text: str, digest: str | None) -> None:
     """The body of `load_text`, run with LOOP_LOCK held: the buffer of
     `path` takes `text` with `digest` as the file's, the editor takes
-    `text` as the document under a new document revision, and the choice
-    closes last, so that the watcher, which acts only while no choice
-    stands, never reads the buffer this replaces."""
+    `text` as the document under a new document revision, the checklist
+    is read again from the buffers (`read_checklist`, which takes no lock),
+    and the choice closes last, so that the watcher, which acts only while
+    no choice stands, never reads the buffer this replaces."""
     held = buffers.value.get(path) or {"revision": 0}
     buffers.value = {
         **buffers.value,
@@ -1868,6 +1288,7 @@ def _load_locked(path: str, text: str, digest: str | None) -> None:
             "document_revision": next(_document_numbers),
         },
     }
+    read_checklist()
     compare_open.value = False
     overwrite_pending.value = False
     conflict.value = None
@@ -1881,6 +1302,24 @@ def load_text(path: str, text: str, digest: str | None) -> None:
         _load_locked(path, text, digest)
 
 
+def _clear_open_file_state() -> None:
+    """Clears what belongs to the file open in the editor, as a change of
+    the open file (`_switch_to`), the close of the last tab (`_close`) and
+    a change of folder (`open_model`) each clear it: the selection of a
+    stage's view, the trellis view keeping its own; the cursor's block,
+    line and column; the sheet the panel shows while nothing is selected;
+    and a switch to another file that waits on the editor's answer
+    (`switching`)."""
+    # the trellis view's selection stays while the editor changes file
+    if view_mode.value != "trellis":
+        selected.value = None
+    cursor_block.value = None
+    cursor_line.value = None
+    cursor_place.value = None
+    sheet_open.value = None
+    switching.value = None
+
+
 def _switch_to(path: str) -> None:
     """Makes `path` the open file: a buffer the tab already holds is given
     to the editor as it stands, unsaved text included, under a new
@@ -1889,25 +1328,17 @@ def _switch_to(path: str) -> None:
     nothing while a stage file has none, so that no graph of another file
     stands for it; a file that is no stage keeps the view as it is. The
     selection of a stage's view and the cursor's block, line and column are
-    cleared; the trellis view keeps its selection, and a choice that stood
-    for the file left closes; the next save of that file meets it again
-    when the disk still differs. A place asked of the file before it
-    opened (`open_at`) is applied once it is open. The folders on the
-    file's path open in the tree (`open_folders_of`; R-D52)."""
-    # the trellis view's selection stays while the editor changes file
-    if view_mode.value != "trellis":
-        selected.value = None
-    cursor_block.value = None
-    cursor_line.value = None
-    cursor_place.value = None
-    block_nodes.value = []
-    sheet_open.value = None
-    switching.value = None
+    cleared (`_clear_open_file_state`); the trellis view keeps its
+    selection, and a choice that stood for the file left closes; the next
+    save of that file meets it again when the disk still differs. A place
+    asked of the file before it opened (`open_at`) is applied once it is
+    open. The folders on the file's path open in the tree
+    (`open_folders_of`)."""
+    _clear_open_file_state()
     # the panel under the editor stands on its four tabs for a stage file
     # and on its Recipe tab for the recipe the trellis is read under, so its
     # wide panel closes where the file opened shows the other or none,
-    # leaving no ground over the window (unit L's final judgment, §6 item
-    # 11; design pass 9 §2)
+    # leaving no ground over the window
     if region_wide.value in ("types", "recipe") and region_wide.value != inspector_content(path):
         region_wide.value = None
     open_folders_of(path)
@@ -1952,7 +1383,7 @@ def open_file(path: str) -> None:
     before the editor's text is replaced; `on_change` then completes the
     switch. The file asked for last is the one the editor opens, since a
     step of the history may be asked while a switch still waits for the
-    editor's answer (AMD-MI-002 §3 rule 4): a click on the open file
+    editor's answer: a click on the open file
     withdraws such a switch to another file and otherwise changes nothing,
     and a place asked of another file than `path` (`pending_goto`) is
     withdrawn with its switch."""
@@ -1973,8 +1404,8 @@ def open_file(path: str) -> None:
 
 
 def close_file(path: str) -> None:
-    """The control `×` of the tab of `path` (R-D53; amendment 02 rulings 1
-    and 2): closes the tab where its buffer holds no unsaved text
+    """The control `×` of the tab of `path`:
+    closes the tab where its buffer holds no unsaved text
     (`_close`). The open file's document is first read back from the
     editor through a flush request, as `open_file` reads it, so that typing
     within the last pause counts as unsaved; `on_change` then completes the
@@ -1989,15 +1420,14 @@ def close_file(path: str) -> None:
 
 def _close(path: str) -> None:
     """Closes the tab of `path` where its buffer holds no unsaved text
-    (`_dirty`), so that nothing unsaved is lost (R-D53). Where the file is
+    (`_dirty`), so that nothing unsaved is lost. Where the file is
     the open one, the tab to its left is opened, or the tab to its right
     where it stood first, as a click on that tab opens it (`_switch_to`);
     with no other tab, no file is open and the view keeps what it shows.
     The buffer and the loop's result of the file then leave the tab's
     state, as `_reload_held` drops them, so that the file's next opening
     reads the disk. The places of the history that name the file stay,
-    and a step back to one opens the file from the disk again
-    (amendment 02 ruling 2)."""
+    and a step back to one opens the file from the disk again."""
     held = buffers.value.get(path)
     if held is None or _dirty(held):
         return
@@ -2009,17 +1439,9 @@ def _close(path: str) -> None:
             _switch_to(others[at - 1] if at else others[0])
         else:
             # the state a switch clears, with no file to switch to
-            if view_mode.value != "trellis":
-                selected.value = None
-            cursor_block.value = None
-            cursor_line.value = None
-            cursor_place.value = None
-            block_nodes.value = []
-            sheet_open.value = None
-            switching.value = None
+            _clear_open_file_state()
             open_path.value = None
-            # no file open, no BellmanType panel (unit L's final judgment,
-            # §6 item 11)
+            # no file open, no BellmanType panel
             if region_wide.value == "types":
                 region_wide.value = None
     with LOOP_LOCK:
@@ -2035,7 +1457,7 @@ def editor_record(diagnostic: model.Diagnostic) -> dict:
     with a position: its range; its sentence, the hover of the underline,
     the message and the action as the list under the error mark prints
     them (`model.sentence`), with its paths printed from the folder
-    (`folder_relative`; K-D11); its severity, `warning` for a refusal held
+    (`folder_relative`); its severity, `warning` for a refusal held
     for one builders graph, since the file may be correct under the rule
     `not-constructed`, and `error` otherwise; and its rule, which the hover
     names after the sentence."""
@@ -2074,18 +1496,6 @@ def _spans_or_none(text: str, origin: str) -> dict | None:
         return None
 
 
-def _source_digests(paths: list) -> dict:
-    """The SHA-256 digest of each file of `paths`, keyed by the path as a
-    string; a file that cannot be read is left out."""
-    digests = {}
-    for path in paths:
-        try:
-            digests[str(path)] = hashlib.sha256(Path(path).read_bytes()).hexdigest()
-        except OSError:
-            continue
-    return digests
-
-
 def elaborate(path: str, text: str, revision: int) -> tuple[Outcome, Shown | None]:
     """The outcome of elaborating the buffer `text` of the file `path`, and
     the new `Shown` when it elaborated, by five operations in turn: `read`,
@@ -2099,7 +1509,7 @@ def elaborate(path: str, text: str, revision: int) -> tuple[Outcome, Shown | Non
     occurrence (`recipe.bind_occurrence`); and `draw`, what the view, the
     panel and the watcher read of the bound stage (`_drawn`). Every source
     is read through the mapping of the tab's unsaved texts
-    (`unsaved_texts`; spec 0.4 §3.1). The seconds are those of the whole
+    (`unsaved_texts`). The seconds are those of the whole
     loop. Each refusal is the one record (`model.Diagnostic`) in the loop's
     context (`_in_context`). An exception the package raises where a
     refusal was due, in any of the five, is the outcome's one refusal, an
@@ -2123,7 +1533,7 @@ def elaborate(path: str, text: str, revision: int) -> tuple[Outcome, Shown | Non
                 None,
             )
         operation = "bind"
-        bound = recipe.bind_occurrence(elaboration.stage, found)
+        bound = recipe.bind_occurrence(elaboration.levels, found)
         operation = "draw"
         return _drawn(path, text, revision, started, texts, found, elaboration, bound, spans)
     except Exception as error:  # the package raised something other than a refusal
@@ -2134,7 +1544,7 @@ def _found_as_read(found: recipe.Found, texts: dict) -> recipe.Found:
     """`found` with the refusal of its source's reading, where it holds
     one, carrying the revision of the file the refusal names as the reading
     read it (`trellis.digest_as_read`), so that the trellis's record of the
-    same refusal stands with it as one problem (Model Interface 0.9 §4)."""
+    same refusal stands with it as one problem."""
     if found.refusal is None:
         return found
     revision = trellis.digest_as_read(tab_folder.value, found.source, found.refusal.file, texts)
@@ -2160,7 +1570,7 @@ def _drawn(
     folder, the tab's recipe first (`recipe.uses_of`)."""
     stage = bound.stage
     collection = model.collection(stage)
-    declared = model.collection(stage, operative=False) if model.two_levels(stage) else None
+    declared = model.collection(bound.declared) if bound.declared is not None else None
     counts = model.counts(stage, collection)
     state = model.loop_state(elaboration)
     refused = model.refused_directions(stage)
@@ -2172,8 +1582,7 @@ def _drawn(
     # the watcher compares the source, the trellis file it reads and the
     # binding sources of the occurrence's record (`recipe.watched_files`),
     # so that a slot filled in a recipe binds the shown stage anew
-    # (specification §2.2 rule 1)
-    source_digests = _source_digests(recipe.watched_files(tab_folder.value, found, texts))
+    source_digests = trellis.file_digests(recipe.watched_files(tab_folder.value, found, texts))
     failures = []
     for failure in bound.failures:
         file = str((tab_folder.value.root / (failure.file or found.source.path)).resolve())
@@ -2183,7 +1592,7 @@ def _drawn(
         )
         failures.append(failure._replace(file=file, revision=checked))
     # where the file is used, the source it is bound through first, so that
-    # the panel lists the tab's recipe first (AMD-MI-002 §3 rule 6)
+    # the panel lists the tab's recipe first
     others = [each for each in sources.value if each != found.source]
     ordered = [found.source, *others] if found.source is not None else others
     uses = tuple(recipe.uses_of(tab_folder.value, ordered, path, texts))
@@ -2216,6 +1625,7 @@ def _drawn(
         refusal=found.refusal,
         declared=declared,
         failures=tuple(failures),
+        declared_stage=bound.declared,
     )
     result = Outcome(
         path,
@@ -2268,7 +1678,7 @@ def _stopped(
 
 
 def _delay_for_the_tests(text: str) -> None:
-    """The tests' hook (specification §12, A1 item 5): when the environment
+    """The tests' hook: when the environment
     variable BELLMAN_WORKBENCH_DELAY_MARKER names a text and `text` holds it,
     the loop waits DELAY_SECONDS before writing its result, so that a test
     of the discard knows the marked revision's result finishes last."""
@@ -2360,20 +1770,20 @@ def run_loop() -> Outcome | None:
 def run_trellis(
     values: tuple[recipe.Source | None, trellis.Restriction | None, int, tuple] | None = None,
 ) -> trellis.TrellisOutcome | None:
-    """The task of the trellis (specification §3.1): reads the trellis of the
+    """The task of the trellis: reads the trellis of the
     source shown, with the trellis shown before as its `previous`, so that a
     changed stage text alone is constructed again, restricted as the view's
     bar asks, and given the tab's unsaved buffers (`unsaved_texts`), whose
     texts the package reads in place of the recipe, the trellis file and
-    the period files (spec 0.4 §3.1); when the source, the restriction, the
+    the period files; when the source, the restriction, the
     watcher's count and the unsaved inputs (`unsaved_inputs`) that stand at
     its end are the ones it read, records the outcome with the digests the
     watcher compares, those of the texts as the reading read them
     (`trellis.show_trellis`), and with the moment it answered,
-    which orders its refusals in the list under the error mark (AMD-MI-002
-    §6a rule 1), and makes a new trellis the one the view draws, a trellis
+    which orders its refusals in the list under the error mark,
+    and makes a new trellis the one the view draws, a trellis
     of another elaboration number withdrawing a gesture of the trellis
-    graph that waits (`withdraw_gesture`; brief rule 6). A refused
+    graph that waits (`withdraw_gesture`). A refused
     reading keeps the last trellis, dimmed; a restriction the package
     refuses is drawn as the one it accepted last for the source, or as the
     whole trellis. The package raising something other than a refusal is
@@ -2398,7 +1808,7 @@ def run_trellis(
     folder's source, and its run reads nothing; the next render's run reads
     the trellis once. A change of an unsaved buffer of a file the last
     outcome names, which the reading can take, changes the fourth value and
-    so starts the task again (brief rule 5)."""
+    so starts the task again."""
     chosen, asked, rebuilt, inputs = (
         values
         if values is not None
@@ -2410,7 +1820,7 @@ def run_trellis(
     unsaved = unsaved_texts()
     try:
         # the trellis's initial diagrams are drawn while the view shows one
-        # of them, having been computed when it was chosen (S-D30)
+        # of them, having been computed when it was chosen
         outcome = trellis.show_trellis(
             tab_folder.value, chosen, asked, held, unsaved, initial=graph.value in INITIAL_IDS.values()
         )
@@ -2447,8 +1857,7 @@ def run_trellis(
             trellis_shown.value = outcome.shown
     # a reading begun before `Initial` was chosen answers without the
     # diagrams the view now shows: they are computed once more, outside
-    # the lock, the cached views making it cheap (the acceptance's F1;
-    # S-D31)
+    # the lock, the cached views making it cheap
     if (
         outcome.shown is not None
         and graph.value in INITIAL_IDS.values()
@@ -2470,12 +1879,12 @@ def _watch_trellis() -> None:
     """Raises `trellis_rebuild` once per state of the files `trellis_seen`
     names, those of the trellis's last reading, read or refused, when one
     differs from its digest there, and records the fresh digests in its
-    place (specification §3.1: the trellis re-elaborates when any file the
+    place (the trellis re-elaborates when any file the
     model reads is saved, by the Workbench or by another program). Each file
     the last outcome can take from a buffer is compared by the text of its
     unsaved buffer where the tab holds one, the effective text, and every
-    other file, a stage or binding file among them, on disk (spec 0.4 §3.3;
-    ruling J-P2), so that a buffer the reading took is not found different
+    other file, a stage or binding file among them, on disk,
+    so that a buffer the reading took is not found different
     from its file at every tick. The files are read outside LOOP_LOCK; the
     comparison with the digests that stand and the action run under it."""
     seen = trellis_seen.value
@@ -2496,12 +1905,12 @@ def _watch_trellis() -> None:
 
 def apply_restriction(text: str | None) -> None:
     """The restriction chosen from the menu of the view's bar or typed at its
-    foot (specification §3.1; unit K, K-D17): parsed by
+    foot: parsed by
     `trellis.parse_restriction` and given to the trellis's loop; a text the
     parser refuses keeps the view and the restriction as they stand, its
     refusal recorded with its moment (`restriction_refusal`): the list
-    under the error mark holds its sentence, and the bar's select is marked
-    (AMD-MI-002 §6a rule 1); an empty text shows the whole trellis. The
+    under the error mark holds its sentence, and the bar's select is marked;
+    an empty text shows the whole trellis. The
     restriction is the tab's and is written nowhere. A restriction other than
     the one that stands removes from the last outcome the package's sentence
     refusing the one before, and withdraws a gesture of the trellis graph
@@ -2533,11 +1942,11 @@ def apply_restriction(text: str | None) -> None:
 def watch(cancel: threading.Event) -> None:
     """Every WATCH_SECONDS compares the digest of the open file on disk
     with the remembered one: a changed file replaces a clean buffer
-    silently and raises the choice for a buffer with unsaved changes
-    (specification §2.2 rule 3); and compares the digest of each binding
+    silently and raises the choice for a buffer with unsaved changes;
+    and compares the digest of each binding
     source the shown object's provenance names with the one read when it
     elaborated, and raises `rebind` when one differs, once per state of
-    the sources, so that the open buffer is bound again (rule 1) and the
+    the sources, so that the open buffer is bound again and the
     loop that answers is not superseded while it runs; and every
     WATCH_SECONDS the files of the trellis's last reading (`_watch_trellis`).
     It stops when `cancel` is set. The
@@ -2556,7 +1965,7 @@ def watch(cancel: threading.Event) -> None:
         current_shown = shown.value
         sources_changed = False
         if current_shown is not None and current_shown.path == path:
-            fresh = _source_digests(current_shown.source_digests)
+            fresh = trellis.file_digests(current_shown.source_digests)
             sources_changed = (
                 fresh != current_shown.source_digests and fresh != rebind_sources.value
             )
@@ -2587,7 +1996,7 @@ def watch(cancel: threading.Event) -> None:
 
 def _event_is_current(data: dict) -> bool:
     """Whether an event of the editor names the open file's document at its
-    current revision (specification §2.2 rule 1): an event of another
+    current revision: an event of another
     file, or of an older document of the open file, is dropped."""
     path = data.get("path")
     held = buffers.value.get(path) if path is not None else None
@@ -2640,13 +2049,13 @@ def on_save(data: dict) -> None:
     when its digest on disk is the remembered one, or the disk's own when
     the overwrite was chosen; otherwise the choice is raised. A save that
     writes the file clears the status line's note of the last gesture of
-    the trellis graph (`gesture_note`; J-D20 as unit K, Task 13 amends it),
+    the trellis graph (`gesture_note`),
     and deletes the files a removal or the tree's `remove` listed that no
     file of the folder then names, the status line's note then naming them
-    (`_delete_on_save`; unit L, Task 25). An event of another document is
+    (`_delete_on_save`). An event of another document is
     dropped. A file within a saved copy of a job's returned files is not
     written, and the reason stands in the list under the error mark with
-    no choice to overwrite (`model.read_only`; amendment 06 §2 item 21)."""
+    no choice to overwrite (`model.read_only`)."""
     if not _event_is_current(data):
         return
     path = data["path"]
@@ -2767,7 +2176,7 @@ def goto_line(
     from there to `end`, to the end of that line where its column is None,
     and the focus stays where it is unless `focus` is true, so that a key
     the reader presses next in the graph acts there and not on the selected
-    text (J-D40; amendment 02, rulings 9 and 12)."""
+    text."""
     request = {"line": line, "column": column, "n": _counter(goto_request.value)}
     if end is not None:
         request.update(end_line=end[0], end_column=end[1], focus=focus)
@@ -2789,8 +2198,6 @@ def goto_block(block: str) -> None:
         return
     cursor_block.value = block
     cursor_line.value = span.line
-    graph_id = (selected.value or {}).get("graphId", graph.value)
-    block_nodes.value = model.nodes_of_block(level_collection(current), graph_id, block)
     goto_line(span.line, 1)
 
 
@@ -2813,8 +2220,8 @@ def open_at(path: str, line: int, column: int = 1, end: tuple[int, int] | None =
     at `line` and `column`, counted from one, the text up to `end` selected
     where it is given: at once where the file is open, and otherwise once
     the switch, which first reads back the open file's typing, has opened it
-    (`_switch_to`). Opening another file records the place left (AMD-MI-002
-    §3 rule 4); a move within the open file records nothing."""
+    (`_switch_to`). Opening another file records the place left;
+    a move within the open file records nothing."""
     left = _place()
     _show_work_area("file")
     _open_at(path, line, column, end)
@@ -2835,7 +2242,7 @@ def on_desktop_open(data: dict | None) -> None:
                 requested = Path(requested_folder).resolve()
             # a link that names the model's declaration/, the folder the
             # window was opened on before the page opened the model folder
-            # above it (`open_first`; AAS, M-D14), names the same file from
+            # above it (`open_first`), names the same file from
             # the model folder
             declaration = (folder / model.FACTORY_FOLDER).resolve()
             if requested == declaration and isinstance(data.get("file"), str):
@@ -2935,7 +2342,7 @@ def open_external_editor(path: str, line: int) -> None:
 
 def set_head(position) -> None:
     """Makes the occurrence at `position`, `(h, key)`, the head, which the
-    main bar's path names (specification §3.2); an open stage file that is
+    main bar's path names; an open stage file that is
     one of that occurrence's is bound as it again."""
     head.value = tuple(position)
 
@@ -2943,13 +2350,13 @@ def set_head(position) -> None:
 def open_occurrence(position, block: str | None = None) -> None:
     """Makes the occurrence at `position` the head and opens its stage file
     in the editor with the stage's view, the stage bound as that occurrence
-    (specification §3.1: the stage view of the head's occurrence and the
+    (the stage view of the head's occurrence and the
     trellis's occurrence present one position); at the header of `block`
     where one is given. A file the trellis reads outside the folder opens
-    under its path relative to the folder (decision B-D6). In the trellis
+    under its path relative to the folder. In the trellis
     view the occurrence becomes the head first, a choice there that records
     nothing, so that the place left, which is recorded, is the trellis at
-    that occurrence, to which a step back returns (AMD-MI-002 §3 rule 4)."""
+    that occurrence, to which a step back returns."""
     held = trellis_shown.value
     if held is None:
         return
@@ -2991,9 +2398,9 @@ _PERIOD_WORD = re.compile(r"periods\[(\d+)\]")
 
 def _after_write(path: str, written: recipe.Written) -> None:
     """The steps after the Workbench wrote the file `path` of the tab's
-    folder, for a value or a method of the BellmanType panel (specification
-    §3.2; AMD-MI-002 §5 rule 6): the file's buffer, where the tab holds one,
-    takes the new text. Each saved state is read once (§3.1): the trellis's
+    folder, for a value or a method of the BellmanType panel:
+    the file's buffer, where the tab holds one,
+    takes the new text. Each saved state is read once: the trellis's
     watcher compares every file of the last reading, the written file among
     them, and reads the trellis again; the open stage's watcher compares the
     files that bind it (`recipe.watched_files`) and binds it again, so that
@@ -3010,22 +2417,22 @@ def _after_write(path: str, written: recipe.Written) -> None:
     refresh_folder()
 
 
-# the controls of the Recipe tab whose change a refusal marks (design pass 9
-# §3): an entry's select, the button that writes a slot's own file (unit K's
-# decision K-D7) and a stage's periods field
+# the controls of the Recipe tab whose change a refusal marks:
+# an entry's select, the button that writes a slot's own file
+# and a stage's periods field
 SELECT = "select"
 NEW_FILE = "new file"
 PERIODS = "periods"
 
 
 def _refuse_choice(entry, sentence: str, control: str) -> None:
-    """Records the refusal of a change of the Recipe tab (`choice_refusal`;
-    design pass 9 §3): `sentence`; the address of `entry`, the entry or the
+    """Records the refusal of a change of the Recipe tab (`choice_refusal`):
+    `sentence`; the address of `entry`, the entry or the
     periods changed, and `control`, the control refused, `SELECT`,
     `NEW_FILE` or `PERIODS`, which the tab marks; the file that writes the
     entry and the entry's line there, counted in the text of its unsaved
     buffer (`trellis.address_place`), which the list under the error mark
-    links (AMD-MI-002 §6a rule 1); and the moment. The gesture that waits,
+    links; and the moment. The gesture that waits,
     whose refusal this is, no longer waits."""
     place = trellis.address_place(
         tab_folder.value,
@@ -3046,8 +2453,8 @@ def _refuse_choice(entry, sentence: str, control: str) -> None:
 
 
 def _recipe_gesture(write, entry, control: str, opens: str | None = None) -> None:
-    """A change of the Recipe tab as a gesture of the page (spec 0.4 §3.3;
-    AAS, M-D17; design pass 9 §4): `write`, a writer of the recipe's text as
+    """A change of the Recipe tab as a gesture of the page:
+    `write`, a writer of the recipe's text as
     a function of the mapping of unsaved texts, which answers a
     `creation.Added`, becomes the gesture that waits, of the kind `recipe`,
     whose edit of the open recipe is asked of the editor as one replacement,
@@ -3065,8 +2472,8 @@ def _recipe_gesture(write, entry, control: str, opens: str | None = None) -> Non
 
 def _recipe_text(texts: dict, entry) -> tuple[str, str]:
     """The resolved path of the file that writes `entry`, the key of the
-    mapping of unsaved texts `texts`, and its text there, else on disk
-    (spec 0.4 §3.1); a file that cannot be read is refused with a ValueError
+    mapping of unsaved texts `texts`, and its text there, else on disk;
+    a file that cannot be read is refused with a ValueError
     in one sentence."""
     file = _resolved(entry.file)
     if file in texts:
@@ -3081,7 +2488,7 @@ def _recipe_added(entry, file: str, text: str, new: str, written: str, new_files
     """The answer of a writer of the Recipe tab, a `creation.Added`: the
     recipe's text `text` edited to `new`, none where they are equal, so that
     a change that writes nothing asks nothing of the editor; the new files
-    `new_files`; and the status line's note in the form of brief §5, the
+    `new_files`; and the status line's note, the
     recipe by its name, the address and the text written,
     `spec.yml, stages.tenure.calibration.all[0]: calibration/wage_schedule
     written`, then the new files from the factory's folder."""
@@ -3094,8 +2501,8 @@ def _recipe_added(entry, file: str, text: str, new: str, written: str, new_files
 
 
 def choose_file(entry, chosen: str) -> None:
-    """A choice in a select of the Recipe tab (specification §3.2; AAS,
-    M-D17; design pass 9 §§3 and 4): `entry` replaced by `chosen`, a file
+    """A choice in a select of the Recipe tab:
+    `entry` replaced by `chosen`, a file
     relative to the folder, written by its name (`recipe.written_name`), or
     a slot `$<name>`, written as it is, in the recipe's unsaved text by
     `recipe.choose`, as one edit of its buffer with one undo
@@ -3117,8 +2524,8 @@ def choose_file(entry, chosen: str) -> None:
 
 def new_file_for(entry, key: str, kind: str) -> None:
     """The button `New file` beside the slot `entry` of the stage `key`'s
-    cell of the kind `kind` in the Recipe tab (unit K's decision K-D7;
-    design pass 9 §§3 and 4): the empty file of that kind for that stage, at
+    cell of the kind `kind` in the Recipe tab:
+    the empty file of that kind for that stage, at
     the folder's conventional place (`creation.new_source_file`), written
     to disk as a file that does not exist, and its name written in the
     slot's place in the recipe's unsaved text as a choice writes a file
@@ -3141,7 +2548,7 @@ def new_file_for(entry, key: str, kind: str) -> None:
 
 def choose_periods(key: str, typed: str, shown) -> None:
     """The periods field of the stage `key`'s row in the Recipe tab, at
-    Enter or when it is left (design pass 9 §§3 and 4): `typed` written as
+    Enter or when it is left: `typed` written as
     the stage's `periods: [lo, hi]` in the recipe's unsaved text by
     `recipe.write_periods`, the key taken out for an empty field, as one
     edit of its buffer with one undo (`_recipe_gesture`). `shown` is the
@@ -3160,8 +2567,8 @@ def choose_periods(key: str, typed: str, shown) -> None:
     _recipe_gesture(write, entry, PERIODS)
 
 
-# The stage list of the Recipe tab's button `Stage` (unit N, Task 5; design
-# pass 10 §7): whether it is open; the period file whose list it adds to,
+# The stage list of the Recipe tab's button `Stage`:
+# whether it is open; the period file whose list it adds to,
 # None for the first the recipe's trellis names; and the id of the item
 # last chosen in it, which it marks when it opens again.
 recipe_chooser = solara.reactive(False)
@@ -3170,8 +2577,8 @@ recipe_chosen_item = solara.reactive(None)
 
 
 def add_stage_from_recipe() -> None:
-    """The button `Stage` of the Recipe tab's last row (design pass 9 §3;
-    design pass 10 §7): opens the stage list beside the button
+    """The button `Stage` of the Recipe tab's last row:
+    opens the stage list beside the button
     (`StageChooser`), the same list a period's `+ stage` opens over the
     graph, or closes it where it is open."""
     recipe_chooser.value = not recipe_chooser.value
@@ -3182,7 +2589,7 @@ def close_recipe_chooser() -> None:
     recipe_chooser.value = False
 
 
-# The Recipe tab's open row (design pass 11 §2): the key of the one stage
+# The Recipe tab's open row: the key of the one stage
 # whose row draws its controls, None while every row stands at rest. It is
 # None at first and after a reading of the trellis whose table holds no
 # row of that key (`RecipeRegion`), and a new source or folder forgets it
@@ -3191,22 +2598,22 @@ recipe_open_stage = solara.reactive(None)
 
 
 def open_recipe_row(key: str) -> None:
-    """Opens the Recipe tab's row of the stage `key` (design pass 11 §2), at
+    """Opens the Recipe tab's row of the stage `key`, at
     a click on the row anywhere but on its trash, or at Enter or Space while
     the row has the focus; the row open before closes. Writes nothing."""
     recipe_open_stage.value = key
 
 
 def close_recipe_row(data=None) -> None:
-    """Closes the Recipe tab's open row (design pass 11 §2), at Escape in the
+    """Closes the Recipe tab's open row, at Escape in the
     row or a click outside the tab's table, which window.vue reads and sends
     with no data. Writes nothing."""
     recipe_open_stage.value = None
 
 
 def choose_from_recipe(item: dict, period_file: str) -> None:
-    """An item of the Recipe tab's stage list chosen (unit N, Task 5; design
-    pass 10 §7): the list closes, and the item is added to the list of
+    """An item of the Recipe tab's stage list chosen:
+    the list closes, and the item is added to the list of
     stages of the period file `period_file` as a drop of it on the first
     period that list writes adds it (`trellis.list_period`), a gesture of
     the kind `dropped` named by the reading the trellis view holds, so that
@@ -3237,7 +2644,7 @@ def choose_from_recipe(item: dict, period_file: str) -> None:
 
 
 def on_selected(data: dict) -> None:
-    """A selection links the view, panel and editor (spec 0.4 §2.5).
+    """A selection links the view, panel and editor.
     A user click moves the editor; a user null selection clears the
     linked surfaces without changing the editor's text or cursor."""
     node_id = data.get("nodeId")
@@ -3245,11 +2652,10 @@ def on_selected(data: dict) -> None:
         if data.get("origin") == "user":
             selected.value = None
             cursor_block.value = None
-            block_nodes.value = []
         return
     graph_id = data.get("graphId") or graph.value
     selected.value = {"nodeId": node_id, "graphId": graph_id}
-    # a box selected ends the selection of a join wire (J-D39)
+    # a box selected ends the selection of a join wire
     chosen_join.value = None
     # in the trellis view a selection is described in the panel alone; its
     # buttons open an occurrence's stage file
@@ -3272,17 +2678,17 @@ def on_selected(data: dict) -> None:
 
 
 def on_opened(data: dict) -> None:
-    """A double click on a node of the view (AMD-MI-002 §3 rule 2, A2-D2):
+    """A double click on a node of the view:
     in the trellis view, the stage file of the occurrence that holds the
     node opens bound as that occurrence (`open_occurrence`), at the header
     of the node's block where the package's `node_place` names one, as for
     a box or a builder of the occurrence, and at no block otherwise, as for
     the occurrence's own layer. The node is selected first, as the double
     click's first click selects it in the viewer, so that a step back
-    returns to the trellis with that node selected (rule 4). A node that
+    returns to the trellis with that node selected. A node that
     `node_place` places in no occurrence, as a period's own layer and a
     boundary marker of the trellis, where data enter or leave the drawn
-    range (design pass 10 §6), changes nothing, and so do a node the view
+    range, changes nothing, and so do a node the view
     does not hold and a double click in a stage's view."""
     held = trellis_shown.value
     node_id = data.get("nodeId")
@@ -3300,7 +2706,7 @@ def on_opened(data: dict) -> None:
 
 
 def on_refused(data: dict) -> None:
-    """The region's exact refusal stands until a successful layout (G-D9)."""
+    """The region's exact refusal stands until a successful layout."""
     diagnostic = model.Diagnostic(
         None, None, None, None, None, data["sentence"], None, None,
         "Choose another graph or direction to request a new layout.",
@@ -3314,8 +2720,8 @@ def on_refused(data: dict) -> None:
 
 
 def on_select_field(data: dict) -> None:
-    """A field's button in the Fields tab, clicked or given Enter (spec 0.4
-    §§2.5 and 5.5; G-D7; unit R, review 13): the editor moves to `line`,
+    """A field's button in the Fields tab, clicked or given Enter:
+    the editor moves to `line`,
     the header that first lists the field, where the row names one, and
     the field's box is selected in the initial diagram shown, where it
     holds the box; the field's identity is the box's id. Before a box is
@@ -3337,21 +2743,16 @@ def on_select_field(data: dict) -> None:
     if line:
         spans = _spans_of_the_text(current) if held else None
         if spans is not None:
-            block = model.block_at(spans, int(line))
-            cursor_block.value = block
+            cursor_block.value = model.block_at(spans, int(line))
             cursor_line.value = int(line)
-            shown_nodes = level_collection(current)
-            block_nodes.value = (
-                model.nodes_of_block(shown_nodes, graph.value, block) if block else []
-            )
         goto_line(int(line), 1)
     if held:
         select_node(identity, graph.value)
 
 
 def _selected_field() -> str | None:
-    """The selected initial-diagram node's identity for the Fields row
-    (spec 0.4 §2.5; G-D7), or None in another graph."""
+    """The selected initial-diagram node's identity for the Fields row,
+    or None in another graph."""
     selection = selected.value
     if selection is not None and selection["graphId"] in INITIAL_IDS.values():
         return selection["nodeId"]
@@ -3359,7 +2760,7 @@ def _selected_field() -> str | None:
 
 
 def on_processed(data: dict) -> None:
-    """A successful layout ends drawing and clears the region's refusal (G-D9)."""
+    """A successful layout ends drawing and clears the region's refusal."""
     layout_refusal.value = None
     drawing.value = False
 
@@ -3372,13 +2773,13 @@ def on_cursor(data: dict) -> None:
     the line with the column for the panel's view of the name under the
     cursor (`NameView`), which the panel reads in the shown object's own
     text. When the cursor then enters a block of the spans that match the
-    editor's text (`_spans_of_the_text`), the panel lists the block's nodes
-    in the graph shown and the view selects the first of them, unless the
-    block has none there or the selected node is one of them; when it
-    leaves every block, the list is emptied. While the open file's last
-    outcome is refused, the cursor stands in a text the shown object does
-    not hold: the list is emptied and no node is selected (unit K, Task
-    13)."""
+    editor's text (`_spans_of_the_text`), the block is recorded, whose
+    boxes in the graph shown the panel lists (`_boxes_of_block`), and the
+    view selects the first of them, unless the block has none there or the
+    selected node is one of them; when it leaves every block, no block is
+    recorded. While the open file's last outcome is refused, the cursor
+    stands in a text the shown object does not hold: no block is recorded
+    and no node is selected."""
     if not _event_is_current(data):
         return
     if view_mode.value == "trellis":
@@ -3390,7 +2791,6 @@ def on_cursor(data: dict) -> None:
     cursor_place.value = (data["line"], data.get("column") or 1)
     result = _result_of(open_path.value)
     if result is not None and result.stale:
-        block_nodes.value = []
         cursor_block.value = None
         return
     spans = _spans_of_the_text(current)
@@ -3399,14 +2799,10 @@ def on_cursor(data: dict) -> None:
     block = model.block_at(spans, data["line"])
     if block == cursor_block.value:
         return
-    # the nodes are written before the block, so that no render lists the
-    # nodes of a block the cursor has left
     if block is None:
-        block_nodes.value = []
         cursor_block.value = None
         return
     nodes = model.nodes_of_block(level_collection(current), graph.value, block)
-    block_nodes.value = nodes
     cursor_block.value = block
     chosen = selected.value
     outside = (
@@ -3444,32 +2840,31 @@ def switch_graph(name: str) -> None:
     withdraw_gesture()
     selected.value = None
     cursor_block.value = None
-    block_nodes.value = []
 
 
-# the options of the graph's header's two selects, AAS's words (R-D56): the
+# the options of the graph's header's two selects: the
 # kind of graph of a stage's view, and the direction
 GRAPH_KINDS = ("operator", "initial")
 DIRECTIONS = ("backward", "forward")
 
 
 def kind_of(graph_id: str) -> str:
-    """R-D56. The kind of the graph `graph_id` of a stage's view: `initial`
+    """The kind of the graph `graph_id` of a stage's view: `initial`
     for a graph of INITIAL_IDS, the initial diagrams, `operator`
     otherwise."""
     return "initial" if graph_id in INITIAL_IDS.values() else "operator"
 
 
 def direction_of(graph_id: str) -> str:
-    """Spec 0.4 §2.1; G-D16. The direction of the graph `graph_id`, `backward` or `forward`: the
+    """The direction of the graph `graph_id`, `backward` or `forward`: the
     key of INITIAL_IDS that names it, else the id itself."""
     return next((key for key, value in INITIAL_IDS.items() if value == graph_id), graph_id)
 
 
 def graph_id_of(kind: str, direction: str) -> str:
-    """R-D56. The id of the graph of the kind `kind` in `direction`, of a
+    """The id of the graph of the kind `kind` in `direction`, of a
     stage's view and of the trellis alike: the initial diagram of the
-    direction for `initial` (design pass 14 §7) and the builders graph, the
+    direction for `initial` and the builders graph, the
     direction's own id, for `operator`."""
     return INITIAL_IDS[direction] if kind == "initial" else direction
 
@@ -3477,25 +2872,35 @@ def graph_id_of(kind: str, direction: str) -> str:
 def hold_initial_diagrams() -> None:
     """The trellis's two initial diagrams computed and held with the
     trellis shown, once the Initial view is chosen in the trellis
-    (`trellis.with_initial_diagrams`; design pass 14 §7; S-D30): the view
+    (`trellis.with_initial_diagrams`): the view
     shown and the outcome that answered it take the extended view, so that
     the Problems mark keeps listing the reading's refusals; nothing where no
-    trellis is shown or it holds them already."""
-    held, outcome = trellis_shown.value, trellis_outcome.value
-    if held is None or trellis.holds_initial_diagrams(held):
-        return
-    shown = trellis.with_initial_diagrams(held)
-    trellis_shown.value = shown
-    if outcome is not None and outcome.shown is held:
-        trellis_outcome.value = outcome._replace(shown=shown)
+    trellis is shown or it holds them already. The diagrams are computed
+    outside LOOP_LOCK and written under it, only while the trellis shown is
+    still the one they were computed for: where the trellis's task has
+    recorded a newer reading meanwhile, they are computed again for that
+    reading, so that a newer reading is never replaced by an older one.
+    The callers, `choose_kind` and `run_trellis`, do not hold the lock."""
+    held = trellis_shown.value
+    while held is not None and not trellis.holds_initial_diagrams(held):
+        extended = trellis.with_initial_diagrams(held)
+        with LOOP_LOCK:
+            standing = trellis_shown.value
+            if standing is held:
+                trellis_shown.value = extended
+                outcome = trellis_outcome.value
+                if outcome is not None and outcome.shown is held:
+                    trellis_outcome.value = outcome._replace(shown=extended)
+                return
+        held = standing
 
 
 def choose_kind(kind: str | None) -> None:
-    """The header's select `graph` (R-D56; amendment 02 ruling 4), in a
-    stage's view and in the trellis view (design pass 14 §7; S-D12): the
+    """The header's select `graph`, in a
+    stage's view and in the trellis view: the
     graph of `kind` in the direction shown; in the trellis, `initial`
     first computes the trellis's initial diagrams where the view shown
-    lacks them (`hold_initial_diagrams`; S-D30). The change is kept in the
+    lacks them (`hold_initial_diagrams`). The change is kept in the
     place shown and makes no place of the history, so that ← shows the
     place left before it."""
     if kind in GRAPH_KINDS:
@@ -3506,9 +2911,9 @@ def choose_kind(kind: str | None) -> None:
 
 
 def choose_direction(direction: str | None) -> None:
-    """The header's select `direction` (R-D56; amendment 02 ruling 4): the
+    """The header's select `direction`: the
     graph of the kind shown in `direction`, in a stage's view and in the
-    trellis view alike (design pass 14 §7). The change makes no place of the
+    trellis view alike. The change makes no place of the
     history."""
     if direction in DIRECTIONS:
         switch_graph(graph_id_of(kind_of(graph.value), direction))
@@ -3528,7 +2933,7 @@ def toggle_types() -> None:
 def toggle_notes() -> None:
     """Draws every note as written when the notes stand behind their
     glyphs, and draws each behind its glyph again when they are drawn as
-    written (the tab row's `Notes`; design pass 10 §§4 and 9)."""
+    written (the tab row's `Notes`)."""
     show_notes.value = not show_notes.value
 
 
@@ -3542,15 +2947,15 @@ def toggle_overlays() -> None:
 def toggle_builders() -> None:
     """Shows the operative builders while the declared builders are shown,
     and the declared builders while the operative ones are (the layers
-    button; SE-6). A selected node that the collection of the level now
+    button). A selected node that the collection of the stage now
     shown does not hold is replaced by the layer of its builder, which both
-    levels hold, so that Details describes a node the graph holds (SE-7)."""
+    stages hold, so that Details describes a node the graph holds."""
     builders_operative.value = not builders_operative.value
     current, chosen = shown.value, selected.value
     if current is None or current.declared is None or chosen is None:
         return
     graph_id, node_id = chosen["graphId"], chosen["nodeId"]
-    # a layer is a builder's namespace, which both levels hold
+    # a layer is a builder's namespace, which both stages hold
     if node_id.endswith(LAYER_ID_ENDING):
         return
     held = {
@@ -3565,9 +2970,9 @@ def toggle_builders() -> None:
 
 
 def level_collection(current: Shown | None) -> dict | None:
-    """The collection the view shows of the stage `current`: the declared
-    builders' (`Shown.declared`) while the layers button is off and a bound
-    method block opens a builder, and otherwise its collection (SE-7)."""
+    """The collection the view shows of the stage `current`: that of the
+    stage as declared (`Shown.declared`) while the layers button is off and
+    a methods source was bound, and otherwise its collection."""
     if current is None:
         return None
     if current.declared is not None and not builders_operative.value:
@@ -3576,13 +2981,12 @@ def level_collection(current: Shown | None) -> dict | None:
 
 
 def level_stage(current: Shown):
-    """The stage version whose builders the view shows of `current`
-    (`model.at_level`): the version `stage.declared` reads while the
-    declared builders of a stage with two levels are shown, and otherwise
-    the stage."""
-    return model.at_level(
-        current.stage, builders_operative.value or current.declared is None
-    )
+    """The stage whose builders the view shows of `current`: the stage as
+    declared (`Shown.declared_stage`) while the layers button is off and a
+    methods source was bound, and otherwise the stage."""
+    if current.declared_stage is not None and not builders_operative.value:
+        return current.declared_stage
+    return current.stage
 
 
 def toggle_sheet(name: str) -> None:
@@ -3637,13 +3041,13 @@ def unified_diff(disk_text: str | None, buffer_text: str) -> str:
     return "\n".join(lines) or "the two texts are equal"
 
 
-# --- git and the forms (unit C, specification §4 and §5) ---
+# --- git and the forms ---
 
 
 def open_form(kind: str, fill: dict | None = None) -> None:
     """Opens the form `kind` over the window, with no refusal standing, and
     with `fill`, what a drop on the trellis graph filled in, or none
-    (`form_fill`; spec 0.4 §§3.5, 3.6)."""
+    (`form_fill`)."""
     form_error.value = ""
     form_fill.value = fill
     variant_pending.value = None
@@ -3660,7 +3064,7 @@ def close_form() -> None:
 
 
 def open_commit(message: str = "") -> None:
-    """Opens the commit form over the tab's folder (specification §5): the
+    """Opens the commit form over the tab's folder: the
     changes git reports under the folder, each named, and `message` in the
     message box; the paths are listed before the commit runs."""
     commit_changes.value = model.git_changes(tab_folder.value)
@@ -3671,7 +3075,7 @@ def open_commit(message: str = "") -> None:
 
 def open_adoption_commit(record: dict) -> None:
     """Opens the commit form after a recorded adoption of a job's returned
-    files (amendment 06 §2 item 23): the message `returned.commit_offer`
+    files: the message `returned.commit_offer`
     answers, and every change git reports but the files the adoption wrote
     left out; nothing is committed until `commit` is pressed. Does nothing
     for an adoption that is not recorded as adopted."""
@@ -3707,14 +3111,14 @@ def toggle_commit_path(path: str) -> None:
 @solara.lab.task
 def git_task(kind: str, message: str = "", paths: tuple = ()) -> model.GitResult:
     """One git command for the tab's folder, run in a thread, so that
-    git's line is blocked while it runs and the rest of the page is not
-    (specification §5): `commit`, the path-limited commit of `paths` with
+    git's line is blocked while it runs and the rest of the page is not:
+    `commit`, the path-limited commit of `paths` with
     `message`, or `push`, the push of the current branch. Git's own
     sentence is recorded afterwards as the answer to the command
     (`git_answer`), with whether git refused it, and the tree and git's
     summary are read again: git's line prints the sentence of a command
     git did not refuse, and the list under the error mark holds that of a
-    refused one (AMD-MI-002 §6a rule 1). Where git refuses a commit without
+    refused one. Where git refuses a commit without
     writing a reason, the answer holds the words that say so, whether the
     commit form is open or closed. For a commit, the commit form, where it
     is still open, closes when git answers ok; when git refuses, it stays
@@ -3765,15 +3169,14 @@ def submit_commit() -> None:
 
 def run_export() -> None:
     """Writes the held trellis in the trellis view, or the shown stage,
-    under model-explorer/ with its record (specification §5; spec 0.4 §4;
-    G-D10). The trellis record names its source, drawing restriction and
+    under model-explorer/ with its record.
+    The trellis record names its source, drawing restriction and
     held file digests, and marks each input the reading took from an
-    unsaved buffer (brief rule 5); the whole trellis is exported. The stage
+    unsaved buffer; the whole trellis is exported. The stage
     record names its occurrence, held source digests and unsaved buffer
     state. Both records name the direction shown. Git's line names the
     source and record. An operating-system or missing-package refusal is
-    recorded in `git_answer` for the error mark's list (AMD-MI-002 §6a rule
-    1)."""
+    recorded in `git_answer` for the error mark's list."""
     current = shown.value
     held_trellis = trellis_shown.value if view_mode.value == "trellis" else None
     if view_mode.value == "trellis":
@@ -3829,7 +3232,7 @@ def _current_construction(current: Shown | None, result: Outcome | None) -> bool
     file's buffer at its current revision, and `result`, the loop's outcome
     for the open file, is of that revision and lists no refusal. The one
     statement of this condition, which `paper_offered` and `goto_entries`
-    read (ruling R-P10)."""
+    read."""
     path = open_path.value
     held = buffers.value.get(path) if path is not None else None
     return (
@@ -3844,13 +3247,12 @@ def _current_construction(current: Shown | None, result: Outcome | None) -> bool
 
 
 def paper_offered(current: Shown | None, result: Outcome | None) -> bool:
-    """Whether Details offers `paper` (spec 0.4 §5.5; brief rule 7; R-D17,
-    R-D25, R-D41): in the stage view, with a piece selected, while the
+    """Whether Details offers `paper`:
+    in the stage view, with a piece selected, while the
     stage shown is the construction of the open file's buffer at its
     current revision with no refusal standing (`_current_construction`),
     the buffer holds the file's saved text, the view is not dimmed, and the
-    folder holds no `paper/<stage>.md`. Otherwise the button is omitted
-    (spec 0.4 §6)."""
+    folder holds no `paper/<stage>.md`. Otherwise the button is omitted."""
     if view_mode.value != "stage" or selected.value is None:
         return False
     if not _current_construction(current, result) or result.stale:
@@ -3863,14 +3265,14 @@ def paper_offered(current: Shown | None, result: Outcome | None) -> bool:
 
 def run_paper() -> None:
     """Writes `paper/<stage>.md` and `paper/<stage>.svg` for the stage
-    shown while `paper_offered` holds (`model.write_paper`; spec 0.4 §5.5;
-    brief rule 7; R-D37), then reads the folder again, so that the tree
-    lists the files and the button is omitted (R-D41). The answer is
+    shown while `paper_offered` holds (`model.write_paper`),
+    then reads the folder again, so that the tree
+    lists the files and the button is omitted. The answer is
     recorded in `git_answer` under the command `paper`, as `run_export`
-    records its own (R-D42): `paper/<name>.md written with
+    records its own: `paper/<name>.md written with
     paper/<name>.svg`; or, where the package refuses the drawing or the
     operating system refuses the write, its sentence with nothing added,
-    which stands in the list under the error mark (AMD-MI-002 §6a rule 1).
+    which stands in the list under the error mark.
     Where the Markdown file exists already, nothing is written or
     recorded."""
     current = shown.value
@@ -3943,17 +3345,18 @@ def _unsaved_sentence(paths) -> str | None:
 
 
 def open_model(path) -> None:
-    """Makes the folder `path` the tab's model folder (specification §4:
-    the editor opens the recipe of the folder "new trellis" wrote): the
+    """Makes the folder `path` the tab's model folder
+    (the editor opens the recipe of the folder "new trellis" wrote): the
     buffers, the loop's results, the view, the selection, the cursor's
-    block, line and column, the choice, the tree's open folders, a close
-    waiting on the editor, the Matsya window's exchanges, the
+    block, line and column, the sheet shown (`_clear_open_file_state`), the
+    choice, the tree's open folders, a switch or a close waiting on the
+    editor, the Matsya window's exchanges, the
     classification table's note of its last change, the value tabs' refused
     write, the answer to the last command of git's line, the tab's gestures
     that edited several files (`gesture_steps`), the files listed to
-    delete on save (`deleting`; unit L, Task 25), and the tab's
+    delete on save (`deleting`), and the tab's
     history of places with the place it asked
-    of the view (AMD-MI-002 §3 rule 4, A2-D5) of the folder left are
+    of the view of the folder left are
     cleared, and so are its trellis and what depends on it
     (`_clear_trellis`), the source, the restriction with its text and its
     refusal, and the digests the watcher recorded when it last bound the
@@ -3974,15 +3377,13 @@ def open_model(path) -> None:
         conflict.value = None
         compare_open.value = False
         overwrite_pending.value = False
-        # the gestures of the folder left, which name its files (unit L,
-        # Task 17)
+        # the gestures of the folder left, which name its files
         gesture_steps.value = ()
         gesture_undoing.value = None
-        # the files of the folder left that a save would delete (unit L,
-        # Task 25)
+        # the files of the folder left that a save would delete
         deleting.value = ()
         # the trellis of the folder left, and its source, view and
-        # restriction (unit B)
+        # restriction
         _clear_trellis()
         source.value = None
         view_mode.value = "stage"
@@ -3994,12 +3395,8 @@ def open_model(path) -> None:
         # nothing: `run_trellis` records an outcome only while the count it
         # read at its start stands
         trellis_rebuild.value = trellis_rebuild.value + 1
-    selected.value = None
-    cursor_block.value = None
-    cursor_line.value = None
-    cursor_place.value = None
-    block_nodes.value = []
-    sheet_open.value = None
+    # the view is the stage's now, so that the selection is cleared too
+    _clear_open_file_state()
     open_folders.value = ()
     pending_goto.value = None
     closing.value = None
@@ -4009,7 +3406,7 @@ def open_model(path) -> None:
     matsya_window.clear_conversation()
     # the sentences of the BellmanType panel name their files by their
     # paths in the folder left, which a file of the new folder may also
-    # have (T-C8)
+    # have
     table_note.value = None
     value_note.value = None
     # the places of the folder left
@@ -4027,9 +3424,9 @@ def submit_new_trellis(
     `parent`, the path the form's field holds, read without the spaces
     around it and from `~`, the home folder, which the form fills with the
     folder that holds the tab's, so that the new model stands beside the
-    open one (unit L, Task 13; C-R7 amended) (`creation.create_trellis`),
-    the stage keys `terminal` standing in the terminal period alone (unit
-    K, Task 12), opens it in the tab (`open_model`) and opens its recipe as
+    open one (`creation.create_trellis`),
+    the stage keys `terminal` standing in the terminal period alone,
+    opens it in the tab (`open_model`) and opens its recipe as
     a click on it in the tree does (`open_from_tree`): the new folder's
     trellis in the view and the recipe's text in the editor. For a model
     with templates, the commit form offers the first commit. An empty
@@ -4066,7 +3463,7 @@ def submit_new_trellis(
         return
     open_model(created.folder)
     open_from_tree(creation.factory_path(creation.RECIPE))
-    if stages:
+    if stages and not model.git_absent():
         open_commit(f"New trellis {created.folder.name} from templates of the application corpus")
     else:
         close_form()
@@ -4074,7 +3471,7 @@ def submit_new_trellis(
 
 def open_model_above(path: str) -> None:
     """The button `open <name>` beside the note of a model's `declaration/`
-    opened by itself (unit L, Task 28; AAS, L-D23): makes the model folder
+    opened by itself: makes the model folder
     `path`, the folder above, the tab's folder (`open_model`), as "new
     trellis" makes the folder it wrote, closes the list under the error
     mark, whose line the change of folder removes, and opens the folder's
@@ -4099,7 +3496,7 @@ def open_returned(path: str) -> None:
     to the tab's folder, under `model.OUTPUT_FOLDER`, the tab's model
     folder, a model of its own with its own recipe, dependencies and
     bindings (`open_model`), and opens its first file (`first_file`), as
-    `open_model_above` opens a folder (amendment 06 §2 item 21); the copy is
+    `open_model_above` opens a folder; the copy is
     read-only (`model.read_only`). Does nothing while a buffer holds unsaved
     text, which `open_model` would discard, or for a path that is no saved
     copy."""
@@ -4116,7 +3513,7 @@ def open_returned(path: str) -> None:
 
 def _recipe_shown() -> str | None:
     """The name, in the factory's folder, of the recipe the tab shows, the
-    context of every view (spec 0.4 §3.5; AMD-MI-002 §3 rule 1): the tab's
+    context of every view: the tab's
     source, or the folder's first source where none is chosen yet, where
     that source is a recipe; None where it is a trellis file or the folder
     has no source."""
@@ -4134,7 +3531,7 @@ def _form_recipe() -> str:
 
 
 def submit_add_stage(template, key: str, period_file: str, entry: str = "") -> None:
-    """The button of the form "add stage" (spec 0.4 §3.5; brief rule 9): a
+    """The button of the form "add stage": a
     gesture of the kind `form` (`_submit_form`) whose writer is
     `creation.add_stage` with the recipe the form edits (`_form_recipe`),
     so that the edits of the recipe, the period's list and, where the folder
@@ -4142,13 +3539,13 @@ def submit_add_stage(template, key: str, period_file: str, entry: str = "") -> N
     and the template's stage file and companions are written to disk once
     those edits are applied. `template` is a template's id, or the template
     of a stage folder of the disk that the form from a folder read
-    (`creation.folder_template`; unit K's decision K-D26), copied by the same
+    (`creation.folder_template`), copied by the same
     writer. The period's list is the `stages` of the entry
     `entry` of `period_file`, the empty address for a period file, as a
     drop fills it in. The status line also names the joins that entries
     already written give the new stage by its fields' names, read on the
-    trellis shown (`trellis.added_stage_joins`; unit L, Task 14; defect 16
-    of the UX simulation). A refusal stands in the form, and nothing is
+    trellis shown (`trellis.added_stage_joins`).
+    A refusal stands in the form, and nothing is
     written."""
     root, recipe_name, typed = tab_folder.value.root, _form_recipe(), key.strip()
     shown = trellis_shown.value
@@ -4166,12 +3563,12 @@ def submit_add_stage(template, key: str, period_file: str, entry: str = "") -> N
 
 
 def submit_new_stage(key: str, period_file: str | None = None) -> None:
-    """The button of the form "new stage" (unit K's decision K-D7): a
+    """The button of the form "new stage": a
     gesture of the kind `form` whose writer is `creation.new_stage` with
     the recipe the form edits (`_form_recipe`), so that the stage's row
     goes into the recipe's buffer and, where the folder holds it, its slots
     into answers.yml's, by the steps of a gesture, as "add stage" writes
-    them (spec 0.4 §3.5); the empty stage file is written to disk once
+    them; the empty stage file is written to disk once
     those edits are applied, the edited files are then written to disk too,
     so that the stage file and its row are saved in one change, the author
     having asked for the file. If the author chooses `period_file`, the
@@ -4195,7 +3592,7 @@ def submit_new_stage(key: str, period_file: str | None = None) -> None:
 
 
 def submit_add_period(label: str, keys, at: int | None = None) -> None:
-    """The button of the form "add period" (spec 0.4 §3.6; brief rule 9): a
+    """The button of the form "add period": a
     gesture of the kind `form` whose writer is `creation.add_period` with
     the recipe the form edits, so that the edits of the trellis file, the
     recipe and, where the folder holds it, answers.yml go into their
@@ -4204,7 +3601,7 @@ def submit_add_period(label: str, keys, at: int | None = None) -> None:
     index `at` between two periods, as the `+ period` control fills it in;
     the one inter-period mapping that stands for every pair is then kept
     where the package admits it at both new pairs of the trellis shown
-    (`trellis.standing_mapping_joins`; unit L, Task 19). Refused as
+    (`trellis.standing_mapping_joins`). Refused as
     `submit_add_stage` is."""
     root, recipe_name = tab_folder.value.root, _form_recipe()
     chosen, shown = list(keys), trellis_shown.value
@@ -4258,12 +3655,12 @@ def submit_new_variant(
     refresh_folder()
     open_from_tree(written[0])
 
-# --- the gestures of the trellis graph (unit J) ---
+# --- the gestures of the trellis graph ---
 
 
 def unsaved_texts() -> dict[str, trellis.Unsaved]:
-    """The tab's unsaved buffers as the trellis's reading is given them
-    (spec 0.4 §3.1; brief rule 2, J-D2): for each buffer of `buffers` that
+    """The tab's unsaved buffers as the trellis's reading is given them:
+    for each buffer of `buffers` that
     differs from its file (`_dirty`), its text and revision, by the file's
     resolved path as a string. No file is read to fill the mapping."""
     root = tab_folder.value.root
@@ -4277,8 +3674,8 @@ def unsaved_texts() -> dict[str, trellis.Unsaved]:
 def read_checklist() -> None:
     """Reads the checklist of the tab's folder again (`creation.checklist`),
     the text of each unsaved buffer read in place of its file, so that a
-    connector typed into a buffer and not saved is no longer counted (spec
-    0.4 §3.3; unit J's plan, Task 10, item 1): called by `refresh_folder`,
+    connector typed into a buffer and not saved is no longer counted:
+    called by `refresh_folder`,
     by `on_change` and where a gesture edits the buffers of files the editor
     does not hold (`apply_edits`)."""
     texts = trellis.texts_of(unsaved_texts())
@@ -4287,13 +3684,13 @@ def read_checklist() -> None:
 
 def _texts_within(unsaved: dict, paths) -> dict[str, str]:
     """The texts of the unsaved buffers `unsaved` whose resolved path, as a
-    string, is one of `paths` (ruling J-P2)."""
+    string, is one of `paths`."""
     named = set(paths)
     return {path: held.text for path, held in unsaved.items() if path in named}
 
 
 def unsaved_inputs() -> tuple:
-    """The fourth value of the trellis's task (brief rule 5; ruling J-P2):
+    """The fourth value of the trellis's task:
     the sorted `(path, revision)` of each unsaved buffer whose resolved path
     is among the files of the last outcome (`trellis_seen`) that the
     reading can take from a buffer (`TrellisOutcome.takeable`); while no
@@ -4311,12 +3708,12 @@ def unsaved_inputs() -> tuple:
 
 # The file the last gesture of the trellis graph edited and its text before
 # and after the edit, {"path", "before", "after"}, the path relative to the
-# folder; or None (spec 0.4 §3.3; brief rule 8). The steps of a gesture set
+# folder; or None. The steps of a gesture set
 # it once the editor has answered, and a change of source clears it;
 # `_gesture_place` and `trellis_diagnostics` read it.
 gesture_made = solara.reactive(None)
 
-# the label of the button that restores the text before a gesture (brief §5)
+# the label of the button that restores the text before a gesture
 TAKE_THE_LINE_OUT = "take the line out"
 
 
@@ -4337,14 +3734,14 @@ def _gesture_place() -> tuple[str, int] | None:
     in the text the gesture made (`trellis.typed_line`), while the file's
     buffer holds that text and no trellis drawn was read from it; None
     otherwise. A refusal of the trellis's reading then stands at that line,
-    whatever entry the package's address names, since spec 0.4 §3.1 links a
+    whatever entry the package's address names, since the page links a
     refused drag to the typed line and places the button `take the line
-    out` there (J-I53); once a reading of the gesture's text stood and drew
+    out` there; once a reading of the gesture's text stood and drew
     the trellis, a later refusal is that of another edit, and stands at
     the package's place. A reading of the gesture's text that the package
     refused to draw, as under a cycle the gesture closed, keeps the place,
     so that the refusal of the drawing stands at the typed line with the
-    button (Model Interface 0.9 §3)."""
+    button."""
     made = gesture_made.value
     if made is None:
         return None
@@ -4363,8 +3760,8 @@ def _gesture_place() -> tuple[str, int] | None:
 
 def trellis_diagnostics(path: str | None) -> list[dict]:
     """The trellis's diagnostics as the editor's diagnostics of the file
-    `path`, relative to the folder (spec 0.4 §3.1, §3.3; brief rule 8;
-    ruling J-P15; Model Interface 0.9 §3): the refusal of the trellis's
+    `path`, relative to the folder:
+    the refusal of the trellis's
     reading, or, where the reading answered a trellis the package refused
     to draw, the refusal of the drawing, where its place is `path` with a
     line, one record of `editor_record`'s form, the package's sentence
@@ -4378,7 +3775,7 @@ def trellis_diagnostics(path: str | None) -> list[dict]:
     action `take the line out`: the one replacement that restores the text
     before the gesture (`trellis.restoring_edit`) and the text the gesture
     made as the document the editor must hold for the replacement to
-    apply, each with the line ends the editor's document has (J-D19), so
+    apply, each with the line ends the editor's document has, so
     that the undo restores the preceding text and, once the trellis is read
     again, the preceding drawing. At the next change event of another text
     the record returns to the package's place and the action is
@@ -4432,22 +3829,22 @@ def trellis_diagnostics(path: str | None) -> list[dict]:
     return records
 
 
-# The editor's answer to the last change of its property `edit` (spec 0.4
-# §3.3; brief rule 7): {"path", "n", "applied"}, the path of the document
+# The editor's answer to the last change of its property `edit`:
+# {"path", "n", "applied"}, the path of the document
 # the editor held, the request's counter and whether the edit applied; or
 # None before the first answer.
 edit_answer = solara.reactive(None)
 
 
 def on_applied(data: dict) -> None:
-    """The editor's event `applied` (brief rule 7; J-D12, J-D30), sent once
+    """The editor's event `applied`, sent once
     for each request of `edit_request`, a request with no edits included:
     its path, its counter `n` and its answer are recorded in `edit_answer`;
     the undo of a gesture that waits for the answer to its request takes it
-    (`_follow_undoing`; unit L, Task 17), and so does the gesture that waits
+    (`_follow_undoing`), and so does the gesture that waits
     for the answer to its request (`continue_gesture`). The answer to a
     request of the classification table is recorded too, and nothing reads
-    it (J-D13)."""
+    it."""
     edit_answer.value = {
         "path": data.get("path"),
         "n": data.get("n"),
@@ -4459,28 +3856,28 @@ def on_applied(data: dict) -> None:
 
 def use_gesture_properties(in_trellis: bool, held) -> tuple:
     """The graph region's properties `unjoined`, `reading`, `stages`,
-    `adds` and `joins` (spec 0.4 §§3.2, 3.3, 3.5, 3.6; unit J's plan, Tasks
-    9, 15 and 19), for the component that calls it, since it holds a memo:
+    `adds` and `joins`,
+    for the component that calls it, since it holds a memo:
     where the view shows the forward graph of the trellis `held`
     (`in_trellis`), the last reading was not refused and every input of
     `held` holds the text the reading took, read with the tab's unsaved
     buffers (`trellis.inputs_current`), the ports a drag can take,
     `trellis.connectable_ports` answers with those buffers, the unjoined
-    ports and the reading ports that joins reach (J-D41), the record
+    ports and the reading ports that joins reach, the record
     `trellis.reading_record` gives, the records of the stage list and the `+
     period` controls (`_drop_properties`), and the join wires
-    `trellis.join_wires` answers (J-D33). Where the last reading stands
+    `trellis.join_wires` answers. Where the last reading stands
     refused and every file it read holds the text it read
     (`_refused_standing`), `held` being the last graph the package
     constructed, the record of that graph's reading and the records of the
     stage list read with the tab's unsaved buffers, so that a period's `+
     stage` opens its list there and a drop edits the texts as any drop
-    does (unit L, Task 14; defect 2 of the UX simulation), and no ports, no
+    does, and no ports, no
     controls and no join wires. Where the view shows the backward graph
     under the same conditions, the records of its cables alone
     (`trellis.join_wires` with that graph), which a click selects for
     Details, and no ports, no reading, no list and no controls, so that no
-    gesture acts there (design pass 10 §8). Five None otherwise, so that no
+    gesture acts there. Five None otherwise, so that no
     other graph can be connected, take a drop or lose a join. The ports, the list, the
     controls and the join wires are computed once for each trellis held,
     and the list while a reading stands refused once for each refused
@@ -4488,8 +3885,7 @@ def use_gesture_properties(in_trellis: bool, held) -> tuple:
     function of the trellis and of that reading alone."""
     # the graph of the trellis shown, `forward` or `backward`; the backward
     # graph is given its cables' records alone, so that a selected cable
-    # reveals its route in Details and no gesture acts there (design pass 10
-    # §§6 and 8; unit N, Task 7)
+    # reveals its route in Details and no gesture acts there
     direction = (graph.value if in_trellis and held is not None and held.view_refusal is None
                  and trellis.has_occurrences(held) and graph.value in ("forward", "backward")
                  else None)
@@ -4526,8 +3922,8 @@ def _refused_standing():
     refused, a graph the package constructed earlier is shown, and every
     file the reading read holds the text it read, compared as the watcher
     compares them (`_watch_trellis`): the unsaved text of a file the
-    reading can take from a buffer, and every other file on disk (unit L,
-    Task 14). None otherwise, a reading of new texts pending among them."""
+    reading can take from a buffer, and every other file on disk.
+    None otherwise, a reading of new texts pending among them."""
     outcome = trellis_outcome.value
     if outcome is None or outcome.refusal is None or trellis_shown.value is None:
         return None
@@ -4537,8 +3933,8 @@ def _refused_standing():
 
 def _drop_properties(held, texts: dict) -> tuple[dict | None, list | None]:
     """The graph region's properties `stages` and `adds` for the trellis
-    `held`, read with the mapping of unsaved texts `texts` (spec 0.4 §§3.5,
-    3.6): the records of the stage list (`trellis.stage_items`) and the `+
+    `held`, read with the mapping of unsaved texts `texts`:
+    the records of the stage list (`trellis.stage_items`) and the `+
     period` controls (`trellis.period_controls`), for a trellis written as
     records and for a trellis read from a recipe whose writers can extend it
     (`creation.can_add`, which asks for the recipe and the trellis file it
@@ -4551,22 +3947,22 @@ def _drop_properties(held, texts: dict) -> tuple[dict | None, list | None]:
     return trellis.stage_items(tab_folder.value, held, texts), trellis.period_controls(held)
 
 
-# The gesture of the trellis graph between its events (spec 0.4 §3.3; brief
-# rule 6, J-D12; ruling J-P6), as `switching` holds a file: {"event",
+# The gesture of the trellis graph between its events,
+# as `switching` holds a file: {"event",
 # "kind", "step", "gesture", "n", "open", "made"}, the event's record, or
 # for a form's button the form's writer as a function of the mapping of
 # unsaved texts (`_submit_form`); its kind, `connected` for a drag between
 # two ports, `dropped` for a drop, `form` for a form's button, `removed`
-# and `moved` for a join wire removed or one of its ends moved (J-D33),
-# `occurrence removed` for a stage occurrence removed from its period (unit
-# K's decision K-D14), `renamed` for the reading field of a join by
-# equal names renamed (unit L, Task 15), and `stage removed` and `period
-# removed` for a stage or a period removed from the model (unit L, Task
-# 25); the step it waits at, `event`
+# and `moved` for a join wire removed or one of its ends moved,
+# `occurrence removed` for a stage occurrence removed from its period,
+# `renamed` for the reading field of a join by
+# equal names renamed, and `stage removed` and `period
+# removed` for a stage or a period removed from the model;
+# the step it waits at, `event`
 # before the editor is asked for its text, `flushed` until the editor's
 # change event, `confirming` until the editor's answer
 # to a request that confirms the open document before the edits of closed
-# files are applied (J-D36), and `asked` until the editor's answer to the
+# files are applied, and `asked` until the editor's answer to the
 # request of the open document's edit, or of a confirmation where the open
 # document takes no edit; the `trellis.Gesture` the query answered and the
 # counter of the request asked of the editor, each None before it is
@@ -4574,23 +3970,23 @@ def _drop_properties(held, texts: dict) -> tuple[dict | None, list | None]:
 # None where none was open; and the moment of the event
 # (`time.monotonic`). A gesture whose closed files' edits were applied
 # before the open document's edit was asked also holds `undo`, what
-# `_undo_closed` needs to take them back (J-D36); a gesture asked of the
+# `_undo_closed` needs to take them back; a gesture asked of the
 # editor holds `standing`, the outcome of the refused reading on whose last
-# constructed graph a drop was made, None for any other (unit L, Task 14;
-# `_gesture_inputs_current`). None while no gesture waits.
+# constructed graph a drop was made, None for any other
+# (`_gesture_inputs_current`). None while no gesture waits.
 gesturing = solara.reactive(None)
 # The status line's text of the last gesture that wrote, {"sentence",
-# "made"}, `made` the moment it was written; or None (brief rule 7; J-D20).
-# A save that writes a file clears it (`on_save`; unit K, Task 13).
+# "made"}, `made` the moment it was written; or None.
+# A save that writes a file clears it (`on_save`).
 gesture_note = solara.reactive(None)
 # The Workbench's sentence of the last gesture that wrote nothing,
 # {"sentence", "file", "line", "made"}: the file the sentence names,
 # relative to the folder, the line of the address it names there, None
 # where it names none, and the moment of the refusal; or None. It stands in
-# the list under the error mark and nowhere else (brief rule 8; J-D20).
+# the list under the error mark and nowhere else.
 gesture_refusal = solara.reactive(None)
 # The gestures of the tab that wrote and edited several files, oldest first,
-# at most GESTURE_STEPS (unit L, Task 17; defect 6 of the UX simulation):
+# at most GESTURE_STEPS:
 # each {"key", "folder", "files", "undone"}, `key` the number with which the
 # editor's undo history marks the gesture's step in the file that was open,
 # `folder` the tab's model folder when the gesture wrote, `files` each file
@@ -4609,8 +4005,8 @@ _gesture_keys = itertools.count(1)
 # the most gestures `gesture_steps` keeps, the number of steps the editor's
 # undo history keeps (CodeMirror's `minDepth`)
 GESTURE_STEPS = 100
-# The files and folders of the tab's folder that a save deletes from disk
-# (unit L, Task 25; AAS, L-D18), each (path, key): the path relative to the
+# The files and folders of the tab's folder that a save deletes from disk,
+# each (path, key): the path relative to the
 # folder in posix form, a folder's without "/" at its end, and the key of
 # the gesture of `gesture_steps` that listed it, `remove stage` or `remove
 # period`, whose undo withdraws it, or None for one the tree's `remove`
@@ -4620,28 +4016,27 @@ GESTURE_STEPS = 100
 deleting = solara.reactive(())
 # the accessible name of the tree's control that marks a file to delete on
 # the next save, the Codicon `trash`, and the words of the one that
-# withdraws the mark, each with a capital (unit L, Task 25; design pass 8
-# §§3 and 8, item 1)
+# withdraws the mark, each with a capital
 REMOVE_FILE = "Remove"
 KEEP_FILE = "Keep"
 
 
 def withdraw_gesture() -> None:
     """Withdraws the gesture of the graph that waits between its events, so
-    that no later event of the editor continues it (brief rule 6): called
+    that no later event of the editor continues it: called
     where the source, the graph or the restriction changes, the trellis view
     left for a stage's view included (`show_stage`), and where the trellis's
     task records a trellis of another elaboration number. A writer's
     gesture, a form's or the Recipe tab's (`WRITERS`), which reads no
     graph, is not withdrawn here, nor a gesture whose closed
     files' edits are applied and which waits for the editor's answer to the
-    open document's edit, whose comparison with the graph is done (J-D36),
+    open document's edit, whose comparison with the graph is done,
     since the reading of those edits gives the trellis another number;
     `_clear_gestures` withdraws both at a change of source, and takes back
     the closed files' edits and the new files of a gesture that holds
     `undo`. A removal withdrawn so leaves the sentence "An old graph",
     which asks for it to be made again, in the list under the error mark,
-    since nothing was written (`_old_graph`; unit N, Task 5). The join wire
+    since nothing was written (`_old_graph`). The join wire
     selected, whose record names the graph left or an earlier reading, is no
     longer selected (`chosen_join`)."""
     chosen_join.value = None
@@ -4660,7 +4055,7 @@ def _clear_gestures() -> None:
     change of source
     (`_clear_trellis`), whose caller holds LOOP_LOCK. A gesture whose closed
     files' edits are applied has them and its new files taken back first
-    (`_undo_closed`; J-D36), so that it leaves nothing written."""
+    (`_undo_closed`), so that it leaves nothing written."""
     held = gesturing.value
     if held is not None and "undo" in held:
         _undo_closed(held)
@@ -4675,21 +4070,21 @@ def _begin_gesture(
     event, kind: str, opens: str | None = None, saves: bool = False, refuse=None
 ) -> None:
     """Makes `event`, of the kind `kind`, the gesture that waits, in place
-    of one that waits still (unit J's plan, review focus 5), clears the note
+    of one that waits still, clears the note
     and the sentence of the last gesture, and takes the gesture's first step
     (`continue_gesture`). `opens` is the file, relative to the folder, that
     the gesture opens in the editor once it has written, None for none
     (`_after_written`); `saves` true writes each file the gesture edits to
-    disk once it has written (`_save_written`; unit L, Task 17); `refuse`,
+    disk once it has written (`_save_written`); `refuse`,
     for a gesture of the kind `recipe`, is called with the sentence of its
-    refusal (`_refuse_writer`; design pass 9 §4). A gesture
+    refusal (`_refuse_writer`). A gesture
     replaced whose closed files' edits are applied has them and its new
-    files taken back first (`_undo_closed`; J-D36), in the holding of
+    files taken back first (`_undo_closed`), in the holding of
     LOOP_LOCK in which it is replaced, so that the editor's answer to its
     last request finds it withdrawn. In a saved copy of a job's returned
     files no gesture begins: the reason stands in the list under the error
     mark, in the form for a form's gesture, and at its control for the
-    Recipe tab's (`refuse`) (`model.read_only`; amendment 06 §2 item 21)."""
+    Recipe tab's (`refuse`) (`model.read_only`)."""
     refusal = model.read_only(tab_folder.value)
     if refusal is not None:
         gesture_note.value = None
@@ -4723,24 +4118,24 @@ def _begin_gesture(
 
 
 def on_connected(data: dict) -> None:
-    """The graph region's event `connected` (spec 0.4 §3.2; J-D17): the
+    """The graph region's event `connected`: the
     record of a drag from an unjoined writing port to a reading port of the
     forward trellis graph, `{reading, source, target, sourceHandle,
     targetHandle}`, or of the button `join` of the list a drag between two
-    frames opens, `{reading, source, target, pairs}` (unit K's decision
-    K-D8), becomes the gesture that waits (`_begin_gesture`)."""
+    frames opens, `{reading, source, target, pairs}`,
+    becomes the gesture that waits (`_begin_gesture`)."""
     _begin_gesture(data, "connected")
 
 
-# What a drop on the forward trellis graph filled in of the form it opened
-# (spec 0.4 §§3.5, 3.6; unit J's plan, Task 15): for "add stage" `{template,
+# What a drop on the forward trellis graph filled in of the form it opened:
+# for "add stage" `{template,
 # period, entry}`, the template, the name in the factory's folder of the file
 # that writes the period's list and the entry's address there, or, opened by
 # the item `From a folder…`, `{folder, period, entry}`, the folder of the
-# disk its chooser opens on in place of the template (K-D26), and, opened by
+# disk its chooser opens on in place of the template, and, opened by
 # that item in the list the button `stages` opens, `{folder, periods}`, each
 # period drawn as `{name, period, entry}`, the terminal period first, among
-# which the form's select chooses the period's list (AAS, L-D5); for "add
+# which the form's select chooses the period's list; for "add
 # period" `{head, at, keys}`, the heading's place, `before periods[5]` or
 # `between periods[3] and periods[2]`, the index the new period takes, None
 # at the earliest end, and the stages chosen; None for a form opened
@@ -4748,26 +4143,25 @@ def on_connected(data: dict) -> None:
 form_fill = solara.reactive(None)
 
 
-# The join wire of the forward trellis graph selected in the region (unit
-# J's decisions J-D33 and J-D39; amendment 02, ruling 11): {"reading",
+# The join wire of the forward trellis graph selected in the region:
+# {"reading",
 # "join"}, the record of the reading the region was given and the wire's
 # record (`trellis.join_wires`), which Details shows; or None. The region's
 # event `join-chosen` sets it, and a box selected, a change of graph, of
 # restriction or of elaboration number and a change of source clear it.
 chosen_join = solara.reactive(None)
 # the label of the button of Details that removes the join wire selected
-# (amendment 02, §6, the word of J-D33, with its capital; design pass 8 §8,
-# item 1)
+# (with its capital)
 REMOVE = "Remove"
 # the four ids by which an event names a join wire, its nodes and its ports
-# in the graph JSON (J-D33)
+# in the graph JSON
 JOIN_IDS = ("source", "sourceHandle", "target", "targetHandle")
 
 
 def on_join_chosen(data: dict) -> None:
-    """The graph region's event `join-chosen` (J-D33, J-D39): a join wire
-    of the forward trellis graph, or a cable of the backward graph (design
-    pass 10 §8), selected, `{reading, join}` with the wire's record, becomes
+    """The graph region's event `join-chosen`: a join wire
+    of the forward trellis graph, or a cable of the backward graph,
+    selected, `{reading, join}` with the wire's record, becomes
     the subject of Details, the box selected before no longer selected; a
     selection that left the wire, its `join` null, ends it."""
     join = data.get("join") if isinstance(data, dict) else None
@@ -4779,21 +4173,21 @@ def on_join_chosen(data: dict) -> None:
 
 
 def on_removed(data: dict) -> None:
-    """The graph region's event `removed` (J-D33; amendment 02, ruling 12):
+    """The graph region's event `removed`:
     Backspace or Delete on the join wire selected, while the region holds
     the focus, `{reading, join}`, becomes the gesture that waits
     (`_begin_gesture`), which takes the join's entry out of its file
     through the editor as a connector's line is typed
     (`trellis.removal_edit`); on the card of a stage occurrence selected,
-    closed or compact, `{reading, occurrence}` (unit K's decision K-D14;
-    unit N, Task 5), it becomes a gesture of the kind `occurrence removed`,
+    closed or compact, `{reading, occurrence}`,
+    it becomes a gesture of the kind `occurrence removed`,
     which takes the stage's key out of the list that writes its period by
     the same route (`trellis.occurrence_removal_edit`). The region sends
     the occurrence, or the cable of the backward graph selected, `{reading,
-    join}` (unit N, Task 7, N-I192), with no reading where the gesture
+    join}`, with no reading where the gesture
     cannot act, the graph shown being no live forward trellis graph;
     nothing is then written, and one sentence stands in the list under the
-    error mark (`_refuse_backspace`; N-D12)."""
+    error mark (`_refuse_backspace`)."""
     occurrence = isinstance(data, dict) and "occurrence" in data
     if isinstance(data, dict) and not isinstance(data.get("reading"), dict):
         _refuse_backspace(data.get("occurrence"))
@@ -4803,15 +4197,15 @@ def on_removed(data: dict) -> None:
 
 # the sentence under the error mark where Backspace on a selected stage
 # occurrence or cable cannot act, the graph shown not being the forward
-# trellis graph (unit N, Tasks 5 and 7; N-D12)
+# trellis graph
 BACKSPACE_FORWARD = "Backspace acts in the forward trellis view"
 
 
 def _refuse_backspace(occurrence) -> None:
     """Backspace or Delete on the stage occurrence whose layer's id is
     `occurrence`, `periods[2]/port___group___`, or, `occurrence` None, on a
-    cable of the backward graph (unit N, Task 7), where the region could
-    not act (unit N, Task 5; N-D12): nothing is written, and one sentence
+    cable of the backward graph, where the region could
+    not act: nothing is written, and one sentence
     stands in the list under the error mark in place of the note of the
     last gesture. In the forward trellis view, where the gesture waits for
     a reading that is not refused, the sentence of `remove stage` that
@@ -4828,16 +4222,16 @@ def _refuse_backspace(occurrence) -> None:
 
 
 def remove_occurrence(position) -> None:
-    """The control `Remove from periods` of Details of a stage occurrence
-    (unit N, Task 5; design pass 10 §7): the occurrence `position`, `(h,
+    """The control `Remove from periods` of Details of a stage occurrence:
+    the occurrence `position`, `(h,
     key)`, taken out of the list that writes its period, as Backspace on
     its selected card takes it, a gesture of the kind `occurrence removed`
     named by the reading the trellis view holds
     (`trellis.occurrence_removal_edit`), whose list being the stage's last
-    takes the recipe's row too (N-D8). Where the gesture cannot act, since
+    takes the recipe's row too. Where the gesture cannot act, since
     the trellis view holds no reading or the last reading stands refused,
     nothing is written and the sentence `stage_not_removed` stands in the
-    list under the error mark, as for `remove stage` (AAS, M-D2)."""
+    list under the error mark, as for `remove stage`."""
     h, key = position
     held = trellis_shown.value
     if held is None or _trellis_stale():
@@ -4852,11 +4246,11 @@ def remove_occurrence(position) -> None:
 
 
 def on_moved(data: dict) -> None:
-    """The graph region's event `moved` (J-D33; amendment 02, ruling 14): an
+    """The graph region's event `moved`: an
     end of a join wire of one entry dragged to another port of its side,
     `{reading, join, end, handle}`, or the button `join` of the list that
     such a drag of an end of a wire of several entries opens, `{reading,
-    join, end, pairs}`, the field pairs ticked (unit K's decision K-D23),
+    join, end, pairs}`, the field pairs ticked,
     becomes the gesture that waits (`_begin_gesture`), which replaces the
     entries moved by the new lines in one edit of each buffer
     (`trellis.removal_edit`)."""
@@ -4864,7 +4258,7 @@ def on_moved(data: dict) -> None:
 
 
 def remove_join() -> None:
-    """The button `remove` of Details (J-D33; amendment 02, ruling 11): the
+    """The button `remove` of Details: the
     join wire selected (`chosen_join`) removed as Backspace removes it, a
     gesture of the kind `removed` named by the wire's four ids."""
     held = chosen_join.value
@@ -4876,8 +4270,7 @@ def remove_join() -> None:
 
 def remove_stage(key: str) -> None:
     """The button `remove stage` of a stage's row of the Recipe tab and of
-    Details of one of its occurrences (unit L, Task 25; AAS, L-D18; design
-    pass 9 §4):
+    Details of one of its occurrences:
     the stage `key` removed from the model, a gesture of the kind `stage
     removed` named by the reading the trellis view holds, which takes its
     row, its key in every period's list, its connectors and answers.yml's
@@ -4887,7 +4280,7 @@ def remove_stage(key: str) -> None:
     trellis view holds no reading or the last reading stands refused,
     nothing is written, and the page's sentence `stage_not_removed` stands
     in the list under the error mark at the line of the stage's row in the
-    recipe, in place of the note of the last gesture (AAS, M-D2)."""
+    recipe, in place of the note of the last gesture."""
     held = trellis_shown.value
     if held is None or _trellis_stale():
         chosen = source.value
@@ -4901,7 +4294,7 @@ def remove_stage(key: str) -> None:
 
 def stage_not_removed(key: str) -> str:
     """The page's sentence where `remove stage` of the stage `key` cannot
-    act (AAS, M-D2): the recipe shown, what was not done, why, and what to
+    act: the recipe shown, what was not done, why, and what to
     do, `spec.yml: bequest was not removed, since the trellis of spec.yml
     stands refused; remove bequest again once the trellis is drawn`, the
     reason `stands refused` while the last reading of the trellis is
@@ -4917,8 +4310,8 @@ def stage_not_removed(key: str) -> str:
 
 
 def remove_period(h: int) -> None:
-    """The button `remove period` of Details of a selected period (unit L,
-    Task 25; AAS, L-D18): periods[h] removed from the trellis, a gesture of
+    """The button `remove period` of Details of a selected period:
+    periods[h] removed from the trellis, a gesture of
     the kind `period removed` named by the reading the trellis view holds,
     which takes its entry out of the trellis file's text, or lowers its
     repeat, and lowers the recipe's ranges in one change of the buffers
@@ -4932,8 +4325,8 @@ def remove_period(h: int) -> None:
 
 
 def rename_join(field: str, name: str) -> None:
-    """The button `rename` of Details (unit L, Task 15; defect 3 of the UX
-    simulation): the arrival field `field` of the join wire selected
+    """The button `rename` of Details:
+    the arrival field `field` of the join wire selected
     (`chosen_join`), which a join of the wire reaches by equal names,
     renamed `name`, the name typed in Details, in the reading stage's file,
     a gesture of the kind `renamed` named by the wire's four ids, which
@@ -4952,8 +4345,8 @@ def rename_join(field: str, name: str) -> None:
 
 
 def on_dropped(data: dict) -> None:
-    """The graph region's event `dropped` (spec 0.4 §3.2; J-D17; ruling
-    J-P4): the record of a stage of the stage list dropped on a period or a
+    """The graph region's event `dropped`:
+    the record of a stage of the stage list dropped on a period or a
     `+ period` control, or of Enter on a control, `{item, kind, target,
     reading}`, becomes the gesture that waits (`_begin_gesture`), which
     calls `trellis.drop_edits` once the editor has given its text and
@@ -4963,8 +4356,8 @@ def on_dropped(data: dict) -> None:
 
 
 def _submit_form(write, opens: str | None = None, saves: bool = False) -> None:
-    """A form's button as a gesture of the kind `form` (spec 0.4 §3.5,
-    §3.6; brief rule 9; unit J's plan, Task 11): `write`, the creation
+    """A form's button as a gesture of the kind `form`:
+    `write`, the creation
     unit's writer as a function of the mapping of unsaved texts, which
     answers a `creation.Added`, becomes the gesture that waits, with no
     refusal standing in the form. The writer is called once the editor has
@@ -4976,16 +4369,16 @@ def _submit_form(write, opens: str | None = None, saves: bool = False) -> None:
     both. The form closes once the edits are applied, and every refusal
     stands in the form. Where `opens` names a file, relative to the folder,
     the editor opens it once the form has written, as "new stage" opens its
-    stage file (unit K's decision K-D7); where `saves` is true, the files the
+    stage file; where `saves` is true, the files the
     form edits are written to disk with the new files, as "new stage" writes
-    the recipe's row with its stage file (unit L, Task 17)."""
+    the recipe's row with its stage file."""
     form_error.value = ""
     _begin_gesture(write, "form", opens, saves)
 
 
 def continue_gesture(at: str) -> None:
-    """The seven steps of the gesture that waits (spec 0.4 §3.3; brief rule
-    6, J-D6), called at each of its events, `at` naming the event: `event`,
+    """The seven steps of the gesture that waits,
+    called at each of its events, `at` naming the event: `event`,
     the region's event (`on_connected`) or a form's button
     (`_submit_form`); `change`, the editor's change event, once `on_change`
     has taken the editor's text; and `applied`, the editor's answer, once
@@ -5005,7 +4398,7 @@ def continue_gesture(at: str) -> None:
        otherwise nothing is written and the sentence stands in the list
        under the error mark, or in the form for a form's gesture. A gesture
        that edits the open document and closed files or writes new files
-       asks the editor twice (J-D36): first to confirm the open document,
+       asks the editor twice: first to confirm the open document,
        on whose true answer the closed files' edits are applied and the new
        files written (`_take_confirmation`), then for the open document's
        own edit, last."""
@@ -5029,17 +4422,17 @@ def continue_gesture(at: str) -> None:
 def _resolved(path: str) -> str:
     """The resolved path, as a string, of the file `path`, relative to the
     folder: the key of the mapping of unsaved texts and of a `Gesture`'s
-    edits (ruling J-P6)."""
+    edits."""
     return str((tab_folder.value.root / path).resolve())
 
 
 def _old_graph(shown, held: dict) -> tuple[str, str]:
-    """The sentence "An old graph" of brief §5 and the file it names, the
+    """The sentence "An old graph" and the file it names, the
     trellis file of the reading `shown`, by its resolved path, for the
     gesture `held`, whose last sentence asks for a removal to be made again
     where `held` removes a join or a stage occurrence (`_removal`), and for
     the field to be renamed again where `held` renames the reading field of
-    a join by equal names (unit L, Task 15)."""
+    a join by equal names."""
     file = str(Path(shown.trellis["provenance"]["trellis"]["path"]).resolve())
     place = trellis.Gesture(None, None, (), None, None, file, None)
     renamed = held["kind"] == "renamed"
@@ -5047,8 +4440,8 @@ def _old_graph(shown, held: dict) -> tuple[str, str]:
 
 
 # what a gesture of each kind that removes removes, which its sentences ask
-# to remove again: a join (J-D33), a stage occurrence (unit K's decision
-# K-D14), or a stage or a period of the model (unit L, Task 25)
+# to remove again: a join, a stage occurrence,
+# or a stage or a period of the model
 REMOVED = {
     "removed": "join",
     "occurrence removed": "stage",
@@ -5059,17 +4452,17 @@ REMOVED = {
 
 def _removal(held: dict) -> str | None:
     """What the gesture `held` removes from the trellis, `join` for the
-    kind `removed` (J-D33), `stage` for the kinds `occurrence removed`
-    (unit K's decision K-D14) and `stage removed`, and `period` for the kind
-    `period removed` (unit L, Task 25); None for a gesture of any other
-    kind, a drag among them (unit J's plan, Task 17)."""
+    kind `removed`, `stage` for the kinds `occurrence removed`
+    and `stage removed`, and `period` for the kind
+    `period removed`; None for a gesture of any other
+    kind, a drag among them."""
     return REMOVED.get(held["kind"])
 
 
 def _refuse_gesture(sentence: str, file: str | None, address: str | None) -> None:
     """Ends the gesture that waits with the Workbench's `sentence`, which
-    stands in the list under the error mark (`gesture_refusal`; brief rule
-    8), at its file and line (`_gesture_refusal`); nothing is written."""
+    stands in the list under the error mark (`gesture_refusal`),
+    at its file and line (`_gesture_refusal`); nothing is written."""
     gesture_refusal.value = _gesture_refusal(sentence, file, address)
     gesturing.value = None
 
@@ -5094,9 +4487,9 @@ def _gesture_refusal(sentence: str, file: str | None, address) -> dict:
 def apply_edits(edits: dict, read: dict, new_files=()) -> str | None:
     """With LOOP_LOCK held by its caller, in the one holding in which the
     caller compared the inputs, the edits of files the editor does not hold
-    and the new files of a gesture (spec 0.4 §3.3: a destination not yet
-    buffered is read and compared with the recorded disk input; §3.5; unit
-    J's plan, Tasks 10 and 11; rulings J-P5 and J-P6): each new text of
+    and the new files of a gesture (a destination not yet
+    buffered is read and compared with the recorded disk input):
+    each new text of
     `edits`, by its file's resolved path, applied to the file's buffer,
     whose revision rises by one, where the buffer's text is the text the
     edit was made from, `read`; for a file not yet buffered, read from disk
@@ -5198,8 +4591,7 @@ def _write_new_files(folder: model.Folder, new_files) -> str | None:
     exist, the folders that hold it made; answers None where all were
     written. Where a file appears on disk before it is written, the files
     written before it and the folders made for them are removed and its
-    path is answered, so that a refused gesture leaves no new file (unit J's
-    plan, Task 11, review focus 2)."""
+    path is answered, so that a refused gesture leaves no new file."""
     made = _new_folders(folder.root, new_files)
     written = []
     for name, text in new_files:
@@ -5220,13 +4612,13 @@ def _gesture_written(held: dict, gesture) -> tuple[tuple[str, str], ...]:
     drop that edits several files or writes new ones, naming no file; for a
     gesture that edits several files, its step among the tab's gestures
     (`gesture_steps`), under the key its request to the editor carried or a
-    new one, so that one undo takes it back in all of them (unit L, Task
-    17), and so for a removal that lists files to delete on save, whose
+    new one, so that one undo takes it back in all of them,
+    and so for a removal that lists files to delete on save, whose
     files then join `deleting` under that key, so that its undo withdraws
-    them, `take the line out` not standing for it (unit L, Task 25); and so
+    them, `take the line out` not standing for it; and so
     for a gesture that edits one file the editor did not hold open, whose
     undo history then holds no step of it, so that Mod-z in that file once
-    it opens takes the gesture back (`on_gesture_undo`; unit N, Task 5);
+    it opens takes the gesture back (`on_gesture_undo`);
     for a gesture that `saves`, each file it edited written to disk
     (`_save_written`); and no gesture waiting. Answers the paths and reasons
     of files left unsaved. Called with LOOP_LOCK held."""
@@ -5241,7 +4633,7 @@ def _gesture_written(held: dict, gesture) -> tuple[tuple[str, str], ...]:
             "after": gesture.edits[gesture.file],
         }
     # a file the editor did not hold open when the gesture wrote, whose edit
-    # its undo history therefore does not hold (unit N, Task 5)
+    # its undo history therefore does not hold
     closed = any(
         recipe.relative(tab_folder.value, path) != held.get("open") for path in gesture.edits
     )
@@ -5269,8 +4661,8 @@ def _save_written(gesture) -> tuple[tuple[str, str], ...]:
     (`model.save_file`), where the file on disk is the one its buffer was
     read from, and its buffer then holding that text and the new digest,
     so that no tab reads `unsaved`; "new stage" saves the recipe's row with
-    the stage file it writes (unit L, Task 17; defect 22 of the UX
-    simulation), its writer refusing a file that held unsaved text. A file
+    the stage file it writes,
+    its writer refusing a file that held unsaved text. A file
     changed on disk meanwhile is not written, and its buffer stays
     unsaved. The result names each unsaved file and its reason."""
     folder = tab_folder.value
@@ -5305,18 +4697,17 @@ def _after_written(
     that the tree shows the new files and marks the edited ones unsaved;
     where the gesture added a period, the text its writer answered for
     the restriction's input, `periods 2–4` or the empty text, is written
-    there and applied (spec 0.4 §3.6, decision 28; `apply_restriction`),
+    there and applied (`apply_restriction`),
     since the indices a restriction names have moved; a gesture of the graph
-    opens its file at its line (`_show_written`; J-D40), where a writer's
+    opens its file at its line (`_show_written`), where a writer's
     gesture, whose edit stands in the open file, opens nothing of its own;
     a gesture of the Recipe tab asks the editor for its text at once
     (`flush_request`), so that the recipe's buffer and the trellis's reading
     take the edit now rather than after the editor's pause, and an undo
     pressed within that pause is a change the buffer takes, which the
-    tab's selects then follow (design pass 9 §4); and where the gesture
+    tab's selects then follow; and where the gesture
     names a file to open, `opens`, relative to the folder, that file opens
-    as a click on it in the tree opens it (`open_from_tree`; unit K's
-    decision K-D7)."""
+    as a click on it in the tree opens it (`open_from_tree`)."""
     form = kind == "form"
     if kind == "recipe" and open_path.value is not None:
         flush_request.value = flush_request.value + 1
@@ -5340,16 +4731,16 @@ def _after_written(
 
 
 def _show_written(gesture) -> None:
-    """After a gesture of the graph that wrote (unit J's decision J-D40;
-    amendment 02, recommendation 16): the file of its line, `gesture.file`,
+    """After a gesture of the graph that wrote:
+    the file of its line, `gesture.file`,
     opens in the text pane at the line the gesture typed, changed or
     removed, the first line of the text it made that differs from the text
     read (`trellis.typed_line`), that line's text selected and the graph as
     it stands, so that the reader sees the edit as text; the editor's undo
     reaches the edit where the file was open, and a file the gesture opened
-    takes the edit as text and not into its undo history (R-D45), Mod-z
+    takes the edit as text and not into its undo history, Mod-z
     there taking back the gesture's step among the tab's gestures
-    (`_gesture_written`, `on_gesture_undo`; unit N, Task 5). A gesture
+    (`_gesture_written`, `on_gesture_undo`). A gesture
     that names no file, or does not edit the file it names, opens
     nothing."""
     if gesture.file is None or not gesture.edits or gesture.file not in gesture.edits:
@@ -5364,8 +4755,8 @@ def _show_written(gesture) -> None:
 
 
 def _form_gesture(held: dict):
-    """Step 3 of a writer's gesture `held`, a form's (unit J's plan, Task
-    11) or the Recipe tab's (design pass 9 §4): its writer (`_submit_form`,
+    """Step 3 of a writer's gesture `held`, a form's
+    or the Recipe tab's: its writer (`_submit_form`,
     `_recipe_gesture`), given the tab's unsaved texts once the editor has
     given its text, and its answer, a `creation.Added`, as a
     `trellis.Gesture` with the writer's edits, texts read and new files,
@@ -5385,8 +4776,8 @@ def _form_gesture(held: dict):
 
 
 # the kinds of gesture whose writer, not a query of the graph, answers its
-# edits: a form's (unit J's plan, Task 11) and the Recipe tab's (design pass
-# 9 §4); such a gesture reads no graph, so that no change of the graph
+# edits: a form's and the Recipe tab's;
+# such a gesture reads no graph, so that no change of the graph
 # withdraws it and its inputs are compared where its edits are applied
 WRITERS = ("form", "recipe")
 
@@ -5405,9 +4796,8 @@ def _refuse_writer(held: dict, sentence: str) -> None:
 def _refuse_form(sentence: str) -> None:
     """Ends the form's gesture that waits with `sentence`, which stands in
     the form (`form_error`), a form's own refusal standing there and nowhere
-    else (A2-D13); nothing is written and the form stays open,
-    the refusal counted (`form_refusals`; AAS,
-    L-D5)."""
+    else; nothing is written and the form stays open,
+    the refusal counted (`form_refusals`)."""
     form_error.value = sentence
     form_refusals.value += 1
     gesturing.value = None
@@ -5417,7 +4807,7 @@ def _not_written(held: dict, gesture, path: str) -> None:
     """Ends the gesture `held`, which wrote nothing because the file `path`,
     relative to the folder, held another text than its edit was made from:
     for a form's gesture, the sentence that names that file stands in the
-    form; for a gesture of the graph, "An edit not applied" of brief §5 at
+    form; for a gesture of the graph, "An edit not applied" at
     the gesture's own file and address stands in the list under the error
     mark, in the words of a removal for a removal (`_not_applied`)."""
     if held["kind"] == "form":
@@ -5436,28 +4826,28 @@ def _not_written(held: dict, gesture, path: str) -> None:
 
 
 def _ask_editor(held: dict) -> None:
-    """Steps 2 to 5 of the gesture `held` (spec 0.4 §3.3), at the editor's
+    """Steps 2 to 5 of the gesture `held`, at the editor's
     change event or, with no file open, at once. The query,
     `trellis.connector_edit` for a drag between two ports and
     `trellis.drop_edits` for a drop, given the trellis drawn and the tab's
     unsaved texts, compares every input with the event's reading and answers
     the edits or a sentence, or, for a drop, the form to open filled in,
-    which ends the gesture (ruling J-P4); a sentence ends the gesture, and a
-    gesture with neither writes and prints nothing (ruling J-P16). Under
+    which ends the gesture; a sentence ends the gesture, and a
+    gesture with neither writes and prints nothing. Under
     LOOP_LOCK the inputs are compared again with the texts that stand, a
     change answering the sentence "An old graph", and the edit is then
     asked, under the same holding: the one replacement that types the line
     where its file is the open file, with the text read as the document the
     editor must hold; no replacement and the open document otherwise, the
     editor's answer then saying whether that document still holds the text
-    Python read (J-D6).
+    Python read.
     With no file open the edits are applied to the buffers at once, and the
     new files written (`apply_edits`). For a form's gesture the writer takes
     the place of the query (`_form_gesture`), and since a form reads no
     graph, the comparison is that of each file the writer read, made where
     its edit is applied. A drop made while the last reading stands refused,
-    on the last graph the package constructed (`_refused_standing`; unit L,
-    Task 14), is asked of `trellis.drop_edits` with `refused`, and its
+    on the last graph the package constructed (`_refused_standing`),
+    is asked of `trellis.drop_edits` with `refused`, and its
     comparison under LOOP_LOCK is that the same refused reading stands and
     every file it read still holds the text it read, since the texts differ
     from those the graph was drawn from."""
@@ -5488,7 +4878,7 @@ def _ask_editor(held: dict) -> None:
             }.get(held["kind"], trellis.connector_edit)
             gesture = query(shown, held["event"], texts)
         if isinstance(gesture, dict):
-            # a drop that opens a form filled in (ruling J-P4)
+            # a drop that opens a form filled in
             gesturing.value = None
             open_form(gesture["form"], gesture["fill"])
             return
@@ -5526,7 +4916,7 @@ def _ask_editor(held: dict) -> None:
                 edits, expected = [], buffers.value[opened]["text"].replace("\r\n", "\n")
             elif len(gesture.edits) > 1 or gesture.new_files:
                 # the open document confirmed first and its own edit asked
-                # last, after the closed files' edits (J-D36)
+                # last, after the closed files' edits
                 edits, step = [], "confirming"
                 expected = gesture.read[_resolved(opened)].replace("\r\n", "\n")
             else:
@@ -5536,7 +4926,7 @@ def _ask_editor(held: dict) -> None:
             request = {"edits": edits, "expected": expected, "n": n}
             # the open document's own edit of a removal that lists files to
             # delete on save is marked with the gesture's key, so that its
-            # undo withdraws them (unit L, Task 25)
+            # undo withdraws them
             key = next(_gesture_keys) if edits and gesture.deleted else None
             if key is not None:
                 request["gesture"] = key
@@ -5556,9 +4946,9 @@ def _ask_editor(held: dict) -> None:
 
 def _gesture_inputs_current(held: dict, shown) -> bool:
     """Whether the inputs of the graph's gesture `held` still hold the texts
-    its query read, under LOOP_LOCK held by the caller (spec 0.4 §3.3): for
+    its query read, under LOOP_LOCK held by the caller: for
     a drop made on the last constructed graph while a reading stands
-    refused, `held["standing"]` that reading's outcome (unit L, Task 14),
+    refused, `held["standing"]` that reading's outcome,
     that the same refused reading stands and every file it read holds the
     text it read (`_refused_standing`); otherwise that every input of the
     trellis `shown` holds the text its reading read
@@ -5570,18 +4960,17 @@ def _gesture_inputs_current(held: dict, shown) -> bool:
 
 
 def _not_applied(gesture, held: dict) -> str:
-    """The sentence "An edit not applied" of brief §5 at the file and the
+    """The sentence "An edit not applied" at the file and the
     address of `gesture`, for the gesture `held`, whose last sentence asks
     for a removal to be made again where `held` removes a join or a stage
     occurrence (`_removal`), and for the field to be renamed again where
-    `held` renames the reading field of a join by equal names (unit L, Task
-    15)."""
+    `held` renames the reading field of a join by equal names."""
     renamed = held["kind"] == "renamed"
     return trellis.gesture_sentence("not-applied", gesture, None, None, _removal(held), renamed)
 
 
 def _take_answer(held: dict, applied: bool) -> None:
-    """Steps 6 and 7 of the gesture `held` (spec 0.4 §3.3; brief rule 7), at
+    """Steps 6 and 7 of the gesture `held`, at
     the editor's answer to its request. A false answer writes nothing, and
     the sentence that the open file's text changed stands
     (`_not_written`). On a true answer the edit of the file open when the
@@ -5595,7 +4984,7 @@ def _take_answer(held: dict, applied: bool) -> None:
     written; then the status line's note is written (`_gesture_written`),
     a form closes and a period added between two periods writes the
     restriction's input (`_after_written`). The answer to a request that
-    confirms the open document is `_take_confirmation`'s (J-D36); after it
+    confirms the open document is `_take_confirmation`'s; after it
     the closed files' edits stand applied, so that a true answer to the open
     document's edit writes the note alone, and a false answer takes those
     edits and the new files back (`_undo_closed`) before the sentence, so
@@ -5616,7 +5005,7 @@ def _take_answer(held: dict, applied: bool) -> None:
     form = held["kind"] in WRITERS
     opened = _resolved(held["open"]) if held["open"] is not None else None
     # the edits of closed files and the new files, none where they were
-    # applied before the open document's edit was asked (J-D36)
+    # applied before the open document's edit was asked
     closed = {path: text for path, text in gesture.edits.items() if path != opened}
     new_files = gesture.new_files
     if "undo" in held:
@@ -5647,7 +5036,7 @@ def _take_answer(held: dict, applied: bool) -> None:
 
 def _take_confirmation(held: dict, applied: bool) -> None:
     """Step 6 of a gesture that edits the open document and closed files or
-    writes new files (J-D36; spec 0.4 §3.3, of a refusal nothing is
+    writes new files (of a refusal nothing is
     written), at the editor's answer to the request that confirms the open
     document with no replacement. A false answer writes nothing
     (`_not_written`). On a true answer, under one holding of LOOP_LOCK, the
@@ -5660,7 +5049,7 @@ def _take_confirmation(held: dict, applied: bool) -> None:
     buffers the closed files held, the new files and the folders made for
     them. Where the gesture edits several files, the request and the
     gesture carry the gesture's key, with which the editor marks the edit's
-    step of its undo history (unit L, Task 17)."""
+    step of its undo history."""
     gesture = held["gesture"]
     if not applied:
         _not_written(held, gesture, held["open"])
@@ -5707,7 +5096,7 @@ def _take_confirmation(held: dict, applied: bool) -> None:
 def _undo_closed(held: dict) -> None:
     """With LOOP_LOCK held by its caller, takes back what the gesture `held`
     applied before the editor refused the open document's edit, or before
-    the gesture was replaced or withdrawn at a change of source (J-D36), so
+    the gesture was replaced or withdrawn at a change of source, so
     that it leaves nothing written: each closed file's buffer that still
     holds the gesture's text holds again the text it held, its revision
     raised by one, or is removed where the gesture made it; each new file is
@@ -5734,14 +5123,14 @@ def _undo_closed(held: dict) -> None:
 
 
 def on_gesture_undo(data: dict) -> None:
-    """The editor's event `gesture_undo` (unit L, Task 17; defect 6 of the
-    UX simulation: one undo per gesture, across all the files the gesture
+    """The editor's event `gesture_undo`
+    (one undo per gesture, across all the files the gesture
     edited), dropped where it names a document no longer open. With a
     gesture's key, the editor's undo took that gesture's step back in the
     open file, or its redo made it again, and the gesture's other files
     follow (`_follow_step`). With none, Mod-z was pressed while the editor's
     history held no step to undo, as in a file the gesture edited while it
-    was closed, or whose history a change of file began again (R-D45): the
+    was closed, or whose history a change of file began again: the
     last gesture of `gesture_steps` not taken back that edited the open file
     is taken back, where the editor's text, `text`, is the text it left
     there; the editor is asked for the open file's part, kept out of its
@@ -5820,7 +5209,7 @@ def _follow_step(step: dict, opened: str, back: bool) -> None:
     """With LOOP_LOCK held by its caller: the gesture `step` of
     `gesture_steps` taken back where `back` is true, or made again where it
     is false, in each of its files but the open file `opened`, whose text
-    the editor holds (unit L, Task 17). Taken back, a file whose buffer
+    the editor holds. Taken back, a file whose buffer
     holds the text the gesture left takes the text it held before the
     gesture; made again, a file whose buffer holds that earlier text takes
     the text the gesture left; the buffer's revision rises by one. A file
@@ -5857,15 +5246,15 @@ def _follow_step(step: dict, opened: str, back: bool) -> None:
         {**held, "undone": back} if held is step else held for held in gesture_steps.value
     )
     # the files a removal listed to delete on save are withdrawn with its
-    # undo and listed again with its redo (unit L, Task 25)
+    # undo and listed again with its redo
     _mark_deleted(step.get("deleted", ()), step["key"], not back)
     read_checklist()
 
 
 def _mark_deleted(paths, key, marked: bool) -> None:
     """The files and folders `paths`, relative to the folder, that the
-    gesture of key `key` listed to delete on save (unit L, Task 25; AAS,
-    L-D18): where `marked`, each joins `deleting` under that key where it
+    gesture of key `key` listed to delete on save:
+    where `marked`, each joins `deleting` under that key where it
     is not listed yet; otherwise every file listed under that key leaves
     it, as the gesture's undo takes its edits back."""
     held = deleting.value
@@ -5880,7 +5269,7 @@ def _mark_deleted(paths, key, marked: bool) -> None:
 
 def toggle_deletion(path: str) -> None:
     """The tree's control of the file or folder `path`, relative to the
-    folder (unit L, Task 25; AAS, L-D18): `remove` marks a file that no
+    folder: `remove` marks a file that no
     file of the folder names to be deleted on the next save, and `keep`
     withdraws a file's mark, whichever gesture or control made it."""
     held = deleting.value
@@ -5897,7 +5286,7 @@ def _inside(name: str, path: str) -> bool:
 
 
 def _delete_on_save() -> str | None:
-    """After a save that wrote a file (unit L, Task 25; AAS, L-D18): each
+    """After a save that wrote a file: each
     file and folder of `deleting` that no file of the folder names, in a
     buffer or on disk (`creation.deletable`), and within which no buffer
     holds unsaved text, deleted from disk through the working tree alone,
@@ -5945,15 +5334,15 @@ def _delete_on_save() -> str | None:
 
 # the label under which Details lists, for the terminal period, the ranges
 # and range keys of the recipe a period typed at the head of `periods` would
-# move (spec 0.4 §3.6; brief §5)
+# move
 MOVED_BY_A_PERIOD_TYPED_FIRST = "Moved by a period typed first"
 
 
 @solara.component
 def MovedRanges():
-    """In Details, for the terminal period's layer of the trellis view (spec
-    0.4 §3.6, decision 28; brief §5): under the label `Moved by a period
-    typed first`, in sentence case (design pass 13 §3; C12), in
+    """In Details, for the terminal period's layer of the trellis view:
+    under the label `Moved by a period
+    typed first`, in sentence case, in
     `ul.bl-moved-ranges`, one `li.bl-moved-range` for each
     range and range key of the tab's recipe that a period typed at the head
     of `periods` would move, read with the tab's unsaved texts
@@ -5972,8 +5361,8 @@ def MovedRanges():
 @solara.component
 def GestureNote():
     """The status line's text of the last gesture of the trellis graph that
-    wrote (`gesture_note`; brief rule 7), after a separator kept in the
-    line's text and not drawn (`status_dot`; design pass 8 §6), in
+    wrote (`gesture_note`), after a separator kept in the
+    line's text and not drawn (`status_dot`), in
     `span.bl-gesture-note`; an empty element where none stands."""
     note = gesture_note.value
     with rv.Html(tag="span", class_="bl-status-gesture"):
@@ -5983,7 +5372,7 @@ def GestureNote():
                     attributes={"title": note["sentence"]}, children=[note["sentence"]])
 
 
-# --- what stands refused (AMD-MI-002 §6a rule 1, A2-D13) ---
+# --- what stands refused ---
 
 
 @dataclasses.dataclass(frozen=True)
@@ -5991,13 +5380,13 @@ class Refusal:
     """One line of the list under the error mark: a refusal, or a step left
     undone, that stands in the tab. `sentence`, as the tab's state holds
     it, with nothing added, each absolute path it writes printed relative
-    to the folder (`folder_relative`; K-D11); `file`, relative to the
+    to the folder (`folder_relative`); `file`, relative to the
     folder, and `line`, counted from one, where the refusal names them, None
     otherwise; `made`, the moment its source made it
     (`time.monotonic`), by which the list orders its lines; and `opens`,
     the path of the model folder that the line's button `open <name>`
     opens, where the line is the note of a model's `declaration/` opened
-    by itself (`recipe.declaration_note`; unit L, Task 28, AAS, L-D23),
+    by itself (`recipe.declaration_note`),
     None otherwise. `severity` distinguishes errors from checks that remain
     undecided; `places` retains all available source locations. `rule` is
     the rule the package names where the line is one of its diagnostics, a
@@ -6013,8 +5402,7 @@ class Refusal:
     newer revision of the text has been given to the check that made the
     record and the check has not answered; and `checked`, `disk` where the
     check read the file on disk while its buffer holds unsaved edits, so
-    that the line names no range in the changed text (Model Interface 0.9
-    §4)."""
+    that the line names no range in the changed text."""
 
     sentence: str
     file: str | None
@@ -6035,8 +5423,8 @@ class Refusal:
 def folder_relative(sentence: str | None) -> str | None:
     """A sentence the page prints, from the package, the Workbench or git,
     with each absolute path it writes printed relative to the tab's folder
-    and nothing else changed (`trellis.relative_sentence`; usability
-    walkthrough §4 item 6; unit K's decision K-D11); as given where no
+    and nothing else changed (`trellis.relative_sentence`);
+    as given where no
     folder is open or the sentence is empty or None."""
     folder = tab_folder.value
     if folder is None or not sentence:
@@ -6080,11 +5468,11 @@ def _standing_value_note(current: Shown | None) -> dict | None:
 def _trellis_refusal_place(refusal: model.Diagnostic) -> tuple[str | None, int | None]:
     """The file, relative to the folder, and the line at which the
     refusal of a trellis's reading stands, as the trellis view and a stage
-    bound through that source hold it (specification §2.2 rule 2, D11;
-    ruling R51): the file and the line the refusal names; else the file and the
+    bound through that source hold it:
+    the file and the line the refusal names; else the file and the
     line of the entry its address names (`trellis.address_place`), counted
-    in the text of the file's unsaved buffer where the tab holds one (spec
-    0.4 §3.1); else the file it names and no line. Each part is None where
+    in the text of the file's unsaved buffer where the tab holds one;
+    else the file it names and no line. Each part is None where
     none is found."""
     if refusal.line is not None and refusal.file:
         return recipe.relative(tab_folder.value, refusal.file), refusal.line
@@ -6117,10 +5505,10 @@ def _bound_as_read(current: Shown) -> bool:
     """Whether each file the binding of the stage shown `current` read, the
     source, its trellis file and the binding sources (`source_digests`),
     still has on disk the digest the binding read, so that the notes of
-    that binding are those of the last reading (usability walkthrough §4
-    item 15; unit K, Task 13). A changed file is bound again by the next
+    that binding are those of the last reading.
+    A changed file is bound again by the next
     reading of the stage."""
-    return _source_digests(current.source_digests) == current.source_digests
+    return trellis.file_digests(current.source_digests) == current.source_digests
 
 
 # Presentation of native findings; compatibility is decided by the package.
@@ -6128,8 +5516,8 @@ CONNECTION_REVIEW_RULES = frozenset((
     "pair-not-established", "route-incomplete", "route-not-established", "route-no-law",
 ))
 # The rule of the package's diagnostic of a backward header that lists a value
-# input no line of its block reads (`stage.diagnostics()["unread_inputs"]`;
-# AAS, 17 October 2026): the package elaborates the stage and leaves the input
+# input no line of its block reads (`stage.diagnostics()["unread_inputs"]`):
+# the package elaborates the stage and leaves the input
 # out of the block's builder, so the line is one to review and no error.
 UNREAD_INPUT_RULE = "unread-input"
 
@@ -6196,7 +5584,7 @@ def _row(
         held = buffers.value.get(path)
         if held is not None:
             return checked != _digest(held["text"])
-        return _source_digests([_resolved(path)]).get(_resolved(path)) != checked
+        return trellis.file_digests([_resolved(path)]).get(_resolved(path)) != checked
 
     related = tuple(
         place._replace(line=None, column=None, end_line=None, end_column=None)
@@ -6287,8 +5675,8 @@ def _connection_rows(held, texts, report) -> list[Refusal]:
     `CONNECTION_REVIEW_RULES` and `error` otherwise. A finding that rests
     on another finding (`depends_on`), as a route beside an authored
     cycle, is left out where the finding it rests on is listed and rests
-    on none, since its input is one the earlier check rejected (Model
-    Interface 0.9 §4). The package records a finding once per expanded
+    on none, since its input is one the earlier check rejected.
+    The package records a finding once per expanded
     period, its address and its sentence naming the period, so a finding
     is identified by its rule, the places its entries resolve to and the
     address of the finding it rests on, and not by its own address or its
@@ -6339,8 +5727,8 @@ def _connection_rows(held, texts, report) -> list[Refusal]:
 
 
 def standing_refusals() -> list[Refusal]:
-    """What stands refused or undone in the tab, newest first (AMD-MI-002
-    §6a rule 1, A2-D13; ruling R46), each line read from the state that
+    """What stands refused or undone in the tab, newest first,
+    each line read from the state that
     holds it, and the line of a record from that record alone (`_row`): the
     loop's refusals (`results`) of the open text and of the text of the
     stage shown where that stage is another file's, as while a file that
@@ -6352,7 +5740,7 @@ def standing_refusals() -> list[Refusal]:
     the outcome of its file did not make it, as after the loop refused an
     edit of its text while the view still draws it; the value inputs a
     backward header of the stage shown lists and no line of the block
-    reads, which the package keeps as diagnostics (AAS, 17 October 2026),
+    reads, which the package keeps as diagnostics,
     each a line to review at the header's line; the trellis's refusal of
     its reading (`trellis_outcome`), with its place, the line the last
     gesture typed while its text stands (`_gesture_place`), else the place
@@ -6368,17 +5756,17 @@ def standing_refusals() -> list[Refusal]:
     of the branches; a line of the trellis is stale while a reading under
     newer values runs, and names no line of a file the reading read on
     disk while its buffer holds unsaved edits (`_trellis_row`); the
-    region's layout or file-loading refusal (`layout_refusal`, G-D9), with
+    region's layout or file-loading refusal (`layout_refusal`), with
     no file or line; of the binding of the stage shown, while the files
     its binding read stand as it read them (`_bound_as_read`), the refusal
-    of its source's reading at its place (ruling R51), each verb refused
+    of its source's reading at its place, the one layering step refused
     at the place its record names, else at its source's entry, with the
     places of its sources (`trellis.failure_places`), and the Workbench's
     own notes, the note of a model's `declaration/` opened by
     itself with the model folder its button opens
-    (`recipe.model_of_declaration`; unit L, Task 28, AAS, L-D23); the
+    (`recipe.model_of_declaration`); the
     package's refusal to list the places of the stage shown
-    (`Shown.places_refusal`), with no file or line (unit L, Task 18); the
+    (`Shown.places_refusal`), with no file or line; the
     classification table's refusal of a change and the value tabs' refusal
     of a write, while each stands (`_standing_table_note`,
     `_standing_value_note`), and the refusal of a change of the Recipe tab
@@ -6386,13 +5774,13 @@ def standing_refusals() -> list[Refusal]:
     (`_restriction_refused`); the refused answer to the last command of
     git's line (`git_answer`); and the choice after a save met a changed
     file (`conflict`), with the open file. So the list holds the refusals
-    of the last reading alone, the rule of unit K's Task 13 (usability
-    walkthrough §4 item 15) applied to every source of a line; a verb no
-    record binds is no refusal and gives no line (K-D29). Then one line per
+    of the last reading alone, the rule
+    applied to every source of a line; a verb no
+    record binds is no refusal and gives no line. Then one line per
     problem (`_grouped`): the lines whose records identify one problem,
     as the loop's refusal of a text and the trellis's reading of the same
-    text, stand as one line listing every occurrence (Model Interface 0.9
-    §4). Lines made at one moment keep this order."""
+    text, stand as one line listing every occurrence.
+    Lines made at one moment keep this order."""
     found = []
     current = shown.value
     # the open file, then the stage shown's file where it is another; a
@@ -6416,7 +5804,7 @@ def standing_refusals() -> list[Refusal]:
             found.append(_row(held_refusal, current.path, refusal.line, current.made))
     # The value inputs a backward header of the stage shown lists and no line
     # of the block reads, which the package keeps as diagnostics and not as
-    # refusals (AAS, 17 October 2026): one line to review each, with the
+    # refusals: one line to review each, with the
     # package's sentence, at the line of the block's header.
     if current is not None:
         for diagnostic in current.stage.diagnostics()["unread_inputs"]:
@@ -6447,7 +5835,7 @@ def standing_refusals() -> list[Refusal]:
             nodes = drawn["nodes"]
             # a graph the package refused to draw holds one node, which
             # states why under the attribute `refusal`; the trellis's
-            # initial diagram of a refused direction (design pass 14 §7) is
+            # initial diagram of a refused direction is
             # refused with the builders graph's sentence and is not listed
             # twice, and the package pairs the joins of a direction alone
             if drawn["id"] not in DIRECTIONS:
@@ -6498,7 +5886,7 @@ def standing_refusals() -> list[Refusal]:
                              diagnostic=layout.get("diagnostic")))
     if current is not None and _bound_as_read(current):
         texts = trellis.texts_of(unsaved_texts())
-        # the refusal of the source's reading, at its place (ruling R51),
+        # the refusal of the source's reading, at its place,
         # observed from the stage shown
         if current.refusal is not None:
             file, line = _trellis_refusal_place(current.refusal)
@@ -6516,7 +5904,7 @@ def standing_refusals() -> list[Refusal]:
                                              _resolved(current.path): current.digest}))
         # the Workbench's own notes, which stand where no record stands: the
         # note of a model's declaration/ opened by itself carries the model
-        # folder above, which its line's button opens (unit L, Task 28)
+        # folder above, which its line's button opens
         if current.refusal is None and not current.failures:
             above = recipe.model_of_declaration(tab_folder.value)
             offered = None if above is None else recipe.declaration_note(above)
@@ -6551,7 +5939,7 @@ def standing_refusals() -> list[Refusal]:
         found.append(Refusal(model.sentence(diagnostic) if diagnostic is not None else met["reason"],
                              open_path.value, None, met["made"], diagnostic=diagnostic))
     # each sentence with its paths from the folder, the sentence otherwise
-    # as its source wrote it (K-D11)
+    # as its source wrote it
     found = [
         dataclasses.replace(refusal, sentence=folder_relative(refusal.sentence))
         for refusal in found
@@ -6561,11 +5949,12 @@ def standing_refusals() -> list[Refusal]:
 
 def _problem(refusal: Refusal):
     """What identifies the problem a line reports, by which the lines of
-    one problem are grouped (Model Interface 0.9 §4): the record's kind,
+    one problem are grouped: the record's kind,
     operation and rule, the line's file with the position at which the
     record begins and its address, the explanation and the action, the
     related locations, the direction and the checked revision; an addition's
-    positioned refusal has the same identity during methodize and elaborate.
+    positioned refusal has the same identity during methodize, parse and
+    elaborate.
     None for a line of no record, which stands alone. The end of the range is left
     out, since the loop ends a syntax refusal where the refused text ends
     and a reading of the trellis keeps the parser's end, and the two
@@ -6579,8 +5968,10 @@ def _problem(refusal: Refusal):
         return None
     # An addition's construction check is the same check when methodize
     # elaborates its union and when a trellis elaborates the union directly.
+    # The trellis records a text that the grammar refuses under `parse`.
     operation = (
-        "elaborate" if held.operation == "methodize" and held.rule and held.line is not None
+        "elaborate"
+        if held.operation in ("methodize", "parse") and held.rule and held.line is not None
         else held.operation
     )
     return (held.kind, operation, held.rule, refusal.file, held.line, held.column,
@@ -6628,16 +6019,16 @@ def toggle_errors() -> None:
 def request_fold(region: str) -> None:
     """Asks window.vue to fold the region `region`, `folder` or `matsya`,
     where it is open, and to open it where it is folded, as a click on its
-    button `.bl-fold` does (spec 0.4 §5.1; brief rule 3)."""
+    button `.bl-fold` does."""
     fold_request.value = {"region": region, "n": _counter(fold_request.value)}
 
 
-# --- Goto Anything (spec 0.4 §5.8; unit R, brief rule 9) ---
+# --- Goto Anything ---
 
 
 def open_goto(data=None) -> None:
-    """Opens Goto Anything: raises `goto_open_request`, which goto.vue reads
-    (ruling R-P2), on P with the primary modifier, which window.vue reads
+    """Opens Goto Anything: raises `goto_open_request`, which goto.vue reads,
+    on P with the primary modifier, which window.vue reads
     and sends with no data, and on the button `go to`."""
     goto_open_request.value = goto_open_request.value + 1
 
@@ -6676,8 +6067,8 @@ def _box_entries(collection: dict, graph_id: str, lines: dict | None) -> list[di
 
 
 def goto_entries(current: Shown | None, result: Outcome | None) -> list[dict]:
-    """The entries of `@` of Goto Anything (spec 0.4 §5.8; brief rule 9;
-    review 1). In a stage's view: the blocks of the text, each `{prefix
+    """The entries of `@` of Goto Anything.
+    In a stage's view: the blocks of the text, each `{prefix
     "@", kind "block", text, address, block, line}`, its header's line as
     its address, `<line>:1`, in the order of their lines, a block an
     address of the spans with no "." that is no number, as `model.block_at`
@@ -6686,7 +6077,7 @@ def goto_entries(current: Shown | None, result: Outcome | None) -> list[dict]:
     those of its last outcome, none where the parser refuses the text. Then
     the boxes of the graph shown (`_box_entries`), only while the stage
     shown is the construction of the buffer at its current revision and no
-    refusal stands (`_current_construction`, ruling R-P10): while the graph
+    refusal stands (`_current_construction`): while the graph
     shown is a previous construction, no box is listed, so that no address
     is guessed from old line numbers. In the trellis view, the nodes of the
     trellis's graph shown, each at its occurrence, and no block."""
@@ -6722,22 +6113,22 @@ def goto_entries(current: Shown | None, result: Outcome | None) -> list[dict]:
 
 
 def goto_commands() -> list[dict]:
-    """The entries of `>` of Goto Anything (spec 0.4 §5.8; brief rule 9),
+    """The entries of `>` of Goto Anything,
     each `{prefix ">", kind "command", text, address, command}`, its text
     and its command the command's word and its address empty, each offered
     where its control is, in this order: `save` while a file is open, as
     `Save` is enabled; `hide types`, or `show types` while the types are
-    hidden, the editor's collapse of spec 0.4 §5.4, which the tab row's
-    toggle `Types` also does (design pass 10 §4); `fold folder` and
+    hidden, the editor's collapse, which the tab row's
+    toggle `Types` also does; `fold folder` and
     `fold Matsya`, which the main bar's toggles `Files` and `Matsya` also
-    do, the second absent with the setting off (`MATSYA_OFF`); `high contrast`
-    (R-D10); `notebook` where
+    do, the second absent with the setting off (`MATSYA_OFF`); `high contrast`;
+    `notebook` where
     `FolderActions` offers it; `new trellis` while no git command runs, as
     its button is enabled; `new variant` where `FolderActions` offers it;
     and `add
-    stage` and `add period`, whose buttons unit J removed (spec 0.4 §3.6;
-    J-D7), where `creation.can_add` admits the folder's recipe
-    `declaration/spec.yml`, by one call with its defaults (spec 0.4 §5.1)."""
+    stage` and `add period`, whose buttons were removed,
+    where `creation.can_add` admits the folder's recipe
+    `declaration/spec.yml`, by one call with its defaults."""
     # the folder's entries, read so that a render that reads the commands
     # is made again when the folder is read again, as after `notebook`
     tree.value
@@ -6763,8 +6154,8 @@ def goto_commands() -> list[dict]:
 
 
 def run_command(word: str) -> None:
-    """Runs the command `word` of Goto Anything as its control does (spec
-    0.4 §5.8: Enter on an explicit command performs that named action):
+    """Runs the command `word` of Goto Anything as its control does
+    (Enter on an explicit command performs that named action):
     `save` asks the editor for its document (`request_save`); `hide types`
     and `show types` turn the types (`toggle_types`); `fold folder` and
     `fold Matsya` ask window.vue for the fold (`request_fold`); `high
@@ -6790,7 +6181,7 @@ def run_command(word: str) -> None:
 
 
 def on_goto_preview(data: dict) -> None:
-    """A box of Goto Anything previewed (spec 0.4 §5.8; review 1): the view
+    """A box of Goto Anything previewed: the view
     selects the box `nodeId` of the graph shown (`select_node`), which
     moves neither the editor nor the focus and records no place of the
     history. A box of another graph is not previewed, since a cancel
@@ -6819,8 +6210,8 @@ def _restore_goto_selection(data: dict) -> None:
 
 
 def on_goto_chosen(data: dict) -> None:
-    """A result of Goto Anything chosen by Enter or a click (spec 0.4 §5.8;
-    brief rule 9): a line or a text moves the editor's cursor there
+    """A result of Goto Anything chosen by Enter or a click:
+    a line or a text moves the editor's cursor there
     (`goto_line`); a block to its header (`goto_block`); a box is selected
     (`select_node`) and the editor moves to its block's header; a command
     runs (`run_command`). For a result that is no box, a box previewed
@@ -6846,7 +6237,7 @@ def on_goto_chosen(data: dict) -> None:
 
 def on_goto_cancelled(data: dict) -> None:
     """Goto Anything closed with nothing chosen, by Escape, a press outside
-    it or the focus leaving it (spec 0.4 §5.8: Escape restores the prior
+    it or the focus leaving it (Escape restores the prior
     selection, viewport and focus): goto.vue has restored the views and
     the focus, and Python's selection is written back
     (`_restore_goto_selection`)."""
@@ -6904,6 +6295,7 @@ def Graph(
     joins: list = None,
     builders: dict = None,
     stage_order: list = None,
+    entries: dict = None,
     event_selected=None,
     event_processed=None,
     event_opened=None,
@@ -6913,9 +6305,10 @@ def Graph(
     event_join_chosen=None,
     event_removed=None,
     event_moved=None,
+    event_followed=None,
 ):
     """The graph region, the graph JSON drawn by React Flow after ELK lays it
-    out (spec 0.4 §§2 and 4); see graph.vue."""
+    out; see graph.vue."""
 
 
 @solara.component_vue("copy.vue")
@@ -6943,37 +6336,37 @@ def Window(
     event_close_recipe_row=None,
 ):
     """The behavior of the window as a whole, rendered once in `Page`: the
-    columns' widths at every size of the window (spec 0.4 §5.1; R-D30), the
+    columns' widths at every size of the window, the
     folds of the folder, of the two panels, the Inspector and Details, and
     of Matsya, asked by a click on a button `.bl-fold`, a toggle of the main
-    bar or a panel's `×` (design pass 10 §3; AAS, L-D12), or by
-    `fold_request`, a folded Matsya taking no width (unit K's decision
-    K-D19), Matsya folded while the trellis view is shown, from the
+    bar or a panel's `×`, or by
+    `fold_request`, a folded Matsya taking no width,
+    Matsya folded while the trellis view is shown, from the
     message of the graph bar's tab `Trellis`, which comes before the
     view's, or from `trellis_view`, which comes after them, whichever
-    arrives first, until both say another view, the graph taking its width
-    (K-D6), the handles that size the regions, the sizes and the
-    folds kept in the browser's storage under the path `folder` (R-D16),
+    arrives first, until both say another view, the graph taking its width,
+    the handles that size the regions, the sizes and the
+    folds kept in the browser's storage under the path `folder`,
     the keys Alt+← and Alt+→ outside a text field, which step back and
     forward through the tab's history, P with the primary modifier, which
     opens Goto Anything (`event_goto`), Escape while `wide_panel` holds or
     a panel is drawn wide, which closes the wide panel that stands
-    (`event_escape`; AAS, L-D11 and L-D12), the fold of a region, sent so
+    (`event_escape`), the fold of a region, sent so
     that a panel folded while it stands wide closes its wide panel
-    (`event_region_folded`; unit L's
-    final judgment, §6 item 11), the fold of the panel under the editor
+    (`event_region_folded`),
+    the fold of the panel under the editor
     while it shows the open file, `lower_panel`, `inspector` or None, by
-    which the Inspector toggle is drawn open (design pass 10 §3), Escape in
+    which the Inspector toggle is drawn open, Escape in
     the Recipe tab's open row and a click outside the tab's table, each of
-    which closes that row (`event_close_recipe_row`; design pass 11 §2),
+    which closes that row (`event_close_recipe_row`),
     and the high-contrast setting, kept for the browser and turned by each
-    change of `contrast_request` (spec 0.4 §5.8; R-D24); see window.vue."""
+    change of `contrast_request`; see window.vue."""
 
 
 @solara.component_vue("status.vue")
 def StatusFit(lines: list = [], event_fit=None):
-    """The measure of the trellis view's status line (spec 0.4 §5.7; design
-    pass §1 item 10 and §5 item 6; unit K, Task 6), rendered in the foot
+    """The measure of the trellis view's status line,
+    rendered in the foot
     while the trellis view is shown: the browser measures how many of the
     texts of `lines`, the line with the bindings applied and then the whole
     line, each with the last gesture's note, fit in the width the visible
@@ -6984,8 +6377,8 @@ def StatusFit(lines: list = [], event_fit=None):
 
 @solara.component_vue("graph_bar.vue")
 def GraphBarFit():
-    """The measure of the graph bar (design pass 13 §4; the fix wave Q3b of
-    unit Q, item 16, D22), rendered as the last child of `.bl-graph-tools`,
+    """The measure of the graph bar,
+    rendered as the last child of `.bl-graph-tools`,
     an element not displayed, so that Problems stays the bar's last
     element: the browser marks
     the bar `data-crowded` while its items do not fit one row with the
@@ -7004,8 +6397,8 @@ def Goto(
     event_chosen=None,
     event_cancelled=None,
 ):
-    """Goto Anything, the palette over the text (spec 0.4 §5.8; unit R,
-    brief rule 9), rendered once in `Page`: it opens at each change of
+    """Goto Anything, the palette over the text,
+    rendered once in `Page`: it opens at each change of
     `open_request`, lists the entries of `@` and `>` that `entries` holds
     (`goto_entries`, `goto_commands`) and the lines of `:` and `#` from the
     editor's own document, and gives back `selection`, Python's selection
@@ -7028,11 +6421,10 @@ def Term(
     as a span. A word `TERMS` does not hold is printed as a plain span.
     `definition`, where given, is carried in place of the one `TERMS`
     gives, for a word whose place narrows its meaning, as the word of a
-    binding's word did in the recipe region of unit K (K-D21). With
+    binding's word did in the recipe region. With
     `focusable`, a defined term takes the keyboard's focus
     (`tabindex="0"`) and carries its definition as its accessible
-    description too, so that the keyboard reaches the definition (spec 0.4
-    §5.7; R-D39)."""
+    description too, so that the keyboard reaches the definition."""
     definition = definition or TERMS.get(word)
     attributes = {"title": definition} if definition else {}
     if focusable and definition:
@@ -7049,7 +6441,7 @@ def path_children(text: str) -> list:
     """The children that draw the path `text` with a break opportunity, an
     element `<wbr>`, after each slash, so that a narrow column wraps the
     path after a slash, or after a hyphen as the browser wraps any line, and
-    not every few characters (specification §3.2: a cell showing the
+    not every few characters (a cell showing the
     effective source); the element draws no text."""
     pieces = text.split("/")
     children = []
@@ -7074,31 +6466,30 @@ def _term_of_key(key: str) -> str:
 
 def Handle(region: str):
     """The handle on the edge of the region `region`, one of `folder`,
-    `file`, `classification`, `panel`, `matsya` and `composer` (AMD-MI-002
-    §6 rule 2): an element `.bl-handle` whose `data-handle` names the
+    `file`, `classification`, `panel`, `matsya` and `composer`:
+    an element `.bl-handle` whose `data-handle` names the
     region, which brand.css draws on the region's edge and window.vue
-    reads, a drag sizing the region down to its least width of spec 0.4
-    §5.1 or its least height, and a double click returning it to the width
+    reads, a drag sizing the region down to its least width or
+    its least height, and a double click returning it to the width
     the frame gives it or to its default height. The handle `matsya` stands
     on Matsya's left edge and sizes the column's width, a drag to the left
     widening it; `Page` renders it beside the column, as a child of
-    `.bl-window` (unit R, brief rule 2). The handle `composer` stands on
+    `.bl-window`. The handle `composer` stands on
     the top edge of Matsya's composer and is drawn by
     `matsya_window.Composer`; a drag upward on it enlarges the composer's
     field, the conversation giving up the height, and a double click
-    returns the field to the height of its text (amendment 07 of spec 0.4,
-    §2 item 5)."""
+    returns the field to the height of its text."""
     return rv.Html(tag="div", class_="bl-handle", attributes={"data-handle": region})
 
 
-# The toggles at the right of the main bar (design pass 10 §3; N-D4,
-# N-D10), in their order: the fold each toggles, window.vue's name of its
+# The toggles at the right of the main bar,
+# in their order: the fold each toggles, window.vue's name of its
 # region, which also names its icon (`icons.TOGGLE_ICONS`), mapped to the
 # panel's name, which is the toggle's accessible name and its hover and the
-# name a panel's head prints, so that the head and the toggle agree (AAS,
-# L-D28). `inspector` is the panel under the editor, on a stage file's four
-# tabs or on the Recipe tab (N-D4). Matsya's toggle stands only while
-# Matsya's column does (`MATSYA_OFF`; spec 0.4 §6).
+# name a panel's head prints, so that the head and the toggle agree.
+# `inspector` is the panel under the editor, on a stage file's four
+# tabs or on the Recipe tab. Matsya's toggle stands only while
+# Matsya's column does (`MATSYA_OFF`).
 PANEL_NAMES = {
     "folder": "Files",
     "inspector": "Inspector",
@@ -7106,23 +6497,22 @@ PANEL_NAMES = {
     "matsya": "Matsya",
 }
 # The panels whose toggles stand at each end of the main bar, the end of the
-# window on which the panel opens (design pass 14 §10; S-D16): the Files
+# window on which the panel opens: the Files
 # column and the Inspector at the left, Details and Matsya at the right.
 LEFT_PANELS = ("folder", "inspector")
 RIGHT_PANELS = ("details", "matsya")
 # The fold of each panel a head draws (`RegionHead`), by the panel's
 # data-panel: the Recipe tab and the four tabs of a stage file are the two
-# contents of the Inspector (design pass 10 §4).
+# contents of the Inspector.
 PANEL_FOLDS = {"recipe": "inspector", "types": "inspector", "details": "details"}
 # The hover of the brand's mark at the main bar's left, a link to the page
-# of Bellman Workbench in the documentation (spec 0.4 §5.1; design pass 8
-# §6).
+# of Bellman Workbench in the documentation.
 MARK_HOVER = "The page of Bellman Workbench in the documentation"
 
 
 def inspector_hover(path: str | None) -> str | None:
     """The hover of the disabled Inspector toggle while the open file `path`
-    gives the panel nothing to show (design pass 10 §3), `Nothing to inspect
+    gives the panel nothing to show, `Nothing to inspect
     in <file>`, the file by its name, or the folder's name where no file is
     open; None while the panel shows the file (`lower_panel`)."""
     if lower_panel(path) is not None:
@@ -7134,12 +6524,12 @@ def inspector_hover(path: str | None) -> str | None:
 @solara.component
 def Toggle(fold: str, waits: str | None = None):
     """One toggle of the main bar, at the end of the bar on the side its
-    panel opens (design pass 10 §3; design pass 14 §10):
+    panel opens:
     `button.bl-fold.bl-toggle`, 26 × 26 px, with data-fold `fold`, which
     window.vue reads, so that a click or Enter folds the open panel and
     opens the folded one, and which window.vue marks open by
     `aria-expanded`; its accessible name and its hover the panel's name
-    (`PANEL_NAMES`), and its icon at 16 px (`icons.toggle_icon`; N-D10).
+    (`PANEL_NAMES`), and its icon at 16 px (`icons.toggle_icon`).
     While `waits`, the hover of a panel with nothing to show, is given, it
     carries `aria-disabled`, which brand.css draws at 40 percent and
     window.vue does not fold, and `waits` is its hover."""
@@ -7157,13 +6547,13 @@ def Toggle(fold: str, waits: str | None = None):
 
 def show_wide(panel: str) -> None:
     """Shows the panel `panel`, `recipe`, `types` or `details`, in its wide
-    panel over the window (AAS, L-D12; design pass 9 §2), or, where it
+    panel over the window, or, where it
     stands there, returns it to its column."""
     region_wide.value = None if region_wide.value == panel else panel
 
 
 def close_wide(data=None) -> None:
-    """Closes the panel that stands in its wide panel (L-D12): Escape, which
+    """Closes the panel that stands in its wide panel: Escape, which
     window.vue reads and sends with no data, and a press on the ground under
     a panel's wide panel."""
     region_wide.value = None
@@ -7173,7 +6563,7 @@ def on_region_folded(region: str) -> None:
     """window.vue's fold of the region `region`, by the main bar's toggle, a
     panel's `×` or a command: a panel folded while it stands in its wide
     panel leaves it, so that no ground stands over the window with no panel
-    on it (`WideGround`; unit L's final judgment, §6 item 11); the fold
+    on it (`WideGround`); the fold
     `inspector` folds the Recipe tab and the four tabs alike
     (`PANEL_FOLDS`)."""
     if region_wide.value is not None and PANEL_FOLDS[region_wide.value] == region:
@@ -7184,7 +6574,7 @@ def on_region_folded(region: str) -> None:
 def WideButton(panel: str):
     """The icon button `open wide` of the panel `panel`, in the strip of the
     panel under the editor, `recipe` or `types` (`InspectorStrip`), or in
-    the head of `details` (AAS, L-D12; design pass 8 §§3 and 5.5), the
+    the head of `details`, the
     Codicon `window` (`ToolbarButton`), `.bl-region-wide`, whose hover says
     what its click does, a click showing the panel in its wide panel over
     the window and, while it stands there, returning it to its column
@@ -7203,7 +6593,7 @@ def WideButton(panel: str):
 
 @solara.component
 def WideGround():
-    """The ground under a panel's wide panel (AAS, L-D12), `.bl-wide-ground`,
+    """The ground under a panel's wide panel, `.bl-wide-ground`,
     the forms' ground, the chrome at 70 percent over the window, drawn while
     `region_wide` names a panel; a press on it closes the wide panel
     (`close_wide`), as a press outside the recipe's wide panel closes
@@ -7216,7 +6606,7 @@ def WideGround():
 @solara.component
 def CloseButton(panel: str, wide: bool = False):
     """The icon button `close` at the right end of the head of the panel
-    `panel` (AAS, L-D12; design pass 8 §§3 and 5.5), the Codicon `close`
+    `panel`, the Codicon `close`
     (`ToolbarButton`), `.bl-region-close`, its hover and accessible name
     `Close <panel>`. In the panel's column it is a fold button, `.bl-fold`
     with `data-fold` naming the panel's fold (`PANEL_FOLDS`), which
@@ -7238,17 +6628,17 @@ def CloseButton(panel: str, wide: bool = False):
 
 def RegionHead(panel: str, context: list, wide=None, closing=None, classes: str = ""):
     """The head of the panel `panel`, `details`, the panel under the editor
-    having its strip in place of a head (`InspectorStrip`; design pass 10
-    §4); the one head of design pass 8 §5.5 for columns and panels alike:
+    having its strip in place of a head (`InspectorStrip`);
+    the one head for columns and panels alike:
     `.bl-head.bl-region-head` with `data-panel` and the classes `classes`,
     one line 28 px high on the region's own ground over a hairline, holding
     the panel's name `.bl-region-name` in Head, the name of its fold's
-    toggle, `Details` (`PANEL_NAMES`; AAS, L-D28), its context
+    toggle, `Details` (`PANEL_NAMES`), its context
     `.bl-region-context` in Code small, the children `context`, then at the
     right end, in `.bl-head-actions`, `wide`, the button that shows the
     panel wide, where one is given, and `closing`, the panel's close button,
     by default its fold button (`CloseButton`). The toggle's icon is not
-    repeated in the head (§5.5; §8 item 4)."""
+    repeated in the head."""
     actions = [wide] if wide is not None else []
     actions.append(closing if closing is not None else CloseButton(panel))
     return rv.Html(
@@ -7270,8 +6660,8 @@ def crumbs(current: Shown | None) -> list[navigation.Crumb]:
     (`navigation.breadcrumb`): in the trellis view, the trellis of the tab's
     recipe, ending in the selected occurrence, the head, as its period, a
     link, and its key where one is selected, so that the occurrence stands
-    as the path's last parts (design pass 10 §§2 and 3), the recipe then no
-    link, since its trellis is the one shown (specification §10: a control
+    as the path's last parts, the recipe then no
+    link, since its trellis is the one shown (a control
     that does not act is not shown); in a stage's view,
     the stage shown, `current`, by its file, the recipe it was bound
     through, its positions there and the head, so that a file opened as
@@ -7294,7 +6684,7 @@ def crumbs(current: Shown | None) -> list[navigation.Crumb]:
 def _shows_first() -> bool:
     """Whether the tab shows what the folder opens on (`first_file`), so
     that the breadcrumb's folder, whose click opens it, would change
-    nothing and is no link (specification §10: a control that does not act
+    nothing and is no link (a control that does not act
     is not shown): the trellis of the folder's first source with that
     source's file open, or, where the folder offers no source, its first
     stage file in its view. A folder that holds neither answers True, since
@@ -7315,8 +6705,8 @@ def occurrence_named(parts: list) -> str:
     trellis view and at a chosen position the period, a link, then the key,
     `… › periods[3] › tenure`; in a stage's view at no position chosen the
     key, then the period of the occurrence the stage is bound as, `… ›
-    tenure › periods[0]` (`navigation.breadcrumb`; the fix wave Q3b, item
-    19, C19); the empty string where they name none."""
+    tenure › periods[0]` (`navigation.breadcrumb`);
+    the empty string where they name none."""
     if len(parts) < 2:
         return ""
     first, last = parts[-2], parts[-1]
@@ -7340,9 +6730,9 @@ def CrumbItem(
     given, a link that calls it, a button, so that Tab reaches it and Enter
     calls it, carrying `data-link`, the kind of the link, and `title`, what
     it shows; with `occurrence`, `.bl-occurrence-crumb`, one of the two
-    parts that name the selected occurrence (design pass 10 §3); with
+    parts that name the selected occurrence; with
     `folder`, `.bl-folder-crumb`, the model's folder, which brand.css draws
-    in ink-3 where every other part is ink-1 (design pass 13 §3; C4)."""
+    in ink-3 where every other part is ink-1."""
     classes = "bl-crumb" + (" bl-occurrence-crumb" if occurrence else "")
     classes += " bl-folder-crumb" if folder else ""
     children = [text]
@@ -7366,8 +6756,8 @@ def CrumbItem(
 
 @solara.component
 def MainBar(current: Shown | None):
-    """The main bar, the first row of the window (design pass 10 §§2 and 3;
-    the brief's top bar; AMD-MI-002 §3 rules 3 to 5), `nav.bl-main-bar`, 36
+    """The main bar, the first row of the window,
+    `nav.bl-main-bar`, 36
     px, in three groups. At the left, `.bl-main-start`: the brand's mark,
     `a.bl-mark`, the silhouette at 20 px, a link to the page of Bellman
     Workbench in the documentation; then the icon buttons `Back` and
@@ -7376,23 +6766,23 @@ def MainBar(current: Shown | None):
     place stands behind or ahead. In the middle, `.bl-main-path`: the path
     the tab took, `.bl-crumbs` (`crumbs`), in Label, its parts parted by
     the Codicon `chevron-right`, the text `›` kept unseen in the path's
-    text (design pass 13 §3), its
+    text, its
     hover the whole path, each part but the last a link: the folder to what
     the folder opens on (`first_file`), unless the tab shows it already, the
     recipe to its trellis, and the period to that trellis with the period
     open; the two parts that name the selected occurrence are marked
     (`occurrence_named`), a stage's view naming its occurrence there once,
-    `durables › spec.yml › tenure › periods[0]` (the fix wave Q3b, item 19,
-    C19); after it, what the occurrence line under the tree held that the
+    `durables › spec.yml › tenure › periods[0]`;
+    after it, what the occurrence line under the tree held that the
     path does not name, the select of the positions among it, its words in
-    ink-2 at rest (`PathOccurrence`; N5). The toggles of the four panels
+    ink-2 at rest (`PathOccurrence`). The toggles of the four panels
     (`Toggle`) stand at the end of the bar on the side of the window where
-    their panels open (design pass 14 §10; S-D16): after `Forward` in
+    their panels open: after `Forward` in
     `.bl-main-start` the Files column's and the Inspector's, the panels of
     the window's left and middle, the Inspector's disabled while the open
     file gives it nothing to show (`inspector_hover`); at the right,
     `.bl-main-end`, the icon button `Go to`, the Codicon `search`, which
-    opens Goto Anything (`open_goto`; spec 0.4 §5.8; brief rule 9), then
+    opens Goto Anything (`open_goto`), then
     the toggles of Details and of Matsya, the window's right columns,
     Matsya's absent with the setting `off` (`MATSYA_OFF`)."""
     root = solara.use_router().root_path
@@ -7426,7 +6816,6 @@ def MainBar(current: Shown | None):
         if number:
             # the separator is the Codicon `chevron-right`; its text stays in
             # the path's text, which the page's readers read, and is not drawn
-            # (design pass 13 §3; C4)
             children.append(
                 rv.Html(
                     tag="span",
@@ -7529,18 +6918,17 @@ def ToolbarButton(
     disabled: bool = False,
     stop: bool = False,
 ):
-    """An icon button of VSCode Elements, `<vscode-toolbar-button>` (design
-    pass 8 §4: the class `icon`), drawing the Codicon of the control
+    """An icon button of VSCode Elements, `<vscode-toolbar-button>`
+    (the class `icon`), drawing the Codicon of the control
     `control` (`icons.CODICONS`) in a 24 × 24 px target, with the accessible
     name `label`, the hover `hover`, the classes `classes` and any further
     attributes `attributes`; a click, or Enter or Space on its button, calls
     `act`. A `disabled` button, which the library's toolbar button does not
     know, carries `aria-disabled`, which brand.css draws at 40 percent with
     the arrow pointer; its hover, which then names what it waits for, is
-    still shown, and its click calls nothing (§5.5: disabled). Where `stop`,
+    still shown, and its click calls nothing. Where `stop`,
     the click is stopped at the button, so that an element around it that
-    answers a click, the Recipe tab's row, does not read it (design pass 11
-    §2)."""
+    answers a click, the Recipe tab's row, does not read it."""
     marked = {"aria-disabled": "true"} if disabled else {}
     button = rv.Html(
         tag="vscode-toolbar-button",
@@ -7567,7 +6955,7 @@ def TextButton(
     waits: str | None = None,
     icon: str | None = None,
 ):
-    """A button of the class `text only` of design pass 8 §§4 and 5.3,
+    """A button of the class `text only`,
     `button.bl-text-button`, the page's own: its words `words` in Label in
     ink-2, 26 px high with a radius of 4 px, no border and no fill, with
     the classes `classes`, the hover `hover` and any further attributes
@@ -7575,8 +6963,7 @@ def TextButton(
     Codicon before the words; a click calls `act`. While `waits`, the few
     words that name what it waits for, is given, it carries
     `aria-disabled`, which brand.css draws at 40 percent with the arrow
-    pointer, `waits` is its hover and its click calls nothing (§5.5:
-    disabled)."""
+    pointer, `waits` is its hover and its click calls nothing."""
     given = {"type": "button", **({"title": hover} if hover else {}), **(attributes or {})}
     if waits is not None:
         given.update({"title": waits, "aria-disabled": "true"})
@@ -7600,12 +6987,12 @@ def CommandButton(
     waits: str | None = None,
     secondary: bool = False,
 ):
-    """A button of VSCode Elements, `<vscode-button>` (design pass 8 §§4 and
-    5.3), the primary, filled in the accent's fill, or with `secondary` the
+    """A button of VSCode Elements, `<vscode-button>`,
+    the primary, filled in the accent's fill, or with `secondary` the
     secondary, on raised-2: its words `words` in Label, 26 px high with a
     radius of 4 px, the classes `classes` and the hover `hover`. While
     `waits`, the few words that name what it waits for, is given, it is
-    disabled at 40 percent with `waits` as its hover (§5.5: disabled), and
+    disabled at 40 percent with `waits` as its hover, and
     `aria-disabled`, by which a reader of the page knows it does not act;
     else a click calls `act`."""
     attributes = {}
@@ -7625,8 +7012,8 @@ def CommandButton(
 @solara.component
 def UnseenText(text: str):
     """The text `text` in `span.bl-unseen`, which brand.css does not draw: a
-    separator that the system draws as a glyph or as a space (design pass 8
-    §6) and that stays in the text of its line, which the page's readers and
+    separator that the system draws as a glyph or as a space
+    and that stays in the text of its line, which the page's readers and
     its tests read."""
     return rv.Html(tag="span", class_="bl-unseen", children=[text])
 
@@ -7695,7 +7082,7 @@ def ErrorButton(count: int, opened: bool, errors: int | None = None, summary: st
     """A native button whose accessible name gives both kinds of count:
     the Codicon `error` while an error stands, or nothing is reported, and
     `warning` while only checks to review stand, the icon and the count in
-    the alarm's orange (design pass 13 §5; Q-D8)."""
+    the alarm's orange."""
     errors = count if errors is None else errors
     glyph = "checks mark" if count and not errors else "error mark"
     children = [icons.codicon(icons.CODICONS[glyph], "bl-error-icon")]
@@ -7716,8 +7103,8 @@ def ErrorButton(count: int, opened: bool, errors: int | None = None, summary: st
 
 
 def problem_text(refusal: Refusal) -> str:
-    """The text the button `Copy` of a line copies (Model Interface 0.9
-    §4): the rule, the installed versions of bellman and bellman-workbench
+    """The text the button `Copy` of a line copies:
+    the rule, the installed versions of bellman and bellman-workbench
     (`model.package_versions`), the sentence, then each place relative to
     the model folder, each related location with its role, and the
     occurrences; no file's contents and no absolute path."""
@@ -7765,7 +7152,7 @@ def _record_range(refusal: Refusal, file: str, line: int) -> tuple[int, tuple | 
 
 @solara.component
 def RuleLink(rule: str, found: model.RuleEntry | None):
-    """The rule of a line in text (Model Interface 0.9 §6 item 4): where the
+    """The rule of a line in text: where the
     catalogue of the imported Bellman answers the rule's entry, `found`
     (`model.rule_entry`), `a.bl-error-rule`, the identifier linking to the
     rule's entry on the published Refusals page of that version; otherwise,
@@ -7877,13 +7264,13 @@ def ErrorLine(refusal: Refusal):
 @solara.component
 def OpenModelButton(path: str):
     """The button `open <name>`, `<name>` that of the model folder `path`,
-    beside the note of a model's `declaration/` opened by itself (unit L,
-    Task 28; AAS, L-D23): a click opens the model folder in the tab
-    (`open_model_above`), a text button (design pass 8 §§5.3 and 6;
-    M-I23). While a buffer holds unsaved text, which the change of folder
+    beside the note of a model's `declaration/` opened by itself:
+    a click opens the model folder in the tab
+    (`open_model_above`), a text button.
+    While a buffer holds unsaved text, which the change of folder
     would discard, it does not act, and its hover names the files
     (`_unsaved_sentence`). Its words stay in the lowercase of the list's
-    other words (M-I19)."""
+    other words."""
     return TextButton(
         f"open {Path(path).name}",
         lambda: open_model_above(path),
@@ -7939,7 +7326,7 @@ def _open_place(path: str, line: int | None, column: int = 1, end: tuple | None 
 
 # the place before each separator of a name of the tree, `_`, `.`, `-` or a
 # space, that follows a character other than a separator: a word of the
-# name begins there, with its separators (unit L, Task 22)
+# name begins there, with its separators
 WORD_START = re.compile(r"(?<=[^_.\- ])(?=[_.\- ])")
 
 
@@ -7947,8 +7334,8 @@ def name_words(name: str) -> list[str]:
     """The words of the name `name` of a file or a folder of the tree, each
     beginning at a separator with the separators before it, so that
     `period.pensions.yml` is `period`, `.pensions` and `.yml`, and
-    `adjuster_cons_pa/` is `adjuster`, `_cons` and `_pa/` (unit L, Task
-    22). The words' texts make the name."""
+    `adjuster_cons_pa/` is `adjuster`, `_cons` and `_pa/`.
+    The words' texts make the name."""
     return WORD_START.split(name)
 
 
@@ -7957,8 +7344,8 @@ def name_box(name: str):
     `.bl-tree-name`, one span `.bl-name-word` for each of its words
     (`name_words`), each an inline block, which brand.css lays on one line
     and cuts by `text-overflow` at its end, after its last word that fits,
-    with an ellipsis, never within a word (unit L, Task 22; defect 23 of
-    the UX simulation; the delegated acceptance of unit M, D1). The box is
+    with an ellipsis, never within a word.
+    The box is
     never narrower than its first word and, where other words follow, an
     ellipsis, measured in `ch`, the width of a digit of the row's face."""
     words = name_words(name)
@@ -7972,8 +7359,8 @@ def name_box(name: str):
 
 
 def Twistie(folded: bool | None):
-    """The twistie of a row of the tree or of the checklist's head, 16 px
-    (design pass 8 §§3 and 5.2): the Codicon `chevron-right` while its rows
+    """The twistie of a row of the tree or of the checklist's head, 16 px:
+    the Codicon `chevron-right` while its rows
     are folded and `chevron-down` while they are unfolded, or, for `None`,
     a file's row, the empty box of the same width, so that every name of a
     level starts at one edge."""
@@ -7985,15 +7372,15 @@ def Twistie(folded: bool | None):
 
 @solara.component
 def FileRow(entry: dict, is_open: bool, is_dirty: bool, level: int, deleted: bool = False):
-    """One file of the tree, a row of 24 px, `.bl-row` (design pass 8 §§5.2
-    and 6): the empty twistie (`Twistie`), its name in Label, cut at its end
+    """One file of the tree, a row of 24 px, `.bl-row`:
+    the empty twistie (`Twistie`), its name in Label, cut at its end
     after a whole word where the row is too narrow (`name_box`), and git's
     letters and the word `unsaved` for a buffer that differs from the file,
     in Small, which give up their room once the name holds no more than its
     first word; a click opens it. The open file's row is drawn selected.
-    The row prints no count of the checklist (unit K's decision K-D28). A
+    The row prints no count of the checklist. A
     file listed to delete on save, `deleted`, is drawn dimmed,
-    `.bl-deleting`, its mark `deleted on save` (unit L, Task 25)."""
+    `.bl-deleting`, its mark `deleted on save`."""
     mark = entry["git"].strip()
     if is_dirty:
         mark = f"{mark} unsaved" if mark else "unsaved"
@@ -8030,13 +7417,13 @@ def FileRow(entry: dict, is_open: bool, is_dirty: bool, level: int, deleted: boo
 
 @solara.component
 def FolderRow(entry: dict, closed: bool, level: int, deleted: bool = False):
-    """One folder of the tree, a row of 24 px, `.bl-row` (design pass 8
-    §§5.2 and 6): its twistie, the Codicon `chevron-right` while closed and
+    """One folder of the tree, a row of 24 px, `.bl-row`:
+    its twistie, the Codicon `chevron-right` while closed and
     `chevron-down` while open (`Twistie`), then its name in Label, with no
-    slash after it (§8, item 9), cut at its end after a whole word where the
+    slash after it, cut at its end after a whole word where the
     row is too narrow (`name_box`); a click closes it or opens it. A folder
     listed to delete on save, `deleted`, is drawn dimmed, `.bl-deleting`,
-    with the mark `deleted on save` at its right (unit L, Task 25)."""
+    with the mark `deleted on save` at its right."""
     children = [Twistie(closed), name_box(entry["name"])]
     if deleted:
         children.append(
@@ -8064,10 +7451,10 @@ def FolderRow(entry: dict, closed: bool, level: int, deleted: bool = False):
 @solara.component
 def RemoveControl(path: str, deleted: bool):
     """The tree's control at the right of the row of the file or folder
-    `path`, relative to the folder (unit L, Task 25; AAS, L-D18), with
+    `path`, relative to the folder, with
     data-path and the class `.bl-tree-remove`: for a period file or a stage
     folder that no file of the folder names, the icon button `Remove`, the
-    Codicon `trash` (design pass 8 §3), its hover naming the deletion, which
+    Codicon `trash`, its hover naming the deletion, which
     marks it to delete on the next save; for a file listed to delete on
     save, the text button `Keep`, which withdraws the mark
     (`toggle_deletion`). It stands beside the row and not within it, so
@@ -8102,14 +7489,14 @@ def Tree(
 ):
     """The folder's entries at the level `depth`, folders first, each
     folder of `opened` with its children indented under its name, 8 px
-    further in (design pass 8 §5.2), and every other folder closed (R-D52).
+    further in, and every other folder closed.
     Every row spans the column, its indent the row's left padding, which
     brand.css reads from the custom property --bl-tree-depth of its level,
-    so that a row's wash and the open file's bar start at the column's edge
-    (design pass 13 §4; D11). The row of a file or folder of
+    so that a row's wash and the open file's bar start at the column's edge.
+    The row of a file or folder of
     `removable`, which no file of the folder names, or of `deleted`, listed
     to delete on save, stands in `div.bl-tree-entry` beside the control that
-    marks it or withdraws its mark (`RemoveControl`; unit L, Task 25)."""
+    marks it or withdraws its mark (`RemoveControl`)."""
     with rv.Html(tag="div", class_="bl-tree-level", style_=f"--bl-tree-depth: {depth}",
                  attributes={"role": "presentation"}):
         level = depth + 1
@@ -8149,7 +7536,7 @@ def Tree(
 
 @dataclasses.dataclass(frozen=True)
 class Lack:
-    """One model check (unit K's decisions K-D10 and K-D28):
+    """One model check:
     `kind`, `refused` for a binding the package refused
     (`trellis.refused_bindings`), `unjoined` for an arrival field no join
     reaches (`trellis.missing_joins`) or `check` for an entry answers.yml
@@ -8158,7 +7545,7 @@ class Lack:
     relative to the folder, `line` and `column`, where a click opens the
     file; `place`, the first line of its hover, the file and the line, with
     the address where one is written; and `sentence`, the hover's second
-    line. A slot of the recipe is no item (K-D29)."""
+    line. A slot of the recipe is no item."""
 
     kind: str
     label: str
@@ -8176,26 +7563,26 @@ LACK_CLASSES = {
     "check": "bl-checklist-entry",
 }
 def lacking_items(entries, outcome, held, folder, texts=None) -> list[Lack]:
-    """The model checks (usability walkthrough §4 items 9 and
-    16 and §5; unit K's decisions K-D10 and K-D28), each item with its file
+    """The model checks,
+    each item with its file
     and line: where `held` is the trellis the last reading `outcome`
     answered, each binding the package refused
     (`trellis.refused_bindings`), `disc · calibration refused`, its hover
     the package's sentence with its paths printed from the folder
-    (`trellis.relative_sentence`; K-D11), and each arrival field no join
+    (`trellis.relative_sentence`), and each arrival field no join
     reaches but those of the earliest period (`trellis.missing_joins`),
     `cons · m unjoined`; then each entry of `entries`,
     `creation.checklist`'s, by its file's name and its address,
     `trellis.yml · inter_connectors[0]`. Each stands at its place in the
     folder `folder`, a `model.Folder`, the files read through `texts`, the
     mapping of unsaved texts. No slot of the recipe is listed, since a slot
-    is a parameter of the load and no lack (K-D29)."""
+    is a parameter of the load and no lack."""
     items = []
     if held is not None and outcome is not None and outcome.shown is held:
         for found in trellis.refused_bindings(folder, held, texts):
             named = f"{found['key']} · {found['kind']}" if found["key"] else found["kind"]
             place = f"{found['file']}:{found['line']}"
-            # the package's sentence with its paths from the folder (K-D11)
+            # the package's sentence with its paths from the folder
             sentence = trellis.relative_sentence(folder, found["sentence"])
             label = f"{named} refused"
             items.append(Lack("refused", label, found["file"], found["line"], 1, place, sentence))
@@ -8216,11 +7603,11 @@ def lacking_items(entries, outcome, held, folder, texts=None) -> list[Lack]:
 
 @solara.component
 def ChecklistItem(item: Lack):
-    """One model check (`Lack`), with the source control in the tree's form (design
-    pass 8 §6), a button `.bl-row` in the class of its kind
+    """One model check (`Lack`), with the source control in the tree's form,
+    a button `.bl-row` in the class of its kind
     (`LACK_CLASSES`), with data-file and data-line: its label in Label,
-    which wraps at a space and is never cut (design pass 2 §1 item 9; unit
-    K, Task 6); on hover its place, `declaration/trellis.yml:10
+    which wraps at a space and is never cut;
+    on hover its place, `declaration/trellis.yml:10
     inter_connectors[0]`, and its sentence on a second line; a click opens
     the file with the editor there."""
     row = rv.Html(
@@ -8239,36 +7626,36 @@ def ChecklistItem(item: Lack):
 
 
 # The words that name what a control waits for while a git command runs,
-# the hover of `New trellis` and of the commit form's `Commit` (design pass
-# 8 §5.5: a disabled control's hover names what it waits for).
+# the hover of `New trellis` and of the commit form's `Commit`
+# (a disabled control's hover names what it waits for).
 GIT_RUNNING = "git is running"
 
 
 @solara.component
 def FolderActions():
-    """The folder's actions at the right end of its head `Files` (design
-    pass 8 §6), each an icon button of VSCode Elements (`ToolbarButton`;
-    specification §4): `New trellis`, the Codicon `new-folder`, which writes
+    """The folder's actions at the right end of its head `Files`,
+    each an icon button of VSCode Elements (`ToolbarButton`):
+    `New trellis`, the Codicon `new-folder`, which writes
     a model folder from templates under the folder the Workbench was started
     on, disabled while a git command runs, since it opens the new folder in
-    the tab, its hover then `git is running` (§5.5); `New variant`,
+    the tab, its hover then `git is running`; `New variant`,
     `versions`, which writes a second trellis of the model beside the
     first, where the tab's folder holds the recipe
     `declaration/spec.yml`; and `New stage`, `new-file`, which opens the
     form that writes an empty stage file of the author's own and its row in
     the recipe, where the tab's folder holds the recipe the forms edit
-    (`_form_recipe`; unit K's decision K-D7). Each names its act as its
+    (`_form_recipe`). Each names its act as its
     accessible name and says what it writes in its hover. Last,
     `Notebook`, `notebook`, which writes `notebooks/<folder>.ipynb` for the
     source of a trellis shown (`run_notebook`), omitted while the tab has no
-    source and once the file exists (spec 0.4 §5.9; R-D41)."""
+    source and once the file exists."""
     # the folder's entries, read so that the actions are drawn again when
-    # the folder is read again, as after `notebook` writes its file (R-D41)
+    # the folder is read again, as after `notebook` writes its file
     tree.value
     root = tab_folder.value.root
     notebook = available_notebook()
     with rv.Html(tag="span", class_="bl-head-actions bl-folder-bar"):
-        # while git runs, the hover names what the button waits for (§5.5)
+        # while git runs, the hover names what the button waits for
         ToolbarButton(
             "new trellis",
             "New trellis",
@@ -8304,17 +7691,17 @@ def FolderActions():
 
 
 def recipe_head(current: Shown | None, path: str | None) -> str:
-    """The head, the selected occurrence (specification §2.1 and §3.2): in
+    """The head, the selected occurrence: in
     the trellis view, the occurrence selected, `periods[h] / <key>`, or the
-    empty string while none is, since no sentence stands on the page (unit
-    K's decision K-D30; design pass 2 §11); in a stage's view, the
+    empty string while none is, since no sentence stands on the page;
+    in a stage's view, the
     occurrence the shown stage is bound as, or the words that the source it
     was bound through, a recipe or a trellis file, holds no occurrence of
     the file; where it was bound through no source, that no recipe holds
     it where no source of the folder holds it (`current.uses`), and the
     empty string where one does, since the main bar then names those
-    sources after `held by` (`PathOccurrence`; unit L's final judgment, §6
-    item 3); and the empty string for a file that is no stage or before one
+    sources after `held by` (`PathOccurrence`);
+    and the empty string for a file that is no stage or before one
     elaborated."""
     if view_mode.value == "trellis":
         chosen = head.value
@@ -8331,11 +7718,11 @@ def recipe_head(current: Shown | None, path: str | None) -> str:
 @solara.component
 def PathOccurrence(current: Shown | None, path: str | None):
     """The selected occurrence after the main bar's path, where the path
-    does not name it (specification §2.1 and §3.2; AMD-MI-002 §3 rule 5;
-    design pass 10 §§2 and 3: the occurrence line leaves the Files column
+    does not name it
+    (the occurrence line leaves the Files column
     for the path), `.bl-path-occurrence`, holding nothing, and not
     displayed, where the path's last two parts name it (`crumbs`): the text
-    of `recipe_head`, where it is not empty, `.bl-path-note` (K-D30); in a
+    of `recipe_head`, where it is not empty, `.bl-path-note`; in a
     stage's view, where the recipe the shown stage was bound through holds
     the open file at several positions, a choice among them, the head left
     out, that makes the position chosen the head (`choose_position`); and
@@ -8352,7 +7739,7 @@ def PathOccurrence(current: Shown | None, path: str | None):
     positions = current.positions if own else ()
     text = recipe_head(current, path)
     # the occurrence the path's last two parts name, where they name one,
-    # stands in the path alone (the fix wave Q3b, item 19, C19)
+    # stands in the path alone
     if text and text == occurrence_named(crumbs(current)):
         text = ""
     parts = []
@@ -8416,21 +7803,20 @@ def FileTreeKeyboard():
 
 @solara.component
 def FolderRegion(dirty: set):
-    """The folder column (design pass 8 §6): the handle on its right edge;
-    its head, `.bl-folder-rail`, the one head of §5.5, 28 px, holding the
+    """The folder column: the handle on its right edge;
+    its head, `.bl-folder-rail`, the one head, 28 px, holding the
     word `Files` in Head and at its right end the folder's actions
     (`FolderActions`), and, drawn alone while the folder is folded, the
-    folder's name with the open file's path reading upward (spec 0.4 §5.1;
-    brief rule 3), the toggle that folds the folder, `Files`, standing at
-    the main bar's right (`MainBar`; design pass 10 §3); then the tree, from
+    folder's name with the open file's path reading upward,
+    the toggle that folds the folder, `Files`, standing at
+    the main bar's right (`MainBar`); then the tree, from
     the model's folder as its root row in Head (`.bl-tree-root`) down, in
     rows of 24 px, with the git marks and the controls of the files no file
     of the folder names or listed to delete on save
-    (`creation.removable_files`, `deleting`; unit L, Task 25), which fills
+    (`creation.removable_files`, `deleting`), which fills
     the column. The recipe stands in the panel under the editor
-    (`RecipeRegion`; AAS, M-D17; design pass 9 §5), and the selected
-    occurrence in the main bar's path (`PathOccurrence`; design pass 10
-    §2)."""
+    (`RecipeRegion`), and the selected
+    occurrence in the main bar's path (`PathOccurrence`)."""
     name = tab_folder.value.root.name
     with rv.Html(tag="section", class_="bl-folder"):
         Handle("folder")
@@ -8448,7 +7834,7 @@ def FolderRegion(dirty: set):
         # the period files and stage folders no file of the folder names,
         # which the tree offers to delete, read again when the tree changes
         # or the buffer of a recipe, a trellis file or a period file does,
-        # the files that name them (unit L, Task 25); a save checks each
+        # the files that name them; a save checks each
         # deletion again from every file (`_delete_on_save`)
         naming = tuple(
             (path, held["text"])
@@ -8498,15 +7884,15 @@ def Field(
     """A field of a form, a select or the periods field of the Recipe tab, a
     select after the main bar's path or of the graph's bar, or Matsya's
     composer, a text area that submits on Enter and begins a line on
-    Shift+Enter (amendment 07), drawn by VSCode Elements at 26 px, a text
+    Shift+Enter, drawn by VSCode Elements at 26 px, a text
     area at two lines, or, where `grows` holds, of one line growing to
-    eight (design pass 8 §§4 and 5.3; amendment 07 §2 item 2); see
+    eight; see
     field.vue."""
 
 
 def RegionSelect(options, shown: str, choose, classes: str, hover: str):
-    """A select after the main bar's path (AMD-MI-002 §3 rule 5; design pass 8
-    §6), a select of VSCode Elements (`Field`) in the wrapper `classes`,
+    """A select after the main bar's path,
+    a select of VSCode Elements (`Field`) in the wrapper `classes`,
     which carries the hover `hover`: its options `options`, the option
     `shown` chosen; a choice of another option calls `choose` with it."""
 
@@ -8526,7 +7912,7 @@ def RegionSelect(options, shown: str, choose, classes: str, hover: str):
 
 def block_text(text: str, key: str, kind: str | None = None) -> str:
     """The text an entry prints in the row of the stage `key` of the Recipe
-    tab (unit K's decision K-D30; design pass 9 §3): the entry `text` as
+    tab: the entry `text` as
     written, less the stage's own folder `stages/<key>/` or, for an entry of
     the binding `kind`, the kind's folder `<kind>/` at its start, since the
     row's key and the column's head name them; `stages/tenure/methods`
@@ -8540,7 +7926,6 @@ def block_text(text: str, key: str, kind: str | None = None) -> str:
 
 
 # the labels of the buttons that remove a stage and a period from the model
-# (unit L, Task 25; AAS, L-D18)
 REMOVE_STAGE = "Remove stage"
 REMOVE_PERIOD = "Remove period"
 
@@ -8548,15 +7933,15 @@ REMOVE_PERIOD = "Remove period"
 @solara.component
 def RemoveStage(key: str):
     """The button on the stage's row of the Recipe tab that removes the
-    stage `key` from the model (`remove_stage`; unit L, Task 25; AAS, L-D18
-    and M-D2; design pass 10 §7, the trash is `Remove stage`), with the
+    stage `key` from the model (`remove_stage`;
+    the trash is `Remove stage`), with the
     class `.bl-remove-stage` and data-stage: the icon button of VSCode
     Elements, the Codicon `trash`, named `Remove stage`, the one control of
-    a row at rest (design pass 11 §2), its hover `Remove <key> from this
-    recipe` (design pass 10 §4). Its click is stopped at the button, so
+    a row at rest, its hover `Remove <key> from this
+    recipe`. Its click is stopped at the button, so
     that it removes the stage and does not open the row. Details of an
     occurrence draws its own two controls (`RemovalButtons`)."""
-    # the Recipe tab's trash names the recipe it acts in (design pass 10 §4)
+    # the Recipe tab's trash names the recipe it acts in
     return ToolbarButton(
         "remove",
         REMOVE_STAGE,
@@ -8570,21 +7955,21 @@ def RemoveStage(key: str):
 
 def remove_from_periods_words(runs: str) -> str:
     """The label of the control of Details that takes a selected stage
-    occurrence out of the list that writes its period (design pass 10 §7):
+    occurrence out of the list that writes its period:
     `Remove from periods 0–5`, `runs` the periods that list writes."""
     return f"Remove from periods {runs}"
 
 
 def remove_from_periods_hover(key: str, file: str, runs: str) -> str:
     """The hover of `Remove from periods` for the stage `key` whose list of
-    stages the file `file` writes for the periods `runs` (design pass 10
-    §7): `Takes port out of period.yml, which writes periods 0–5`."""
+    stages the file `file` writes for the periods `runs`:
+    `Takes port out of period.yml, which writes periods 0–5`."""
     return f"Takes {key} out of {file}, which writes periods {runs}"
 
 
 def remove_stage_scope_hover(key: str, recipe_name: str) -> str:
     """The hover of `Remove stage` in Details of an occurrence of the stage
-    `key` read under the recipe `recipe_name` (design pass 10 §7), naming
+    `key` read under the recipe `recipe_name`, naming
     the scope of the removal."""
     return (
         f"Removes {key} from {recipe_name} and every period; its files are deleted on save "
@@ -8596,8 +7981,7 @@ def remove_stage_scope_hover(key: str, recipe_name: str) -> str:
 def RemovalButtons(position: tuple):
     """The last row of Details of the stage occurrence `position`, `(h,
     key)`, after its rows, its other buttons and the fold `Legend`, under a
-    hairline (unit N, Task 5; design pass 10 §7; design pass 13 §5, Q-D15;
-    the fix wave Q3b, item 17, D24):
+    hairline:
     `div.bl-removal-buttons`, holding two text buttons with the Codicon
     `trash` before their words (`TextButton`), a destructive act being a
     text button last in its panel, each naming its scope.
@@ -8606,7 +7990,7 @@ def RemovalButtons(position: tuple):
     drawn where the package answers that list (`trellis.occurrence_list`);
     `Remove stage`, `.bl-remove-stage`, removes the stage from the recipe
     and every period (`remove_stage`), and is drawn for a trellis read from
-    a recipe. Each hover is the pass's sentence. The list is read once for
+    a recipe. The list is read once for
     each occurrence and trellis held."""
     held = trellis_shown.value
     h, key = position
@@ -8636,12 +8020,12 @@ def RemovalButtons(position: tuple):
             ).key("stage")
 
 
-# --- the Recipe tab of the panel under the editor (AAS, M-D3 and M-D17;
-# design pass 9) ---
+# --- the Recipe tab of the panel under the editor
+# ---
 
-# The texts of the Recipe tab, each a label of a word or a few (design pass
-# 9 §3): the view tab's name; the column heads, one per binding kind of a
-# stage's block in the recipe, each with its hover (design pass 10 §4); the
+# The texts of the Recipe tab, each a label of a word or a few:
+# the view tab's name; the column heads, one per binding kind of a
+# stage's block in the recipe, each with its hover; the
 # key of the trellis row as the recipe writes it; the periods field's
 # placeholder, the periods the package reads where the recipe writes none;
 # the add row's button, its accessible name and its hover; the label that
@@ -8674,7 +8058,7 @@ _RANGE_LIST = re.compile(r"(\d+)-(\d+)")
 def shows_recipe(path: str | None) -> bool:
     """Whether the open file `path` is the recipe the trellis is read under,
     the tab's source, for which the panel under the editor stands on its
-    Recipe tab (AAS, M-D3; design pass 9 §2); a recipe the trellis is not
+    Recipe tab; a recipe the trellis is not
     read under has no panel until a click in the tree shows its trellis."""
     chosen = source.value
     return (
@@ -8684,7 +8068,7 @@ def shows_recipe(path: str | None) -> bool:
 
 def inspector_content(path: str | None) -> str | None:
     """What the Inspector, the panel under the editor, shows for the open
-    file `path` (design pass 10 §4; design pass 9 §2), by the data-panel of
+    file `path`, by the data-panel of
     the region that draws it: `types`, the four tabs of a stage file;
     `recipe`, the Recipe tab of the recipe the trellis is read under; None
     for any other file, for which the panel does not appear."""
@@ -8694,8 +8078,8 @@ def inspector_content(path: str | None) -> str | None:
 
 
 def lower_panel(path: str | None) -> str | None:
-    """The fold of the panel under the editor for the open file `path`
-    (design pass 10 §§3 and 4; N-D4): `inspector` where the panel shows the
+    """The fold of the panel under the editor for the open file `path`:
+    `inspector` where the panel shows the
     file (`inspector_content`), None where it does not appear. window.vue
     draws the Inspector toggle open only while it is not None, and the
     toggle is disabled while it is None (`inspector_hover`)."""
@@ -8727,7 +8111,7 @@ def _probe_entry(chosen: recipe.Source, key: str, kind: str) -> recipe.Entry:
 
 def offered_entries(folder, chosen: recipe.Source, files: dict, slots: dict, key: str, kind: str):
     """The options of a select of the Recipe tab in the column `kind` of the
-    stage `key` (design pass 9 §3), a mapping from the text each option
+    stage `key`, a mapping from the text each option
     prints to what a choice of it writes (`choose_file`): each file of the
     folder an entry there may name (`files[kind]`, `recipe.choices`), its
     text the name the recipe writes for it (`recipe.written_name`) as the
@@ -8748,8 +8132,7 @@ def offered_entries(folder, chosen: recipe.Source, files: dict, slots: dict, key
 def recipe_slots(rows) -> dict:
     """The slots the recipe's rows `rows` write, by binding kind, each once
     in the order in which the recipe first writes it, `{"calibration":
-    ["$fill"], …}`: the slots a select of that kind offers (K-D29; design
-    pass 9 §3)."""
+    ["$fill"], …}`: the slots a select of that kind offers."""
     found = {kind: [] for kind in recipe.KINDS}
     for row in rows:
         for kind in recipe.KINDS:
@@ -8779,7 +8162,7 @@ def _answered_at(marked: bool) -> str:
     answered and shows the value the table read, so that a choice refused,
     or taken back before its own reading answered, is not left shown; the
     element is kept, so that an open list stays open and a text being typed
-    stays (unit M, Task 10, fix round 1)."""
+    stays."""
     outcome = trellis_outcome.value
     refused = choice_refusal.value
     read = outcome.made if outcome is not None else 0.0
@@ -8789,9 +8172,9 @@ def _answered_at(marked: bool) -> str:
 
 @solara.component
 def RecipeEntry(entry, key: str, kind: str, offered: dict, new_file: bool = False):
-    """One entry of the Recipe tab (design pass 9 §3), `.bl-recipe-entry`
+    """One entry of the Recipe tab, `.bl-recipe-entry`
     with data-address, the entry's address in the recipe, one line of 26
-    px, drawn in the trellis row and in the open row (design pass 11 §2):
+    px, drawn in the trellis row and in the open row:
     a select of VSCode Elements (`Field`) in Code small, with its chevron,
     showing the entry as the table prints it (`_printed`)
     among the options `offered` (`offered_entries`), the entry first where
@@ -8799,13 +8182,13 @@ def RecipeEntry(entry, key: str, kind: str, offered: dict, new_file: bool = Fals
     `Replace <name as written>`, which prints a value cut by the column
     whole; a choice of another option replaces the entry by it in the
     recipe's buffer (`choose_file`). It carries the refusal's mark while a
-    choice of it stands refused (`choice_refusal`; AMD-MI-002 §6a rule 1).
+    choice of it stands refused (`choice_refusal`).
     The field is answered at each reading of the trellis and at the refusal
     of a choice of it (`_answered_at`), so that it shows the entry the
     table read where a change was refused or taken back before its own
     reading answered. Where `new_file`, the icon button `New file`
     (`NewFileButton`) stands at the select's right; no word stands under
-    the select (design pass 10 §4; N-D5)."""
+    the select."""
     shown = _printed(entry.text, key, kind)
     options = list(offered) if shown in offered else [shown, *offered]
 
@@ -8838,10 +8221,10 @@ def RecipeEntry(entry, key: str, kind: str, offered: dict, new_file: bool = Fals
 @solara.component
 def NewFileButton(entry, key: str, kind: str):
     """The icon button `New file` at the right of the select of a slot of
-    the Recipe tab whose own file does not exist at its conventional place
-    (unit K's decision K-D7; design pass 10 §4; N-D5), the Codicon
+    the Recipe tab whose own file does not exist at its conventional place,
+    the Codicon
     `new-file` (`ToolbarButton`), `.bl-new-file` with data-address, its
-    hover `Write <file>`, drawn in the open row alone (design pass 11 §2);
+    hover `Write <file>`, drawn in the open row alone;
     a click writes that file and its name in the slot's place
     (`new_file_for`). It takes the refusal's color while that change stands
     refused."""
@@ -8859,8 +8242,8 @@ def NewFileButton(entry, key: str, kind: str):
 
 @solara.component
 def PeriodsField(key: str, shown, listed: str | None):
-    """The periods field of the stage `key`'s row of the Recipe tab (design
-    pass 9 §3), drawn while the row is open (design pass 11 §2),
+    """The periods field of the stage `key`'s row of the Recipe tab,
+    drawn while the row is open,
     `.bl-recipe-periods`, a text field of VSCode Elements in
     Code small holding the stage's own periods as `lo–hi`, `shown` the
     recipe's `periods` entry, empty with the placeholder `All` where the
@@ -8897,7 +8280,7 @@ def _range_word(name: str) -> str:
 def _range_periods(name: str):
     """The periods of the range list `name`, `.bl-recipe-range` in Code
     small in ink-3, which stands at the left of the list's first select on
-    its line (design pass 10 §4)."""
+    its line."""
     return rv.Html(
         tag="span", class_="bl-recipe-range bl-code-small", children=[_range_word(name)]
     )
@@ -8915,7 +8298,7 @@ def _none_written():
 
 
 def _rest_text(text: str, hover: str | None, classes: str = ""):
-    """A value of a row of the Recipe tab at rest (design pass 11 §2),
+    """A value of a row of the Recipe tab at rest,
     `.bl-recipe-text` in Code small in ink-1, cut with an ellipsis where its
     column is narrower, its hover `hover` where one is given; `classes`
     adds `bl-recipe-slot` for a slot or `bl-recipe-placeholder` for the
@@ -8930,14 +8313,14 @@ def _rest_text(text: str, hover: str | None, classes: str = ""):
 
 def _entry_text(entry, key: str, kind: str):
     """The entry `entry` of the column `kind` in the row of the stage `key`
-    at rest (design pass 11 §2): its text as the table prints it
+    at rest: its text as the table prints it
     (`_printed`), whole in its hover, a slot `.bl-recipe-slot`."""
     shown = _printed(entry.text, key, kind)
     return _rest_text(shown, shown, "bl-recipe-slot" if entry.slot else "")
 
 
 def _periods_text(shown, listed: str | None):
-    """The periods cell of a row at rest (design pass 11 §2): the stage's
+    """The periods cell of a row at rest: the stage's
     own periods the recipe writes, `shown`, as `lo–hi`, or `All`
     (`PERIODS_PLACEHOLDER`) in ink-3 where it writes none; its hover, as
     the periods field's, the periods the trellis lists the stage in,
@@ -8950,17 +8333,17 @@ def _periods_text(shown, listed: str | None):
 
 @solara.component
 def RecipeRow(row, offered: dict, listed: str | None, opened: bool = False):
-    """One row of the Recipe tab, a stage of the recipe (design pass 9 §3;
-    design pass 10 §4; design pass 11 §2), `.bl-recipe-row` with
+    """One row of the Recipe tab, a stage of the recipe,
+    `.bl-recipe-row` with
     data-stage, role row, tabindex 0 and aria-expanded whether it is open,
     one `.bl-recipe-cell` per column (data-kind), each a column of
     `.bl-recipe-line` rows, then the icon button `Remove stage`
-    (`RemoveStage`), the row's one control, in the table's last column
-    (design pass 13 §4; D2). At rest the row is text, each line 16 px
-    with no gap between the lines of a cell (Q-D21): the stage's cell its
+    (`RemoveStage`), the row's one control, in the table's last column.
+    At rest the row is text, each line 16 px
+    with no gap between the lines of a cell: the stage's cell its
     key in Code name, `.bl-recipe-key-line`, its hover the stage file's
     path, then, only where the file's name is not `<key>.bl`, the name
-    (`.bl-recipe-text`), or `—` where the recipe writes no stage file (C10);
+    (`.bl-recipe-text`), or `—` where the recipe writes no stage file;
     each kind's cell one line per entry of the kind's lists, in the file's
     order, the entry as the table prints it, a slot `.bl-recipe-slot`, the
     first entry of a range list after the list's periods `.bl-recipe-range`
@@ -9000,7 +8383,7 @@ def RecipeRow(row, offered: dict, listed: str | None, opened: bool = False):
         ):
             # the key's hover is the stage file's path as the recipe writes
             # it, which the row at rest prints only where it differs from
-            # `<key>.bl` (design pass 13 §§3 and 4; C10)
+            # `<key>.bl`
             key = rv.Html(
                 tag="span",
                 class_="bl-recipe-key bl-code-name",
@@ -9043,7 +8426,6 @@ def RecipeRow(row, offered: dict, listed: str | None, opened: bool = False):
             )
             line([periods])
         # the row's one act, its trash, in the table's last column of 24 px
-        # (design pass 13 §4; D2)
         RemoveStage(row.key)
     # The trash's own click stops at the trash (`RemoveStage`), and a key
     # pressed in a control of the open row is the control's. ipyvue binds
@@ -9058,8 +8440,8 @@ def RecipeRow(row, offered: dict, listed: str | None, opened: bool = False):
 
 @solara.component
 def RecipeTabs():
-    """The view tab of the panel under the editor on the recipe (design
-    pass 9 §2), VSCode Elements' tabs, `.bl-class-tabs`, with the one header
+    """The view tab of the panel under the editor on the recipe,
+    VSCode Elements' tabs, `.bl-class-tabs`, with the one header
     `Recipe`, `.bl-class-tab` with data-tab, selected; it is the tab shown,
     so a click on it changes nothing."""
     header = ViewTab(
@@ -9078,14 +8460,14 @@ def RecipeTabs():
 
 
 def InspectorStrip(tabs, path: str, panel: str):
-    """The strip of the panel under the editor, its only head (unit N, Task
-    2; design pass 10 §4; N-D4), `div.bl-inspector-strip`, 28 px: the view
+    """The strip of the panel under the editor, its only head,
+    `div.bl-inspector-strip`, 28 px: the view
     tabs `tabs` at its left; the open file's name, `.bl-inspector-file` in
-    Code small in ink-2, the strip's context, as Details' context (design
-    pass 13 §5; the fix wave Q3b, item 20, N2), at its right, the file's
+    Code small in ink-2, the strip's context, as Details' context,
+    at its right, the file's
     path `path` as its hover;
-    then the icon button `open wide` of the panel `panel` (`WideButton`;
-    AAS, L-D12; N-I31). It holds no name of the panel and no close button,
+    then the icon button `open wide` of the panel `panel` (`WideButton`).
+    It holds no name of the panel and no close button,
     since the rail's button folds the panel."""
     name = rv.Html(
         tag="span",
@@ -9100,14 +8482,14 @@ def InspectorStrip(tabs, path: str, panel: str):
 
 @solara.component
 def RecipeTable(rows, written, offered_by: dict, trellis_offered: dict, listed: dict, opened=None):
-    """The table of the Recipe tab (AAS, M-D17; design pass 9 §3),
+    """The table of the Recipe tab,
     `.bl-recipe-table`, role table: the trellis row,
     `.bl-recipe-trellis-row`, the key `trellis` and the trellis file's
     select (`RecipeEntry`; `—` where the recipe writes none); the column
     heads, `.bl-recipe-heads`, in Label, each with its hover
-    (`RECIPE_HEAD_HOVERS`; design pass 10 §4); one row per stage
+    (`RECIPE_HEAD_HOVERS`); one row per stage
     (`RecipeRow`), the row of the stage `opened` open and every other at
-    rest (design pass 11 §2). The add row stands after the table
+    rest. The add row stands after the table
     (`RecipeRegion`). `offered_by` maps a stage's
     key to its columns' options and `trellis_offered` holds the trellis
     row's (`offered_entries`); `listed` maps a stage's key to the periods
@@ -9150,14 +8532,14 @@ def RecipeTable(rows, written, offered_by: dict, trellis_offered: dict, listed: 
 
 @solara.component
 def RecipeAddRow():
-    """The add row of the Recipe tab, `.bl-recipe-add` (design pass 9 §3;
-    design pass 10 §7): the text button `Stage` with the Codicon `add`,
+    """The add row of the Recipe tab, `.bl-recipe-add`:
+    the text button `Stage` with the Codicon `add`,
     named `Add stage`, which opens the stage list beside it
     (`add_stage_from_recipe`), aria-expanded and drawn pressed while the
     list is open, and then the list (`StageChooser`). A component of its
-    own, keyed in the panel under the table, at the panel's foot (design
-    pass 13 §4; D15), so that the button keeps the widget that holds its
-    click when a stage's row leaves or returns above it (unit N, Task 5)."""
+    own, keyed in the panel under the table, at the panel's foot,
+    so that the button keeps the widget that holds its
+    click when a stage's row leaves or returns above it."""
     opened = recipe_chooser.value
     add = rv.Html(
         tag="button",
@@ -9179,7 +8561,7 @@ def RecipeAddRow():
 
 
 # the Codicon of each kind of item of the stage list, by the item's kind, as
-# the graph's list draws them (flow-canvas.js, KIND_ICONS; design pass 8 §3)
+# the graph's list draws them (flow-canvas.js, KIND_ICONS)
 STAGE_KIND_ICONS = {
     "stage": "symbol-structure",
     "template": "layers",
@@ -9187,16 +8569,15 @@ STAGE_KIND_ICONS = {
     "folder": "folder",
 }
 # the name of the stage list in its head, and the hover and spoken name of
-# its control `×`, as the graph's list writes them (K-D24)
+# its control `×`, as the graph's list writes them
 STAGE_LIST_NAME = "Stages"
 STAGE_LIST_CLOSE = "close"
 # the word an item of the stage list prints where the period's list holds it
-# (unit K's decision K-D14)
 LISTED = "listed"
 
 
 def stage_item_hover(item: dict) -> str | None:
-    """The hover of an item of the stage list (AAS, L-D9): its model's title
+    """The hover of an item of the stage list: its model's title
     and, after ` · `, the parameters its calibration gives, as the graph's
     list writes it (flow-canvas.js, `itemHover`); None where it has
     neither."""
@@ -9206,8 +8587,8 @@ def stage_item_hover(item: dict) -> str | None:
 
 @solara.component
 def StageChooser():
-    """The stage list of the Recipe tab's button `Stage` (unit N, Task 5;
-    design pass 10 §7), the list a period's `+ stage` opens over the graph,
+    """The stage list of the Recipe tab's button `Stage`,
+    the list a period's `+ stage` opens over the graph,
     as a popover beside the button: `div.bf-stage-list.bl-stage-chooser`,
     whose top-left stands at the button's bottom-left and which brand.css
     flips above the button where it would pass the panel's bottom edge and
@@ -9350,12 +8731,12 @@ def StageChoice(item: dict, listed: bool, period_file: str):
 
 @solara.component
 def RecipeRegion():
-    """The panel under the editor on its Recipe tab (AAS, M-D3 and M-D17;
-    design pass 9 §§2 and 3), drawn while the open file is the recipe the
+    """The panel under the editor on its Recipe tab,
+    drawn while the open file is the recipe the
     trellis is read under (`shows_recipe`): `.bl-classification` with
     data-panel `recipe`, the panel's one height (the handle
     `classification`), `.bl-wide` while it stands in its wide panel; its
-    strip (`InspectorStrip`; design pass 10 §4), the view tab `Recipe`
+    strip (`InspectorStrip`), the view tab `Recipe`
     (`RecipeTabs`), the recipe's name and `Open wide`, with no head above
     it, the main bar's `Inspector` folding the panel; then the table
     (`RecipeTable`) and under it the add row (`RecipeAddRow`), or `Not
@@ -9363,7 +8744,7 @@ def RecipeRegion():
     recipe as
     the reading of the trellis shown read it, the text of each unsaved
     buffer that reading took in its file's place (`TrellisShown.texts`)
-    and every other file from disk (spec 0.4 §3.1; AAS, M-D7), so that a
+    and every other file from disk, so that a
     change of the recipe's buffer reaches the table with the trellis it
     reads, before any save, and a buffer whose reading is refused leaves
     the table of the last reading that answered, the refusal standing in
@@ -9371,7 +8752,7 @@ def RecipeRegion():
     refused or not (`trellis_outcome`), so that it follows the files on
     disk. The table shows every list of the recipe as written and marks no
     period, so it is read at the terminal period. One row at most is open,
-    the row of `recipe_open_stage` (design pass 11 §2), which is forgotten
+    the row of `recipe_open_stage`, which is forgotten
     once a reading gives a table with no row of its key."""
     folder, chosen = tab_folder.value, source.value
     held, outcome = trellis_shown.value, trellis_outcome.value
@@ -9427,14 +8808,14 @@ def RecipeRegion():
                     TextButton("Write first stage", lambda: open_form("new stage"), icon="new stage")
             RecipeTable(rows, written, offered_by, trellis_offered, listed, opened)
             # the add row at the panel's foot, under the table, whose rows
-            # scroll between their heads and it (design pass 13 §4; D15)
+            # scroll between their heads and it
             RecipeAddRow().key("add")
 
 
 
-# The toggles of the tab row (design pass 10 §4), each a word and its
+# The toggles of the tab row, each a word and its
 # hover: `Types`, pressed while the editor shows the bracketed entries, the
-# types (spec 0.4 §5.4), and `Notes`, pressed while it shows the notes.
+# types, and `Notes`, pressed while it shows the notes.
 TYPES_TOGGLE = ("Types", "Show or hide the bracketed entries")
 NOTES_TOGGLE = ("Notes", "Show or hide the notes")
 
@@ -9444,29 +8825,28 @@ def FileRegion(result: Outcome | None, held: dict | None, dirty: set):
     """The file: the handle on its right edge, between the two panes, the
     tabs' row and the editor, with the refusals of the last outcome as its
     diagnostics, and the refusal of the trellis's reading where it stands
-    at a line of the open file (`trellis_diagnostics`; spec 0.4 §3.1); a
+    at a line of the open file (`trellis_diagnostics`); a
     folder with no stage file reads `No stage file.` The column opens with
-    its tabs' row, under the main bar, no head above it (design pass 10
-    §§2 and 4). The tabs' row (spec 0.4 §5.1; brief rule 4), a bar of 36
+    its tabs' row, under the main bar, no head above it.
+    The tabs' row, a bar of 36
     px, holds the tabs (`Tabs`), whose marks `unsaved` read `dirty`, then
     at its right end the toggles `Types` and `Notes`, text buttons with
     aria-pressed whether the editor shows what they name (`TYPES_TOGGLE`,
-    `NOTES_TOGGLE`): `Types` shows or hides the types in the editor (§5.4,
-    `toggle_types`) and does not fold the panel under the editor, whose fold
+    `NOTES_TOGGLE`): `Types` shows or hides the types in the editor
+    (`toggle_types`) and does not fold the panel under the editor, whose fold
     is the main bar's Inspector toggle; `Notes` draws every note as written
     or each behind its glyph (`toggle_notes`, the editor's property
-    `show_notes`; design pass 10 §9), not pressed at first; and `Save`,
+    `show_notes`), not pressed at first; and `Save`,
     the column's one primary button of VSCode Elements (`CommandButton`),
     its right edge on the column's text edge. Over a stage file, the
     BellmanType panel stands under the
     editor, with its handle on its top edge; over the recipe the trellis is
-    read under, the same panel on its Recipe tab (`RecipeRegion`; AAS,
-    M-D17; design pass 9 §2). The panel is given the parse
+    read under, the same panel on its Recipe tab (`RecipeRegion`).
+    The panel is given the parse
     of the buffer's text, editable while the text parses and a stage of
     the file is shown; while the text does not parse, it is given the last
     parse of the file the region holds, locked, and the refusals of the
-    last outcome stand on the rows they name (unit R, R-D57; amendment 02
-    rulings 7 to 10)."""
+    last outcome stand on the rows they name."""
     path = open_path.value
     # the records with a position, read from the one list of refusals; an
     # internal failure has none and marks nothing
@@ -9501,7 +8881,7 @@ def FileRegion(result: Outcome | None, held: dict | None, dirty: set):
                     {"aria-pressed": "false" if hide_types.value else "true"},
                 )
                 # pressed while the editor draws every note as written, its
-                # property `show_notes` (design pass 10 §§4 and 9)
+                # property `show_notes`
                 words, hover = NOTES_TOGGLE
                 TextButton(
                     words,
@@ -9562,7 +8942,7 @@ def FileRegion(result: Outcome | None, held: dict | None, dirty: set):
                     event_cursor=on_cursor,
                     event_applied=on_applied,
                     event_gesture_undo=on_gesture_undo,
-                    # the role choices that are marked tags (R-D18)
+                    # the role choices that are marked tags
                     role_words=[word for word in model.ROLE_CHOICES if word.startswith("!")],
                 )
         # the BellmanType panel under the editor's frame, so that the
@@ -9584,18 +8964,18 @@ def FileRegion(result: Outcome | None, held: dict | None, dirty: set):
             )
         elif shows_recipe(path):
             # the recipe the trellis is read under: the panel on its Recipe
-            # tab (AAS, M-D17; design pass 9 §2)
+            # tab
             Handle("classification")
             RecipeRegion()
 
 
 @solara.component
 def Tabs(dirty: set):
-    """The tabs over the text (spec 0.4 §5.1; brief rule 4; R-D4, R-D32):
+    """The tabs over the text:
     one tab (`Tab`) for each buffer the browser tab holds, in the order the
     buffers were opened, which is the order of the keys of `buffers`; the
     open file's tab is the active one, and a tab whose path is among
-    `dirty` reads `unsaved` and its close control is disabled (R-D53).
+    `dirty` reads `unsaved` and its close control is disabled.
     brand.css lets the tabs scroll sideways where they are wider than the
     text."""
     opened = open_path.value
@@ -9606,8 +8986,8 @@ def Tabs(dirty: set):
 
 @solara.component
 def Tab(path: str, active: bool, unsaved: bool):
-    """One tab of `Tabs`, a document tab of the page's own (design pass 8
-    §§4 and 5.3), `.bl-tab-item`, 36 px, also `.bl-active` while it is the
+    """One tab of `Tabs`, a document tab of the page's own,
+    `.bl-tab-item`, 36 px, also `.bl-active` while it is the
     open file's: a button `.bl-tab` with the path `path` as its hover,
     reading the file's last name in Label, then the mark `unsaved`, the
     Codicon `circle-filled`, `.bl-modified`, where `unsaved` holds, the
@@ -9617,8 +8997,8 @@ def Tab(path: str, active: bool, unsaved: bool):
     the tab stands raised with the accent's 2 px top edge. A click opens
     the file (`open_file`), which first reads the editor's document back
     into the buffer of the file left. After the button stands the tab's
-    icon button `close`, the Codicon `close` (R-D53; amendment 02 ruling
-    1), `.bl-tab-close`, named `Close` and the file's last name for a
+    icon button `close`, the Codicon `close`,
+    `.bl-tab-close`, named `Close` and the file's last name for a
     screen reader, whose hover reads `Close`; while the buffer is unsaved
     it is disabled and its hover reads `Save the file first.`. A click on
     it closes the tab (`close_file`)."""
@@ -9669,10 +9049,9 @@ def Tab(path: str, active: bool, unsaved: bool):
 @solara.component
 def Choice(found: dict):
     """The three choices after a save met a file that changed on disk:
-    `Compare`, `Overwrite` and `Reload`, text buttons (design pass 8
-    §§5.3 and 6), in a box drawn in the refusal's color, the mark of the
-    refused save, whose sentence stands in the list under the error mark
-    (AMD-MI-002 §6a rule 1)."""
+    `Compare`, `Overwrite` and `Reload`, text buttons,
+    in a box drawn in the refusal's color, the mark of the
+    refused save, whose sentence stands in the list under the error mark."""
     with rv.Html(tag="div", class_="bl-choice"):
         with rv.Html(tag="div", class_="bl-choice-buttons"):
             TextButton("Compare", choose_compare, "bl-choice-compare").key("compare")
@@ -9686,15 +9065,15 @@ def Choice(found: dict):
             )
 
 
-# --- the BellmanType panel (AMD-MI-002 §5): the classification table of
-# unit T of the model interface specification 0.3, its tab Fields, and the
+# --- the BellmanType panel: the classification table, its
+# tab Fields, and the
 # tabs Parameters, Settings and Methods ---
 
 
 @dataclasses.dataclass(frozen=True, eq=False)
 class ParsedText:
     """The parse of the buffer of a stage file, which the Fields tab's
-    tables read (unit R, R-D57): `text`; `spans`, its span table, the
+    tables read: `text`; `spans`, its span table, the
     package's `source_spans`, None where the package refuses the text; and
     `sentence`, the sentence of that refusal (`model.sentence`), None
     where the text parses. Two parses are one where they are one object,
@@ -9720,10 +9099,10 @@ def _classification_of(current: Shown | None, parsed: ParsedText | None = None) 
     which the loop read by the package's `source_spans`, where no parse is
     given or the parse is of that text; otherwise the rows read from the
     parse `parsed` of a later text, the shown stage being the last
-    construction (`model.classification`; unit R, R-D57). The pairs of
+    construction (`model.classification`). The pairs of
     perches the block headers of that text write (`model.header_pairs`)
     place a new field where the package refused every builder, as in the
-    empty stage "new stage" writes (unit L, Task 17)."""
+    empty stage "new stage" writes."""
     if current is None:
         return ()
     if parsed is None or parsed.spans is None or parsed.text == current.text:
@@ -9754,7 +9133,7 @@ def _declared_edits(groups, change: dict) -> tuple:
     """The edits of `change` that write a field's declaration: the edits
     `model.classification_edits` answers for `groups` with no side that
     takes a new field's name alone, so that the listing of a decision
-    state on the inputs of the block joining `dcsn` and `cntn` (AAS, L-D1)
+    state on the inputs of the block joining `dcsn` and `cntn`
     is left out. A change that writes no listing gives all its edits."""
     declaring = [
         group._replace(
@@ -9769,12 +9148,12 @@ def _declared_edits(groups, change: dict) -> tuple:
 
 
 def on_table_change(change: dict) -> None:
-    """A change of the classification table (rules 3 and 4): a set or a
+    """A change of the classification table: a set or a
     role entered in a cell, or a field in the box `add field`, while a
     stage of the open file is shown. The tables are read from the buffer's
     current text: from the shown stage where it was elaborated from that
     text, and otherwise from the text's parse, the shown stage being the
-    last construction (`_classification_of`; unit R, R-D57), so that a
+    last construction (`_classification_of`), so that a
     change is written through the spans of the text it lands in and never
     through those of an older text. The replacements
     `model.classification_edits` answers are asked of the editor, which
@@ -9782,14 +9161,14 @@ def on_table_change(change: dict) -> None:
     runs as after typing. The note names what the declaration writes and
     its lines, and where a decision state's name is also listed, the block
     that lists it, `q : ℝ₊ written to line 13 and listed on dcsn_to_cntn`
-    (`_declared_edits`; AAS, L-D1). Adding a field selects the first line
-    of its declaration, whatever the order of the blocks in the file
-    (amendment 02 ruling 9), and any other change moves the editor to the
+    (`_declared_edits`). Adding a field selects the first line
+    of its declaration, whatever the order of the blocks in the file,
+    and any other change moves the editor to the
     first replacement. A change the table refuses, and any change while
     the buffer's text does not parse, which is refused with the parse's
     sentence, is recorded as refused (`_note_table`) with the file and the
     revision of the shown stage: its sentence stands in the list under the
-    error mark and its cell or box is marked (AMD-MI-002 §6a rule 1)."""
+    error mark and its cell or box is marked."""
     current, path = shown.value, open_path.value
     held = buffers.value.get(path) if path is not None else None
     if current is None or held is None or current.path != path:
@@ -9815,15 +9194,14 @@ def on_table_change(change: dict) -> None:
         first = declared[0]
         written = first.text.strip(", ")
         # the lines of the declaration: several where the box of the group
-        # `all branches` writes into the block of each branch (AMD-MI-002 §5
-        # rule 2, A2-D12)
+        # `all branches` writes into the block of each branch
         lines = [str(line) for line in sorted({edit.line for edit in declared})]
         where = (
             f"line {lines[0]}"
             if len(lines) == 1
             else f"lines {', '.join(lines[:-1])} and {lines[-1]}"
         )
-        # the block whose inputs list a decision state's name (AAS, L-D1)
+        # the block whose inputs list a decision state's name
         listing = dict.fromkeys(
             model.block_at(parsed.spans, edit.line) for edit in edits if edit not in declared
         )
@@ -9832,15 +9210,14 @@ def on_table_change(change: dict) -> None:
         _note_table(change, sentence, False, current.revision, current.path)
         if change.get("kind") == "add":
             # the whole of the declaration's first line, selected, the
-            # editor given the focus (amendment 02 ruling 9)
+            # editor given the focus
             goto_line(first.line, 1, (first.line, None), focus=True)
         else:
             goto_line(first.line, first.column)
 
 
 def choose_tab(name: str) -> None:
-    """Shows the tab `name` of the BellmanType panel (AMD-MI-002 §5,
-    A2-D7)."""
+    """Shows the tab `name` of the BellmanType panel."""
     class_tab.value = name
 
 
@@ -9853,8 +9230,7 @@ def _table_groups(groups, linked: frozenset = frozenset()) -> list[dict]:
     `line`, `editable`, true where a header lists the field, and `linked`,
     true where the field is among `linked`, the fields of the last
     construction, whose boxes its initial diagrams draw, so that the
-    field's name links to its box (unit R, R-D57; amendment 02 ruling
-    8)."""
+    field's name links to its box."""
     return [
         {
             "perch": group.perch,
@@ -9881,12 +9257,11 @@ def _table_groups(groups, linked: frozenset = frozenset()) -> list[dict]:
 
 # The title of each perch's table in the Fields tab, its sign and its word
 # with a capital, `≺ Arrival`, which is also the hover of a perch's sign in
-# Details (spec 0.4 §5.5; unit R, ruling R-P9; design pass 6 §3.1, AAS,
-# L-D24).
+# Details.
 PERCH_TITLES = {
-    perch: f"{sign} {PERCH_WORD[perch].capitalize()}" for perch, sign in PERCH_SIGN.items()
+    perch: f"{sign} {PERCH_WORD[perch].capitalize()}" for perch, sign in PERCH_MARK.items()
 }
-# The hover of each perch's title in the Fields tab (design pass 6 §3.7).
+# The hover of each perch's title in the Fields tab.
 PERCH_HOVERS = {
     ARRIVAL: "The information set at which the stage begins.",
     DECISION: "The information set at which the control is chosen.",
@@ -9894,7 +9269,7 @@ PERCH_HOVERS = {
 }
 # The texts of each perch's table in the Fields tab, by its perch word: the
 # sign and the word of its title, the title's hover, and the accessible
-# name of its `+`, `Add field at arrival` (design pass 6 §§3.1 and 3.7).
+# name of its `+`, `Add field at arrival`.
 PERCH_TEXTS = {
     perch: {
         "sign": sign,
@@ -9902,10 +9277,10 @@ PERCH_TEXTS = {
         "hover": PERCH_HOVERS[perch],
         "add": f"Add field at {PERCH_WORD[perch]}",
     }
-    for perch, sign in PERCH_SIGN.items()
+    for perch, sign in PERCH_MARK.items()
 }
 # The hover of each role word of the Fields tab, the role in words with a
-# capital, `Value` for `!vlu` (design pass 6 §3.7).
+# capital, `Value` for `!vlu`.
 ROLE_HOVERS = {model.role_word(role): role.capitalize() for role in model.ROLE_CLASS}
 
 
@@ -9930,8 +9305,8 @@ def ClassificationTables(
 
 
 # the tabs of the BellmanType panel, in the order of their buttons, each
-# with the title its button carries (AMD-MI-002 §5 rules 2 to 5), with a
-# capital (M-I19; the delegated acceptance of unit M, D6)
+# with the title its button carries, with a
+# capital
 CLASS_TABS = {
     "Fields": "The fields of each perch, with their sets and roles",
     "Parameters": "The parameters and their values at the occurrence",
@@ -9944,7 +9319,7 @@ def value_tab(
     current: Shown | None, name: str, folder: model.Folder | None = None
 ) -> recipe.Tab | None:
     """The tab `name`, Parameters, Settings or Methods, of the BellmanType
-    panel for the shown stage (AMD-MI-002 §5 rules 3 to 7): its rows read
+    panel for the shown stage: its rows read
     through the tab's recipe at the occurrence the stage is bound as, from
     the occurrence's record, by `recipe.parameters_tab`,
     `recipe.settings_tab` or `recipe.methods_tab`, so that another recipe
@@ -9966,7 +9341,7 @@ def _naming_note(notes, name: str) -> str | None:
     """The first of `notes`, the sentences of a stage's binding, that names
     the parameter `name` as the package's check of a calibration names one,
     `parameter 'Π_α'` (`calibration_requirements` of `bellman.stage`), its
-    paths printed from the folder (`folder_relative`; K-D11); None where none
+    paths printed from the folder (`folder_relative`); None where none
     names it."""
     named = f"parameter {name!r}"
     return folder_relative(next((note for note in notes if named in note), None))
@@ -9976,17 +9351,17 @@ def _tab_rows(tab: recipe.Tab, name: str, queued: tuple = (), notes: tuple = ())
     """The rows of the value tab `name`, Parameters, Settings or Methods, as
     values.vue takes them: `name`, the parameter, the setting or the place
     at which a component is typed; `detail`, the set the parameter or the
-    setting is declared in (decision S7-W4 of specification 0.7) or what is
+    setting is declared in or what is
     bound at the place; `value`, the value as the file writes it or the
     method word, the empty text where none is shown, and for a row of which
     `queued`, values typed in the tab and not yet written, holds a value,
-    the text last typed (unit L, Task 16); `choices`, the method words the
-    package admits at the place (`recipe.MethodRow`; unit L, Task 18);
+    the text last typed; `choices`, the method words the
+    package admits at the place (`recipe.MethodRow`);
     `note`, for a row of Parameters, the sentence of `notes`, the notes of
     the binding of the stage shown, that names it (`_naming_note`), the
-    package's refusal of its value, which the row's input then shows (unit
-    L, Task 16), with its paths printed from the folder (`folder_relative`;
-    K-D11), None for any other row; and `file` and `line`, where the value
+    package's refusal of its value, which the row's input then shows,
+    with its paths printed from the folder (`folder_relative`),
+    None for any other row; and `file` and `line`, where the value
     is written or the place typed, None where no file writes it."""
     typed = {entry["name"]: entry["typed"] for entry in queued}
     rows = []
@@ -10017,8 +9392,8 @@ def _tab_rows(tab: recipe.Tab, name: str, queued: tuple = (), notes: tuple = ())
 
 
 def _row_place(tab: recipe.Tab, name: str) -> tuple[str | None, int | None]:
-    """The file that a write for the row `name` of a value tab changes
-    (AMD-MI-002 §5 rule 6), with the row's line there: the file and the
+    """The file that a write for the row `name` of a value tab changes,
+    with the row's line there: the file and the
     line that write the row's value or method, else the file the tab
     names, to which a value no file writes is added, and no line; None for
     the file where neither stands."""
@@ -10034,16 +9409,16 @@ def _panel_write(
 ) -> tuple[str | None, recipe.Written | None]:
     """A write asked in the tab `tab`, Parameters, Settings or Methods, of
     the BellmanType panel for its row `name` of the stage shown `current`
-    in the folder `folder` (AMD-MI-002 §5 rule 6): refused while the file it
+    in the folder `folder`: refused while the file it
     changes (`_row_place`) holds unsaved text in the editor; otherwise
     `write(current, key)`, the call of `recipe.write_value` or
     `recipe.write_method` for that stage and the key of its occurrence,
-    whose refusal is its sentence and nothing added (§6a rule 2). A refusal
+    whose refusal is its sentence and nothing added. A refusal
     is recorded (`value_note`) with the row, the file and the row's line
     there, and the moment: its sentence stands in the list under the error
-    mark and the row's input or select is marked (AMD-MI-002 §6a rule 1;
-    ruling R46); a write of the same row clears it, so that a write of
-    another row typed after it leaves it standing (unit L, Task 16).
+    mark and the row's input or select is marked;
+    a write of the same row clears it, so that a write of
+    another row typed after it leaves it standing.
     Answers the file the write changes and, where the file was written,
     the `Written`, None otherwise; the caller takes the steps after a
     write (`_after_write`)."""
@@ -10087,8 +9462,8 @@ def _answer_value(answered_id, entry: dict | None = None) -> None:
 
 def write_queued() -> None:
     """Writes the values of the queue of values typed (`value_queue`) in the
-    order of their Enter, each once, holding WRITER_LOCK (unit L, Task 16;
-    defect 5 of the UX simulation): the first value of the queue is written
+    order of their Enter, each once, holding WRITER_LOCK:
+    the first value of the queue is written
     by `recipe.write_value` to the calibration or the settings file the
     recipe names for the occurrence of the stage shown at its Enter, as the
     input showed it (`_panel_write`), and then taken from the queue and
@@ -10097,7 +9472,7 @@ def write_queued() -> None:
     the queue is written is written in its turn. Once the queue is empty,
     or once a value's write raises, the steps after a write (`_after_write`)
     are taken once for each file written, with its last text, after which
-    the loop binds the stage again (unit L's final judgment, §6 item 6). A
+    the loop binds the stage again. A
     writer that finds the queue empty, its values written by the writer
     before it, writes nothing. A value is answered even where its write
     raises, so that the queue never keeps a value it cannot write."""
@@ -10134,7 +9509,7 @@ def write_queued() -> None:
 
 def on_value_write(data: dict) -> None:
     """A value typed in a row of the Parameters or the Settings tab, on
-    Enter (AMD-MI-002 §5 rules 3, 4 and 6; A2-D8; unit L, Task 16): added
+    Enter: added
     to the queue of values typed (`value_queue`) with the stage shown and
     the tab's folder, and written in its turn by a writer started in a
     thread of its own (`write_queued`), so that the event is answered at
@@ -10166,8 +9541,8 @@ def on_value_write(data: dict) -> None:
 
 def on_method_choice(data: dict) -> None:
     """A method chosen in a row of the Methods tab among the words the
-    package admits at its place (AMD-MI-002 §5 rules 5 and 6; unit L, Task
-    18; decision S7-W3 of specification 0.7): its word written by
+    package admits at its place:
+    its word written by
     `recipe.write_method` into the addition of the occurrence's list that
     types the place, or appended to the last addition where none does
     (`_panel_write`), after which the tab reads its files again
@@ -10193,10 +9568,18 @@ def on_method_choice(data: dict) -> None:
 
 
 def go_to_value_place(data: dict) -> None:
-    """A row's name in a value tab, clicked or given Enter (spec 0.4 §5.5;
-    unit R, R-D23): the file that writes the row opens in the editor at
+    """A row's name in a value tab, clicked or given Enter:
+    the file that writes the row opens in the editor at
     the row's line, and the place left is recorded (`open_at`)."""
     open_at(data["file"], int(data["line"]))
+
+
+def on_followed(data: dict) -> None:
+    """A place's name in the popover of a method mark, clicked or given
+    Enter: the methods file that writes the place's first entry opens in
+    the editor at that entry's line and column, and the place left is
+    recorded (`open_at`)."""
+    open_at(data["file"], int(data["line"]), int(data["column"]))
 
 
 @solara.component_vue("values.vue")
@@ -10218,15 +9601,15 @@ def ValueTabs(
 
 @solara.component
 def ClassTabs(chosen: str):
-    """The view tabs of the BellmanType panel (AMD-MI-002 §5 rules 2 to 5;
-    design pass 8 §§4 and 6), VSCode Elements' tabs, `<vscode-tabs>` with
+    """The view tabs of the BellmanType panel,
+    VSCode Elements' tabs, `<vscode-tabs>` with
     one header per tab of `CLASS_TABS` (`ViewTab`), `.bl-class-tab` with
     `data-tab` and the tab's hover, the tab shown, `chosen`, the selected
     one and also `.bl-active`. A click on a tab, or Enter on the tab the
     arrow keys gave the focus, shows it (`choose_tab`); the header stops
     either, so that the library selects no tab of its own and the tab
-    selected is always the one shown (the delegated acceptance of unit M,
-    D3). The tabs hold no panel of their own, since the panel under them
+    selected is always the one shown.
+    The tabs hold no panel of their own, since the panel under them
     shows the tab chosen."""
     names = list(CLASS_TABS)
     headers = [
@@ -10255,19 +9638,19 @@ def BellmanTypeRegion(
     parsed: ParsedText | None = None,
     refused: tuple = (),
 ):
-    """The BellmanType panel under the editor (AMD-MI-002 §5; unit T, §4),
-    `.bl-classification`, with no head: its strip (`InspectorStrip`; design
-    pass 10 §4) holds the view tabs of its four tabs, Fields, Parameters,
-    Settings and Methods, the tab shown marked (`ClassTabs`; design pass 8
-    §6), the open file's name, its path `path` as its hover, and the icon
+    """The BellmanType panel under the editor,
+    `.bl-classification`, with no head: its strip (`InspectorStrip`)
+    holds the view tabs of its four tabs, Fields, Parameters,
+    Settings and Methods, the tab shown marked (`ClassTabs`),
+    the open file's name, its path `path` as its hover, and the icon
     button `open wide` (`WideButton`); the main bar's toggle `Inspector`
     folds the panel, window.vue keeping the fold, the loop's state standing
-    in the status line alone (R-D50); then the tab shown,
+    in the status line alone; then the tab shown,
     for the stage last elaborated for the open file, `current`, or `Not
     elaborated.` before the file has elaborated. While `region_wide` names
     it, the panel stands in its wide panel over the window, `.bl-wide`, a
     second click of `open wide` or Escape returning it to its column.
-    Fields is the three tables of unit T, read from `parsed`, the parse of
+    Fields is the three tables, read from `parsed`, the parse of
     the buffer's text, where it is given and is not the text of `current`,
     and otherwise from `current` (`_classification_of`), which write the
     block headers of the text; a row's field links to its box where
@@ -10275,20 +9658,20 @@ def BellmanTypeRegion(
     whose listing holds a position that a record of `refused`, the
     refusals of the open file, names, its own or a related location's
     (`_refused_places`, `model.named_rows`), is marked, the record's
-    sentence its hover (unit R, R-D57; amendment 02 rulings 7 and 8).
+    sentence its hover.
     Parameters, Settings and Methods show the
     values and the methods of `current` at the occurrence it is bound as,
     read through the tab's recipe (`value_tab`), each naming the file it
-    writes, and write a value or a method to the file the recipe names (§5
-    rules 3 to 7); a value typed in Parameters or Settings is shown as typed
+    writes, and write a value or a method to the file the recipe names;
+    a value typed in Parameters or Settings is shown as typed
     from its Enter until it is written (`value_queue`), and the input of a
     parameter that a note of the stage's binding names, the package's
     refusal of its value, is marked, the note its hover, while the note
-    stands under the error mark (`_bound_as_read`; unit L, Task 16). The
+    stands under the error mark (`_bound_as_read`). The
     tabs are dimmed and locked where `editable` is false,
     which `FileRegion` passes while the buffer's text does not parse, the
-    tables then being those of the file's last parse (amendment 02 ruling
-    10). The tables always show the types, whatever `hide types` draws in
+    tables then being those of the file's last parse.
+    The tables always show the types, whatever `hide types` draws in
     the editor. The sentence of a change written stands under its group,
     and the cell or the box of a refused change is marked, while the shown
     stage is of the file and the revision it had when the change was made
@@ -10296,10 +9679,10 @@ def BellmanTypeRegion(
     input or the select of a row whose write was refused is marked on its
     tab while the panel shows the file, the occurrence and the source on
     which the write was asked (`_standing_value_note`); the sentence of
-    each refusal stands in the list under the error mark (AMD-MI-002 §6a
-    rule 1; ruling R46). The region takes the height dragged on its handle
-    (AMD-MI-002 §6 rule 2) and keeps one height on every tab, the tab's
-    content scrolling inside it (R-D51)."""
+    each refusal stands in the list under the error mark.
+    The region takes the height dragged on its handle
+    and keeps one height on every tab, the tab's
+    content scrolling inside it."""
     chosen = class_tab.value
     folder = tab_folder.value
     writes = value_writes.value
@@ -10308,7 +9691,7 @@ def BellmanTypeRegion(
     # the fields of the last construction, whose boxes its initial
     # diagrams draw
     linked = solara.use_memo(
-        lambda: frozenset() if current is None else frozenset(map(str, current.stage.fields())),
+        lambda: frozenset() if current is None else frozenset(map(str, current.stage.variables())),
         [current],
     )
     values = solara.use_memo(
@@ -10404,8 +9787,10 @@ def _refused_places(refusals, path: str) -> tuple:
 
 def describe(selection: dict | None, current: Shown | None) -> dict | None:
     """What the panel shows for the selection: the piece of the node with,
-    for a box, the head of its Details (`box_head`), or the sentence of a
-    node the graph does not hold."""
+    for a box, the head of its Details (`box_head`), and for a box, a
+    builder or a sub-builder of a builders graph of the operative builders
+    of a stage with a bound methods source, its first rows (`piece_rows`);
+    or the sentence of a node the graph does not hold."""
     if selection is None or current is None:
         return None
     graph_id, node_id = selection["graphId"], selection["nodeId"]
@@ -10413,16 +9798,23 @@ def describe(selection: dict | None, current: Shown | None) -> dict | None:
         piece = model.piece(level_stage(current), graph_id, node_id, level_collection(current))
     except KeyError as error:
         return {"kind": "sentence", "text": error.args[0] if error.args else str(error)}
-    # a builder at the declared level carries its unmet requirements, which
-    # the stage, not the version the declared level reads, answers (R7;
-    # specification 0.6 §9; SE-28)
+    # a builder of the stage as declared carries the unmet requirements of the
+    # methodized stage, whose bound method reads them
     if piece.kind == "layer" and current.declared is not None and not builders_operative.value:
         namespace = node_id[: -len(LAYER_ID_ENDING)]
         piece = piece._replace(requires=model.requirements(current.stage, namespace))
     head = None
     if piece.kind == "box":
         head = box_head(level_stage(current), level_collection(current), graph_id, node_id, piece)
-    return {"kind": "piece", "piece": piece, "head": head}
+    rows = []
+    if (
+        piece.kind in ("box", "layer")
+        and graph_id in ("backward", "forward")
+        and current.declared is not None
+        and builders_operative.value
+    ):
+        rows = piece_rows(current.stage, piece)
+    return {"kind": "piece", "piece": piece, "head": head, "rows": rows}
 
 
 def _block_record(current: Shown | None, block: str | None) -> str:
@@ -10450,6 +9842,20 @@ def _builder_of_block(current: Shown | None, block: str | None) -> model.Piece |
         return model.piece(level_stage(current), graph_id, node_id, level_collection(current))
     except KeyError:
         return None
+
+
+def _boxes_of_block(current: Shown | None, block: str | None, graph_id: str) -> list[str]:
+    """The ids of the boxes of the block `block` in the graph `graph_id` of
+    the collection the view shows of the stage `current`
+    (`level_collection`), in node order (`model.nodes_of_block`); none
+    where no stage is shown, the cursor is in no block or the collection
+    holds no graph `graph_id`."""
+    if current is None or not block:
+        return []
+    collection = level_collection(current)
+    if all(entry["id"] != graph_id for entry in collection["graphs"]):
+        return []
+    return model.nodes_of_block(collection, graph_id, block)
 
 
 def _boxes_reading(current: Shown | None, line: int | None) -> list:
@@ -10480,8 +9886,8 @@ def _name_report(current: Shown | None, name: str | None):
 
 
 def FoldSummary(children: list):
-    """The summary of a fold of Details, a row of 24 px, `.bl-row` (design
-    pass 8 §§5.2 and 6): the twistie, the Codicon `chevron-right` while the
+    """The summary of a fold of Details, a row of 24 px, `.bl-row`:
+    the twistie, the Codicon `chevron-right` while the
     fold is closed and `chevron-down` while it is open, which brand.css
     shows by the fold's state, then `children`, the fold's name with its
     capital."""
@@ -10495,8 +9901,8 @@ def FoldSummary(children: list):
 def LegendDetails(legend: solara.Element):
     """The legend of the graph shown, Details' last element whether or not
     a node is selected: the element `legend` under a details element whose
-    summary reads `Legend` (design pass §2: the legend folded; unit K,
-    K-D2; unit R, R-D36; design pass 8 §6), a row with its twistie
+    summary reads `Legend` (the legend folded),
+    a row with its twistie
     (`FoldSummary`), which the browser opens and closes, so that no state
     of it is kept. The element is keyed, since the elements before it in
     Details vary in number, and an element of another tag at its place
@@ -10509,7 +9915,7 @@ def LegendDetails(legend: solara.Element):
 
 
 def details_context(collection: dict | None, selection: dict | None) -> str:
-    """The context of Details' head (AAS, L-D12; design pass 3 §2): the
+    """The context of Details' head: the
     selected node's name and its position, `𝐺 · cntn_to_dcsn` or `cons ·
     periods[1]`. For a layer, whose id is its namespace followed by
     `LAYER_ID_ENDING`, the namespace's last part and the parts before it;
@@ -10538,13 +9944,13 @@ def details_context(collection: dict | None, selection: dict | None) -> str:
 
 def details_class() -> str:
     """The classes of Details' section, `.bl-panel`, and `.bl-wide` while
-    Details stands in its wide panel over the window (AAS, L-D12)."""
+    Details stands in its wide panel over the window."""
     return "bl-panel bl-wide" if region_wide.value == "details" else "bl-panel"
 
 
 def DetailsHead(context: str):
-    """The head of Details, the panels' one head (`RegionHead`; AAS, L-D12;
-    design pass 3 §2; design pass 8 §5.5): the name `Details`, its context,
+    """The head of Details, the panels' one head (`RegionHead`):
+    the name `Details`, its context,
     the selected piece's name and position (`details_context`), in
     `.bl-details-context`, which its hover holds whole, the icon button
     `open wide`, the Codicon `window` (`WideButton`), and `close`, the
@@ -10568,35 +9974,41 @@ def DetailsHead(context: str):
 
 
 @solara.component
-def Panel(result: Outcome | None, current: Shown | None, legend: solara.Element | None = None):
-    """Details, under the view (spec 0.4 §5.5), `.bl-panel`, under its head
-    (`DetailsHead`; AAS, L-D12), whose context is the selected node's name
+def Panel(
+    result: Outcome | None,
+    current: Shown | None,
+    legend: solara.Element | None = None,
+    entries: dict | None = None,
+):
+    """Details, under the view, `.bl-panel`, under its head
+    (`DetailsHead`), whose context is the selected node's name
     and position (`details_context`): the mark
     of each refusal of the open text that stands (`RefusalBox`), whose
     sentence, as each note of the bindings, stands in the list under the
-    error mark (AMD-MI-002 §6a rule 1); the selected node's piece, or, when
+    error mark; the selected node's piece, or, when
     nothing is selected, the sentence of the empty state and the sheets of
     the stage; the name under the cursor (`NameView`), read from the shown
     object's own text at the cursor's line and column, so that a new
-    elaboration reads it again, above the block's record (usability
-    walkthrough §5, "Find where a field is used"; unit K, Task 14); and
+    elaboration reads it again, above the block's record;
+    and
     under the details element `.bl-cursor-details`, whose summary reads
     `cursor`, the block under the cursor with its record, the boxes born in
     it and the boxes whose kernels read the cursor's line, closed while a
-    node is selected and open while nothing is (design pass §2, "An
-    operator box"; unit K, Task 5), drawn where it holds one of them.
+    node is selected and open while nothing is,
+    drawn where it holds one of them.
     `legend`, the element `Legend` that `ViewRegion` makes, is the body's
     last element, under `LegendDetails`, whether or not a node is selected,
-    so that the collection's label never stands first (design pass §2;
-    unit K, K-D2; G-R23); Details has a height of its own, so that the
-    legend does not change the height of the graph's host (G-R76).
+    so that the collection's label never stands first;
+    Details has a height of its own, so that the
+    legend does not change the height of the graph's host.
+    `entries`, the entries record of the stage view that `ViewRegion`
+    gives the canvas, or None, goes to the selected piece (`PieceView`).
 
     While the open file's text is refused, `result` stale, Details
     describes the last construction of that file, whose label the legend
     names, and nothing the editor's cursor reads, since the cursor stands in
     a text that construction does not hold; where the file has no
-    construction, Details holds the refusal rows alone (usability
-    walkthrough §4 item 11; unit K, Task 13; spec 0.4 §5.7)."""
+    construction, Details holds the refusal rows alone."""
     selection = selected.value
     refused = result is not None and result.stale
     # the cursor's block and line are read against the shown object only
@@ -10604,7 +10016,7 @@ def Panel(result: Outcome | None, current: Shown | None, legend: solara.Element 
     own = current if current is not None and current.path == open_path.value else None
     if refused:
         current = own
-    # the level the layers button shows is read by each memo below (SE-7)
+    # the stage the layers button shows is read by each memo below
     operative = builders_operative.value
     described = solara.use_memo(
         lambda: describe(selection, current), [selection, current, operative]
@@ -10615,6 +10027,12 @@ def Panel(result: Outcome | None, current: Shown | None, legend: solara.Element 
         own = None
     record = solara.use_memo(lambda: _block_record(own, block), [own, block])
     builder = solara.use_memo(lambda: _builder_of_block(own, block), [own, block, operative])
+    # the block's boxes in the graph shown, computed again whenever the
+    # stage, the graph or the choice of the layers button changes
+    graph_shown = graph.value
+    boxes = solara.use_memo(
+        lambda: _boxes_of_block(own, block, graph_shown), [own, block, graph_shown, operative]
+    )
     reading = solara.use_memo(lambda: _boxes_reading(own, line), [own, line, operative])
     place = cursor_place.value
     # the name under the cursor, read from the shown object's own text
@@ -10639,7 +10057,7 @@ def Panel(result: Outcome | None, current: Shown | None, legend: solara.Element 
                 if not alone:
                     EmptyPanel(current)
             elif described["kind"] == "piece":
-                PieceView(described["piece"], described["head"])
+                PieceView(described["piece"], described["head"], None, entries, described["rows"])
             else:
                 rv.Html(tag="div", class_="bl-empty", children=[described["text"]])
             # the name under the cursor, above the fold that holds the block's
@@ -10648,7 +10066,7 @@ def Panel(result: Outcome | None, current: Shown | None, legend: solara.Element 
                 NameView(*named).key("name-view")
             # the fold `cursor`, drawn where it holds the block, its boxes or
             # the boxes reading the cursor's line
-            if (block and (current is not None or block_nodes.value)) or reading:
+            if (block and current is not None) or reading:
                 # the fold is keyed, since the elements before it vary in
                 # number; its attribute `open` follows the selection
                 with rv.Html(
@@ -10693,19 +10111,18 @@ def Panel(result: Outcome | None, current: Shown | None, legend: solara.Element 
                                     class_="bl-builder-signature bl-code-small",
                                     children=[builder.signature],
                                 )
-                    if block_nodes.value and block:
+                    if boxes:
                         rv.Html(
                             tag="div",
                             class_="bl-block-label",
                             children=[Term("box", "boxes"), f" of {block}"],
                         )
                         with rv.Html(tag="ul", class_="bl-block-nodes bl-code-small"):
-                            for node_id in block_nodes.value:
+                            for node_id in boxes:
                                 active = selection is not None and selection["nodeId"] == node_id
                                 NodeItem(node_id, None, active).key(node_id)
                     if reading:
                         # a label of a few words, as `boxes of <block>`
-                        # (design pass §1 item 8; unit K, Task 6)
                         rv.Html(
                             tag="div",
                             class_="bl-block-label",
@@ -10760,16 +10177,15 @@ def RefusalBox(path: str, refusal: model.Diagnostic):
     """The mark of one refusal of the stage view in Details, read from the
     one record: its head (`_refusal_head`), in a box drawn in the
     refusal's color; its message, and the words the package says to
-    write, stand in the list under the error mark (AMD-MI-002 §6a rule
-    1)."""
+    write, stand in the list under the error mark."""
     with rv.Html(tag="div", class_="bl-refusal bl-code-small"):
         rv.Html(tag="div", class_="bl-refusal-rule", children=_refusal_head(path, refusal))
 
 
 @solara.component
 def SheetButton(sheet: str, opened: bool):
-    """The text button of the stage's sheet `sheet` in Details (design pass
-    §2; design pass 8 §§5.3 and 6), `.bl-sheet-button` with `data-sheet`,
+    """The text button of the stage's sheet `sheet` in Details,
+    `.bl-sheet-button` with `data-sheet`,
     its word with a capital, `Definitions`, and `.bl-active` with
     `aria-pressed` while the sheet is shown, `opened`; a click shows the
     sheet or hides it (`toggle_sheet`)."""
@@ -10784,11 +10200,11 @@ def SheetButton(sheet: str, opened: bool):
 
 @solara.component
 def EmptyPanel(current: Shown | None):
-    """Details when nothing is selected (spec 0.4 §5.5; design pass §2;
-    design pass 8 §6): the words `No selection`, the sheets of the stage
+    """Details when nothing is selected:
+    the words `No selection`, the sheets of the stage
     behind five text buttons on one row (`SheetButton`), and, in
-    `div.bl-used-at`, where the stage's file is used
-    (AMD-MI-002 §3 rule 6), the rows `periods`, the periods at which the
+    `div.bl-used-at`, where the stage's file is used,
+    the rows `periods`, the periods at which the
     tab's recipe holds it, and `also`, each other recipe of the folder that
     holds it with its periods, each a range and a link to that recipe's
     trellis at the occurrence the stage is bound as, or at the recipe's
@@ -10796,7 +10212,7 @@ def EmptyPanel(current: Shown | None):
     stand in one element, `div.bl-empty-panel`, since Solara lays out the
     several top-level elements of a component as a column with gaps of 12
     px between them, so that they stand 8 px apart, as every block of
-    Details (design pass 13 §4; the fix wave Q3b, item 17, D25)."""
+    Details."""
     name = sheet_open.value
     sheets = solara.use_memo(
         lambda: model.stage_sheets(current.stage) if current is not None and name else {},
@@ -10831,19 +10247,18 @@ DETAILS_TERMS = {"methods": "method"}
 PART_END = "\N{NO-BREAK SPACE}·"
 # The rows of Details whose value is words of the page, the states a stage
 # occurrence's version is bound to, printed in Small and joined as the
-# status line joins them, `methodized, configured` (design pass 13 §3; C8).
+# status line joins them, `methodized, configured`.
 WORD_ROWS = {"bound"}
 # The parts of a line of Details that are words of the page among the
 # file's words, which Details prints in Small (`.bl-small`): a route's
-# status and a wire's origin in a cable's Details (design pass 13 §3; the
-# fix wave Q3b, item 19, C8).
+# status and a wire's origin in a cable's Details.
 WORD_PARTS = {"certified", "not certified", "inferred", "authored"}
 # The first words of a line's head that are words of the page, printed in
 # Small before the name that follows them in Code small: a route's branch,
-# `branch keep` (the fix wave Q3b, item 19, C8).
+# `branch keep`.
 WORD_HEADS = {"branch"}
 # The parts of a row of Details that are names, which the page prints in
-# ink-1 among the row's values in ink-2 (design pass 13 §5; E9), by the
+# ink-1 among the row's values in ink-2, by the
 # row's key: `first`, the part's first word, a field's name before its set
 # and role; `whole`, the whole part, a field or a join of two fields, a
 # file's path, or another occurrence's joins. A row's other parts, sets,
@@ -10864,18 +10279,18 @@ NAME_PARTS = {
 
 def sentence_case(words: str) -> str:
     """The page's words `words` with a capital on their first letter, as the
-    page prints a key of Details and every Small label (design pass 13 §3;
-    C12): `file` is `File`, `bound methods` is `Bound methods`."""
+    page prints a key of Details and every Small label:
+    `file` is `File`, `bound methods` is `Bound methods`."""
     return words[:1].upper() + words[1:]
 
 
 @solara.component
 def DetailsRows(rows, terms: dict | None = None):
-    """The rows of Details for a selection or for the open stage file
-    (design pass §2; unit K, K-D2), in `div.bl-details-rows`: each row
+    """The rows of Details for a selection or for the open stage file,
+    in `div.bl-details-rows`: each row
     `(key, lines)` a `.bl-details-row` with data-key, its key
     `.bl-details-key`, a word in sentence case that carries its definition
-    (`Term`; design pass 13 §3), the
+    (`Term`), the
     definition of the term `terms` names for it where it names one, and its
     value `.bl-details-value`, one `.bl-details-line` per `trellis.Line`,
     a row of `WORD_ROWS` its parts joined by commas in `.bl-details-words`,
@@ -10923,7 +10338,6 @@ def DetailsRows(rows, terms: dict | None = None):
                         if line.head:
                             # the parts after a head stand in one box, so that
                             # a wrapped line hangs under its first part
-                            # (design pass 13 §4; D16)
                             head = head_children(line.head)
                             children = [
                                 rv.Html(tag="span", class_="bl-details-head", children=head),
@@ -10941,8 +10355,7 @@ def head_children(head: str) -> list:
     """The parts of a line's head as Details prints them (`DetailsRows`): a
     head whose first word is a word of the page (`WORD_HEADS`), `branch
     keep`, gives that word in Small, `.bl-small`, and the name after it in
-    the value's Code small; any other head is its text alone (design pass
-    13 §3; the fix wave Q3b, item 19, C8)."""
+    the value's Code small; any other head is its text alone."""
     word, space, rest = head.partition(" ")
     if word in WORD_HEADS and space:
         return [rv.Html(tag="span", class_="bl-small", children=[word]), f" {rest}"]
@@ -10951,8 +10364,8 @@ def head_children(head: str) -> list:
 
 def DetailsTable(key: str, lines):
     """The value of the row `key` of Details whose lines are
-    `trellis.Cells`, a join wire's joined fields (design pass §2, "A join
-    wire"): the table `.bl-details-table`, one row `tr.bl-details-line` per
+    `trellis.Cells`, a join wire's joined fields:
+    the table `.bl-details-table`, one row `tr.bl-details-line` per
     line, one cell `td` per text."""
     body = [
         rv.Html(
@@ -10969,8 +10382,8 @@ def DetailsTable(key: str, lines):
 
 def NamedPart(part, names: str | None):
     """The part `part` of a line of Details (`DetailsPart`) with the name it
-    holds in `.bl-details-name`, which brand.css draws in ink-1 (design pass
-    13 §5; E9): for `names` `whole` the whole part, for `first` the first
+    holds in `.bl-details-name`, which brand.css draws in ink-1:
+    for `names` `whole` the whole part, for `first` the first
     word of a text part, and for None no name."""
     if names == "whole":
         return rv.Html(tag="span", class_="bl-details-name", children=[DetailsPart(part)])
@@ -11086,7 +10499,7 @@ def NameItem(line: int, column: int, declared: bool):
 
 @solara.component
 def NameView(report: model.NameReport, calibration):
-    """The name under the cursor (specification §3.2, the reference view),
+    """The name under the cursor (the reference view),
     under the label `name <name>`, its term carrying its definition: its
     occurrences in the file, the declaration's first, each a link to its
     line and column, the first occurrence on the declaration's line marked
@@ -11095,8 +10508,7 @@ def NameView(report: model.NameReport, calibration):
     the label `boxes depending on <name>`, each term carrying its
     definition, the boxes `name_report` lists, those that depend on the
     name as `TERMS["depends on"]` defines it, each a link that selects the
-    box. The labels are a word or a few, not sentences (design pass §1 item
-    8; unit K, Task 6)."""
+    box. The labels are a word or a few, not sentences."""
     rv.Html(
         tag="div",
         class_="bl-block-label bl-name",
@@ -11151,22 +10563,22 @@ def PanelHead(
     code: bool = False,
     word: str = "",
 ):
-    """The head of a piece's panel (design pass 8 §§5.1 and 6): its name, a
+    """The head of a piece's panel: its name, a
     string or a printed term, in Head; where one is given, the kind of the
     selection the name heads, `word`, a word of the page in sentence case,
     `Period`, `Builder` or `Sub-builder`, in Small in ink-3,
-    `.bl-panel-word` (design pass 13 §3; the fix wave Q3b, item 19, C1,
-    C12); where one is given, its place, `.bl-panel-place`, a stage
-    occurrence's position in the trellis (design pass §2), in Code
+    `.bl-panel-word`;
+    where one is given, its place, `.bl-panel-place`, a stage
+    occurrence's position in the trellis, in Code
     small; where one is given, a
     box's kind, `.bl-panel-kind`, carrying the definition of `kind`, in Code
     small; its graph's direction in Small, in sentence case as the graph
-    bar's select prints it, `Backward` (design pass 13 §3); and where
+    bar's select prints it, `Backward`; and where
     `under` is given, the second line `.bl-panel-under` holding it in Code
-    small, a box's identifier and the perches its builder joins (design pass
-    §2, "An operator box"). With `code`, the name is an identifier, a
+    small, a box's identifier and the perches its builder joins.
+    With `code`, the name is an identifier, a
     stage's key, a period, a builder's namespace or a box's label, in Code
-    name, `.bl-panel-name` (design pass 13 §3; C1)."""
+    name, `.bl-panel-name`."""
     classes = "bl-panel-name bl-code-name" if code else ""
     children = [rv.Html(tag="span", class_=classes, children=[name])]
     if word:
@@ -11187,13 +10599,13 @@ def PanelHead(
 
 
 def DetailRow(key: str, children: list):
-    """One row of Details in the form of spec 0.4 §5.5, `.bl-attribute`
+    """One row of Details, `.bl-attribute`
     with data-key: its key `.bl-attribute-key`, the word in sentence case
-    carrying the definition of the key without its number (`_term_of_key`;
-    design pass 13 §3), and its
+    carrying the definition of the key without its number (`_term_of_key`),
+    and its
     value `.bl-attribute-value`, which holds `children` and takes the
-    keyboard's focus (R-I82). A value wraps at word boundaries and is never
-    cut (K-I29)."""
+    keyboard's focus. A value wraps at word boundaries and is never
+    cut."""
     return rv.Html(
         tag="div",
         class_="bl-attribute",
@@ -11214,18 +10626,18 @@ def DetailRow(key: str, children: list):
 def AttributeRows(attributes: dict):
     """The rows of a node's attributes as the exporter writes them, each a
     `DetailRow` whose key carries its definition and whose value wraps and
-    is never cut (spec 0.4 §5.5; K-I29)."""
+    is never cut."""
     with rv.Html(tag="div", class_="bl-attributes"):
         for key, value in attributes.items():
             DetailRow(key, [str(value)])
 
 
 # The key of the row of each side of a box's ports in its Details, which
-# replace the ports table (design pass §2, "An operator box").
+# replace the ports table.
 BOX_SIDES = {"inputs": "reads", "outputs": "writes"}
 # The key of the row of each side of the ports of an occurrence's own
 # `Inputs` and `Outputs`, and of a boundary marker of the trellis, where data
-# enter or leave the drawn range (design pass 10 §6): the one port of a
+# enter or leave the drawn range: the one port of a
 # marker stands under `inputs` where its wire enters the graph and under
 # `outputs` where it leaves.
 BOUNDARY_SIDES = {"inputs": "inputs", "outputs": "outputs"}
@@ -11235,7 +10647,7 @@ PORT_JOIN_KEYS = ("join", "paired by", "outside")
 
 
 def PortItem(port: dict):
-    """One port in Details, `.bl-port` (spec 0.4 §2.1): on its first line,
+    """One port in Details, `.bl-port`: on its first line,
     a `.bl-attribute-line`, its label `.bl-port-label`, which carries the
     port's type in its hover; on its second, the parts the port holds, a
     dot after each but the last: its perch `.bl-port-perch` and its role
@@ -11284,7 +10696,7 @@ def PortRows(ports: dict, sides: dict) -> list:
     for each side of `ports`, `{"inputs": [row…], "outputs": [row…]}`,
     that holds a port, one `DetailRow` keyed by the word `sides` gives the
     side, holding one `PortItem` per port, in place of the four columns of
-    a ports table (design pass §2, "An operator box")."""
+    a ports table."""
     rows = []
     for side, word in sides.items():
         held = ports.get(side) or []
@@ -11296,14 +10708,14 @@ def PortRows(ports: dict, sides: dict) -> list:
 
 @solara.component
 def PieceButtons(piece: model.Piece, path: str | None = None):
-    """The text buttons under a piece (design pass 8 §§5.3 and 6): `Card`,
+    """The text buttons under a piece: `Card`,
     which copies its card, `Paper`, which writes the stage's paper files
     while `paper_offered` holds (`run_paper`), `Block`, which moves the
     editor to its block's header line, `Open in editor` where the setting
     names an editor, and `Item` for a refusal, which moves the editor to the
     refusal's line."""
     # the folder's entries, read so that the buttons are drawn again when
-    # the folder is read again, as after `paper` writes its files (R-D41)
+    # the folder is read again, as after `paper` writes its files
     tree.value
     with rv.Html(tag="div", class_="bl-piece-buttons"):
         if piece.card and piece.kind != "refusal":
@@ -11351,21 +10763,34 @@ def PieceButtons(piece: model.Piece, path: str | None = None):
 
 
 @solara.component
-def PieceView(piece: model.Piece, head: BoxHead | None = None, path: str | None = None):
+def PieceView(
+    piece: model.Piece,
+    head: BoxHead | None = None,
+    path: str | None = None,
+    entries: dict | None = None,
+    first_rows: list | None = None,
+):
     """One piece of the view in the panel, by its kind: a box's Details
     (`BoxDetails`), with `head`, its symbol and the perches its builder
     joins, and `path`, the file its lines open in the trellis view; a
     layer's rows, signature and buttons; the signature of the graph for its
     Inputs and Outputs nodes; a refused graph's position and rule with the
     button to the item, its message standing in the list under the error
-    mark (`standing_refusals`; AMD-MI-002 §6a rule 1); the rows of a block
+    mark (`standing_refusals`); the rows of a block
     or a field of an initial diagram. The card is not drawn, since the rows
-    carry its content (AAS, 1 October 2026); a builder's layer adds, after
+    carry its content; a builder's layer adds, after
     its signature, the sections `Declared`, `Conditions` and `Method` its card
-    holds (`model.builder_sections`; specification 0.6 §9)."""
+    holds (`model.builder_sections`).
+
+    `entries` is the entries record of the stage view (`stage_entries`),
+    None elsewhere. With the record of the piece's graph, a box, a builder
+    and a sub-builder print a body of three parts: the first rows `first_rows`
+    (`piece_rows`), the entries of their places (`PieceEntries`), and the
+    buttons followed by the folds, each closed at first."""
     kind = piece.kind
+    record = None if entries is None else entries["graphs"].get(piece.direction)
     if kind == "box":
-        BoxDetails(piece, head, path)
+        BoxDetails(piece, head, path, record, first_rows or [])
         return
     if kind == "boundary":
         if piece.boundary_display:
@@ -11376,7 +10801,7 @@ def PieceView(piece: model.Piece, head: BoxHead | None = None, path: str | None 
             PanelHead(Term("Inputs" if piece.node_id == "GraphInputs" else "Outputs"), piece.direction)
     elif kind == "layer":
         namespace = piece.node_id[: -len(LAYER_ID_ENDING)]
-        # a layer of an initial diagram is a perch (design pass 14 §7, rule 6)
+        # a layer of an initial diagram is a perch
         if piece.direction in INITIAL_IDS.values():
             word = "Perch"
         else:
@@ -11386,6 +10811,30 @@ def PieceView(piece: model.Piece, head: BoxHead | None = None, path: str | None 
         PanelHead(f"{piece.direction} builders graph refused", piece.direction)
     else:
         PanelHead(piece.node_id, piece.direction)
+    if kind == "layer" and record is not None:
+        # the body of three parts: the first rows, the entries of the
+        # builder's places and of each place inside it, and the buttons with
+        # the folds of the present rows `where`, `feasible set` and
+        # `parameter` and of the section `Conditions`
+        _detail_rows(first_rows or [])
+        PieceEntries(record["pieces"].get(piece.node_id), True, piece.address, record["named"])
+        if piece.requires:
+            AttributeRows({"requires": ", ".join(piece.requires)})
+        PieceButtons(piece, path)
+        for word in ("where", "feasible set", "parameter"):
+            held = {
+                key: value for key, value in piece.attributes.items() if _term_of_key(key) == word
+            }
+            if held:
+                with rv.Html(tag="details").key(f"fold {word}"):
+                    FoldSummary([Term(word, sentence_case(word))])
+                    AttributeRows(held)
+        conditions = "\n".join(text for heading, text in piece.sections if heading == "Conditions")
+        if conditions:
+            with rv.Html(tag="details").key("fold conditions"):
+                FoldSummary([Term("conditions", "Conditions")])
+                rv.Html(tag="pre", class_="bl-section bl-code-small", children=[conditions])
+        return
     if kind == "refusal":
         rows = {
             key: piece.attributes[key]
@@ -11400,7 +10849,7 @@ def PieceView(piece: model.Piece, head: BoxHead | None = None, path: str | None 
         AttributeRows(rows)
     else:
         # a builder whose card prints the section `Method` shows its binding
-        # there, so that its row `method` is not printed twice (SE-9)
+        # there, so that its row `method` is not printed twice
         headings = {heading for heading, _ in piece.sections}
         rows = (
             {key: value for key, value in piece.attributes.items() if key != "method"}
@@ -11408,7 +10857,7 @@ def PieceView(piece: model.Piece, head: BoxHead | None = None, path: str | None 
             else dict(piece.attributes)
         )
         # a declared builder's unmet requirements, one row after its row
-        # `method` (SE-28)
+        # `method`
         if piece.requires:
             rows["requires"] = ", ".join(piece.requires)
         AttributeRows(rows)
@@ -11416,9 +10865,8 @@ def PieceView(piece: model.Piece, head: BoxHead | None = None, path: str | None 
         rv.Html(tag="div", class_="bl-block-label", children=[Term("signature", "Signature")])
         rv.Html(tag="pre", class_="bl-signature bl-code-small", children=[piece.signature])
     # a builder's sections `Declared`, `Conditions` and `Method`, as its card
-    # holds them at the level shown, each a label over its rows as the
-    # signature is drawn (specification 0.6 §9; the controller's third ruling
-    # on design pass 15; SE-9)
+    # holds them for the stage shown, each a label over its rows as the
+    # signature is drawn
     for heading, text in piece.sections:
         rv.Html(tag="div", class_="bl-block-label", children=[Term(heading.lower(), heading)])
         rv.Html(tag="pre", class_="bl-section bl-code-small", children=[text])
@@ -11428,7 +10876,7 @@ def PieceView(piece: model.Piece, head: BoxHead | None = None, path: str | None 
 @dataclasses.dataclass(frozen=True)
 class BoxHead:
     """What the head of a box's Details prints beside the box's kind and
-    its graph (design pass §2, "An operator box"): `symbol`, the symbol the
+    its graph: `symbol`, the symbol the
     box prints, its label without the mark of a bound method; and
     `perches`, the pair of perches its block's builder joins, `("cntn",
     "dcsn")`, None for a builder that joins no pair, as the policy
@@ -11463,13 +10911,13 @@ def numbered_values(attributes: dict, word: str) -> list[str]:
 
 # The key of each row of a box's Details by the attribute the package
 # writes on the box (`box_attributes`) whose value it prints, in the order
-# the rows stand (design pass §2, "An operator box").
+# the rows stand.
 BOX_ROWS = {"policy": "at", "method": "method", "lines": "lines"}
 
 
 def box_rows(attributes: dict) -> list[tuple[str, str]]:
-    """The rows of a box's Details (design pass §2, "An operator box";
-    spec 0.4 §5.5), each `(key, value)`, for each attribute of `BOX_ROWS`
+    """The rows of a box's Details,
+    each `(key, value)`, for each attribute of `BOX_ROWS`
     the box holds: `at`, the policies its row is held at, which the package
     names `policy`; `method`, the tag of the method bound within it; and
     `lines`. The kind stands in the head, and the rule and the kernel in
@@ -11483,7 +10931,7 @@ def box_rows(attributes: dict) -> list[tuple[str, str]]:
 
 # The places at which the display may break a line of a rule or a kernel:
 # the space before an `=` that a space follows, and the space after a `;`
-# (design pass §2, "An operator box": the package's texts wrapped at `=`
+# (the package's texts wrapped at `=`
 # and `;`, not rewritten).
 MATH_BREAK = re.compile(r" (?== )|(?<=;) ")
 
@@ -11499,13 +10947,13 @@ def statement_text(text: str) -> str:
     """An authored line as the row `source` prints it: the statement
     without its annotation `:: [ … ]` and the spaces before it, the first
     `::` opening the annotation, as the package's cards divide a line
-    (design pass §2: the annotations leave the source lines)."""
+    (the annotations leave the source lines)."""
     return text.partition("::")[0].rstrip()
 
 
 def MathBlock(word: str, lines: list[str], classes: str):
-    """A rule or a kernel of a box's Details, printed once and whole
-    (design pass §2, "An operator box"), in `.bl-math`: its label
+    """A rule or a kernel of a box's Details, printed once and whole,
+    in `.bl-math`: its label
     `.bl-math-label`, the term `word` carrying its definition, and the
     block `classes`, one `.bl-math-line` per line of the package's text,
     each part of the line (`math_parts`) a `.bl-math-part`, which moves to
@@ -11532,30 +10980,312 @@ def MathBlock(word: str, lines: list[str], classes: str):
 
 @solara.component
 def LineLink(
-    text: str, line: int, path: str | None, classes: str, tag: str = "span", title: str = ""
+    text: str,
+    line: int,
+    path: str | None,
+    classes: str,
+    tag: str = "span",
+    title: str = "",
+    column: int = 1,
+    attributes: dict | None = None,
 ):
-    """A text of a box's Details that is a link to a line of the box's
-    stage file, the element `tag` of `classes` with data-line: where `path`
-    is None, in the stage view, a click moves the editor to the line
-    (`goto_line`); otherwise, in the trellis view, it opens the
-    occurrence's stage file `path` there (`open_at`), and the element
-    carries data-path. Its hover is `title`, or what the click does."""
-    attributes = {"data-line": str(line)}
+    """A text of Details that is a link to a line of a file, the element
+    `tag` of `classes` with data-line: where `path` is None, in the stage
+    view, a click moves the editor to the line of the stage file
+    (`goto_line`); otherwise it opens the file `path` there (`open_at`), and
+    the element carries data-path. The cursor takes the column `column`.
+    `attributes` holds further attributes of the element, as the data-place
+    of a place's name. Its hover is `title`, or what the click does."""
+    held = {**(attributes or {}), "data-line": str(line)}
     if path is None:
-        attributes["title"] = title or f"move the editor to line {line}"
+        held["title"] = title or f"move the editor to line {line}"
     else:
-        attributes.update({"data-path": path, "title": title or f"open {path} at line {line}"})
-    item = rv.Html(tag=tag, class_=classes, attributes=attributes, children=[text])
+        held.update({"data-path": path, "title": title or f"open {path} at line {line}"})
+    item = rv.Html(tag=tag, class_=classes, attributes=held, children=[text])
 
     def follow(*_):
         if path is None:
             _show_work_area("file")
-            goto_line(line, 1)
+            goto_line(line, column)
         else:
-            open_at(path, line)
+            open_at(path, line, column)
 
     rv.use_event(item, "click", follow)
     return item
+
+
+def HandlerText(handler: str, bar: bool = True):
+    """One handler, `.bl-handler`: where `bar`, the handler mark
+    `.bl-handler-bar`; the text up to the last colon with that colon,
+    `.bl-handler-package`; and the text after it, `.bl-handler-function`. A
+    handler without a colon has an empty first part."""
+    package, colon, function = handler.rpartition(":")
+    children = [rv.Html(tag="span", class_="bl-handler-bar")] if bar else []
+    children += [
+        rv.Html(tag="span", class_="bl-handler-package", children=[package + colon]),
+        rv.Html(tag="span", class_="bl-handler-function", children=[function]),
+    ]
+    return rv.Html(tag="span", class_="bl-handler", children=children)
+
+
+def _named_at(word: str, place: str):
+    """The words `word`, `named at` or `generated from`, with the place
+    `place`: `.bl-named-at` holding `.bl-named-at-word` and
+    `.bl-named-at-place`."""
+    return rv.Html(
+        tag="span",
+        class_="bl-named-at",
+        children=[
+            rv.Html(tag="span", class_="bl-named-at-word", children=[word]),
+            rv.Html(tag="span", class_="bl-named-at-place", children=[place]),
+        ],
+    )
+
+
+def _entry_row(word: str, children: list, classes: str = "bl-entry-row"):
+    """One row of the entries of a place or of the first rows of Details,
+    the element `div` of `classes`: its word `.bl-entry-key` in sentence case,
+    a span carrying in its hover the definition `TERMS` gives it, the word
+    `settings` excepted, and an empty key where `word` is empty; and its value
+    `.bl-entry-value`, which holds `children`. The key is the span that `Term`
+    writes for a word without a page, also for `method` and `rule`, for which
+    `Term` writes a link of 24 px."""
+    if word and word in TERMS and word != "settings":
+        key = rv.Html(
+            tag="span",
+            class_="bl-term bl-entry-key",
+            attributes={"title": TERMS[word]},
+            children=[sentence_case(word)],
+        )
+    else:
+        words = [sentence_case(word)] if word else []
+        key = rv.Html(tag="span", class_="bl-entry-key", children=words)
+    value = rv.Html(tag="span", class_="bl-entry-value", children=children)
+    return rv.Html(tag="div", class_=classes, children=[key, value])
+
+
+def PlaceEntries(entry: dict, title: bool, panel: list, named: bool):
+    """The entries of one place, `.bl-place`: where `title`, the place's
+    name `.bl-place-name` with data-place, a link to the place's first entry
+    in its methods file (`LineLink`); then the rows `Method`, `Grid`,
+    `Settings` and `Handler`, each where the entry holds its fact. The rows
+    `Handler` stand only where `named`, the graph naming a handler: one row
+    for each handler computing the place, the word on the first row alone,
+    in one of four forms. `panel` lists the places whose entries the same
+    panel prints; a handler named at one of them prints `named at` and the
+    place alone."""
+    children = []
+    if title:
+        name = entry["place"]
+        data = {"data-place": name}
+        if entry["file"] is not None and entry["line"] is not None:
+            children.append(
+                LineLink(
+                    name,
+                    entry["line"],
+                    entry["file"],
+                    "bl-place-name",
+                    tag="a",
+                    title=f"{Path(entry['file']).name}, line {entry['line']}",
+                    column=entry["column"] or 1,
+                    attributes=data,
+                )
+            )
+        else:
+            children.append(
+                rv.Html(tag="span", class_="bl-place-name", attributes=data, children=[name])
+            )
+    if entry["method"]:
+        method = [entry["method"]]
+        if entry["generated"]:
+            method.append(_named_at("generated from", entry["generated"]))
+        children.append(_entry_row("method", method))
+    if entry["grid"]:
+        children.append(_entry_row("grid", [entry["grid"]]))
+    if entry["settings"]:
+        settings = [
+            rv.Html(
+                tag="span",
+                class_="bl-setting",
+                attributes={"title": setting["title"]},
+                children=[
+                    rv.Html(tag="span", class_="bl-setting-name", children=[setting["name"]]),
+                    rv.Html(tag="span", class_="bl-setting-eq", children=["="]),
+                    rv.Html(tag="span", class_="bl-setting-value", children=[setting["value"]]),
+                ],
+            )
+            for setting in entry["settings"]
+        ]
+        children.append(_entry_row("settings", settings))
+    if named:
+        for index, held in enumerate(entry["handlers"] or [None]):
+            if held is None:
+                value = [rv.Html(tag="span", class_="bl-none-named", children=["none named"])]
+            elif held["at"] is None:
+                value = [HandlerText(held["handler"])]
+            elif held["at"] in panel:
+                value = [_named_at("named at", held["at"])]
+            else:
+                value = [HandlerText(held["handler"]), _named_at("named at", held["at"])]
+            children.append(_entry_row("handler" if index == 0 else "", value))
+    return rv.Html(tag="div", class_="bl-place", children=children)
+
+
+def PieceEntries(piece_record: dict | None, closed: bool, title_place: str | None, named: bool):
+    """The block `.bl-detail-places` of Details: the entries of each place
+    of the piece's record `piece_record`, the list `closed` of a builder
+    where `closed` and the list `open` of a box otherwise, in the order of
+    the read `methods`. The place `title_place`, which the title row names,
+    prints no name. A piece without an entry prints one row `Handler`: each
+    handler computing it with `named at` and its place, or `none named`
+    where the graph names a handler; and nothing where it names none."""
+    entries = (piece_record or {}).get("closed" if closed else "open") or []
+    if not entries:
+        handlers = (piece_record or {}).get("computedBy") or []
+        if not handlers and not named:
+            return None
+        entries = [
+            {
+                "place": "",
+                "file": None,
+                "line": None,
+                "column": None,
+                "method": None,
+                "generated": None,
+                "grid": None,
+                "settings": [],
+                "handlers": handlers,
+            }
+        ]
+    panel = [entry["place"] for entry in entries]
+    return rv.Html(
+        tag="div",
+        class_="bl-detail-places",
+        children=[
+            PlaceEntries(entry, entry["place"] not in ("", title_place), panel, named).key(
+                entry["place"] or "handler"
+            )
+            for entry in entries
+        ],
+    )
+
+
+def LegendPlaces(record: dict):
+    """The table of the places of the legend, `.bl-legend-places`: the
+    column titles `Place`, `Method` after the gear and `Handler` after the
+    handler mark, each `.bl-legend-places-head`, then one line of cells for
+    each place of the record's list `legend`, `.bl-legend-place`,
+    `.bl-legend-method` and `.bl-legend-handler`. A place with two handlers
+    prints one line for each, its place and its tag on the first alone. A
+    record that names no handler prints no column `Handler`, and a record
+    without a place prints nothing."""
+    if not record["legend"]:
+        return None
+    named = record["named"]
+    cells = [
+        rv.Html(tag="span", class_="bl-legend-places-head", children=["Place"]),
+        rv.Html(
+            tag="span",
+            class_="bl-legend-places-head",
+            children=[icons.codicon("gear", "bl-legend-gear"), "Method"],
+        ),
+    ]
+    if named:
+        cells.append(
+            rv.Html(
+                tag="span",
+                class_="bl-legend-places-head",
+                children=[rv.Html(tag="span", class_="bl-handler-bar"), "Handler"],
+            )
+        )
+    for row in record["legend"]:
+        for index, held in enumerate((row["handlers"] or [None]) if named else [None]):
+            first = index == 0
+            # the place and its tag on the first line alone; an empty tag, of a
+            # place with no method and no grid, prints an empty cell
+            place = [row["place"]] if first else []
+            method = [row["tag"]] if first and row["tag"] else []
+            cells.append(rv.Html(tag="span", class_="bl-legend-place", children=place))
+            cells.append(rv.Html(tag="span", class_="bl-legend-method", children=method))
+            if not named:
+                continue
+            if held is None:
+                value = rv.Html(tag="span", class_="bl-none-named", children=["none named"])
+            elif held["at"] is None:
+                value = HandlerText(held["handler"], bar=False)
+            else:
+                value = _named_at("named at", held["at"])
+            cells.append(rv.Html(tag="span", class_="bl-legend-handler", children=[value]))
+    return rv.Html(tag="div", class_="bl-legend-places", children=cells)
+
+
+def piece_rows(stage, piece: model.Piece) -> list[tuple[str, list[str]]]:
+    """The rows `inputs`, `outputs`, `at` and `rule` of a box, a builder or
+    a sub-builder `piece` of a builders graph of `stage`, each `(word,
+    lines)` with one line for each wire, policy or rule, and none of a row
+    without a line. A piece's `inputs` and `outputs` are the lines `in` and
+    `out` of its signature, each on one line. A builder's `at` is the
+    section `At` of its card, and its `rule` the section `Declared` where
+    the card holds one, otherwise the rules of its last operation before
+    its Evaluation. A box's `at` is its attribute `policy`, and its `rule`
+    its attributes `rule`, but a rule repeating a line of `inputs` or
+    `outputs`."""
+    root = getattr(stage.builder, {"backward": "bwd", "forward": "fwd"}[piece.direction])
+    if piece.kind == "layer":
+        handle = root
+        for segment in piece.node_id[: -len(LAYER_ID_ENDING)].split("/"):
+            handle = handle[segment]
+    else:
+        handle = root.primitives[piece.node_id]
+    sides = {"in": [], "out": []}
+    for word, line in handle.signature().entries:
+        if word in sides:
+            sides[word].append(" ".join(part.strip() for part in str(line).split("\n")))
+    if piece.kind == "layer":
+        sections = card_sections(handle.math)
+        at = []
+        for row in (row for section in sections if section.label == "at" for row in section.rows):
+            name, colon, rest = " ".join(part.strip() for part in row).partition(":")
+            at.append(f"{name.strip()} :{rest}" if colon else name.strip())
+        rules = [
+            " ".join(part.strip() for part in row)
+            for section in sections
+            if section.label == "declared"
+            for row in section.rows
+        ]
+        if not rules:
+            parts = handle.math.pieces
+            kinds = [part.name.rpartition(":")[2] for part in parts]
+            evaluation = kinds.index("Evaluation") if "Evaluation" in kinds else len(parts)
+            last = parts[evaluation - 1].name if evaluation else None
+            if last in root.primitives.list().names:
+                rules = numbered_values(
+                    box_attributes(stage, piece.direction, root.primitives[last].box), "rule"
+                )
+    else:
+        at = numbered_values(piece.attributes, "policy")
+        rules = [
+            rule
+            for rule in numbered_values(piece.attributes, "rule")
+            if rule not in sides["in"] + sides["out"]
+        ]
+    found = (("inputs", sides["in"]), ("outputs", sides["out"]), ("at", at), ("rule", rules))
+    return [(word, lines) for word, lines in found if lines]
+
+
+def _detail_rows(rows: list):
+    """The block `.bl-detail-rows` of the first rows of Details: one row
+    `.bl-entry-row.bl-detail-row` for each line of `rows` (`piece_rows`), the
+    row's word on its first line alone."""
+    return rv.Html(
+        tag="div",
+        class_="bl-detail-rows",
+        children=[
+            _entry_row(word if index == 0 else "", [line], "bl-entry-row bl-detail-row")
+            for word, lines in rows
+            for index, line in enumerate(lines)
+        ],
+    )
 
 
 def UsedItems(definitions: list, path: str | None) -> list:
@@ -11581,38 +11311,92 @@ def UsedItems(definitions: list, path: str | None) -> list:
     return items
 
 
-def BoxDetails(piece: model.Piece, head: BoxHead | None, path: str | None):
-    """Details of a selected box (design pass §2, "An operator box"; spec
-    0.4 §5.5; unit K, Task 5): the head, its symbol (`head`, or its
+def BoxDetails(
+    piece: model.Piece,
+    head: BoxHead | None,
+    path: str | None,
+    record: dict | None = None,
+    first_rows: list | None = None,
+):
+    """Details of a selected box:
+    the head, its symbol (`head`, or its
     identifier where none is given), its kind and its graph, then its
-    identifier with the perches its builder joins; the rows `at`, `method`
+    identifier with the perches its builder joins. With `record`, the
+    entries record of the box's graph in the stage view: the first rows
+    `rows` (`piece_rows`); the entries of the places at the box
+    (`PieceEntries`); the buttons (`PieceButtons`); and the folds `Kernel`,
+    `Source` and `Uses`, each closed at first and holding the present block
+    or rows. Without it: the rows `at`, `method`
     and `lines` (`box_rows`), `lines` a link to its first line; the rule,
     a block; `reads` and `writes`, its ports
     (`PortRows`); the kernel, a block (`MathBlock`), each block printed
     once; `source`, the lines its card quotes, each without its
     annotation (`statement_text`) and a link to its line; `uses`, the
     definitions its record names (`UsedItems`); and the buttons
-    (`PieceButtons`), all in `div.bl-box-details`. In the stage view a
-    link moves the editor; in the trellis view it opens the occurrence's
-    stage file `path`."""
+    (`PieceButtons`). Everything stands in `div.bl-box-details`. In the
+    stage view a link moves the editor; in the trellis view it opens the
+    occurrence's stage file `path`."""
     symbol, perches = (head.symbol, head.perches) if head is not None else (piece.node_id, None)
     under = [piece.node_id]
     if perches:
         # each sign carries its perch's word in its hover, `≻ continuation`
         source, target = (
             rv.Html(
-                tag="span", attributes={"title": PERCH_TITLES[perch]}, children=[PERCH_SIGN[perch]]
+                tag="span", attributes={"title": PERCH_TITLES[perch]}, children=[PERCH_MARK[perch]]
             )
             for perch in perches
         )
         signs = rv.Html(tag="span", class_="bl-panel-perches", children=[source, " → ", target])
         under += ["  ", signs]
     kind = str(piece.attributes.get("kind") or "")
+    first = model.header_line_of(piece.attributes)
+    source_rows = []
+    if piece.source_lines:
+        lines = [
+            LineLink(
+                f"{number}  {statement_text(text)}",
+                number,
+                path,
+                "bl-source-line bl-attribute-line",
+                "div",
+            ).key(f"s{number}")
+            for number, text in piece.source_lines
+        ]
+        source_rows.append(("source", lines))
     # one element holds the card, since Solara lays out the several
     # top-level elements of a component as a column with gaps between them
     with rv.Html(tag="div", class_="bl-box-details"):
         PanelHead(symbol, piece.direction, kind=kind, under=under, code=True)
-        first = model.header_line_of(piece.attributes)
+        if record is not None:
+            _detail_rows(first_rows or [])
+            PieceEntries(record["pieces"].get(piece.node_id), False, None, record["named"])
+            PieceButtons(piece, path)
+            if piece.kernel:
+                with rv.Html(tag="details").key("fold kernel"):
+                    FoldSummary([Term("kernel", "Kernel")])
+                    MathBlock("kernel", piece.kernel.split("\n"), "bl-kernel")
+            held = piece.attributes.get("lines")
+            if held or source_rows:
+                with rv.Html(tag="details").key("fold source"):
+                    FoldSummary([Term("source", "Source")])
+                    with rv.Html(tag="div", class_="bl-attributes"):
+                        if held:
+                            DetailRow(
+                                "lines",
+                                [LineLink(str(held), first, path, "bl-lines-link")]
+                                if first is not None
+                                else [str(held)],
+                            )
+                        for key, lines in source_rows:
+                            DetailRow(key, lines)
+            if piece.definitions:
+                with rv.Html(tag="details").key("fold uses"):
+                    FoldSummary([Term("uses", "Uses")])
+                    with rv.Html(tag="div", class_="bl-attributes"):
+                        used = UsedItems(piece.definitions, path)
+                        line = rv.Html(tag="div", class_="bl-attribute-line", children=used)
+                        DetailRow("uses", [line])
+            return
         with rv.Html(tag="div", class_="bl-attributes"):
             for key, value in box_rows(piece.attributes):
                 if key == "lines" and first is not None:
@@ -11627,20 +11411,10 @@ def BoxDetails(piece: model.Piece, head: BoxHead | None, path: str | None):
                 PortRows(piece.ports, BOX_SIDES)
         if piece.kernel:
             MathBlock("kernel", piece.kernel.split("\n"), "bl-kernel")
-        if piece.source_lines or piece.definitions:
+        if source_rows or piece.definitions:
             with rv.Html(tag="div", class_="bl-attributes"):
-                if piece.source_lines:
-                    lines = [
-                        LineLink(
-                            f"{number}  {statement_text(text)}",
-                            number,
-                            path,
-                            "bl-source-line bl-attribute-line",
-                            "div",
-                        ).key(f"s{number}")
-                        for number, text in piece.source_lines
-                    ]
-                    DetailRow("source", lines)
+                for key, lines in source_rows:
+                    DetailRow(key, lines)
                 if piece.definitions:
                     used = UsedItems(piece.definitions, path)
                     line = rv.Html(tag="div", class_="bl-attribute-line", children=used)
@@ -11655,21 +11429,19 @@ def BoxDetails(piece: model.Piece, head: BoxHead | None, path: str | None):
 BOUND_WORDS = {"calibrate": "calibrated", "methodize": "methodized", "configure": "configured"}
 
 # the words Details shows with nothing selected, in either view
-# (specification §2.3 and §3.1; design pass 8 §§6 and 8, item 8)
 NO_SELECTION = "No selection"
 
 
 def trellis_status_parts(outcome, held) -> tuple[list, list]:
     """The status line of the trellis view as two lists of pairs of a text
-    and the term it carries, None for plain text (specification §2.5 and
-    §3.1; spec 0.4 §5.7; design pass §1 item 10 and §5 item 6; unit K,
-    Task 6): the line, which the visible status line prints, and the rest,
+    and the term it carries, None for plain text:
+    the line, which the visible status line prints, and the rest,
     each of its parts after its separator, which follows the line where the
     whole fits in its box and stands in the details' line otherwise
     (`StatusRegion`). The line: the file; `trellis`, then `unsaved` where
     the reading took the text of a buffer that still differs from its file
     (`TrellisShown.buffered`, `unsaved_texts`), as the stage's status line
-    marks a buffer (spec 0.4 §3.1), so that the mark leaves once that buffer
+    marks a buffer, so that the mark leaves once that buffer
     is saved; then `refused` where the last reading was refused; the
     bindings applied, the verbs or `symbolic`, which stand at the head of
     the rest where the line with them does not fit
@@ -11678,13 +11450,13 @@ def trellis_status_parts(outcome, held) -> tuple[list, list]:
     periods and no stage keys, and the occurrences the restriction shows;
     and the seconds of the loop, followed by the stages it bound alone,
     `for renter_cons`, where the reading bound those stages' occurrences
-    and kept the others (`TrellisShown.alone`; unit L, Task 20). The rest:
+    and kept the others (`TrellisShown.alone`). The rest:
     the periods and the occurrences;
     the unjoined internal entry fields, `3 unjoined internal entry fields`
-    (`trellis.unjoined_count`; amendment 02, recommendation 17), counted by
+    (`trellis.unjoined_count`), counted by
     the rule by which the checklist lists them, so that the two give one
-    number while the last reading answered `held` (unit L, Task 21; defect
-    20 of the UX simulation); after a refused reading the checklist lists
+    number while the last reading answered `held`;
+    after a refused reading the checklist lists
     no field and the line counts those of the dimmed trellis; and the
     occurrences the last reading constructed or bound anew. Before a
     trellis stands, the line is the file and `refused`, or `reading`, and
@@ -11720,9 +11492,9 @@ def trellis_status_parts(outcome, held) -> tuple[list, list]:
         line += [(f" for {', '.join(held.alone)}", None)]
     rest = [(f" · {counts['periods']} periods, {counts['occurrences']} ", None)]
     rest += [("occurrences", "occurrence")]
-    # the unjoined fields of the forward graph (amendment 02, recommendation
-    # 17; J-D39), which a removal leaves and a drag joins, by the checklist's
-    # rule (K-I180; unit L, Task 21)
+    # the unjoined fields of the forward graph,
+    # which a removal leaves and a drag joins, by the checklist's
+    # rule
     unjoined = trellis.unjoined_count(held)
     noun = "unjoined internal entry field" + ("" if unjoined == 1 else "s")
     rest += [(f" · {unjoined} ", None), (noun, "unjoined internal entry fields")]
@@ -11740,7 +11512,7 @@ def narrow_status_parts(line: list, rest: list) -> tuple[list, list]:
     """The trellis's line and its rest (`trellis_status_parts`) where the
     line with the bindings applied does not fit in its box: the line without
     the bindings applied and their separator, and the rest with them at its
-    head (spec 0.4 §5.7; unit K, Task 6). A line that names no bindings,
+    head. A line that names no bindings,
     before a trellis stands, is answered as it is."""
     at = next((index for index, (_, term) in enumerate(line) if term in BINDING_TERMS), None)
     if at is None:
@@ -11753,8 +11525,7 @@ def narrow_status_parts(line: list, rest: list) -> tuple[list, list]:
 # browser last measured it: 2, the whole line, its rest included; 1, the
 # line with the bindings applied, its rest standing in the details' line;
 # 0, neither, the bindings applied standing at the head of the rest in the
-# details' line (`narrow_status_parts`); 0 before a measure (spec 0.4 §5.7;
-# design pass §1 item 10; unit K, Task 6)
+# details' line (`narrow_status_parts`); 0 before a measure
 status_fit = solara.reactive(0)
 
 
@@ -11773,7 +11544,7 @@ def StatusParts(parts: list, class_: str = ""):
     `STATUS_SEPARATOR` begins a new part of the line: its separator is kept
     in the line's text and not drawn (`status_dot`), and the texts and terms
     up to the next separator stand together in `span.bl-status-part`, the
-    parts 16 px apart (design pass 8 §6). The paths among them, the file of
+    parts 16 px apart. The paths among them, the file of
     the trellis's line, are set in Code small."""
     groups: list[list] = [[]]
     for index, (text, word) in enumerate(parts):
@@ -11811,7 +11582,7 @@ def TrellisStatus(line: list, rest: list, fits: bool):
     `span.bl-trellis-rest`, which the details' line holds otherwise
     (`trellis_status_parts`, `narrow_status_parts`, `StatusRegion`); each
     term carrying its definition; then the line the last gesture of the
-    trellis graph wrote (`GestureNote`; brief rule 7). It is printed once,
+    trellis graph wrote (`GestureNote`). It is printed once,
     in the visible line (`StatusRegion`)."""
     with rv.Html(tag="span", class_="bl-trellis-status"):
         StatusParts(line).key("line")
@@ -11820,8 +11591,8 @@ def TrellisStatus(line: list, rest: list, fits: bool):
         GestureNote().key("gesture")
 
 
-# the hovers of the view tab `Stage` (unit K, K-D20; design pass 2 §4;
-# design pass 8 §8, item 1): while the editor holds a stage file, and while
+# the hovers of the view tab `Stage`:
+# while the editor holds a stage file, and while
 # it holds none
 STAGE_SEGMENT_HOVER = "The graph of the stage file open in the editor"
 NO_STAGE_FILE_HOVER = "No stage file open"
@@ -11830,7 +11601,7 @@ TRELLIS_TAB_HOVER = "The model over its periods, each a frame of its stage occur
 
 
 def ViewTab(word: str, classes: str, attributes: dict, act, acts: bool):
-    """One view tab of the graph's bar (design pass 8 §§4 and 6), a header
+    """One view tab of the graph's bar, a header
     of VSCode Elements' tabs, `<vscode-tab-header>`, with the classes
     `classes`, the attributes `attributes` and its word `word`. A click, or
     Enter, calls `act` where `acts` holds and nothing otherwise; either is
@@ -11849,8 +11620,7 @@ def ViewTab(word: str, classes: str, attributes: dict, act, acts: bool):
 
 @solara.component
 def ViewSwitch(composed: bool, stage_open: bool, in_trellis: bool):
-    """The view tabs `Stage` and `Trellis` of the graph's bar (spec 0.4
-    §2.1, G-D16; R-D56; unit K, K-D20; design pass 8 §§4 and 6),
+    """The view tabs `Stage` and `Trellis` of the graph's bar,
     VSCode Elements' tabs, `<vscode-tabs>` `.bl-view-switch`, the tab of
     the graph shown selected and `.bl-active`, the trellis's where
     `in_trellis`, each tab's choice also its `aria-pressed`. `Stage`,
@@ -11905,27 +11675,27 @@ def RestrictionSelect(
     event_chosen=None,
 ):
     """The select of the view's bar that restricts the trellis view, with its
-    menu (unit K, K-D17 and K-D18; design pass 2 §3); see restriction.vue."""
+    menu; see restriction.vue."""
 
 
 @solara.component
 def ViewRestriction():
-    """The select of the view's bar that restricts the trellis view (spec 0.4
-    §2.6; unit K, K-D17 and K-D18; design pass 2 §3), in the face and the
+    """The select of the view's bar that restricts the trellis view,
+    in the face and the
     size of the bar's other items, with no label of its own. It prints the
     restriction as written, `restriction_text`, `periods 0–2` or `periods
-    0–1, stages cons`, R-D55's word `periods` first where the text names
+    0–1, stages cons`, the word `periods` first where the text names
     periods, and `all` for the whole trellis; its hover is the term's
     gloss. Its menu lists the ranges from the terminal period and `all`,
     then the trellis's stage keys as checks (`trellis.restriction_menu`),
     and at its foot a field that holds the restriction as written, for any
     text of the grammar. Every choice, and Enter in the field, calls
-    `apply_restriction` with its text, as the field of R-D55 did, so that
-    the history (R-D57, R-D59) and the links that write `periods h` stand.
+    `apply_restriction` with its text, so that
+    the history and the links that write `periods h` stand.
     The select is drawn in the refusal's color while the parser's refusal
     of the text or the package's refusal of the selection stands
     (`_restriction_refused`), whose sentence stands in the list under the
-    error mark (AMD-MI-002 §6a rule 1). The text typed at the foot is held
+    error mark. The text typed at the foot is held
     by the browser until Enter, so that a render of the page, which sends
     the same `typed`, leaves it as it is."""
     held = trellis_shown.value
@@ -11950,9 +11720,9 @@ def TrellisRefusal(refusal: model.Diagnostic):
     record: its head (`_refusal_head`), the file relative to the folder,
     in a box drawn in the refusal's color, and, where the place stands at
     a line of a file of the model (`_trellis_refusal_place`), the button
-    `Open at the address`, which opens the file there (specification §2.2
-    rule 2, D11), a text button (design pass 8 §§5.3 and 6); its sentence
-    stands in the list under the error mark (AMD-MI-002 §6a rule 1)."""
+    `Open at the address`, which opens the file there,
+    a text button; its sentence
+    stands in the list under the error mark."""
     path, line = _trellis_refusal_place(refusal)
     name = recipe.relative(tab_folder.value, refusal.file) if refusal.file else ""
     with rv.Html(tag="div", class_="bl-refusal bl-trellis-refusal bl-code-small"):
@@ -11968,20 +11738,20 @@ def TrellisRefusal(refusal: model.Diagnostic):
 
 @solara.component
 def OccurrenceDetails(subject):
-    """In Details, the stage occurrence selected in the trellis view (design
-    pass §2, "A stage occurrence"; unit K, K-D2), in
+    """In Details, the stage occurrence selected in the trellis view,
+    in
     `div.bl-occurrence-details`: the head, the stage's key, its period's
     position, and the graph's direction word (`PanelHead`); the
     rows `trellis.occurrence_rows` answers (`DetailsRows`), with the
     refusal of the trellis's last reading and the folder's recipes; and
-    the text buttons (design pass 8 §§5.3 and 6) `Head`, which makes it the
+    the text buttons `Head`, which makes it the
     head, which the main bar's path names, and `Open the stage`, which opens
     its stage file bound as it, as a double click on its layer in the view
     does (`on_opened`). The two controls of its removal, `Remove from
     periods` and `Remove stage`, text buttons with the Codicon `trash`,
     stand last in Details, after the fold `Legend`, which `TrellisPanel`
-    places (`RemovalButtons`; unit N, Task 5; design pass 10 §7; design
-    pass 13 §5, Q-D15; the fix wave Q3b, item 17, D24). The head prints
+    places (`RemovalButtons`).
+    The head prints
     the position in Code small. The rows
     are read again when the occurrence, the trellis held, the folder's
     recipes or that refusal change."""
@@ -12021,14 +11791,14 @@ def OccurrenceDetails(subject):
 
 @solara.component
 def TrellisSubject(subject, links: list):
-    """One node of the trellis view in the panel, by its kind (specification
-    §2.4 and §3.1): a period's rows and the occurrences of it the view
+    """One node of the trellis view in the panel, by its kind:
+    a period's rows and the occurrences of it the view
     holds, each named by its address and a link that selects it, for
     the terminal period what a period typed first would move
-    (`MovedRanges`; spec 0.4 §3.6), and, for a trellis of more than one
+    (`MovedRanges`), and, for a trellis of more than one
     period read from a recipe, the text button `Remove period`,
-    `.bl-period-remove`, which removes it (`remove_period`; unit L, Task
-    25); an
+    `.bl-period-remove`, which removes it (`remove_period`);
+    an
     occurrence's rows and buttons (`OccurrenceDetails`); a box
     or a builder of an occurrence as a stage's panel shows it (`PieceView`),
     a box's ports with their joins, its lines, source lines and
@@ -12038,7 +11808,7 @@ def TrellisSubject(subject, links: list):
     (`PortRows`); and the refusing node's head with each
     unpaired join's links to the header that declares a wire and to the
     connector, its sentence, the row `refusal`, standing in the list under
-    the error mark (AMD-MI-002 §6a rule 1)."""
+    the error mark."""
     kind = subject.kind
     if kind == "period":
         PanelHead(subject.occurrence, subject.graph, word="Period", code=True)
@@ -12089,7 +11859,7 @@ def TrellisSubject(subject, links: list):
             ).key("block")
     elif kind in ("inputs", "outputs"):
         # a boundary marker of the trellis, which stands in no occurrence,
-        # is headed by its label, `starting data μ≺` (design pass 10 §6)
+        # is headed by its label, `starting data μ≺`
         label = subject.rows.get("label") if not subject.occurrence else None
         if subject.boundary_display:
             label, description = subject.boundary_display
@@ -12128,21 +11898,21 @@ def TrellisSubject(subject, links: list):
 # The term whose definition a row's key of a join wire's Details carries,
 # where it is not the key itself: in that card `periods`, `fields` and
 # `also` name the periods the join's entry reaches, the fields it joins and
-# the other occurrences its entry joins to the same reader (design pass §2).
+# the other occurrences its entry joins to the same reader.
 JOIN_TERMS = {"periods": "join periods", "fields": "joined fields", "also": "same entry"}
 
 
 # the label of the button of Details that renames the reading field of a
-# join by equal names (unit L, Task 15; design pass 8 §8, item 1)
+# join by equal names
 RENAME = "Rename"
 
 
 @solara.component
 def JoinRename(names: tuple, file: str):
     """Under the rows of Details for a join wire some of whose joins are
-    made by equal names (unit L, Task 15; defect 3 of the UX simulation),
-    in `div.bl-join-rename`, the fields of the forms (design pass 8 §§4 and
-    6): the select `Field`, `.bl-join-rename-field`, of the arrival fields
+    made by equal names,
+    in `div.bl-join-rename`, the fields of the forms:
+    the select `Field`, `.bl-join-rename-field`, of the arrival fields
     those joins reach (`trellis.JoinRows.names`), the first chosen at
     first; the text field `New name`, `.bl-join-rename-name`; and the
     secondary button `Rename`, `.bl-join-rename-button`, its hover `Rename
@@ -12188,21 +11958,20 @@ def JoinRename(names: tuple, file: str):
 @solara.component
 def JoinDetails(join: dict):
     """In Details, the join wire selected in the forward trellis graph, or
-    the cable selected in the backward graph (design pass §2, "A join wire";
-    design pass 10 §8; unit K, K-D2; unit J's decision J-D39),
-    or the pair of periods whose shared piece is selected (K-D5), in
-    `div.bl-join-details`: the head, the word `Join` in sentence case (the
-    fix wave Q3b of unit Q, item 19; C12), its writing stage
+    the cable selected in the backward graph,
+    or the pair of periods whose shared piece is selected, in
+    `div.bl-join-details`: the head, the word `Join` in sentence case,
+    its writing stage
     occurrence, or the pair's writing period, and its reading stage
     occurrence by their addresses and the graph's direction word
     (`PanelHead`); the rows `trellis.join_rows` answers
     (`DetailsRows`), `written`, `pairs` or `periods`, `measure`, `fields`,
     a table, and `also`, read through the tab's unsaved texts; where joins
     of the wire are made by equal names, the rename of their reading field
-    in the reading stage's file (`JoinRename`; unit L, Task 15); and, where
+    in the reading stage's file (`JoinRename`); and, where
     an entry of a file writes a join of the wire, the text button `Remove`,
-    its hover `Remove the join from <file>`, which removes it (`remove_join`;
-    J-D33), a wire whose joins are all by equal names having none. A wire
+    its hover `Remove the join from <file>`, which removes it (`remove_join`),
+    a wire whose joins are all by equal names having none. A wire
     the trellis held no longer holds, whose selection the new reading ends,
     prints nothing."""
     held = trellis_shown.value
@@ -12237,23 +12006,22 @@ def JoinDetails(join: dict):
 
 @solara.component
 def TrellisPanel(legend: solara.Element | None = None):
-    """Details in the trellis view (spec 0.4 §5.5), `.bl-panel`, under its
-    head (`DetailsHead`; AAS, L-D12), whose context is the selected node's
+    """Details in the trellis view, `.bl-panel`, under its
+    head (`DetailsHead`), whose context is the selected node's
     name and position (`details_context`), none while a join wire is: the
     mark of the last reading's refusal (`TrellisRefusal`), whose sentence,
     as each sentence of the verbs the package refused in the binding,
-    stands in the list under the error mark (AMD-MI-002 §6a rule 1); and
+    stands in the list under the error mark; and
     the selected node (`TrellisSubject`), the sentence of a node the
     view does not hold, or, with nothing selected while the view shows a
-    graph of the trellis, `No selection` (specification §2.3 and
-    §3.1); while a join wire is selected in the forward graph, or a cable in
-    the backward graph, that join (`JoinDetails`; J-D39; design pass 10 §8).
+    graph of the trellis, `No selection`;
+    while a join wire is selected in the forward graph, or a cable in
+    the backward graph, that join (`JoinDetails`).
     `legend` stands as in `Panel`, under
     `LegendDetails` at the body's end whether or not a node or a join wire
-    is selected (design pass §2; K-D2), and, for a selected stage
+    is selected, and, for a selected stage
     occurrence, the two controls of its removal after it, last in the panel
-    (`RemovalButtons`; design pass 13 §5; the fix wave Q3b, item 17,
-    D24)."""
+    (`RemovalButtons`)."""
     outcome, held = trellis_outcome.value, trellis_shown.value
     selection = selected.value
     views = solara.use_memo(dict, [held])
@@ -12267,8 +12035,7 @@ def TrellisPanel(legend: solara.Element | None = None):
         [subject, held],
     )
     # the join wire selected in the forward graph, or the cable selected in
-    # the backward graph, which Details shows in place of a node (J-D39;
-    # design pass 10 §8)
+    # the backward graph, which Details shows in place of a node
     join_shown = chosen_join.value is not None and graph.value in ("forward", "backward")
     context = details_context(
         held.collection if held is not None else None, None if join_shown else selection
@@ -12284,8 +12051,8 @@ def TrellisPanel(legend: solara.Element | None = None):
             elif join_shown:
                 JoinDetails(chosen_join.value["join"])
             elif subject is None:
-                # the trellis view shows its two builders graphs and, since
-                # design pass 14 §7, its two initial diagrams
+                # the trellis view shows its two builders graphs and
+                # its two initial diagrams
                 if graph.value in ("backward", "forward", *INITIAL_IDS.values()):
                     rv.Html(tag="div", class_="bl-empty", children=[NO_SELECTION])
             elif isinstance(subject, str):
@@ -12295,7 +12062,6 @@ def TrellisPanel(legend: solara.Element | None = None):
             if legend is not None:
                 LegendDetails(legend)
             # a destructive act stands last in its panel, after the legend
-            # (design pass 13 §5; D24)
             shows_occurrence = (
                 not (held is not None and held.view_refusal is not None)
                 and not join_shown
@@ -12322,7 +12088,7 @@ class LegendEntry:
 
 # The groups of the legend, by the key under which `legend_entries` answers
 # each, with the title the legend prints before it, in the order it draws
-# them (AMD-MI-001, decisions A1-D2 and A1-D4).
+# them.
 LEGEND_GROUPS = {
     "levels": "levels",
     "methods": "bound methods",
@@ -12346,8 +12112,8 @@ BOX_WORDS = {
     "block": "block",
     "perch": "perch",
 }
-# the words the legend prints after each mark a drawn label may hold (AAS,
-# 4 October 2026: a label is a word or a few)
+# the words the legend prints after each mark a drawn label may hold
+# (a label is a word or a few)
 MARK_WORDS = {
     "method": "bound method",
     "policy": "at a policy",
@@ -12398,8 +12164,8 @@ def _layer_colors(configs: list, namespace: str) -> tuple:
 
 
 def _legend_levels(graph: dict, initial: bool) -> list[LegendEntry]:
-    """The levels a graph draws, with the swatch keys brand.css colors
-    (specification §§2.1 and 5.3). A builders graph's layers are named by
+    """The levels a graph draws, with the swatch keys brand.css colors.
+    A builders graph's layers are named by
     the level whose colors `LAYER_COLORS` gives them, in that order:
     period, stage, builder, sub-builder; then operator (`NODE_STYLE`) and
     output (`OUTPUT_STYLE`). An initial diagram's layers are its perches,
@@ -12481,7 +12247,7 @@ def _legend_marks(graph: dict) -> list[LegendEntry]:
     """The marks the nodes of a graph hold, each with its words
     (`MARK_WORDS`): `· !tag` where a label ends in the tag of a method
     bound within its box; `at` and the policies the nodes' rows are held at,
-    read from the attribute `policy`, `at 𝑐`; and the laws of motion the
+    read from the attribute `policy`, `at 𝑐∼`; and the laws of motion the
     labels of the pullbacks and the push-forwards name (`LAW_LETTER`),
     `𝑔≺, 𝑔≻`."""
     method, policies, laws = False, {}, set()
@@ -12515,7 +12281,7 @@ def _legend_marks(graph: dict) -> list[LegendEntry]:
 
 def _legend_roles(graph: dict) -> list[LegendEntry]:
     """Each role of an initial diagram's fields with the labels of its
-    fields, two spaces between them, `value  V≻, V, V≺`, in the order of
+    fields, two spaces between them, `value  V≻, V∼, V≺`, in the order of
     the nodes."""
     roles = {}
     for node in graph.get("nodes") or []:
@@ -12524,9 +12290,11 @@ def _legend_roles(graph: dict) -> list[LegendEntry]:
     return [LegendEntry(f"{role}  {', '.join(labels)}") for role, labels in roles.items()]
 
 
-def legend_entries(collection: dict | None, graph_id: str, overlays: dict | None) -> tuple:
-    """The legend of the graph `graph_id` of the view `collection`
-    (AMD-MI-001, decisions A1-D2 and A1-D4), as `(title, groups)`: the
+def legend_entries(
+    collection: dict | None, graph_id: str, overlays: dict | None, record: dict | None = None
+) -> tuple:
+    """The legend of the graph `graph_id` of the view `collection`,
+    as `(title, groups)`: the
     title is the collection's label, which names the version drawn, `cons
     methodized`; the groups are lists of `LegendEntry` under the keys of
     `LEGEND_GROUPS`, each empty where the graph holds nothing of it:
@@ -12539,7 +12307,13 @@ def legend_entries(collection: dict | None, graph_id: str, overlays: dict | None
     `overlays` is None, as it is while the overlays are off;
     and `roles`, in an initial diagram, each role with its fields
     (`_legend_roles`). No collection gives no title, and a graph the
-    collection does not hold gives empty groups but the perches."""
+    collection does not hold gives empty groups but the perches.
+
+    `record` is the entries record of the graph in the stage view, None
+    elsewhere. With it the table of the places (`LegendPlaces`) stands in
+    place of the group `methods`, which is empty; the marks lose the mark
+    of a bound method, and gain first the entry `Handler's boxes`, swatch
+    key `cover`, where the record names a handler."""
     groups = {group: [] for group in LEGEND_GROUPS}
     if overlays is not None:
         groups["perches"] = [
@@ -12554,6 +12328,13 @@ def legend_entries(collection: dict | None, graph_id: str, overlays: dict | None
         groups["methods"] = _legend_methods(collection, graph_id, held)
         groups["marks"] = _legend_marks(held)
         groups["roles"] = _legend_roles(held) if initial else []
+        if record is not None:
+            groups["methods"] = []
+            groups["marks"] = [
+                entry for entry in groups["marks"] if entry.sentence != MARK_WORDS["method"]
+            ]
+            if record["named"]:
+                groups["marks"].insert(0, LegendEntry("Handler's boxes", "cover"))
     return collection.get("label", ""), groups
 
 
@@ -12562,8 +12343,7 @@ def legend_title_parts(title: str) -> tuple[str, list[str]]:
     name, `tenure`, and the states of the version the collection draws, the
     words of the bindings the exporter writes after the stage's name,
     `["methodized", "configured"]` for `tenure methodized configured`, none
-    for a trellis's label, `trellis` (design pass 13 §3; the fix wave Q3b,
-    item 19, C8)."""
+    for a trellis's label, `trellis`."""
     words = title.split(" ")
     states = []
     while len(words) > 1 and words[-1] in BOUND_WORDS.values():
@@ -12572,10 +12352,12 @@ def legend_title_parts(title: str) -> tuple[str, list[str]]:
 
 
 @solara.component
-def Legend(collection: dict | None, graph_id: str, overlays: dict | None):
+def Legend(
+    collection: dict | None, graph_id: str, overlays: dict | None, record: dict | None = None
+):
     """The legend of the graph shown, the element `.bl-legend`, which
-    `ViewRegion` makes and Details holds (spec 0.4 §2.1, decision 45;
-    G-R23): the title
+    `ViewRegion` makes and Details holds:
+    the title
     `.bl-legend-name`, the collection's label (`legend_title_parts`): its
     name in Code small, then the states of the version, `methodized,
     configured`, in Small in `.bl-legend-states`; and one `.bl-legend-group`
@@ -12584,21 +12366,24 @@ def Legend(collection: dict | None, graph_id: str, overlays: dict | None):
     `.bl-legend-item` holding `.bl-legend-ground`, the navy background of
     its swatch `.bl-legend-swatch`, drawn as a
     line for a perch, with data-level or data-perch naming the custom
-    property brand.css uses (specification §5.3), its text
+    property brand.css uses, its text
     `.bl-legend-text` and the words after a mark, `.bl-legend-sentence`.
-    `overlays` is the dictionary of the perch overlays the view draws, None
-    while they are off. The entries are read again only when the collection,
-    the graph or the overlays change."""
+    The entry `Handler's boxes` holds in its ground the sample of a cover
+    line `.bl-legend-cover` beside the sample of a primitive operator.
+    `record`, the entries record of the graph in the stage view,
+    puts the table of the places (`LegendPlaces`) in place of the group
+    `methods`. `overlays` is the dictionary of the perch overlays the view
+    draws, None while they are off. The entries are read again only when
+    the collection, the graph, the overlays or the record change."""
     title, groups = solara.use_memo(
-        lambda: legend_entries(collection, graph_id, overlays),
-        [collection, graph_id, overlays],
+        lambda: legend_entries(collection, graph_id, overlays, record),
+        [collection, graph_id, overlays, record],
     )
     name, states = legend_title_parts(title)
     with rv.Html(tag="div", class_="bl-legend"):
         if title:
             # the collection's name in Code small, then the states of the
             # version it draws, the page's words, in Small joined by commas
-            # (design pass 13 §3; the fix wave Q3b, item 19, C8)
             parts = [rv.Html(tag="span", class_="bl-code-small", children=[name])]
             if states:
                 words = ", ".join(states)
@@ -12608,6 +12393,8 @@ def Legend(collection: dict | None, graph_id: str, overlays: dict | None):
                 parts += [" ", states_part]
             rv.Html(tag="span", class_="bl-legend-name", children=parts)
         for group, entries in groups.items():
+            if group == "methods" and record is not None:
+                LegendPlaces(record)
             if not entries:
                 continue
             with rv.Html(
@@ -12616,14 +12403,30 @@ def Legend(collection: dict | None, graph_id: str, overlays: dict | None):
                 # the page's words in sentence case: the group's title and,
                 # but for the file's words of the methods, the marks and the
                 # roles, each entry's text and the words after a mark
-                # (design pass 13 §3; C12)
                 title_words = sentence_case(LEGEND_GROUPS[group])
                 rv.Html(tag="span", class_="bl-legend-title", children=[title_words])
                 for entry in entries:
                     kept = group in ("methods", "marks", "roles")
                     text = entry.text if kept else sentence_case(entry.text)
                     children = []
-                    if entry.swatch is not None:
+                    if entry.swatch == "cover":
+                        # the sample of a cover line beside the sample of a
+                        # primitive operator
+                        children.append(
+                            rv.Html(
+                                tag="span",
+                                class_="bl-legend-ground",
+                                children=[
+                                    rv.Html(tag="span", class_="bl-legend-cover"),
+                                    rv.Html(
+                                        tag="span",
+                                        class_="bl-legend-swatch",
+                                        attributes={"data-level": "operator"},
+                                    ),
+                                ],
+                            )
+                        )
+                    elif entry.swatch is not None:
                         line = " bl-legend-line" if group == "perches" else ""
                         children.append(
                             rv.Html(
@@ -12660,7 +12463,7 @@ def Legend(collection: dict | None, graph_id: str, overlays: dict | None):
                     rv.Html(tag="span", class_="bl-legend-item", children=children).key(entry.text)
 
 
-# The hover of each select of the graph's bar (R-D56; design pass 8 §6), by
+# The hover of each select of the graph's bar, by
 # the select's name.
 HEADER_SELECT_HOVERS = {
     "graph": "The builders graph or the initial diagram of the stage",
@@ -12669,12 +12472,12 @@ HEADER_SELECT_HOVERS = {
 
 
 def _header_select(name: str, words: tuple, shown: str, choose, class_: str):
-    """One select of the graph's bar (R-D56; design pass 8 §§4 and 6), a
+    """One select of the graph's bar, a
     select of VSCode Elements (`Field`) in the wrapper `.bl-view-select`
     with the class `class_`, which carries the select's hover, its
     accessible name `name` with a capital, `Graph` or `Direction`: its options
-    `words`, AAS's words, each written with a capital as the page writes
-    its own words (§8, item 1), `Operator` or `Backward`, the word `shown`
+    `words`, each written with a capital as the page writes
+    its own words, `Operator` or `Backward`, the word `shown`
     chosen; a choice calls `choose` with its word as the page reads it, in
     lowercase, which shows the graph of the two words (`choose_kind`,
     `choose_direction`)."""
@@ -12691,14 +12494,14 @@ def _header_select(name: str, words: tuple, shown: str, choose, class_: str):
 
 @solara.component
 def GraphChoice(chosen: str, mode: str, stage: bool, composed: bool, stage_open: bool):
-    """The graph's bar (spec 0.4 §2.1; R-D56; amendment 02 ruling 5; design
-    pass 8 §6), for the graph `chosen` shown in the view `mode`: in a
-    stage's view showing a stage, `stage`, and in the trellis view alike
-    (design pass 14 §7; S-D12), the select `graph`, `Operator` or
+    """The graph's bar,
+    for the graph `chosen` shown in the view `mode`: in a
+    stage's view showing a stage, `stage`, and in the trellis view alike,
+    the select `graph`, `Operator` or
     `Initial`; the select `direction`, `Backward` or `Forward`, the four
     graphs of a stage and the four of the trellis being the two selects'
-    two by two; and the view tabs `Stage` and `Trellis` (`ViewSwitch`; unit
-    K, K-D20), `Trellis` not acting without a composition, `composed`, and
+    two by two; and the view tabs `Stage` and `Trellis` (`ViewSwitch`),
+    `Trellis` not acting without a composition, `composed`, and
     `Stage` while the editor holds no stage file, `stage_open` false."""
     in_trellis = mode == "trellis"
     with rv.Html(tag="span", class_="bl-graph-choice"):
@@ -12712,8 +12515,8 @@ def GraphChoice(chosen: str, mode: str, stage: bool, composed: bool, stage_open:
         ViewSwitch(composed, stage_open, in_trellis).key("switch")
 
 
-# The hover of the icon button `Perch overlays` at the canvas's foot
-# (design pass 8 §§3 and 6), while the overlays are off and while they are
+# The hover of the icon button `Perch overlays` at the canvas's foot,
+# while the overlays are off and while they are
 # drawn.
 OVERLAYS_HOVERS = {
     False: "Draw the wires of each perch over the graph, in the perch's color",
@@ -12723,8 +12526,8 @@ OVERLAYS_HOVERS = {
 
 @solara.component
 def OverlaysButton(waits: bool):
-    """The icon button `Perch overlays` at the foot of a stage's canvas
-    (design pass 8 §§3 and 6), the Codicon `layers` (`ToolbarButton`),
+    """The icon button `Perch overlays` at the foot of a stage's canvas,
+    the Codicon `layers` (`ToolbarButton`),
     `.bl-overlays-button`, the library's toggle, its button a switch, which
     stands checked, and `.bl-active`, while the overlays are drawn: a click
     draws the wires of each perch over the graph, in the perch's color, or
@@ -12742,7 +12545,7 @@ def OverlaysButton(waits: bool):
     )
 
 
-# The hover of the layers button (design pass 15; SE-3, SE-5): the act a click
+# The hover of the layers button: the act a click
 # performs while the declared builders are shown and while the operative
 # ones are, and what it waits for where it does not act.
 LAYERS_HOVERS = {
@@ -12755,18 +12558,23 @@ LAYERS_HOVERS = {
 
 @solara.component
 def LayersButton(current: Shown | None, chosen: str):
-    """The layers button (specification 0.6 §9; design pass 15; SE-2 to
-    SE-5, SE-15), at the foot of a stage's canvas after `Perch overlays`,
+    """The layers button,
+    at the foot of a stage's canvas after `Perch overlays`,
     the icon button `Operative builders` (`ToolbarButton`),
     `.bl-layers-button`, the library's toggle, its button a switch, which
     stands checked, and `.bl-active`, while the operative builders are
     shown: the Codicon `layers-dot` while the declared builders are shown and
-    `layers-active` while the operative ones are; a click shows the other
-    level (`toggle_builders`). It does not act where the two levels of the
-    stage `current` are one object, its hover `No method adds operations`,
-    nor while the graph `chosen` is an initial diagram, its hover `Applies
-    to the builders graph`, keeping its state; nor while no stage is
-    shown."""
+    `layers-active` while the operative ones are; a click shows the builders
+    of the other stage (`toggle_builders`). The operative builders are those
+    of the methodized stage, and the declared builders those of the stage as
+    declared, the parameterized level. It does not act where no methods source
+    was bound to the stage `current`, which then holds no stage as declared,
+    its hover `No method adds operations`. A stage that waits for its
+    parameter values is such a stage, even where its recipe names a methods
+    source, since its methods are bound once its parameters have values.
+    Nor does it act while the graph `chosen` is an initial diagram, its
+    hover `Applies to the builders graph`, keeping its state, or while no
+    stage is shown."""
     on = builders_operative.value
     if current is not None and current.declared is None:
         hover, waits = LAYERS_HOVERS["one level"], True
@@ -12786,7 +12594,7 @@ def LayersButton(current: Shown | None, chosen: str):
 
 
 def view_request(current: Shown | None) -> dict | None:
-    """The view's property `place` (AMD-MI-002 §3 rule 4): the place the
+    """The view's property `place`: the place the
     history last asked of the view (`place_request`), as its graph, the
     layers that show its selected node (`navigation.opened_layers`, with
     the occurrence the package's `node_place` places the node in), that
@@ -12831,34 +12639,33 @@ def view_request(current: Shown | None) -> dict | None:
 
 @solara.component
 def ViewRegion(result: Outcome | None, current: Shown | None):
-    """Spec 0.4 §§2.1–2.2, in the graph column of design pass 8 §6 as design
-    pass 10 §2 joins its head to its bar: the graph bar, `.bl-graph-bar`,
+    """The graph column, its head joined to its bar:
+    the graph bar, `.bl-graph-bar`,
     36 px, with the words `Semantic graph`, the graph's selects and the
     view tabs `Stage` and `Trellis` (`GraphChoice`), the restriction's
     select in the trellis view (`ViewRestriction`), the place of the button
     `Stages`, the outdated-source note and the Problems control at its
     right (`ErrorMark`), the words not drawn while the bar's items do not
-    fit one row with them (`GraphBarFit`; the fix wave Q3b, item 16, D22);
+    fit one row with them (`GraphBarFit`);
     the canvas,
     `.bl-canvas`, holding the graph and, floating 12 px inside its lower
     left, the foot's icon buttons, the graph's layout and zoom, which the
     graph's bundle draws, and in a stage's view `Perch overlays`
     (`OverlaysButton`); a folded Matsya opens from the main bar's toggle
-    (`MainBar`; design pass 10 §3), where the bar's `Υ` of unit K's K-D19
-    stood; and Details, which holds the legend of the graph shown (§5.5;
-    G-R23), preceded by the handle on its top edge (AMD-MI-002 §6 rule 2).
-    Matsya's column stands beside this region, rendered by `Page` (spec 0.4
-    §5.1; unit R, brief rule 2). In a stage's view the foot holds after
+    (`MainBar`), where the bar's `Υ`
+    stood; and Details, which holds the legend of the graph shown,
+    preceded by the handle on its top edge.
+    Matsya's column stands beside this region, rendered by `Page`.
+    In a stage's view the foot holds after
     `Perch overlays` the layers button (`LayersButton`), which shows the
-    declared or the operative builders (specification 0.6 §9), the
-    collection drawn and described being that of the level shown
+    declared or the operative builders, the
+    collection drawn and described being that of the stage shown
     (`level_collection`). In the trellis view the collection and the
-    layers are the trellis's (unit B), with the record of each builder's
+    layers are the trellis's, with the record of each builder's
     pair of perches by which the region codes its box
-    (`trellis.builder_records`; AAS, L-D7), and Details is the trellis's.
+    (`trellis.builder_records`), and Details is the trellis's.
     While a stage's graph is dimmed, the graph bar reads `last constructed
-    <digest>`, the construction it shows (`.bl-view-shown`; spec 0.4
-    §5.7)."""
+    <digest>`, the construction it shows (`.bl-view-shown`)."""
     in_trellis = view_mode.value == "trellis"
     held = trellis_shown.value
     unjoined, reading, stages, adds, joins = use_gesture_properties(in_trellis, held)
@@ -12867,8 +12674,7 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
         [held, in_trellis],
     )
     # the recipe's order of the stage keys, by which the region stands every
-    # period's occurrences in rows (`trellis.stage_order`; the fix wave Q3a,
-    # item 2)
+    # period's occurrences in rows (`trellis.stage_order`)
     stage_order = solara.use_memo(
         lambda: trellis.stage_order(held) if in_trellis and held is not None else None,
         [held, in_trellis],
@@ -12886,6 +12692,32 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
     canvas_collection = solara.use_memo(
         lambda: model.forward_display_collection(collection), [collection]
     )
+    # the entries record of the backward and the forward builders graph of
+    # the stage shown (`model.graph_entries`), made once for each stage
+    # version, and None where no methods source was bound to the stage
+    stage_entries = solara.use_memo(
+        lambda: {
+            entry["id"]: model.graph_entries(
+                current.stage,
+                entry,
+                entry["id"],
+                relative=lambda file: recipe.relative(tab_folder.value, file),
+            )
+            for entry in current.collection["graphs"]
+            if entry["id"] in ("backward", "forward")
+        }
+        if current is not None and current.declared is not None
+        else None,
+        [current],
+    )
+    # the canvas's property `entries`: the two records and the definition
+    # of a handler, in the stage view while the layers button shows the
+    # operative builders, and None otherwise
+    entries = (
+        {"graphs": stage_entries, "definition": TERMS["handler"]}
+        if stage_entries is not None and not in_trellis and builders_operative.value
+        else None
+    )
     overlays = solara.use_memo(
         lambda: model.edge_overlays(current.stage)
         if current is not None and overlays_on.value and not in_trellis
@@ -12893,12 +12725,12 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
         [current, overlays_on.value, in_trellis],
     )
     with rv.Html(tag="section", class_="bl-view"):
-        # the one bar of 36 px over the canvas (design pass 10 §2): the
+        # the one bar of 36 px over the canvas: the
         # graph's name, its selects and the view tabs, the restriction's
         # select and the outdated-source note in `.bl-graph-tools`, the name
         # not drawn where the items do not fit one row with it
-        # (`GraphBarFit`; D22), and the items that still do not fit a
-        # narrow column take a further row (amendment 02 ruling 5), and
+        # (`GraphBarFit`), and the items that still do not fit a
+        # narrow column take a further row, and
         # Problems at the bar's upper right
         with rv.Html(
             tag="div", class_="bl-bar bl-graph-bar", attributes={"data-graph": graph.value}
@@ -12918,7 +12750,7 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
                     ViewRestriction().key("restriction")
                     rv.Html(tag="span", class_="bl-graph-head").key("graph-head")
                 # the construction a dimmed graph of a stage shows, by the
-                # digest of its text (spec 0.4 §5.7; Design brief 7 §14), so
+                # digest of its text, so
                 # that the canvas keeps its size while the graph is dimmed
                 if (
                     stale
@@ -12938,11 +12770,11 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
                     ).key("shown")
                 # the measure of the bar's row, an element not displayed,
                 # last among the items it measures, so that Problems stays
-                # the bar's last element (`GraphBarFit`; D22)
+                # the bar's last element (`GraphBarFit`)
                 GraphBarFit().key("fit")
             ErrorMark()
         # the canvas, and the foot's controls floating 12 px inside its lower
-        # left (design pass 8 §§6 and 8, item 10)
+        # left
         with rv.Html(tag="div", class_="bl-canvas"):
             Graph(
                 collection=canvas_collection,
@@ -12961,6 +12793,7 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
                 joins=joins,
                 builders=builders,
                 stage_order=stage_order,
+                entries=entries,
                 event_selected=on_selected,
                 event_processed=on_processed,
                 event_opened=on_opened,
@@ -12970,6 +12803,7 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
                 event_join_chosen=on_join_chosen,
                 event_removed=on_removed,
                 event_moved=on_moved,
+                event_followed=on_followed,
             )
             with rv.Html(
                 tag="div",
@@ -12981,17 +12815,18 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
                     OverlaysButton(current is None).key("overlays")
                     # the layers button beside it, since in the graph bar
                     # it took the bar past its one row at the 314-px column
-                    # (the controller's second ruling on design pass 15;
-                    # SE-15)
                     LayersButton(current, graph.value).key("layers")
         # the legend is an argument of Details, which places it, and not a
         # child of this region
-        legend = Legend(collection, graph.value, overlays)
+        # the entries record of the graph shown, in the stage view while the
+        # layers button shows the operative builders, and None otherwise
+        record = None if entries is None else entries["graphs"].get(graph.value)
+        legend = Legend(collection, graph.value, overlays, record)
         Handle("panel")
         if in_trellis:
             TrellisPanel(legend)
         else:
-            Panel(result, current, legend)
+            Panel(result, current, legend, entries)
 
 
 # --- the status line ---
@@ -13023,8 +12858,8 @@ def count_fragments(counts: dict) -> list:
 
 
 def status_fragments(result: Outcome, dirty: bool) -> list:
-    """The elements of the status line's details for `result`
-    (specification §2.5), which the button `more` shows: the file and
+    """The elements of the status line's details for `result`,
+    which the button `more` shows: the file and
     whether it is a buffer or a file, the refusal count first, in ice-2,
     when it is not zero, the state of the loop, the version, the counts of
     the object, the time of the whole loop and the digest of every input,
@@ -13059,7 +12894,7 @@ def status_fragments(result: Outcome, dirty: bool) -> list:
 
 
 # the commands whose sentence the status line's note prints: the files
-# `paper` and `notebook` write (ruling R-P6)
+# `paper` and `notebook` write
 NOTED_COMMANDS = ("paper", "notebook")
 # the separator of two parts of the status line's text
 STATUS_SEPARATOR = " · "
@@ -13068,14 +12903,13 @@ STATUS_SEPARATOR = " · "
 def status_dot():
     """The separator of two parts of the visible status line,
     `STATUS_SEPARATOR`, kept in the line's text and not drawn (`UnseenText`):
-    the parts stand 16 px apart with no dot between them (design pass 8 §6;
-    §8, item 7)."""
+    the parts stand 16 px apart with no dot between them."""
     return UnseenText(STATUS_SEPARATOR)
 
 
 def status_summary(result: Outcome | None, current: Shown | None, place: tuple | None) -> list:
-    """The two groups of the visible status line (spec 0.4 §5.7; Design
-    brief 7 §13; brief rule 8, §5; R-D20, R-D33, R-D39), nothing where
+    """The two groups of the visible status line,
+    nothing where
     `result`, the loop's outcome for the open file, is None.
     `.bl-status-where`: the cursor's place `place`, `(line, column)`, as
     `8:33` (`.bl-status-place`, left out where `place` is None); the file's
@@ -13088,17 +12922,17 @@ def status_summary(result: Outcome | None, current: Shown | None, place: tuple |
     from (`.bl-status-digest`), then the count `<n> refused`
     (`.bl-status-refused`); then `indent 4` (`.bl-status-indent`) and,
     for a stage file, the language `BellmanSym` (`.bl-status-language`).
-    No method is printed, since a stage binds several (R-D33), and no
+    No method is printed, since a stage binds several, and no
     refusal's sentence, which stands in the list under the error mark.
 
-    Design pass 8 §6: the parts stand 16 px apart with no dot between them,
+    The parts stand 16 px apart with no dot between them,
     each separator ` · ` kept in the line's text and not drawn
     (`status_dot`); the place, the file and the digest, the file's words,
-    are set in Code small (`.bl-code-small`), the occurrence among them (the
-    fix wave Q3b, item 19, C20), the rest in Small; the square
+    are set in Code small (`.bl-code-small`), the occurrence among them,
+    the rest in Small; the square
     is the Codicon `pass-filled` in mint while the state is `constructed`,
-    and `circle-large-outline` in ink-3 otherwise, never orange (spec 0.4
-    §5.7); the square, the state and the digest stand as one part,
+    and `circle-large-outline` in ink-3 otherwise, never orange;
+    the square, the state and the digest stand as one part,
     `.bl-status-construction`."""
     if result is None:
         return []
@@ -13119,7 +12953,7 @@ def status_summary(result: Outcome | None, current: Shown | None, place: tuple |
     if current is not None and current.path == result.path:
         # the occurrence, an address of the file's words, in Code small; or
         # the page's word `stage` in Small before the stage's name in Code
-        # small (design pass 13 §3; the fix wave Q3b, item 19, C20)
+        # small
         if current.occurrence:
             stage = rv.Html(
                 tag="span", class_="bl-status-stage bl-code-small", children=[current.occurrence]
@@ -13167,14 +13001,14 @@ def status_summary(result: Outcome | None, current: Shown | None, place: tuple |
 
 @solara.component
 def StatusRegion(result: Outcome | None, pending: bool, current: Shown | None, dirty: bool):
-    """The foot (spec 0.4 §5.7; brief rule 8; R-D9). The status line,
-    visible, 24 px high under a hairline (design pass 8 §6): in a stage's
+    """The foot. The status line,
+    visible, 24 px high under a hairline: in a stage's
     view the two groups of `status_summary` for the cursor's place and the
-    last gesture's note (`GestureNote`; unit N, Task 5), in the trellis
+    last gesture's note (`GestureNote`), in the trellis
     view the trellis's line, which holds that note (`TrellisStatus`); then
     `elaborating` or `drawing` while the loop runs or the view draws; then
     `.bl-status-note`, the sentence of the last answer of `paper` or
-    `notebook` where it was not refused (ruling R-P6), which names the file
+    `notebook` where it was not refused, which names the file
     written; then the icon button `More`, the Codicon `chevron-up`, which
     shows the details, and is named `Less`, the Codicon `chevron-down`,
     while they are shown (`ToolbarButton`). The
@@ -13184,19 +13018,18 @@ def StatusRegion(result: Outcome | None, pending: bool, current: Shown | None, d
     Before a file is open the details' line reads `Open a stage file.`, or
     `No stage file.` in a folder that holds none; a file opened as text
     reads its note; the notes of the bindings stand in the list under the
-    error mark (AMD-MI-002 §6a rule 1). In the trellis view the trellis's
+    error mark. In the trellis view the trellis's
     line stands in the visible line alone, printed once, with the bindings
-    applied where the line with them fits there (spec 0.4 §5.7), and its
+    applied where the line with them fits there, and its
     rest after it where the whole fits there; what does not fit stands at
     the head of the details' line, the bindings applied first
-    (`trellis_status_parts`, `narrow_status_parts`, `StatusFit`; design
-    pass §1 item 10), and the details' line holds what follows it there.
+    (`trellis_status_parts`, `narrow_status_parts`, `StatusFit`),
+    and the details' line holds what follows it there.
     The status line counts no slot of the recipe, since a slot is a
-    parameter of the load and no lack (unit K's decision K-D29). It prints
+    parameter of the load and no lack. It prints
     `elaborating` also while the queue of values typed in the Parameters
     and Settings tabs holds a value not yet written (`value_queue`), so
-    that each Enter is answered at once with the loop running (unit L,
-    Task 16)."""
+    that each Enter is answered at once with the loop running."""
     pending = pending or bool(value_queue.value["queue"])
     answer = git_answer.value
     note = (
@@ -13207,8 +13040,7 @@ def StatusRegion(result: Outcome | None, pending: bool, current: Shown | None, d
     # the trellis's line and its rest, which follows the line in the visible
     # line where the whole fits there, as the browser measures it
     # (`StatusFit`), and stands in the details' line otherwise, headed by
-    # the bindings applied where the line with them does not fit (spec 0.4
-    # §5.7; design pass §1 item 10; unit K, Task 6)
+    # the bindings applied where the line with them does not fit
     line, rest = [], []
     if view_mode.value == "trellis":
         line, rest = trellis_status_parts(trellis_outcome.value, trellis_shown.value)
@@ -13257,7 +13089,7 @@ def StatusRegion(result: Outcome | None, pending: bool, current: Shown | None, d
         else:
             # the last gesture's note stands in a stage's view too, so that
             # a removal or an addition made from Details or the Recipe tab
-            # names what it wrote in either view (unit N, Task 5)
+            # names what it wrote in either view
             parts = [*status_summary(result, current, cursor_place.value), GestureNote()]
         if pending:
             parts.append(rv.Html(tag="span", class_="bl-pending", children=["elaborating"]))
@@ -13290,17 +13122,17 @@ def StatusRegion(result: Outcome | None, pending: bool, current: Shown | None, d
 
 @solara.component
 def GitLine():
-    """Git's line (specification §2.5 and §5): git's summary of the tab's
+    """Git's line: git's summary of the tab's
     folder; inside a repository, `commit`, which opens the commit form, and
     `push`; where a stage is shown or the trellis view holds a trellis,
-    `export view` (spec 0.4 §4; G-D10), text buttons (design pass 8 §§5.3
-    and 6; M-I23) whose words stay in the lowercase of the details' line
-    (M-I19); and the sentence of the answer to the last command
+    `export view`, text buttons
+    whose words stay in the lowercase of the details' line;
+    and the sentence of the answer to the last command
     (`git_answer`), git's own or the export's, where the command was not
     refused, or `git is running` while one runs, the buttons not acting
     meanwhile, their hover the same words. Where the last command was
     refused, its button carries the refusal's mark and its sentence stands
-    in the list under the error mark (AMD-MI-002 §6a rule 1). A folder no repository
+    in the list under the error mark. A folder no repository
     holds shows neither `commit` nor `push`, since neither would act."""
     running = git_task.pending
     answer = git_answer.value
@@ -13350,9 +13182,9 @@ def GitLine():
 
 
 def FormNote(text: str):
-    """The note under a form's head (AAS, L-D14; design pass 4 §2): what the
+    """The note under a form's head: what the
     form writes, `text`, its paths printed relative to the model folder
-    (`folder_relative`; K-D11), in one line in the prose face, which
+    (`folder_relative`), in one line in the prose face, which
     brand.css cuts at the form's width with an ellipsis, whole in the
     element's title; `.bl-form-note`."""
     shown = folder_relative(text)
@@ -13367,18 +13199,18 @@ def FormHead(
     hover: str | None = None,
     note: str | tuple[str, ...] = "",
 ):
-    """The head of a form (AAS, L-D14; design pass 4 §§2 and 3, kept in the
-    system of design pass 8 §§5.5 and 6), `.bl-form-top` with a hairline
+    """The head of a form,
+    `.bl-form-top` with a hairline
     under it: one line 28 px high, `.bl-head.bl-form-head`, holding the
     Codicon of the control `icon` (`icons.CODICONS`), the heading `h2`, the
-    form's name `name` in Head, with a capital (§8, item 1), and, after it,
+    form's name `name` in Head, with a capital, and, after it,
     its context `context` in Code small, `.bl-form-context`, whose hover is
     `hover`, else the context, and at its right end the icon button `close`,
     `.bl-form-close`, whose hover and accessible name are `Close` and whose
     click closes the form as `Cancel` does (`close_form`); under the line
     the note `note` (`FormNote`), where one is given, or each line of it
     where it is a tuple of lines, as the form "new variant" names the
-    registry it copies under what it writes (unit L, Task 13)."""
+    registry it copies under what it writes."""
     words = [name]
     if context:
         place = rv.Html(
@@ -13400,10 +13232,10 @@ def FormHead(
 
 
 def FormRefusal(sentence: str):
-    """The refusal of a form (AAS, L-D14; design pass 4 §2; spec 0.4 §5.7: a
+    """The refusal of a form (a
     form's own refusal stands in its form), drawn under the field it
     concerns: the sentence `sentence` of the package, the Workbench or git,
-    its paths relative to the model folder (`folder_relative`; K-D11), in
+    its paths relative to the model folder (`folder_relative`), in
     one line in refusal orange, cut with an ellipsis and whole in its
     hover; `.bl-form-error`."""
     shown = folder_relative(sentence)
@@ -13416,15 +13248,15 @@ def FormRefusal(sentence: str):
 
 
 def FormFoot(primary: str, classes: list, waits: str | None, on_click):
-    """The foot of a form (AAS, L-D14; design pass 4 §2, in the controls of
-    design pass 8 §5.3), `.bl-form-buttons`, a hairline above it: at its
+    """The foot of a form,
+    `.bl-form-buttons`, a hairline above it: at its
     right `Cancel`, `.bl-form-cancel`, a text button (`TextButton`) that
     closes the form (`close_form`), then last the form's one primary
     button, a button of VSCode Elements (`CommandButton`), the words
     `primary` with the classes `classes` and `.bl-primary`, filled in the
     accent's fill; while `waits`, the few words that name what it waits
     for, is given, the primary does not act and `waits` is its hover. Each
-    is 26 px high, and the words take a capital (§8, item 1)."""
+    is 26 px high, and the words take a capital."""
     with rv.Html(tag="div", class_="bl-form-buttons"):
         TextButton("Cancel", close_form, "bl-form-cancel")
         CommandButton(primary, on_click, " ".join([*classes, "bl-primary"]), waits=waits)
@@ -13432,7 +13264,7 @@ def FormFoot(primary: str, classes: list, waits: str | None, on_click):
 
 def FormLabel(text: str):
     """The label above a list or a choice of a form, `.bl-form-label`, in
-    Small, the face of a field's label (design pass 8 §5.1)."""
+    Small, the face of a field's label."""
     return rv.Html(tag="div", class_="bl-form-label", children=[text])
 
 
@@ -13441,8 +13273,7 @@ def StageKeyField(value: str, on_value, refused: int = 0, autofocus: bool = Fals
     a field of VSCode Elements (`Field`), holding `value`, each change
     answered by `on_value`; `refused` counts the form's refusals since its
     stage was read, and at each new one the field is drawn again holding the
-    focus, so that another key is typed in place of the one refused (AAS,
-    L-D5)."""
+    focus, so that another key is typed in place of the one refused."""
     # a new element for each refusal, since a field takes the focus when it
     # is drawn
     return Field(
@@ -13455,7 +13286,7 @@ def StageKeyField(value: str, on_value, refused: int = 0, autofocus: bool = Fals
 
 
 def CheckMark(checked: bool):
-    """The mark of a check of a list of several (design pass 8 §§3 and 6):
+    """The mark of a check of a list of several:
     a box of 14 px within the control border, `.bl-check`, holding the
     Codicon `check` while `checked`."""
     children = [icons.codicon(icons.CODICONS["checked"])] if checked else []
@@ -13465,7 +13296,7 @@ def CheckMark(checked: bool):
 
 
 def ChoiceMark(chosen: bool):
-    """The mark of a choice of one (design pass 8 §6 and its mock): a ring
+    """The mark of a choice of one: a ring
     of 14 px in the control border, `.bl-radio`, filled at its center while
     `chosen`, `.bl-on`."""
     return rv.Html(tag="span", class_="bl-radio" + (" bl-on" if chosen else ""))
@@ -13473,8 +13304,8 @@ def ChoiceMark(chosen: bool):
 
 @solara.component
 def CommitRow(change, named: bool):
-    """One change of the commit form, a row of its list of 24 px (AAS, L-D14;
-    design pass 4 §2's choice of several; design pass 8 §6): one button
+    """One change of the commit form, a row of its list of 24 px:
+    one button
     `.bl-row.bl-commit-path`, also `.bl-commit-tick`, with `data-path`, a
     checkbox, `aria-checked` whether the change is named, that leaves it out
     or names it again, holding its mark (`CheckMark`), git's letters and its
@@ -13504,12 +13335,12 @@ def CommitRow(change, named: bool):
 
 @solara.component
 def CommitForm():
-    """The commit form (specification §5; AAS, L-D14; design pass 4 §3, 440
-    px; design pass 8 §6): its head, the Codicon `git-commit`, `Commit` and,
+    """The commit form (440
+    px): its head, the Codicon `git-commit`, `Commit` and,
     as its
     context, the branch, `on main`, whose hover names the branch and the
     push destination; its note the files the commit names, by their paths
-    from the model folder (K-D11), `commits declaration/spec.yml, …`; each
+    from the model folder, `commits declaration/spec.yml, …`; each
     change git reports under the tab's folder, by its letters and its path,
     a rename by its original and its new path, each named until left out,
     as a list of checkboxes (`CommitRow`); the message, a text area of two
@@ -13532,7 +13363,7 @@ def CommitForm():
             rv.Html(tag="p", class_="bl-form-note", children=["no change"])
         for change in commit_changes.value:
             CommitRow(change, change.path not in commit_unticked.value).key(change.path)
-    # the text area of two lines (design pass 8 §4)
+    # the text area of two lines
     Field(
         kind="area",
         value=commit_message.value,
@@ -13556,13 +13387,12 @@ def CommitForm():
 
 # The two buttons of a chosen template's row in the form "new trellis", each
 # word with its `data-period`: the stage stands in every period, or in the
-# terminal period alone (unit K, Task 12; the usability walkthrough §4
-# item 7).
+# terminal period alone.
 PERIOD_CHOICE = (("Every period", "every"), ("Terminal period", "terminal"))
 
 
 def template_hover(template) -> str:
-    """The hover of a template's row (AAS, L-D14; design pass 4 §3), one
+    """The hover of a template's row, one
     line: its model's title, the parameters its calibration must give and
     the files it brings, by their paths from the template's folder
     (`creation.brought_files`), `brings no file` where it brings none, each
@@ -13584,8 +13414,8 @@ def TemplateRow(
     on_terminal=None,
 ):
     """One template of a stage in a form's list, `.bl-template` with
-    `data-template`, `.bl-active` while chosen (AAS, L-D14; design pass 4
-    §3; design pass 8 §6): its line, one button of 24 px,
+    `data-template`, `.bl-active` while chosen:
+    its line, one button of 24 px,
     `.bl-row.bl-template-button`, a choice of one (`single`, its ring,
     `ChoiceMark`) or a checkbox (its box, `CheckMark`), `aria-checked`
     whether it is chosen, whose press chooses it or leaves it (`on_toggle`),
@@ -13598,8 +13428,7 @@ def TemplateRow(
     copied under (`StageKeyField`) and, where `terminal` is not None, the
     two text buttons of `PERIOD_CHOICE`, `terminal` being whether the stage
     stands in the terminal period alone and the button that says so marked,
-    each press answered by `on_terminal(template id, whether terminal)`
-    (unit K, Task 12)."""
+    each press answered by `on_terminal(template id, whether terminal)`."""
     mark = ChoiceMark(chosen) if single else CheckMark(chosen)
     with rv.Html(
         tag="li",
@@ -13653,10 +13482,10 @@ def TemplateRow(
 
 
 def TemplateRefusal(sentence: str):
-    """The row of the template list where the corpus itself cannot be read
-    (AAS, L-D14; design pass 4 §3), `.bl-template-refused`: the Codicon
+    """The row of the template list where the corpus itself cannot be read,
+    `.bl-template-refused`: the Codicon
     `warning` and the sentence, its paths relative to the model
-    folder (K-D11), in one line in refusal orange, cut with an ellipsis and
+    folder, in one line in refusal orange, cut with an ellipsis and
     whole in its hover."""
     shown = folder_relative(sentence)
     return rv.Html(
@@ -13672,15 +13501,15 @@ def TemplateRefusal(sentence: str):
 
 def RefusedTemplateRow(refused):
     """The row of one entry of the template list whose template the package
-    refuses, `refused`, a `creation.RefusedTemplate` (unit L, Task 13;
-    defect 1 of the UX simulation; design pass 4 §3), standing in the
+    refuses, `refused`, a `creation.RefusedTemplate`,
+    standing in the
     entry's place and chosen by no press: `.bl-template-refused` with
     `data-template`, the Codicon `warning`, the entry's key,
     `.bl-template-name`, the name of the folder of the file refused,
     `.bl-template-model` (`trellis.model_folder_name`), and `refused · <rule>`,
     `.bl-template-refusal`, `refused` alone where the refusal names no rule,
     in one line; the package's sentence, its paths relative to the model
-    folder (K-D11), in its hover."""
+    folder, in its hover."""
     words = f"refused · {refused.rule}" if refused.rule else "refused"
     return rv.Html(
         tag="li",
@@ -13711,8 +13540,8 @@ def _read_templates() -> tuple[tuple, str]:
 
 
 def parent_folder(typed: str) -> Path | None:
-    """The folder the field `parent folder` of the form "new trellis" names
-    (unit L, Task 13): the path `typed`, read without the spaces around it
+    """The folder the field `parent folder` of the form "new trellis" names:
+    the path `typed`, read without the spaces around it
     and from `~`, the home folder; None for a path that is not full or that
     names no folder."""
     typed = typed.strip()
@@ -13721,42 +13550,44 @@ def parent_folder(typed: str) -> Path | None:
 
 
 def new_trellis_note(named: Path | None, root: Path, held: bool) -> str:
-    """The note of the form "new trellis" (unit L, Task 13; design pass 4
-    §3): `writes <parent>/<name>/`, the parent folder `named` by its name,
+    """The note of the form "new trellis":
+    `writes <parent>/<name>/`, the parent folder `named` by its name,
     then ` beside <model>` where it is the folder that holds the open model
     folder `root`, and `, with a new repository` where no repository holds
-    it, `held` being whether one does; `writes <name>/` while the field
-    names no folder."""
+    it and git is present (`model.git_absent`), `held` being whether a
+    repository holds it; `writes <name>/` while the field names no
+    folder."""
     if named is None:
         return "writes <name>/"
     beside = f" beside {root.name}" if named.resolve() == root.parent else ""
-    made = "" if held else ", with a new repository"
+    made = "" if held or model.git_absent() else ", with a new repository"
     return f"writes {named.name or named}/<name>/{beside}{made}"
 
 
 @solara.component
 def NewTrellisForm():
-    """The one-screen form "new trellis" (specification §4; AAS, L-D14;
-    design pass 4 §3, 560 px; unit L, Task 13; design pass 8 §6, its fields
+    """The one-screen form "new trellis"
+    (560 px; its fields
     VSCode Elements' at 26 px, `Field`): its head, the Codicon `new-folder`
     and `New trellis`, with its note, where the folder is written, beside
     the open model by default, and `with a new repository` where no
-    repository holds it (`new_trellis_note`); on one row the folder's name
-    and the number of periods, a field of six characters; the parent
+    repository holds it and git is present (`new_trellis_note`); on one
+    row the folder's name and the number of periods, a field of six
+    characters; the parent
     folder, `.bl-create-parent`, a full path or one from `~`, which holds
     the folder that holds the tab's model folder until the author types
-    another and is read on Enter or when it is left (C-R7 amended; defect
-    15 of the UX simulation); the push
+    another and is read on Enter or when it is left;
+    the push
     destination of the new repository where one is made; the period's
     label; and the entries of the template list (`_read_templates`): each
     template of the application corpus as a checkbox (`TemplateRow`),
     chosen under a key that defaults to its own, and standing in `every
-    period` or, pressed, in the `terminal period` alone (unit K, Task 12),
+    period` or, pressed, in the `terminal period` alone,
     and each entry whose template the package refuses as its row in its
-    place (`RefusedTemplateRow`; defect 1); where the corpus cannot be
+    place (`RefusedTemplateRow`); where the corpus cannot be
     read, the list holds the refusal's row (`TemplateRefusal`). A refusal
-    stands under the field it concerns (`form_error_field`; design pass 4
-    §2; unit L's final judgment, §6 item 10): under the row of the name and
+    stands under the field it concerns (`form_error_field`):
+    under the row of the name and
     the periods, the parent folder, the push destination or the period's
     label, and under the template list for the templates or for a refusal
     that concerns no one answer. `Write the
@@ -13844,7 +13675,7 @@ def NewTrellisForm():
     )
     if under == "parent":
         FormRefusal(refused)
-    if not in_repository:
+    if not in_repository and not model.git_absent():
         Field(
             value=destination.value,
             label="Push destination of the new repository (optional)",
@@ -13893,20 +13724,20 @@ def NewTrellisForm():
 @solara.component
 def AddStageForm():
     """The form "add stage from template", the form of new trellis reduced
-    to one question (specification §4; AAS, L-D14; design pass 4 §3, 440
-    px; design pass 8 §6): its head, the Codicon `symbol-structure`, `Add
+    to one question (440
+    px): its head, the Codicon `symbol-structure`, `Add
     stage` and the context `from a template`; its note every file the form
     writes, by its path from the
     model folder: the stage into `declaration/`, added to the recipe, to
     the file of the period's list and, where the folder holds it, to
     answers.yml; the templates as a list of choices of one (`TemplateRow`),
     each entry whose template the package refuses as its row in its place
-    (`RefusedTemplateRow`; unit L, Task 13);
+    (`RefusedTemplateRow`);
     the template chosen, its key, which defaults to its own
     (`StageKeyField`), with the refusal under it; and the period file that
     lists it, asked where the recipe's trellis file names more than one
     (`creation.period_files`, read with the tab's unsaved texts). The recipe
-    is the one the form edits (`_form_recipe`; spec 0.4 §3.5). Opened by a
+    is the one the form edits (`_form_recipe`). Opened by a
     template dropped on a period whose key the recipe or the stage folder
     holds (`form_fill`), the template is chosen and the period's list is
     the one the drop named, its file and its entry, so that the key alone
@@ -13982,9 +13813,9 @@ def AddStageForm():
 
 def listed_folder(typed: str) -> Path | None:
     """The folder the chooser of the form "add stage" from a folder lists for
-    the path `typed` (unit K's decision K-D26): the folder `typed` names, or
+    the path `typed`: the folder `typed` names, or
     the folder that holds the file it names, the path read without the
-    spaces around it and from `~`, the home folder (AAS, L-D5); None for a
+    spaces around it and from `~`, the home folder; None for a
     path that is not full or that names nothing."""
     typed = typed.strip()
     given = Path(typed).expanduser()
@@ -13995,7 +13826,7 @@ def listed_folder(typed: str) -> Path | None:
 
 def folder_entries(typed: str) -> list[tuple[str, str]]:
     """The entries the chooser of the form "add stage" from a folder lists
-    for the path `typed` (unit K's decision K-D26), each as its text and the
+    for the path `typed`, each as its text and the
     path a click on it writes in the form's field: in the folder
     `listed_folder` reads from `typed`, the folder above it as `..`, then
     the folders, each text ending in "/", and then the stage files
@@ -14023,8 +13854,8 @@ def folder_entries(typed: str) -> list[tuple[str, str]]:
 
 
 # The control of `icons.CODICONS` whose Codicon an entry of the chooser of
-# the form "add stage" from a folder draws, by the entry's kind (design pass
-# 8 §3): the folder above, `arrow-up`, a folder, `folder`, a stage file,
+# the form "add stage" from a folder draws, by the entry's kind:
+# the folder above, `arrow-up`, a folder, `folder`, a stage file,
 # `file`.
 ENTRY_ICONS = {"above": "above", "folder": "folder", "stage": "file"}
 
@@ -14032,7 +13863,7 @@ ENTRY_ICONS = {"above": "above", "folder": "folder", "stage": "file"}
 @solara.component
 def FolderEntry(text: str, target: str, path: solara.Reactive, current: bool = False):
     """One entry of the chooser of the form "add stage" from a folder, one
-    row of 24 px of its list (AAS, L-D14; design pass 4 §§2 and 3),
+    row of 24 px of its list,
     `.bl-row.bl-folder-entry` with `data-path`, reached by Tab and pressed by
     a click or Enter (window.vue): its Codicon (`ENTRY_ICONS`), `arrow-up`
     before `..`, `folder` before a folder's name, `file` before a stage
@@ -14063,8 +13894,8 @@ def FolderEntry(text: str, target: str, path: solara.Reactive, current: bool = F
 @solara.component
 def FolderStageForm():
     """The form "add stage" that the item `From a folder…` of the stage list
-    opens (unit K's decision K-D26; the plan of unit K, Task 25; AAS,
-    L-D14; design pass 4 §3, 560 px; design pass 8 §6): its head, the
+    opens
+    (560 px): its head, the
     Codicon `symbol-structure`, `Add stage` and the context `from a folder`,
     with its note, as the form for a
     template says it, the files it edits; the field `folder`, the path of a
@@ -14073,9 +13904,9 @@ def FolderStageForm():
     else the folder that holds the model folder
     (`trellis._disk_folder_form`), and, for a stage of the library whose key
     the model folder already holds, that stage's folder in the library
-    (`trellis._template_drop`; AAS, L-D6); the field is read on Enter or
+    (`trellis._template_drop`); the field is read on Enter or
     when it is left, and takes a path from `~` and a path with spaces around
-    it (AAS, L-D5). Under it the chooser, a list headed by the name of the
+    it. Under it the chooser, a list headed by the name of the
     folder it lists (`listed_folder`), of the entries of that folder
     (`folder_entries`, `FolderEntry`), a click on one writing its path in
     the field, the entry the field names marked as the current one; then,
@@ -14083,7 +13914,7 @@ def FolderStageForm():
     (`creation.folder_template`), the stage's row (`TemplateRow`), chosen,
     and the field `stage key`, the folder's name, which the author may
     change (`StageKeyField`), with the refusal under it, the field drawn
-    again holding the focus at each refusal (`form_refusals`; L-D5); where
+    again holding the focus at each refusal (`form_refusals`); where
     it names a folder with no stage file, the one line `no stage file in
     this folder`, and where it names no stage otherwise, the sentence that
     says why, in one line, whole in its hover. Opened from the list the
@@ -14204,7 +14035,7 @@ def FolderStageForm():
 @solara.component
 def PeriodStage(key: str, ticked: bool, toggle):
     """One stage of the form "add period", a check of a list of several, a
-    row of 24 px (design pass 4 §2; design pass 8 §6): the button
+    row of 24 px: the button
     `.bl-row.bl-period-stage` with `data-key`, `role` checkbox and
     `aria-checked`, also `.bl-active` while ticked, holding its mark
     (`CheckMark`) and the stage's key in Code small; a press ticks it or
@@ -14226,11 +14057,11 @@ def PeriodStage(key: str, ticked: bool, toggle):
 
 @solara.component
 def AddPeriodForm():
-    """The form "add period" (specification §4; AAS, L-D14; design pass 4
-    §3, 440 px; design pass 8 §6): the period's label and its stages, chosen
+    """The form "add period"
+    (440 px): the period's label and its stages, chosen
     among the keys of the recipe the form edits (`_form_recipe`,
-    `creation.recipe_keys`, read with the tab's unsaved texts; spec 0.4
-    §3.6); the period is the earliest
+    `creation.recipe_keys`, read with the tab's unsaved texts);
+    the period is the earliest
     of the model, written at the end of the list of the trellis file that
     recipe names. Its head, the Codicon `split-horizontal` and `Add
     period`, opened
@@ -14243,7 +14074,7 @@ def AddPeriodForm():
     the trellis file and, where the folder holds it, to answers.yml. The
     field `Label`, with the refusal under it; the stages as a list of
     checkboxes with their keys (`PeriodStage`), two columns where more than
-    six (design pass 4 §2)."""
+    six."""
     root, recipe_name = tab_folder.value.root, _form_recipe()
     fill = form_fill.value or {}
     label = solara.use_reactive("")
@@ -14414,7 +14245,7 @@ def NewStageForm():
 
 
 # The forms whose panel is 560 px wide, since each holds a chooser or the
-# list of templates with its keys (design pass 4 §2): by the value of
+# list of templates with its keys: by the value of
 # `form_open`, the form "add stage" from a folder by the fill of a folder.
 WIDE_FORMS = ("new trellis",)
 
@@ -14422,7 +14253,7 @@ WIDE_FORMS = ("new trellis",)
 @solara.component
 def Forms():
     """The form open over the window, if any (`form_open`): every form one
-    panel, which brand.css draws (AAS, L-D8, L-D14; design pass 4 §2), at
+    panel, which brand.css draws, at
     most 440 px wide, or 560 px with a chooser or the list of templates
     with its keys (`WIDE_FORMS`, and the form from a folder),
     `.bl-form-wide`. Each form draws its own refusal under the field it
@@ -14453,8 +14284,8 @@ def Forms():
                         CommitForm()
 
 
-# The two libraries of design pass 8 (§§3 and 4), each a file of the
-# package's public/ folder, which Solara serves at /static/assets/ (G-D12):
+# The two libraries, each a file of the
+# package's public/ folder, which Solara serves at /static/assets/:
 # Codicons' stylesheet, linked under the id VSCode Elements reads, and
 # VSCode Elements' module, which defines the toolbar buttons and the other
 # controls the page draws.
@@ -14464,8 +14295,8 @@ VSCODE_ELEMENTS = "vscode-elements/bundled.js"
 
 @solara.component
 def Libraries():
-    """The two libraries of design pass 8, each loaded once in the page's
-    head from the package's own files, never from a network (§§3 and 4):
+    """The two libraries, each loaded once in the page's
+    head from the package's own files, never from a network:
     Codicons' stylesheet, `link#vscode-codicon-stylesheet`, the id VSCode
     Elements' icons read to draw their glyphs, and VSCode Elements' module,
     `script[type=module]`; each by Solara's `HeadTag`, whose element in the
@@ -14490,7 +14321,7 @@ def Libraries():
 
 @solara.component
 def Layout(children=[]):
-    """The page's frame: the libraries of design pass 8 (`Libraries`), then
+    """The page's frame: the libraries (`Libraries`), then
     the children alone, in place of Solara's own application bar and
     sidebar."""
     return rv.Html(tag="div", class_="bl-root", children=[Libraries(), *children])
@@ -14498,19 +14329,19 @@ def Layout(children=[]):
 
 @solara.component
 def Page():
-    """The window: the main bar across its first row (`MainBar`; design
-    pass 10 §§2 and 3), the folder, the file, the view with
+    """The window: the main bar across its first row (`MainBar`),
+    the folder, the file, the view with
     its legend and its panel, Matsya's column with the handle on its left
     edge, from the window's first row to its foot, unless the setting `off`
-    holds (`MATSYA_OFF`; spec 0.4 §6), the status line, and the behavior of
+    holds (`MATSYA_OFF`), the status line, and the behavior of
     the window as a whole (`Window`), which gives the columns their widths,
     folds the folder, the Inspector, Details and Matsya on a click of the
     main bar's toggles, of a panel's `×` or of Matsya's head, or on a command's
-    `request_fold`, a folded Matsya taking no width (unit K's decision
-    K-D19), folds Matsya while the trellis view is shown (K-D6), sizes the
+    `request_fold`, a folded Matsya taking no width,
+    folds Matsya while the trellis view is shown, sizes the
     regions from their handles, keeps the sizes and the folds for the tab's
     folder and reads the keys of the history and of Goto Anything and
-    Escape of a wide panel (AAS, L-D11 and L-D12), and keeps the
+    Escape of a wide panel, and keeps the
     high-contrast setting; the ground under a panel's wide panel
     (`WideGround`); Goto Anything (`Goto`), with the entries of `@`
     (`goto_entries`) and of `>` (`goto_commands`); the loop's task and the
@@ -14597,10 +14428,9 @@ def Page():
         ViewRegion(result, current)
         if not MATSYA_OFF:
             Handle("matsya")
-            # Matsya's column (spec 0.4 §5.6), keyed so that it keeps its
+            # Matsya's column, keyed so that it keeps its
             # state and its task when the window's other children change;
             # its conversation is named by a digest of the folder's path
-            # (decision 32)
             matsya_window.MatsyaWindow(
                 _session(),
                 Field,

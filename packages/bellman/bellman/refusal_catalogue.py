@@ -1,51 +1,12 @@
-"""The catalogue of the package's refusals.
+"""The catalogue of the package's refusals: for each rule of the three
+vocabularies of `bellman.refusals`, its entry, with its example run.
 
-The package refuses a stage file, a name given to a query of the stage
-object, a compilation and a model's files under three closed vocabularies of
-rules of `bellman.refusals`, `VOCABULARIES`: `RULES`, the claims about the
-authored file that graph construction checks; `TARGET_RULES`, the three
-failures of a name read against the pieces of a version; and `FACTORY_RULES`,
-the rules of the Bellman factory. `EXAMPLES` of `bellman.refusal_examples`
-holds, for each rule of the three, the smallest text that breaks it, with the
-way it is provoked and the edit that makes it pass; `refusal_of` provokes one
-example, `entry` answers one rule's entry, that rule's example alone run, and
-`catalogue()` answers every rule's entry in the order the vocabularies write
-them.
-
-An entry, a `CatalogueEntry`, holds the rule's vocabulary; its operation,
-read from the way the rule's example is provoked (`operation`): the word of
-the Workbench for the operation under which an author meets the refusal,
-`parse`, `elaborate`, `methodize`, `configure`, `connect` or `read`, or
-`query` where a Python caller meets it through a query of the stage object,
-such as `kernel`, `compile_kernel` or `card`; its condition, the claim the
-comment above the rule's name in `refusals.py` states (`claims`); its
-example; and the four parts of the refusal the example provokes, which the
-printed entry labels as the package's example. The four parts are those
-every refusal supplies: `where`, the file, line and column the refusal
-names, or its address where it carries no position; `what`, the line of the
-example with a mark under the column, which a refusal raised after
-construction has none of; `why`, the message, the sentence in the model's
-words that says what is wrong and names the objects; and `write`, the
-action, the edit the check establishes, which a refusal carries as its own
-field and which is empty where the check establishes none. The edit the
-example's table gives, `write` of the example, is not printed: the entry
-runs the corrected example through the operation that refused the example
-and records whether it passes, so that every admitted form the table gives
-is checked.
-
-An entry is answered from the installed package alone. An example that
-reads a stage file of the repository, one of `CORPUS`, is run where the
-repository's root `ROOT` holds that file, as a checkout does; an
-installation outside the checkout holds none of them, and the entry of such
-a rule gives its vocabulary, its operation and its condition, with the
-reason in place of the four parts.
-
-The published reference of the rules is the Refusals page of the
-documentation, `REFERENCE_PAGE`, which anchors every rule of the three
-vocabularies by its name: the entry of a rule stands at
-`REFERENCE_PAGE + "#" + rule`. The Workbench's Rule link opens it and shows
-the entry the installed package answers beside the sentence.
-"""
+The four parts of a refusal are those every refusal supplies: `where`, the
+file, line and column the refusal names, or its address where it carries no
+position; `what`, the line of the example with a mark under the column, which
+a refusal raised after construction has none of; `why`, the message, the
+sentence in the model's words that says what is wrong; and `write`, the
+action, the edit the check establishes, empty where it establishes none."""
 
 from __future__ import annotations
 
@@ -77,10 +38,10 @@ from bellman.refusals import (
     FactoryError,
     TargetError,
 )
-from bellman.stage.binding_verbs import methodize
+from bellman.stage.binding_verbs import calibrate, configure, methodize
 from bellman.stage.denotations import card
 from bellman.stage.grains import operators_of
-from bellman.stage.kernels import compile_kernel, kernel
+from bellman.stage.kernels import kernel_of
 from bellman.syntax.parse import marked_line
 
 __all__ = (
@@ -312,10 +273,7 @@ def still_refused(example):
 
 
 def _not_run(example):
-    """Why `example` is not run, or the empty string where it is: the table
-    holds no example of the rule, or the example reads a stage file of the
-    repository that `ROOT` does not hold, as an installation outside the
-    checkout holds none (`_repository_files`)."""
+    """Why `example` is not run, or the empty string where it is."""
     if example is None:
         return "no example of this rule stands in the table"
     absent = [path for path in _repository_files(example) if not (ROOT / path).is_file()]
@@ -329,9 +287,7 @@ def _not_run(example):
 
 def _repository_files(example):
     """The stage files of the repository `example` reads, each a path from
-    the repository's root: the corpus stage its text changes, the corpus
-    stages of its one period, and the path it gives `load_stage` where that
-    path is a corpus stage's."""
+    the repository's root."""
     files = [CORPUS.get(example.corpus, example.corpus)] if example.corpus else []
     files += [CORPUS[name] for name in example.stages.values()]
     if example.path in CORPUS.values():
@@ -384,11 +340,10 @@ def _four_parts(example, refusal):
 
 
 def _text_in(example, file):
-    """The text of the example's file `file`: the text of the addition among
-    its `additions` that stands at that origin, and the stage text
-    otherwise."""
-    held = (text for origin, text in _additions_of(example) if origin == file)
-    return next(held, text_of(example))
+    """The text of the example's file `file`: the addition at that origin,
+    else the stage text."""
+    text, additions = _edited_texts(example)
+    return next((held for origin, held in additions if origin == file), text)
 
 
 # --- the calls that provoke a refusal ---
@@ -416,9 +371,8 @@ def _provoke(example):
 
 
 def _from_registry(example, call):
-    """`call` on the example registry of `example`, a registry directory of
-    `REGISTRY_FILES` with the example's `files` replacing entries; a refusal
-    names the directory as `REGISTRY_NAME`."""
+    """`call` on the example registry of `example`, a refusal naming the
+    directory as `REGISTRY_NAME`."""
     directory = _registry(tuple(sorted(example.files.items())))
     try:
         return call(directory)
@@ -457,55 +411,64 @@ def _stage(example):
 
 def _same_version(example):
     """The kernel, on the example's stage, of the first operator box of that
-    same stage: the call `other-version` refuses, made as the version admits
-    it."""
+    same stage."""
+    # the call `other-version` refuses, made as the version admits it
     stage = _stage(example)
-    return kernel(stage, operators_of(stage)[0])
+    return kernel_of(stage, operators_of(stage)[0])
 
 
 def _stage_path(path):
     """The path `load_stage` reads for an example: a path that names a file
-    of the repository is read from the repository root, and any other path
-    as written, so that a path refused before it is opened names no
-    directory of the machine."""
+    of the repository from the repository root, and any other as written."""
+    # a path refused before it is opened names no directory of the machine
     return ROOT / path if (ROOT / path).is_file() else path
 
 
 def _methodized(example):
     """The example's stage methodized with the addition `methods`, a mapping
-    holding its text and its origin. The stage is elaborated anew, since
-    `methodize` binds the stage it is called on."""
-    return methodize(_fresh_stage(example), example.methods)
+    holding its text and its origin."""
+    return methodize(_stage(example), example.methods)
+
+
+def _readings(stage, inputs):
+    """The function reading of each continuation input that `inputs` names,
+    read at the continuation perch, with its value."""
+    return {stage.cntn[name].func: value for name, value in inputs.items()}
+
+
+def _specified_supply(example):
+    """The example's stage methodized with the addition `methods`,
+    calibrated and configured with nothing, with the example's inputs
+    supplied."""
+    stage = configure(calibrate(_methodized(example), {}), {})
+    return stage.supply(_readings(stage, example.inputs))
 
 
 def _fresh_stage(example):
-    """The stage the example's text constructs, elaborated anew for a verb
-    that binds it."""
+    """The stage the example's text constructs, elaborated anew, so that its
+    boxes are other objects than those of `_stage`."""
     return elaborate_text(text_of(example), example.origin)
 
 
 def _unioned(example):
     """The example's stage text elaborated with its additions unioned into it,
-    each the origin and the text of a methods file (specification 0.7 §4);
-    the stage text itself stands in the file `t.bl`."""
+    the stage text standing in the file `t.bl`."""
+    text, additions = _edited_texts(example)
     return elaborate_stage(
         {
-            "stage": {"text": text_of(example), "origin": "t.bl"},
+            "stage": {"text": text, "origin": "t.bl"},
             "calibration": {},
             "settings": {},
-            "methods": [
-                {"text": text, "origin": origin} for origin, text in _additions_of(example)
-            ],
+            "methods": [{"text": held, "origin": origin} for origin, held in additions],
         }
     )
 
 
 def _other_version(example):
     """The kernel, on the example's stage, of a box of a second version of
-    that stage, a stage of the same text elaborated anew and calibrated,
-    since `calibrate` binds the stage it is called on."""
+    that stage, a stage of the same text elaborated anew and calibrated."""
     stage = _stage(example)
-    return kernel(stage, operators_of(_fresh_stage(example).calibrate({"ρ": 2.0}))[0])
+    return kernel_of(stage, operators_of(calibrate(_fresh_stage(example), {"ρ": 2.0}))[0])
 
 
 # Each word an example's `provokes` may hold, with the operation that
@@ -519,10 +482,18 @@ def _other_version(example):
 _PROVOKERS = {
     "numerical-law": (
         "query", lambda example: numerical_law(
-            _stage(example), builder=example.target, inputs=example.inputs or None
+            _stage(example), builder=example.target,
+            inputs=_readings(_stage(example), example.inputs) or None,
         ),
     ),
-    "check_inputs": ("query", lambda example: _stage(example).check_inputs(example.inputs)),
+    "check_inputs": (
+        "query",
+        lambda example: _stage(example).check_inputs(_readings(_stage(example), example.inputs)),
+    ),
+    "supply": (
+        "query", lambda example: _stage(example).supply(_readings(_stage(example), example.inputs))
+    ),
+    "specified_supply": ("query", lambda example: _specified_supply(example)),
     "load_recipe": (
         "read",
         lambda example: _from_registry(
@@ -547,22 +518,17 @@ _PROVOKERS = {
     "elaborate_trellis": ("connect", _one_period),
     "forward_order": ("connect", _one_period_order),
     "elaborate": ("elaborate", _stage),
-    "compile_kernel": (
-        "query",
-        lambda example: compile_kernel(_stage(example), example.target),
-    ),
-    "kernel": ("query", lambda example: kernel(_stage(example), example.target)),
+    "func": ("query", lambda example: kernel_of(_stage(example), example.target).func),
+    "kernel": ("query", lambda example: kernel_of(_stage(example), example.target)),
     "card": ("query", lambda example: card(_stage(example), example.target)),
     "methodize": ("methodize", _methodized),
     "configure-option": (
         "configure",
-        lambda example: methodize(_fresh_stage(example), example.methods).configure(
-            example.settings
-        ),
+        lambda example: configure(_methodized(example), example.settings),
     ),
     "configure-addition": (
         "configure",
-        lambda example: _unioned(example).configure(example.settings),
+        lambda example: configure(_unioned(example), example.settings),
     ),
     "other-version": ("query", _other_version),
     "same-version": ("query", _same_version),
@@ -581,17 +547,9 @@ def text_of(example):
     return _edited_texts(example)[0]
 
 
-def _additions_of(example):
-    """The additions of `example`, each its origin and its text, with the
-    `edits` that fall on an addition applied."""
-    return _edited_texts(example)[1]
-
-
 def _edited_texts(example):
     """The stage text and the additions of `example` with its `edits`
-    applied: each (line as written, line as changed) pair falls on the one
-    text, among the stage text and the additions, that holds the line once,
-    and a line no text or several texts hold once is refused."""
+    applied, each edit to the one text that holds its line once."""
     if example.corpus:
         text = _corpus_text(example.corpus)
         for written, changed in example.changes:
@@ -621,9 +579,7 @@ _stage_of_text = functools.lru_cache(maxsize=8)(elaborate_text)
 @functools.lru_cache(maxsize=32)
 def _registry(items):
     """A registry directory of `REGISTRY_FILES` with the files `items`
-    replacing entries, written once per process under the temporary
-    directory at a name derived from `items`; a refusal raised from it names
-    the directory as `REGISTRY_NAME`."""
+    replacing entries, written once per process."""
     digest = hashlib.sha256(repr(items).encode("utf-8")).hexdigest()[:12]
     return write_registry(Path(tempfile.gettempdir()) / f"bellman-registry-{digest}", dict(items))
 

@@ -4,32 +4,9 @@ type.
 
 A type is what a stage file or a methods file writes after a colon: sets, a
 role word and a perch word, with `@` between them. Each fact about the types
-of the language stands here once, in three tables of frozen records:
-
-- `OBJECTS`: one row for each object of a stage, with what it denotes, a
-  line of a file of the repository that declares it, the type that line
-  writes, the record of the package that holds it and the expression that
-  reads it from the stage object;
-- `SET_FORMS`: one row for each constructor of a set expression of the
-  abstract grammar (`setexpr` of `syntax/grammars/stage.asdl`), with a
-  declaration that writes it, what it denotes and the objects in whose type
-  the package reads it;
-- `LIMITS`: one row for each limit of the language on a type, with a line
-  that breaks it and the rule under which the package refuses that line.
-
-The role words, the perch words with their marks and the reserved sets are
-not copied here. `bellman.syntax.vocabulary` holds them, in `ROLE_WORD` and
-`MULTIPLIER`, in `PERCHES`, `PERCH_WORD` and `WRITTEN_MARK`, and in
-`PRIMITIVE_SETS`.
-
-The page `docs/Bellman-Sym/reference/types.md` is printed from the three
-tables and from those of the vocabulary by `docs/_hooks/reference_pages.py`
-(`types_table`). `packages/bellman/tests/test_types.py` runs every row
-through the package, so that a row which no longer holds fails, and
-`tests/test_package_documentation.py` checks that the page holds the
-tables that the script prints. The module imports
-nothing of the package: a row names a record and an expression as text, and
-the test resolves the one and evaluates the other.
+of the language stands here once. The module imports nothing of the package:
+a row names a record and an expression as text, and `test_types.py` resolves
+the one and evaluates the other.
 """
 
 from __future__ import annotations
@@ -77,32 +54,33 @@ _DEFINITION = "bellman.native.records:Definition"
 
 OBJECTS = (
     StageObject(
-        name="field",
+        name="variable",
         denotes=(
-            "A named quantity at a perch, with a declared set: a state, a control or a value."
+            "A state, a control, a value, a multiplier or an auxiliary variable at a perch. "
+            "A shock is a variable with a law."
         ),
         line="[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {",
         file=_STAGE_FILE,
         written=(
             "`ℝ₊₊ @ !ctrl` for `c`: a set and a role word. The word `!dcsn` after the side "
-            "gives the perch. A field listed with a set and no role word, `a : Xa`, is a state. "
-            "For a value-type field, `!vlu @ !cnst` specifies independence from states, "
+            "gives the perch. A variable listed with a set and no role word, `a : Xa`, is a state. "
+            "For a value, `!vlu @ !cnst` specifies independence from states, "
             "shocks and choices."
         ),
         record=_SORT,
-        read_by='stage.fields()["perfect_foresight:dcsn:c"]',
+        read_by='stage.dcsn["c"].sort',
     ),
     StageObject(
         name="shock",
         denotes=(
-            "A random quantity whose law the file states on a line of its own, "
+            "A random variable whose law the file states on a line of its own, "
             "`ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)`; it belongs to no perch."
         ),
         line="ψ : ℝ₊₊",
         file=_BUFFER_STOCK,
         written="`ℝ₊₊`: a set. The law is no part of the type.",
         record=_SORT,
-        read_by='stage.fields()["buffer_stock:shck:ψ"]',
+        read_by='stage.variables()["buffer_stock:shck:ψ"]',
     ),
     StageObject(
         name="parameter",
@@ -125,7 +103,7 @@ OBJECTS = (
         line="q : (0,1) := (β*R)^(1/ρ)/R",
         file=_STAGE_FILE,
         written=(
-            "A declared set goes before `:=`. Calibration checks the computed value in that "
+            "A declared set goes before `:=`. Parameterization checks the computed value in that "
             "set. With no declared set it checks membership in `ℝ`. A definition by cases "
             "that writes `inf` or `-inf` declares a set that can hold that infinity."
         ),
@@ -136,7 +114,7 @@ OBJECTS = (
         name="setting",
         denotes=(
             "A value that a numerical method reads, such as the number of points of a grid; a "
-            "methods file declares it, and `configure` binds its value."
+            "methods file declares it, and the settings bound to the stage give its value."
         ),
         line="n_a : ℕ",
         file=_METHODS_FILE,
@@ -168,8 +146,8 @@ OBJECTS = (
         ),
         file=_STAGE_FILE,
         written=(
-            "The header lists the continuation fields `V[>]` and `h[>]` and the decision "
-            "control `c` as inputs. Its outputs are the decision fields `V` and `h`."
+            "The header lists the continuation variables `V[>]` and `h[>]` and the decision "
+            "control `c` as inputs. Its outputs are the decision variables `V` and `h`."
         ),
         record="bellman.native.hypergraphs:Builder",
         read_by='stage.builder["cntn", "dcsn"]',
@@ -215,13 +193,14 @@ OBJECTS = (
     StageObject(
         name="perch",
         denotes=(
-            "One of the three information sets of a stage: arrival, decision and continuation."
+            "A named node of a stage. Arrival, decision and continuation each have an associated information set."
         ),
         line="[id=arvl_to_dcsn, (k : Xa) : !arvl -> (m : Xm) : !dcsn] {",
         file=_STAGE_FILE,
         written=(
             "`!arvl` and `!dcsn`: the perch word after each side of the header. A mark on a "
-            "name states the perch of one field, as `V[>]` does."
+            "name, as in `V[>]`, is a convention of spelling from which the language reads "
+            "the perch type of one variable."
         ),
         record="bellman.stage.pieces:PerchHandle",
         read_by="stage.dcsn",
@@ -249,12 +228,12 @@ class SetForm:
 
 
 # The objects whose declaration writes a set, by their names in `OBJECTS`.
-WITH_A_SET = ("field", "shock", "parameter", "derived parameter", "setting", "function")
+WITH_A_SET = ("variable", "shock", "parameter", "derived parameter", "setting", "function")
 # Every one of them but the derived parameter, whose value is one number
 # and lies in no set of labels, no product and no set of functions.
 _BUT_THE_DERIVED_PARAMETER = tuple(name for name in WITH_A_SET if name != "derived parameter")
 # Those that one name declares on a line of its own, where several sets in
-# one type are read. A field is taken as a block header lists it.
+# one type are read. A variable is taken as a block header lists it.
 _ON_A_LINE_OF_ITS_OWN = ("shock", "parameter", "derived parameter", "setting")
 # Those in whose set a union and a difference are read.
 _PARAMETERS_AND_SETTINGS = ("parameter", "derived parameter", "setting")
@@ -394,7 +373,7 @@ LIMITS = (
     ),
     Limit(
         limit=(
-            "Several sets are read on a declaration that stands on a line of its own; a field "
+            "Several sets are read on a declaration that stands on a line of its own; a variable "
             "listed on a block header and an argument of a function carry one set each."
         ),
         line="𝑓(x : ℝ₊ @ (0, 1)) := x^2",
@@ -411,7 +390,7 @@ LIMITS = (
     Limit(
         limit=(
             "A union and a difference are read in the set of a parameter, of a derived "
-            "parameter and of a setting; the set of a field, of a shock and of an argument of "
+            "parameter and of a setting; the set of a variable, of a shock and of an argument of "
             "a function holds neither."
         ),
         line="c : ℝ₊₊ \\ {1} @ !ctrl",

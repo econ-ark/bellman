@@ -1,6 +1,7 @@
 @stage: bellman
 
 Xa     := ℝ₊
+Xm     := ℝ₊
 Tau    := {q1, q2, q3, q4, q5, q6, q7, q8, q9, q10}
 R_type := {r1, r2, r3, r4, r5}
 Age    := {25, …, 61}
@@ -14,9 +15,9 @@ R_vec   : ℝ₊₊ × ℝ₊₊ × ℝ₊₊ × ℝ₊₊ × ℝ₊₊
 tau     : Tau
 r_type  : R_type
 
-Γ_c(x : Xa) := [0, x]
+Γ_c(x : Xm) := [0, x]
 
-[id=dcsn_to_cntn, (m : Xa, c : !ctrl @ ℝ₊, age[>]) : !dcsn -> (a : Xa) : !cntn] {
+[id=dcsn_to_cntn, (m : Xm, c : !ctrl @ ℝ₊, age[>]) : !dcsn -> (a : Xa) : !cntn] {
     a = R_vec[r_type] * (m - c) + wage_fn[age[>]][tau]    :: [id=savings]
 }
 

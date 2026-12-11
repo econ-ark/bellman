@@ -12,18 +12,18 @@ topic: [stage-object]
 # The stage
 
 > [!summary]
-> `elaborate_stage` turns one [stage file](../../01-stage.md), a `.bl` file, into one Python object, the stage. This page states how a stage is made, the seven attributes it holds and the questions it answers about itself: its printed view, its contents, its [fields](../../../wiki/field.md), its conditions, its diagnostics and its encoding. Every listing is printed by the package from the consumption stage `applications/portfolio-choice/declaration/stages/cons/cons.bl`.
+> `elaborate_stage` turns one [stage file](../../01-stage.md), a `.bl` file, into one Python object, the stage. This page states how a stage is made, the seven attributes it holds and the questions it answers about itself: its printed view, its contents, its [variables](01a-variables-and-functions.md), its conditions, its diagnostics and its encoding. Every listing is printed by the package from the consumption stage `applications/portfolio-choice/declaration/stages/cons/cons.bl`.
 
 > [!info]- Relationship with other documents
 > **Builds on** — [Stage tutorial](../../01-stage.md): the stage file line by line.
-> **Used by** — [The initial diagrams](02-initial.md), [The builders graphs](03-build.md) and the pages after them: the pieces reached from the stage.
+> **Used by** — [Variables and functions](01a-variables-and-functions.md), [The initial diagrams](02-initial.md) and [The builders graphs](03-build.md): the variables, diagrams and builders reached from the stage.
 > **See also** — [API](../index.md): the functions that make a stage in §2.1 and every path of the stage in §2.4; [The factory API](../factory/index.md): the functions that load, elaborate and bind a trellis of stages.
 
 Each python block on this page runs after the blocks above it, in one session started at the repository's root, and the text below a block is what that block prints.
 
 ## 1 Making a stage
 
-A stage file holds declarations and [blocks](../../01-stage.md#3-builder-blocks). Each block lists the fields it reads and the fields it writes, and it denotes an operator: on value functions when it is read backward, on finite measures over the states when it is read forward. The consumption stage of the portfolio application, from which the listings of these pages are printed, is the running example. The household holds resources `m` at the arrival [perch](../../../wiki/perch.md); the block `arvl_to_dcsn` writes `m_d = m` at the decision perch, where consumption `c` is chosen, and the block `dcsn_to_cntn` writes savings `a = m_d - c`. The policy block states the choice by its maximization, the line `optimality`; the three lines of the endogenous grid method, `InvEuler`, `grid` and `identification`, stand in the methods file beside the stage file, `methods.bl`, which [A builder](04-builder.md) §2 reads one by one after methodization ([Methodization](../../04-methodization.md)). The block `cntn_to_dcsn` writes the value `V` and states its derivative in `m_d` by a derivative line, `D_{m_d}V = 𝑑𝑢(c)`. The line `InvEuler` of the methods file reads the derivative of the continuation value in `a` by the derivative term `D_{a}V[>]`; neither derivative is a field of a header. The file, as the repository holds it:
+A stage file holds declarations and [blocks](../../01-stage.md#3-builder-blocks). Each block lists the variables it reads and the variables it writes, and it denotes an operator: on value functions when it is read backward, on finite measures over the states when it is read forward. The consumption stage of the portfolio application, from which the listings of these pages are printed, is the running example. The individual holds resources `m` at the arrival [perch](../../../wiki/perch.md); the block `arvl_to_dcsn` writes `m_d = m` at the decision perch, where consumption `c` is chosen, and the block `dcsn_to_cntn` writes savings `a = m_d - c`. The policy block states the choice by its maximization, the line `optimality`; the three lines of the endogenous grid method, `InvEuler`, `grid` and `identification`, stand in the methods file beside the stage file, `methods.bl`. In the methodized stage, the stage that methodization makes, they are lines of the policy block, and the maximization stays in that block as a documentation line marked `!doc`; [A builder](04-builder.md) §2 reads the three lines one by one ([Methodization](../../04-methodization.md)). The block `cntn_to_dcsn` writes the value `V` and states its derivative in `m_d` by a derivative line, `D_{m_d}V = 𝑑𝑢(c)`. The line `InvEuler` of the methods file reads the derivative of the continuation value in `a` by the derivative term `D_{a}V[>]`; neither derivative is a variable of a header. The file, as the repository holds it:
 
 ```python
 from pathlib import Path
@@ -65,7 +65,7 @@ Xa := ℝ₊
 }
 ```
 
-`load_stage(path)` reads a stage file into its **record**, a dictionary that holds the file's text and origin under `stage`, the calibration and the settings as empty mappings, under `methods` the list of the additions it read, `[]` for the stage file alone, and the file's origin and digest under `provenance`; `load_stage(path, [methods_path])` reads the stage file with the methods files its list names, and `methods` then holds one record with the keys `origin` and `text` for each addition, in the order given. `elaborate_stage(record)` parses the text and constructs the stage. The result is a **stage occurrence**: the file elaborated once, with its own bindings, sharing no object with any other elaboration of the same file. One file may be elaborated at several positions, in one [period](../../../wiki/period.md) or across periods, and each elaboration is a separate stage occurrence, which prints the name the file declares and, when it stands in a [trellis](../../../wiki/trellis.md), records its position there in its `provenance`. A stage occurrence is never adjusted in place: it varies only through one of its three bindings or through a different text, which is elaborated again, and a text derived from the file is elaborated as a stage occurrence of its own, with its origin recorded.
+`load_stage(path)` reads a stage file into its **record**, a dictionary that holds the file's text and origin under `stage`, the calibration and the settings as empty mappings, under `methods` the list of the additions it read, `[]` for the stage file alone, and the file's origin and digest under `provenance`; `load_stage(path, [methods_path])` reads the stage file with the methods files its list names, and `methods` then holds one record with the keys `origin` and `text` for each addition, in the order given. `elaborate_stage(record)` parses the text and constructs the stage. The result is a **stage occurrence**: the file elaborated once, with its own bindings, sharing no object with any other elaboration of the same file. One file may be elaborated at several positions, in one [period](../../../wiki/period.md) or across periods, and each elaboration is a separate stage occurrence, which prints the name the file declares and, when it stands in a [trellis](../../../wiki/trellis.md), records its position there in its `provenance`. A stage occurrence is never changed in place. Each of the three layering steps returns a new version of it with one binding more and leaves the version it is applied to unchanged; a different text is elaborated again, and a text derived from the file is elaborated as a stage occurrence of its own, with its origin recorded. `MakeStage(record)`, also of `bellman.stage`, holds the versions of one stage occurrence under one name as its four **levels**, declared, parameterized, methodized and settingized, and makes each level after the first by one call of `bind` on the object ([The layering steps](09-binding-verbs.md) §1); the listings of the later pages bind a stage in this way.
 
 ```python
 from bellman.stage import elaborate_stage, load_stage
@@ -78,9 +78,9 @@ print(repr(stage))
 ElaboratedStage('cons', symbolic)
 ```
 
-The short form names the class, the declared name of the stage and its version. Where the bindings present follow the order calibration, methodization, configuration from its start, the version is one word: `symbolic` before any binding, then `calibrated`, `methodized` and `specified` as the verbs of [The binding verbs](09-binding-verbs.md) are applied in that order. Otherwise the version is the list of the bindings present, in that order: a stage occurrence constructed with its methods files and not yet calibrated prints `methods`, and `methods, settings` once it is configured.
+The short form names the class, the declared name of the stage and its version. Where the bindings present are the first of the order parameters, methods, settings, the version is one word: `symbolic` before any binding, then `calibrated`, `methodized` and `specified` as the three [layering steps](09-binding-verbs.md) are taken, so that the four levels of a `MakeStage` print these four words where the methods file types a method. A methods file that types no method leaves the word unchanged: the stage `bequest` of the retirement-choice application prints `calibrated` at its methodized level and `calibration, settings` at its settingized level. Otherwise the version is the list of the bindings present, in that order: a stage occurrence constructed with its methods files, which holds no parameter values, prints `methods`.
 
-A record may also hold, as mappings, the sources of the calibration and the settings, and under `methods` the additions `load_stage` read, which are read with the stage text when the stage is constructed and bound by no verb: `elaborate_stage(record)` constructs the stage from the stage file with its additions and binds each source the record supplies, in the order of [The binding verbs](09-binding-verbs.md) §1, a non-empty `calibration` as `calibrate` binds it and a non-empty `settings` as `configure` binds it. Under `methods` anything but that list is refused under `record-shape`, the mapping `{"methods": []}` among it, and the refusal says to write `methods: []`; an empty mapping is admitted as the empty source of a record written by hand. An empty source binds nothing, so the record `load_stage(path)` returns gives the symbolic stage, as above, and `elaborate_stage(record, bind=False)` gives the symbolic stage whatever the record holds, the additions left out with the other sources. The stage is constructed, the bindings are made on it, and it is copied once, at the end; for a record without additions the result equals, provenance included, the stage the two verbs bind one after another on `elaborate_stage(record, bind=False)` with the record's own mappings, each binding that stage itself. A source is refused as its verb refuses it.
+A record may also hold, as mappings, the sources of the calibration and the settings, and under `methods` the additions `load_stage` read, which are read with the stage text when the stage is constructed and bound by no later step: `elaborate_stage(record)` constructs the stage from the stage file with its additions and then binds the other sources the record supplies, a non-empty `calibration` as parameterization binds it and a non-empty `settings` as settingization binds it ([The layering steps](09-binding-verbs.md) §§2 and 3). Under `methods` anything but that list is refused under `record-shape`, the mapping `{"methods": []}` among it, and the refusal says to write `methods: []`; an empty mapping is admitted as the empty source of a record written by hand. An empty source binds nothing, so the record `load_stage(path)` returns gives the symbolic stage, as above, and `elaborate_stage(record, bind=False)` gives the symbolic stage whatever the record holds, the additions left out with the other sources. The stage is constructed, each source is bound in turn, each binding returning a new version, and the last version is copied once, at the end. For a record that holds a calibration alone, the result equals, provenance included, the stage that `elaborate_stage(record, bind=False).bind(record["calibration"])` returns. A source is refused as the layering step of its kind refuses it.
 
 ```python
 record = load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl")
@@ -95,18 +95,20 @@ ElaboratedStage('cons', calibrated) 6.0
 ElaboratedStage('cons', symbolic)
 ```
 
-Two further functions of `bellman.stage` construct the same kind of object. `elaborate_text(text, origin)` elaborates a text held in memory and records `origin` as its source. `make_stage(term, spans)` constructs a stage from a syntax tree that `parse_with_spans`, of `bellman.syntax.lower`, has already read, where `spans` holds the source positions that a refusal cites, or is `None` for a tree without positions; calling the two separately distinguishes a parsing error from a construction error.
+`MakeStage(record)` binds the same calibration and holds the two stages of the listing as its declared and parameterized levels ([The layering steps](09-binding-verbs.md) §1.3).
+
+Two further functions of `bellman.stage` construct the same kind of object. `elaborate_text(text, origin)` elaborates a text held in memory and records `origin` as its source. `make_sem_ontology(term, spans)` constructs a stage from a syntax tree that `parse_with_spans`, of `bellman.syntax.lower`, has already read, where `spans` holds the source positions that a refusal cites, or is `None` for a tree without positions; calling the two separately distinguishes a parsing error from a construction error.
 
 ```python
 from pathlib import Path
 
-from bellman.stage import elaborate_text, make_stage
+from bellman.stage import elaborate_text, make_sem_ontology
 from bellman.syntax.lower import parse_with_spans
 
 text = Path("applications/portfolio-choice/declaration/stages/cons/cons.bl").read_text(encoding="utf-8")
 print(repr(elaborate_text(text, "applications/portfolio-choice/declaration/stages/cons/cons.bl")))
 term, spans = parse_with_spans(text, filename="cons.bl")
-print(repr(make_stage(term, spans)))
+print(repr(make_sem_ontology(term, spans)))
 ```
 
 ```text
@@ -118,7 +120,7 @@ A stage keeps no syntax tree: the tree is discarded once the stage is constructe
 
 ## 2 The seven attributes
 
-A stage is a frozen record, a Python object whose attributes cannot be reassigned once it is built, with seven attributes and no others. `definitions`, `initial` and `_builders` state the model, the third under a private name: it is the stored record of the two builders graphs, which a reader reaches through `stage.builder` ([The builders graphs](03-build.md) §1); `bindings` holds the three bindings of this version; `provenance` records the file, its digest and where each binding was read from.
+A stage is a frozen record, a Python object whose attributes cannot be reassigned once it is built, with seven attributes and no others. `definitions`, `initial` and `_builders` state the model, the third under a private name: it is the stored record of the two builders graphs, which a reader reaches through `stage.builder` ([The builders graphs](03-build.md) §1); `bindings` holds the calibration and the settings of this version, with the representation families that its methods name; `provenance` records the file, its digest and where each binding was read from.
 
 ```python
 import dataclasses
@@ -130,8 +132,8 @@ print(stage.provenance)
 
 ```text
 ['name', 'metadata', 'definitions', 'initial', '_builders', 'bindings', 'provenance']
-calibration   none   calibrate(stage, source)
-settings      none   configure(stage, source)
+calibration   none   stage = stage.bind(parameters)
+settings      none   stage = stage.bind(settings)
 origin   applications/portfolio-choice/declaration/stages/cons/cons.bl
 sha256   e60110b0b964ce482812c558922bc7aa6eaaf14421e2e162b9f87cc7b120a667
 ```
@@ -141,12 +143,14 @@ sha256   e60110b0b964ce482812c558922bc7aa6eaaf14421e2e162b9f87cc7b120a667
 | `name` | `str` | the name the stage declares |
 | `metadata` | read-only mapping | the file's `@` lines other than `@stage` |
 | `definitions` | read-only mapping from an identity to a `Definition` | every declared name once, and one record for each line of a block |
-| `initial` | record of two graphs | the graphs on fields, `backward` and `forward` |
+| `initial` | record of two graphs | the graphs of the declared connections, `backward` and `forward` |
 | `_builders` | record of two graphs | the graphs on functions and measures, backward and forward, which `stage.builder` reads by the pair of perches each builder joins |
-| `bindings` | record of three mappings | the calibration and the settings of this version, each `None` until bound, and `blocks`, the rows a solution method's lines add at the operative level, by the builder each opens; the methods of a version are no binding but the components of its signatures, read from the typing entries of the definitions table ([Methods and places](07-methods.md)) |
-| `provenance` | read-only mapping | the file's path, text and digest, under `versions` the version of the package and the digests of its grammar files, and under `sources` where each binding was read from and its digest; on a bound version, the verb that made it, its source and, under `parent`, the provenance of the version it was made from; for a stage occurrence in a trellis, also its position there |
+| `bindings` | record of three mappings | the calibration and the settings of this version, each `None` until bound, and `families`, the record of each representation family that the typing entries of the version name, by its word, as the record stood when the version was made; the methods of a version are no binding but the components of its signatures, read from the typing entries of the definitions table ([Methods and places](07-methods.md)) |
+| `provenance` | read-only mapping | the file's path, text and digest, under `versions` the version of the package and the digests of its grammar files, and under `sources` where each binding was read from and its digest; on a bound version, the operation that made it, its source and, under `parent`, the provenance of the version it was made from; for a stage occurrence in a trellis, also its position there |
 
-Nothing else is stored. Whatever the definitions, the graphs and the bindings determine is computed when it is asked for, and the answer is then kept on the version it was asked of. `calibrate` and `configure` keep the answers the stage had computed from the definitions and the graphs alone, which neither changes, and discard those that read a binding, which the stage computes again when they are asked for; `methodize` elaborates the stage anew from the union of the stage file with its methods file, whose entries and lines enter the definitions table and whose solution method's lines change the operative builders, and keeps only the answers of the stage file's own construction and of the initial diagrams ([The binding verbs](09-binding-verbs.md) §1). Of the three bindings, the calibration completes the economic problem, and the methods and the settings record how it is to be computed, changing no assertion of the model.
+These attributes hold the stage's specification. A stage that holds its calibration, its methods and its settings can also hold numerical objects that a caller supplies; `supply` attaches them to the stage it is called on, outside the seven attributes, and returns that stage ([Solutions at the perches](../../11-solutions-at-the-perches.md) §1).
+
+Whatever the definitions, the graphs and the bindings determine is computed when it is asked for, and the answer is then kept on the version it was asked of. Each layering step returns a new version and leaves the version it is applied to unchanged ([The layering steps](09-binding-verbs.md) §1.4). The version that parameterization or settingization returns holds the frozen records of the version it is applied to, with the bindings and the provenance replaced, and starts with the answers of that version which the definitions and the graphs alone determine; an answer that reads a binding is computed again when it is asked for. Methodization returns the **methodized stage**, the stage elaborated anew from the union of the stage file with its methods file: the entries of the methods file enter the definitions table, and the lines of a solution method are lines of their block, each line of the stage file that they replace staying in the block as a documentation line marked `!doc` ([Methodization](../../04-methodization.md)). Of the three bindings, the calibration completes the economic problem, and the methods and the settings record how it is to be computed, changing no assertion of the model.
 
 ```python
 print(stage.name, len(stage.definitions))
@@ -181,7 +185,7 @@ stage.methods      BoundMethods
 
 ## 3 The printed view
 
-`stage.view()` answers the stage's **printed view**, a text the package writes each time it is asked and stores nowhere; `print(stage)` prints the same text. It lists the [perches](../../../wiki/perch.md) with their fields, the fields by role, the [blocks](../../01-stage.md#3-builder-blocks) with the fields they read and write, the definitions by kind, the four graphs, the bindings and the directions of the two initial diagrams. Its block signatures come from the file, the inputs, the outputs and the perches of each block as its header declares them; the rest are the package's own summaries, such as the count of definitions by kind.
+`stage.view()` answers the stage's **printed view**, a text the package writes each time it is asked and stores nowhere; `print(stage)` prints the same text. It lists the [perches](../../../wiki/perch.md) with their variables, the variables by role, the [blocks](../../01-stage.md#3-builder-blocks) with the variables they read and write, the definitions by kind, the four graphs, the bindings and the directions of the two initial diagrams. Its block signatures come from the file, the inputs, the outputs and the perches of each block as its header declares them; the rest are the package's own summaries, such as the count of definitions by kind.
 
 ```python
 print(stage.view())
@@ -195,22 +199,22 @@ applications/portfolio-choice/declaration/stages/cons/cons.bl
 
 PERCHES ──────────────────────────────────────────────────────────────────────
   ≺ arrival        m≺ state, l≺ state, V≺ value
-  ∼ decision       m_d state, c control, V value
+  ∼ decision       m_d∼ state, c∼ control, V∼ value
   ≻ continuation   a≻ state, V≻ value
 
-FIELDS ───────────────────────────────────────────────────────────────────────
-  states           m≺ at arrival, l≺ at arrival, m_d at decision, a≻ at
+VARIABLES ────────────────────────────────────────────────────────────────────
+  states           m≺ at arrival, l≺ at arrival, m_d∼ at decision, a≻ at
                    continuation
-  controls         c at decision
+  controls         c∼ at decision
   values           V at every perch
   shocks           none
 
 BLOCKS ───────────────────────────────────────────────────────────────────────
-  → arvl_to_dcsn   (m≺, l≺) : !arvl -> (m_d) : !dcsn
-  → dcsn_to_cntn   (m_d) : !dcsn, at c -> (a≻) : !cntn
-  ← cntn_to_dcsn   (V≻) : !cntn, at c -> (V) : !dcsn
-  ← dcsn_to_arvl   (V) : !dcsn -> (V≺) : !arvl
-  ← policy         (V≻) : !cntn -> (c) : !dcsn
+  → arvl_to_dcsn   (m≺, l≺) : !arvl -> (m_d∼) : !dcsn
+  → dcsn_to_cntn   (m_d∼) : !dcsn, at c∼ -> (a≻) : !cntn
+  ← cntn_to_dcsn   (V≻) : !cntn, at c∼ -> (V∼) : !dcsn
+  ← dcsn_to_arvl   (V∼) : !dcsn -> (V≺) : !arvl
+  ← policy         (V≻) : !cntn -> (c∼) : !dcsn
 
 DEFINITIONS ──────────────────────────────────────────────────────────────────
   kind                 count   in file order
@@ -228,33 +232,33 @@ DEFINITIONS ──────────────────────�
 
 GRAPHS ───────────────────────────────────────────────────────────────────────
   initial diagrams  backward present, forward present
-  builders          backward   𝑉≻ ↦ 𝑉≺, 𝑐(m_d)
+  builders          backward   𝑉≻ ↦ 𝑉≺, 𝑐∼(m_d)
                     forward    μ≺ ↦ μ≻
 
 BINDINGS ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
-  calibration      none   calibrate(stage, source)
-  methods          none   methodize(stage, source)
-  settings         none   configure(stage, source)
+  calibration      none   stage = stage.bind(parameters)
+  methods          none   stage = stage.bind(methods)
+  settings         none   stage = stage.bind(settings)
 
 DIRECTIONS ───────────────────────────────────────────────────────────────────
-  forward    ≺ m≺, l≺  →  ∼ m_d  →  ≻ a≻
-  backward   ≺ V≺  ←  ∼ V  ←  ≻ V≻
-  policy     ∼ c  ←  ≻ V≻
+  forward    ≺ m≺, l≺  →  ∼ m_d∼  →  ≻ a≻
+  backward   ≺ V≺  ←  ∼ V∼  ←  ≻ V≻
+  policy     ∼ c∼  ←  ≻ V≻
 ```
 
 The view is a **sheet**, the printed form every view of the package takes. Its first line is the sheet's address, `BELLMAN-SYM / STAGE cons`, with the version at the right margin; the second says what the object is, one stage occurrence of the file it was elaborated from; a heavy line closes the title. Each section opens with its label in capitals and a hairline to column 78, and no line of the sheet is wider. The printed record of a piece below the stage, its card, has the same width and a title over a heavy line, and opens each of its sections with a heading at the left margin instead ([A piece](05-piece.md) §1).
 
 | Section | What it prints |
 |---|---|
-| `PERCHES` | the fields of each perch with their roles, the marks ≺ ∼ ≻ standing for arrival, decision and continuation |
-| `FIELDS` | the same fields by role, the states, the controls, the values and the shocks each on one line |
+| `PERCHES` | the variables of each perch with their roles, the marks ≺ ∼ ≻ standing for arrival, decision and continuation |
+| `VARIABLES` | the same variables by role, the states, the controls, the values and the shocks each on one line |
 | `BLOCKS` | the blocks in file order, each with the arrow of its direction, its inputs, the coordinate it is read at and its outputs; a control a block names among its inputs is that coordinate and no wire, so it stands after `at` ([The initial diagrams](02-initial.md) §3) |
 | `DEFINITIONS` | the records by kind, with the count of each kind and the records in file order, the laws of motion and the value aggregators by their rules, so that the table says what the model is ([The definitions table](08-definitions.md)) |
 | `GRAPHS` | the two initial diagrams as present or refused, and each builders graph's mapping, its inputs to its outputs, so that the sheet says what each graph maps and where each is asked for ([The builders graphs](03-build.md)) |
-| `BINDINGS` | the three bindings, the section's hairline drawn in dashes while one is missing, each missing binding naming the verb that supplies it ([The binding verbs](09-binding-verbs.md)) |
+| `BINDINGS` | the three bindings, the section's hairline drawn in dashes while one is missing, each missing binding naming the call that supplies it, `stage = stage.bind(parameters)` for the calibration ([The layering steps](09-binding-verbs.md)) |
 | `DIRECTIONS` | one line for each chain of blocks, the wires of each block grouped by perch on either side of the direction's arrow, the policy block on its own line; the card of each initial diagram prints the lines of its own direction under `Source` |
 
-## 4 What the stage contains
+## 4 Contents of the stage
 
 `stage.list()` names the pieces the stage contains directly: the blocks of the two initial diagrams under `initial`, each with its kind and direction, and the builders of the two builders graphs under `builder`, each by the id of its block with the pair of perches it joins, or `policy` for the policy builder, and the word of its direction, the listing that `stage.builder.list()` answers.
 
@@ -277,10 +281,10 @@ builder
   policy         policy, bwd
 ```
 
-`stage.denote()` answers the stage's two operators, the backward builders graph on value functions and the forward builders graph on measures, under the words `backward` and `forward`: the same two records that `stage.builder.bwd.denote()` and `stage.builder.fwd.denote()` answer on [The builders graphs](03-build.md) §3. The stage answers no `signature()`, since it is two operators and not one, and its sheet holds no card. Its record prints the two graphs' inputs and outputs and their builders in order, the line the policy is declared by, the conditions, the lines of the file, and at its foot the file, the perch marks the file writes and the appendix whose rules read it:
+`stage.math` answers the stage's two operators, the backward builders graph on value functions and the forward builders graph on measures, under the words `backward` and `forward`: the same two records that `stage.builder.bwd.math` and `stage.builder.fwd.math` answer on [The builders graphs](03-build.md) §3. The stage answers no `signature()`, since it is two operators and not one, and its sheet holds no card. Its record prints the two graphs' inputs and outputs and their builders in order, the line the policy is declared by, the conditions, the lines of the file, and at its foot the file, the perch marks the file writes and the appendix whose rules read it:
 
 ```python
-print(stage.denote())
+print(stage.math)
 ```
 
 ```text
@@ -288,10 +292,10 @@ STAGE cons
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   backward
-    in   𝑉≻  : Xa → [−∞, ∞)
+    in   𝑉≻  : (a : Xa) → [−∞, ∞)
          ──────────────────────────────────────
-    out  𝑉≺  : Xm → ℝ
-         𝑐   : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+    out  𝑉≺  : (m : Xm) → ℝ
+         𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
   forward
     in   μ≺  : finite measure on Xm × ℝ₊
          ──────────────────────────────────────
@@ -300,26 +304,26 @@ Signature
 Operations
   backward
     1  cntn_to_dcsn
-       in: 𝑉≻                           out: 𝑉
+       in: 𝑉≻                           out: 𝑉∼
 
     2  dcsn_to_arvl
-       in: 𝑉                            out: 𝑉≺
+       in: 𝑉∼                           out: 𝑉≺
 
     3  policy
-       in: 𝑉≻                           out: 𝑐
+       in: 𝑉≻                           out: 𝑐∼
 
   forward
     1  arvl_to_dcsn
-       in: μ≺                           out: μ
+       in: μ≺                           out: μ∼
 
     2  dcsn_to_cntn
-       in: μ                            out: μ≻
+       in: μ∼                           out: μ≻
 
 Conditions
-  cntn_to_dcsn:Aggregation       𝑉(m_d) ∈ [−∞, ∞)
+  cntn_to_dcsn:Aggregation       𝑉∼(m_d) ∈ [−∞, ∞)
   dcsn_to_arvl:Aggregation       𝑉≺(m) ∈ ℝ
   dcsn_to_arvl:Aggregation       𝑉≺(m, l) ∈ ℝ
-  policy.optimality:Aggregation  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[>] ∈ [−∞, −∞])
+  policy.optimality:Aggregation  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
   𝑢                              ¬(1 − ρ = 0)
   cntn_to_dcsn.marginal          marginal-reading: the right side of each
                                    derivative line equals the derivative, in
@@ -354,8 +358,8 @@ File
 
 Perches
   ≺  arrival, written [<]
+  ∼  decision, written bare or [~]
   ≻  continuation, written [>]
-     unmarked: decision
 
 Appendix
   Bellman-SYM, Appendix C
@@ -365,10 +369,10 @@ Appendix
 
 ## 5 The stage's questions about itself
 
-`stage.fields()` answers every field of the stage by its identity, with its perch, its role and its declared set.
+`stage.variables()` lists each declared variable by identity, with its role, declared set and perch where applicable.
 
 ```python
-print(stage.fields())
+print(stage.variables())
 ```
 
 ```text
@@ -382,7 +386,7 @@ cons:dcsn:V     ∼ dcsn  value  in [-inf, inf)
 cons:arvl:V     ≺ arvl  value  in ℝ
 ```
 
-`stage.obligations()` answers every condition the construction states, each under its name, with its formula or, where it has none, its sentence, and its status: `[established]` marks a condition that the declarations or the calibration settle, and a condition without the mark remains to be checked. A condition is `required` where no declaration settles it, which does not make it hold; `assumed` where the construction states it without deciding it; and `established` where the declarations or the calibration settle it, the declaration or the values it was decided on being its evidence. A status other than `required` is printed in brackets, and a part the package cannot derive is marked unresolved and never silently replaced. `stage.diagnostics()` answers nine questions about the completeness of the stage, in this order: `complete_signature`, whether every declared output is constructed; `missing_builders`, the blocks with no builder; `exposed_inputs`, the fields no block supplies; `unused_outputs`, the outputs nothing reads; `forward_map`, the lines that read a field of a later perch through a transition the stage does not write; `builder_choice`, the pairs of perches that several builders could serve; `external_calls`, the functions the lines call that no definition of the stage declares; `unread_inputs`, the value fields a backward block's header lists and no line of the block reads, each recorded as a diagnostic that names the block and the field and left out of the block's builder; and `ready_for_interpretation`, whether the stage is ready to be interpreted.
+`stage.obligations()` answers every condition the construction states, each under its name, with its formula or, where it has none, its sentence, and its status: `[established]` marks a condition that the declarations or the calibration settle, and a condition without the mark remains to be checked. A condition is `required` where no declaration settles it, which does not make it hold; `assumed` where the construction states it without deciding it; and `established` where the declarations or the calibration settle it, the declaration or the values it was decided on being its evidence. A status other than `required` is printed in brackets, and a part the package cannot derive is marked unresolved and never silently replaced. `stage.diagnostics()` answers nine questions about the completeness of the stage, in this order: `complete_signature`, whether every declared output is constructed; `missing_builders`, the blocks with no builder; `exposed_inputs`, the variables no block supplies; `unused_outputs`, the outputs nothing reads; `forward_map`, the lines that read a variable of a later perch through a transition the stage does not write; `builder_choice`, the pairs of perches that several builders could serve; `external_calls`, the functions the lines call that no definition of the stage declares; `unread_inputs`, the values a backward block's header lists and no line of the block reads, each recorded as a diagnostic that names the block and the variable and left out of the block's builder; and `ready_for_interpretation`, whether the stage is ready to be interpreted.
 
 ```python
 print(stage.obligations())
@@ -392,11 +396,11 @@ print(stage.diagnostics())
 
 ```text
 arithmetic-definedness      ¬(1 − ρ = 0)
-finite-real-arithmetic      ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[>] ∈ [−∞, −∞])
-aggregation-admissibility   V(m_d) ∈ [−∞, ∞)
+finite-real-arithmetic      ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
+aggregation-admissibility   V∼(m_d) ∈ [−∞, ∞)
 marginal-reading            the right side of each derivative line equals the derivative, in the named coordinate, of the value the builder writes, under the envelope conditions: concavity of the continuation value, interiority of the maximizer or the multiplier's term at a binding constraint, differentiability of the reward in the control, a measurable selection of the policy, and differentiability of the value at the point read; listed and not checked
 aggregation-admissibility   V≺(m) ∈ ℝ
-range-compatibility         m_d − c(m_d) ∈ Xa   [established]
+range-compatibility         m_d − c∼(m_d) ∈ Xa   [established]
 range-compatibility         V≺(m, l) ∈ ℝ
 continuation-input          The representing function for V[>] must be measurable on its declared domain, depend only on (a) in that order, and take values in [-inf, inf).
 
@@ -411,7 +415,7 @@ unread_inputs              none
 ready_for_interpretation   True
 ```
 
-Calibration establishes a condition at the bound values of the parameters ([The binding verbs](09-binding-verbs.md) §2), and a condition that the symbols alone do not decide is recorded for calibration to settle. The weights of a mixture written as parameter names are one such condition: a mixture of distributions is a probability measure only if its weights lie between zero and one and sum to one. The consumption stage declares no shock, so this listing reads the consumption–savings stage `applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl`, whose income is a mixture of a point mass at zero with weight `p_zero` and a lognormal draw with weight `1 - p_zero`:
+Parameterization establishes a condition at the bound values of the parameters ([The layering steps](09-binding-verbs.md) §2), and a condition that the symbols alone do not decide is recorded for parameterization to settle. The weights of a mixture written as parameter names are one such condition: a mixture of distributions is a probability measure only if its weights lie between zero and one and sum to one. The consumption stage declares no shock, so this listing reads the consumption–savings stage `applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl`, whose income is a mixture of a point mass at zero with weight `p_zero` and a lognormal draw with weight `1 - p_zero`:
 
 ```python
 savings = elaborate_stage(load_stage("applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl"))
@@ -438,7 +442,7 @@ print(sorted(stage.encoding()))
 ['bindings', 'builders', 'definitions', 'derived', 'diagnostics', 'initial_diagrams', 'metadata', 'name', 'obligations', 'package_version', 'provenance', 'schema', 'version']
 ```
 
-The package holds one schema, `bellman/display/stage-encoding-2.6.schema.json`, whose identifier ends in `/stage-encoding/2.6`; it describes the whole document, and the package's tests validate the document of every application stage against it. Under `derived` stand the answers the denotations give, each node with a kind spelled `<namespace>.<Kind>`, such as `records.Wire` or `terms.Sym`, in one of the five namespaces the schema lists, `terms`, `semantic`, `records`, `predicates` and `methods`. A namespace is a name of the schema and names no module of the package, so the modules may be rearranged without changing a document. The methods stand within the pieces where they are bound, with the values of the settings they name on a configured version, and the source text is not encoded. One record of the definitions table, the law of motion of `dcsn_to_cntn`, as the encoding writes it:
+The package holds one schema, `bellman/display/stage-encoding-2.8.schema.json`, whose identifier ends in `/stage-encoding/2.8`; it describes the whole document, and the package's tests validate the document of every application stage against it. Under `derived` stand the answers the denotations give, each node with a kind spelled `<namespace>.<Kind>`, such as `records.Wire` or `terms.Sym`, in one of the five namespaces the schema lists, `terms`, `semantic`, `records`, `predicates` and `methods`. A namespace is a name of the schema and names no module of the package, so the modules may be rearranged without changing a document. The methods stand within the pieces where they are bound, with the values of the settings they name on a version that holds its settings, and the source text is not encoded. One record of the definitions table, the law of motion of `dcsn_to_cntn`, as the encoding writes it:
 
 ```python
 import json
@@ -481,53 +485,78 @@ print(json.dumps(entry, ensure_ascii=False, indent=1, sort_keys=True)[:700])
 }
 ```
 
-The entry of a set marked `!categories` ([Symbol conventions](../../reference/symbols-conventions.md) §9.2) holds one key more, `categories`, with the identifier written after the marker, or `null`, and the pairs of a code and its category's name in increasing code order, `{"identifier": "household_status", "codes": [ [0, "newborn"], [1, "old"] ]}`; no other entry holds the key, which the schema admits as optional. Under `derived` the set's category map is the second denoted object of the set's card, a node of kind `records.CategoryCodes` with the same two fields.
+The entry of a set marked `!categories` ([Symbol conventions](../../reference/symbols-conventions.md) §9.2) holds one key more, `categories`, with the identifier written after the marker, or `null`, and the pairs of a code and its category's name in increasing code order, `{"identifier": "household_status", "codes": [ [0, "newborn"], [1, "old"] ]}`; no other entry holds the key, which the schema admits as optional. Under `derived` the set's category map is the second denoted object of the set's card, a node of kind `records.CategoryCodes` with the same two keys.
 
-A value an author writes, in a binding, in a method's settings or in the provenance, is encoded with one reserved key, so that `json.dumps(stage.encoding(), allow_nan=False)` also accepts the answer. A floating-point positive infinity is written `{"$bellman": ["float", "inf"]}`, and negative infinity and NaN `"-inf"` and `"nan"` in the same form, while the strings `"inf"`, `"-inf"` and `"nan"` stay strings. An authored mapping that holds the key `$bellman` is written `{"$bellman": ["mapping", …]}`, with the list of its entries in their order, each a pair of the key and its encoded value, so that it is never read as a float. The rule applies to such values alone: the fixed fields of the graphs, the definitions and the methods are written as they are, and no admissible number is added or removed.
+A value an author writes, in a binding, in a method's settings or in the provenance, is encoded with one reserved key, so that `json.dumps(stage.encoding(), allow_nan=False)` also accepts the answer. A floating-point positive infinity is written `{"$bellman": ["float", "inf"]}`, and negative infinity and NaN `"-inf"` and `"nan"` in the same form, while the strings `"inf"`, `"-inf"` and `"nan"` stay strings. An authored mapping that holds the key `$bellman` is written `{"$bellman": ["mapping", …]}`, with the list of its entries in their order, each a pair of the key and its encoded value, so that it is never read as a float. The rule applies to such values alone: the fixed keys of the graphs, the definitions and the methods are written as they are, and no admissible number is added or removed.
 
-Within Python a version, and so a trellis of versions, is written and read back by the standard `pickle`, the form in which `multiprocessing` and `mpi4py` send an object from one process to another: what is read back equals what was written, and computes its answers again when they are asked for. Importing the module `bellman.native.hypergraphs`, which nearly every public name of the package imports (`load_stage`, `load_trellis`, the error classes and a bare `import bellman` do not) and which reading such a pickle imports, registers with the standard module `copyreg` a rule for `types.MappingProxyType` that holds in the whole Python process: `pickle` and `copy.deepcopy`, which otherwise refuse a read-only mapping, then accept any read-only mapping in that process and write it as a new read-only mapping over a copy of its entries.
+Within Python a version, and so a trellis of versions, is written and read back by the standard `pickle`, the form in which `multiprocessing` and `mpi4py` send an object from one process to another: what is read back equals what was written, and computes its answers again when they are asked for. A copy made by `copy.copy` or `copy.deepcopy` and a stage saved by `pickle` hold the specification and drop the supplied results: a numerical read on either is refused under the rule `supplied-result` until the results are supplied again ([Solutions at the perches](../../11-solutions-at-the-perches.md#5-bindings-and-copies) §5). Importing the module `bellman.native.hypergraphs`, which nearly every public name of the package imports (`load_stage`, `load_trellis`, the error classes and a bare `import bellman` do not) and which reading such a pickle imports, registers with the standard module `copyreg` a rule for `types.MappingProxyType` that holds in the whole Python process: `pickle` and `copy.deepcopy`, which otherwise refuse a read-only mapping, then accept any read-only mapping in that process and write it as a new read-only mapping over a copy of its entries.
 
 From a shell, `python -m bellman applications/portfolio-choice/declaration/stages/cons/cons.bl` prints the printed view of §3; `--encoding` prints the encoding, `--dossier` the printed answers of the stage with its source, and `--refusals` the catalogue of refusals. A command that succeeds exits with status zero; a refused stage exits with status one and its explanation.
 
-### 5.1 Supplied continuation fields
+<a id="51-supplied-continuation-fields"></a>
 
-`stage.check_inputs(values)` checks the fields received at the continuation perch. The mapping names every external input exactly as its owning backward header writes it: `V[>]` keeps its mark, while a kept name such as `L` stays bare. Fields produced inside the stage are excluded. Selecting a method does not change these declared requirements.
+### 5.1 Supplied continuation variables
 
-A field typed `!cnst` receives its whole value. A scalar or finite table is checked against its declared set, using calibrated parameters and supplied constants where its bounds read them. For example:
+`stage.check_inputs(values)` checks the variables received at the continuation perch. The mapping holds one entry for each external input, keyed by the input's function reading, `stage.cntn["V"].func` for the continuation value, which is the key that `supply` takes for the same object ([Variables and functions](01a-variables-and-functions.md) §5). Variables produced inside the stage are excluded. Selecting a method does not change these declared requirements.
+
+A variable typed `!cnst` receives its whole value. A scalar or finite table is checked against its declared set, using calibrated parameters and supplied constants where its bounds read them. The stage below takes in minimum human wealth at its continuation perch, as the buffer-stock stage does:
 
 ```python
+from bellman.refusals import ConstructionError
 from bellman.stage import elaborate_text
 
 bound = elaborate_text("""@stage: bound
-[id=cntn_to_dcsn, (L : (-inf, 0] @ !vlu @ !cnst) : !cntn
-    -> (B : ℝ @ !vlu @ !cnst) : !dcsn] {
-    B = L
+[id=cntn_to_dcsn, (h_min[>] : ℝ₊ @ !vlu @ !cnst) : !cntn
+    -> (h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {
+    h_min = h_min[>]
 }
 """, "bound.bl")
-assert bound.check_inputs({"L": -2}) == ()
+print(bound.check_inputs({bound.cntn["h_min"].func: 2.0}))
+try:
+    bound.check_inputs({bound.cntn["h_min"].func: -2.0})
+except ConstructionError as refusal:
+    print(refusal)
 ```
 
-Supplying `L = 2` raises `ConstructionError`, naming `L` and its declared set. Missing and unknown names also raise `ConstructionError`. These failures use the rule [`continuation-input`](../../reference/refusals.md#continuation-input). The check preserves the supplied mapping, arrays and other values.
+```text
+()
+bound.bl: address 'inputs.h_min[>]': Continuation input h_min[>]: the value -2.0 lies outside the declared set ℝ₊. (rule continuation-input)
+```
 
-An ordinary value field receives a function of its declared state coordinates. For the consumption stage used above:
+The empty tuple means that the declarations decided every check on the value supplied. A value outside the declared set raises `ConstructionError`, naming the input and its declared set; a missing input and a key that is no function reading of an input also raise `ConstructionError`. These failures use the rule [`continuation-input`](../../reference/refusals.md#continuation-input). The check preserves the supplied mapping, arrays and other values.
+
+An ordinary value input receives a function of its declared state coordinates. For the consumption stage used above:
 
 ```python
-conditions = stage.check_inputs({"V[>]": lambda a: 0.0})
+conditions = stage.check_inputs({stage.cntn["V"].func: lambda a: 0.0})
 for condition in conditions:
-    print(condition)
+    print(condition.status, condition.explanation)
+```
+
+```text
+required The representing function for V[>] must be measurable on its declared domain, depend only on (a) in that order, and take values in [-inf, inf).
 ```
 
 The returned conditions remain `required`: the checker does not evaluate the function or prove its domain, range, dependence or measurability. A fixed callable supplied as the whole value of a function-valued constant likewise leaves membership unresolved. An empty tuple means that the supplied representation decided all input checks; it proves nothing about the stage's other conditions.
 
 `stage.obligations()` lists the input requirements before data are supplied. Checking data does not change that list or any binding. Numerical callers retain the returned conditions and pass the same mapping to [a builder's `kernels(inputs=values)`](04-builder.md#5-the-kernels-of-a-builder) before constructing grids or numerical operators.
 
-## 6 What each check establishes
+<a id="52-quantity-lookup"></a>
+
+### 5.2 Variable lookup
+
+Read a variable by its name at a perch, for example `stage.cntn["V"]` for continuation value. Its address gives the population variable, the representing function and the ordered state coordinates. Read an authored function such as utility in the definitions table. [Variables and functions](01a-variables-and-functions.md) · [The definitions table](08-definitions.md)
+
+`check_inputs` checks the complete continuation input mapping. `supply` attaches an individual result to a stage that holds its calibration, its methods and its settings, and returns that stage. [Solutions at the perches](../../11-solutions-at-the-perches.md)
+
+## 6 Scope of each check
 
 | Check | What it establishes | Where it is reported |
 |---|---|---|
 | Parsing | The file is written in the grammar of the language. | A `ConstructionError` under the rule `syntax`, with the line and a mark under the column. |
 | Construction | The declarations, the block headers and the equations satisfy the rules by which a stage is constructed. | A `ConstructionError` that names the rule and the item of the file. |
 | The analytic conditions | That the declared sets contain the values and that each expectation is finite; the stage states no condition on whether a maximum is attained. | `stage.obligations()`, each condition required or established; construction establishes none that the declarations do not settle. |
+| Supply | That the submitted objects meet the package's address and representation checks. | `stage.supply`, under `supplied-result`. |
 | The numerical checks | That a chosen routine approximates the solution adequately. | Outside the package, with the routine. |
 
-Success at one level establishes none of the levels below it: a stage that is constructed has solved no household problem.
+Success at one check establishes none of the checks below it: a stage that is constructed has solved no household problem.

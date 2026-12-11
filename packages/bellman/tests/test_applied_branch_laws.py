@@ -6,6 +6,7 @@ import pytest
 from bellman.distributions.families import numeric_value
 from bellman.fold.stage_fold import stage_blocks_of
 from bellman.stage import elaborate_text
+from bellman.stage.binding_verbs import configure, methodize
 from bellman.syntax.source import to_source
 
 MORTALITY = """\
@@ -43,42 +44,28 @@ def test_applied_categorical_weights_are_arguments_of_the_value_kernel(use_funct
     if use_function:
         text = text.replace("s : {survive, die}", "prob(t : Ages) := p[t]\ns : {survive, die}")
         text = text.replace("p[_time]", "prob(_time)")
-    stage = (
-        elaborate_text(text, "mortality.bl")
-        .methodize({})
-        .calibrate({"p": [0.9, 0.6]})
-        .configure({})
+    stage = configure(
+        methodize(elaborate_text(text, "mortality.bl"), {}).bind({"p": [0.9, 0.6]}), {}
     )
     original = to_source(stage_blocks_of(stage).owners[0].term)
     for age, probability in ((0, 0.9), (1, 0.6), (0, 0.9)):
-        supplied = {"V[>]": lambda a: 7.0, "age": age}
+        supplied = {stage.cntn["V"].func: lambda a: 7.0, stage.cntn["age"].func: age}
         records = stage.builder["cntn", "dcsn"].kernels(inputs=supplied)
-        value = next(
-            piece
-            for identity, piece in records.output_kernels["Aggregation"].items()
-            if identity.field == "V"
-        )
-        arguments = {"age": age, "V≻": 7.0, "a_m": 3.0}
-        result = value.function(
-            *(arguments[name] for name in value.arguments), *value.parameter_values
-        )
+        value = records["Aggregation"]["V"]
+        arguments = {"age≻": age, "V≻": 7.0, "a_m": 3.0}
+        result = value.func(*(arguments[name] for name in value.arguments))
         assert result == pytest.approx(probability * 7 - (1 - probability) / 4)
-        assert value.arguments.count("age") == 1
-        assert "_time" not in str(value.kernel)
+        assert value.arguments.count("age≻") == 1
+        assert "_time" not in value.math
 
         derivative = next(piece for piece in records.pieces if piece.kind == "Derivative")
         law = records.laws[derivative.key]
         weights = tuple(numeric_value(item, {}) for item in law.declarations[0].term.args[0].items)
-        arguments = {"a_m": 3.0, "D_{a_2}V[>]": 2.0}
+        arguments = {"a_m": 3.0, "D_{a_2}V≻": 2.0}
         components = []
         for label in ("survive", "die"):
             arguments["s"] = label
-            components.append(
-                derivative.function(
-                    *(arguments[name] for name in derivative.arguments),
-                    *derivative.parameter_values,
-                )
-            )
+            components.append(derivative.func(*(arguments[name] for name in derivative.arguments)))
         assert np.dot(weights, components) == pytest.approx(
             probability * 2 + (1 - probability) / 16
         )

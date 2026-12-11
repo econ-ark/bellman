@@ -97,8 +97,8 @@
 // Arrival`, `∼ Decision`, `≻ Continuation`, each with its hover (spec 0.4
 // §5.5; design pass 6 §§3.1 and 3.7, AAS, L-D24), each holding its groups
 // (one, or one per branch and `all branches` in the continuation table of
-// a branching stage, each under its heading, `cntn · d = keep`, AMD-MI-002
-// §5 rule 2), each group a table headed `Field`, `Set` and `Role`, each
+// a branching stage, each under its heading, `cntn · d = keep`), each
+// group a table headed `Field`, `Set` and `Role`, each
 // head with its hover, of its rows whose last row is the box `add field`:
 // its entries `New field` and `Set` and its role select in the table's
 // three columns, and `+`, the icon button of VSCode Elements that draws
@@ -150,7 +150,7 @@
 //                 (`set` or `role`, the row of `identity`) or box (`add`,
 //                 its entries) the group draws in the refusal's color while
 //                 the refusal stands; its sentence stands in the list under
-//                 the error mark (AMD-MI-002 §6a rule 1)
+//                 the error mark
 //   selected      the selected initial-diagram node's identity, or null
 //   named         {identity: sentence}: the fields a refusal of the open
 //                 file names, each with the refusal's sentence, whose rows

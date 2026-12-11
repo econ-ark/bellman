@@ -15,7 +15,7 @@ topic: [calculus]
 # Periods and the trellis
 
 > [!summary]
-> A trellis is a diagram of periods joined by connections. Each period takes a tuple of continuation fields and returns a tuple for the preceding period. Repeated modular declarations share one family of operators; their supplied fields may differ. Finite-horizon recursion starts from terminal data, while a stationary problem requires a fixed point of all the fields sent backward.
+> A trellis is a diagram of periods joined by connections. Each period takes the tuple of representing functions of its continuation variables and returns the tuple for the preceding period. Repeated modular declarations share one family of operators; their supplied inputs may differ. Finite-horizon recursion starts from terminal data, while a stationary problem requires a fixed point of all the backward inputs.
 
 > [!info]- Relationship with other documents
 > **Builds on** — [Stage composition](./07-stage-composition.md) defines compatible within-period connections; [Kinds and sorts](./APPX-D-KINDS-AND-SORTS.md) §6 defines the partial operators and their domains.
@@ -26,25 +26,25 @@ topic: [calculus]
 
 ## 1 Period declarations
 
-A **period** contains stages and their connections. A **stage occurrence** is one use of a stage declaration. Its fields keep their stage-local names. Within one period, stages that declare the same parameter name share that parameter coordinate and must state compatible declared sets.
+A **period** contains stages and their connections. A **stage occurrence** is one use of a stage declaration. Its variables keep their stage-local names. Within one period, stages that declare the same parameter name share that parameter coordinate and must state compatible declared sets.
 
 In a general trellis, parameter coordinates may differ between periods. A **modular model** has the stricter meaning of [Modularity](./APPX-H-MODULARITY.md): every occurrence takes calibration from the sources recorded by its declaration, with no rule addressed to its position. Methods and settings lie outside this condition. Distinct occurrence objects may therefore share one declared family of mathematical operators without sharing mutable data.
 
-A fixed declaration has no date argument. A quantity such as age is supplied as a field. A fixed wage table or function read at that age can consequently give different wages at different uses of one operator.
+A fixed declaration has no date argument. A stage can take age as a continuation input. A fixed wage table or function read at that age can consequently give different wages at different uses of one operator.
 
 <a id="2-inter-period-connectors"></a>
 
 ## 2 Inter-period connections
 
-An **inter-period connection** joins one period's continuation state to the following period's arrival state. It also pairs the value-type fields sent backward by the following period with the fields required by the earlier one. The pairing preserves each local name and computes no economic transformation. A transformation belongs in a stage equation.
+An **inter-period connection** joins one period's continuation state to the following period's arrival state. It also pairs the variables of value type sent backward by the following period with the variables required by the earlier one. The pairing preserves each local name and computes no economic transformation. A transformation belongs in a stage equation.
 
-For a state-coordinate map $\varphi$, a backward representing function $f$ becomes $f\circ\varphi$ on the preimage of its domain. A constant remains a constant. The supplied declared set and dependence must satisfy the recipient's requirements. A complete route also requires the joint forward law; marginal laws alone do not determine it.
+For a state-coordinate map $\varphi$, a backward representing function $f$ becomes $f\circ\varphi$ on the preimage of its domain. A constant remains a constant. The supplied declared set and dependence must satisfy the recipient's requirements. A complete route, the map from one ordered continuation state to the next ordered arrival state ([Stage composition](./07-stage-composition.md)), also requires the joint forward law; marginal laws alone do not determine that law.
 
 <a id="3-the-trellis"></a>
 
 ## 3 The map on pairs
 
-Let $\varsigma\in\mathsf P$ collect the state-independent fields whose backward equations read only those fields and parameters. Their period update is a partial map $\tau$. Let $v\in\mathsf B_\varsigma$ collect the other representing functions. Include the connection to the earlier period in $\mathbb T_\varsigma$. The **map on pairs** is
+Let $\varsigma\in\mathsf P$ collect the values of the state-independent variables whose backward equations read only those variables and parameters. Their period update is a partial map $\tau$. Let $v\in\mathsf B_\varsigma$ collect the other representing functions. Include the connection to the earlier period in $\mathbb T_\varsigma$. The **map on pairs** is
 
 $$
 \Phi(\varsigma,v)=(\tau\varsigma,\mathbb T_\varsigma v).
@@ -70,7 +70,7 @@ $$
 \mathbb T_{\varsigma^*}v^*=v^*.
 $$
 
-Thus every field sent backward must be fixed. An age update that subtracts one has no fixed point. Existence, uniqueness and convergence require separate assumptions.
+Thus every input sent backward must be fixed: the values $\varsigma^*$ and the representing functions $v^*$. An age update that subtracts one has no fixed point. Existence, uniqueness and convergence require separate assumptions.
 
 For seasonal declarations, list their maps in backward order as $\Phi_1,\ldots,\Phi_m$. A fixed point of $\Phi_m\circ\cdots\circ\Phi_1$ gives the cycle, provided every application is defined. When the seasonal maps all equal $\Phi$, the composite is $\Phi^m$.
 
@@ -84,13 +84,15 @@ A supplied constant can select a shock law or a forward transition. Repeated mod
 
 <a id="6-composition-as-identification-of-fields"></a>
 
-## 6 Field identification
+<a id="6-field-identification"></a>
 
-A **field** is a declared random quantity, and its **representing function** gives its value at a state on a specified domain. Neither a declared set nor a pairing establishes square integrability. [Fields, functions and types](./04-fields%2C%20functions%20and%20types.md) states these distinctions.
+## 6 Variable identification
+
+In a compatible realization, each state coordinate and each control, and under the conditions of P12 each **variable** of value type, is measurable with respect to the information of its perch ([Kinds and sorts](./APPX-D-KINDS-AND-SORTS.md) §§5 to 7). When the variable has a version measurable in the information generated by the state of its perch, its **representing function** gives the value at each state in its domain ([Kinds and sorts](./APPX-D-KINDS-AND-SORTS.md) §6). Neither a declared set nor a pairing establishes square integrability. [Variables, functions and types](./04-fields%2C%20functions%20and%20types.md) states these distinctions.
 
 Equal names and compatible sets do not by themselves establish the intended economic identification. Assets and age may both be nonnegative while having different meanings. A connection records the chosen pairing; the model must justify its units and information. Under that interpretation, the paired state coordinates agree almost surely. A nonidentity transformation instead requires an authored measurable equation.
 
-The initial joint arrival law must assign probability one to the first period's admissible arrival set. Terminal data must meet the last period's input requirements. These are separate conditions on the two ends of the trellis, not fields of its declaration.
+The initial joint arrival law must assign probability one to the first period's admissible arrival set. Terminal data must meet the last period's input requirements. These are separate conditions on the two ends of the trellis, not variables of its declaration.
 
 <a id="see-also"></a>
 

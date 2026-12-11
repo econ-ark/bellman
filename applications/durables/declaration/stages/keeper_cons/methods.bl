@@ -9,8 +9,8 @@
 # and of its two stated derivatives on the grid of cash on hand and housing.
 # The three lines of keeper_cons_egm.bl are written as the block file wrote
 # them, the identification line cons_choice, c = c[>], included: with !egm in
-# the slot they stand in place of the maximization at the operative level, and
-# stage.declared keeps the maximization (proposal §4 rule 5, D8). The two YAML
+# the slot they are lines of the policy block in the methodized stage, and the
+# maximization stays in the block as a line marked !doc. The two YAML
 # entries on the value and on the marginal Evaluation carry equal settings and
 # the marginal Evaluation holds two derivatives, so one unrefined entry
 # represents the value and both derivatives. Each grid is the

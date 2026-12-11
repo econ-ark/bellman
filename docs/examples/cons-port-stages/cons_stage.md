@@ -5,9 +5,11 @@ topic: [applications]
 ---
 # cons_stage
 #no-port-cons
+> Source: the stage file `port-with-shocks/library/cons_stage.yaml` of the [earlier dolo-plus YAML design](../index.md), abridged, with the file's word `mover` written as `builder`; the file is no longer in the repository. The recorded YAML of the fixed reference, `applications/cons-port/reference/legacy/syntax/stages/cons/cons_stage.yaml`, writes the stage in later blocks, with the steps of the endogenous grid method in a block `policy`, and the current stage file is `applications/cons-port/declaration/stages/cons/cons.bl`.
+
 **Deterministic consumption stage (EGM-compatible).**
 
-This stage models the consumption choice given cash-on-hand. It's designed to be compatible with the Endogenous Grid Method (EGM).
+This stage states the consumption choice given cash on hand, in a form suited to the endogenous grid method (EGM).
 
 ## Stage Structure
 
@@ -121,15 +123,19 @@ The `cntn_to_dcsn_builder` contains multiple sub-equations for EGM:
 | Sub-equation | Purpose |
 |--------------|---------|
 | `Bellman` | Standard value function recursion |
-| `InvEuler` | Inverse Euler equation: `c = (β * dV)^(-1/ρ)` |
+| `InvEuler` | Inverse Euler equation, candidate consumption at each savings point `a`: `c[>] = (β*dV[>])^(-1/ρ)` |
 | `MarginalBellman` | Envelope condition: `dV = u'(c)` |
-| `cntn_to_dcsn_transition` | Reverse state: `m = a + c` |
+| `cntn_to_dcsn_transition` | Reverse state, the cash on hand at which the candidate is chosen: `m_d[>] = a + c[>]` |
+
+The candidate `c[>]` is a function of savings `a`, and the consumption policy is a function of cash on hand `m_d`: the pairs `(m_d[>], c[>])` give the policy at the cash on hand of each savings point.
 
 ### Marginal Values
 
-The `values_marginal` group declares shadow values `dV` (with perch tags) used by EGM. These represent marginal utility of wealth at each perch.
+The `values_marginal` group declares the marginal values `dV[<]`, `dV` and `dV[>]`, the derivatives of the value functions at the three perches with respect to each perch's state, which EGM uses. By the envelope condition, the marginal value at decision equals the marginal utility of consumption.
 
 ### Slot Map
 
-- Input: `m` (cash-on-hand)
-- Output: `a` (post-consumption assets)
+The `slot_map` of the `dolo_plus` block names the states by which this stage connects to others:
+
+- Input: `m` (cash on hand, the arrival state)
+- Output: `a` (post-consumption assets, the continuation state)

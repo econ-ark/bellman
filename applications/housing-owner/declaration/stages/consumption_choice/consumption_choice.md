@@ -39,8 +39,9 @@ walkthrough page is still to be written.
   `H_c`, reading the derivative of the continuation value by the term
   `D_{a_nxt}V[>]`, the endogenous grid `w[>] = a_nxt + c[>]`, and
   `c = c[>]` in the spelling of the portfolio corpus; with the solution
-  method on the builder these lines stand in place of the maximization at
-  the operative level, and the declared level keeps the maximization.
+  method on the builder these lines are the lines of the policy block in
+  the methodized stage, the stage that methodization gives, and the
+  maximization stays in the block as a documentation line marked `!doc`.
 - Statement ids follow the corpus convention (`optimality`, `InvEuler`,
   `regrid`, `cons_choice`).
 - The inverse-Euler exponent is carried verbatim from the source YAML;

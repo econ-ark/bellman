@@ -20,7 +20,7 @@ note, the quote shortens it to `...`.
 
 ## Perches
 
-| Perch | What the household knows | Fields |
+| Perch | What the household knows | State coordinates |
 |---|---|---|
 | Decision | Cash, the housing size chosen, this period's income; consumption is chosen here. | `w_d`, `H_d`, `y_d` |
 | Continuation | Savings, the house held, this period's income. | `a_nxt_o`, `H_nxt_o`, `y_nxt_o` |
@@ -48,7 +48,7 @@ constraint.
 
 The stage has no arrival perch: it is entered at its decision perch, which
 holds what the stage before it leaves, the period's connector joining that
-stage's continuation fields `w_own`, `H_own` and `y_own` to the decision states named here. The
+stage’s continuation coordinates `w_own`, `H_own` and `y_own` to the decision states named here. The
 decision-to-continuation transition is the budget, and its header types the
 decision states:
 
@@ -76,7 +76,7 @@ The first backward block is the Bellman line:
 The continuation value is the arrival value of the next period's tenure
 stage, which already holds the expectation over next period's income, so no
 expectation is written here. The housing size the aggregator reads is the
-decision-perch field `H_d`, the size chosen in the housing stage.
+decision state coordinate `H_d`, the size chosen in the housing stage.
 
 The line the methods file appends to this builder's block `cntn_to_dcsn`, whose
 header types the representations of the value and of this derivative on the cash
@@ -108,8 +108,9 @@ utility and discounted continuation value over the feasible set. The methods
 file types the endogenous grid method on the policy builder, in the header of
 its block `policy`, and appends to that block three statements, which are one
 way of computing the control, not a second definition; with `!egm` in the method
-component they stand in place of the maximization at the operative level, and
-`stage.declared` keeps the maximization:
+component they are the lines of the block in the methodized stage, the stage
+that methodization gives, and the maximization stays in the block as a
+documentation line marked `!doc`:
 
 ```bl
 [id=policy, policy.method : !egm(upper_envelope=upper_envelope,
@@ -170,6 +171,8 @@ not hold, and the candidates on the segment at each threshold are supplied by
 the method, as Box 3 of the paper describes.
 
 ## Elaboration
+
+The [run of 14 September 2026](../../../economics.md#elaboration) recorded this output.
 
 ```text
 applications/housing-renting/declaration/stages/owner_cons/owner_cons.bl: ElaboratedStage('owner_cons', symbolic)

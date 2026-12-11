@@ -5,13 +5,13 @@ topic: [applications]
 ---
 # Examples
 
-The examples below include individual stages and applications that compose several stages into periods. A stage is one decision episode, with its arrival state, shocks, transitions, constraints and preferences. An application specifies one or more stage occurrences, each a stage file placed at one position of a [period](../wiki/period.md), and the [connectors](../wiki/connector.md) that pair their fields without renaming them. A [trellis](../wiki/trellis.md) is a diagram of periods joined by these connections.
+The examples below include individual stages and applications that compose several stages into periods. A stage is one decision episode, with its arrival state, shocks, transitions, constraints and preferences. An application specifies one or more stage occurrences, each a stage file placed at one position of a [period](../wiki/period.md), and the [connectors](../wiki/connector.md) that pair a continuation output with an arrival input while preserving their local names. A [trellis](../wiki/trellis.md) is a diagram of periods joined by these connections.
 
-Each stage is structured around three **perches** — information sets at which the agent's state is observed:
+Each stage has three named [perches](../wiki/perch.md). The information available at each determines what can be used there.
 
-- **Arrival** — the agent enters with the states of the arrival perch (e.g., beginning-of-period assets before shocks resolve).
-- **Decision** — shocks have resolved; the agent observes states and chooses controls.
-- **Continuation** — the decision has been made; the states of the continuation perch (e.g., end-of-period savings) carry forward.
+- **Arrival** — the incoming state is given before this stage’s shocks or actions. In a saving problem this may be beginning assets.
+- **Decision** — the agent chooses controls using the information available at decision. Later shocks may still affect the outcome.
+- **Continuation** — after the stage’s shocks and actions, the declared continuation state, such as end-of-period savings, is available to the next stage.
 
 Current stages are authored in `.bl` stage files. Application files place those stages in periods and supply their calibration, settings and methods. Several pages in this directory record the earlier dolo-plus YAML design; they remain as historical examples and do not state the current source format.
 
@@ -33,7 +33,7 @@ The formal MDP pages state selected examples as Markov decision processes (MDPs)
 |:------|:-----------|:-------|:------------|:-----------|
 | **Consumption-Savings IID** | Single-stage consumption choice with IID income shock, solved by the endogenous grid method (EGM) | 1 | [Historical YAML](cons-iid/consumption_savings_iid.md) | [MDP](formal-mdps/cons_savings_iid_mdp.md) |
 | **Buffer Stock (Normalized)** | Carroll (2024) buffer stock model normalized by permanent income; permanent and transitory shocks with unemployment risk | 1 | [Stage](buffer-stock/buffer_stock.md) | — |
-| **Perfect Foresight (CRRA)** | Consumption-savings without uncertainty, normalized by permanent income: the buffer stock stage without its income shocks, solved in closed form and by the endogenous grid method, and the two solutions compared | 1 | [Stage](consumption-perfect-foresight-crra/perfect_foresight.md) | none |
+| **Perfect Foresight (CRRA)** | Consumption-savings without uncertainty, normalized by permanent income: the buffer stock stage without its income shocks, solved in closed form and by the endogenous grid method, and the two solutions compared | 1 | [Stage](consumption-perfect-foresight-crra/perfect_foresight.md) | — |
 | **Housing adjustment** | Keep or adjust housing, followed by consumption and saving; adjustment also chooses the new housing stock | 3 + terminal | [Application](housing-frictions/index.md) | — |
 | **Pensions and retirement** | Consumption and pension contributions precede the choice of whether to retire next period | 3 + terminal | [Application](pension-retirement/index.md) | — |
 | **Housing Owner** | Two-stage discrete housing choice + continuous consumption; branching stage | 2 | [Historical YAML](housing_renting/housing_owner.md) | [housing](housing_renting/housing_choice_mdp.md), [cons](housing_renting/housing_cons_choice_mdp.md) |
@@ -43,7 +43,7 @@ The formal MDP pages state selected examples as Markov decision processes (MDPs)
 
 ### Portfolio-consumption stages
 
-The portfolio-consumption family illustrates the core idea of Bellman calculus: the same stage building blocks compose into [four period configurations](cons-port-stages/port_with_shocks.md), each a valid economic model. Only the wiring changes.
+The portfolio-consumption family illustrates the core idea of Bellman calculus: the same stage building blocks compose into [three period configurations](cons-port-stages/port_with_shocks.md), each a valid economic model. Only the wiring changes.
 
 | Stage | Description | Historical source page | Formal MDP |
 |:------|:-----------|:-----------------------|:-----------|
@@ -51,7 +51,7 @@ The portfolio-consumption family illustrates the core idea of Bellman calculus: 
 | **port_stage** | Portfolio allocation with correlated shocks | [Historical YAML](cons-port-stages/port_stage.md) | [MDP](cons-port-stages/port_stage_mdp.md) |
 | **noport_stage** | No-portfolio-choice income stage | [Historical YAML](cons-port-stages/noport_stage.md) | [MDP](cons-port-stages/noport_stage_mdp.md) |
 
-See also: [Solving via conjugation](cons-port-stages/solving-conjugates.md) — how semi-conjugacy relates the four period configurations.
+See also: [Solving via conjugation](cons-port-stages/solving-conjugates.md) — how semiconjugacy relates the two orders of the portfolio and consumption stages.
 
 ## Notebooks
 

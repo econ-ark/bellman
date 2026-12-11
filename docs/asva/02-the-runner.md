@@ -54,7 +54,7 @@ for test in tests:
 
 ## 3 Tests over several axes
 
-`param_grid(**axes)`, from `asva.run.sweep`, returns the Cartesian product of named lists of values as a list of dictionaries, the last axis varying fastest. A test set over several axes writes each dictionary of the product into a bundle:
+`param_grid(**axes)`, from `asva.run.sweep`, returns the Cartesian product of named lists of values as a list of dictionaries, the last axis varying fastest. A test set over several axes writes each dictionary of the product into a bundle. The two axes below are of different kinds: the discount factor β is a parameter of the economic model, and `n_a`, the number of points of the savings grid, is a numerical setting:
 
 ```python
 from asva.run.sweep import param_grid

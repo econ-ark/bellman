@@ -1,29 +1,20 @@
-"""What a stage and each of its pieces denote (AMD-SG-021 §§2.2, 3): the
-dispatch, which reads what a piece is and answers the record its card prints
-(`denotation`, `denotation_of` and the `denotation_of_*` functions, with
-`card`, the printed card); the signature of a piece (`box_signature`,
-`graph_signature`); and the records themselves, made clause by
-clause in the order a card prints them: the title, the wires, the kernel, the
-at and where clauses, the coordinate, the method and the declarations, then
-the cards of the definitions and the last step on every record. A record is
-derived from the constructed stage and is independent of it once made.
+"""What a stage and each of its pieces denote: the dispatch, which reads what a
+piece is and answers the record its card prints; the signature of a piece; and
+the records themselves, made clause by clause in the order a card prints them.
 
-Each record is kept for the version it was asked of, and so are the
-identities each term of a record reads and the objects each identity
-reaches, which a card's `definitions` block lists (`_kept_for`,
-`versions.kept_answer`): a version is immutable, so a card printed again is
-printed from the record made the first time. None of these answers is kept
-through a binding (`versions.CARRIED`), since a card prints the bindings and
-the source of its own version.
+A record is derived from the constructed stage and is independent of it once
+made. Each record is kept for the version it was asked of, and so are the
+identities each term of a record reads and the objects each identity reaches:
+a version is immutable, so a card printed again is printed from the record
+made the first time.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections.abc import Mapping
-import dataclasses
 from dataclasses import replace
-from types import MappingProxyType
 from typing import NamedTuple
 
 from discopy.frobenius import Bubble
@@ -57,22 +48,27 @@ from bellman.fold.block_lines import (
     doc_lines,
     field_role,
     header_wire_sorts,
-    perches_of,
 )
 from bellman.fold.derived_parameters import derived_values
 from bellman.fold.stage_names import StageNames, branches_of
 from bellman.fold.wire_terms import term_nodes
+from bellman.native.hypergraphs import Block
 from bellman.native.identity import Identity, box_identity, piece_identity
-from bellman.native.labels import box_label, is_wiring, italic, value_aggregations_of
+from bellman.native.labels import (
+    box_label,
+    function_name,
+    is_wiring,
+    italic,
+    value_aggregations_of,
+)
 from bellman.native.predicates import Compare
-from bellman.native.records import Definition, typing_text
+from bellman.native.records import DEFINITION_KIND_WORDS, Definition, typing_text
 from bellman.native.versions import kept_answer, stored
 from bellman.refusals import METHOD_CONDITIONS, NotConstructed, TargetError
 from bellman.stage.boxes import (
     box_obligations,
     boxes_inside,
     builder_rows_of,
-    is_block,
     methods_bound_within,
     methods_of_line,
     methods_within,
@@ -85,7 +81,9 @@ from bellman.stage.builder_pairs import arrow, builder_pairs
 from bellman.stage.carriers import (
     coordinate_domain,
     declared_set_term,
+    definition_kernel,
     definition_type,
+    perch_states_of_constant,
     policy_carrier,
     product,
     wire_type,
@@ -98,7 +96,6 @@ from bellman.stage.defining_expressions import (
     distribution_symbol,
     law_outputs_read,
     law_outputs_rule,
-    local_abbreviation,
     observable_set,
     observable_set_rule,
     operator_expression,
@@ -114,9 +111,7 @@ from bellman.stage.grains import (
     answering_row,
     answers_function_set,
     block_id_of,
-    bound_blocks,
     chain_order,
-    declared_definitions,
     derived_graph_at_grain,
     graph_of,
     graph_refusal,
@@ -127,15 +122,19 @@ from bellman.stage.grains import (
     wire_table,
 )
 from bellman.stage.inventory import address_of, block_arrow, direction_entries
-from bellman.stage.kernel_records import aggregator_kernel, kernel_record, law_of_motion_kernel
+from bellman.stage.kernel_records import (
+    aggregator_kernel,
+    kernel_record,
+    law_of_motion_kernel,
+)
 from bellman.stage.kernels import affine, conditioning, coordinates_of, integrated_shocks
-from bellman.stage.levels import declared_version, is_declared_version, source_texts
+from bellman.stage.levels import source_texts
 from bellman.stage.places import block_box, components_of_box
-from bellman.stage.stage_answers import descriptions, fields, obligations, source_spans
+from bellman.stage.stage_answers import descriptions, obligations, source_spans, variables
 from bellman.stage.term_operations import reference_term, tuple_term
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, DECISION, PERCH_MARK, VALUE_ROLES
+from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, DECISION, VALUE_ROLES
 from bellman.typing import typed_expressions as S
 from bellman.typing.primitive_definitions import primitive_definition
 from bellman.typing.typed_expressions import WireType
@@ -145,23 +144,22 @@ from bellman.typing.typed_expressions import WireType
 
 def _kept_for(stage, key, held, compute):
     """The answer `compute` gives, kept for this version under `key` and the
-    `id` of each object of `held`, the box, the definition record or the term
-    the answer is of (`versions.kept_answer`). Each object is kept beside its
-    answer, so that no other object takes its `id` while the answer is kept.
-    No key is among `versions.CARRIED`, so a stage computes these answers
-    again after a binding: a card prints the bindings and the source of its
-    own version."""
+    `id` of each object of `held`."""
+    # each object is kept beside its answer, so that no other object takes its
+    # `id`; no key is among `versions.CARRIED`, since a card prints the
+    # bindings and the source of its own version
     return kept_answer(stage, key + tuple(id(item) for item in held), lambda: (held, compute()))[1]
 
 
 # --- the denotation of a stage and of a piece ---
 
 
-def denote(stage):
+def denotation_of_stage(stage):
     """The stage's backward and forward builders-graph denotations, under those
-    two direction names. A refused direction carries its refusal instead.
-    The printed answer is the same mathematical record a caller reads, kept
-    for the version.
+    two direction names, which `stage.math` answers. A refused direction
+    carries its refusal instead. The printed answer is the same mathematical
+    record a caller reads, made from the cards of the two graphs, which the
+    version keeps.
 
     See `docs/Bellman-Sym/API/stage/05-piece.md` §1."""
 
@@ -172,7 +170,7 @@ def denote(stage):
             if held is not None:
                 # the graph answers the record whose printed form is its
                 # REFUSED sheet, and the stage's own answer is one line that
-                # names the rule and points to GRAPHS (AMD-SG-021 §2.1)
+                # names the rule and points to GRAPHS
                 shown.append((word, f"refused under {held.diagnostic['rule']}; see GRAPHS"))
                 continue
             try:
@@ -186,16 +184,15 @@ def denote(stage):
             ),
         )
 
-    return kept_answer(stage, "stage denotation", compute)
+    return compute()
 
 
 def card(stage, box):
-    """The printed card of a box or a definition of this version, as a string
-    (AMD-SG-021 §3): the title block of the piece and, beneath it under no
+    """The printed card of a box or a definition of this version, as a string:
+    the title block of the piece and, beneath it under no
     label, the statement of what it denotes. It is the printed form of the
-    record `denote()` answers, `str(denotation_of(stage, box))`, and is
-    the implementation beneath the card, bound as no method of the stage
-    (AMD-SG-010 §4).
+    record `math` answers, `str(denotation_of(stage, box))`, and is
+    the implementation beneath the card, bound as no method of the stage.
 
     `box` is a box or a definition record of this version, or the unambiguous
     name of one; a box or record of another version, a name that names nothing
@@ -206,12 +203,12 @@ def card(stage, box):
 
 
 def denotation_of(stage, box):
-    """What one box or definition of this version denotes, as the record of
-    AMD-SG-021 §2.2 whose printed form is its card: an `OperatorCard` for a
+    """What one box or definition of this version denotes, as the record
+    whose printed form is its card: an `OperatorCard` for a
     primitive operator, a `Composite` for a builder or a sub-builder, an
     `AuthoredCard` for a block, an authored line or an initial diagram, and
     a `DefinitionCard` for another record of the definitions table. Every
-    handle's `denote()` and `__str__` pass through this function or through
+    handle's `math` and `__str__` pass through this function or through
     the one for its own level."""
     derived = derived_graph_at_grain(stage, box)
     if derived is not None:
@@ -222,17 +219,17 @@ def denotation_of(stage, box):
     if isinstance(target, Bubble):
         return (
             denotation_of_block(stage, target)
-            if is_block(target)
+            if isinstance(target, Block)
             else denotation_of_builder(stage, target)
         )
     if kind_of(target) is None:
-        return denotation_of_definition(stage, stage.definitions[target.name], target)
+        return denotation_of_definition(stage, stored(stage, "definitions")[target.name], target)
     return denotation_of_operator(stage, target, entry)
 
 
 def denotation_of_operator(stage, box, entry=None):
-    """What a primitive operator denotes, as the `OperatorCard` record of
-    AMD-SG-021 §2.2: the mapping with its image, the typed wires, the
+    """What a primitive operator denotes, as the `OperatorCard` record:
+    the mapping with its image, the typed wires, the
     feasibility, the kernel with the statements it denotes and the objects
     they denote, the hypotheses, the conditions and, on a methodized version,
     the method bound within the piece. The record's printed form is the
@@ -245,8 +242,8 @@ def denotation_of_operator(stage, box, entry=None):
 
 
 def denotation_of_builder(stage, box):
-    """What a builder or a sub-builder denotes, as the `Composite` record of
-    AMD-SG-021 §2.2, built by `_composite` from its pieces' own records and
+    """What a builder or a sub-builder denotes, as the `Composite` record,
+    built by `_composite` from its pieces' own records and
     the wiring; kept for the version by the bubble."""
 
     def compute():
@@ -261,7 +258,7 @@ def denotation_of_builder(stage, box):
             bound=methods_within(stage, box),
             # the lines marked `!doc` of the block are the conditions on the
             # constructed output, held on `doc` and printed there, not among
-            # the conditions (AMD-SG-034 §3 `declared`)
+            # the conditions
             doc=_declared(stage, box.name),
             conditions=tuple(box_obligations(stage, box)),
             declarations=_declarations(stage, box.name),
@@ -273,98 +270,49 @@ def denotation_of_builder(stage, box):
 
 def denotation_of_block(stage, box):
     """What a block or a sub-block of an initial diagram denotes, as the
-    `AuthoredCard` record of AMD-SG-021 §2.2: its typed wires, its authored
-    lines with their file positions, its header and the control it is read
-    at; kept for the version by the bubble. The statements are the lines the
-    box holds (`_statements_of_block`), each read as `denote_line` reads it
-    (`_line_version`): a line of the stage file on the stage as declared
-    (`levels.declared_version`), so that no binding changes it (decision
-    SC-13), and a line an addition appends on the version that holds it. The
-    wires, the header, the method clause and the conditions are read on the
-    declared version, which prints no method clause and no condition of a
-    method, the methods a stage binds being answered by
-    `stage.initial.methods` and printed on the cards of the operative
-    builders; a block the stage file does not write, one an addition adds
-    whole, is read on the version that holds it."""
-    declared = declared_version(stage)
-    reading = declared if _declares_block(declared, box) else stage
+    `AuthoredCard` record: its typed wires, its authored
+    lines with their file positions, its header, the control it is read at,
+    the method clause and the conditions; kept for the version by the
+    bubble. The statements are the lines the box holds
+    (`_statements_of_block`), each read as `denote_line` reads it."""
 
     def compute():
-        signature = box_signature(reading, box)
+        signature = box_signature(stage, box)
         statements = []
         for address in _statements_of_block(stage, box):
-            record = stage.definitions[address]
-            on = _line_version(stage, declared, record)
+            record = stored(stage, "definitions")[address]
             doc = _WORDS["doc"] in (getattr(record, "tags", ()) or ())
-            statements.append(
-                Statement(
-                    address,
-                    _authored_text(on, address),
-                    written_at(on, address) or "",
-                    doc=doc,
-                    no_wire=doc,
-                )
-            )
+            statements.append(_line_statement(stage, address, doc=doc, no_wire=doc))
         return with_definitions_and_source(
-            reading,
+            stage,
             AuthoredCard(
                 kind="block",
-                inputs=_card_wires(reading, signature.inputs),
-                outputs=_card_wires(reading, signature.outputs),
+                inputs=_card_wires(stage, signature.inputs),
+                outputs=_card_wires(stage, signature.outputs),
                 statements=tuple(statements),
                 tags=tuple(held.address for held in statements if held.doc),
-                header=_header_of_bubble(reading, box),
-                coordinate=_coordinate_answer(reading, _coordinate_sorts(reading, box)),
-                method=_method_clause(reading, methods_within(reading, box)),
-                conditions=tuple(box_obligations(reading, box)),
-                title=_title_of_bubble(reading, box),
+                header=_header_of_bubble(stage, box),
+                coordinate=_coordinate_answer(stage, _coordinate_sorts(stage, box)),
+                method=_method_clause(stage, methods_within(stage, box)),
+                conditions=tuple(box_obligations(stage, box)),
+                title=_title_of_bubble(stage, box),
             ),
         )
 
-    return _kept_for(reading, ("block card",), (box,), compute)
+    return _kept_for(stage, ("block card",), (box,), compute)
 
 
-def _declares_block(declared, box):
-    """Whether the stage file writes the block `box`, or the block it is
-    nested in, so that the declared version holds a block of that name: an
-    addition adds a nested block under a label its parent writes already
-    (`label-not-in-parent`) and adds a top-level block whole."""
-    return box.name.split(".", 1)[0] in {held.name for held in blocks_of(declared)}
-
-
-def _line_version(stage, declared, definition):
-    """The version an authored line is read on: the stage as declared,
-    `declared`, where its definitions hold the line, which the stage file
-    writes, and `stage` itself for a line an addition appends, which the
-    declared version does not hold."""
-    if stored(declared, "definitions").get(definition.identity) is not None:
-        return declared
-    return stage
-
-
-# the record kinds in the terminology's words, as the stamp of a sheet prints
-# them
-_RECORD_STAMP = {
-    "set": "SET",
-    "distribution": "DISTRIBUTION",
-    "parameter": "PARAMETER",
-    "derived_parameter": "DERIVED PARAMETER",
-    "setting": "SETTING",
-    "function": "FUNCTION",
-    "function_alias": "FUNCTION ALIAS",
-    "correspondence": "CORRESPONDENCE",
-    "g": "LAW OF MOTION",
-    "G": "VALUE AGGREGATOR",
-    "line": "BLOCK LINE",
-    "typing": "TYPING ENTRY",
-}
+def _record_stamp(kind):
+    """The word of a record's kind in capitals, as the stamp of a sheet prints
+    it, `BLOCK LINE` for an authored line."""
+    return "BLOCK LINE" if kind == "line" else DEFINITION_KIND_WORDS.get(kind, kind).upper()
 
 
 def denotation_of_definition(stage, definition, box=None):
     """What one record of the definitions table denotes: the `AuthoredCard`
     record of an authored line, and the `DefinitionCard` of a set, a parameter,
     a function, a correspondence, a distribution, a law of motion or a value
-    aggregator (AMD-SG-021 §3.5). `box` is the line box the record is read at,
+    aggregator. `box` is the line box the record is read at,
     where the record is reached as a box of an initial diagram. Kept for the
     version by the record and the box."""
     return _kept_for(
@@ -382,12 +330,12 @@ def denotation_of_definition(stage, definition, box=None):
 
 
 def denotation_of_graph(stage, *, level=None, direction=None, grain="builder"):
-    """What a graph denotes: for a builders graph the `Composite` record of
-    AMD-SG-021 §2.2, its pieces' own records in the order of application of
-    §3.4 and, on the backward graph, the free name the notation cannot carry;
-    for an initial diagram the `AuthoredCard` record of its blocks (§3.5); and
-    for a graph the construction refused the record whose printed form is the
-    REFUSED sheet (§2.1). Kept for the version by the level, the direction and
+    """What a graph denotes: for a builders graph the `Composite` record,
+    holding its pieces' own records in their order of application and, on the
+    backward graph, the free name the notation cannot carry; for an initial
+    diagram the `AuthoredCard` record of its blocks; and for a graph the
+    construction refused the record whose printed form is the REFUSED sheet.
+    Kept for the version by the level, the direction and
     the grain as they are written."""
 
     def compute():
@@ -423,17 +371,17 @@ def denotation_of_graph(stage, *, level=None, direction=None, grain="builder"):
 
 
 def box_signature(stage, box):
-    """The inputs and the outputs of one box, as the `Signature` record of
-    AMD-SG-013 §2, read from the sorts of its wires. One function serves
+    """The inputs and the outputs of one box, as the `Signature` record,
+    read from the sorts of its wires. One function serves
     `signature()` at both levels of the navigation, a bubble and a primitive
-    box (AMD-SG-014 §2). A bubble is a builder, a block or a sub-builder: a
+    box. A bubble is a builder, a block or a sub-builder: a
     block of an initial diagram answers with its field wires, the control it is
     read at among none of them, and the builder of the same name answers with
     the wires of its own graph, functions or measures. A primitive box's
-    answer prints the value bundles as bundles (AMD-SG-011 §2):
+    answer prints the value bundles as bundles:
 
-        in          (𝑉, 𝑑𝑉) : Xm × ℝ₊₊ → [-inf, inf) × (0, inf]
-        out         (𝑉, 𝑑𝑉) : Xm → [-inf, inf) × (0, inf]
+        in          (𝑉∼, 𝑑𝑉∼) : (m_d : Xm, c : ℝ₊₊) → [−∞, ∞) × (0, ∞]
+        out         (𝑉∼, 𝑑𝑉∼) : (m_d : Xm) → [−∞, ∞) × (0, ∞]
 
     so that a reader sees that the two wires are one object into a product and
     does not assemble that from the card's `wire in` and `wire out` lines. A
@@ -441,14 +389,14 @@ def box_signature(stage, box):
     policy, and a box held at a policy names the policy on its `applies` and
     `operator` lines and on no line of its signature; the policy is typed on
     the output of the policy builder. After the field component stand the
-    components typed at the piece (specification 0.7, the ruling "On
-    structure"): a builder's or a block's own, `policy.method : !egm`, and a
-    primitive operator's, the Evaluation's with the object each is typed for.
+    components typed at the piece: a builder's or a block's own,
+    `policy.method : !egm`, and a primitive operator's, the Evaluation's
+    with the object each is typed for.
 
     Each wire's identity stands on the record, not on the printed line. A
     primitive operator's lines are set as its card sets them under
     DENOTATION, so that `str(signature())` is that contiguous block of
-    `str(denote())`. A bubble's and a line's are set as `signature_lines`
+    `str(math)`. A bubble's and a line's are set as `Signature.__str__`
     of `display/printed_records.py` sets the same entries."""
     if isinstance(box, Bubble):
         components = tuple(
@@ -464,8 +412,8 @@ def box_signature(stage, box):
 
 
 def graph_signature(stage, *, level, direction=None, grain="builder"):
-    """The inputs and the outputs of one graph, as the `Signature` record of
-    AMD-SG-013 §2. An input the source supplies among the stage's declared
+    """The inputs and the outputs of one graph, as the `Signature` record.
+    An input the source supplies among the stage's declared
     inputs is listed by its type alone; an input some builder consumes that
     nothing produces and no header declares carries the words `supplied by no
     builder`. In the backward builders graph every input and output is a
@@ -498,6 +446,7 @@ def graph_signature(stage, *, level, direction=None, grain="builder"):
             controls=wire.controls,
             rules=wire.rules,
             residuals=wire.residuals,
+            perch_states=wire.perch_states,
         )
         for wire in wire_records(stage, inputs, with_definitions=False)
     )
@@ -506,17 +455,17 @@ def graph_signature(stage, *, level, direction=None, grain="builder"):
 
 # --- the records a card prints ---
 
-# the operator kinds of AMD-SG-010 to 012 in the terminology's words, as the
+# the operator kinds in the terminology's words, as the
 # stamp of a sheet prints them
 _KIND_STAMP = {
-    "DistributionExtension": "DISTRIBUTION EXTENSION",
+    "ShockDraw": "SHOCK DRAW",
     "PolicyInsertion": "POLICY INSERTION",
 }
 
 
-# The words of a card this module reads by their keys (AMD-SG-021 §2.3).
+# The words of a card this module reads by their keys.
 _WORDS = {
-    # the words an authored piece's card carries (§3.5)
+    # the words an authored piece's card carries
     "doc": "!doc",
     "rule": "rule",
     "address": "address",
@@ -552,7 +501,7 @@ def operator_card(stage, box, *, placement=None):
             if isinstance(body, T.Comprehension)
             else ImageByName(body)
         )
-        kernel = _kernel_clause(stage, box, row)
+        kernel = _kernel_clause(stage, row)
         conditions = card_conditions(tuple(box_obligations(stage, box)))
         inputs, outputs = wire_records(stage, ins), wire_records(stage, outs)
         return with_definitions_and_source(
@@ -597,10 +546,9 @@ def operator_card(stage, box, *, placement=None):
 
 def _value_aggregations(stage):
     """The identities of the value aggregations of the stage, read from its
-    backward builders graph at the primitive grain, where every aggregation
-    stands beside the Evaluation it feeds; an aggregation has one identity at
-    every grain, so the answer serves a box of any grain. Kept for the
-    version; the graph it is read from is itself kept."""
+    backward builders graph at the primitive grain and kept for the version."""
+    # an aggregation has one identity at every grain, so the answer serves a
+    # box of any grain
     return kept_answer(
         stage,
         "value aggregations",
@@ -623,14 +571,10 @@ def _composite(
     declarations,
     free,
 ):
-    """The `Composite` record of §2.2 of a builder, a sub-builder or a
-    builders graph, built from its pieces' own records and the wiring (§2.3),
-    with the parts only a bubble or only a graph has given by its caller.
-
-    Its `order` is the order of application of §3.4: the chain where the
-    wiring gives one, and otherwise the dependency order, each piece after
-    every piece that writes a wire it reads. `holder` is the name of the
-    bubble a piece's key is read from, None for a graph."""
+    """The `Composite` record of a builder, a sub-builder or a builders graph,
+    built from its pieces' own records and the wiring."""
+    # `holder` is the name of the bubble a piece's key is read from, None for a
+    # graph
     order = chain_order(inside)
     ordered, order_kind = (
         ApplicationOrder(order, "application")
@@ -642,7 +586,7 @@ def _composite(
         for part in ordered
     )
     # the policy the builder is at and the local abbreviations its pieces
-    # introduce, each once (AMD-SG-034 §3, §10 items 3 and 11)
+    # introduce, each once
     policies = tuple(
         dict.fromkeys(
             identity for box in inside for identity in _policy_identities_within(stage, box)
@@ -657,7 +601,9 @@ def _composite(
         stage,
         Composite(
             policies=tuple(
-                dict.fromkeys(name for box in inside for name in _policies_within(stage, box))
+                dict.fromkeys(
+                    function_name(identity.field, identity.perch) for identity in policies
+                )
             ),
             inputs=_card_wires(stage, signature.inputs),
             outputs=_card_wires(stage, signature.outputs),
@@ -691,22 +637,12 @@ def denote_line(stage, definition, box=None):
     """What one authored line of a block denotes (§3.5): its statement with its
     address in the label column and its file position at the right margin, then
     `tags`, the control it is read at where it reads no wire, `describes` and
-    `method`. A line of the stage file is read on the stage as declared
-    (`levels.declared_version`), as the card of its block is, so that no
-    binding changes its card (decision SC-22); a line an addition appends is
-    read on the stage that holds it (`_line_version`)."""
-    stage = _line_version(stage, declared_version(stage), definition)
+    `method`."""
     return with_definitions_and_source(
         stage,
         AuthoredCard(
             kind="line",
-            statements=(
-                Statement(
-                    definition.address,
-                    _authored_text(stage, definition.address),
-                    written_at(stage, definition.address) or "",
-                ),
-            ),
+            statements=(_line_statement(stage, definition.address),),
             tags=_marks(definition),
             coordinate=_coordinate_answer(stage, _line_coordinates(stage, definition, box)),
             describes=descriptions(definition),
@@ -715,7 +651,7 @@ def denote_line(stage, definition, box=None):
                 stage,
                 address_of(stage, f"LINE {definition.address}"),
                 subtitle=f"line of {definition.address.split('.', 1)[0]}",
-                stamp=sheets.stamp("KIND", _RECORD_STAMP["line"]),
+                stamp=sheets.stamp("KIND", _record_stamp("line")),
                 identity=definition.identity,
                 level="initial",
             ),
@@ -755,7 +691,7 @@ def definition_card(stage, definition):
                 stage,
                 address_of(stage, f"DEFINITION {definition.identity}"),
                 subtitle=_definition_subtitle(stage, definition),
-                stamp=sheets.stamp("KIND", _RECORD_STAMP.get(kind, kind.upper())),
+                stamp=sheets.stamp("KIND", _record_stamp(kind)),
                 identity=definition.identity,
                 level="definition",
             ),
@@ -769,7 +705,9 @@ def typing_card(stage, definition):
     it types."""
     return DefinitionCard(
         kind=definition.kind,
-        statement=Statement(definition.identity.address, typing_text(definition), definition.address),
+        statement=Statement(
+            definition.identity.address, typing_text(definition), definition.address
+        ),
         denoted=(),
         hypotheses=(),
         describes=(),
@@ -779,7 +717,7 @@ def typing_card(stage, definition):
             stage,
             address_of(stage, f"DEFINITION {definition.identity}"),
             subtitle=f"the {definition.identity.field} component of {definition.identity.address}",
-            stamp=sheets.stamp("KIND", _RECORD_STAMP["typing"]),
+            stamp=sheets.stamp("KIND", _record_stamp("typing")),
             identity=definition.identity,
             level="definition",
         ),
@@ -817,7 +755,7 @@ def denote_refusal(stage, level, direction, grain, refusal):
     printed form is the REFUSED sheet, holding the rule, the authored item
     responsible with the file and line it was written at, and the sentence the
     refusal states. The stage sheet's GRAPHS section names the same refusal in
-    one line (AMD-SG-015 §3)."""
+    one line."""
     diagnostic = refusal.diagnostic
     written, line = diagnostic.get("file"), diagnostic.get("line")
     statements = [Statement(_WORDS["rule"], diagnostic.get("rule") or _WORDS["no rule"], "")]
@@ -846,10 +784,8 @@ def denote_refusal(stage, level, direction, grain, refusal):
 
 
 def _pair_of(stage, block):
-    """`cntn → dcsn` for the block id of a backward or a forward builder, from
-    the wire table (`builder_pairs`); `""` for a block the mapping does not
-    classify, including the policy builder, whose title carries no pair
-    (the plan `builder-names-pair-base`, task 3)."""
+    """`cntn → dcsn` for the block id of a backward or a forward builder; `""`
+    for a block the mapping does not classify, such as the policy builder."""
     pairs, _, _ = builder_pairs(stage)
     return next(
         (arrow(pair) for pair, boxes in pairs.items() if any(box.name == block for box in boxes)),
@@ -869,11 +805,7 @@ def _title_block(
     grain="builder",
 ):
     """The title block of a card: its address, subtitle and stamp, and the
-    native components of the address, the stage, the identity, the level, the
-    direction, the keys, the grain and, for a builder, the pair of perches it
-    joins, never recovered from display text. The pair is the builder's
-    identity, so every title at the builders level names it by the pair,
-    whatever grain the piece stands at and whatever handle reached it."""
+    native components of the address, never recovered from display text."""
     keys = ()
     pair = ""
     if identity is not None:
@@ -886,6 +818,8 @@ def _title_block(
                 else rendering.direction.get(block, direction)
             )
             keys = (block,) + ((identity.key_within(block),) if identity.key_within(block) else ())
+            # the pair is the builder's identity, so every title at the
+            # builders level names it by the pair, whatever grain
             if level == "builders":
                 pair = _pair_of(stage, block)
     return TitleBlock(
@@ -902,26 +836,20 @@ def _title_block(
     )
 
 
-def _title_of_bubble(stage, bubble, grain=None):
-    """The title block of a builder, a sub-builder, a block or a sub-block
-    (AMD-SG-015 §2): its address with the arrow of its direction, the stamp of
-    its grain on a builder and of its wires on a block, and the label of a
-    piece named by a node id as its subtitle. The level is read from the class
-    of the box, a block of an initial diagram being a `Block` and a builder a
-    `Builder`, and a sub-builder or a sub-block, born of an authored `!node`
-    line, from the kind of its identity, as its short form reads it
-    (`piece_word`), never from a name's text: a nested block of a branching,
-    `dcsn_to_cntn.keep`, is a block."""
-    if grain is None:
-        derived = derived_graph_at_grain(stage, bubble)
-        grain = derived.grain if derived is not None else "builder"
-    block = is_block(bubble)
+def _title_of_bubble(stage, bubble):
+    """The title block of a builder, a sub-builder, a block or a sub-block: its
+    address, the stamp of its grain or its wires, and a node's label."""
+    derived = derived_graph_at_grain(stage, bubble)
+    grain = derived.grain if derived is not None else "builder"
+    # the level is read from the box and the kind of its identity, never from
+    # a name's text: a nested block, `dcsn_to_cntn.keep`, is a block
+    block = isinstance(bubble, Block)
     node = box_identity(bubble).kind == "line"
     word = "BLOCK" if block else "BUILDER"
     address = address_of(
         stage, f"{'SUB-' if node else ''}{word} {bubble.name if node else _arrowed(stage, bubble)}"
     )
-    stamp = sheets.stamp("WIRES", "FIELDS") if block else _grain_stamp(grain)
+    stamp = sheets.stamp("WIRES", "!object") if block else _grain_stamp(grain)
     return _title_block(
         stage,
         address,
@@ -937,7 +865,7 @@ def graph_title(stage, level, direction, grain):
     """The title block of a graph's card: its address, with the stamp of its
     grain on a builders graph and of its wires on an initial diagram."""
     word = "BUILDERS" if level == "builders" else "INITIAL DIAGRAM"
-    stamp = _grain_stamp(grain) if level == "builders" else sheets.stamp("WIRES", "FIELDS")
+    stamp = _grain_stamp(grain) if level == "builders" else sheets.stamp("WIRES", "!object")
     return _title_block(
         stage,
         address_of(stage, f"{direction.upper()} {word}"),
@@ -964,25 +892,28 @@ def wire_records(stage, sorts, *, with_definitions=True) -> tuple:
     expressions (`expression`, `definition`) unless `with_definitions` is
     False, which a signature passes, since a signature prints no defining
     expression."""
-    return tuple(
-        Wire(
-            wire_name(stage, sort),
-            sort.identity,
-            sort,
-            mathematical_type=wire_type(stage, sort),
-            expression=wire_expression(stage, sort) if with_definitions else None,
-            definition=wire_expression(stage, sort, expand=True) if with_definitions else None,
-            controls=_wire_controls(stage, sort),
-            rules=wire_rules(stage, sort),
-            residuals=wire_residual_rules(stage, sort),
-        )
-        for sort in sorts
+    return tuple(wire_record(stage, sort, with_definitions=with_definitions) for sort in sorts)
+
+
+def wire_record(stage, sort, *, with_definitions=True, name=None):
+    """The mathematical record of a selected native wire."""
+    return Wire(
+        wire_name(stage, sort) if name is None else name,
+        sort.identity,
+        sort,
+        mathematical_type=wire_type(stage, sort),
+        expression=wire_expression(stage, sort) if with_definitions else None,
+        definition=wire_expression(stage, sort, expand=True) if with_definitions else None,
+        controls=_wire_controls(stage, sort),
+        rules=wire_rules(stage, sort),
+        residuals=wire_residual_rules(stage, sort),
+        perch_states=perch_states_of_constant(stage, sort),
     )
 
 
 def _card_wires(stage, wires):
-    """The wires of a card: each wire of a signature with its annotations
-    kept and its expression, definition, controls, rules and residual lines
+    """The wires of a card: each wire of a signature with its annotations,
+    controls, rules and residuals kept and its expression and definition
     derived."""
     return tuple(
         Wire(
@@ -993,19 +924,18 @@ def _card_wires(stage, wires):
             note=wire.note,
             expression=wire_expression(stage, wire.sort),
             definition=wire_expression(stage, wire.sort, expand=True),
-            controls=_wire_controls(stage, wire.sort),
-            rules=wire_rules(stage, wire.sort),
-            residuals=wire_residual_rules(stage, wire.sort),
+            controls=wire.controls,
+            rules=wire.rules,
+            residuals=wire.residuals,
+            perch_states=wire.perch_states,
         )
         for wire in wires
     )
 
 
 def _wire_controls(stage, sort):
-    """The declared controls whose joint policies this set contains: the
-    unknowns of the row that answers the set (`grains.answering_row`), where
-    that row answers a set of functions (`grains.answers_function_set`), an
-    `Argmax` or a relation with no explicit side."""
+    """The controls whose joint policies the set `sort` holds: the unknowns of
+    the row that answers it, where that row answers a set of functions."""
     row = answering_row(stage, sort.identity)
     return tuple(row.unknowns) if row is not None and answers_function_set(stage, row) else ()
 
@@ -1013,10 +943,10 @@ def _wire_controls(stage, sort):
 # --- the kernel of a card ---
 
 
-def _kernel_clause(stage, box, row):
+def _kernel_clause(stage, row):
     """The definitions and supplied policy data that determine
     this operator."""
-    table = stage.definitions
+    table = stored(stage, "definitions")
     denoted, statements = [], list(_statements_of(stage, row))
     identity, symbol, owner = "", "", ""
     if answers_function_set(stage, row):
@@ -1027,7 +957,7 @@ def _kernel_clause(stage, box, row):
     elif row.kind in ("Pullback", "Pushforward", "Aggregation"):
         spec = kernel_record(stage, row)
         if spec is not None:
-            identity, symbol, owner = spec.identity, italic(spec.letter), _spec_owner(stage, spec)
+            identity, symbol, owner = spec.identity, italic(spec.letter), _spec_owner(spec)
             denoted.append(
                 _denoted_definition(
                     stage,
@@ -1038,7 +968,7 @@ def _kernel_clause(stage, box, row):
                 )
             )
         word = "law of motion" if row.kind != "Aggregation" else "value aggregator"
-    elif row.kind in ("Expectation", "DistributionExtension"):
+    elif row.kind in ("Expectation", "ShockDraw"):
         identity = row.identity
         symbol = distribution_symbol(integrated_shocks(stage, row), conditioning(stage, row))
         for reference in row.references:
@@ -1046,7 +976,7 @@ def _kernel_clause(stage, box, row):
                 statements.append(_declared_statement(stage, table[reference]))
         # the law by reference: the declaration the row integrates against,
         # as the distribution's own card holds it first, the one place the
-        # law is written (AMD-SG-034 §4 item 7); its measure at the written
+        # law is written; its measure at the written
         # parameters stands on the distribution's own card alone
         for reference in row.references:
             if reference in table and table[reference].kind == "distribution":
@@ -1055,7 +985,7 @@ def _kernel_clause(stage, box, row):
     else:
         word = "policy" if row.policy else ""
     # the policy the box is at stands on the record's `at`, and the law of
-    # motion or the aggregator at that policy on its `where` (AMD-SG-034 §3)
+    # motion or the aggregator at that policy on its `where`
     if not word and not statements:
         return None
     return KernelClause(
@@ -1068,10 +998,9 @@ def _kernel_clause(stage, box, row):
     )
 
 
-def _spec_owner(stage, spec):
-    """The owner of a law of motion or a value aggregator: the block that
-    defines it, with the segment where an aggregation applies one of several
-    (AMD-SG-019 §2.4)."""
+def _spec_owner(spec):
+    """The owner of a law of motion or a value aggregator: its defining block,
+    with the segment where an aggregation applies one of several."""
     if spec.letter == "g":
         return spec.builder
     whole = Identity("Aggregation", address=spec.builder)
@@ -1079,23 +1008,19 @@ def _spec_owner(stage, spec):
 
 
 def _statements_of(stage, row):
-    """The authored lines a kernel denotes, as `Statement` records: the lines
-    whose operations the row represents, then the lines it holds as their
-    properties (`row.properties`), and for a pullback and a push-forward the
-    equations of the law of motion it composes with, which is the forward
-    block's line (§3.3); the identification, a pullback whose output is its
-    own unknown, composes with no law and denotes its own line. The left
-    sides of a group are aligned at the equals sign, and a line written
-    `!doc` carries its mark, which the card sets beside its address."""
-    table = stage.definitions
+    """The authored lines a kernel denotes, as `Statement` records: the row's
+    lines, or the law of motion's equations where the row composes with one."""
+    table = stored(stage, "definitions")
     # a derivative line stands at the Evaluation of the value builder that
-    # writes the value, so the Evaluation's card quotes it (AMD-MB-001 D4)
+    # writes the value, so the Evaluation's card quotes it
     written = (
         tuple(getattr(row, "statements", ()))
         + tuple(getattr(row, "properties", ()))
         + tuple(entry[2] for entry in getattr(row, "derivatives", ()))
     )
     addresses = [address for address in written if address in table]
+    # the identification, a pullback whose output is its own unknown, composes
+    # with no law and denotes its own line
     if (
         row.kind in ("Pullback", "Pushforward")
         and not is_relation(row)
@@ -1103,25 +1028,19 @@ def _statements_of(stage, row):
     ):
         addresses = [address for address in table[row.definition].equations if address in table]
     return tuple(
-        Statement(
-            address=address,
-            text=_authored_text(stage, address),
-            position=written_at(stage, address) or "",
-            doc=_WORDS["doc"] in (getattr(table[address], "tags", ()) or ()),
+        _line_statement(
+            stage, address, doc=_WORDS["doc"] in (getattr(table[address], "tags", ()) or ())
         )
         for address in addresses
     )
 
 
 def _declared_statement(stage, definition):
-    """One declaration as a statement a kernel denotes: the label of §3.5 in
-    the label column, its text as the file writes it, and its file position.
-    The address of a record written at the top level is that position
-    (AMD-SG-017 §4), which the span table does not key, so the position is read
-    from the address where the spans hold none. The label is read by
-    `_declared_label`, since a distribution's identity carries no field and the
-    field alone would set `None` where a name belongs."""
+    """One declaration as a statement a kernel denotes: its label, its text as
+    the file writes it, and its file position."""
     written = written_at(stage, definition.address)
+    # the address of a record written at the top level is its position, which
+    # the span table does not key
     if written is None and not str(definition.address).isdigit():
         written = str(definition.address)
     return Statement(
@@ -1130,10 +1049,8 @@ def _declared_statement(stage, definition):
 
 
 def _declared_label(definition):
-    """The label a declaration stands under: the `id` its annotation gives,
-    where it gives one, and the record's own name otherwise (§3.5). A
-    distribution's identity carries no field, so it stands under the subjects
-    its law declares, which is how its identity is spelled."""
+    """The label a declaration stands under: the `id` its annotation gives, or
+    else its own name, or the subjects its law declares for a distribution."""
     for mark in definition.tags or ():
         if mark.startswith("id="):
             return mark[len("id=") :]
@@ -1144,13 +1061,8 @@ def _declared_label(definition):
 
 
 def _affine_text(stage, box, row):
-    """In which value inputs an aggregation is affine, as §3.1 item 5 states
-    it: the affine outputs, `none` where no output is, and `no value input`
-    where the aggregator reads none. The answer is `kernels.affine`, which
-    reads the retained term of each output against the value inputs taken
-    together; the value inputs are named by the aggregator's own argument
-    names. No other kind of box carries the line, and no relation with no
-    explicit side (`grains.answers_function_set`), which maps nothing."""
+    """In which value inputs an aggregation is affine, or `no value input`;
+    empty for another row or for a relation with no explicit side."""
     if row.kind != "Aggregation" or answers_function_set(stage, row):
         return ""
     inputs = ", ".join(name for name, _ in _value_inputs(stage, box, row))
@@ -1166,10 +1078,8 @@ def _affine_text(stage, box, row):
 
 
 def _value_inputs(stage, box, row):
-    """The value arguments of an aggregator, each as the name the aggregator
-    gives it and the wire that carries it, in the order of the aggregator's own
-    signature. The `value input` lines of the kernel and the `affine` line of
-    the denotation both read this, so the two name one argument alike."""
+    """The value arguments of an aggregator, each as its name and the wire that
+    carries it, in the order of the aggregator's own signature."""
     spec = aggregator_kernel(stage, row)
     held = {sort.identity: sort for sort in box.dom.inside}
     return tuple(
@@ -1183,11 +1093,8 @@ def _value_inputs(stage, box, row):
 
 
 def _policy_denoted(stage, policies, owner=None):
-    """The policy a piece or a builder is at, typed as the policy builder
-    types it (AMD-SG-034 §3 `at`, §10 item 3): one `Denoted` per policy,
-    its name, the carrier of its wire and its identity; several controls a
-    box is held at together, one `Denoted` under their names with the
-    carrier of the joint policies and the map that reads them at the point."""
+    """The policies a piece or a builder is at, as `Denoted` records: one for
+    each, or one for several held together, typed by their joint carrier."""
     policies = tuple(policies)
     rendering = wire_table(stage)
     if len(policies) <= 1:
@@ -1238,7 +1145,7 @@ def _policy_denoted(stage, policies, owner=None):
     )
     return (
         Denoted(
-            symbol="(" + ", ".join(italic(p.field) for p in policies) + ")",
+            symbol="(" + ", ".join(function_name(p.field, p.perch) for p in policies) + ")",
             mathematical_type=mathematical_type,
             expression=expression,
             cited="",
@@ -1251,7 +1158,10 @@ def _policies_within(stage, box):
     """The policies a box, or a box inside it at any depth, is held at: the row
     of an evaluation or an insertion whose kernel is the policy (§3.4)."""
     return tuple(
-        dict.fromkeys(italic(held.field) for held in _policy_identities_within(stage, box))
+        dict.fromkeys(
+            function_name(held.field, held.perch)
+            for held in _policy_identities_within(stage, box)
+        )
     )
 
 
@@ -1272,10 +1182,8 @@ def _policy_identities_within(stage, box):
 
 
 def _free_name(stage, inside):
-    """The free name of a backward graph that holds an evaluation at a policy
-    and a policy builder (§2.2): the policy's name, the piece that reads it,
-    the identity it resolves to and the piece whose output carries that
-    identity. A free name is no wire and orders no piece (AMD-SG-013 §1)."""
+    """The free name of a backward graph holding an evaluation at a policy and
+    a policy builder: its name, reader, identity and writer, or ()."""
     at, writes, identity = None, None, None
     for box in inside:
         held = _policy_identities_within(stage, box)
@@ -1285,28 +1193,14 @@ def _free_name(stage, inside):
             writes = box_identity(box).block
     if at is None or writes is None or at == writes:
         return ()
-    return (italic(identity.field), at, identity, writes)
+    return (function_name(identity.field, identity.perch), at, identity, writes)
 
 
 def _local_abbreviations(stage, box, row, referenced=()):
-    """The `where` entries of a piece (AMD-SG-034 §3): the outputs of the
-    law of motion as a `Rule` where the law writes several coordinates (§4
-    item 6), at the point the row's own rules read them by name
-    (`law_outputs_read`), `(y_f, y_p) = 𝑔≻(m_f, m_p, w_d, 𝑐, 𝑐_p)` for a
-    relation read at the point and `(a_nxt_adj, h_nxt_adj, z_nxt_adj) =
-    𝑔≻(m, z_d, c, h_choice)` for a solve, and the same of the Pullback or
-    Pushforward of the row's own builder whose output the row reads, at
-    that operation's point, the law at the policy written out, except a
-    pullback's in a builder a row of which reads the law's outputs by name,
-    whose line that row states; the law's section at each label a row reads
-    it at with the outputs of that label's branch; and every abbreviation
-    of the row's builder that a term of the piece refers to by identity
-    (`referenced`: the aliases free in its wires' expressions, rules and
-    residual lines and in its conditions), the block's observable set among
-    them with its defining `Rule` (AMD-SG-035 §10), so that the piece's card
-    states what its expressions refer to. The law of motion and the
-    aggregator at the policy have no abbreviation and no entry: a term
-    reads them written out, `𝑔≻(m_d, 𝑐(m_d))` (RL14)."""
+    """The `where` entries of a piece: the outputs and sections of the laws of
+    motion it reads, and the abbreviations of its builder in `referenced`."""
+    # the law of motion and the aggregator at the policy have no abbreviation
+    # and no entry: a term reads them written out, `𝑔≻(m_d, 𝑐∼(m_d))`
     outputs, inputs = tuple(box.cod.inside), tuple(box.dom.inside)
     ctx = StageNames(stage)
     rendering = wire_table(stage)
@@ -1396,7 +1290,7 @@ def _local_abbreviations(stage, box, row, referenced=()):
                     add(item)
     if observable_set(ctx, row.builder) in referenced:
         # the defining line of the block's observable set, on the grid of the
-        # input the row reads on it (AMD-SG-035 §10), or of the output it
+        # input the row reads on it, or of the output it
         # writes there, whose rule names its point in that set
         # (`card-redesign.md` §2, change 4)
         grid = next(
@@ -1450,10 +1344,8 @@ def section_denoted(stage, row, label):
 
 
 def _defining_relation(identity, expression):
-    """A local abbreviation held with its defining relation at the point, the
-    abbreviation applied to the coordinates its map binds and equated with
-    the map's body there, `𝑔_keep≻(a_d, h_d, z_d) = 𝑔≻(a_d, h_d, z_d,
-    keep)`; the map as held where it is no map."""
+    """The abbreviation `identity` applied to the coordinates `expression`
+    binds and equated with its body; `expression` itself where it is no map."""
     if not isinstance(expression, S.Lambda):
         return expression
     point = tuple_term(reference_term(variable.identity) for variable, _ in expression.bindings)
@@ -1461,9 +1353,8 @@ def _defining_relation(identity, expression):
 
 
 def _referenced_aliases(wires, conditions):
-    """The identities of the local abbreviations the terms of a piece refer
-    to: the aliases free in its wires' expressions, rules and residual lines
-    and in its conditions' terms."""
+    """The identities of the aliases free in the expressions, rules and
+    residual lines of `wires` and in the terms of `conditions`."""
     terms = []
     for wire in wires:
         terms.append(wire.expression)
@@ -1483,11 +1374,8 @@ def _referenced_aliases(wires, conditions):
 
 
 def _producers_of_inputs(stage, row):
-    """The Pullback or Pushforward rows of the row's own builder that produce
-    one of its inputs, each with its input and output sorts: the operations
-    whose local abbreviations the row reads. The identification, a Pullback
-    whose output is its own unknown, composes with no law of motion and is
-    none of them."""
+    """The rows of `row`'s builder that produce one of its inputs as a Pullback
+    or a Pushforward that is no relation, with their input and output sorts."""
     rendering = wire_table(stage)
     found = []
     for other in rendering.table.primitive_rows:
@@ -1531,24 +1419,22 @@ def _coordinate_answer(stage, sorts):
 
 def _card_coordinates(stage, box, row):
     """The coordinates a box's card names: the controls its block is read at
-    that the box's own terms mention (AMD-SG-014 §1)."""
+    that the box's own terms mention."""
     block = getattr(row, "builder", None)
     if not block or block not in {b.name for b in blocks_of(stage)}:
         return ()
     coordinates = block_coordinates(block_box(stage, block), header_wire_sorts(stage))
     reads = {identity for sort in box.dom.inside for identity in coordinates_of(sort)}
     reads |= {identity for sort in box.cod.inside for identity in coordinates_of(sort)}
-    table = fields(stage)
+    table = variables(stage)
     return tuple(
         table[identity] for identity in coordinates if identity in reads and identity in table
     )
 
 
 def _printed_arguments(value):
-    """A bound method's keyword arguments with each term among their values,
-    a quoted string or a word with arguments, printed as the stage file
-    writes it, at every depth of their mappings and tuples; a setting's name
-    and a number stay as they are."""
+    """`value`, a bound method's keyword arguments, with each term among their
+    values printed as the stage file writes it, at every depth."""
     if dataclasses.is_dataclass(value):
         return to_source(value)
     if isinstance(value, Mapping):
@@ -1559,15 +1445,8 @@ def _printed_arguments(value):
 
 
 def _method_clause(stage, bound):
-    """The components within a piece as the `method` clause prints them
-    (§3.1 item 11): per place the method word with its arguments, the grid
-    and the handler, each where typed, the place's address, and the values
-    of the settings the keyword arguments name on a specified version. A
-    card of the declared level, read on the version `declared_version`
-    makes, prints none, though its piece's `methods` answers them (decisions
-    SC-13 and SC-24)."""
-    if is_declared_version(stage):
-        return ()
+    """The components within a piece as the `method` clause prints them, one
+    `MethodClause` per place of `bound`."""
     values = stage.bindings.settings or {}
     return tuple(
         MethodClause(
@@ -1586,54 +1465,31 @@ def _method_clause(stage, bound):
 
 
 def _option_value(value, values):
-    """A keyword argument's value as the `Options` row of a card prints it:
-    the configured value of the setting a name names, where one is bound,
-    and the argument as written otherwise."""
+    """A keyword argument's value as a card prints it: the bound value of the
+    setting it names, or else the argument as written."""
     if isinstance(value, T.Name) and value.name in values:
         return repr(values[value.name])
     return to_source(value)
 
 
 def _declarations(stage, block):
-    """The lines of a block that declare its multipliers (AMD-SG-035 §5), each
-    as a `Statement` holding the line as the file writes it and its position,
-    which stands in the `source` block and forms no piece."""
+    """The lines of `block` that declare its multipliers, each as a `Statement`
+    of the line as the file writes it and its position."""
     return tuple(
-        Statement(
-            record.address,
-            _authored_text(stage, record.address),
-            written_at(stage, record.address) or "",
-        )
-        for record in stage.definitions.values()
+        _line_statement(stage, record.address)
+        for record in stored(stage, "definitions").values()
         if record.kind == "multiplier" and record.address.split(".", 1)[0] == block
     )
 
 
 def _declared(stage, block):
-    """The lines marked `!doc` of a block as `Declared` records: the line as
-    the file writes it with its position, and the line with the constructed
-    output substituted (`defining_expressions.declared_statement`). For a
-    builder a bound method block opens, the declared lines of the stage
-    file's block come first, the statement the method rows are to reach,
-    each read on the declared version (specification 0.6 §4.1)."""
-    opened = next((held for held in bound_blocks(stage) if held.builder == block), None)
-    declared = (
-        tuple(stage.definitions[address] for address in opened.declared_lines)
-        if opened is not None
-        else ()
-    )
-    reading = declared_version(stage) if opened is not None else stage
+    """The `!doc` lines of a block as `Declared` records."""
     return tuple(
         Declared(
-            Statement(
-                definition.address,
-                _authored_text(stage, definition.address),
-                written_at(stage, definition.address) or "",
-                doc=True,
-            ),
-            declared_statement(reading if definition in declared else stage, definition),
+            _line_statement(stage, definition.address, doc=True),
+            declared_statement(stage, definition),
         )
-        for definition in declared + tuple(doc_lines(stage, block))
+        for definition in doc_lines(stage, block)
     )
 
 
@@ -1642,48 +1498,29 @@ def _declared(stage, block):
 
 def _denoted_definition(stage, definition, row=None, *, symbol=None, cited=""):
     """A named definition with its carrier and defining expression
-    already derived."""
-    if definition.kind in ("g", "G"):
-        block = next(
-            (held for held in blocks_of(stage) if held.name == definition.identity.block), None
-        )
-        if block is not None:
-            marks = perches_of(block, header_wire_sorts(stage))
-            mark = next((PERCH_MARK[perch] for perch in marks if PERCH_MARK.get(perch)), "")
-            # the segments of the aggregator: the maps the block's G applies,
-            # each plain aggregation's and the explicit side of a relation
-            # (`grains.explicit_side`); a relation with no explicit side, a
-            # solve or a system of candidate statements, is no segment
-            siblings = (
-                [
-                    entry
-                    for entry in builder_rows_of(stage, definition.address).closed
-                    if entry.kind == "Aggregation" and not answers_function_set(stage, entry)
-                ]
-                if definition.kind == "G" and row is not None
-                else ()
-            )
-            # the one spelling of a subscript, `𝑔≻`, `𝐺_value≻` (AMD-SG-034
-            # §4 item 11), is `defining_expressions.local_abbreviation`
-            if len(siblings) > 1:
-                line = stage.definitions[row.statements[0]].identity
-                label = line.statement or row.identity.key_within(definition.identity.block)
-                symbol = local_abbreviation(italic(definition.kind), mark, (), label)
-            elif mark:
-                symbol = local_abbreviation(italic(definition.kind), mark)
+    already derived; a law of motion and a segment of a value aggregator by
+    the name of its kernel (`kernel_records.kernel_name`), `𝑔≻` and
+    `𝐺_value:1≺`, with the outputs its rule writes."""
+    spec = definition_kernel(stage, definition, row) if definition.kind in ("g", "G") else None
     return Denoted(
-        symbol=symbol if symbol is not None else definition.identity.field,
+        symbol=(
+            spec.name
+            if spec is not None
+            else symbol
+            if symbol is not None
+            else definition.identity.field
+        ),
         mathematical_type=definition_type(stage, definition, row),
         expression=definition_expression(stage, definition, row),
         cited=cited,
         identity=definition.identity,
+        outputs=() if spec is None else spec.outputs,
     )
 
 
 def _definition_subtitle(stage, definition):
-    """The subtitle of a definition's card: the kind in the terminology's words
-    with the record's own name, and the owner of a law of motion or a value
-    aggregator (AMD-SG-015 §4.5)."""
+    """The subtitle of a definition's card: its kind with its own name, or with
+    the owner of a law of motion or a value aggregator."""
     kind, name = definition.kind, definition.identity.field
     if kind == "g":
         return law_of_motion_kernel(stage, definition.identity).title
@@ -1695,19 +1532,12 @@ def _definition_subtitle(stage, definition):
 
 
 def _definition_statements(stage, definition):
-    """The statement of a definition's card (§3.5): the declaration as the file
-    writes it, under the `id` its annotation gives or under the record's own
-    name, with the file position it was written at. A law of motion and a value
-    aggregator are defined by the authored lines of their block and hold those
-    instead, as their kernel's clause does, the left sides of a group aligned
-    at the equals sign."""
-    table = stage.definitions
+    """A definition card's statement: a law of motion's or aggregator's lines,
+    or its declaration, and for a correspondence the lines using it."""
+    table = stored(stage, "definitions")
     if definition.kind in ("g", "G"):
         addresses = [address for address in definition.equations if address in table]
-        return tuple(
-            Statement(address, _authored_text(stage, address), written_at(stage, address) or "")
-            for address in addresses
-        )
+        return tuple(_line_statement(stage, address) for address in addresses)
     if definition.kind == "correspondence":
         statements = [_declared_statement(stage, definition)]
         for line in table.values():
@@ -1726,12 +1556,7 @@ def _definition_statements(stage, definition):
             )
             if used:
                 statements.append(
-                    Statement(
-                        line.address,
-                        _authored_text(stage, line.address),
-                        written_at(stage, line.address) or "",
-                        doc="!doc" in (line.tags or ()),
-                    )
+                    _line_statement(stage, line.address, doc="!doc" in (line.tags or ()))
                 )
         return tuple(statements)
     return _declared_statement(stage, definition)
@@ -1739,22 +1564,8 @@ def _definition_statements(stage, definition):
 
 def _kernel_denoted(stage, definition):
     """The objects a law of motion or a value aggregator denotes, which the
-    kernel's clause of the operator's card prints, one per segment of an
-    aggregation (§3.5). A segment is a map the block's G applies: a plain
-    aggregation's, and the explicit side of a relation
-    (`grains.explicit_side`), `𝐺_InvEuler≻`. A relation with no explicit
-    side, a solve or a system of candidate statements, answers the set of
-    the solutions of its relation (`grains.answers_function_set`) and is no
-    segment."""
-    rows = (
-        [None]
-        if definition.kind == "g"
-        else [
-            row
-            for row in builder_rows_of(stage, definition.address).closed
-            if row.kind == "Aggregation" and not answers_function_set(stage, row)
-        ]
-    )
+    kernel clause of an operator's card prints, one per segment of a G."""
+    rows = [None] if definition.kind == "g" else _segments(stage, definition.address)
     specs = (
         [law_of_motion_kernel(stage, definition.identity)]
         if definition.kind == "g"
@@ -1774,77 +1585,67 @@ def _kernel_denoted(stage, definition):
     return tuple(denoted)
 
 
+def _segments(stage, address):
+    """The rows of the segments of the value aggregator of the block `address`:
+    its Aggregation rows, the sub-builders closed, that answer no function
+    set."""
+    return [
+        row
+        for row in builder_rows_of(stage, address).closed
+        if row.kind == "Aggregation" and not answers_function_set(stage, row)
+    ]
+
+
 def _declared_denoted(stage, definition):
-    """The object a declaration denotes, cited `[§2.1]`: a parameter as a point
-    of its declared set, with its value on a calibrated version; a derived
-    parameter as a point of the set its definition declares, the reals where
-    it declares none, by its definition and, on a calibrated version, its
-    value; a set as
-    written, and a set marked `!categories` also as its category map, the
-    `CategoryCodes` its record holds; a function and a function alias as a map
-    from its declared sets; a correspondence with `⇉`; a distribution as a
-    probability kernel from the arguments it is conditioned on to a measure,
-    with the family's convention on a line beneath (§3.5)."""
+    """The objects a declaration denotes as `Denoted` records, a parameter's
+    with its value on a calibrated version; none where nothing is declared."""
     kind, name = definition.kind, definition.identity.field
     identity = definition.identity
+
+    def denoted(expression, mathematical_type=None, *, symbol=name, cited="§2.1"):
+        return Denoted(
+            symbol=symbol,
+            mathematical_type=mathematical_type,
+            expression=expression,
+            cited=cited,
+            identity=identity,
+        )
+
+    def scalar(declared):
+        return WireType(("scalar", None, (), T.Product(()), declared), declared)
+
     if kind in ("parameter", "setting"):
         # a parameter's value is bound by the calibration, a setting's by
-        # the configuration (specification 0.7, S1)
+        # the configuration
         values = stage.bindings.calibration if kind == "parameter" else stage.bindings.settings
         declared = declared_set_term(
             StageNames(stage), definition.equations[0] if definition.equations else None, identity
         )
-        mathematical_type = WireType(("scalar", None, (), T.Product(()), declared), declared)
+        mathematical_type = scalar(declared)
         expression = T.Number(values[name]) if values is not None and name in values else None
-        return (
-            Denoted(
-                symbol=name,
-                mathematical_type=mathematical_type,
-                expression=expression,
-                cited="§2.1",
-                identity=identity,
-            ),
-        )
+        return (denoted(expression, mathematical_type),)
     if kind == "derived_parameter":
         # a constant of the stage, written roman as a parameter is, a point of
         # the reals: its definition, and on a calibrated version, as its second
-        # object, the value its definition takes there (AMD-MT-003, build
-        # contract §5); where its definition declares a set, its record's one
+        # object, the value its definition takes there; where its definition
+        # declares a set, its record's one
         # coordinate, a point of that set, as a parameter is of its own
         declared = (
             declared_set_term(StageNames(stage), definition.coordinates[0][1], identity)
             if definition.coordinates
             else T.Named("ℝ")
         )
-        mathematical_type = WireType(("scalar", None, (), T.Product(()), declared), declared)
+        mathematical_type = scalar(declared)
         values = stage.bindings.calibration
         held = (definition.equations[0],)
         if values is not None:
             held += (T.Number(derived_values(stage, values)[name]),)
-        return tuple(
-            Denoted(
-                symbol=name,
-                mathematical_type=mathematical_type,
-                expression=expression,
-                cited="§2.1",
-                identity=identity,
-            )
-            for expression in held
-        )
+        return tuple(denoted(expression, mathematical_type) for expression in held)
     if kind == "set":
         held = (definition.equations[0],)
         if definition.categories is not None:
             held += (definition.categories,)
-        return tuple(
-            Denoted(
-                symbol=name,
-                mathematical_type=None,
-                expression=expression,
-                cited="§2.1",
-                identity=identity,
-            )
-            for expression in held
-        )
+        return tuple(denoted(expression) for expression in held)
     if kind in ("correspondence", "function"):
         return (
             _denoted_definition(
@@ -1856,12 +1657,10 @@ def _declared_denoted(stage, definition):
         )
     if kind == "function_alias":
         return (
-            Denoted(
+            denoted(
                 symbol=italic(name),
                 mathematical_type=definition_type(stage, definition),
                 expression=Textual(to_source(definition.equations[0])),
-                cited="§2.1",
-                identity=identity,
             ),
         )
     if kind == "distribution":
@@ -1870,29 +1669,16 @@ def _declared_denoted(stage, definition):
         # the multiplier of a bound declared in a block body, a point of its
         # declared set, and its declaration with the clause as written (§5)
         declared = declared_set_term(StageNames(stage), definition.coordinates[0][1], identity)
-        mathematical_type = WireType(("scalar", None, (), T.Product(()), declared), declared)
+        mathematical_type = scalar(declared)
         return (
-            Denoted(
-                symbol=name,
-                mathematical_type=mathematical_type,
-                expression=Textual(to_source(definition.equations[0])),
-                cited="R10",
-                identity=identity,
-            ),
+            denoted(Textual(to_source(definition.equations[0])), mathematical_type, cited="R10"),
         )
     return ()
 
 
 def _distribution_denoted(stage, definition):
-    """A declared distribution by its declared law (AMD-SG-034 §4 item 7,
-    §10 item 7): an unconditional law under the subjects as the file writes
-    them, `ψ`, `(Ψ, θ)`, the law as written and a member of the probability
-    measures on the subjects' declared sets; a law the file conditions as a
-    kernel from the arguments it reads, `P_{θ|η, s}`. A law of a scalar
-    family the definitions define denotes a second object, its measure at
-    the written parameters under the distribution's symbol, `P_ψ`
-    (`definition_measure`). No convention sentence stands beneath: the
-    family's rule is read on its own definition."""
+    """A declared distribution by its declared law, and by its measure at the
+    written parameters where `definition_measure` gives one."""
     law = definition.equations[0]
     given = tuple(n for n, _ in definition.coordinates)
     subjects = tuple(law.subjects)
@@ -1923,9 +1709,9 @@ def _definition_conditions(stage, definition):
     identities = {definition.identity}
     if definition.kind in ("g", "G"):
         identities.update(
-            stage.definitions[address].identity
+            stored(stage, "definitions")[address].identity
             for address in definition.equations
-            if address in stage.definitions
+            if address in stored(stage, "definitions")
         )
     return tuple(
         item
@@ -1949,13 +1735,10 @@ def with_definitions_and_source(stage, answer):
         statements = list(kernel.statements)
         for condition in answer.conditions:
             for subject in condition.named_identities:
-                definition = stage.definitions.get(subject.address)
+                definition = stored(stage, "definitions").get(subject.address)
                 if definition is not None and definition.kind == "line":
-                    statement = Statement(
-                        definition.address,
-                        _authored_text(stage, definition.address),
-                        written_at(stage, definition.address) or "",
-                        doc="!doc" in (definition.tags or ()),
+                    statement = _line_statement(
+                        stage, definition.address, doc="!doc" in (definition.tags or ())
                     )
                     if not any(item.address == statement.address for item in statements):
                         statements.append(statement)
@@ -1968,10 +1751,8 @@ def with_definitions_and_source(stage, answer):
 
 
 def _with_block_files(stage, denoted):
-    """The objects `denoted`, each that an addition defines given as a
-    `BlockDenoted`, with the addition's file name and the line of its
-    definition, `methods.bl:3`, read from the address of its record in the
-    definitions table; the objects the stage file defines as they are."""
+    """The objects `denoted`, each that an addition defines as a `BlockDenoted`
+    with the addition's file name and line, `methods.bl:3`."""
     _, _, additions = source_texts(stage)
     files = {origin: origin.rpartition("/")[2] for _, origin in additions}
     if not files:
@@ -1993,7 +1774,7 @@ def _with_block_files(stage, denoted):
 def card_conditions(items):
     """The conditions a card prints: exactly the items that hold a predicate
     and that the analysis has not discharged, a condition being a term or no
-    condition (AMD-SG-034 §2 items 0 and 3, §10 item 5). The
+    condition. The
     stage retains every item: the sentence-only ones and the established
     ones, each with its evidence, on `obligations()`."""
     return tuple(
@@ -2002,7 +1783,7 @@ def card_conditions(items):
         if item.status != "established"
         and (
             # the condition a bound method requires holds no term and prints
-            # by its name (specification 0.6 §4.1)
+            # by its name
             item.condition in METHOD_CONDITIONS
             or item.predicate is not None
             # a condition whose term holds an unresolved marker is no term
@@ -2026,7 +1807,7 @@ def supporting_definitions(stage, answer):
         *getattr(answer, "denoted", ()),
         *getattr(getattr(answer, "kernel", None), "denoted", ()),
     ):
-        definition = stage.definitions.get(denoted.identity)
+        definition = stored(stage, "definitions").get(denoted.identity)
         if definition is not None and definition.kind in ("function_alias", "derived_parameter"):
             parts.append(definition.equations)
     found, seen = [], set()
@@ -2046,11 +1827,11 @@ def supporting_definitions(stage, answer):
 
     # the multiplier each line under `declarations` declares, a line the card
     # prints in its `source` block: its record, found by the line's address,
-    # from which `_declarations` formed the line (AMD-SG-035 §5)
+    # from which `_declarations` formed the line
     lines = {statement.address for statement in getattr(answer, "declarations", ())}
     reach(
         definition.identity
-        for definition in stage.definitions.values()
+        for definition in stored(stage, "definitions").values()
         if definition.kind == "multiplier" and definition.address in lines
     )
     while parts:
@@ -2064,70 +1845,38 @@ def supporting_definitions(stage, answer):
 
 
 def _definition_order(stage):
-    """The place of each identity in the stage's definitions table, the file's
-    order of declaration, which is the order a card's `definitions` block
-    lists them in (AMD-SG-034 §3); kept for the version."""
-    return kept_answer(
-        stage,
-        "definition order",
-        lambda: MappingProxyType(
-            {identity: place for place, identity in enumerate(stage.definitions)}
-        ),
-    )
+    """The place of each identity in the stage's definitions table, the order a
+    card's `definitions` block lists them in."""
+    return {identity: place for place, identity in enumerate(stored(stage, "definitions"))}
 
 
 def _declarations_by_field(stage):
-    """The declaration of each name a term can read free, by the name: every
-    record of the definitions table that carries a field, save the authored
-    lines, the laws of motion and the value aggregators; kept for the
-    version."""
-    return kept_answer(
-        stage,
-        "declarations by field",
-        lambda: MappingProxyType(
-            {
-                definition.identity.field: definition
-                for definition in stage.definitions.values()
-                if definition.identity.field is not None
-                and definition.kind not in ("line", "g", "G")
-            }
-        ),
-    )
+    """The declaration of each name a term can read free, by the name, lines,
+    laws of motion and value aggregators left out."""
+    return {
+        definition.identity.field: definition
+        for definition in stored(stage, "definitions").values()
+        if definition.identity.field is not None and definition.kind not in ("line", "g", "G")
+    }
 
 
 def _laws_by_subject(stage):
-    """The distribution declaring each shock, by the shock's name, by the
-    name of its field and, for shocks drawn jointly, by the one variable
-    `(Ψ, θ)` they are bound as: a bound coordinate named after a shock, `ψ`
-    in `(k, ψ, ξ) ↦ …` or in `∫_{ψ ∈ ℝ₊₊} […]`, writes the name the shock's
-    law declares, `ψ ~ …`, and the distribution declaring it is reached as
-    well (AMD-SG-034 §3 `definitions`: every name a card writes that the
-    definitions hold). Kept for the version."""
-
-    def compute():
-        laws = {}
-        for definition in stage.definitions.values():
-            if definition.kind == "distribution":
-                subjects = definition.identity.subjects
-                joint = "(" + ", ".join(subjects) + ")" if len(subjects) > 1 else None
-                for subject in (*subjects, definition.identity.field, joint):
-                    if subject:
-                        laws.setdefault(subject, definition)
-        return MappingProxyType(laws)
-
-    return kept_answer(stage, "laws by subject", compute)
+    """The distribution declaring each shock, by the shock's name, its field's
+    name and the joint variable `(Ψ, θ)`."""
+    laws = {}
+    for definition in stored(stage, "definitions").values():
+        if definition.kind == "distribution":
+            subjects = definition.identity.subjects
+            joint = "(" + ", ".join(subjects) + ")" if len(subjects) > 1 else None
+            for subject in (*subjects, definition.identity.field, joint):
+                if subject:
+                    laws.setdefault(subject, definition)
+    return laws
 
 
 def _identities_read(stage, term):
-    """The identities a term reads, each free name by the declaration it
-    names, in the order of their text, a coordinate named after a shock
-    preceded by the shock's law; then the law of each shock a binder of the
-    term binds. The answer reads the term's free identities and bound domains
-    (`typed_expressions.free_identities`, `bound_domains`) and is kept for the
-    version by the term, since the records a card reads again hold the same
-    terms. A `Named` term is kept by its value, the name, and not by its `id`:
-    `_semantic_type_parts` makes a new `Named` term for each declared set at
-    every call, and its answer depends on the name alone."""
+    """The identities `term` reads: free names by their declarations, a shock's
+    law before a coordinate named after it, then the laws of bound shocks."""
 
     def read():
         declarations, laws = _declarations_by_field(stage), _laws_by_subject(stage)
@@ -2135,7 +1884,7 @@ def _identities_read(stage, term):
             if isinstance(identity, str) and identity in declarations:
                 identity = declarations[identity].identity
             # a coordinate named after a shock read free, `Ψ` in the
-            # condition `𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ) ∈ ℝ₊₊` at the point,
+            # condition `𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ) ∈ ℝ₊₊` at the point,
             # writes the shock's name as a bound one does
             if (
                 isinstance(identity, Identity)
@@ -2161,6 +1910,8 @@ def _identities_read(stage, term):
                 if subject in laws:
                     yield laws[subject].identity
 
+    # a `Named` term is kept by its name and not by its `id`, since
+    # `_semantic_type_parts` makes a new one for each declared set at each call
     if isinstance(term, T.Named):
         return kept_answer(stage, ("identities read", term), lambda: tuple(read()))
     return _kept_for(stage, ("identities read",), (term,), lambda: tuple(read()))
@@ -2176,17 +1927,13 @@ class _Reached(NamedTuple):
 
 
 def _reached(stage, identity):
-    """The `_Reached` of one identity: nothing for an identity the
-    definitions table does not hold and for an authored line; for a
-    declaration, the objects it denotes, of a distribution the law as written
-    alone, and the terms of a function alias and of a derived parameter, of
-    each object's expression and of its type. Kept for the version by the
-    identity, a name and an identity spelled alike reaching one record."""
+    """The `_Reached` of one identity: the objects its declaration denotes and
+    their terms; nothing for an authored line or an identity not declared."""
 
     def compute():
-        if identity not in stage.definitions:
+        if identity not in stored(stage, "definitions"):
             return _Reached((), ())
-        definition = stage.definitions[identity]
+        definition = stored(stage, "definitions")[identity]
         if definition.kind == "line":
             return _Reached((), ())
         terms = (
@@ -2273,29 +2020,36 @@ def _authored_text(stage, address):
             quoted[-1] = quoted[-1][: span.end_column - 1]
         quoted[0] = quoted[0][(span.column or 1) - 1 :]
         return "".join(quoted).rstrip("\r\n")
-    definition = stage.definitions.get(address)
+    definition = stored(stage, "definitions").get(address)
     if definition is None:
         return "source not retained [textual]"
     return str(Textual(to_source(definition.equations[0])))
 
 
+def _line_statement(stage, address, **flags):
+    """The `Statement` of one authored line: its address, its text as the file
+    writes it and its file position."""
+    return Statement(
+        address, _authored_text(stage, address), written_at(stage, address) or "", **flags
+    )
+
+
 def _authored_header(stage, address):
-    """The header of a block as the file writes it: the text between the
-    comma after the block's name and the brace that opens its body; the
-    block's excerpt where no brace follows the header."""
+    """The header of a block as the file writes it, between the comma after its
+    name and the brace of its body; else the block's excerpt."""
     span = _span_of(stage, address)
     if span is not None:
         excerpt = "".join(_spanned_lines(stage, span))
-        closing = re.search(r"\]\s*\{", excerpt)
+        # the grammar admits `::` between the header and the brace of its body
+        closing = re.search(r"\]\s*(?:::\s*)?\{", excerpt)
         if closing is not None:
             return excerpt[excerpt.index(",") + 1 : closing.start()].strip()
     return _authored_text(stage, address)
 
 
 def _span_of(stage, address):
-    """The source span of an authored item, found by its address or by the
-    file and line the address names; None where the version retains no text
-    or no span with a line."""
+    """The source span of an authored item, by its address or the file and line
+    it names; None where the version retains no text or no span with a line."""
     spans = source_spans(stage)
     span = spans.get(address)
     if span is None:
@@ -2308,9 +2062,8 @@ def _span_of(stage, address):
 
 
 def _spanned_lines(stage, span):
-    """The lines of the version's retained text a span covers, each with its
-    line ending: the stage file's text, or an addition's where the span is a
-    place in its file."""
+    """The lines, with their endings, that `span` covers in the stage file's
+    text or in the text of the addition whose file it names."""
     held, _, additions = source_texts(stage)
     text = next((text for text, origin in additions if origin == span.file), held)
     lines = text.splitlines(keepends=True)
@@ -2324,7 +2077,7 @@ def written_at(stage, address):
     """Where an authored item was written,
     `applications/portfolio-choice/declaration/stages/cons/cons.bl:12`, or
     None where the version retains no text. A card prints it beside the term
-    address, so that a reader need not count lines (AMD-SG-010 §4)."""
+    address, so that a reader need not count lines."""
     span = source_spans(stage).get(address)
     if span is None or span.line is None:
         return None
@@ -2333,31 +2086,23 @@ def written_at(stage, address):
 
 def _card_coordinate_names(stage, bubble):
     """The coordinates a block or builder is read at: the controls its header
-    names, and on a policy block whose header lists no state the coordinates
-    its `!doc` line mentions (AMD-SG-015 §6 item 14)."""
+    names, or else those its `!doc` line mentions."""
     if bubble.name not in {box.name for box in blocks_of(stage)}:
         return ()
     # a builder's box carries no retained header, so the coordinates are read
     # from the block of the same name; the builder is read at the same
-    # coordinate as the block it is built from (AMD-SG-015 §4.3)
-    block = block_box(stage, bubble.name)
-    table = fields(stage)
-    named = tuple(
-        table[identity]
-        for identity in block_coordinates(block, header_wire_sorts(stage))
-        if identity in table
-    )
-    return named or _doc_coordinates(stage, block)
+    # coordinate as the block it is built from
+    return _coordinate_sorts(stage, block_box(stage, bubble.name))
 
 
 def _doc_coordinates(stage, box):
-    """The sorts of the coordinates a policy block is read at, printed from its
-    `!doc` line where its header lists no state: a policy header lists the
-    value functions alone, and without the `!doc` line the block's card would
-    print no argument of the policy (AMD-SG-015 §6 item 14)."""
-    table, found = fields(stage), []
+    """The sorts of the coordinates a policy block is read at, read off the
+    states its `!doc` lines mention."""
+    # a policy header lists the value functions alone, and without the `!doc`
+    # line the block's card would print no argument of the policy
+    table, found = variables(stage), []
     for address in _statements_of_block(stage, box):
-        definition = stage.definitions[address]
+        definition = stored(stage, "definitions")[address]
         if "!doc" not in (getattr(definition, "tags", ()) or ()):
             continue
         for node in term_nodes(definition.equations):
@@ -2373,10 +2118,8 @@ def _doc_coordinates(stage, box):
 
 
 def _arrowed(stage, part):
-    """The name of a block or a builder with the arrow of its direction
-    (AMD-SG-015 §2). A box opened at the sub-builder or the primitive grain is
-    rooted at its block's address and takes that block's arrow; a box of no
-    block of the stage takes none."""
+    """The name of a block or a builder with the arrow of the block its
+    identity is rooted at; the name alone for a box of no block."""
     name, block = part.name, box_identity(part).block
     try:
         box = block_box(stage, block)
@@ -2396,27 +2139,32 @@ def _grain_stamp(grain):
 
 
 def _statements_of_block(stage, box):
-    """The addresses of the authored lines of one block of an initial
-    diagram, in file order: the lines of the table the initial diagrams are
-    built from (`grains.declared_definitions`), the stage file's lines and
-    the lines an addition appends, a solution method's rows left out, since
-    they stand in the operative table and in no block of an initial diagram.
-    A sub-block is itself one authored line, marked `!node`, and its own
-    statement is the line of its name: without it the card of a named
-    intermediate quantity does not say what the quantity is."""
+    """The addresses of the authored lines of one block of an initial diagram,
+    in file order, read from the definitions table; of the box of lines that
+    one row solves jointly, the lines it holds."""
+    # a sub-block's own statement is the line of its name, marked `!node`:
+    # without it the card of a named quantity does not say what it is
+    held = (
+        {inner.name for inner in boxes_inside(box)}
+        if box_identity(box).kind not in ("block", "line")
+        else set()
+    )
     return tuple(
         definition.address
-        for definition in declared_definitions(stage).values()
+        for definition in stored(stage, "definitions").values()
         if definition.kind == "line"
-        and (definition.address.split(".", 1)[0] == box.name or definition.address == box.name)
+        and (
+            definition.address.split(".", 1)[0] == box.name
+            or definition.address == box.name
+            or definition.address in held
+        )
     )
 
 
 def _coordinate_sorts(stage, box):
     """The sorts of the coordinates a block is read at: the controls its header
-    names, and on a policy block whose header lists no state the states its
-    `!doc` line mentions (AMD-SG-015 §6 item 14)."""
-    table = fields(stage)
+    names, or else the states its `!doc` line mentions."""
+    table = variables(stage)
     named = tuple(
         table[identity]
         for identity in block_coordinates(box, header_wire_sorts(stage))
@@ -2432,12 +2180,10 @@ def _marks(definition):
 
 
 def _line_coordinates(stage, definition, box):
-    """The sorts of the controls a line box is read at, where the box reads no
-    wire: the coordinates its block's header names that the line's own inputs
-    mention (AMD-SG-014 §1). A line whose only field input is such a control
-    would otherwise print a card that says it reads nothing. Empty for a line
-    box that reads a wire, for a line of no block, and where the card is asked
-    of the definitions table rather than of a box."""
+    """The sorts of the controls a line box reading no wire is read at: those
+    its block's header names that the line mentions; empty otherwise."""
+    # a line whose only field input is such a control would otherwise print a
+    # card that says it reads nothing
     if box is None or box.dom.inside or "." not in definition.address:
         return ()
     block = definition.address.split(".", 1)[0]
@@ -2449,7 +2195,7 @@ def _line_coordinates(stage, definition, box):
         for node in term_nodes(definition.equations)
         if isinstance(node, T.Sym) and getattr(node.symbol, "name", None) is not None
     }
-    table = fields(stage)
+    table = variables(stage)
     return tuple(
         table[identity]
         for identity in coordinates

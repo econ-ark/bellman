@@ -2,34 +2,17 @@
 determine, each projected from the one selection of the connections
 (`bellman.factory.connections`).
 
-Field dependencies determine economic order; the list order of a period
-template does not. A continuation state field of one stage joins an arrival
-state field of another stage of the period where the selection pairs the
-two: as an authored connector maps them, or by the unique admissible
-inference of equal names no authored connector claims. A continuation
-state field no join within the period reads is an output of the period,
-joined to the next period by the inter-period mapping. The forward order,
-the backward order and the stages computable together are functions of the
-joins; nothing is stored on the dictionary. `unjoined_fields` answers the
-state fields of a trellis that no join reaches, and the entries that write
-the joins reaching each other arrival state field.
-
 Each function takes the `Selection` of the trellis it reads from where the
 caller holds one (`connections.trellis_selection`), so that one reading of
 a trellis selects once and every answer is taken from that result; given
 none, it selects the periods it is given, under the calibration their
-occurrences hold. A malformed connector is refused. Duplicate claims and
-authored cycles remain in the selection and its connection report.
-`forward_order`, `backward_order` and `computable_together` refuse those
-conflicts because they require a valid dependency order. An unresolved
-endpoint, incompatible pair or uncertified route also remains on the draft.
-"""
+occurrences hold. The orders are functions of the joins, and not of the list
+order of a period template; nothing is stored on the dictionary."""
 
 from __future__ import annotations
 
 from bellman.factory.connections import (
     AUTHORED,
-    CERTIFIED,
     REFUSING_RULES,
     _unjoined_from_selection,
     held_calibrations,
@@ -38,17 +21,17 @@ from bellman.factory.connections import (
 )
 from bellman.native.versions import StageVersion
 from bellman.refusals import Diagnostic, FactoryError
-from bellman.stage.grains import graph_of, graph_refusal
+from bellman.stage.grains import graph_of
 from bellman.native.identity import Identity
 from bellman.stage.stage_answers import (
     derivative_reads,
     entry_perch,
     evaluation_value_address,
-    fields,
     passed_through,
     value_carries_derivative,
+    variables,
 )
-from bellman.syntax.vocabulary import CONTINUATION, WRITTEN_MARK
+from bellman.syntax.vocabulary import CONTINUATION, spelled_name
 
 __all__ = [
     "backward_order",
@@ -106,9 +89,9 @@ def refused(selection, file=None, *, rules=REFUSING_RULES):
                 file=file,
                 address=diagnostic.address,
                 written=repr(entry)[:80],
-                write="{<continuation field>: <arrival field>}, or within a period "
-                "{from: <stage key>, to: <stage key>, fields: {<continuation field>: "
-                "<arrival field>}}",
+                write="{<continuation name>: <arrival name>}, or within a period "
+                "{from: <stage key>, to: <stage key>, fields: {<continuation name>: "
+                "<arrival name>}}",
             )
         if diagnostic.rule == "use-claimed-twice":
             (pair,) = diagnostic.candidates
@@ -131,7 +114,7 @@ def refused(selection, file=None, *, rules=REFUSING_RULES):
                 address=diagnostic.address,
                 written=f"{pair.writing.field}: {pair.reading.field}",
                 write=f"a connector from {pair.writing.key}'s {pair.writing.field!r} to an "
-                "arrival field of another stage",
+                "arrival variable of another stage",
             )
         named = "; ".join(
             f"{pair.writing.key} continues to {pair.writing.field!r} and {pair.reading.key} "
@@ -140,9 +123,8 @@ def refused(selection, file=None, *, rules=REFUSING_RULES):
         )
         h = pairs[0].writing.h if pairs else diagnostic.address
         raise FactoryError(
-            f"the joins of the period form a cycle: {named}; the stages of a period are ordered "
-            "by their field dependencies, so no stage may take a field it produces through the "
-            "others",
+            f"the joins of the period form a cycle: {named}; each stage must follow the "
+            "stages that supply its inputs",
             rule="period-join-cycle",
             file=file,
             address=f"periods[{h}]" if pairs else diagnostic.address,
@@ -185,7 +167,7 @@ def _state_fields(stages, perch, address, file=None):
     return [
         (key, identity.field)
         for key, stage in stages.items()
-        for identity, sort in fields(stage).items()
+        for identity, sort in variables(stage).items()
         if sort.perch == perch and sort.role == "state"
     ]
 
@@ -210,7 +192,7 @@ def backward_order(period, address="periods[?]", file=None, selection=None):
 
 def forward_order(period, address="periods[?]", file=None, selection=None):
     """The keys of the period's stages in dependency order: a stage after
-    every stage whose continuation fields it takes; the list order of the
+    every stage whose continuation variables it takes; the list order of the
     period carries no meaning."""
     return [
         key for layer in computable_together(period, address, file, selection) for key in layer
@@ -219,8 +201,8 @@ def forward_order(period, address="periods[?]", file=None, selection=None):
 
 def computable_together(period, address="periods[?]", file=None, selection=None):
     """The keys of the period's stages in dependency layers. Each layer has
-    the stages whose taken fields are all produced by
-    earlier layers, listed by key, so that the list order of the period
+    the stages whose inputs all come from earlier layers, listed by key,
+    so that the list order of the period
     determines no order. The joins are those `period_joins` answers; a
     cycle among them is refused under `period-join-cycle`, the pairs on it
     named."""
@@ -234,15 +216,14 @@ def computable_together(period, address="periods[?]", file=None, selection=None)
         if not layer:
             left = [key for key in remaining if key not in placed]
             raise FactoryError(
-                f"the joins of the period form a cycle among {', '.join(left)}; the stages of a "
-                "period are ordered by their field dependencies, so no stage may take a field "
-                "it produces through the others",
+                f"the joins of the period form a cycle among {', '.join(left)}; each stage "
+                "must follow the stages that supply its inputs",
                 rule="period-join-cycle",
                 file=file,
                 address=address,
                 written=", ".join(left),
-                write="distinct names for the field a stage continues to and the field the "
-                "other arrives at, or a connector that maps them",
+                write="distinct names for the continuation and arrival states, or a connector "
+                "that maps them",
             )
         for key in layer:
             placed.add(key)
@@ -260,11 +241,11 @@ def period_joins(period, address="periods[?]", file=None, selection=None):
     """The joins of one period, `{"joins": [{"from": (key, field), "to": (key,
     field)}], "outputs": [(key, field)]}`, both lists sorted: one join per
     pair the selection holds between two stages of the period, a
-    continuation state field of one stage and an arrival state field of
+    continuation state of one stage and an arrival state of
     another, authored by a connector of the period or inferred where the
     two names are equal and the pair is the unique admissible one; the
-    outputs are the continuation state fields no
-    join within the period reads, those that leave it. `address` is the
+    outputs are the continuation states no join within the period reads.
+    `address` is the
     period's address, `periods[h]`, whose index numbers the pairs; with
     `selection`, the selection of the trellis the period stands in, the
     joins are read from it, else the period alone is selected, under the
@@ -309,30 +290,21 @@ def inter_period_joins(
 ):
     """The joins an inter-period mapping makes, `[{"from": (key, field), "to":
     (key, field)}]`, in the mapping's order: each key a continuation state
-    field that leaves `later`, the period appended later and earlier in
-    time, each value an arrival state field of `earlier`, the period
+    that leaves `later`, the period appended later and earlier in time, and
+    each value an arrival state of `earlier`, the period
     appended before it, which it joins; a key may name the stage before the
-    field, `cons.a`, where the bare name is shared. `address` is the
+    variable, `cons.a`, where the bare name is shared. `address` is the
     mapping's, `inter_connectors[h]`, joining `periods[h + 1]`, which
     `later_address` names, to `periods[h]`; with `selection`, the selection
     of the trellis, the joins are read from it, else the two periods and
     the mapping are selected alone. A connector entry or its keyed `fields`
-    entry must be a mapping. A source field claimed twice, or
-    a key or value naming no field or several, remains in the selection's
+    entry must be a mapping. A source variable claimed twice, or
+    a key or value naming no variable or several, remains in the selection's
     diagnostics; only the first resolved claim makes a join."""
     h = _index(address, max(_index(later_address, 1) - 1, 0))
-    if selection is None:
-        selection = checked_selection(
-            [earlier, later], [mapping], h, file, rules=("connector-shape",)
-        )
-    else:
-        refused(selection, file, rules=("connector-shape",))
-    return _between(selection, h)
-
-
-def _between(selection, h):
-    """The joins the authored pairs of `inter_connectors[h]` make, in the
-    mapping's order."""
+    selection = checked_selection(
+        [earlier, later], [mapping], h, file, selection, rules=("connector-shape",)
+    )
     at = f"inter_connectors[{h}]"
     return [
         _join(pair) for pair in selection.pairs if pair.origin == AUTHORED and pair.address == at
@@ -343,26 +315,25 @@ def _between(selection, h):
 
 
 def unjoined_fields(trellis, selection=None):
-    """The state fields of an elaborated trellis that no join reaches,
+    """The states of an elaborated trellis that no join reaches,
     `{"writing": [(h, key, field)], "reading": [(h, key, field)], "sources":
     {(h, key, field): (address, …)}}`, the two lists sorted. A continuation
-    state field of `periods[h]` is
+    state of `periods[h]` is
     writing and unjoined where no pair of the selection, within its period
-    or of `inter_connectors[h - 1]`, reads it; an arrival state field of
+    or of `inter_connectors[h - 1]`, reads it; an arrival state of
     `periods[h]` is reading and unjoined where no pair, within its period
     or of `inter_connectors[h]`, reaches it. The pairs are those of the
     trellis's selection, `selection` where the caller holds it, so that the
     terminal period's continuation state and the earliest period's arrival
-    state, the two ends of the trellis, are among the fields answered.
+    state, the two ends of the trellis, are among the variables answered.
 
-    `sources` holds each arrival state field that pairs reach, an arrival
-    field taking several sources (docs/Bellman-Sym/07-trellis.md §2), with
+    `sources` holds each arrival state that pairs reach, an arrival
+    variable taking several sources (docs/Bellman-Sym/07-trellis.md §2), with
     the address of the entry that writes each pair reaching it, one per
     pair, those within its period first: None for an inferred pair, which
     no entry writes, `periods[h].connectors[n]` for the connector of the
     period's list that writes it, and `inter_connectors[h]` for the
-    mapping that joins `periods[h + 1]` to it (unit J's decisions J-D41 and
-    J-D42)."""
+    mapping that joins `periods[h + 1]` to it."""
     periods = trellis["periods"]
     selected = checked_selection(
         periods, trellis["inter_connectors"], 0, None, selection,
@@ -392,7 +363,7 @@ def derivative_missing(trellis, selection=None):
     (`stage_answers.value_carries_derivative`); where the destination passes
     the value through instead, by lines that are identities, expectations or
     scalings of the value before it under an identity law between its
-    perches (`stage_answers.passed_through`, D3), the requirement moves to
+    perches (`stage_answers.passed_through`), the requirement moves to
     that value and, from the destination's continuation value, along the next
     route of the selection, until a stated or represented derivative meets it
     or an occurrence whose value carries none is found, which is the one
@@ -430,9 +401,9 @@ def derivative_missing(trellis, selection=None):
             at_source = f"periods[{route.source[0]}].{route.source[1]}"
             at = f"periods[{position[0]}].{position[1]}"
             named = (
-                f"{value.field}{WRITTEN_MARK.get(value.perch, '')}"
+                spelled_name(value.field, value.perch)
                 if value is not None
-                else f"V{WRITTEN_MARK.get(entry_perch(stage), '')}"
+                else spelled_name("V", entry_perch(stage))
             )
             through = (
                 " through the pass-through of " + ", ".join(passed) + ","
@@ -458,15 +429,7 @@ def derivative_missing(trellis, selection=None):
 
 def _unmet_along(selection, periods, route, required, coordinates):
     """Where the requirement that `required`, a continuation value of the
-    route's source, carry the derivative in `coordinates` comes to rest:
-    None where a stated or represented derivative meets it, at the route's
-    destination or, through the pass-through of D3, at an occurrence after
-    it along the routes of the selection, or where the trellis ends before
-    one is found; else the position of the occurrence whose value carries
-    none, that value's identity (None where the route pairs no value with
-    the one read), the coordinates there, and the names of the stages passed
-    through on the way. A cycle of pass-throughs that states the derivative
-    nowhere rests at the occurrence first revisited."""
+    route's source, carry the derivative in `coordinates` comes to rest."""
     passed, visited = [], set()
     while True:
         destination = periods[route.destination[0]]["stages"][route.destination[1]]
@@ -517,16 +480,4 @@ def _identity_of(stage, supplied):
         for sort in graph_of(stage, "builders", "backward").cod.inside
         if str(sort.identity) == supplied
     )
-
-
-def _written_field(stage, required):
-    """The field of the continuation input `required`, an identity as the
-    route's component writes it, spelled as the stage file writes it,
-    `dV[>]`."""
-    sort = next(
-        sort
-        for sort in graph_of(stage, "builders", "backward").dom.inside
-        if str(sort.identity) == required
-    )
-    return f"{sort.identity.field}{WRITTEN_MARK.get(sort.identity.perch, '')}"
 

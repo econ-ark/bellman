@@ -23,7 +23,7 @@ type: concept
 
 # Forward builder
 
-A **forward builder** propagates a probability distribution through declared transitions and the conditional distributions of the shocks. It is the [[builder]] of a forward [block](../Bellman-Sym/01-stage.md#3-builder-blocks) of a [[stage|stage file]], reached from the [[perch]] its edge leaves: `stage.arvl.builder.fwd` from arrival and `stage.dcsn.builder.fwd` from decision, the paths that read the pairs `stage.builder["arvl", "dcsn"]` and `stage.builder["dcsn", "cntn"]` ([The builders graphs](../Bellman-Sym/API/stage/03-build.md) §2). On the decision edge it also needs a supplied feasible measurable policy. It acts on measures, rather than returning a state-transition function alone: the package states its [[operator|operators]] on finite measures, of which a probability measure is the case of mass one, as a `Pushforward` along a [[operator#Kernels|law of motion]] and a `DistributionExtension` by the distribution of a shock ([operations](../Bellman-Sym/reference/operations.md) §2).
+A **forward builder** updates individual states under the declared transition and propagates their joint distribution under the conditional shock laws. It is the [[builder]] of a forward [block](../Bellman-Sym/01-stage.md#3-builder-blocks) of a [[stage|stage file]], reached from the [[perch]] its edge leaves: `stage.arvl.builder.fwd` from arrival and `stage.dcsn.builder.fwd` from decision, also accessible by their block names `stage.builder["arvl_to_dcsn"]` and `stage.builder["dcsn_to_cntn"]` ([The builders graphs](../Bellman-Sym/API/stage/03-build.md) §2). On the decision edge it also needs a supplied feasible measurable policy. The builder displays the individual update as `!var → !var` and the induced map of joint measures as `!measure → !measure`. Its [[operator|operators]] extend a joint measure by a conditional shock law (`ShockDraw`) and push the resulting measure through the [[operator#Kernels|law of motion]] (`Pushforward`). Its operators act on finite measures; a probability measure is the case of mass one ([operations](../Bellman-Sym/reference/operations.md) §2).
 
 ## Decision-edge construction
 
@@ -36,7 +36,7 @@ M_\pi=g_\#\circ L_\kappa\circ(j_\pi)_\#:
 \mathsf M(X)\to\mathsf M(Y),
 $$
 
-where $\mathsf M(S)$ is the set of finite measures on a measurable space $S$. The operator $M_\pi$ preserves mass, so it sends probability measures to probability measures. The construction uses a conditional joint distribution. A product of state and shock marginals is justified only by the declared independence assumptions. Transition guards must hold under the joint distribution; dropping infeasible probability mass would change the model. If a policy is only an implicit relation, the construction needs a valid selected policy: the decision push-forward is the operator at that policy, one operator for each policy, and reads the policy on no [[semgraph|wire]].
+where $\mathsf M(S)$ is the set of finite measures on a measurable space $S$. The operator $M_\pi$ preserves mass, so it sends probability measures to probability measures. The construction uses a conditional joint distribution. A product of state and shock marginals is justified only by the declared independence assumptions. The conditions under which the transition is defined must hold almost surely under the joint distribution; dropping infeasible probability mass would change the model. If a policy is only an implicit relation, the construction needs a valid selected policy: the decision push-forward is the operator at that policy, one operator for each policy, and reads the policy on no [[semgraph|wire]].
 
 ## Transition pairing
 
@@ -54,7 +54,7 @@ $$
 
 This identity follows by evaluating the same transition conditionally on the source state and then integrating its distribution. It does not pair probability transport with the entire [[backward_builder|backward builder]]: rewards, discounting, nonlinear aggregation and optimization are separate operations.
 
-The arrival builder has the corresponding law of motion and distribution extension and is stated at no policy, no choice being made there. At stage level, forward propagation composes arrival then decision transition, $\mathbb M_\pi=\mathbb M_{\succ,\pi}\circ\mathbb M_\prec$. The paired expectations compose in reverse order. For a deterministic transition with no shock, the distribution extension is the identity.
+The arrival builder has the corresponding law of motion and shock draw and is stated at no policy, no choice being made there. At stage level, forward propagation composes arrival then decision transition, $\mathbb M_\pi=\mathbb M_{\succ,\pi}\circ\mathbb M_\prec$. The paired expectations compose in reverse order. For a deterministic transition with no shock, the shock draw is the identity.
 
 ## State sufficiency
 

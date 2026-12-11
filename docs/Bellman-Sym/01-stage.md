@@ -20,40 +20,30 @@ type: user-guide
 #stage #dolo-plus
 
 > [!summary]
-> Write a household's consumption problem in a `.bl` file. Declare what the household knows, what it chooses, and which equations determine resources, savings, and value. The example includes income risk and a borrowing constraint. Further examples declare indexed city data and integer states with recorded category meanings.
+> Write an individual’s consumption problem in a `.bl` file. Declare the information available at decision, the feasible choices, and which equations determine resources, savings, and value. The example includes income risk and a borrowing constraint. Further examples declare indexed city data and integer states with recorded category meanings.
 
 > [!info]- Relationship with other documents
-> **Builds on** — [The stage](../overview/02-stage.md): the stage, its perches and its fields in prose, on a buffer-stock model like this page's.
-> **Used by** — [Field equations](03-field-equations.md): consumption as a separate stage file and its first-order equations; [Periods](06-period.md): joining stages.
-> **Formal account** — [Appendix C](appendices/14-appendix-c-syntax-to-semantics.md): conditions for interpreting fields as functions of states.
+> **Builds on** — [The stage](../overview/02-stage.md): the stage, its perches and its variables in prose, on a buffer-stock model like this page's.
+> **Used by** — [Stage equations](03-field-equations.md): consumption as a separate stage file and its first-order equations; [Periods](06-period.md): joining stages.
+> **Formal account** — [Appendix C](appendices/14-appendix-c-syntax-to-semantics.md): conditions for interpreting variables as functions of states.
 
 ## 1 Stages and perches
 
-<!--
-AI: Describe user friendly way what a stage is! Define describe what perches aer. 
+An individual begins with nonnegative assets `b`, earns the gross return `R`, and observes positive income `y`. The individual chooses consumption `c` from resources `w = R*b + y` and retains savings `a = w-c`. Consumption must be strictly positive and savings nonnegative, so the feasible choices satisfy $0<c\leq w$.
 
-AI: describe what states are
+A **[stage](../wiki/stage.md)** has three named nodes, called **[perches](../wiki/perch.md)**. Each node has an associated information set describing what the individual knows there. Arrival precedes this stage’s shocks and actions. Decision follows the observations needed for the policy. Continuation follows the within-stage actions and shocks.
 
-Mention information sets 
-### BST Example
-AI: Apply it to the example already stated in 00 
--->
-
-A household begins with nonnegative assets `b`, earns the gross return `R`, and observes positive income `y`. It chooses consumption `c` from resources `w = R*b + y` and retains savings `a = w-c`. Consumption must be strictly positive and savings nonnegative, so the feasible choices satisfy $0<c\leq w$.
-
-A **[stage](../wiki/stage.md)** is a module of a Bellman problem with three information sets, called **[perches](../wiki/perch.md)**. In this example they distinguish income arriving, consumption being chosen, and savings being available for continuation:
-
-| Perch | What the household knows | State used in this example |
+| Perch | Information available | State used in this example |
 |---|---|---|
 | Arrival | Beginning assets, before the current income draw. | `b`, beginning assets. |
 | Decision | Beginning assets and realized income; consumption is chosen here. | `w`, resources available to consume or save. |
 | Continuation | The consumption choice and the resulting savings. | `a`, savings available for the future. |
 
-A **state** summarizes the information needed for the remaining problem. We assume resources suffice for the consumption decision and savings suffice for continuation value. The household may remember more than these scalar states record; the perch describes its information, whereas the state supplies the arguments of its value function. These sufficiency assumptions are part of the economic model, not consequences of the notation.
+A **state** summarizes the information needed for the remaining problem. At each perch, the value function takes that perch’s state as its argument. At decision the policy $\pi$ takes resources $w$, and consumption $\pi(w)$ must be measurable with respect to the information available at decision. The continuation state $a$ supplies savings to the next stage through the declared connection. The individual may remember the income draw or the consumption choice even when the next stage needs only savings.
 
 ## 2 Declarations and types
 
-A **declaration** is a name, a colon and a type. The type says what the name may denote: a set of admissible values, called its **declared set**, a role in the decision problem, an information set, or a combination of these. The complete file in §4 declares a parameter, a shock, a control and a value this way:
+A **declaration** is a name, a colon and a type. The type says what the name may denote: a set of admissible values, called its **declared set**, a role in the decision problem, a perch, or a combination of these. The complete file in §4 declares a parameter, a shock, a control and a value this way:
 
 ```bl
 β : (0,1)
@@ -62,27 +52,27 @@ c : ℝ₊₊ @ !ctrl
 V : ℝ @ !vlu
 ```
 
-A **type** is a list of components, written with `@` between them. A component is either a set, written in mathematical notation, or a word with the prefix `!`. The components are unordered, so `c : ℝ₊₊ @ !ctrl` and `c : !ctrl @ ℝ₊₊` declare the same type. A type names at most one role and one perch: two different role words are refused under `one-name-one-meaning`, two different perch words under `field-perch`, and a word written twice is read once. A perch word is written only in a block's header: a top-level declaration, which stands on a line of its own outside the blocks, is refused under `field-perch` when it carries one. Several sets in one type declare their intersection: the declared name lies in each of them, as in `β : (0,1) @ (0, R^(ρ-1))` ([Symbols and conventions](reference/symbols-conventions.md) §9.2). Several sets are read on a top-level declaration of one name, and at most one of them may be other than an interval written out with its endpoints, such as `(0,1)` or `[1, inf)`; a set named by a definition counts as not an interval. The one set that is not an interval is a set of numbers, so `x : ℝ × ℝ @ (0,1)` is refused under `syntax`. Two equal sets are read as one, and two intervals with no number in common, such as `(0,1) @ (2,3)`, are refused under `syntax`. A name listed in a block's header carries one set, and several sets there are refused under `readable-form`. The sign `@` stands between descriptions of one quantity; it never multiplies sets. A quantity valued in a product is declared with `×` inside its set, as `x : ℝ × ℝ`. The prefix is what marks a vocabulary word, so a bare word is always a name and no word is reserved.
+A **type** is a list of components, written with `@` between them. A component is either a set, written in mathematical notation, or a word with the prefix `!`. The components are unordered, so `c : ℝ₊₊ @ !ctrl` and `c : !ctrl @ ℝ₊₊` declare the same type. A type names at most one role and one perch: two different role words are refused under `one-name-one-meaning`, two different perch words under `field-perch`, and a word written twice is read once. A perch word is written only in a block's header: a top-level declaration, which stands on a line of its own outside the blocks, is refused under `field-perch` when it carries one. Several sets in one type declare their intersection: the declared name lies in each of them, as in `β : (0,1) @ (0, R^(ρ-1))` ([Symbols and conventions](reference/symbols-conventions.md) §9.2). Several sets are read on a top-level declaration of one name, and at most one of them may be other than an interval written out with its endpoints, such as `(0,1)` or `[1, inf)`; a set named by a definition counts as not an interval. The one set that is not an interval is a set of numbers, so `x : ℝ × ℝ @ (0,1)` is refused under `syntax`. Two equal sets are read as one, and two intervals with no number in common, such as `(0,1) @ (2,3)`, are refused under `syntax`. A name listed in a block's header carries one set, and several sets there are refused under `readable-form`. The sign `@` stands between descriptions of one variable; it never multiplies sets. A variable valued in a product is declared with `×` inside its set, as `x : ℝ × ℝ`. The prefix is what marks a vocabulary word, so a bare word is always a name and no word is reserved.
 
 | Word | What it says |
 |---|---|
 | `!arvl`, `!dcsn`, `!cntn` | The name belongs to the arrival, the decision or the continuation perch. |
 | `!ctrl` | The name is a control, chosen at decision. |
 | `!vlu` | The name is a value. |
-| `!cnst` | Written with `!vlu`: the field and its admissible domain are independent of state, shock and choice (§3.1). |
+| `!cnst` | Written with `!vlu`: the variable and its admissible domain are independent of state, shock and choice (§3.1). |
 | `!shck` | The name is a shock; a restatement where the name has a law, since the law makes the name a shock. |
 | `!state` | The name is a state; a restatement, since a name with a set and a perch and no role word is a state. |
 | `!node` | Written in a statement's annotation, not after a colon: the statement is a separately inspectable computation ([Appendix D](appendices/15-appendix-d-node-tag-and-field-indexing.md)). |
 
-Parameters carry a set and neither a role nor a perch, as `R : ℝ₊₊`. States are declared with a set alone; their role is derived. A value carries its role word `!vlu`, and the control carries `!ctrl`. A marginal value is no field and has no role word: the derivative of a value is read where a line needs it, by the term `D_{a}V[>]`, the derivative of the continuation value in the continuation coordinate `a` ([Field equations](03-field-equations.md) §2).
+Parameters carry a set and neither a role nor a perch, as `R : ℝ₊₊`. States are declared with a set alone; their role is derived. A value carries its role word `!vlu`, and the control carries `!ctrl`. A marginal value is written as a derivative. A line reads it with the term `D_{a}V[>]`, the derivative of the continuation value in the continuation coordinate `a` ([Stage equations](03-field-equations.md) §2).
 
-A field name is local to the stage occurrence that declares it. Another stage
-may use the same spelling for a different field, and a matching name does not
+A variable name is local to the stage occurrence that declares it. Another stage
+may use the same spelling for a different variable, and a matching name does not
 by itself connect the stages. All branches of one stage share its declarations,
 so separate branch states need separate names. A parameter has different
 scope: a name declared by two stages in one [period](06-period.md) denotes one
 period parameter, with one compatible declaration and one value; the same name
-in another period denotes another parameter. [Fields](../wiki/field.md) and
+in another period denotes another parameter. [Stage variables](../overview/02-stage.md#12-variables) and
 [Parameters](../wiki/parameters.md) give these distinctions.
 
 **The colon binds to the smallest complete object on its left.** In `(w, c : ℝ₊₊ @ !ctrl)` the type belongs to `c` alone, and `w` is a reference to an earlier declaration. Parentheses make several names one object: `(w, c) : S` declares two names when `S` is a product with one factor per name, written out or defined by name, and each name lies in its own factor, so that `(w, c) : ℝ₊ × ℝ₊₊` places `w` in `ℝ₊` and `c` in `ℝ₊₊`. A set that is not such a product is refused under `readable-form`, and a feasibility constraint that couples a control with other names is written on the binder of the maximization ([Constraints](10-constraints.md) §1). Tuples nest inside a tuple, in a declaration and on a side of a block signature, as in `((k, h) : K, y) : !arvl` with `K` a product of two factors, and an argument of a function is a single name. In a top-level declaration, a name inside a nested tuple is a parameter when no block's header lists it, like a name of a flat tuple. The package does not yet check this ([Appendix C](appendices/14-appendix-c-syntax-to-semantics.md) §5.3). A tuple of two names and one name valued in a product are different declarations: `(w, c) : ℝ × ℝ` declares two names, each in `ℝ`, whereas `x : ℝ × ℝ` declares one name whose components are selected as `x[1]` and `x[2]` ([Equation parsing rules](appendices/12-equation-parsing-rules.md)).
@@ -96,13 +86,13 @@ y ~ LogNormal(μ_y, σ_y)
 
 The fused form `y : ℝ₊₊ ~ LogNormal(…)` is not admitted. The distribution declaration makes `y` a shock; `!shck` may restate that role on the line of its set, `y : ℝ₊₊ @ !shck`. A joint distribution takes a tuple subject, `(Ψ, θ) ~ N(…)`. Separate declarations imply conditional independence given the source coordinates unless one names the other as an argument. The stage records this factorization as an assumption. [Shock distributions](reference/laws.md) lists the families a shock's distribution may take, [`LogNormal`](reference/laws.md#log-normal) among them.
 
-**Block signatures are typed the same way.** In `[id=arvl_to_dcsn, (b : ℝ₊, y) : !arvl -> (w : ℝ₊₊) : !dcsn]`, the word after each parenthesized side names the perch of every coordinate listed on that side, with three exceptions: a shock listed on a side is an argument of the block's equations and belongs to no perch, a control is at decision wherever it is listed, and a constant that the stage takes in at its continuation perch stays at that perch where the input side of a forward block lists it (§2.1). A backward block's header lists the value fields it reads and writes and the controls at which its lines are read, and no state: a state of the perch at which the block's output stands is a coordinate of that output, which a line reads without listing it, and a listed state is refused under `header-coordinate`. It lists no marginal value either: a line reads the derivative of a value the header lists by the term `D_{a}V[>]`, and a line of a value builder's block may state the derivative of the value the block writes, `D_{m_d}V = 𝑑𝑢(c)`, with nothing listed for it ([Field equations](03-field-equations.md) §2). A value field the header lists and no line of the block reads is admitted. Where a line of the block reads another listed value, the unread one is left out of the block's builder, and the elaboration records it as a diagnostic, `the header lists V[>], which no line of the block reads`, in place of a refusal. A field that the header keeps (§3.1) is no such unread value: it stays in the block's builder, and no diagnostic names it. A block whose lines read none of its listed values keeps them all as the inputs of its builder and records no diagnostic.
+**Block signatures are typed the same way.** In `[id=arvl_to_dcsn, (b : ℝ₊, y) : !arvl -> (w : ℝ₊₊) : !dcsn]`, the word after each parenthesized side names the perch of every coordinate listed on that side, with three exceptions: a shock listed on a side is an argument of the block's equations and belongs to no perch, a control is at decision wherever it is listed, and a constant that the stage takes in at its continuation perch stays at that perch where the input side of a forward block lists it (§2.1). A backward block's header lists the values it reads and writes and the controls at which its lines are read, and no state: a state of the perch at which the block's output stands is a coordinate of that output, which a line reads without listing it, and a listed state is refused under `header-coordinate`. It lists no marginal value either: a line reads the derivative of a value the header lists by the term `D_{a}V[>]`, and a line of a value builder's block may state the derivative of the value the block writes, `D_{m_d}V = 𝑑𝑢(c)`, with nothing listed for it ([Stage equations](03-field-equations.md) §2). A value that the header lists and no line of the block reads is admitted. Where a line of the block reads another listed value, the unread one is left out of the block's builder, and the elaboration records it as a diagnostic, `the header lists V[>], which no line of the block reads`, in place of a refusal. A variable that the header keeps (§3.1) is no such unread value: it stays in the block's builder, and no diagnostic names it. A block whose lines read none of its listed values keeps them all as the inputs of its builder and records no diagnostic.
 
-A state or a value is placed at a perch by each of its listings: by the perch word of the side, by a perch word in its own type, or by its mark `[<]` or `[>]`. Where a listing carries two of these they agree, and a disagreement is refused under `field-perch`, except for such a constant on the input side of a forward block, as `age[>]` in `(m : Xa, c : !ctrl @ ℝ₊, age[>]) : !dcsn`. A forward block lists no field that a backward block of the same stage writes; such a listing is refused under [`header-coordinate`](reference/refusals.md#header-coordinate). The same name listed at another perch is another field with its own set, as `a` at arrival and `a[>]` at continuation in the portfolio application's `disc.bl`. Where one name stands at both the arrival and the continuation perch, a line of a backward block names either state with its mark, `a[<]` or `a[>]`; the bare name there is refused under `name-in-scope`. A field's set may be written at any of its occurrences, in a top-level declaration or on a side, and several occurrences that write a set declare their intersection ([Appendix C](appendices/14-appendix-c-syntax-to-semantics.md) §2.4). With `w : ℝ₊₊` on the side that writes `w` and `w : ℝ₊` on a side that reads it, `w` lies in `ℝ₊₊`. The other direction, `ℝ₊` written and `ℝ₊₊` read, is refused under `set-mismatch`, because the set written where a block writes a field must lie in the set written where another block reads it. The package does not yet check this where it cannot compare the two sets, as with an endpoint that names a parameter ([Appendix C](appendices/14-appendix-c-syntax-to-semantics.md) §5.3). Every field, a shock included, has a declared set. The package does not yet check this ([Appendix C](appendices/14-appendix-c-syntax-to-semantics.md) §5.3). The sets written for a field at several occurrences have a value in common. The package does not yet check this, except between a block that writes the field and a block that reads it ([Appendix C](appendices/14-appendix-c-syntax-to-semantics.md) §5.3). A side may omit its perch word only when every coordinate on it is a shock, a control, or carries its own perch word or the mark `[<]` or `[>]`, as the output side of the portfolio application's policy signature `(V[>]) : !cntn -> ς` does. On a side without a perch word, a field that an earlier side placed must still carry its own perch word or its mark `[<]` or `[>]`, so a perch is never guessed. [Perch tagging rules](appendices/13-perch-tagging-rules.md) gives the information-set reading of these rules.
+A state or a value is placed at a perch by each of its listings: by the perch word of the side, by a perch word in its own type, or by its mark `[<]`, `[~]` or `[>]`. Where a listing carries two of these they agree, and a disagreement is refused under `field-perch`, except for such a constant on the input side of a forward block, as `age[>]` in `(m : Xm, c : !ctrl @ ℝ₊, age[>]) : !dcsn`. A forward block lists no variable that a backward block of the same stage writes; such a listing is refused under [`header-coordinate`](reference/refusals.md#header-coordinate). The same name listed at another perch denotes a separate variable with its own set, as `a` at arrival and `a[>]` at continuation in the portfolio application's `disc.bl`. Where one name stands at both the arrival and the continuation perch, a line of a backward block names either state with its mark, `a[<]` or `a[>]`; the bare name there is refused under `name-in-scope`. A variable's declared set may be written at any of its occurrences, in a top-level declaration or on a side, and several occurrences that write a set declare their intersection ([Appendix C](appendices/14-appendix-c-syntax-to-semantics.md) §2.4). With `w : ℝ₊₊` on the side that writes `w` and `w : ℝ₊` on a side that reads it, `w` lies in `ℝ₊₊`. The other direction, `ℝ₊` written and `ℝ₊₊` read, is refused under `set-mismatch`, because the set written where a block writes a variable must lie in the set written where another block reads it. The package does not yet check this where it cannot compare the two sets, as with an endpoint that names a parameter ([Appendix C](appendices/14-appendix-c-syntax-to-semantics.md) §5.3). Every variable, a shock included, has a declared set. The package does not yet check this ([Appendix C](appendices/14-appendix-c-syntax-to-semantics.md) §5.3). The sets written for a variable at several occurrences have a value in common. The package does not yet check this, except between a block that writes the variable and a block that reads it ([Appendix C](appendices/14-appendix-c-syntax-to-semantics.md) §5.3). A side may omit its perch word only when every coordinate on it is a shock, a control, or carries its own perch word or the mark `[<]` or `[>]`, as the output side of the portfolio application's policy signature `(V[>]) : !cntn -> ς` does. On a side without a perch word, a variable that an earlier side placed must still carry its own perch word or its mark `[<]` or `[>]`, so a perch is never guessed. [Perch tagging rules](appendices/13-perch-tagging-rules.md) gives the information-set reading of these rules.
 
-**Definitions and binders use the same colon.** A named set is defined with `:=`, as `Xa := ℝ₊` or `Xa := [0, ā]`. A function is defined with typed arguments, `𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)`, whose `c` is local to the definition and is not the stage's control. A definition without arguments whose right side is arithmetic in the parameters, `h := 1/(1 - Γ/R)`, or is written by cases ([Equation parsing rules](appendices/12-equation-parsing-rules.md) §2), defines a derived parameter: calibration computes its value from the definition and refuses a value supplied for it ([Parameters](../wiki/parameters.md)). The definition may declare the set its value lies in, as `h : ℝ₊₊ := 1/(1 - Γ/R)`, and calibration then refuses values of the parameters at which the computed value lies outside that set. The set is written on the line of the definition: `h : ℝ₊₊` on a line of its own beside `h := 1/(1 - Γ/R)` is refused under `one-name-one-meaning`. Similarly, the binder of a maximization ranges over a feasible set written after a colon, `argmax_{c : Γ(w)}(…)`, with the bare binder `argmax_{c}` when the control's declared set is its feasible set ([Constraints](10-constraints.md)).
+**Definitions and binders use the same colon.** A named set is defined with `:=`, as `Xa := ℝ₊` or `Xa := [0, ā]`. A function is defined with typed arguments, `𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)`, whose `c` is local to the definition and is not the stage's control. A definition without arguments whose right side is arithmetic in the parameters, `h := 1/(1 - Γ/R)`, or is written by cases ([Equation parsing rules](appendices/12-equation-parsing-rules.md) §2), defines a derived parameter: [parameterization](API/stage/09-binding-verbs.md), the step that binds the parameter values, computes its value from the definition and refuses a value supplied for it ([Parameters](../wiki/parameters.md)). The definition may declare the set its value lies in, as `h : ℝ₊₊ := 1/(1 - Γ/R)`, and parameterization then refuses values of the parameters at which the computed value lies outside that set. The set is written on the line of the definition: `h : ℝ₊₊` on a line of its own beside `h := 1/(1 - Γ/R)` is refused under `one-name-one-meaning`. Similarly, the binder of a maximization ranges over a feasible set written after a colon, `argmax_{c : Γ(w)}(…)`, with the bare binder `argmax_{c}` when the control's declared set is its feasible set ([Constraints](10-constraints.md)).
 
-**A parameter's set may be a union or a difference of sets of numbers.** The union is written `A \/ B` and the difference `A \ B`. `ρ : (0,1) \/ (1, inf)` declares a risk aversion that is positive and is not one: a value lies in a union when it lies in at least one of its members. `ρ : ℝ₊₊ \ {1}` declares the same set as a difference: a value lies in a difference when it lies in the left set and outside the right. The signs `∪` and `∖` are second spellings of the two. A union or a difference is read in the declared set of a parameter, of a derived parameter and of a setting, which a methods file declares with its set ([Methodization](04-methodization.md) §4). It is refused in the set of a field, of a shock and of a function's argument, and it is not read after `:=`, in the definition of a named set or of a function. [Types](reference/types.md) lists the role words, the perch words, the reserved sets, the forms a set may take and the limits on them.
+**A parameter's set may be a union or a difference of sets of numbers.** The union is written `A \/ B` and the difference `A \ B`. `ρ : (0,1) \/ (1, inf)` declares a risk aversion that is positive and is not one: a value lies in a union when it lies in at least one of its members. `ρ : ℝ₊₊ \ {1}` declares the same set as a difference: a value lies in a difference when it lies in the left set and outside the right. The signs `∪` and `∖` are second spellings of the two. A union or a difference is read in the declared set of a parameter, of a derived parameter and of a setting, which a methods file declares with its set ([Methodization](04-methodization.md) §4). It is refused in the set of a variable, of a shock and of a function's argument, and it is not read after `:=`, in the definition of a named set or of a function. [Types](reference/types.md) lists the role words, the perch words, the reserved sets, the forms a set may take and the limits on them.
 
 These sets describe admissible economic values. A numerical grid used to approximate a continuous domain is written separately, in the methods file ([Methodization](04-methodization.md) §3.2).
 
@@ -112,7 +102,7 @@ The complete file uses the following spellings:
 |---|---|
 | `R : ℝ₊₊` | The gross return is a strictly positive parameter. |
 | `c : ℝ₊₊ @ !ctrl` | Consumption is a strictly positive decision control. |
-| `V : ℝ @ !vlu` | `V` is a real-valued value field. |
+| `V : ℝ @ !vlu` | `V` is a real-valued value. |
 | `𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)` | Utility is a function of positive consumption. |
 | `a = w - c` | Savings equal resources less consumption. |
 | `y ~ LogNormal(μ_y, σ_y)` | The separately declared income shock has the specified law. |
@@ -124,7 +114,7 @@ The file declares the discount factor `β` between zero and one and risk aversio
 
 ### 2.1 Indexed data
 
-For a household choosing among `J` cities, the number of cities can remain a parameter when the stage is written. Declare the city set and the data indexed by it:
+For an individual choosing among `J` cities, the number of cities can remain a parameter when the stage is written. Declare the city set and the data indexed by it:
 
 ```bl
 J : ℤ @ [1, inf)
@@ -137,15 +127,15 @@ The collection `δ` supplies one payoff per city, and `dist` supplies one distan
 
 Every destination leads to the same successor stage, so the choice is one block and not a [branching stage](05-branching.md): `[id=dcsn_to_cntn, (i_d, j : !ctrl @ L_J) : !dcsn -> (i_n : L_J) : !cntn] { i_n = j }` retains the chosen city as the integer continuation state, and the number of cities stays the parameter `J`.
 
-A numerical key must be integer-valued, including when a parameter determines it. A listed set such as `S_θ := {0, θ} ⊂ ℤ` is also admitted, with an integer-valued parameter `θ`; its keys need not be consecutive. By contrast, entries such as payoffs, distances and wages may be real-valued. In `q[s]` with `s : S_θ`, the value of `s` identifies a key; it is not a position in the list supplied at calibration. Positions counted from one select components of a fixed tuple, as in `x[1]` and `x[2]` for `x : ℝ × ℝ`.
+A numerical key must be integer-valued, including when a parameter determines it. A listed set such as `S_θ := {0, θ} ⊂ ℤ` is also admitted, with an integer-valued parameter `θ`; its keys need not be consecutive. By contrast, entries such as payoffs, distances and wages may be real-valued. In `q[s]` with `s : S_θ`, the value of `s` identifies a key; it is not a position in the list that the calibration supplies. Positions counted from one select components of a fixed tuple, as in `x[1]` and `x[2]` for `x : ℝ × ℝ`.
 
-Calibration supplies the values of `J`, `δ` and `dist`, checking the integer bounds and the number and domains of their entries. A different `J` uses the same stage declaration with correspondingly sized data. [Symbol conventions §9.2.1](reference/symbols-conventions.md#921-finite-indexed-data) gives the admitted index sets, data order and a calibration example. Each index's declared domain must fit the corresponding table domain: a state ranging over cities and an outside option cannot directly select from a table defined only on cities ([Appendix D §5.2](appendices/15-appendix-d-node-tag-and-field-indexing.md#52-collection-and-family-selection)).
+The calibration supplies the values of `J`, `δ` and `dist`, and parameterization checks the integer bounds and the number and domains of their entries. A different `J` uses the same stage declaration with correspondingly sized data. [Symbol conventions §9.2.1](reference/symbols-conventions.md#921-finite-indexed-data) gives the admitted index sets, data order and a calibration example. Each index's declared domain must fit the corresponding table domain: a state ranging over cities and an outside option cannot directly select from a table defined only on cities ([Appendix D §5.2](appendices/15-appendix-d-node-tag-and-field-indexing.md#52-collection-and-family-selection)).
 
 A numerical key may also be a constant that the stage takes in. In the application of Benhabib, Bisin and Luo, `applications/benhabib-2019/declaration/stages/benhabib_bellman/benhabib_bellman.bl`, the header of the forward block `dcsn_to_cntn` lists the incoming `age[>]`, and its line reads the wage table as `wage_fn[age[>]][tau]`. The same calibration table is used at every age. Its row under the incoming age gives the wage for the year the stage computes.
 
 ### 2.2 Category codes
 
-A household's status can be an integer state whose codes have recorded meanings. Define the set and give each member a category name:
+Age status can be an integer state whose codes have recorded meanings. Define the set and give each member a category name:
 
 ```bl
 HouseholdStatus := {i : ℤ | i >= 0, i <= 1} :: [!categories household_status, newborn=0, old=1]
@@ -160,15 +150,7 @@ The marked set must have a nonempty integer range bounded by literal inequalitie
 
 ## 3 Builder blocks
 
-<!--
-Explan what Builder blocks describe, ie the trnsdifiton equations. 
-
-They are wirtten simuilar to dyunare syntax 
-
-Explain the annodation 
--->
-
-A **field** is a quantity interpreted in its declared information set. A **block** groups equations between declared inputs and outputs. These two blocks, taken from the complete file in §4, express the household's budget:
+A variable declared at a perch is measurable with respect to the information available at that node. A **block** groups equations between declared inputs and outputs. These two blocks, taken from the complete file in §4, express the individual’s budget:
 
 ```bl
 [id=arvl_to_dcsn, (b : ℝ₊, y) : !arvl -> (w : ℝ₊₊) : !dcsn] {
@@ -179,25 +161,27 @@ A **field** is a quantity interpreted in its declared information set. A **block
 }
 ```
 
-Read the first signature from left to right: beginning assets and the income shock determine decision resources. Here `ℝ₊` means nonnegative real numbers and `ℝ₊₊` means strictly positive real numbers. Income and the return parameter are declared elsewhere in the same file. The second signature declares `c` as a **control**, a quantity the household chooses at decision, and `a` as nonnegative continuation savings. Its equation and domains jointly impose the borrowing constraint; the maximization in §4 ranges over these feasible choices.
+Read the first signature from left to right: beginning assets and the income shock determine decision resources. Here `ℝ₊` means nonnegative real numbers and `ℝ₊₊` means strictly positive real numbers. Income and the return parameter are declared elsewhere in the same file. The second signature declares `c` as a **control** chosen by the individual at decision, and `a` as nonnegative continuation savings. Its equation and domains jointly impose the borrowing constraint; the maximization in §4 ranges over these feasible choices.
 
-The words `!arvl`, `!dcsn`, and `!cntn` identify the three information sets, the perches. A shock listed on a signature side is an argument of the transition: listing `y` on the arrival side does not say that income has already been observed. Similarly, a control retains its decision role when a later block lists it with continuation inputs. [Perch tagging rules](appendices/13-perch-tagging-rules.md) explains both exceptions.
+The words `!arvl`, `!dcsn`, and `!cntn` name the three perches. A shock listed on a signature side is an argument of the transition: listing `y` on the arrival side does not say that income has already been observed. Similarly, a control retains its decision role when a later block lists it with continuation inputs. [Perch tagging rules](appendices/13-perch-tagging-rules.md) explains both exceptions.
 
 The identifiers `arvl_to_dcsn`, `resources`, and `savings` supply addresses for inspection and supported numerical methods. Their names do not supply mathematical equations. Renaming `resources` consistently changes its address but preserves `w = R*b + y`.
 
-### 3.1 Fields sent backward
+<a id="31-fields-sent-backward"></a>
 
-A backward header lists the value-type fields, the fields typed `!vlu`, that the block takes in and gives back. A field's **representing function** gives its value at the state coordinates on which it depends. The block may take in several fields, such as a continuation value `V[>]`, age `age[>]` and a borrowing bound `L`. The policy block determines one policy. The block that gives the decision fields, `cntn_to_dcsn` in the file of §4, evaluates its field equations at that policy.
+### 3.1 Values sent backward
 
-A header may keep a field by listing the same unmarked name on both sides and writing no equation for it. A kept nonconstant field retains its representing function, and the corresponding forward block must keep every state coordinate it depends on. A constant has no state coordinates to keep. A block that keeps every output writes no line, and its body is empty, `{}`. A marked input such as `age[>]` and the bare output `age` name different fields, so an equation such as `age = age[>] - 1` states the change explicitly. See [Perch tagging rules](appendices/13-perch-tagging-rules.md).
+A backward header lists the inputs and outputs marked `!vlu`. The backward builder acts on their **representing functions**, which give each variable’s value at the relevant state coordinates. The block may take several inputs, such as a continuation value `V[>]`, age `age[>]` and minimum human wealth `h_min[>]`. The policy block determines one policy. The block that defines the decision values, `cntn_to_dcsn` in the file of §4, evaluates its stage equations at that policy.
 
-Write `!cnst` after `!vlu` for a value-type field whose value and admissible domain are independent of states, shocks and controls. Its whole value can be a number, a table or a function. For example, an incoming field `f : Xa → ℝ @ !vlu @ !cnst` takes one fixed function on `Xa`. A line can read the field whole. A call `f(a)` also depends on the argument `a`. A table lookup likewise depends on its key. The package refuses a declaration that violates this independence under [`constant-dependence`](reference/refusals.md#constant-dependence). A declared state set itself reads no field. A value field's admissible domain may depend on supplied continuation data.
+A header may keep a variable by listing the same unmarked name on both sides and writing no equation for it. A kept nonconstant variable retains its representing function, and the corresponding forward block must keep every state coordinate it depends on. A constant has no state coordinates to keep. A block that keeps every output writes no line, and its body is empty, `{}`. A marked input such as `age[>]` and the bare output `age` name different variables, so an equation such as `age = age[>] - 1` states the change explicitly. See [Perch tagging rules](appendices/13-perch-tagging-rules.md).
 
-In a [modular model](../bellman-calculus/APPX-H-MODULARITY.md), repeated uses of a declaration share its operators and calibration sources. Data such as age can change through a field on each use. A recipe can still select calibration, methods and settings by position for a general model. The package checks their declarations and values and leaves the modularity judgment to the author. See [Trellises](07-trellis.md).
+Write `!cnst` after `!vlu` for a variable whose value and admissible domain are independent of states, shocks and controls. Its whole value can be a number, a table or a function. For example, an input `f : Xa → ℝ @ !vlu @ !cnst` takes one fixed function on `Xa`. A line can read the variable whole. A call `f(a)` also depends on the argument `a`. A table lookup likewise depends on its key. The package refuses a declaration that violates this independence under [`constant-dependence`](reference/refusals.md#constant-dependence). A declared state set is independent of the stage variables. A value's admissible domain may depend on supplied continuation data.
+
+In a [modular model](../bellman-calculus/APPX-H-MODULARITY.md), repeated uses of a declaration share its operators and calibration sources. Data such as age can be passed between stage occurrences. A recipe can still select calibration, methods and settings by position for a general model. The package checks their declarations and values and leaves the modularity judgment to the author. See [Trellises](07-trellis.md).
 
 ## 4 A complete stage file
 
-Save this source as `buffer_stock.bl`. The final three blocks add current utility to continuation value, average over income before it is observed, and choose a feasible consumption maximizer:
+This teaching example uses positive income and permits zero savings. Save the source as `buffer_stock.bl`. The final three blocks state decision value, expected arrival value and the maximization over feasible consumption.
 
 ```bl
 @stage: buffer_stock
@@ -229,7 +213,7 @@ y ~ LogNormal(μ_y, σ_y)
 }
 ```
 
-Here `V[>]` is the continuation-value input, `V` is decision value, and `V[<]` is arrival value. `[<]` and `[>]` select the stage's information sets; they do not mean the preceding and following calendar periods. A bare field or `[~]` uses the decision interpretation when its declaration and equation context establish it, as for `V` here. An ordinary collection selection such as `q[a]` has a different meaning from evaluating a function at `q(a)`; see [Equation parsing rules](appendices/12-equation-parsing-rules.md).
+Here `V[>]` is the continuation-value input, `V` is decision value, and `V[<]` is arrival value. `[<]` and `[>]` select the arrival and continuation perches within this stage. A bare variable or `[~]` uses the decision interpretation when its declaration and equation context establish it, as for `V` here. An ordinary collection selection such as `q[a]` has a different meaning from evaluating a function at `q(a)`; see [Equation parsing rules](appendices/12-equation-parsing-rules.md).
 
 The continuation input is a function $W:[0,\infty)\to\mathbb R$ of savings, supplied by the next period or a terminal boundary. For a given feasible consumption choice, the value equation represents
 
@@ -239,17 +223,29 @@ $$
 
 The policy block chooses $\pi(w)\in\arg\max_{0<c\leq w}Q(w,c)$, and decision value is $v(w)=Q(w,\pi(w))$. Before income is observed, arrival value is $B(b)=\int v(Rb+y)\,\nu_y(dy)$, where $\nu_y$ is the specified income distribution. The expectation therefore uses the policy selected after income is observed. Setting $W=B$ would be an additional stationary-model condition; the stage does not impose it.
 
-Assume $W$ is finite and continuous on every compact savings interval and select a measurable maximizer. The maximum is attained because utility tends to minus infinity at zero consumption while continuation value is bounded on the feasible savings interval. Concavity of $W$ makes the consumption maximizer unique. The arrival equation additionally requires $\int|v(Rb+y)|\,\nu_y(dy)<\infty$; bounded continuous $W$ is a sufficient case under this lognormal distribution. [Appendix C](appendices/14-appendix-c-syntax-to-semantics.md) R5–R8 gives the state-representation, integration, and policy conditions.
+For this example, assume $W$ is finite and continuous on $[0,\infty)$.
+At fixed resources $w>0$, $W$ is bounded on $[0,w]$ and $u(c)$ tends to
+minus infinity as $c$ tends to zero. Thus the maximum is attained on
+$(0,w]$. If $W$ is also concave, strict concavity of $u$ makes the
+consumption policy unique. With $W=0$, the individual consumes $w$ and
+saves zero. The arrival expectation requires
+$\int |v(Rb+y)|\,\nu_y(dy)<\infty$, which holds for bounded continuous
+$W$ under the stated lognormal income law. [Appendix C](appendices/14-appendix-c-syntax-to-semantics.md#r8-evaluation-and-policy)
+gives the general policy conditions.
 
-This documentation example modifies the repository's `applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl`: it uses wholly positive income, restricts the discount factor to `(0,1)`, and states the choice by the maximization alone, as that application's stage file also does, over its declared feasible set `Γ(w) = (0, w]`; the application writes the candidate lines of the endogenous grid method and the derivative lines of its values in its methods file, `methods.bl` beside the stage file ([Methodization](04-methodization.md)). The displayed source is the example taught here; it does not certify the different application source.
+The stage in `applications/consumption-savings-iid/` likewise admits zero
+savings. Its income law includes a zero draw and its discount factor may
+be any positive number. Its methods file states the
+endogenous-grid equations and value derivatives. The [normalized buffer-stock application](../examples/buffer-stock/buffer_stock.md#natural-borrowing-constraint)
+uses a different feasible set, open at the borrowing limit.
 
 ## 5 Files and next steps
 
-The stage file states the model equations. To solve a finite-horizon problem, supply [continuation and terminal values](07-trellis.md), [methods, settings, and calibration](04-methodization.md). The methods file is written in the same language, beside the stage file; the settings and calibration files are YAML. [Field equations](03-field-equations.md) separates consumption from income and discounting so that these stage files can be joined in a [period](06-period.md).
+The stage file states the model equations. To solve a finite-horizon problem, supply [continuation and terminal values](07-trellis.md), and bind the [calibration, the methods and the settings](04-methodization.md) in that order. The methods file is written in the same language, beside the stage file; the settings and calibration files are YAML. [Stage equations](03-field-equations.md) separates consumption from income and discounting so that these stage files can be joined in a [period](06-period.md).
 
-A **block** is the authored typed group of equations between declared inputs and outputs, and a **[builder](../wiki/builder.md)** is the operator that block defines: a transition, a value calculation, or a policy relation. The builder keeps the block's id as its name, and a reader reaches it in the elaborated stage by the pair of [perches](../wiki/perch.md) its block joins, `stage.builder["cntn", "dcsn"]` for the block `cntn_to_dcsn`, the policy builder by its own key, `stage.builder["policy"]`, or from a perch, which reaches the builders of the edge that leaves it, the step from that perch to the next: `stage.dcsn.builder.bwd` is the same builder, which constructs the value at the decision perch, `stage.arvl.builder.bwd` the builder of `dcsn_to_arvl`, and `stage.dcsn.builder.policy` that of `policy`. The backward builders used in solution form the graph `stage.builder.bwd`, and the forward ones used in simulation the graph `stage.builder.fwd` ([The builders graphs](API/stage/03-build.md) §§1 to 3). To make one equation separately inspectable, add `!node` to its annotation; [Field equations](03-field-equations.md#4-statements-and-computation-boundaries) demonstrates this with savings. Neither a block's name nor a numerical-method choice supplies a missing equation.
+A **block** is the authored typed group of equations between declared inputs and outputs, and a **[builder](../wiki/builder.md)** is the operator that block defines: a transition, a value calculation, or a policy relation. Read a builder by its block identifier, for example `stage.builder["cntn_to_dcsn"]` for decision value and `stage.builder["policy"]` for the policy. The perch paths `stage.dcsn.builder.bwd`, `stage.arvl.builder.bwd` and `stage.dcsn.builder.policy` give the decision, arrival and policy builders. The backward builders used in solution form the graph `stage.builder.bwd`, and the forward ones used in simulation the graph `stage.builder.fwd` ([The builders graphs](API/stage/03-build.md) §§1 to 3). To make one equation separately inspectable, add `!node` to its annotation; [Stage equations](03-field-equations.md#4-statements-and-computation-boundaries) demonstrates this with savings. Neither a block's name nor a numerical-method choice supplies a missing equation.
 
-For loading, use the [factory API](API/factory/index.md), and for inspection [the API](API/index.md). The stage retains interpreted equations and definitions in a graph of mathematical operations and their typed connections. With the required assumptions, its field equations can also be inspected as functions of states. Their mathematical relationship is described in [Appendix C](appendices/14-appendix-c-syntax-to-semantics.md).
+For loading, use the [factory API](API/factory/index.md), and for inspection [the API](API/index.md). The stage retains interpreted equations and definitions in a graph of mathematical operations and their typed connections. With the required assumptions, its stage equations can also be inspected as functions of states. Their mathematical relationship is described in [Appendix C](appendices/14-appendix-c-syntax-to-semantics.md).
 
 > [!note]- Technical details
 > `.bl` inherits its syntax from dynspec, an expression language. Parsing constructs a temporary abstract syntax tree, a structured representation of the written file. Checked interpretation constructs the stage's [semgraph](../wiki/semgraph.md), the semantic graph of its equations, and discards that tree and its [source spans](../wiki/source_span.md).
@@ -264,7 +260,7 @@ For loading, use the [factory API](API/factory/index.md), and for inspection [th
 >      | Block(annotation tag, item* body)
 > ```
 >
-> **Keys.** `items` preserves source order; `key` and `value` give metadata; `core` is a statement with optional `annot`; `tag` is a block header and `body` its contents. These are ASDL fields, not YAML keys to write in a `.bl` file. `scalar`, `stmt`, and `annotation` are host sorts.
+> **Keys.** `items` preserves source order; `key` and `value` give metadata; `core` is a statement with optional `annot`; `tag` is a block header and `body` its contents. These names identify members of ASDL records. `scalar`, `stmt`, and `annotation` are host sorts.
 >
 > **Head.** Stage metadata identifies the stage file; the syntax-tree root remains `FILE`.
 >

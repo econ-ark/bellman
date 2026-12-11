@@ -32,11 +32,13 @@ type: concept
 
 ## 1 The map
 
-The prose writer takes $E$ and returns a **description** $M'$: the model $E$ states, written as the model section of a paper would state it, in prose and displayed equations, in a fixed order: the states, the controls, the shocks and their timing, the laws of motion, the recursion, the condition that determines the policy, and the parameters. Where $E$ states a problem of several stages joined in a [[period]], $M'$ describes the stages in the order of the period and says which quantity one stage passes to the next.
+The prose writer takes $E$ and returns a **description** $M'$: the model $E$ states, written as the model section of a paper would state it, in prose and displayed equations, in a fixed order: the states, the controls, the shocks and their timing, the laws of motion, the recursion, the condition that determines the policy, and the parameters. Where $E$ states a problem of several stages joined in a [[period]], $M'$ describes the stages in the order of the period and says which variable one stage passes to the next.
 
 What the prose writer reads is the **dossier**: the numbered printed description of $E$ assembled from the stage object's public queries, the stage's printed view, its definitions, its [[builder|builders]] with their [[signature|signatures]], its primitive [[operator|operators]] with their kernels and typed wires, its initial diagrams and its obligations ([API](../Bellman-Sym/API/index.md)), printed by `dossier_lines` of `bellman.dossier`. The dossier the prose writer receives is anonymous: the stage's own name is replaced by the word `stage`, and every source path is removed. The prose writer receives the dossier and the pages of the stage object's interface, uses no tool, opens no file and keeps no memory between calls.
 
-## 2 How it is computed
+<a id="2-how-it-is-computed"></a>
+
+## 2 Computation
 
 A language model computes the map under the prose writer's **instruction text**, one of the [[matsya_instructions|Matsya instructions]]. The text exists in two forms, and the map has two forms with it.
 
@@ -45,11 +47,13 @@ A language model computes the map under the prose writer's **instruction text**,
 
 In the configuration folder Matsya runs under the two texts are `texts/ElaboratedSemanticObject-to-BellmanStageProse.md` and `texts/typed-form-writer.md`, the second being the text of a separate role, `typed_form_writer`, and the [[matsya_handler|Matsya handler]] `prose_write` of its module `matsya_handler.py` prints the dossier, builds the message and checks the form. The map is not its instruction text; training revises the text and leaves the map's domain and codomain as they are.
 
-For a period or trellis, the dossier also states which continuation field of which stage is connected to which arrival field, both within a period and between periods. A recipe dossier states the parameter values supplied in each period and identifies a period whose `$fill` value remains unbound. These are read from the elaborated object rather than inferred from the author's connector spelling.
+For a period or trellis, the dossier also states which continuation variable of which stage is connected to which arrival variable, both within a period and between periods. A recipe dossier states the parameter values supplied in each period and identifies a period whose `$fill` value remains unbound. These are read from the elaborated object rather than inferred from the author's connector spelling.
 
-## 3 Why $E$ and not the file
+<a id="3-why-e-and-not-the-file"></a>
 
-Nothing reads a declaration $D$ as text. $D$ is elaborated first, and the prose writer describes $E$, because $E$ is the complete typed statement of the problem ([[elaborated_stage|Elaborated stage]] §1): it lists every field with its perch and its set, every shock with its timing, every law, every builder as a typed map between function spaces and the kernel of every box, so that the prose writer describes what is printed and infers nothing. The Bellman-SYM elaborator followed by the prose writer is a reading of the meaning map [Υ](upsilon.md) in words, and it is the simpler of the two directions of the round trip; the [[bellman_sym_writer|Bellman-SYM writer]] must find a file whose meaning is the model, and many files have one meaning.
+## 3 The elaborated object in place of the file
+
+Nothing reads a declaration $D$ as text. $D$ is elaborated first, and the prose writer describes $E$, because $E$ is the complete typed statement of the problem ([[elaborated_stage|Elaborated stage]] §1): it lists every variable with its perch and its set, every shock with its timing, every law, every builder as a typed map between function spaces and the kernel of every box, so that the prose writer describes what is printed and infers nothing. The Bellman-SYM elaborator followed by the prose writer is a reading of the meaning map [Υ](upsilon.md) in words, and it is the simpler of the two directions of the round trip; the [[bellman_sym_writer|Bellman-SYM writer]] must find a file whose meaning is the model, and many files have one meaning.
 
 A description that quoted the file's lines in order would let the Bellman-SYM writer copy them in the reconstruction and would test nothing about meaning. The paper form, the check of the form, the different families of language model behind the two maps, and a paraphrase of $M'$ by a model of a third family in the measuring runs guard against it.
 

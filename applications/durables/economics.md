@@ -62,9 +62,9 @@ applications.
 
 ## The stages and the order of a period
 
-A stage is one decision step with up to three information sets, arrival,
-decision and continuation; the two consumption stages draw nothing before their
-choice and begin at their decision perch. The model has four stages: a period
+A stage is one decision step. Its named nodes (arrival, decision and
+continuation) are called perches. Each has an associated information set. The two
+consumption stages draw nothing before choice and begin at their decision perch. The model has four stages: a period
 before the terminal one holds three, and the terminal period adds the bequest.
 
 | Stage | What happens in it |
@@ -122,7 +122,7 @@ the keeper's marginal value of housing.
 
 ## The period and the trellis
 
-The branches of `tenure` end at the fields `w_kp`, `h_kp` and `z_kp` on the
+The continuation state of `tenure` has the coordinates `w_kp`, `h_kp` and `z_kp` on the
 keep branch and `w_adj` and `z_adj` on the adjust branch, and the consumption
 stages begin at their decision states, so `period.yml` joins them by one
 connector, `{w_kp: w_d, h_kp: h_d, z_kp: keeper_cons.z_d, w_adj: m, z_adj: adjuster_cons.z_d, age_kp: keeper_cons.age, age_adj: adjuster_cons.age}`;
@@ -130,15 +130,15 @@ the income state `z_d` of both consumption stages is written with its stage
 key: a bare name that two stages of the period declare is reported under
 `endpoint-ambiguous`, and nothing is paired to it.
 
-Each consumption stage ends the period at its own savings, housing and income
-fields, and `trellis.yml` joins both to the arrival fields `a`, `h` and `z` of
-the next period's tenure stage. Each of those three arrival fields therefore has
+Each consumption stage ends the period with savings, housing and income.
+`trellis.yml` maps these three coordinates to `a`, `h` and `z` at arrival in
+the next period’s tenure stage. Each arrival coordinate therefore has
 two sources, one per branch. The two routes are exclusive, because a household
 reaches the next period through the branch it chose, and they belong in the one
 inter-period mapping: the connector of one adjacent pair of periods carries
 every route between them.
 
-Each connector joins states and may explicitly pair values. The branch age fields are paired explicitly. The two branch value functions pair along their respective state routes: the tenure stage's `V_kp[>]` is the decision value of
+Each connector joins states and may explicitly pair values. The connector explicitly pairs each branch’s age with the age in its consumption stage. The two branch value functions pair along their respective state routes: the tenure stage's `V_kp[>]` is the decision value of
 `keeper_cons`, whose derivatives `D_{w_kp}V_kp[>]` and `D_{h_kp}V_kp[>]` the
 derivative lines of `declaration/stages/tenure/methods.bl` read, and its
 `V_adj[>]` that of `adjuster_cons`, whose derivative `D_{w_adj}V_adj[>]` they
@@ -159,10 +159,10 @@ writes the value of the wealth left after the last decision; its methods file,
 `declaration/stages/bequest/methods.bl`, an addition to the stage file that the
 recipes name, writes the derivative lines of its two value builders. `trellis.yml` writes the terminal period out, the three stages of
 `period.yml` and the bequest, with two connectors: the first from both
-consumption stages to the bequest's arrival fields,
+consumption stages to the bequest stage's arrival coordinates,
 `{a_nxt_kp: a_bq, h_nxt_kp: h_bq, z_nxt_kp: z_bq, a_nxt_adj: a_bq, h_nxt_adj: h_bq, z_nxt_adj: z_bq}`,
 and the second that of `period.yml`; the fifty earlier periods repeat
-`period.yml`. The bequest's arrival fields
+`period.yml`. The bequest stage's arrival coordinates
 have names of their own because `tenure` arrives at `a`, `h` and `z`: a
 connector to those names would also join the consumption stages to `tenure`
 within the terminal period, and the inter-period mapping would reach the
@@ -256,8 +256,10 @@ decision functions by interpolation, and integrates over income with Tauchen's
 chain. The nested alternative the paper benchmarks against, which maximizes over
 new housing by a sectioned golden-section search, is a second addition of the
 adjuster, `declaration/stages/adjuster_cons/methods.adjuster_method.bl`, which no
-recipe of the folder names; a recipe that wants it names it after the first in
-the stage's methods list.
+recipe of the folder names. Both recipes select `methods.interpolation.bl` after
+`methods.bl` for the value and marginal value. To select value function iteration
+at the whole decision value builder, replace `methods.interpolation.bl` with
+`methods.adjuster_method.bl`.
 
 Two conventions of the code differ from the stage files without changing the
 model. The code multiplies the marginal values by the discount factor in the
@@ -273,7 +275,7 @@ rate, which the stage files admit.
 `keeper_cons.bl` and `adjuster_cons.bl` construct their three views and reach
 the specified version with `declaration/calibration/durables.yml`, the additions
 `methods.bl` in their stage folders and `declaration/settings/durables.yml` bound;
-`bequest.bl` constructs, calibrates from the same calibration file and takes the
+`bequest.bl` constructs, binds its parameters from the same calibration file and takes the
 derivative lines its addition writes. `tenure.bl` constructs as a
 branching stage, and a period listing it elaborates. Loading the four files
 with the present package prints:

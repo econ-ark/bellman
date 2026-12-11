@@ -4,24 +4,24 @@
 user's Matsya token in the `Authorization` header, and returns the service's
 JSON answer; `start_job` sends the three requests that keep a job's file in a
 session: the session, the entry and the job. Every job names its target, one
-of `TARGETS`, the level of the declaration it returns (AMD-MAT-011 §3),
+of `TARGETS`, the level of the declaration it returns,
 which `submit_job` and `start_job` require. A paper is sent as its text, in
 Markdown or LaTeX, which `paper=True` marks on either function, and a PDF is
-refused with `PDF_REFUSAL` before any request (AMD-MAT-012 §2). A job of
+refused with `PDF_REFUSAL` before any request. A job of
 architect mode and a turn of conversation mode run on the service after
 their routes have answered; `wait_job` and `ask` then ask for their state
 until it is final. `job_files` writes an ended job's model folder, and
 `report_text` composes the folder's report from the products view of the
-job's record, by a program and with no language model (AMD-MAT-010 §§4 and
-5); `write_texts` writes the files of a model folder or of a project folder
+job's record, by a program and with no language model;
+`write_texts` writes the files of a model folder or of a project folder
 and writes no file through a symbolic link. `submit_job` sends a starting
 declaration when one is given, the files of a project folder's
-`declaration/` (AMD-MAT-013 §3). A job or a turn may name a published
+`declaration/`. A job or a turn may name a published
 configuration by its ID, `configuration_id`, and takes the service's
 default otherwise; `export_job` saves a job's full answer as `job.json`;
 `publish_configuration` sends a checked configuration folder as a ZIP
 archive and `set_default_configuration` changes the default, both for an
-administrator (AMD-MAT-020 §§2–3).
+administrator.
 
 A job of a session may name `reviewed_through`, the number of the last
 session entry its user reviewed, so that the service fixes the job's source
@@ -35,7 +35,7 @@ reports the service address, the configuration, the session and the
 sources of the Matsya token and the personal key, without either secret.
 
 A client may also hold a personal Anthropic key, `anthropic_api_key`, in
-addition to the Matsya token and never in its place (AMD-MAT-021 §2). It
+addition to the Matsya token and never in its place. It
 sends the key in the header `ANTHROPIC_KEY_HEADER` with exactly three
 requests, those that can start language-model work: a job submission, a
 conversation turn, and a `user` entry that replies to an earlier entry,
@@ -83,8 +83,8 @@ from bellman_matsya.config import (
 # the seconds one request may take: every route answers at once, since a job
 # or a turn runs on the service after its route has answered
 REQUEST_TIMEOUT = 120
-# the states in which a job and a turn have ended (spec 0.3, REQ-MAT-031;
-# AMD-MAT-006 §9), a job the user cancelled among them (AMD-MAT-008 §4)
+# the states in which a job and a turn have ended, a job the user cancelled
+# among them
 JOB_FINAL_STATES = (
     "converged",
     "not_converged",
@@ -97,11 +97,10 @@ TURN_FINAL_STATES = ("finished", "failed", "interrupted")
 # the two views of a job's record that `GET /v1/model-iterations/{id}`
 # returns: `products`, the default, holds the final products and the
 # material of the report, and `full` the record as the job store keeps it
-# (AMD-MAT-010 §3)
 VIEWS = ("products", "full")
 # the four targets of a job, the levels of a declaration that a job returns,
 # in the order in which each holds the one before it, as `TARGETS` of the
-# service's `meaning.py` gives them (AMD-MAT-011 §2): one stage file; the
+# service's `meaning.py` gives them: one stage file; the
 # stage files of one period with its period file; the stage files, the
 # period files and the trellis file; and those of a trellis with a methods
 # file for each stage the source says how to solve, the calibration, the
@@ -109,9 +108,8 @@ VIEWS = ("products", "full")
 TARGETS = ("stage", "period", "trellis", "recipe")
 # the sentence with which the client refuses a PDF before any request, the
 # command and the functions alike, since a paper is sent as its text
-# (AMD-MAT-012 §2, AAS's answer to Q-M14 of 9 October 2026)
 PDF_REFUSAL = "A paper is sent as Markdown or LaTeX text; convert the PDF first."
-# the files of the model folder beside `declaration/` (AMD-MAT-010 §5): the
+# the files of the model folder beside `declaration/`: the
 # model prose, the report and the job as the service returned it in the
 # products view
 ECONOMICS_FILE = "economics.md"
@@ -133,7 +131,7 @@ WRITE_FLAGS = (
     | getattr(os, "O_NOFOLLOW", 0)
     | getattr(os, "O_BINARY", 0)
 )
-# the file `export_job` writes: the job's full answer (AMD-MAT-020 §3)
+# the file `export_job` writes: the job's full answer
 EXPORT_FILE = "job.json"
 # the capability a service names in its index answer when it fixes a job's
 # source material at acceptance (specification 0.6, unit G1)
@@ -157,10 +155,10 @@ PREPARED_FIELDS = (
 )
 SESSION_ID = re.compile(r"[0-9a-f]{32}")
 # a configuration ID: the SHA-256 digest of a configuration's manifest, 64
-# lowercase hexadecimal characters (AMD-MAT-020 §1)
+# lowercase hexadecimal characters
 CONFIGURATION_ID = re.compile(r"[0-9a-f]{64}")
 # the most bytes of a published archive, compressed and expanded alike,
-# the service's limit (AMD-MAT-020 §2)
+# the service's limit
 MAX_CONFIGURATION_BYTES = 24 * 1024 * 1024
 # the sentence with which the client refuses a configuration ID of another
 # form before any request
@@ -186,33 +184,30 @@ REPORT_TITLE = "Report of the job"
 # the fixed sentence of the report when both judges agree on every heading
 JUDGES_AGREE = "The judges agree on every heading."
 # the header that carries a personal Anthropic key, sent only with a job
-# submission, a conversation turn and a `user` entry that names `replies_to`
-# (AMD-MAT-021 §2.3); urllib stores it as `Bellman-matsya-anthropic-key`,
+# submission, a conversation turn and a `user` entry that names `replies_to`;
+# urllib stores it as `Bellman-matsya-anthropic-key`,
 # so that header names are compared in lower case
 ANTHROPIC_KEY_HEADER = "Bellman-Matsya-Anthropic-Key"
 # the request headers that carry a secret, in lower case: the Matsya token
 # and the personal key, which a redirect may move to no other origin
-# (AMD-MAT-021 §2.4)
 CREDENTIAL_HEADERS = frozenset({"authorization", ANTHROPIC_KEY_HEADER.lower()})
 # the hosts of an `http` address to which a personal key may be sent, as
 # `urllib.parse.urlsplit(address).hostname` gives them, in lower case and
 # without IPv6 brackets; they are compared literally and no name is resolved
-# (AMD-MAT-021 §2.4)
 LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
 
-# AMD-MAT-021 §2.4, D-021-4: the operator's testing override, under which a
+# the operator's testing override, under which a
 # personal key is sent to a plain-HTTP address the client would otherwise refuse
 KEY_OVER_HTTP_VARIABLE = "BELLMAN_MATSYA_ANTHROPIC_KEY_OVER_HTTP"
 KEY_OVER_HTTP_WARNING = (
     "Warning: BELLMAN_MATSYA_ANTHROPIC_KEY_OVER_HTTP=accept is set, so the personal Anthropic "
     "key is sent unencrypted to {address}."
 )
-# what replaces each secret in a message the client composes (AMD-MAT-021
-# §2.5)
+# what replaces each secret in a message the client composes
 TOKEN_MASK = "<Matsya token>"
 KEY_MASK = "<Anthropic API key>"
 # the service's refusal of a reply that would continue a job run with a
-# personal key and that carries none (AMD-MAT-021 §3.3), and the sentence
+# personal key and that carries none, and the sentence
 # the client adds to it, which says how a key is supplied (§2.5)
 REPLY_NEEDS_KEY = (
     "The job awaiting this reply ran under a personal Anthropic key; send the reply with a "
@@ -311,7 +306,7 @@ class _SameHostRedirects(urllib.request.HTTPRedirectHandler):
     personal Anthropic key, its header names compared without regard to
     case, is redirected only to its own scheme, host and port; a redirect
     elsewhere, an HTTPS request to HTTP among them, raises `MatsyaError`
-    before any request is sent there (AMD-MAT-021 §2.4). `hidden` replaces
+    before any request is sent there. `hidden` replaces
     the two secrets in the message."""
 
     def __init__(self, hidden: Callable[[str], str]) -> None:
@@ -350,7 +345,7 @@ def _scheme_and_host(address: str) -> tuple[str, str | None]:
 
 def key_destination_allowed(address: str) -> bool:
     """Whether a personal Anthropic key may be sent to the service at
-    `address` (AMD-MAT-021 §2.4): an `https` address, or an `http` address
+    `address`: an `https` address, or an `http` address
     whose host is literally `localhost`, `127.0.0.1` or `::1`, the local
     service or the local end of an encrypted tunnel. No name is resolved,
     so another spelling of a loopback address, such as `127.1`,
@@ -361,7 +356,7 @@ def key_destination_allowed(address: str) -> bool:
 
 def key_over_http_accepted() -> bool:
     """Whether the environment variable BELLMAN_MATSYA_ANTHROPIC_KEY_OVER_HTTP
-    holds exactly `accept` (AMD-MAT-021 §2.4, D-021-4): the operator's
+    holds exactly `accept`: the operator's
     testing override. `MatsyaClient` reads it once, at construction: its
     `check_key_destination` then raises nothing, so that the caller sends a
     personal key to an address that fails `key_destination_allowed`, and
@@ -374,7 +369,7 @@ def key_over_http_accepted() -> bool:
 
 def _key_destination_refusal(address: str) -> str:
     """The sentence with which the client refuses to send a personal key to
-    an address that fails `key_destination_allowed` (AMD-MAT-021 §2.4)."""
+    an address that fails `key_destination_allowed`."""
     return (
         "A personal Anthropic key is sent only over HTTPS or to localhost, 127.0.0.1 or ::1, "
         f"and the service address is {address}; use an HTTPS address, or stop selecting the "
@@ -386,8 +381,8 @@ def _key_destination_refusal(address: str) -> str:
 def _build_opener(
     server_url: str, hidden: Callable[[str], str], *, key_over_http: bool = False
 ) -> urllib.request.OpenerDirector:
-    """The opener of a client's requests, built from explicit handlers
-    (AMD-MAT-021 §2.4): HTTPS through a context of
+    """The opener of a client's requests, built from explicit handlers:
+    HTTPS through a context of
     `ssl.create_default_context()`, which requires a valid certificate for
     the host (`verify_mode` `CERT_REQUIRED`, `check_hostname` true), and HTTP
     and HTTPS at debug level 0, so that neither holds whatever the calling
@@ -480,7 +475,7 @@ def is_pdf(name: str | Path, data: bytes) -> bool:
 
 def _check_target(target: object) -> None:
     """Refuse, with `ValueError`, a target that is not one of `TARGETS`, in
-    the words of the service's refusal (AMD-MAT-011 §3), so that a job whose
+    the words of the service's refusal, so that a job whose
     request the service would refuse sends no request."""
     if target not in TARGETS:
         raise ValueError(f"target must be stage, period, trellis or recipe, not {target!r}.")
@@ -489,7 +484,7 @@ def _check_target(target: object) -> None:
 def _check_configuration_id(configuration_id: object) -> None:
     """Refuse, with `ValueError`, a configuration ID that is not 64
     lowercase hexadecimal characters, which the service would refuse with
-    422 (AMD-MAT-020 §3); `None` names the default and is accepted."""
+    422; `None` names the default and is accepted."""
     if configuration_id is not None and not (
         isinstance(configuration_id, str) and CONFIGURATION_ID.fullmatch(configuration_id)
     ):
@@ -499,7 +494,7 @@ def _check_configuration_id(configuration_id: object) -> None:
 def _check_cluster(model_key: object, source_cluster: object) -> None:
     """Refuse, with `ValueError`, one of `model_key` and `source_cluster`
     without the other, which the service refuses, so that the pair of
-    lowercase identifiers is sent together or not at all (AMD-MAT-020 §4)."""
+    lowercase identifiers is sent together or not at all."""
     if (model_key is None) != (source_cluster is None):
         raise ValueError("model_key and source_cluster are given together or not at all.")
 
@@ -653,7 +648,7 @@ def configuration_archive(folder: str | Path) -> bytes:
     out as the configuration check leaves it out. A folder that is not a
     folder, a symbolic link within it, whose target may lie outside the
     checked folder, and an archive beyond `MAX_CONFIGURATION_BYTES` are
-    refused with `ValueError` before any request (AMD-MAT-020 §2)."""
+    refused with `ValueError` before any request."""
     folder = Path(folder)
     if not folder.is_dir():
         raise ValueError(f"{folder} is not a folder.")
@@ -686,10 +681,10 @@ def configuration_archive(folder: str | Path) -> bytes:
 
 def last_cycle_files(record: dict[str, Any]) -> dict[str, str]:
     """The files of a job's last cycle, by file name, from the products view
-    of its record (`last_cycle.files`, AMD-MAT-010 §3): the files of the
+    of its record (`last_cycle.files`): the files of the
     job's target, the stage files and, for a period, a trellis or a recipe,
     the period and trellis files and a recipe's methods, calibration and
-    settings files and `spec.yml` (AMD-MAT-011 §2), with the writer's note;
+    settings files and `spec.yml`, with the writer's note;
     an empty mapping when the record holds no cycle or the last cycle
     stopped before its writing."""
     last = record.get("last_cycle")
@@ -757,7 +752,7 @@ def _open_note(files: dict[str, Any]) -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# the report of AMD-MAT-010 §4
+# the report of an ended job
 
 
 def _code(value: object) -> str:
@@ -786,7 +781,7 @@ def _role_text(role: str) -> str:
 
 def _label_line(job: dict[str, Any], label: object) -> str:
     """The content of the report's first heading: the text of the job's
-    label, which names the job's target (AMD-MAT-011 §3), the job's
+    label, which names the job's target, the job's
     identifier and its session's, such as "model · stage · version 1 · job
     1 · converged (<job>), session <session>"."""
     text = label.get("text") if isinstance(label, dict) else None
@@ -809,6 +804,9 @@ def _status_sentence(job: dict[str, Any], record: dict[str, Any]) -> str:
         return f"The job ended {state}."
     status = record.get("status") or job.get("state")
     reason = record.get("reason")
+    if status == "failed" and reason:
+        # the reason of a failed record is the job's failure code
+        return f"The job failed with the code {reason}."
     if reason:
         return f"The job ended {status}, with the reason {reason}."
     return f"The job ended {status}."
@@ -1160,16 +1158,15 @@ def _report_sections(
 
 
 def report_text(products_view: dict[str, Any], label: dict[str, Any] | None = None) -> str:
-    """The report of an ended job, `report.md` of its model folder
-    (AMD-MAT-010 §4), composed by a program and with no language model.
+    """The report of an ended job, `report.md` of its model folder,
+    composed by a program and with no language model.
 
     `products_view` is the job as `GET /v1/model-iterations/{id}` returns
     it in the products view, the default, and as `record.json` holds it: its
     identifier, its session, its revision, its label and, under `result`,
-    the products view of its record. `label` is the job's label of
-    AMD-MAT-008 §2, `{"model", "target", "revision", "number", "state",
-    "overtaken", "text"}`, whose `target` AMD-MAT-011 §3 adds; by default
-    the label `products_view` holds.
+    the products view of its record. `label` is the job's label,
+    `{"model", "target", "revision", "number", "state",
+    "overtaken", "text"}`; by default the label `products_view` holds.
 
     The report's headings stand in this order: The job, the label's text,
     which names the job's target, with the identifiers of the job and of
@@ -1191,7 +1188,7 @@ def report_text(products_view: dict[str, Any], label: dict[str, Any] | None = No
 
 
 # ---------------------------------------------------------------------------
-# the model folder of AMD-MAT-010 §5
+# the model folder of an ended job
 
 
 def _json_text(value: object) -> str:
@@ -1243,7 +1240,7 @@ def _declaration_path(name: str, keys: list[str]) -> str:
     """The path in the model folder of one file of the products, placed by
     its name: a stage file `<key>.bl` under `declaration/stages/<key>/`; a
     methods file `methods.yml` beside the only stage, when the products hold
-    one; and every other file of the job's target (AMD-MAT-011 §2),
+    one; and every other file of the job's target,
     `period.yml` or `period.<name>.yml`, `trellis.yml`, the recipe
     `spec.yml`, `calibration/<file>`, `settings/<file>` and
     `stages/<key>/methods.yml` among them, under `declaration/` by its
@@ -1278,10 +1275,10 @@ def _checked_files(files: object, job_id: str, where: str) -> dict[str, str]:
 
 
 def _folder_texts(job: dict[str, Any]) -> dict[str, str]:
-    """The model folder of an ended job from the job in the products view
-    (AMD-MAT-010 §5), by path within the folder: `economics.md` when the
+    """The model folder of an ended job from the job in the products view,
+    by path within the folder: `economics.md` when the
     record holds model prose, `report.md`, the latest available writing's
-    files, which are the files of the job's target (AMD-MAT-011 §2), under
+    files, which are the files of the job's target, under
     `declaration/`, the writer's note when it leaves something open beside a
     single stage as `declaration/stages/<key>/<key>.md` and otherwise as
     `declaration/notes.md`, and `record.json`."""
@@ -1463,7 +1460,7 @@ def write_texts(folder: str | Path, texts: dict[str, str]) -> list[Path]:
     Windows lacks), so that a link put there after the check is refused in
     the same way; the files before it are then already written. `job_files`
     writes a model folder with it, and `bellman-matsya project` the files of a
-    project folder (AMD-MAT-013 §3)."""
+    project folder."""
     folder = Path(folder)
     paths = list(texts)
     _check_targets(folder, paths)
@@ -1496,7 +1493,7 @@ class MatsyaClient:
     anthropic_api_key : str, optional
         A personal Anthropic API key, written by its name, whose Anthropic
         account is charged for the language-model calls of the jobs, turns
-        and replies the client starts (AMD-MAT-021 §2.2). Left at `None`,
+        and replies the client starts. Left at `None`,
         the service's own key is used; the constructor reads neither the
         environment nor the key file that the command line reads. The key
         is kept without its surrounding whitespace; one that is then empty
@@ -1541,15 +1538,14 @@ class MatsyaClient:
     @property
     def holds_personal_key(self) -> bool:
         """Whether the client holds a personal Anthropic key, which it sends
-        with a job, a turn and a reply that may continue a job (AMD-MAT-021
-        §2.3)."""
+        with a job, a turn and a reply that may continue a job."""
         return self._anthropic_api_key is not None
 
     def check_key_destination(self) -> None:
         """Refuse, with `MatsyaError` and before any request, to send a held
         personal Anthropic key to an address other than an `https` address
         or an `http` address whose host is literally `localhost`,
-        `127.0.0.1` or `::1` (`key_destination_allowed`, AMD-MAT-021 §2.4).
+        `127.0.0.1` or `::1` (`key_destination_allowed`).
         A client that holds no key is never refused. `submit_job`,
         `start_job`, `ask`, `add_entry` of a `user` entry that names
         `replies_to` and the project folder's `submit` call it before their
@@ -1575,7 +1571,7 @@ class MatsyaClient:
     def _hidden(self, text: str) -> str:
         """The text with the Matsya token and the personal Anthropic key
         replaced by `TOKEN_MASK` and `KEY_MASK`, the longer secret first, so
-        that no message shows either (AMD-MAT-021 §2.5)."""
+        that no message shows either."""
         held = [(self.token, TOKEN_MASK), (self._anthropic_api_key, KEY_MASK)]
         for secret, mask in sorted(
             ((secret, mask) for secret, mask in held if secret), key=lambda pair: -len(pair[0])
@@ -1599,13 +1595,12 @@ class MatsyaClient:
         (`_SameHostRedirects`). An exchange that `http.client` cannot
         complete, such as an answer whose status line it cannot read, raises
         `MatsyaError` naming only the class of the failure, since the
-        failure's text may repeat a secret (AMD-MAT-021 §§2.5 and 4). `body`
+        failure's text may repeat a secret. `body`
         is sent as JSON; `data`, with its `content_type`, is sent as it
         stands, as a published archive is.
         With `personal_key` true, a held personal Anthropic key is sent in
         the header `ANTHROPIC_KEY_HEADER`, beside the Matsya token and never
-        without it, once its destination has been checked again
-        (AMD-MAT-021 §§2.3 and 2.4)."""
+        without it, once its destination has been checked again."""
         # imported here, since the package's __init__ imports this module first
         from bellman_matsya import __version__
 
@@ -1659,7 +1654,7 @@ class MatsyaClient:
         message, with the two secrets replaced; for a refused Matsya token
         (401), how to supply one; and for a reply refused because the job it
         would continue ran under a personal key and the reply carries none
-        (`REPLY_NEEDS_KEY`, AMD-MAT-021 §3.3), how to supply a key
+        (`REPLY_NEEDS_KEY`), how to supply a key
         (`KEY_REMEDY`, §2.5)."""
         try:
             text = error.read().decode("utf-8", "replace")
@@ -1707,7 +1702,7 @@ class MatsyaClient:
         final and return that answer; `on_change` receives each answer whose
         state, step or cycle differs from the one before. Its messages,
         which hold an identifier and a state the service gave, pass through
-        `_hidden` (AMD-MAT-021 §2.5)."""
+        `_hidden`."""
         started = time.monotonic()
         seen = None
         while True:
@@ -1735,10 +1730,10 @@ class MatsyaClient:
     def index(self) -> dict[str, Any]:
         """`GET /v1/index`: the digest of the retrieval index the service
         reads, the index's embedding model, and the ID and the version of
-        the service's default configuration (AMD-MAT-020 §3)."""
+        the service's default configuration."""
         return self._request("GET", "/v1/index")
 
-    # -- the configurations (AMD-MAT-020 §§2 and 3)
+    # -- the configurations
 
     def publish_configuration(self, folder: str | Path) -> dict[str, Any]:
         """`POST /v1/configurations`: publish a checked configuration folder,
@@ -1837,10 +1832,10 @@ class MatsyaClient:
         a session whose entries the service reads when the job starts, with
         no source sent, a session that holds a `paper` entry being read as a
         paper. `paper` marks `source_text` alone, and with `session` it
-        raises `ValueError` before any request (AMD-MAT-012 §2). `target`,
+        raises `ValueError` before any request. `target`,
         required and written by its name, is the level of the declaration
         the job returns, one of `TARGETS`: `stage`, `period`, `trellis` or
-        `recipe` (AMD-MAT-011 §§2 and 3); another word raises `ValueError`
+        `recipe`; another word raises `ValueError`
         before any request. `max_cycles` limits the cycles of writing and
         checking. `force` sends the job on to writing when preparation ends
         with questions; every assumption Prose-to-Bellman-Sym then supplies
@@ -1850,10 +1845,10 @@ class MatsyaClient:
         first cycle starts from, which the service elaborates at the target
         and, when the elaborator refuses them, gives Prose-to-Bellman-Sym to
         repair; `bellman-matsya project submit` sends the files of a project
-        folder's `declaration/` in it (AMD-MAT-013 §3). `configuration_id`
+        folder's `declaration/` in it. `configuration_id`
         names a published configuration the job runs under; left at `None`,
-        the service resolves its default and the answer names it
-        (AMD-MAT-020 §3). `model_key` and `source_cluster`, a pair of
+        the service resolves its default and the answer names it.
+        `model_key` and `source_cluster`, a pair of
         lowercase identifiers given together or not at all, exclude the
         job's own source cluster from what it reads (§4). An optional
         `formulation` names one model when the source states several; the
@@ -1861,7 +1856,7 @@ class MatsyaClient:
         An optional argument left at `None` is not sent. A held personal
         Anthropic key is sent with the request, and at an address that
         fails `key_destination_allowed` the job is refused with
-        `MatsyaError` before the request (AMD-MAT-021 §§2.3 and 2.4); the
+        `MatsyaError` before the request; the
         answer's `credential_source` is `client` when the service runs the
         job with that key. With `session`, `reviewed_through` names the last
         entry of the session the user reviewed: the service fixes the job's
@@ -2002,8 +1997,8 @@ class MatsyaClient:
 
     def job(self, job_id: str, view: str = "products") -> dict[str, Any]:
         """`GET /v1/model-iterations/{job_id}?view=...`: a job's state; its
-        label (`label`, AMD-MAT-008 §2), whose `text` gives the session's
-        name, the job's target (AMD-MAT-011 §3), the version of the
+        label (`label`), whose `text` gives the session's
+        name, the job's target, the version of the
         session's text the job read, the job's number and its state, such as
         "Household with firms · trellis · version 2 · job 7 · running", and
         for a job of no session its target and its state, such as "trellis ·
@@ -2012,16 +2007,17 @@ class MatsyaClient:
         the configuration ID the service pinned to it, `configuration_id`,
         and the digests of its accepted request, its fixed source and its
         selected index, `request_sha256`, `source_sha256` and
-        `index_digest`, each `null` until fixed (AMD-MAT-020 §3); the
+        `index_digest`, each `null` until fixed; the
         credential the service selected for the job's language-model calls,
         `credential_source`, `client` for the holder's personal Anthropic
-        key and `service` for the service's own (AMD-MAT-021 §3.4), absent
-        from a service built before that amendment; and, once it has ended,
+        key and `service` for the service's own, absent
+        from a service built before personal keys were accepted; and, once
+        it has ended,
         its record under `result` or its error code under `error`, such as
         `provider_rejected_credential` for a key the provider refused.
 
-        `view` selects what the answer holds of an ended job's record
-        (AMD-MAT-010 §3): `products`, the default, its final products and
+        `view` selects what the answer holds of an ended job's record:
+        `products`, the default, its final products and
         the material of its report, the last cycle's judging and comparison
         under `last_cycle`, the latest available files under
         `available_writing`, and `cycles_run`, the number of cycles run; or
@@ -2051,7 +2047,7 @@ class MatsyaClient:
 
     def cancel_job(self, job_id: str) -> dict[str, Any]:
         """`POST /v1/model-iterations/{job_id}/cancel`, with no body: cancel
-        a job of the user's own (AMD-MAT-008 §4), and return the job as
+        a job of the user's own, and return the job as
         `job` returns it.
 
         A queued job is `cancelled` at once and never runs. A running job is
@@ -2072,15 +2068,15 @@ class MatsyaClient:
         overwrite: bool = False,
         all_iterates: bool = False,
     ) -> list[Path]:
-        """Write an ended job's model folder (AMD-MAT-010 §5) into `folder`,
+        """Write an ended job's model folder into `folder`,
         new or empty, and return the paths written.
 
         From the products view of the job: `economics.md`, the model prose
         after a front matter naming the job, its label, whose text names the
         job's target, its session, the version of the session's text and
         the date the job ended; `report.md`, the report of `report_text`;
-        under `declaration/`, the files of the job's target (AMD-MAT-011
-        §2): each stage file `<key>.bl` of the latest available writing as
+        under `declaration/`, the files of the job's target:
+        each stage file `<key>.bl` of the latest available writing as
         `stages/<key>/<key>.bl`, the writer's note, when it leaves something
         open, as `stages/<key>/<key>.md` beside a single stage and as
         `notes.md` otherwise, and each period, trellis, recipe
@@ -2131,8 +2127,8 @@ class MatsyaClient:
     ) -> dict[str, Any]:
         """Save a job's full answer, `GET /v1/model-iterations/{job_id}?view=full`,
         as `job.json` in `folder`, for any state of the job, a job that has
-        ended with no record among them, and return that answer
-        (AMD-MAT-020 §3). The file holds the job's identifier, its state,
+        ended with no record among them, and return that answer.
+        The file holds the job's identifier, its state,
         its error, its pinned configuration ID, its digests and, when the
         job holds one, its full record. The folder is created when it does
         not exist; an existing `job.json` is refused with `FileExistsError`
@@ -2209,10 +2205,10 @@ class MatsyaClient:
         job's source, a description or a paper, and no session is created,
         so the job's questions stand in its record only. A PDF, known by its
         name or its first bytes (`is_pdf`), is refused with `ValueError` and
-        the sentence `PDF_REFUSAL`, whatever the other arguments
-        (AMD-MAT-012 §2). `target`, required and written by its name, is the
+        the sentence `PDF_REFUSAL`, whatever the other arguments.
+        `target`, required and written by its name, is the
         level of the declaration the job returns, `stage`, `period`,
-        `trellis` or `recipe` (AMD-MAT-011 §§2 and 3); `target`,
+        `trellis` or `recipe`; `target`,
         `max_cycles`, `force`, `configuration_id`, `model_key`,
         `source_cluster` and `formulation` are sent as `submit_job` sends them.
 
@@ -2227,7 +2223,7 @@ class MatsyaClient:
         Anthropic key is sent with the job's request alone, and at an
         address that fails `key_destination_allowed` the call raises
         `MatsyaError` before its first request, so that it creates no
-        session and appends no entry (AMD-MAT-021 §2.4). When the service
+        session and appends no entry. When the service
         refuses the entry or the job after the session was created, the
         refusal's message names the session and the command that starts
         the job from it.
@@ -2265,7 +2261,7 @@ class MatsyaClient:
             raise ValueError(f"{path} holds no text.")
         if no_session:
             # a paper's text is sent unchanged, so that the lines the record's
-            # references name are the lines of the file (AMD-MAT-012 §2)
+            # references name are the lines of the file
             job = self.submit_job(source_text=text, paper=paper, **options)
             return {"session": None, "entry": None, "job": job}
         created = None
@@ -2299,7 +2295,7 @@ class MatsyaClient:
                 held = f"Session {session} was created and holds no entry."
             else:
                 raise
-            # the session's identifier is the service's (AMD-MAT-021 §2.5)
+            # the session's identifier is the service's
             error.args = (self._hidden(f"{error} {held}"),)
             raise
         return {"session": created, "entry": entry, "job": job}
@@ -2335,7 +2331,7 @@ class MatsyaClient:
         Anthropic key, since the service may treat it as a reply that
         schedules a new attempt, and at an address that fails
         `key_destination_allowed` it is refused with `MatsyaError` before
-        the request (AMD-MAT-021 §§2.3 and 2.4); `scheduled` then reports
+        the request; `scheduled` then reports
         the attempt's `credential_source`. A reply to a question of a job
         that ran under a personal key, sent without one, is refused by the
         service (422), and the message says how to supply a key.
@@ -2358,15 +2354,15 @@ class MatsyaClient:
         """`GET /v1/sessions/{session_id}`: the session's numbered entries,
         its revision, the job awaiting an answer, its selected job
         (`selected_job`, or `None`), its jobs in the order they were
-        created, each as `{"id", "state", "revision", "current", "label"}`
-        (AMD-MAT-008 §4), and its turns."""
+        created, each as `{"id", "state", "revision", "current", "label"}`,
+        and its turns."""
         return self._request("GET", f"/v1/sessions/{_segment(session_id)}")
 
     def select_job(self, session_id: str, job_id: str | None) -> dict[str, Any]:
         """`POST /v1/sessions/{session_id}/selected-job`: make the job
         `job_id`, a job of the session that holds a record, the session's
-        selected job, whose outputs a question asked in the session reads
-        (AMD-MAT-008 §4); `None` clears the selection, and a question then
+        selected job, whose outputs a question asked in the session reads;
+        `None` clears the selection, and a question then
         reads the session's latest current job that holds a record. Returns
         the session's listing, as `session` does. The end of a job never
         changes the selection."""
@@ -2379,7 +2375,7 @@ class MatsyaClient:
     def turn(self, session_id: str, turn_id: str) -> dict[str, Any]:
         """`GET /v1/sessions/{session_id}/turns/{turn_id}`: a turn's state,
         `queued`, `running`, `finished`, `failed` or `interrupted`, its
-        progress, its `credential_source` (AMD-MAT-021 §3.4) and, once it is
+        progress, its `credential_source` and, once it is
         finished, its record."""
         return self._request(
             "GET", f"/v1/sessions/{_segment(session_id)}/turns/{_segment(turn_id)}"
@@ -2428,8 +2424,8 @@ class MatsyaClient:
         `job`, the identifier and label of the job whose outputs the turn
         read without a request, `{"id", "label"}`, or `None`, and
         `job_started`, the identifier and label of the job the turn started
-        from the session at the user's request in the question, or `None`
-        (AMD-MAT-009 §3); `wait_job` and `job_files` follow that job.
+        from the session at the user's request in the question, or `None`;
+        `wait_job` and `job_files` follow that job.
         `stage_file_path` names a stage file whose text is sent with the
         question; the service elaborates it, and the conversation role reads
         its dossier and never its text. `index_digest` names an earlier
@@ -2437,11 +2433,11 @@ class MatsyaClient:
         `delivery_id` returns the turn already asked. `configuration_id`
         names a published configuration whose conversation role answers;
         left at `None`, the service resolves its default, and the turn's
-        answers carry the ID pinned to it (AMD-MAT-020 §3). A held personal
+        answers carry the ID pinned to it. A held personal
         Anthropic key is sent with the turn's request, not with the requests
         that read the turn, and at an address that fails
         `key_destination_allowed` the question is refused with `MatsyaError`
-        before any request (AMD-MAT-021 §§2.3 and 2.4); the turn's
+        before any request; the turn's
         `credential_source` is `client` when the service runs the turn, and
         a job the turn starts, with that key.
         """

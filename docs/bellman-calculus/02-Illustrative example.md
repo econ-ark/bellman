@@ -18,15 +18,15 @@ topic: [calculus]
 # Illustrative example
 
 > [!summary]
-> We use the buffer-stock consumption–savings problem to factor a Bellman equation through assets held after consumption. The factorization separates the income transition from the consumption choice and identifies three information sets within a stage. We distinguish policy evaluation from optimization, and the propagation of distributions from reward-bearing value recursion.
+> We use the buffer-stock consumption–savings problem to factor a Bellman equation through assets held after consumption. The factorization separates the income transition from the consumption choice and specifies the information available at each of the three stage nodes. We distinguish policy evaluation from optimization, and the propagation of distributions from reward-bearing value recursion.
 
 > [!info]- Relationship with other documents
 > **Formal account** — [Stages and perches](./03-Stages%20and%20perches.md) defines the stage and its information sets.
-> **See also** — [Fields, functions and types](./04-fields,%20functions%20and%20types.md) distinguishes random fields from their representing functions.
+> **See also** — [Variables, functions and types](./04-fields,%20functions%20and%20types.md) distinguishes population variables from their representing functions.
 > **Used by** — Bellman-SYM's [Appendix C](../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md) states the conditions for state representation and forward/backward pairing.
 
 > [!note] A note on notation
-> Throughout, unless otherwise stated, three categories are written in two types. A function is italic, so $v\colon \mathbb{R}_{+}\rightarrow \mathbb{R}$ is a value function and $g$ a law of motion. A field is a roman capital with the same letter, $\mathrm V_\succ$ for the value at the continuation perch. A variable is italic as in ordinary mathematics, and a scalar value is written $w$. Roman type also carries the symbols that name no quantity of the model: the differential $\mathrm d$, the identity $\mathrm{id}$, and the kernels $\mathrm P$ and $\mathrm K$. The notion of a value is developed further in [Fields, functions and types](./04-fields,%20functions%20and%20types.md), where **[fields](../wiki/field.md)** are introduced as the central object in Bellman calculus.
+> We write a representing function in italic, as in $v_\succ$ for continuation value as a function of savings. The roman capital $\mathrm V_\succ$ denotes continuation value across individuals. For an individual with savings $a_i$, $\mathrm V_{\succ,i}=v_\succ(a_i)$. Roman type is also used for the differential $\mathrm d$, the identity $\mathrm{id}$ and the kernels $\mathrm P$ and $\mathrm K$. [Variables, functions and types](./04-fields,%20functions%20and%20types.md) gives the general notation.
 
 <a id="the-primitive-form-bellman-equation"></a>
 
@@ -36,7 +36,7 @@ The buffer-stock consumption–savings problem (Deaton 1991; Carroll 1997)[^buff
 
 --8<-- "examples/buffer-stock/_buffer-stock-running-example.md"
 
-**Two readings.** Under a fixed consumption policy, the transition describes the state sequence $k_t \to m_t \to a_t \to k_{t+1}$, with $m_t = R\,k_t + y_t$, $a_t = m_t - c_t$, and $k_{t+1} = a_t$. Backward recursion uses the same law to evaluate next period's value at $m_{t+1}=R\,a_t+y_{t+1}$. The shock occurs at the start of the next period in both readings. Its expectation appears in the current choice value because the agent evaluates future income risk before consuming.
+**Two readings.** Under a fixed consumption policy, the transition describes the state sequence $k_t \to m_t \to a_t \to k_{t+1}$, with $m_t = R\,k_t + y_t$, $a_t = m_t - c_t$, and $k_{t+1} = a_t$. Backward recursion uses the same law to evaluate next period's value at $m_{t+1}=R\,a_t+y_{t+1}$. The shock occurs at the start of the next period in both readings. Its expectation appears in the current choice value because the individual evaluates future income risk before consuming.
 
 **Why factor the equation.** The equation defines a Bellman operator on a suitable function space.[^slp-operator] Writing the income transition and the consumption transition separately makes their reuse explicit. We may form an expected continuation function before optimizing, provided that it retains every state argument needed for the conditional income law. This does not allow an expectation to be moved arbitrarily through a supremum: the choice must still use only information available when it is made.
 
@@ -49,23 +49,23 @@ The buffer-stock consumption–savings problem (Deaton 1991; Carroll 1997)[^buff
 
 ## 2. Modular representation of the problem
 
-First we split the bundled transition $m_{t+1} = R\,(m_t - c_t) + y_{t+1}$ into the two events it conflates, and rename the resulting states by their *position in the stage* rather than by date. Then we drop the time subscripts. The stage has no date input; any quantity that differs between repeated uses is supplied as a field. We name the operators that act on the value functions defined at each position, and introduce the structure that makes the stage modular, developed in full in [Stages and perches](./03-Stages%20and%20perches.md).
+We separate the two transitions in $m_{t+1}=R(m_t-c_t)+y_{t+1}$ and name each state by its position within the stage. We can then omit the date subscripts. The stage has no date input. The same stage applies each period, with the continuation value function for that period supplied by the next one. [Stages and perches](./03-Stages%20and%20perches.md) gives the general construction.
 
-**Forward transitions.** The primitive transition form above bundles return-and-income with the consumption choice. Let's split it as follows: at the start of period $t$, return and income realize on yesterday's assets,
+**Forward transitions.** At the start of period $t$, the return on last period’s savings and current income give market resources,
 
 $$
-m_t = R\,a_{t-1} + y_t,
+m_t = R\,a_{t-1} + y_t.
 $$
 
-after observing $m_t$, the agent chooses $c_t$, leaving assets,
+After observing $m_t$, the individual chooses consumption $c_t$ and saves the remainder,
 
 $$
 a_t = m_t - c_t.
 $$
 
-Three states now sit *inside* a single period: $k_t \equiv a_{t-1}$, the **arrival state**, assets held before income resolves; $m_t$, the **decision state**, the object on which the choice is conditioned; and $a_t$, the **continuation state**, assets after the choice and after all of this period's shocks have resolved. The boundary between this period and the next is the identity $k_{t+1} \equiv a_t$, which identifies the asset coordinate at the continuation perch with the asset coordinate at the next arrival perch.
+Three states now sit *inside* a single period: $k_t \equiv a_{t-1}$, the **arrival state**, assets held before income resolves; $m_t$, the **decision state**, the resources observed before consumption is chosen; and $a_t$, the **continuation state**, assets after the choice and after all of this period's shocks have resolved. The boundary between this period and the next is the identity $k_{t+1} \equiv a_t$, which identifies the asset coordinate at the continuation perch with the asset coordinate at the next arrival perch.
 
-**Backward operators.** Write $v_\succ$ for a continuation value function on assets $a\geq0$, $v$ for a decision value function on resources $m>0$, and $v_\prec$ for an arrival value function on assets $k\geq0$. We assume that income draws have a common law $\nu$, independent of past information, and that $Rk+y>0$ on the states and shocks considered. These assumptions make assets sufficient for the next income transition; sufficiency does not require recovering all past observations. All expectations below require measurable integrands and finite absolute integrals; the Bellman formulas apply on continuation functions for which their displayed values are finite.
+**Backward operators.** Write $v_\succ$ for a continuation value function on assets $a\geq0$, $v$ for a decision value function on resources $m>0$, and $v_\prec$ for an arrival value function on assets $k\geq0$. Assume that income draws have a common law $\nu$ and are independent of past information, and that $Rk+y>0$ on the states and shocks considered. Independence of the next income draw makes current assets sufficient for this transition. All expectations below require measurable integrands and finite absolute integrals; the Bellman formulas apply on continuation functions for which their displayed values are finite.
 
 The **optimizing decision operator** $\mathbb T_\succ$ maps continuation functions to decision functions:
 
@@ -93,7 +93,7 @@ $$
 
 In this example the integration builder $\mathbb T_\prec$ is exactly $P_\prec$. It adds neither reward nor discount.
 
-The subscripts $\succ$ and $\prec$ index the **continuation** and **arrival** information sets respectively; the decision value has no subscript when no ambiguity arises (written $v_\sim$ when the middle index needs to be displayed). #ambiguity [Note: characterise $\succ$ and $\prec$ formally as supremum and infimum of the stage's information sets — to be resolved in [Fields, functions and types](./04-fields,%20functions%20and%20types.md).]
+The subscripts $\succ$ and $\prec$ name the **continuation** and **arrival** nodes of the stage respectively. The decision value has no subscript when no ambiguity arises (written $v_\sim$ when the middle index needs to be displayed). #ambiguity
 
 **The stage operator.** Composing the two steps gives the **optimizing stage operator** $\mathbb T$ and, separately, the **policy-evaluation stage operator** $\mathbb T_\pi$:
 
@@ -103,7 +103,7 @@ $$
 \mathbb T_\pi=P_\prec\circ\mathbb T_{\succ,\pi}.
 $$
 
-Both take a continuation value function as input and return an arrival value function. The three value functions are defined on states at the three **perches**, or information sets, of the stage: arrival, decision, and continuation. [Stages and perches](./03-Stages%20and%20perches.md) develops this arrival–decision–continuation structure.
+Both take a continuation value function as input and return an arrival value function. Each value function is attached to one of the three **perches** (arrival, decision or continuation) and takes a state at that node as its argument. [Stages and perches](./03-Stages%20and%20perches.md) develops this arrival–decision–continuation structure.
 
 > **The backward builders.** A builder specifies how a value function at one perch determines a value function at an earlier perch. Here $\mathbb T_\succ$ is the optimizing **Bellman builder**, $\mathbb T_{\succ,\pi}$ is its policy-evaluation counterpart, and $\mathbb T_\prec=P_\prec$ is the **integration builder**. Optimization followed by integration gives $\mathbb T$; evaluating a specified policy followed by integration gives $\mathbb T_\pi$.
 
@@ -153,12 +153,9 @@ Bellman operators and factorizations through post-decision states have establish
 
 > **Scope of the builders.** In this example $\mathbb T_\succ$ uses a supremum and $\mathbb T_\prec$ an expectation. A different preference specification or information structure requires its own operators and assumptions. In particular, the linear distribution pairing above does not automatically extend to a nonlinear evaluation of risk.
 
-> [!todo]
-> **AAS to AI (7 Sep 2026):** The earlier note requesting more detail on the mathematical assumptions remains open. State any additional measure or topology assumptions where the subsequent construction requires them; the present example does not establish that such assumptions can always be dispensed with.
-
 **Why builders.** The Bellman calculus distinguishes a mathematical operator from the numerical method used to evaluate it. **Methodization** attaches a numerical scheme to that operator, as developed in [Methods](./06-Methods.md). Numerical integration rules for a fixed income law are method choices. Replacing independent and identically distributed income by an autoregressive process of order one changes the economic model and generally requires retaining income as an additional state coordinate.
 
-The intended source representation writes stage declarations and equations in `.bl` files. The YAML formats for [periods](../wiki/period.md), their connectors and [trellises](../wiki/trellis.md) specify how stages are composed. Methods files, numerical [settings](../wiki/settings.md) and [calibration](../wiki/calibration.md) specify numerical schemes and parameter values; specification recipes also remain YAML. The field and explicit-function representations express the same declared model under the state-sufficiency and binding conditions of Bellman-SYM's Appendix C; they are not separately authored models. This describes the target representation, not a claim that every part is implemented.
+The intended source representation writes stage declarations and equations in `.bl` files. The YAML formats for [periods](../wiki/period.md), their connectors and [trellises](../wiki/trellis.md) specify how stages are composed. Methods files, numerical [settings](../wiki/settings.md) and [calibration](../wiki/calibration.md) specify numerical schemes and parameter values; specification recipes also remain YAML. The initial diagrams and the explicit-function representation express the same declared model under the state-sufficiency and binding conditions of Bellman-SYM's Appendix C; they are not separately authored models. This describes the target representation, not a claim that every part is implemented.
 
 > [!objection]- Why do we need semantics for functions and operators?
 >
@@ -168,7 +165,7 @@ The intended source representation writes stage declarations and equations in `.
 >
 > Mathematical properties can be stated for an operator even when source code does not give it a separate name. Monotonicity (preservation of pointwise order) and contraction (reduction of distances in a specified function norm) require the appropriate assumptions on rewards, discounting, transitions, and function spaces; the notation does not prove them. Naming operators makes those assumptions and compositions easier to connect to a written model. It does not replace the mathematical argument.
 
-**Wiring.** For the identity boundary $k_{t+1}=a_t$, the continuation function supplied to a stage is its successor's arrival value, $v_\succ=v_\prec^{\text{next}}$. If the stage also requires age, a borrowing bound or another value-type field, the successor supplies its representing function too. The successor's arrival integration has already accounted for next period's income, so the current decision builder evaluates that function without integrating the same shock again. Backward composition of the optimizing operators, with the terminal condition stated above, reproduces the buffer-stock recursion. Composition of $\mathbb T_\pi$ instead evaluates specified policies. [Stages and perches](./03-Stages%20and%20perches.md) develops the interface; [Semi-conjugacy](./10-semi-conjugacy.md) discusses the relation between alternative placements of the expectation.
+**Wiring.** For the identity boundary $k_{t+1}=a_t$, the continuation function supplied to a stage is its successor's arrival value, $v_\succ=v_\prec^{\text{next}}$. When a stage takes in age or a borrowing limit as an additional value, the successor supplies its representing function too. The successor's arrival integration has already accounted for next period's income, so the current decision builder evaluates that function without integrating the same shock again. Backward composition of the optimizing operators, with the terminal condition stated above, reproduces the buffer-stock recursion. Composition of $\mathbb T_\pi$ instead evaluates specified policies. [Stages and perches](./03-Stages%20and%20perches.md) develops the interface; [Semi-conjugacy](./10-semi-conjugacy.md) discusses the relation between alternative placements of the expectation.
 
 [Next → 03. Stages and perches](./03-Stages%20and%20perches.md)
 

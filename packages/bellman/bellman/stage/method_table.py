@@ -1,22 +1,12 @@
 """The method table, `METHOD_TYPES`: one row per method word, the one place a
-method is named (AMD-SG-005 §4; AMD-SG-006 §4; specification 0.7 §5). The
-page `docs/Bellman-Sym/reference/methods.md` is printed from `METHOD_TYPES`
-and from `GRID_CONSTRUCTORS` of `stage/grids.py`: one entry for each method
-word, then one for each grid constructor.
+method is named. The page `docs/Bellman-Sym/reference/methods.md` is printed
+from it and from `GRID_CONSTRUCTORS` of `stage/grids.py`.
 
-The rows of the methods that name no representation family, the record of a
-row and what each of its columns states stand in `stage/method_rows.py`. The
-function representations, `!Linear`, `!pchip` and `!closed_form` among them,
-are no rows there: each is a family of the registry of
-`stage/representations.py`, and `METHOD_TYPES` reads the registry each time
-it is read, one row per registered family built by `family_row` where the
-representations stand, so that a family registered later has its row and a
-family removed has none (AMD-MT-003 build contract §3). The rows stand below
-the registry, which reads them, and this table stands above both.
-
-A hyphenated word keeps its tag, `gauss-hermite`, and is written in a stage
-file with an underscore, `!gauss_hermite`, which `row_of` reads as the same
-word; no other alias exists.
+The rows of the methods that name no representation family stand in
+`stage/method_rows.py`; each function representation is a family of the
+registry of `stage/representations.py`, which reads those rows, and this
+table stands above both. A hyphenated word, `gauss-hermite`, is written in a
+stage file with an underscore, `!gauss_hermite`; no other alias exists.
 """
 
 from collections.abc import Mapping
@@ -30,7 +20,7 @@ from bellman.stage.representations import families
 def row_of(word):
     """The row of the catalogue for a method word as written, without its
     `!`: the row of that tag, or of the tag with each underscore read as a
-    hyphen, `gauss-hermite` for `gauss_hermite` (D1); None where no row
+    hyphen, `gauss-hermite` for `gauss_hermite`; None where no row
     holds it, and for None."""
     if not isinstance(word, str):
         return None
@@ -41,7 +31,8 @@ def is_solution_method(word):
     """Whether a method word names a solution method, one whose row admits a
     builder and makes a solution binding: with such a word in a block's
     method component, the lines an addition appends to the block are the
-    method's rows at the operative level (specification 0.7 D8)."""
+    method's rows, and the stage file's lines of the block are marked
+    `!doc`."""
     row = row_of(word)
     return row is not None and row.kind == "solution" and "builder" in row.admits
 
@@ -53,8 +44,8 @@ class _MethodTable(Mapping):
     """The method table, `METHOD_TYPES`, as a read-only mapping from each tag
     to its row: the solution methods of a builder, then one row for each
     family the registry of `stage/representations.py` holds when the table
-    is read, in registration order, then every other method (AMD-MT-003
-    build contract §3). A family's word names no row of
+    is read, in registration order, then every other method.
+    A family's word names no row of
     `stage/method_rows.py`, which `representations.register` refuses."""
 
     def __getitem__(self, tag):

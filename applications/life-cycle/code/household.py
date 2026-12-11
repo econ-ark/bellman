@@ -8,7 +8,7 @@ import yaml
 from bellman.distributions.families import label_weights, number_matrix, numeric_value
 from bellman.factory.recipe import load_recipe
 from bellman.native.records import Refusal
-from bellman.stage import elaborate_text
+from bellman.stage import MakeStage, load_stage
 from bellman.trellis import (
     calibrate_trellis,
     configure_trellis,
@@ -25,10 +25,10 @@ def build(directory=DIRECTORY):
     """Construct each version of the trellis from its file recipe."""
     source = load_recipe(directory, "spec.yml")
     elaborated = elaborate_trellis(source)
-    methodized = methodize_trellis(elaborated, source)
-    calibrated = calibrate_trellis(methodized, source)
-    configured = configure_trellis(calibrated, source)
-    return elaborated, methodized, calibrated, configured
+    calibrated = calibrate_trellis(elaborated, source)
+    methodized = methodize_trellis(calibrated, source)
+    configured = configure_trellis(methodized, source)
+    return elaborated, calibrated, methodized, configured
 
 
 def calibration(directory=DIRECTORY):
@@ -43,14 +43,13 @@ def savings_grid(directory=DIRECTORY):
 
 
 def evaluate(record, key, inputs):
-    """Evaluate one compiled piece at its named arguments."""
-    (piece,) = (piece for piece in record.pieces if piece.key == key)
-    result = piece.function(
-        *(inputs[name] for name in piece.arguments), *(piece.parameter_values or ())
-    )
-    if len(piece.outputs) == 1:
+    """Evaluate one compiled kernel at its named arguments, each taken from
+    the mapping `inputs`, with its parameters at the record's calibration."""
+    kernel = record[key]
+    result = kernel.func(*(inputs[name] for name in kernel.arguments))
+    if len(kernel.outputs) == 1:
         result = (result,)
-    return dict(zip(piece.outputs, result, strict=True))
+    return dict(zip(kernel.outputs, result, strict=True))
 
 
 def value_function(grid, values):
@@ -102,14 +101,13 @@ def consumption_method(stage, values, marginal):
     if "policy" in stage.methods and stage.methods["policy"].method.name == method:
         return stage
     path = Path(stage.provenance["origin"])
-    elaborated = elaborate_text(stage.provenance["text"], str(path))
-    methodized = elaborated.methodize(
-        [path.with_name("methods.envelope.bl"), path.with_name(filename)]
-    )
     calibration = {name: parameter.value for name, parameter in stage.par.items() if not parameter.derived}
     settings = {name: setting.value for name, setting in stage.settings.items()}
-    calibrated = methodized.calibrate({"calibration": calibration})
-    return calibrated.configure({"settings": settings})
+    chosen = MakeStage(load_stage(path))
+    chosen.bind({"calibration": calibration})
+    chosen.bind([path.with_name("methods.envelope.bl"), path.with_name(filename)])
+    chosen.bind({"settings": settings})
+    return chosen
 
 
 def after_decision(record, state, value, marginal, derivative, pullback="Pullback"):
@@ -125,9 +123,11 @@ def after_decision(record, state, value, marginal, derivative, pullback="Pullbac
     return fields
 
 
-def before_decision(record, state, fields, coordinate):
-    """Apply the arrival formulas to fields already evaluated at decision."""
-    args = {**state, **fields, f"D_{{{coordinate}}}(V)": fields[f"D_{{{coordinate}}}V"]}
+def before_decision(record, state, fields):
+    """Apply the arrival formulas to fields already evaluated at decision,
+    which carry the names that the arrival kernels take: the value `V∼` and
+    the stated derivative `D_{m}V∼`."""
+    args = {**state, **fields}
     values = evaluate(record, "Aggregation", args)
     (values["marginal"],) = evaluate(record, "marginal_arrival:Derivative:1", args).values()
     return values
@@ -137,13 +137,14 @@ def terminal(stage, arrival, inputs, marginal, z, a):
     """Evaluate the two terminal functions one grid point at a time."""
     initial = {"z_4": z, "a_4": a}
     decision = evaluate(arrival, "Pullback", initial)
-    record = stage.builder["cntn", "dcsn"].kernels(inputs=inputs)
-    value_on_grid = np.vectorize(inputs["V[>]"], otypes=[float])
+    record = stage.builder["cntn_to_dcsn"].kernels(inputs=inputs)
+    value_on_grid = np.vectorize(inputs[stage.cntn["V"].func], otypes=[float])
     marginal_on_grid = np.vectorize(marginal, otypes=[float])
+    age = inputs[stage.cntn["age"].func]
     fields = after_decision(
-        record, {**decision, "age": inputs["age"]}, value_on_grid, marginal_on_grid, "D_{a_end}V[>]"
+        record, {**decision, "age≻": age}, value_on_grid, marginal_on_grid, "D_{a_end}V≻"
     )
-    return before_decision(arrival, initial, fields, "a_T")
+    return before_decision(arrival, initial, fields)
 
 
 def endogenous_policy(policy, savings, z, a, cash, continuation, marginal):
@@ -154,7 +155,7 @@ def endogenous_policy(policy, savings, z, a, cash, continuation, marginal):
         raise ValueError("The EGM grid must use the represented productivity and asset points.")
     args = {
         "V≻": continuation(z, a), "z_4": z, "a_4": a,
-        "D_{a_4}(V≻)": marginal(z, a),
+        "D_{a_4}V≻": marginal(z, a),
     }
     with np.errstate(over="raise", divide="raise", invalid="raise"):
         inverse = evaluate(policy, "inverse_euler:Aggregation", args)
@@ -171,46 +172,46 @@ def endogenous_policy(policy, savings, z, a, cash, continuation, marginal):
         fraction = (x - m[lo]) / (m[lo + 1] - m[lo])
         c[i, interior] = (1 - fraction) * c_node[lo] + fraction * c_node[lo + 1]
     trial = evaluate(savings, "Pushforward", {"z_c": z, "m": cash, "c": c})
-    return cash - np.clip(trial["a_4≻"], a.min(), a.max())
+    return cash - np.clip(trial["a_4"], a.min(), a.max())
 
 
 def consumption(stage, continuation, marginal, age_next, z, a):
     """Compute consumption, savings, and the value sent back with current age."""
-    inputs = {"V[>]": continuation, "age_next": age_next}
-    initial = {"z_3": z, "a_3": a, "age_next": age_next}
-    arrival = stage.builder["dcsn", "arvl"].kernels(inputs=inputs)
+    inputs = {stage.cntn["V"].func: continuation, stage.cntn["age_next"].func: age_next}
+    initial = {"z_3": z, "a_3": a, "age_next≻": age_next}
+    arrival = stage.builder["dcsn_to_arvl"].kernels(inputs=inputs)
     decision = evaluate(arrival, "Pullback", initial)
-    savings = stage.builder["dcsn", "cntn"].kernels(inputs=inputs)
-    policy = stage.builder.policy.kernels(inputs=inputs)
+    savings = stage.builder["dcsn_to_cntn"].kernels(inputs=inputs)
+    policy = stage.builder["policy"].kernels(inputs=inputs)
     if stage.methods["policy"].method.name == "explicit":
         c = evaluate(policy, "consume_all:Aggregation", decision)["c"]
     else:
         handler = {"life-cycle:egm": endogenous_policy}[stage.methods["policy"].handler]
         c = handler(policy, savings, decision["z_c"], a, decision["m"], continuation, marginal)
     state = {**decision, "c": c}
-    record = stage.builder["cntn", "dcsn"].kernels(inputs=inputs)
+    record = stage.builder["cntn_to_dcsn"].kernels(inputs=inputs)
     fields = after_decision(
         record, {**state, "age_next≻": age_next},
-        continuation, marginal, "D_{a_4}V[>]",
+        continuation, marginal, "D_{a_4}V≻",
     )
     return {
-        **before_decision(arrival, initial, fields, "m"),
+        **before_decision(arrival, initial, fields),
         "consumption": c,
-        "savings": evaluate(savings, "Pushforward", state)["a_4≻"],
+        "savings": evaluate(savings, "Pushforward", state)["a_4"],
     }
 
 
 def entry(stage, value, marginal, age, z, a):
     """Carry value, marginal value, and age back through the entry stage."""
-    inputs = {"V[>]": value, "age": age}
+    inputs = {stage.cntn["V"].func: value, stage.cntn["age"].func: age}
     state = {"z_0": z, "a_0": a}
-    arrival = stage.builder["dcsn", "arvl"].kernels(inputs=inputs)
+    arrival = stage.builder["dcsn_to_arvl"].kernels(inputs=inputs)
     decision = evaluate(arrival, "Pullback", state)
-    backward = stage.builder["cntn", "dcsn"].kernels(inputs=inputs)
+    backward = stage.builder["cntn_to_dcsn"].kernels(inputs=inputs)
     fields = after_decision(
-        backward, {**decision, "age": age}, value, marginal, "D_{a_1}V[>]"
+        backward, {**decision, "age≻": age}, value, marginal, "D_{a_1}V≻"
     )
-    return before_decision(arrival, state, fields, "a_e")
+    return before_decision(arrival, state, fields)
 
 
 def laws(record, key):
@@ -227,9 +228,9 @@ def transition_matrix(law):
 
 def draw(stage, value, marginal, age, z, a, productivity):
     """Integrate the productivity draw at the supplied age."""
-    inputs = {"V[>]": value, "age": age}
-    record = stage.builder["dcsn", "arvl"].kernels(inputs=inputs)
-    dcsn = stage.builder["cntn", "dcsn"].kernels(inputs=inputs)
+    inputs = {stage.cntn["V"].func: value, stage.cntn["age"].func: age}
+    record = stage.builder["dcsn_to_arvl"].kernels(inputs=inputs)
+    dcsn = stage.builder["cntn_to_dcsn"].kernels(inputs=inputs)
     matrix = transition_matrix(laws(record, "value:Expectation:1"))
     derivative = "marginal_arrival:Derivative:1"
     marginal_matrix = transition_matrix(laws(record, derivative))
@@ -239,89 +240,95 @@ def draw(stage, value, marginal, age, z, a, productivity):
     for i, realization in enumerate(productivity):
         state = evaluate(record, "Pullback", {**initial, "z": realization})
         fields = after_decision(
-            dcsn, {**state, "age": age}, value, marginal, "D_{a_3}V[>]"
+            dcsn, {**state, "age≻": age}, value, marginal, "D_{a_3}V≻"
         )
-        expected += matrix[z - 1, i] * fields["V"]
-        integrand = evaluate(record, derivative, {"z": realization, "D_{a_d}(V)": fields["D_{a_d}V"]})
-        expected_marginal += marginal_matrix[z - 1, i] * integrand["D_{a_2}V[<]"]
-    fields = evaluate(record, "Aggregation", {**initial, "w": expected, "age": age})
+        expected += matrix[z - 1, i] * fields["V∼"]
+        integrand = evaluate(record, derivative, {"z": realization, "D_{a_d}V∼": fields["D_{a_d}V∼"]})
+        expected_marginal += marginal_matrix[z - 1, i] * integrand["D_{a_2}V≺"]
+    fields = evaluate(record, "Aggregation", {**initial, "w": expected, "age∼": age})
     return {**fields, "marginal": expected_marginal}
 
 
 def mortality(stage, value, marginal, age, z, a):
     """Average the survival and bequest values under the mortality law."""
-    inputs = {"V[>]": value, "age": age}
+    inputs = {stage.cntn["V"].func: value, stage.cntn["age"].func: age}
     initial = {"z_1": z, "a_1": a}
-    arrival = stage.builder["dcsn", "arvl"].kernels(inputs=inputs)
+    arrival = stage.builder["dcsn_to_arvl"].kernels(inputs=inputs)
     state = evaluate(arrival, "Pullback", initial)
-    record = stage.builder["cntn", "dcsn"].kernels(inputs=inputs)
+    record = stage.builder["cntn_to_dcsn"].kernels(inputs=inputs)
     alive = evaluate(record, "Pullback:survive", {**state, "s": "survive"})
-    points = alive["z_2≻"], alive["a_2≻"]
-    fields = evaluate(record, "Aggregation", {**state, "age": age, "V≻": value(*points)})
+    points = alive["z_2"], alive["a_2"]
+    fields = evaluate(record, "Aggregation", {**state, "age≻": age, "V≻": value(*points)})
     derivative = "marginal_decision:Derivative:1"
     weights = label_weights(laws(record, derivative))
     expected_marginal = np.zeros_like(a)
     for label, weight in zip(("survive", "die"), weights, strict=True):
         integrand = evaluate(
-            record, derivative, {**state, "s": label, "D_{a_2}V[>]": marginal(*points)}
+            record, derivative, {**state, "s": label, "D_{a_2}V≻": marginal(*points)}
         )
-        expected_marginal += numeric_value(weight, {}) * integrand["D_{a_m}V"]
-    fields["D_{a_m}V"] = expected_marginal
-    return before_decision(arrival, initial, fields, "a_m")
+        expected_marginal += numeric_value(weight, {}) * integrand["D_{a_m}V∼"]
+    fields["D_{a_m}V∼"] = expected_marginal
+    return before_decision(arrival, initial, fields)
 
 
 def transition(stages, values, continuation, age_next, z, a, productivity, assets):
     """Compose the forward stage maps and allocate savings to neighboring nodes."""
-    age = values["age"]
-    inputs = {"V[>]": continuation, "age": age}
+    age = values["age≺"]
     entry, mortality_stage, draw_stage, consumption_stage = (
         stages[name] for name in ("entry", "mortality", "draw", "consumption")
     )
-    entry_dcsn = entry.builder["arvl", "dcsn"].kernels(inputs=inputs)
-    entry_cntn = entry.builder["dcsn", "cntn"].kernels(inputs=inputs)
+
+    def inputs(stage):
+        return {stage.cntn["V"].func: continuation, stage.cntn["age"].func: age}
+
+    entry_dcsn = entry.builder["arvl_to_dcsn"].kernels(inputs=inputs(entry))
+    entry_cntn = entry.builder["dcsn_to_cntn"].kernels(inputs=inputs(entry))
     start = evaluate(entry_dcsn, "Pushforward", {"z_0": z, "a_0": a})
     entered = evaluate(entry_cntn, "Pushforward", start)
 
-    mortality_dcsn = mortality_stage.builder["arvl", "dcsn"].kernels(inputs=inputs)
-    mortality_cntn = mortality_stage.builder["dcsn", "cntn"].kernels(inputs=inputs)
+    mortality_dcsn = mortality_stage.builder["arvl_to_dcsn"].kernels(inputs=inputs(mortality_stage))
+    mortality_cntn = mortality_stage.builder["dcsn_to_cntn"].kernels(inputs=inputs(mortality_stage))
     exposed = evaluate(
-        mortality_dcsn, "Pushforward", {"z_1": entered["z_1≻"], "a_1": entered["a_1≻"]}
+        mortality_dcsn, "Pushforward", {"z_1": entered["z_1"], "a_1": entered["a_1"]}
     )
     survived = evaluate(mortality_cntn, "Pushforward", {**exposed, "s": "survive"})
     died = evaluate(mortality_cntn, "Pushforward", {**exposed, "s": "die"})
-    assert died["death≻"] == "die"
-    np.testing.assert_array_equal(died["a_b≻"], exposed["a_m"])
-    weights = label_weights(laws(mortality_cntn, "DistributionExtension:s"))
+    assert died["death"] == "die"
+    np.testing.assert_array_equal(died["a_b"], exposed["a_m"])
+    weights = label_weights(laws(mortality_cntn, "ShockDraw:s"))
     survival = numeric_value(weights[0], {})
 
-    draw_dcsn = draw_stage.builder["arvl", "dcsn"].kernels(inputs=inputs)
-    draw_cntn = draw_stage.builder["dcsn", "cntn"].kernels(inputs=inputs)
-    pi = transition_matrix(laws(draw_dcsn, "DistributionExtension:z"))
-    c_inputs = {"V[>]": continuation, "age_next": age_next}
-    consumption_dcsn = consumption_stage.builder["arvl", "dcsn"].kernels(inputs=c_inputs)
-    consumption_cntn = consumption_stage.builder["dcsn", "cntn"].kernels(inputs=c_inputs)
+    draw_dcsn = draw_stage.builder["arvl_to_dcsn"].kernels(inputs=inputs(draw_stage))
+    draw_cntn = draw_stage.builder["dcsn_to_cntn"].kernels(inputs=inputs(draw_stage))
+    pi = transition_matrix(laws(draw_dcsn, "ShockDraw:z"))
+    c_inputs = {
+        consumption_stage.cntn["V"].func: continuation,
+        consumption_stage.cntn["age_next"].func: age_next,
+    }
+    consumption_dcsn = consumption_stage.builder["arvl_to_dcsn"].kernels(inputs=c_inputs)
+    consumption_cntn = consumption_stage.builder["dcsn_to_cntn"].kernels(inputs=c_inputs)
     rows = np.arange(z.size)
     lottery = np.zeros((z.size, z.size))
     for i, realization in enumerate(productivity):
         drawn = evaluate(
             draw_dcsn, "Pushforward",
-            {"z_2": survived["z_2≻"], "a_2": survived["a_2≻"], "z": realization},
+            {"z_2": survived["z_2"], "a_2": survived["a_2"], "z": realization},
         )
         moved = evaluate(draw_cntn, "Pushforward", drawn)
-        z_3 = np.broadcast_to(moved["z_3≻"], a.shape)
-        a_3 = moved["a_3≻"]
+        z_3 = np.broadcast_to(moved["z_3"], a.shape)
+        a_3 = moved["a_3"]
         cash = evaluate(
             consumption_dcsn, "Pushforward",
-            {"z_3": z_3, "a_3": a_3, "age_next": age_next},
+            {"z_3": z_3, "a_3": a_3, "age_next≻": age_next},
         )
         a_index = np.searchsorted(assets, a_3)
         c = values["consumption"][z_3 - 1, a_index]
         saved = evaluate(consumption_cntn, "Pushforward", {**cash, "c": c})
-        savings = saved["a_4≻"]
+        savings = saved["a_4"]
         lo = np.clip(np.searchsorted(assets, savings) - 1, 0, assets.size - 2)
         upper_share = (savings - assets[lo]) / (assets[lo + 1] - assets[lo])
-        probability = survival * pi[survived["z_2≻"] - 1, i]
-        cols = ((saved["z_4≻"] - 1) * assets.size + lo).ravel()
+        probability = survival * pi[survived["z_2"] - 1, i]
+        cols = ((saved["z_4"] - 1) * assets.size + lo).ravel()
         lottery[rows, cols] += (probability * (1 - upper_share)).ravel()
         lottery[rows, cols + 1] += (probability * upper_share).ravel()
     return lottery
@@ -334,12 +341,12 @@ def solve(trellis, terminal_inputs, *, terminal_marginal):
     terminal_conditions = terminal_stage.check_inputs(terminal_inputs)
     if not callable(terminal_marginal):
         raise TypeError("The terminal asset derivative must be a function of productivity and assets.")
-    age = terminal_inputs["age"]
+    age = terminal_inputs[terminal_stage.cntn["age"].func]
     if age < len(periods):
         raise ValueError(
             f"Terminal age {age} would require a negative household age over {len(periods)} periods."
         )
-    arrival = terminal_stage.builder["dcsn", "arvl"].kernels(inputs=terminal_inputs)
+    arrival = terminal_stage.builder["dcsn_to_arvl"].kernels(inputs=terminal_inputs)
     productivity, assets = grid_points(arrival)
     z, a = np.meshgrid(productivity, assets, indexing="ij")
     end = terminal(terminal_stage, arrival, terminal_inputs, terminal_marginal, z, a)
@@ -348,32 +355,32 @@ def solve(trellis, terminal_inputs, *, terminal_marginal):
     incoming = end
     for period in periods:
         stages = period["stages"]
-        chosen = consumption_method(stages["consumption"], incoming["V"], incoming["marginal"])
+        chosen = consumption_method(stages["consumption"], incoming["V≺"], incoming["marginal"])
         stages = {**stages, "consumption": chosen}
-        continuation = value_function(assets, incoming["V"])
+        continuation = value_function(assets, incoming["V≺"])
         marginal = value_function(assets, incoming["marginal"])
-        age_next = int(incoming["age"])
+        age_next = int(incoming["age≺"])
         v4 = consumption(stages["consumption"], continuation, marginal, age_next, z, a)
-        age = int(v4["age"])
-        v4_fn = value_function(assets, v4["V"])
+        age = int(v4["age≺"])
+        v4_fn = value_function(assets, v4["V≺"])
         v4_marginal = value_function(assets, v4["marginal"])
         v3 = draw(stages["draw"], v4_fn, v4_marginal, age, z, a, productivity)
         v2 = mortality(
-            stages["mortality"], value_function(assets, v3["V"]),
-            value_function(assets, v3["marginal"]), v3["age"], z, a,
+            stages["mortality"], value_function(assets, v3["V≺"]),
+            value_function(assets, v3["marginal"]), v3["age≺"], z, a,
         )
         v1 = entry(
-            stages["entry"], value_function(assets, v2["V"]),
-            value_function(assets, v2["marginal"]), v2["age"], z, a,
+            stages["entry"], value_function(assets, v2["V≺"]),
+            value_function(assets, v2["marginal"]), v2["age≺"], z, a,
         )
         result = {
-            "age": int(v1["age"]),
-            "ages": tuple(int(fields["age"]) for fields in (v1, v2, v3, v4)),
+            "age": int(v1["age≺"]),
+            "ages": tuple(int(fields["age≺"]) for fields in (v1, v2, v3, v4)),
             "policy_method": chosen.methods["policy"],
-            "policy_requirements": chosen.builder.policy.obligations(),
+            "policy_requirements": chosen.builder["policy"].obligations(),
             "consumption": v4["consumption"].ravel(),
             "savings": v4["savings"].ravel(),
-            "values": tuple(fields["V"].ravel() for fields in (v1, v2, v3, v4)),
+            "values": tuple(fields["V≺"].ravel() for fields in (v1, v2, v3, v4)),
             "marginals": tuple(fields["marginal"].ravel() for fields in (v1, v2, v3, v4)),
             "transition": transition(stages, v4, continuation, age_next, z, a, productivity, assets),
         }
@@ -409,7 +416,8 @@ if __name__ == "__main__":
     def zero(z, a):
         return 0.0
 
-    inputs = {"age": args.terminal_age, "V[>]": zero}
+    terminal_stage = configured["periods"][0]["stages"]["terminal"]
+    inputs = {terminal_stage.cntn["age"].func: args.terminal_age, terminal_stage.cntn["V"].func: zero}
     results, assets, terminal_conditions = solve(configured, inputs, terminal_marginal=zero)
     for condition in terminal_conditions:
         print(condition.explanation)

@@ -138,7 +138,7 @@ perch.
    and `q10` and `r5` (tau 10, r_type 5).
 5. **The methods** (`economics.md`, "Numerical methods"). Three entries are copied
    from the legacy. The legacy's `!analytic-inverse` at `policy.InvEuler` is left
-   out, because `configure` stops with an error at a method bound at a node.
+   out, because [settingization](../../../docs/Bellman-Sym/API/stage/09-binding-verbs.md) stops with an error at a method bound at a node.
 6. **The calibration's source** (`economics.md`, "Calibration"). The values are
    those of the AER edition. The working paper, NBER Working Paper 21721 (2015), which the model folder's `reference/README.md` cites, reports others,
    in its Table 1 (the earnings) and its Table 2 (the estimates).

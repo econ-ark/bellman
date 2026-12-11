@@ -21,14 +21,14 @@ topic: [applications]
 The household enters the stage at its decision perch with the cash on hand, the
 housing stock and the income state that the keep branch of the tenure stage
 produced. Nothing is drawn inside the stage, so the stage has no arrival perch:
-the period's connector joins the branch's fields `w_kp`, `h_kp` and `z_kp` to
+the period's connector joins the branch’s state coordinates `w_kp`, `h_kp` and `z_kp` to
 the decision states `w_d`, `h_d` and `z_d`. It chooses
 consumption `c`, and the continuation state is savings, the unchanged housing
 stock and the unchanged income state. The housing stock is not chosen here; it
 enters utility, because utility is over consumption and the stock held at the
 end of the period, and it is carried forward.
 
-| Perch | What the household knows | Fields |
+| Perch | What the household knows | States and controls |
 |---|---|---|
 | Decision | Cash on hand, the kept housing stock and the income state; consumption is chosen here. | `w_d`, `h_d`, `z_d`, and the control `c` |
 | Continuation | Savings, housing and the income state. | `a_nxt_kp`, `h_nxt_kp`, `z_nxt_kp` |
@@ -154,8 +154,9 @@ The block `policy` of the methods file, whose header types the policy builder's
 method `!egm` with the routine's keyword arguments, its handler and its grid of
 savings, is the endogenous grid method's reading of the same choice, written on
 the continuation state; the union appends its three lines to the stage's policy
-block, and with `!egm` in the method component they stand in place of the
-maximization at the operative level while `stage.declared` keeps it.
+block, and with `!egm` in the method component they are the lines of the
+block in the methodized stage, the stage that methodization gives, where the
+maximization stays as a documentation line marked `!doc`.
 
 ```bl
 [id=policy, policy.method : !egm(spacing=grid_phi, savings_floor=b,
@@ -188,8 +189,7 @@ budget, it is the Euler equation
 $u_c(c) = \beta\, \partial_a W(w - c, H, z)$ in the unknown consumption.
 
 The lines read the continuation value alone, whose derivative the first line
-reads. The grid of savings on which the method tabulates the candidates is the
-grid entry of the block's header, not a field of the block.
+reads. In `methods.bl`, the policy block’s `policy.grid` entry specifies the savings points at which the method tabulates candidate consumption.
 
 ## Elaboration
 

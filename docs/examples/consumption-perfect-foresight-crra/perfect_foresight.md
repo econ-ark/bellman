@@ -44,7 +44,7 @@ $$
 
 where the feasible set $\Gamma_c(m) = \{c > 0 : c < m - L\}$ is the natural borrowing constraint.
 
-Variables (all normalized by permanent income $P_t$):
+Variables and parameters. Market resources, consumption, end-of-period assets, human wealth and the borrowing limit are ratios to permanent income $P_t$:
 
 - $m$ = market resources
 - $c$ = consumption
@@ -112,7 +112,7 @@ The stage file declares resources and savings on the real line, since the househ
 @stage: perfect_foresight
 
 # Perfect foresight consumption with human wealth sent backward.
-# The decision field h includes this period's income; h[>] is the present
+# Human wealth h at decision includes this period's income; h[>] is the present
 # value of the next period's human wealth. The stage sends h*Γ/R backward.
 # The last period takes in zero. Feasibility reads h[>], with bound -h[>].
 
@@ -159,9 +159,9 @@ The arrival block `arvl_to_dcsn` writes $m = Rk/\Gamma + 1$: the return $R$ on t
 
 ### 6.2 Derived parameters
 
-The stage defines one derived parameter, `q : (0,1) := (β*R)^(1/ρ)/R`. Its declared set imposes return impatience. Calibration supplies the four underlying parameters, and refuses a supplied value for `q`.
+The stage defines one derived parameter, `q : (0,1) := (β*R)^(1/ρ)/R`. Its declared set imposes return impatience. The calibration supplies the four underlying parameters, and parameterization refuses a supplied value for `q`.
 
-Human wealth is a constant field: `!cnst` states that it does not depend on state. The stage takes in `h[>]`, computes `h = 1 + h[>]`, and sends `h[<] = h*Γ/R`. Feasibility reads the supplied continuation wealth. The stationary constants `h_lim` and `L_lim` belong to the closed-form methods (§7.1).
+Within each perch, human wealth is constant across states, as its declaration `!cnst` specifies. The stage takes in `h[>]`, computes `h = 1 + h[>]`, and sends `h[<] = h*Γ/R`. Feasibility reads the supplied continuation wealth. The stationary constants `h_lim` and `L_lim` belong to the closed-form methods (§7.1).
 
 ### 6.3 Builders
 
@@ -173,7 +173,7 @@ The stage file states no derivative and no numerical method: the two methods fil
 
 ## 7 Methods and settings
 
-Two methods files stand beside the stage. Each uses the same grammar and names the stage's blocks by their ids ([Methodization](../../Bellman-Sym/04-methodization.md)). The stage binds one selection at a time: `methods.egm.bl` replaces `methods.bl`.
+Two methods files stand beside the stage. Each uses the same grammar and names the stage's blocks by their ids ([Methodization](../../Bellman-Sym/04-methodization.md)). A stage binds one of the two files: `methods.egm.bl` is bound in place of `methods.bl` on a new `MakeStage` (§7.3).
 
 ### 7.1 Closed form
 
@@ -181,9 +181,9 @@ The addition `methods.bl` defines `κ = 1 - q`, `h_lim`, and `L_lim` as derived 
 
 Each block writes its outputs as functions of its own perch's state and the parameters. The policy block gives consumption. The value blocks give decision and arrival values, their marginals, and stationary human wealth. The arrival formula includes the law of motion and the normalization $\Gamma^{1-\rho}$.
 
-The operative equations replace the declared equations for computation. `stage.declared` retains the maximization and original value equations ([Methodization](../../Bellman-Sym/04-methodization.md) §5). Each builder's [Evaluation](../../Bellman-Sym/reference/operations.md#evaluation) uses [`!closed_form`](../../Bellman-Sym/reference/methods.md#closed-form). Derivatives are available only where the file supplies their equations.
+In the methodized stage, the [level](../../Bellman-Sym/API/stage/09-binding-verbs.md) of the stage that the [step](../../Bellman-Sym/API/stage/09-binding-verbs.md) of methodization keeps, the explicit lines are the operative equations of their blocks, and each builder is computed by them. The maximization and the equations of the two value blocks of the stage file stay in their blocks as documentation lines, marked `!doc`, which no operation reads ([Methodization](../../Bellman-Sym/04-methodization.md) §5). The stage as declared, the level before methodization, keeps the maximization and those equations as the equations of its builders. Each builder's [Evaluation](../../Bellman-Sym/reference/operations.md#evaluation) uses [`!closed_form`](../../Bellman-Sym/reference/methods.md#closed-form). Derivatives are available only where the file supplies their equations.
 
-The power `κ^(-ρ)` requires `κ > 0`. Calibration therefore enforces return impatience, `q < 1`. The closed form reads no setting.
+The power `κ^(-ρ)` requires `κ > 0`. Parameterization therefore enforces return impatience, `q < 1`. The closed form reads no setting.
 
 ```bl
 @methods: perfect_foresight
@@ -259,17 +259,16 @@ a_max : Xa           :: ["upper bound of the savings grid"]
 
 ### 7.3 Binding the closed form
 
-The application binds the four steps separately. The methods file supplies the stationary constants as well as the explicit expressions:
+The listing makes the stage by `MakeStage` and takes its three layering steps in their order: the calibration, the closed-form methods and an empty settings source. Each step keeps a new level of the stage under the one name `stage`, and the declared level, `stage.declared`, stays unchanged. The methods file supplies the stationary constants as well as the explicit expressions:
 
 ```python
-from bellman.stage import elaborate_stage, load_stage
+from bellman.stage import MakeStage, load_stage
 
 declaration = "applications/consumption-perfect-foresight-crra/declaration"
-stage = elaborate_stage(load_stage(
-    f"{declaration}/stages/perfect_foresight/perfect_foresight.bl"))
-stage.methodize(f"{declaration}/stages/perfect_foresight/methods.bl")
-stage.calibrate(f"{declaration}/calibration/perfect_foresight.yml")
-stage.configure({"settings": {}})
+stage = MakeStage(load_stage(f"{declaration}/stages/perfect_foresight/perfect_foresight.bl"))
+stage.bind(f"{declaration}/calibration/perfect_foresight.yml")
+stage.bind(f"{declaration}/stages/perfect_foresight/methods.bl")
+stage.bind({"settings": {}})
 print(stage.par)
 ```
 
@@ -285,7 +284,7 @@ h_lim  ℝ₊₊ := 1/(1 - Γ/R)       51.999999999999886   human wealth at the 
 L_lim  1 - h_lim                -50.999999999999886  the natural borrowing limit on market resources at the infinite horizon
 ```
 
-The stage defines `q`; the methods define `κ`, `h_lim`, and `L_lim`. Human wealth `h` is a field, so `stage.par["h"]` is no longer a parameter query. `stage.methods` lists the three builders typed `!explicit` and the closed form of each builder's Evaluation, generated from the builder's method entry:
+The stage defines `q`; the methods define `κ`, `h_lim`, and `L_lim`. The stage computes human wealth `h` from the continuation input `h[>]`. `stage.methods` lists the three builders typed `!explicit` and the closed form of each builder's Evaluation, generated from the builder's method entry:
 
 ```python
 print(stage.methods)
@@ -300,11 +299,11 @@ policy                  !explicit
 policy.evaluate         !closed_form   generated from policy.method
 ```
 
-The endogenous grid method is bound in the same way from `methods.egm.bl`, with the three settings of the grid of savings given to `configure` as `{"settings": {"n_a": ..., "a_min": ..., "a_max": ...}}`.
+The endogenous grid method is bound in the same way, on a new `MakeStage`, from `methods.egm.bl`, with the three settings of the grid of savings given to settingization as `{"settings": {"n_a": ..., "a_min": ..., "a_max": ...}}`.
 
 ## 8 Period and trellis
 
-The stationary solution repeats one stage declaration with the same calibration sources and requires every backward field at its fixed point, including human wealth and the value field. Savings from one period become arrival assets in the next. The application holds no recipe or trellis file; [Trellises](../../Bellman-Sym/07-trellis.md) describes that declaration.
+The stationary solution repeats one stage declaration with the same calibration sources and requires a fixed point for the backward recursion in both human wealth and the value function. Savings from one period become arrival assets in the next. The application holds no recipe. Its trellis file, `declaration/trellis.yml`, holds one period of the stage with its calibration and the closed-form methods, and records the join of the savings `a` to the next period's capital `k` as its inter-period mapping, which a trellis of one period does not apply; [Trellises](../../Bellman-Sym/07-trellis.md) describes that declaration.
 
 Human wealth also has a finite backward recursion. With zero supplied continuation wealth, the stage computes `h = 1`. Each preceding period adds current income to discounted future wealth. At the stationary calibration, the recursion is `51 → 52 → 51`.
 
@@ -312,7 +311,7 @@ The strict feasibility inequality excludes consuming all resources in the last p
 
 ## 9 Solution methods
 
-Every route checks the complete continuation mapping before constructing kernels or grids, including under `!explicit`. The mapping supplies `V[>]` and `h[>]`. The returned `input_conditions` retain callable conditions that the package cannot decide.
+Every route checks the complete continuation mapping before constructing kernels or grids, including under `!explicit`. The mapping supplies the continuation value `V[>]` and human wealth `h[>]`, each keyed by the reading of its representing function, `stage.cntn["V"].func` and `stage.cntn["h"].func`. The returned `input_conditions` retain callable conditions that the package cannot decide.
 
 **Closed form.** The module `code/closed_form_check.py` binds all four construction steps. It evaluates consumption, decision value, and arrival value through compiled kernels ([A builder](../../Bellman-Sym/API/stage/04-builder.md) §5).
 
@@ -321,13 +320,13 @@ The module compares the solution with the declared Bellman equation and arrival 
 **Endogenous grid method.** The module binds `methods.egm.bl` with the three settings of the grid of savings and iterates the method to its fixed point on the compiled kernels of its lines, from a first iterate that consumes half of total wealth. One iteration applies the lines in the stage's backward order:
 
 1. **Start** with the continuation marginal value $dV^{>}(a)$ on the exogenous grid of savings $\{a_1, \dots, a_n\}$, whose first point lies above $L$.
-2. **InvEuler**: $c_i = (\beta\, dV^{>}(a_i))^{-1/\rho}$.
-3. **Endogenous grid** (`g_cntn_to_dcsn`): $m_i = a_i + c_i$.
+2. **InvEuler**: candidate consumption at the savings point $a_i$, $c_i = (\beta\, dV^{>}(a_i))^{-1/\rho}$.
+3. **Endogenous grid** (`g_cntn_to_dcsn`): $m_i = a_i + c_i$, the resources at which saving $a_i$ is chosen; the identification `c[~] = c[>]` gives the policy value $c(m_i) = c_i$.
 4. **Envelope** (the derivative line of `cntn_to_dcsn`): $dV_i = c_i^{-\rho}$.
 5. **Arrival marginal** (the derivative line of `dcsn_to_arvl`): $dV^{<}(k) = R\,\Gamma^{-\rho}\, dV(Rk/\Gamma + 1)$, which is the next iteration's continuation marginal value at $k = a$.
 6. **Iterate** until convergence. Human wealth is iterated with the policy: each step takes in the `h[>]` that the step after it hands back, `h = 1 + h[>]` and `h[<] = h*Γ/R`, starting from `h[>] = 0`, and uses the savings above its own limit `-h[>]`.
 
-Calibration refuses a calibration at which $q \ge 1$, by the declared set of the discount factor and by the set that the definition of $q$ declares. The module refuses savings grids that start at or below $L$ and intermediate values that are not finite. It also refuses infeasible extrapolation and iterations that exhaust their limit without convergence. The consumption function is linear in $m$, and the linear interpolant of a linear function is exact, so the gridded route reaches the closed form on a grid of five points as on one of five hundred. The test of interpolation accuracy is therefore the comparison of the value function's interpolation by the module's linear and PCHIP (piecewise cubic Hermite) evaluators on 5, 50 and 500 nodes. The notebook `code/closed-form-and-grid.ipynb` shows each step and each comparison.
+Parameterization refuses a calibration at which $q \ge 1$, by the declared set of the discount factor and by the set that the definition of $q$ declares. The module refuses savings grids that start at or below $L$ and intermediate values that are not finite. It also refuses infeasible extrapolation and iterations that exhaust their limit without convergence. The consumption function is linear in $m$, and the linear interpolant of a linear function is exact, so the gridded route reaches the closed form on a grid of five points as on one of five hundred. The test of interpolation accuracy is therefore the comparison of the value function's interpolation by the module's linear and PCHIP (piecewise cubic Hermite) evaluators on 5, 50 and 500 nodes. The notebook `code/closed-form-and-grid.ipynb` shows each step and each comparison.
 
 The function `gridded_step` computes one backward step for supplied continuation value, human wealth, and marginal value. It admits finite inputs when `Γ >= R`. The stationary function `gridded_route` and the closed-form methods require `Γ < R`.
 
@@ -353,7 +352,7 @@ calibration:
 
 At these values
 
-| Quantity | Value |
+| Expression | Value |
 |---|---|
 | return patience factor $q = (R\beta)^{1/\rho}/R$ | $1/1.04 \approx 0.9615$ |
 | marginal propensity to consume $\kappa = 1 - q$ | $0.04/1.04 \approx 0.0385$ |
@@ -374,10 +373,10 @@ The closed form needs neither the growth impatience condition nor a normalized d
 
 | Condition | Declaration | Refusal |
 |---|---|---|
-| $\Gamma < R$ | `h_lim : ℝ₊₊ := 1/(1 - Γ/R)` in the closed-form methods | `calibrate` with those methods; the stationary grid route also requires this condition |
-| $q < 1$ | the declared set of the discount factor, `β : ℝ₊₊ @ (0, R^(ρ-1))`, whose upper bound $R^{\rho-1}$ is the condition written for $\beta$, and the set that the definition of the return patience factor declares, `q : (0,1) := (β*R)^(1/ρ)/R` | `calibrate`, under each methods file |
-| $\rho > 1$ | the declared set `ρ : (1, inf)` | `calibrate` |
-| finite parameters | the declared sets of the four parameters | `calibrate` |
+| $\Gamma < R$ | `h_lim : ℝ₊₊ := 1/(1 - Γ/R)` in the closed-form methods | methodization with those methods, at the bound parameter values; the stationary grid route also requires this condition |
+| $q < 1$ | the declared set of the discount factor, `β : ℝ₊₊ @ (0, R^(ρ-1))`, whose upper bound $R^{\rho-1}$ is the condition written for $\beta$, and the set that the definition of the return patience factor declares, `q : (0,1) := (β*R)^(1/ρ)/R` | parameterization, under each methods file |
+| $\rho > 1$ | the declared set `ρ : (1, inf)` | parameterization |
+| finite parameters | the declared sets of the four parameters | parameterization |
 | $m > L$, and $k > L$ at the arrival perch | the domain of each function of the closed form | the module, at each evaluation |
 
 ## 12 References

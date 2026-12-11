@@ -69,8 +69,9 @@ def downloaded(folder, number: int, cycles: int, edits=None, removed=(), files=N
     return copy.path
 
 
+@pytest.mark.complete_set
 def test_item_1_a_returned_model_opens_under_its_own_root_and_no_discovery_lists_its_files(
-    tmp_path, scratch_durables, app_state
+    tmp_path, scratch_durables, open_in_app
 ):
     """cons-port, whose declaration/ holds two recipes, opens on them: a
     saved copy of its declaration under bellman-matsya-output/ adds no
@@ -94,7 +95,7 @@ def test_item_1_a_returned_model_opens_under_its_own_root_and_no_discovery_lists
     saved = stages / model.OUTPUT_FOLDER / "job-1-iteration-1-revision-1-configuration-none"
     (saved / "declaration/stages/aaa").mkdir(parents=True)
     (saved / "declaration/stages/aaa/aaa.bl").write_text("", encoding="utf-8")
-    app = app_state(stages)
+    app = open_in_app(stages)
     assert app.first_stage(app.tree.value) == "declaration/stages/cons/cons.bl"
 
     folder = model.open_folder(scratch_durables)
@@ -127,7 +128,7 @@ def test_item_1_a_returned_model_opens_under_its_own_root_and_no_discovery_lists
 
 
 def test_item_2_a_save_or_an_edit_gesture_on_a_returned_model_is_refused_with_the_reason(
-    scratch_durables, app_state
+    scratch_durables, open_in_app
 ):
     """The copy opened from the model folder as the tab's model folder, on
     its own recipe: Mod-s on an edited buffer writes nothing and the list
@@ -143,7 +144,7 @@ def test_item_2_a_save_or_an_edit_gesture_on_a_returned_model_is_refused_with_th
         f"{CALIBRATION} lies in a saved copy of a job's returned files under "
         "bellman-matsya-output/, which is read-only; adopt its files to change the model"
     )
-    app = app_state(folder.root)
+    app = open_in_app(folder.root)
     try:
         app.open_returned(copy)
         assert app.tab_folder.value.root == root
@@ -159,7 +160,10 @@ def test_item_2_a_save_or_an_edit_gesture_on_a_returned_model_is_refused_with_th
         app.on_save(event)
         assert (root / CALIBRATION).read_bytes() == on_disk
         assert app.conflict.value is None
-        assert app.gesture_refusal.value["sentence"] == reason
+        # a save refused is listed with the action it leaves
+        assert app.gesture_refusal.value["sentence"] == (
+            reason + "\nAdopt the returned files into the model before saving changes."
+        )
         app.on_dropped({"item": {"key": "bequest"}, "kind": "stage", "target": {}, "reading": 1})
         assert app.gesturing.value is None
         whole = (
@@ -223,7 +227,7 @@ def test_item_3_an_adoption_shows_versions_destinations_and_differences_and_refu
     )
 
     before = every_file(folder.root)
-    buffers = {CALIBRATION: matsya_work.Buffer(disk + "# typed, not saved\n", sha256(disk))}
+    buffers = {CALIBRATION: model.FileText(disk + "# typed, not saved\n", sha256(disk))}
     shown = returned.plan(folder, copy, [CALIBRATION], buffers=buffers, retained=[SETTINGS])
     assert "+# typed, not saved" in shown.files[0]["unsaved"]
     unsaved = (
@@ -315,7 +319,7 @@ def test_item_4_a_late_write_failure_is_recorded_and_the_originals_are_restored(
 
 
 def test_item_5_a_newer_job_finishing_during_the_review_does_not_replace_the_reviewed_files(
-    matsya_durables, app_state
+    matsya_durables, open_in_app
 ):
     """The review of iteration 2 of job 3; iteration 3 ends and is
     downloaded beside it while the review stands; the adoption writes
@@ -338,7 +342,7 @@ def test_item_5_a_newer_job_finishing_during_the_review_does_not_replace_the_rev
     assert adopted.record["copy"] == reviewed and adopted.record["state"] == "adopted"
     message, paths = returned.commit_offer(folder, adopted.record)
     assert paths == (CALIBRATION,) and reviewed.split("/")[-1] in message
-    app = app_state(folder.root)
+    app = open_in_app(folder.root)
     app.open_adoption_commit(adopted.record)
     assert (app.form_open.value, app.commit_message.value) == ("commit", message)
     assert app.commit_paths() == [CALIBRATION]

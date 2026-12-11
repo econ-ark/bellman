@@ -5,6 +5,8 @@ topic: [applications]
 ---
 # Stage 2: Owner Housing Choice
 
+> Source: the stage in the earlier dolo-plus YAML of the FUES housing-renting model, which no file of the repository holds. The stage file `applications/housing-renting/declaration/stages/owner_housing/owner_housing.bl` writes the corresponding stage of a related model; [Housing tenure-choice model](../index.md) states the differences.
+
 Discrete choice over housing stock with transaction costs.  Cash-on-hand $w_{\text{oc}}$ is computed after the housing adjustment.
 
 ## Bellman calculus

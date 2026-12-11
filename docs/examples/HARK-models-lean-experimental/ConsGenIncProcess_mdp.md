@@ -5,6 +5,9 @@ topic: [applications]
 ---
 # ConsGenIncProcess — Formal MDP Document
 
+> [!note] Status
+> This page is an experimental record of 18 February 2026, written from the HARK model and the earlier dolo-plus file `ConsGenIncProcess_stage.yaml` beside it; it predates the current language, in which a stage is written in a `.bl` stage file with three perches, arrival, decision and continuation.
+
 *Auto-generated from HARK model specification*
 
 ---

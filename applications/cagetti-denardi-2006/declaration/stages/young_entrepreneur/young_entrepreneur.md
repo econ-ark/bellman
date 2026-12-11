@@ -22,14 +22,14 @@ $a'\ge0$ and $k\ge0$. The discounted continuation value, $\beta\pi_yEV+\beta(1-\
 
 ## Perches
 
-A perch is one of the stage's three information sets; a field is a named quantity at a perch.
+A perch is a named node of the stage with an associated information set.
 
-| Perch | Fields | What they are |
+| Perch | State coordinates | Economic meaning |
 |---|---|---|
 | Arrival | `a_ye`, `y_ye`, `θ_ye` | Assets and abilities of a young household that chose to run a business. |
-| Decision | `a`, `y`, `θ` | The same quantities, at which capital `k`, consumption `c` and repayment `d` are chosen. |
+| Decision | `a`, `y`, `θ` | The entrepreneur chooses capital `k`, consumption `c` and repayment `d` given assets and both abilities. |
 | Continuation, repay | `a_ye_ea`, `y_ye_ea`, `θ_ye_ea` | Assets at the end of the year and this year's abilities, joined in the next year to `entrepreneur_ageing`. |
-| Continuation, default | `a_ye_wk`, `y_ye_wk`, `θ_ye_wk` | The capital kept by an entrepreneur who runs away, with his abilities, joined to the arrival fields of `worker` in the same year. |
+| Continuation, default | `a_ye_wk`, `y_ye_wk`, `θ_ye_wk` | After default, `worker` receives the capital the entrepreneur keeps as assets, together with both abilities, in the same year. |
 
 ## Declarations
 
@@ -99,7 +99,7 @@ applications/cagetti-denardi-2006/declaration/stages/young_entrepreneur/young_en
 
 No view is constructed. The first missing construct is a branching block that lists continuous controls beside its label. Scratch copies of 14 September 2026, before branching was constructed, found the refusals that follow it:
 
-1. With the two branches written as one block: refused at `policy.optimality`, "this statement has a Tuple as its left side; a statement defines one field by name", rule `not-constructed`. The standard-stage construction reads one field on the left of a statement, and a joint maximisation over two controls has a tuple there.
+1. With the two branches written as one block: refused at `policy.optimality`, "this statement has a Tuple as its left side; a statement defines one field by name", rule `not-constructed`. That version of the package expected one named variable on the left of the statement. Joint maximisation over two controls puts a tuple there.
 2. Without the joint maximisation: refused at `policy.enforcement`, "this statement has a Add as its left side", rule `not-constructed`.
 3. Without both statements: refused at `policy`, rule `output-defined`, "the relation for 'young_entrepreneur:dcsn:k' requires one formula for k[>]", since no statement then defines capital.
 4. With the joint maximisation replaced by one maximisation over capital and another over consumption: refused at `policy.capital`, rule `output-defined`, "the ordinary output assignments depend circularly on one another: policy.capital -> policy.consumption -> policy.capital". The two controls are chosen together, and the joint statement is the one that states the problem.

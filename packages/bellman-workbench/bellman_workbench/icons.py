@@ -1,5 +1,4 @@
-"""The icons of Bellman Workbench (design pass 8 §§3 and 3a; AAS, M-D4,
-M-D18).
+"""The icons of Bellman Workbench.
 
 Codicons, VS Code's icon set (`@vscode/codicons` 0.0.45, copied unmodified
 under `public/codicons/` with its licenses), draws every icon of the page:
@@ -12,28 +11,24 @@ by the same names (flow-canvas.js).
 
 The icons of the main bar's four toggles are taken from the same set at
 16 px, with the brand's glyphs typeset by the browser in the page's fonts,
-and no path drawn by hand (design pass 8 §3a as AAS's M-D18 amends it;
-design pass 10 §3; N-D10): `TOGGLE_ICONS` names each panel's Codicon and
+and no path drawn by hand: `TOGGLE_ICONS` names each panel's Codicon and
 glyph, and `toggle_icon` draws them in the color of the button's text.
 
-Lucide's glyphs, which the graph region and Matsya's column drew until
-Task 7 of unit M, are deleted with their last reader (design pass 8 §8,
-item 2).
+Lucide's glyphs, which the graph region and Matsya's column drew, are
+deleted with their last reader.
 """
 
 from __future__ import annotations
 
 import reacton.ipyvuetify as rv
 
-# The icon of each toggle of the main bar, by the fold the toggle toggles
-# (design pass 10 §3; N-D10, keeping AAS's M-D18): the Codicon that carries
-# the panel's meaning, or the set's container for the panel's glyph, None
-# where the icon takes none; and the glyph the browser typesets in the
-# page's fonts, None where the icon takes none. The meanings are AAS's
-# (M-D5, M-D8 to M-D10), the Inspector's design pass 10's: the folder's
-# files; a panel under a layout, the panel under the editor; the
-# denotation brackets ⟦·⟧, what the selected piece denotes; and Υ, the
-# brand's letter for Matsya, in a speech bubble.
+# The icon of each toggle of the main bar, by the fold the toggle toggles:
+# the Codicon that carries the panel's meaning, or the set's container for
+# the panel's glyph, None where the icon takes none; and the glyph the
+# browser typesets in the page's fonts, None where the icon takes none. The
+# meanings are the folder's files; a panel under a layout, the panel under
+# the editor; the denotation brackets ⟦·⟧, what the selected piece denotes;
+# and Υ, the brand's letter for Matsya, in a speech bubble.
 TOGGLE_ICONS = {
     "folder": ("files", None),
     "inspector": ("layout-panel", None),
@@ -41,21 +36,19 @@ TOGGLE_ICONS = {
     "matsya": ("comment", "Υ"),
 }
 
-# The Codicon of each control that draws one (design pass 8 §3): on the
+# The Codicon of each control that draws one: on the
 # main bar and the status line, the history's steps, Goto Anything, the
 # error mark, the construction's mark while the state is `constructed` and
 # while it is not, and the status line's button that shows its details and
-# hides them again; then those of the regions of Tasks 6 and 7.
+# hides them again; then those of the other regions.
 CODICONS = {
     "back": "arrow-left",
     "forward": "arrow-right",
     "go to": "search",
-    # the separator between two parts of the main bar's path (design pass
-    # 13 §3; C4)
+    # the separator between two parts of the main bar's path
     "path separator": "chevron-right",
     # the problems count: `error` while an error stands, `warning` while
-    # only checks to review stand, both in the alarm's orange (design pass
-    # 13 §5; Q-D8)
+    # only checks to review stand, both in the alarm's orange
     "error mark": "error",
     "checks mark": "warning",
     "constructed": "pass-filled",
@@ -63,7 +56,7 @@ CODICONS = {
     "more": "chevron-up",
     "less": "chevron-down",
     # the folder column, the editor, the panel under the editor and the
-    # forms (Task 6 of unit M): the folder's head, a folder of the tree
+    # forms: the folder's head, a folder of the tree
     # folded and unfolded, the checklist's head folded and unfolded, a
     # control that deletes a file or removes a stage, a panel's head, the
     # editor's tab row, the add row of the Fields tab, and each form's head
@@ -71,8 +64,7 @@ CODICONS = {
     "new trellis": "new-folder",
     "new variant": "versions",
     "new stage": "new-file",
-    # the Recipe tab's button that writes a slot's own file (design pass 10
-    # §4)
+    # the Recipe tab's button that writes a slot's own file
     "new file": "new-file",
     "notebook": "notebook",
     "folded": "chevron-right",
@@ -90,18 +82,17 @@ CODICONS = {
     "above": "arrow-up",
     "checked": "check",
     "refused template": "warning",
-    # the graph column, Details and Matsya's column (Task 7 of unit M):
+    # the graph column, Details and Matsya's column:
     # the perch overlays at the canvas's foot, the fold of Matsya's column
     # and the question sent to Matsya
     "perch overlays": "layers",
     # the layers button of the graph bar, while the declared builders are
-    # shown and while the operative builders are (specification 0.6 §9;
-    # design pass 15; SE-2)
+    # shown and while the operative builders are
     "declared builders": "layers-dot",
     "operative builders": "layers-active",
     "fold matsya": "close",
     "ask matsya": "send",
-    # Matsya's column after design pass 16 (unit G4 of specification 0.6):
+    # Matsya's column:
     # the context chips of the composer, the source, the session, the job
     # discussed and the service; a citation of a file, of a retrieved
     # passage and of a destination that cannot be resolved; and the actions
@@ -122,7 +113,7 @@ CODICONS = {
 
 def codicon(name: str, classes: str = "", attributes: dict | None = None, children=()):
     """The Codicon `name` as the element Codicons' stylesheet draws, `<i
-    class="codicon codicon-<name>">` (design pass 8 §3), with the classes
+    class="codicon codicon-<name>">`, with the classes
     `classes`, the attributes `attributes` and the children `children`, 16
     px in the color of its text and hidden from assistive technology, since
     the control that holds it carries the name and the hover."""
@@ -136,7 +127,7 @@ def codicon(name: str, classes: str = "", attributes: dict | None = None, childr
 
 def toggle_icon(fold: str):
     """The icon of the main bar's toggle for the fold `fold`
-    (`TOGGLE_ICONS`; design pass 10 §3; N-D10): a span `.bl-toggle-icon` of
+    (`TOGGLE_ICONS`): a span `.bl-toggle-icon` of
     16 × 16 px, hidden from assistive technology, since the toggle carries
     the panel's name, holding the panel's Codicon at 16 px and its glyph,
     `.bl-toggle-glyph`, whose data-glyph brand.css sets as the content of

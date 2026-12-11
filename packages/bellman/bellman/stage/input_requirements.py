@@ -9,9 +9,9 @@ import numpy as np
 from bellman.fold.block_lines import blocks_in_file_order, header_of
 from bellman.fold.derived_parameters import derived_values
 from bellman.native.records import UNDECLARED_SET, Condition
+from bellman.native.versions import stored
 from bellman.refusals import ConstructionError, NotConstructed
 from bellman.stage.calibration_requirements import _UnvaluedBound, membership
-from bellman.stage.levels import declared_version
 from bellman.syntax import terms as T
 from bellman.syntax.source import may_hold_infinity, to_source
 from bellman.syntax.vocabulary import CONTINUATION, EXTENDED_REAL, PRIMITIVE_SETS, VALUE_ROLES
@@ -19,13 +19,12 @@ from bellman.typing import sets
 
 
 def continuation_inputs(stage):
-    """External continuation inputs by their authored names, in header order.
+    """External continuation inputs by the names their headers write, in
+    header order; the names are printed, and no key is matched against them.
 
     Backward value headers supply the names before policy and forward headers.
-    The declared version preserves this contract after a method is selected.
     """
-    declared = declared_version(stage)
-    boxes = blocks_in_file_order(declared)
+    boxes = blocks_in_file_order(stage)
     produced = {
         output.identity
         for box in boxes
@@ -64,115 +63,146 @@ def continuation_inputs(stage):
 def supplied_constants(stage, inputs):
     """Whole constant values by native identity, without copying their data.
 
-    The caller validates a supplied mapping with `check_inputs` first.
+    `inputs` maps the function reading of each input to its value. The caller
+    validates the mapping with `check_inputs` first.
     """
     if inputs is None:
         return {}
+    given = {getattr(key, "identity", None): value for key, value in inputs.items()}
     return {
-        sort.identity: inputs[name]
-        for name, sort in continuation_inputs(stage).items()
-        if sort.constant and name in inputs
+        sort.identity: given[sort.identity]
+        for sort in continuation_inputs(stage).values()
+        if sort.constant and sort.identity in given
     }
 
 
 def input_conditions(stage):
     """Requirements on continuation fields before they are supplied."""
-    return tuple(_condition(name, sort) for name, sort in continuation_inputs(stage).items())
+    return tuple(
+        _condition(name, sort, sort.coordinates)
+        for name, sort in continuation_inputs(stage).items()
+    )
 
 
 def check_inputs(stage, values):
     """Check complete continuation data and return the undecided conditions.
 
-    Constants are whole values, including tables and fixed functions. Other
-    fields require representing functions on their ordered state coordinates.
-    No supplied function is evaluated and no stage binding is changed.
+    `values` maps the function reading of each continuation input,
+    `stage.cntn["V"].func`, to its value; a key read on another version of
+    the stage is matched by its identity. Constants are whole values,
+    including tables and fixed functions. Other variables require
+    representing functions on their ordered state coordinates. No supplied
+    function is evaluated and no stage binding is changed.
 
     See `docs/Bellman-Sym/API/stage/01-the-stage.md` §5.1.
     """
     required = continuation_inputs(stage)
     if not isinstance(values, Mapping):
         _refuse(stage, "inputs", "Continuation inputs must be supplied as a mapping.")
-    missing = [name for name in required if name not in values]
-    unknown = [name for name in values if name not in required]
+    given = {}
+    for key, value in values.items():
+        if getattr(key, "reading", None) != "func":
+            _refuse(
+                stage,
+                "inputs",
+                f"A key of check_inputs is the function reading of an input, "
+                f'stage.cntn["V"].func; {key!r} is none.',
+            )
+        given[key.identity] = value
+    identities = {sort.identity for sort in required.values()}
+    missing = [sort for sort in required.values() if sort.identity not in given]
+    unknown = [identity for identity in given if identity not in identities]
     if missing or unknown:
         details = []
         if missing:
-            details.append("missing " + ", ".join(repr(name) for name in missing))
+            details.append("missing " + ", ".join(_reading(sort.identity) for sort in missing))
         if unknown:
-            details.append("unknown " + ", ".join(repr(name) for name in unknown))
+            details.append("unknown " + ", ".join(map(str, unknown)))
         _refuse(
             stage,
             "inputs",
             "Continuation inputs have "
             + "; ".join(details)
             + ". Supply exactly "
-            + (", ".join(repr(name) for name in required) or "the empty mapping")
+            + (
+                ", ".join(_reading(sort.identity) for sort in required.values())
+                or "the empty mapping"
+            )
             + ".",
         )
+    entries = (
+        (name, sort, sort.coordinates, given[sort.identity]) for name, sort in required.items()
+    )
+    return check_input_values(stage, entries, supplied_constants(stage, values))
+
+
+def _reading(identity):
+    """The function reading of a variable as a caller writes it,
+    `stage.cntn["V"].func`."""
+    return f'stage.{identity.perch}["{identity.field}"].func'
+
+
+def check_input_values(stage, entries, constants, *, refuse=None):
+    """Check supplied values against their declared sets and arguments."""
+    if refuse is None:
+        refuse = _refuse
     calibration = stage.bindings.calibration
     at = {} if calibration is None else {**calibration, **derived_values(stage, calibration)}
-    at.update(
-        {
-            sort.identity.field: _checking_value(values[name])
-            for name, sort in required.items()
-            if sort.constant
-        }
-    )
-    constants = supplied_constants(stage, values)
-    at.update({str(identity): _checking_value(value) for identity, value in constants.items()})
+    checked = {identity: _checking_value(value) for identity, value in constants.items()}
+    at.update({identity.field: value for identity, value in checked.items()})
+    at.update({str(identity): value for identity, value in checked.items()})
     set_terms = {
         d.identity.field: d.equations[0]
-        for d in stage.definitions.values()
+        for d in stored(stage, "definitions").values()
         if d.kind == "set" and d.equations
     }
     undecided = []
-    for name, sort in required.items():
-        value = values[name]
+    for name, sort, coordinates, value in entries:
         if not sort.constant:
             if not callable(value):
-                coordinates = ", ".join(identity.field for identity in sort.coordinates)
-                _refuse(
+                arguments = ", ".join(identity.field for identity in coordinates)
+                refuse(
                     stage,
                     name,
-                    f"Continuation field {name} requires a representing function "
-                    f"on ({coordinates}); the supplied value is {value!r}.",
+                    f"{name} requires a representing function on ({arguments}); "
+                    f"the supplied value is {value!r}.",
                 )
-            undecided.append(_condition(name, sort))
+            undecided.append(_condition(name, sort, coordinates))
             continue
         domain = sets.resolved(sort.domain, set_terms)
         if callable(value) and isinstance(domain, T.Functions):
-            undecided.append(_condition(name, sort))
+            undecided.append(_condition(name, sort, coordinates))
             continue
         domain = _checking_domain(domain, constants)
         try:
             answer, reason = membership(
-                stage, dict(stage.definitions), domain, _checking_value(value), at
+                stage, dict(stored(stage, "definitions")), domain, _checking_value(value), at
             )
         except _UnvaluedBound as error:
-            _refuse(
-                stage, name, f"Continuation field {name} has an undefined declared set: {error}."
+            refuse(
+                stage, name, f"Continuation input {name} has an undefined declared set: {error}."
             )
         if answer is False:
-            _refuse(stage, name, f"Continuation field {name}: {reason}.")
+            refuse(stage, name, f"Continuation input {name}: {reason}.")
         if answer is not True:
-            undecided.append(_condition(name, sort))
+            undecided.append(_condition(name, sort, coordinates))
     return tuple(undecided)
 
 
-def _condition(name, sort):
+def _condition(name, sort, coordinates):
     domain = to_source(sort.domain) if sort.domain is not None else "its declared set"
     if sort.constant:
         explanation = f"The whole constant value of {name} must belong to {domain}."
     else:
-        coordinates = ", ".join(identity.field for identity in sort.coordinates)
+        arguments = ", ".join(identity.field for identity in coordinates)
         explanation = (
             f"The representing function for {name} must be measurable on its "
-            f"declared domain, depend only on ({coordinates}) in that order, "
+            f"declared domain, depend only on ({arguments}) in that order, "
             f"and take values in {domain}."
         )
     return Condition(
         "continuation-input",
-        (sort.identity, sort.domain or UNDECLARED_SET, *sort.coordinates),
+        (sort.identity, sort.domain or UNDECLARED_SET, *coordinates),
         status="required",
         explanation=explanation,
     )

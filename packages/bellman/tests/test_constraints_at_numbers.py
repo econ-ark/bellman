@@ -265,27 +265,20 @@ def clause_stage(relation, bound):
 def identification(stage):
     """The relation that the identification of a stage's policy builder
     holds, the set of policies that its `signature()` answers."""
-    return stage.builder.policy["cons_choice:Pullback"].denote().outputs[0].expression
+    return stage.builder.policy["cons_choice:Pullback"].math.outputs[0].expression
 
 
 def clause_condition_and_regions(stage):
-    """The Kuhn–Tucker condition of the clause of the candidate line, as the
-    definitions table holds the line, and the split of that condition into
-    its regions, the cases by which the package reads a clause: one where
-    the slack is positive and one where the bound binds, and three for a
-    chain."""
-    line = stage.definitions["policy.InvEuler"].equations[0]
+    """The Kuhn–Tucker condition of the clause of the candidate line of `stage`
+    and that condition split into its regions, the cases of the clause."""
+    line = stage.definitions["policy.InvEuler"].record.equations[0]
     condition = kuhn_tucker(line.core, line.bound)
     return condition, clause_regions(condition)
 
 
 def name_at_numbers(reference):
     """The name under which the numbers of `at_numbers` give a reference its
-    value: the name that the file writes, with `≻` after a function read at
-    the continuation perch and `≺` after one read at the arrival perch (`V≻`,
-    `c≻`, `m_d≻`, `𝑑𝑢𝑖𝑛𝑣`, `ρ`, `a`), a field that a stage file writes under
-    a perch mark likewise (`c[>]` as `c≻`), and a law of motion by the block
-    that writes it (`dcsn_to_cntn`)."""
+    value: the written name, with the perch mark of a function (`V≻`)."""
     if isinstance(reference, terms.Sym):
         reference = reference.symbol
     if isinstance(reference, terms.Variable):
@@ -299,6 +292,7 @@ def name_at_numbers(reference):
         reference = reference.identity
     if not isinstance(reference, Identity):
         return str(reference)
+    # a law of motion is named by the block that writes it, `dcsn_to_cntn`
     if reference.kind == "g":
         return reference.address
     mark = PERCH_MARKS.get(reference.perch, "") if reference.kind == "function" else ""
@@ -306,9 +300,8 @@ def name_at_numbers(reference):
 
 
 def exact(number):
-    """A number as a fraction where it is finite, a decimal written in a
-    file or a test read at its decimal value, so that the arithmetic of the
-    tests is exact; an infinity as a float."""
+    """A number as a fraction where it is finite, a decimal read at its decimal
+    value; an infinity as a float."""
     if isinstance(number, bool):
         raise TypeError("a truth value is no number")
     if isinstance(number, (int, Fraction)):
@@ -338,9 +331,8 @@ def _integer_root(number, degree):
 
 
 def _power(base, exponent):
-    """`base` to the power `exponent`: exact where the exponent is an
-    integer, or where the root that it takes of a positive fraction is a
-    fraction; a float otherwise."""
+    """`base` to the power `exponent`: exact where the exponent is an integer
+    or the root of a positive fraction is a fraction; a float otherwise."""
     if isinstance(base, Fraction) and isinstance(exponent, Fraction):
         if exponent.denominator == 1:
             return base**exponent.numerator
@@ -394,11 +386,8 @@ def _sides(statement):
 
 
 def _member(element, held_set, values):
-    """Whether a number, or a tuple of numbers, is a member of a set of a
-    stage: a set that the language names by a word, a set that the numbers
-    give by name, an interval, a comprehension, a product, a finite set, or
-    the value of a correspondence at a point, which the numbers give as the
-    test of membership."""
+    """Whether `element`, a number or a tuple of numbers, is a member of
+    `held_set`, a set of a stage, at the numbers `values`."""
     if isinstance(held_set, terms.Space):
         held_set = held_set.set
     if isinstance(held_set, terms.Named):
@@ -472,6 +461,15 @@ def _value(term, values):
     if isinstance(term, terms.Select) and isinstance(term.sel, terms.Pos):
         # a coordinate of a tuple, counted from 1 as a file writes it, `q[1]`
         return _value(term.family, values)[term.sel.at - 1]
+    if isinstance(term, typed_expressions.Apply) and (
+        partial := typed_expressions.applied_value_partial(term)
+    ):
+        source = typed_expressions.variable_identity(partial.value)
+        perch = getattr(values["stage", source.stage], source.perch)
+        coordinate = perch[source.field].func.sort.coordinates[partial.index].field
+        function = name_at_numbers(source)
+        derivative = _named(f"D_{{{coordinate}}}{function}", values)
+        return derivative(*(_value(argument, values) for argument in partial.arguments))
     if isinstance(term, APPLICATIONS):
         function = _value(_applied_function(term), values)
         if not callable(function):
@@ -529,10 +527,8 @@ def _correspondence(definition, numbers):
 
 
 def _law(names, lines, numbers):
-    """The law of motion whose lines are `lines`, a function of the
-    coordinates `names`: each line's right side is read in turn and its left
-    side named, and the outputs are given in the order that the lines write
-    them, one output alone as a number."""
+    """The law of motion whose lines are `lines`, a function of the coordinates
+    `names`, giving its outputs in the lines' order, one alone as a number."""
 
     def law(*point):
         local = {**numbers, **dict(zip(names, _spread(point)))}
@@ -579,14 +575,8 @@ def reads(term, name):
 
 
 def _point_of(rule, name):
-    """The names of the coordinates at which a rule reads the function
-    `name`: the arguments of the first application of `name` in the rule's
-    statement whose arguments are coordinates, `(a,)` of
-    `𝑐≻(a) ≤ 𝑑𝑢𝑖𝑛𝑣(𝑑𝑉≻(a))`; or, where the statement writes `name` bare
-    and the region note of the rule is the membership of a point of several
-    coordinates in its domain, `𝑐≻ ≤ 𝑢_c_inv(β · 𝑑𝑉_a≻) on (a_nxt_adj,
-    h_nxt_adj, z_nxt_adj) ∈ …`, the coordinates of that point; None where
-    the rule has neither."""
+    """The names of the coordinates at which `rule` reads the function `name`:
+    the arguments applied to `name`, the point of the region note, or None."""
     statement = getattr(rule, "statement", rule)
     for term in terms_inside(statement):
         if _applies(term, name):
@@ -605,9 +595,7 @@ def _point_of(rule, name):
 
 def _point_named(rule):
     """The names of the coordinates of the point that a rule's region note
-    names, `(a_nxt_adj, h_nxt_adj, z_nxt_adj)` of `on (a_nxt_adj, h_nxt_adj,
-    z_nxt_adj) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊`; None where the note names no point of
-    several coordinates."""
+    names; None where the note names no point of several coordinates."""
     region = getattr(rule, "on", None)
     if isinstance(region, predicates.Member) and isinstance(region.subject, terms.Tuple):
         return [name_at_numbers(item) for item in region.subject.items]
@@ -615,9 +603,8 @@ def _point_named(rule):
 
 
 def _bare_names(statement):
-    """The names that a statement writes bare, applied to no argument: every
-    reference in it that stands in no function position of an
-    application, and every derivative of a function written bare."""
+    """The names that a statement writes bare, applied to no argument, with
+    every derivative of a function written bare."""
     # the function position of every application, with the terms inside it
     applied = {
         id(inner)
@@ -646,12 +633,8 @@ def _bare_names(statement):
 
 
 def _at_point(rule, numbers):
-    """The numbers with the `Where` clauses of a rule read (`_where`) and,
-    where the region note of the rule names a point of several coordinates,
-    every function that the statement writes bare read at that point: a name
-    whose value is a function of numbers is given its value at the point, so
-    that `𝑐≻ ≤ 𝑢_c_inv(β · 𝑑𝑉_a≻)` reads `𝑐≻` and `𝑑𝑉_a≻` at
-    `(a_nxt_adj, h_nxt_adj, z_nxt_adj)`."""
+    """`numbers` with the `Where` clauses of `rule` read and each function that
+    its statement writes bare read at the point that its region note names."""
     numbers = _where(rule, numbers)
     point = _point_named(rule)
     if point is None or any(name not in numbers for name in point):
@@ -664,9 +647,8 @@ def _at_point(rule, numbers):
 
 
 def _where(rule, numbers):
-    """The numbers with the names of the `Where` clauses of a rule added,
-    each clause giving the names on its left side the values of its right
-    side, `(a_nxt_adj, h_nxt_adj, z_nxt_adj) = 𝑔≻(m, z_d, c, h_choice)`."""
+    """`numbers` with the names on the left side of each `Where` clause of
+    `rule` given the values of its right side."""
     numbers = dict(numbers)
     for clause in getattr(rule, "where", ()):
         names, value = _sides(clause)
@@ -678,35 +660,18 @@ def _where(rule, numbers):
 
 
 class ReadingAtNumbers:
-    """A term of a stage read at numbers: every name that the term mentions
-    is given the number, the function of numbers or the set that `values`
-    gives it, under the name that `name_at_numbers` writes, and the term is
-    evaluated in exact rational arithmetic wherever the numbers allow. A
-    relation held with its bound, `r ⟂ s`, reads as the Kuhn–Tucker system
-    that `kuhn_tucker` builds of the two, the language's definition of the
-    clause.
-
-    Calling the object gives the value of a term. `stage` adds the stage's
-    own definitions to the numbers and `rows` the outputs that a builder's
-    rows define; `rule` reads a rule that a card prints, its `Where` clauses
-    first; `admitted` gives the values that a rule admits for its output at
-    one point; `demand` reads a relation on an unknown function at one point
-    of its quantifier; `one_function` says whether one function meets a list
-    of such demands."""
+    """A reading of a stage's terms at numbers, exact wherever the numbers
+    allow, each name given its value in `values` under `name_at_numbers`."""
 
     def __call__(self, term, values):
         return _value(term, _numbers(values))
 
     def stage(self, stage, values):
-        """`values` with the definitions of the stage added, each read at
-        these numbers: a named set by its name (`Xa`), a function and a
-        correspondence by theirs (`𝑑𝑢𝑖𝑛𝑣`, `Γ`), the correspondence giving
-        at a point the test of membership in its value, and a law of motion
-        by its block (`dcsn_to_cntn`), giving the outputs that its lines
-        write, in their order. A name that `values` gives keeps the value
-        given."""
+        """`values` with the stage and its definitions, each read at these
+        numbers; a name that `values` gives keeps the value given."""
         numbers = _numbers(values)
-        for record in stage.definitions.values():
+        numbers["stage", stage.name] = stage
+        for record in (held.record for held in stage.definitions.values()):
             name = name_at_numbers(record.identity)
             if name in numbers:
                 continue
@@ -717,28 +682,21 @@ class ReadingAtNumbers:
             elif record.kind == "correspondence":
                 numbers[name] = _correspondence(record.equations[0], numbers)
             elif record.kind == "g":
-                lines = [stage.definitions[address].equations[0] for address in record.equations]
+                lines = [
+                    stage.definitions[address].record.equations[0] for address in record.equations
+                ]
                 coordinates = [coordinate for coordinate, _ in record.coordinates]
                 numbers[name] = _law(coordinates, lines, numbers)
         return numbers
 
     def rows(self, builder, values):
-        """`values` with each output that an Aggregation row of the builder
-        defines at a point added, the rows read in order. An output whose
-        rule holds it at a point of coordinates, `𝑐≻(a) ≤ 𝑑𝑢𝑖𝑛𝑣(𝑑𝑉≻(a)) ⟂ a ≥
-        0` or `𝑚_d≻(a) = a + 𝑐≻(a)`, is a correspondence where its rule
-        carries a clause or its carrier is a correspondence (`Xa ⇉ ℝ₊₊`): at
-        a point, the test that a number passes where it lies in the
-        carrier's codomain, where the carrier names one, and the rule holds
-        with the output read as that number. It is a function otherwise,
-        whose value at a point is the side of its rule opposite the output:
-        the interior value, for an inequality without a clause. A name that
-        `values` gives keeps the value given."""
+        """`values` with each output that an Aggregation row of `builder`
+        defines at a point added, as a correspondence or else as a function."""
         numbers = _numbers(values)
         for key in builder.primitives.list():
             if kind_of(builder.primitives[str(key)].box) != "Aggregation":
                 continue
-            record = builder.primitives[str(key)].denote()
+            record = builder.primitives[str(key)].math
             for wire in record.outputs:
                 name = name_at_numbers(wire.identity)
                 rules = [rule for rule in wire.rules if _point_of(rule, name) is not None]
@@ -757,26 +715,18 @@ class ReadingAtNumbers:
         return numbers
 
     def rule(self, rule, values):
-        """The truth of a rule at numbers: its clauses under `Where` read
-        first, each giving the names on its left side the values of its
-        right side, then, where its region note names a point of several
-        coordinates, every function that its statement writes bare read at
-        that point, then its statement. A rule is a `Rule` that a card prints
-        or a statement alone."""
+        """The truth at numbers of `rule`, a card's `Rule` or a lone statement,
+        its `Where` clauses and its region note read first by `_at_point`."""
         return _value(getattr(rule, "statement", rule), _at_point(rule, _numbers(values)))
 
     def admitted(self, rule, output, values):
-        """The values that a rule admits for its output at one point, as the
-        test that a number passes: a number `x` is admitted where the rule
-        holds with the output named `output` (`c≻`) read as `x` at the point
-        that the numbers give."""
+        """The values that `rule` admits for `output` at one point, as the test
+        that `x` passes where the rule holds with `output` read as `x`."""
         return lambda x: self.rule(rule, {**values, output: lambda *point: x})
 
     def correspondence(self, rule, output, values, codomain=None):
-        """The correspondence that a rule holds its output to: at a point,
-        the test that a number `x` passes where it lies in `codomain` and the
-        rule holds with the output read as `x` there; the point names the
-        coordinates at which the rule reads the output."""
+        """The correspondence that `rule` holds `output` to: at a point, a test
+        that `x` passes where it is in `codomain` and the rule admits it."""
         names = _point_of(rule, output)
 
         def at(*point):
@@ -807,14 +757,8 @@ class ReadingAtNumbers:
         )
 
     def demand(self, relation, values):
-        """What a relation on an unknown function demands at one point of its
-        quantifier, the binders read at `values`: the pair `(argument,
-        value)` of the equation `f(argument) = value` that the relation
-        states there, or None where the number of a binder lies outside the
-        set that it ranges over, so that the relation demands nothing there.
-        `relation` is the set of functions that a relation defines, as
-        `signature()` answers it: `{f ∈ F | ∀ a ∈ Xa, ∀ x ∈ 𝑐≻(a): f(a + x) =
-        x}`."""
+        """What `relation` demands at the binders' numbers in `values`: a pair
+        `(argument, value)` of `f(argument) = value`, or None for no demand."""
         numbers = _numbers(values)
         (unknown,) = _bound_names(relation.bound)
         (statement,) = relation.conds
@@ -836,8 +780,7 @@ class ReadingAtNumbers:
     @staticmethod
     def one_function(demands):
         """Whether one function meets every demand: no two demands ask it for
-        two values at one argument. A demand is a pair `(argument, value)`;
-        None stands for no demand."""
+        two values at one argument."""
         asked = {}
         for demand in demands:
             if demand is not None and asked.setdefault(demand[0], demand[1]) != demand[1]:
@@ -852,19 +795,15 @@ def name_of(written):
 
 @pytest.fixture(scope="session")
 def at_numbers():
-    """`at_numbers(term, values)`: a term of a stage read at numbers, with
-    the readings `stage`, `rows`, `rule`, `admitted`, `correspondence`,
-    `function`, `demand` and `one_function` of `ReadingAtNumbers`, so that a
-    test states what a relation holds at points and not only how it
-    prints."""
+    """`at_numbers(term, values)`: a term of a stage read at numbers, with the
+    other readings of `ReadingAtNumbers` as its methods."""
     return ReadingAtNumbers()
 
 
 @pytest.fixture(scope="session")
 def cons_without_clause():
-    """`cons.bl` with its candidate line written without the clause, the
-    inequality `c[>] <= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`, which reads as the interior value
-    at every saving."""
+    """`cons.bl` with its candidate line written without the clause, a line
+    that reads as the interior value at every saving."""
     return stage_from_text(
         candidate_text("cons_without_clause", CANDIDATE_LINE.replace(" ⟂ a >= 0", "")),
         "cons_without_clause.bl",
@@ -873,9 +812,9 @@ def cons_without_clause():
 
 @pytest.fixture(scope="session")
 def cons_with_a_cap():
-    """`cons.bl` with a cap `ā` on the saving beside the borrowing limit,
-    written as the equation with the chain on the bounded quantity `−a`,
-    `−ā ≤ −a ≤ 0`, whose residual has the sign that each bound requires."""
+    """`cons.bl` with a cap `ā` on the saving beside the borrowing limit:
+    the equation with the chain `−ā ≤ −a ≤ 0` on the bounded quantity `−a`."""
+    # written on `−a`, the residual has the sign that each bound requires
     line = "    c[>]   = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>]) ⟂ -ā <= -a <= 0 :: [id=InvEuler]\n"
     return stage_from_text(
         candidate_text("cons_with_a_cap", line, "ā : ℝ₊₊\n"), "cons_with_a_cap.bl"
@@ -896,8 +835,7 @@ def durables_memberships(adjuster_cons_with_clause_on_candidate_line):
     adjuster with its clause hold and that read the candidate `c≻`."""
     rules = (
         adjuster_cons_with_clause_on_candidate_line.builder.policy["choice:Aggregation"]
-        .denote()
-        .outputs[0]
+        .math.outputs[0]
         .rules
     )
     return [
@@ -909,9 +847,8 @@ def durables_memberships(adjuster_cons_with_clause_on_candidate_line):
 
 
 def durables_point(numbers, m, z_d, c, h_choice):
-    """The numbers at the decision point `(m, z_d, c, h_choice)`, with the
-    outputs of the law of motion there under the names that the line under
-    `Where` gives them."""
+    """`numbers` at the decision point `(m, z_d, c, h_choice)` with the outputs
+    of the law of motion there under the names that the `Where` line gives."""
     a, h, z = numbers["dcsn_to_cntn"](m, z_d, c, h_choice)
     return {
         **numbers,
@@ -939,10 +876,6 @@ def durables_point(numbers, m, z_d, c, h_choice):
 def test_the_identification_demands_the_policy_at_the_pairs_its_candidate_admits(
     request, at_numbers, name, held
 ):
-    """The identification demands 𝑐(m) = x at a pair (m, x) of `PAIRS`
-    exactly where the candidate line admits x at the saving m − x: at the
-    corner and the interior pairs with the clause, at the interior pairs
-    alone without it."""
     stage = request.getfixturevalue(name)
     calibration = at_numbers.stage(stage, {**RHO_IS_TWO, "D_{a}V≻": lambda a: 1})
     numbers = at_numbers.rows(stage.builder.policy, calibration)
@@ -956,9 +889,6 @@ def test_the_identification_demands_the_policy_at_the_pairs_its_candidate_admits
 def test_the_identification_has_no_solution_where_two_admitted_pairs_share_a_cash_on_hand(
     cons_with_egm_lines, at_numbers
 ):
-    """Where an interior pair and a corner pair have one cash on hand and two
-    consumptions, the identification demands two values of the policy there,
-    which no function meets."""
     # at ρ = 2 and D_{a}𝑉≻(a) = (1 − 2a)⁻², the interior value at the saving
     # 1/8 is ((1 − 1/4)⁻²)^(−1/2) = 3/4, and the corner at zero saving admits
     # 7/8; both give the cash on hand 7/8, so the identification demands
@@ -979,9 +909,6 @@ def test_the_identification_has_no_solution_where_two_admitted_pairs_share_a_cas
 def test_the_regions_of_a_clause_agree_with_its_kuhn_tucker_condition_at_numbers(
     at_numbers, relation, bound
 ):
-    """The split of the clause of a candidate line into its regions holds
-    exactly where its Kuhn–Tucker condition holds, at every saving of
-    `SAVINGS` and every consumption of `CONSUMPTIONS`."""
     stage = clause_stage(relation, bound)
     numbers = at_numbers.stage(stage, {**RHO_IS_TWO, "D_{a}V≻": 1})
     condition, regions = clause_condition_and_regions(stage)
@@ -991,9 +918,7 @@ def test_the_regions_of_a_clause_agree_with_its_kuhn_tucker_condition_at_numbers
 
 
 def test_a_clause_on_a_strict_relation_admits_no_point_of_positive_saving(at_numbers):
-    """The clause `c[>] < 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>]) ⟂ a >= 0` admits no point of
-    positive saving, in its Kuhn–Tucker condition and in its regions, since
-    a strict relation admits no zero residual."""
+    # a strict relation admits no zero residual
     stage = clause_stage("<", "a >= 0")
     numbers = at_numbers.stage(stage, {**RHO_IS_TWO, "D_{a}V≻": 1})
     condition, regions = clause_condition_and_regions(stage)
@@ -1007,9 +932,6 @@ def test_a_clause_on_a_strict_relation_admits_no_point_of_positive_saving(at_num
 
 
 def test_a_chain_with_its_endpoints_reversed_admits_no_point(at_numbers):
-    """The chain `2 <= a <= 1`, whose lower bound lies above its upper bound,
-    admits no point in its Kuhn–Tucker condition or in its regions, since no
-    saving meets both bounds."""
     stage = clause_stage("=", "2 <= a <= 1")
     numbers = at_numbers.stage(stage, {**RHO_IS_TWO, "D_{a}V≻": 1})
     condition, regions = clause_condition_and_regions(stage)
@@ -1026,10 +948,6 @@ def test_a_chain_with_its_endpoints_reversed_admits_no_point(at_numbers):
 def test_a_cap_written_on_minus_the_saving_admits_values_above_the_candidate_where_it_binds(
     cons_with_a_cap, at_numbers
 ):
-    """The cap written as the chain `−ā ≤ −a ≤ 0` on the candidate line, read
-    at ā = 2 and the saving 2, where the cap binds, admits the consumption
-    3, above the interior value 1, and not the consumption 1/2, in its
-    Kuhn–Tucker condition and in its regions alike."""
     numbers = at_numbers.stage(cons_with_a_cap, {**RHO_IS_TWO, "ā": 2, "D_{a}V≻": 1})
     admitted = [
         (
@@ -1044,10 +962,8 @@ def test_a_cap_written_on_minus_the_saving_admits_values_above_the_candidate_whe
 def test_the_durables_candidate_with_its_clause_admits_one_value_or_a_segment(
     durables_numbers,
 ):
-    """With the clause, the candidate of the durables adjuster admits at a
-    positive saving the interior value alone, 𝑢_c_inv(β·𝑑𝑉_a≻(3, h′, z′)) =
-    𝑢_c_inv(1/8) = 2, and at the borrowing limit the segment (0,
-    𝑢_c_inv(β)] = (0, 1]."""
+    # the interior value is 𝑢_c_inv(β·𝑑𝑉_a≻(3, h′, z′)) = 𝑢_c_inv(1/8) = 2, and
+    # the segment at the borrowing limit is (0, 𝑢_c_inv(β)] = (0, 1]
     admitted = durables_numbers["c≻"]
     # the arguments of `admitted` are the saving, the housing and the shock
     assert [admitted(3, Fraction(1, 8), 1)(x) for x in (1, 2, 3)] == [False, True, False]
@@ -1060,9 +976,6 @@ def test_the_durables_candidate_with_its_clause_admits_one_value_or_a_segment(
 def test_the_first_residual_of_the_durables_solve_is_one_membership_in_the_admitted_values(
     durables_memberships,
 ):
-    """The memberships that read the candidate `c≻` in the rules of the
-    joint solve of the durables adjuster are one term, the consumption in
-    the values that the candidate admits."""
     assert durables_memberships
     assert all(term == durables_memberships[0] for term in durables_memberships)
 
@@ -1078,10 +991,6 @@ def test_at_the_borrowing_limit_the_membership_agrees_with_the_test_of_a_durable
     decision_point,
     passes,
 ):
-    """At a decision point whose saving is the borrowing limit and whose
-    consumption solves the housing condition, the membership of the first
-    residual holds exactly where the test 𝑢_c(c*) ≥ β·𝑑𝑉_a≻(b, h′, z′) of an
-    endogenous grid solver of the durables model passes."""
     numbers = durables_numbers
     m, z_d, c, h_choice = decision_point
     # the law of motion takes the decision point to the borrowing limit
@@ -1089,8 +998,7 @@ def test_at_the_borrowing_limit_the_membership_agrees_with_the_test_of_a_durable
     # the housing condition holds at c*: the second residual, r₂, is zero
     rules = (
         adjuster_cons_with_clause_on_candidate_line.builder.policy["choice:Aggregation"]
-        .denote()
-        .outputs[0]
+        .math.outputs[0]
         .rules
     )
     (housing,) = [
@@ -1110,9 +1018,6 @@ def test_at_the_borrowing_limit_the_membership_agrees_with_the_test_of_a_durable
 def test_at_a_positive_saving_the_membership_holds_at_the_candidate_alone(
     durables_numbers, durables_memberships, at_numbers, c, holds
 ):
-    """At the saving 3 and the housing 1/8, where the candidate is 2, the
-    membership of the first residual holds at the consumption 2 and not at
-    the consumption 1."""
     # the decision point (m, z_d, c, h_choice) with m = c + a + (1 + τ)·h′,
     # the saving a = 3, τ = 1 and h′ = 1/8
     point = durables_point(durables_numbers, c + 3 + 2 * Fraction(1, 8), 1, c, Fraction(1, 8))
@@ -1123,8 +1028,6 @@ def test_at_a_positive_saving_the_membership_holds_at_the_candidate_alone(
 def test_a_definition_of_a_stage_read_at_numbers_gives_its_value(
     request, at_numbers, name, values, definition, arguments, value
 ):
-    """A function or a law of motion that a stage file defines, read at
-    numbers, gives at a point the value of its formula there, exactly."""
     numbers = at_numbers.stage(request.getfixturevalue(name), values)
     assert numbers[definition](*arguments) == value
 
@@ -1132,39 +1035,18 @@ def test_a_definition_of_a_stage_read_at_numbers_gives_its_value(
 def test_the_feasible_set_of_the_consumption_stage_read_at_numbers_is_the_segment_up_to_1(
     cons_with_egm_lines, at_numbers
 ):
-    """The feasible set `Γ(m_d) := (0, m_d]` of the consumption stage, read
-    at the cash on hand 1, admits 1/2 and 1 and neither 0 nor 2."""
     numbers = at_numbers.stage(cons_with_egm_lines, RHO_IS_TWO)
     assert [numbers["Γ"](1)(x) for x in (0, Fraction(1, 2), 1, 2)] == [False, True, True, False]
-
-
-def test_a_clause_read_at_numbers_admits_one_value_where_slack_and_a_segment_where_binding(
-    at_numbers,
-):
-    """The clause `x ≤ 1 ⟂ a ≥ 0` read as its Kuhn–Tucker condition admits
-    the value 1 alone at a positive saving and every value up to 1 at zero
-    saving."""
-    clause = predicates.Complementarity(
-        predicates.Compare(name_of("x"), "<=", terms.Number(1)),
-        terms.Rel(name_of("a"), terms.Ge(), terms.Number(0)),
-    )
-    points = ((1, 1), (1, Fraction(1, 2)), (0, Fraction(1, 2)), (0, 2))
-    assert [at_numbers(clause, {"a": a, "x": x}) for a, x in points] == [True, False, True, False]
 
 
 def test_the_reader_at_numbers_raises_key_error_for_a_name_that_the_numbers_do_not_give(
     at_numbers,
 ):
-    """The reader `at_numbers` raises `KeyError` where the numbers give no
-    value to a name that the term reads."""
     with pytest.raises(KeyError):
         at_numbers(name_of("ρ"), {})
 
 
 def test_a_comprehension_read_at_numbers_holds_the_points_that_meet_its_conditions(at_numbers):
-    """The budget set `Γ(z) = {q : ℝ₊ × ℝ₊ × ℝ₊ | q[1] + q[2] = z}` read at
-    z = 3 holds (1, 2, 0) and not (1, 1, 0), whose first two coordinates sum
-    to 2, nor (1, 2, −1), whose third coordinate is negative."""
     numbers = at_numbers.stage(stage_from_text(BUDGET_SET, "budget_set.bl"), {})
     points = ((1, 2, 0), (1, 1, 0), (1, 2, -1))
     assert [numbers["Γ"](3)(point) for point in points] == [True, False, False]

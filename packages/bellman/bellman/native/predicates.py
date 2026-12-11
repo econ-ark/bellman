@@ -4,11 +4,9 @@ read.
 A condition is a membership of a retained expression in a retained set, a
 comparison, a negation, a conjunction, a disjunction, an integrality
 statement, or a relation held with its bound. A predicate is an immutable
-value, held among the entries of a condition (`records.Condition`)
-and as the statement of a card's rule.
-
-A predicate holds no printed text. `typing.typed_expressions.predicate_text`
-writes the sentence a card prints for it.
+value, held among the entries of a condition (`records.Condition`) and as the
+statement of a card's rule. A predicate holds no printed text:
+`typing.typed_expressions.predicate_text` writes the sentence a card prints.
 """
 
 from dataclasses import dataclass

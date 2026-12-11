@@ -5,20 +5,20 @@ stages/sa_savings/sa_savings.bl
 
 PERCHES ──────────────────────────────────────────────────────────────────────
   ≺ arrival        none
-  ∼ decision       m_d state, c control, V value
+  ∼ decision       m_d∼ state, c∼ control, V∼ value
   ≻ continuation   a≻ state, V≻ value
   ∼ → ≻            ν then Ψ given ν drawn after decision, before continuation
 
-FIELDS ───────────────────────────────────────────────────────────────────────
-  states           m_d at decision, a≻ at continuation
-  controls         c at decision
+VARIABLES ────────────────────────────────────────────────────────────────────
+  states           m_d∼ at decision, a≻ at continuation
+  controls         c∼ at decision
   values           V at the decision, continuation perches
   shocks           ν then Ψ given ν, drawn between decision and continuation
 
 BLOCKS ───────────────────────────────────────────────────────────────────────
-  → dcsn_to_cntn   (m_d, Ψ) : !dcsn, at c -> (a≻) : !cntn
-  ← cntn_to_dcsn   (V≻) : !cntn, at c -> (V) : !dcsn
-  ← policy         (V≻) : !cntn -> (c) : !dcsn
+  → dcsn_to_cntn   (m_d∼, Ψ) : !dcsn, at c∼ -> (a≻) : !cntn
+  ← cntn_to_dcsn   (V≻) : !cntn, at c∼ -> (V∼) : !dcsn
+  ← policy         (V≻) : !cntn -> (c∼) : !dcsn
 
 DEFINITIONS ──────────────────────────────────────────────────────────────────
   kind                 count   in file order
@@ -37,47 +37,47 @@ DEFINITIONS ──────────────────────�
 
 GRAPHS ───────────────────────────────────────────────────────────────────────
   initial diagrams  backward present, forward present
-  builders          backward   𝑉≻ ↦ 𝑐(m_d), 𝑉
-                    forward    μ ↦ μ≻
+  builders          backward   𝑉≻ ↦ 𝑐∼(m_d), 𝑉∼
+                    forward    μ∼ ↦ μ≻
 
 BINDINGS ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
-  calibration      none   calibrate(stage, source)
-  methods          none   methodize(stage, source)
-  settings         none   configure(stage, source)
+  calibration      none   stage = stage.bind(parameters)
+  methods          none   stage = stage.bind(methods)
+  settings         none   stage = stage.bind(settings)
 
 DIRECTIONS ───────────────────────────────────────────────────────────────────
-  forward    ∼ m_d  → ν then Ψ given ν drawn →  ≻ a≻
-  backward   ∼ V  ←  ≻ V≻
-  policy     ∼ c  ←  ≻ V≻
+  forward    ∼ m_d∼  → ν then Ψ given ν drawn →  ≻ a≻
+  backward   ∼ V∼  ←  ≻ V≻
+  policy     ∼ c∼  ←  ≻ V≻
 
 ==== stage ====
 STAGE sa_savings
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   backward
-    in   𝑉≻  : ℝ₊₊ → ℝ₊₊
+    in   𝑉≻  : (a : ℝ₊₊) → ℝ₊₊
          ──────────────────────────────────────
-    out  𝑐   : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
-         𝑉   : ℝ₊₊ → ℝ₊₊
+    out  𝑐∼  : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
+         𝑉∼  : (m_d : ℝ₊₊) → ℝ₊₊
   forward
-    in   μ   : finite measure on ℝ₊₊
+    in   μ∼  : finite measure on ℝ₊₊
          ──────────────────────────────────────
     out  μ≻  : finite measure on ℝ₊₊
 
 Operations
   backward
     1  cntn_to_dcsn
-       in: 𝑉≻                           out: 𝑉
+       in: 𝑉≻                           out: 𝑉∼
 
     2  policy
-       in: 𝑉≻                           out: 𝑐
+       in: 𝑉≻                           out: 𝑐∼
 
   forward
     1  dcsn_to_cntn
-       in: μ                            out: μ≻
+       in: μ∼                           out: μ≻
 
 Conditions
-  cntn_to_dcsn:Aggregation      𝑉(m_d) ∈ ℝ₊₊
+  cntn_to_dcsn:Aggregation      𝑉∼(m_d) ∈ ℝ₊₊
   policy.objective:Aggregation  (1 − β) · c^(1 − ρ)
                                   + β · (objective:Expectation:1(m_d, c)^(1/(1
                                         − η)))^(1 − ρ)
@@ -111,8 +111,8 @@ File
   sa_savings.bl
 
 Perches
+  ∼  decision, written bare or [~]
   ≻  continuation, written [>]
-     unmarked: decision
 
 Appendix
   Bellman-SYM, Appendix C
@@ -123,12 +123,12 @@ Appendix
 STAGE sa_savings / BACKWARD BLOCK cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
-       ──────────
-  out  V   : {V}
+  in   V≻  : ℝ₊₊ @ !vlu @ !cntn
+       ────────────────────────
+  out  V∼  : ℝ₊₊ @ !vlu @ !dcsn
 
 Conditions
-  𝑉(m_d) ∈ ℝ₊₊
+  𝑉∼(m_d) ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   23  CE = E_{Ψ}(V[>]^(1-γ))^(1/(1-γ))             :: [id=risk_ce, !node]
@@ -140,7 +140,7 @@ Source  sa_savings.bl
 STAGE sa_savings / BACKWARD BLOCK cntn_to_dcsn / risk_ce
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
+  in   V≻  : ℝ₊₊ @ !vlu @ !cntn
        ──────────────────────────────────────────
   out  𝐶𝐸  : UNRESOLVED[CE; field classification]
 ──────────────────────────────────────────────────────────────────────────────
@@ -164,9 +164,9 @@ Source  sa_savings.bl
 STAGE sa_savings / POLICY BLOCK policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
-       ──────────
-  out  c   : {c}
+  in   V≻  : ℝ₊₊ @ !vlu @ !cntn
+       ─────────────────────────
+  out  c∼  : ℝ₊₊ @ !ctrl @ !dcsn
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   29  c = argmax_{c : Γ(m_d)}(((1-β)*c^(1-ρ) +
@@ -179,10 +179,10 @@ Source  sa_savings.bl
 STAGE sa_savings / FORWARD BLOCK dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   m_d  : {m_d}
-       Ψ    : {Ψ}
-       ────────────
-  out  a≻   : {a≻}
+  in   m_d∼  : ℝ₊₊ @ !state @ !dcsn
+       Ψ     : ℝ₊₊ @ !shck
+       ────────────────────────────
+  out  a≻    : ℝ₊₊ @ !state @ !cntn
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   19  a = (m_d - c)*Ψ  :: [id=savings]
@@ -192,84 +192,84 @@ Source  sa_savings.bl
 STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊₊ → ℝ₊₊
-       ───────────────────────────────────────────────────────────────────
-  out  𝑉   : ℝ₊₊ → ℝ₊₊
+  in   𝑉≻  : (a : ℝ₊₊) → ℝ₊₊
+       ────────────────────────────────────────────────────────────────────
+  out  𝑉∼  : (m_d : ℝ₊₊) → ℝ₊₊
 
 At
-  𝑐  : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  𝑐∼  : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Operations
       risk_ce
-      in: 𝑉≻                            out: 𝐶𝐸
-      ────────────────────────────────────────────────────────────────────
-      rule: 𝐶𝐸 : ℝ₊₊ × ℝ → ℝ₊₊
+      in: 𝑉≻                            out: 𝐶𝐸∼
+      ─────────────────────────────────────────────────────────────────────
+      rule: 𝐶𝐸∼ : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
 
    1    Pullback
-        in: 𝑉≻                          out: 𝑉≻ ∘ 𝑔≻(·, 𝑐, ·)
-        ──────────────────────────────────────────────────────────────────
-        rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐, ·))(m_d, Ψ) = 𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))
+        in: 𝑉≻                          out: 𝑉≻ ∘ 𝑔≻(·, 𝑐∼, ·)
+        ───────────────────────────────────────────────────────────────────
+        rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐∼, ·))(m_d, Ψ) = 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))
 
    2    Aggregation:1
         in: (1)
-        out: (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)
-        ──────────────────────────────────────────────────────────────────
-        rule: (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)
+        out: (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)
+        ───────────────────────────────────────────────────────────────────
+        rule: (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)
 
    3    Expectation:1
         in: (2)                         out: (m_d, ν) ↦ E_{Ψ}[(2)(m_d, Ψ)]
-        ──────────────────────────────────────────────────────────────────
+        ───────────────────────────────────────────────────────────────────
         rule: (3)(m_d, ν) = E_{Ψ}[(2)(m_d, Ψ)]
 
    4    Aggregation
-        in: (3)                         out: 𝐶𝐸
-        ──────────────────────────────────────────────────────────────────
-        rule: 𝐶𝐸 = E_{Ψ}[𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)]^(1/(1 − γ))
+        in: (3)                         out: 𝐶𝐸∼
+        ───────────────────────────────────────────────────────────────────
+        rule: 𝐶𝐸∼ = E_{Ψ}[𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)]^(1/(1 − γ))
               on (m_d, ν) ∈ ℝ₊₊ × ℝ
 
    5    Evaluation
-        in: 𝐶𝐸                          out: 𝐶𝐸
-        ──────────────────────────────────────────────────────────────────
-        rule: 𝐶𝐸 : ℝ₊₊ × ℝ → ℝ₊₊
+        in: 𝐶𝐸∼                         out: 𝐶𝐸∼
+        ───────────────────────────────────────────────────────────────────
+        rule: 𝐶𝐸∼ : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
 
       ambiguity_ce
-      in: 𝐶𝐸                            out: 𝐴𝑀𝐵
-      ────────────────────────────────────────────────────────────────────
-      rule: 𝐴𝑀𝐵 : ℝ₊₊ → ℝ₊₊
+      in: 𝐶𝐸∼                           out: 𝐴𝑀𝐵∼
+      ─────────────────────────────────────────────────────────────────────
+      rule: 𝐴𝑀𝐵∼ : (m_d : ℝ₊₊) → ℝ₊₊
 
    6    Aggregation:1
-        in: 𝐶𝐸                          out: (m_d, ν) ↦ 𝐶𝐸(m_d, ν)^(1 − η)
-        ──────────────────────────────────────────────────────────────────
-        rule: (m_d, ν) ↦ 𝐶𝐸(m_d, ν)^(1 − η)
+        in: 𝐶𝐸∼                         out: (m_d, ν) ↦ 𝐶𝐸∼(m_d, ν)^(1 − η)
+        ───────────────────────────────────────────────────────────────────
+        rule: (m_d, ν) ↦ 𝐶𝐸∼(m_d, ν)^(1 − η)
 
    7    Expectation:1
         in: (6)                         out: m_d ↦ E_{ν}[(6)(m_d, ν)]
-        ──────────────────────────────────────────────────────────────────
+        ───────────────────────────────────────────────────────────────────
         rule: (7)(m_d) = E_{ν}[(6)(m_d, ν)]
 
    8    Aggregation
-        in: (7)                         out: 𝐴𝑀𝐵
-        ──────────────────────────────────────────────────────────────────
-        rule: 𝐴𝑀𝐵(m_d) = E_{ν}[𝐶𝐸(m_d, ν)^(1 − η)]^(1/(1 − η))
+        in: (7)                         out: 𝐴𝑀𝐵∼
+        ───────────────────────────────────────────────────────────────────
+        rule: 𝐴𝑀𝐵∼(m_d) = E_{ν}[𝐶𝐸∼(m_d, ν)^(1 − η)]^(1/(1 − η))
 
    9    Evaluation
-        in: 𝐴𝑀𝐵                         out: 𝐴𝑀𝐵
-        ──────────────────────────────────────────────────────────────────
-        rule: 𝐴𝑀𝐵 : ℝ₊₊ → ℝ₊₊
+        in: 𝐴𝑀𝐵∼                        out: 𝐴𝑀𝐵∼
+        ───────────────────────────────────────────────────────────────────
+        rule: 𝐴𝑀𝐵∼ : (m_d : ℝ₊₊) → ℝ₊₊
 
   10  Aggregation
-      in: 𝐴𝑀𝐵                           out: 𝑉
-      ────────────────────────────────────────────────────────────────────
-      rule: 𝑉(m_d)
-              = ((1 − β) · 𝑐(m_d)^(1 − ρ) + β · 𝐴𝑀𝐵(m_d)^(1 − ρ))^(1/(1 − ρ))
+      in: 𝐴𝑀𝐵∼                          out: 𝑉∼
+      ─────────────────────────────────────────────────────────────────────
+      rule: 𝑉∼(m_d) =
+              ((1 − β) · 𝑐∼(m_d)^(1 − ρ) + β · 𝐴𝑀𝐵∼(m_d)^(1 − ρ))^(1/(1 − ρ))
 
   11  Evaluation
-      in: 𝑉                             out: 𝑉
-      ────────────────────────────────────────────────────────────────────
-      rule: 𝑉 : ℝ₊₊ → ℝ₊₊
+      in: 𝑉∼                            out: 𝑉∼
+      ─────────────────────────────────────────────────────────────────────
+      rule: 𝑉∼ : (m_d : ℝ₊₊) → ℝ₊₊
 
 Conditions
-  Aggregation  𝑉(m_d) ∈ ℝ₊₊
+  Aggregation  𝑉∼(m_d) ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   23  CE = E_{Ψ}(V[>]^(1-γ))^(1/(1-γ))             :: [id=risk_ce, !node]
@@ -292,13 +292,13 @@ STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / risk_ce:Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊₊ → ℝ₊₊
-       ─────────────────────
-  out  𝑉≻ ∘ 𝑔≻(·, 𝑐, ·)
-           : ℝ₊₊ × ℝ₊₊ → ℝ₊₊
+  in   𝑉≻  : (a : ℝ₊₊) → ℝ₊₊
+       ────────────────────────────────
+  out  𝑉≻ ∘ 𝑔≻(·, 𝑐∼, ·)
+           : (m_d : ℝ₊₊, Ψ : ℝ₊₊) → ℝ₊₊
 
 Rule
-  (𝑉≻ ∘ 𝑔≻(·, 𝑐, ·))(m_d, Ψ) = 𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))
+  (𝑉≻ ∘ 𝑔≻(·, 𝑐∼, ·))(m_d, Ψ) = 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   19  a = (m_d - c)*Ψ  :: [id=savings]
@@ -313,14 +313,14 @@ STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / risk_ce:Aggregation:1
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻ ∘ 𝑔≻(·, 𝑐, ·)
-         : ℝ₊₊ × ℝ₊₊ → ℝ₊₊
-       ─────────────────────────────────────────
-  out  (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)
-         : ℝ₊₊ × ℝ₊₊ → ℝ₊₊
+  in   𝑉≻ ∘ 𝑔≻(·, 𝑐∼, ·)
+         : (m_d : ℝ₊₊, Ψ : ℝ₊₊) → ℝ₊₊
+       ──────────────────────────────────────────
+  out  (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)
+         : (m_d : ℝ₊₊, Ψ : ℝ₊₊) → ℝ₊₊
 
 Rule
-  (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)
+  (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   23  CE = E_{Ψ}(V[>]^(1-γ))^(1/(1-γ))  :: [id=risk_ce, !node]
@@ -336,11 +336,11 @@ STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / risk_ce:Expectation:1
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)
-         : ℝ₊₊ × ℝ₊₊ → ℝ₊₊
+  in   (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)
+         : (m_d : ℝ₊₊, Ψ : ℝ₊₊) → ℝ₊₊
        ───────────────────────────────────────────────
   out  (m_d, ν) ↦ E_{Ψ}[risk_ce:Aggregation:1(m_d, Ψ)]
-         : ℝ₊₊ × ℝ → ℝ₊₊
+         : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
 
 Rule
   risk_ce:Expectation:1(m_d, ν) = E_{Ψ}[risk_ce:Aggregation:1(m_d, Ψ)]
@@ -362,12 +362,12 @@ STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   (m_d, ν) ↦ E_{Ψ}[risk_ce:Aggregation:1(m_d, Ψ)]
-           : ℝ₊₊ × ℝ → ℝ₊₊
+            : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
        ───────────────────────────────────────────────
-  out  𝐶𝐸  : ℝ₊₊ × ℝ → ℝ₊₊
+  out  𝐶𝐸∼  : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
 
 Rule
-  𝐶𝐸 = E_{Ψ}[𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)]^(1/(1 − γ))
+  𝐶𝐸∼ = E_{Ψ}[𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)]^(1/(1 − γ))
   on (m_d, ν) ∈ ℝ₊₊ × ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
@@ -385,14 +385,14 @@ STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / risk_ce:Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝐶𝐸  : ℝ₊₊ × ℝ → ℝ₊₊
-       ───────────────────
-  out  𝐶𝐸  : ℝ₊₊ × ℝ → ℝ₊₊
+  in   𝐶𝐸∼  : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
+       ───────────────────────────────
+  out  𝐶𝐸∼  : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
 
 Rule
-  𝐶𝐸 = E_{Ψ}[𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)]^(1/(1 − γ))
+  𝐶𝐸∼ = E_{Ψ}[𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)]^(1/(1 − γ))
   on (m_d, ν) ∈ ℝ₊₊ × ℝ
-  𝐶𝐸 : ℝ₊₊ × ℝ → ℝ₊₊
+  𝐶𝐸∼ : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   23  CE = E_{Ψ}(V[>]^(1-γ))^(1/(1-γ))  :: [id=risk_ce, !node]
@@ -409,13 +409,13 @@ STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / ambiguity_ce:Aggregation:1
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝐶𝐸  : ℝ₊₊ × ℝ → ℝ₊₊
-       ─────────────────────────────
-  out  (m_d, ν) ↦ 𝐶𝐸(m_d, ν)^(1 − η)
-           : ℝ₊₊ × ℝ → ℝ₊₊
+  in   𝐶𝐸∼  : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
+       ───────────────────────────────
+  out  (m_d, ν) ↦ 𝐶𝐸∼(m_d, ν)^(1 − η)
+            : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
 
 Rule
-  (m_d, ν) ↦ 𝐶𝐸(m_d, ν)^(1 − η)
+  (m_d, ν) ↦ 𝐶𝐸∼(m_d, ν)^(1 − η)
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   24  AMB = E_{ν}(CE^(1-η))^(1/(1-η))  :: [id=ambiguity_ce, !node]
@@ -430,11 +430,11 @@ STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / ambiguity_ce:Expectation:1
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   (m_d, ν) ↦ 𝐶𝐸(m_d, ν)^(1 − η)
-         : ℝ₊₊ × ℝ → ℝ₊₊
+  in   (m_d, ν) ↦ 𝐶𝐸∼(m_d, ν)^(1 − η)
+         : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
        ───────────────────────────────────────────────
   out  m_d ↦ E_{ν}[ambiguity_ce:Aggregation:1(m_d, ν)]
-         : ℝ₊₊ → ℝ₊₊
+         : (m_d : ℝ₊₊) → ℝ₊₊
 
 Rule
   ambiguity_ce:Expectation:1(m_d) = E_{ν}[ambiguity_ce:Aggregation:1(m_d, ν)]
@@ -454,12 +454,12 @@ STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   m_d ↦ E_{ν}[ambiguity_ce:Aggregation:1(m_d, ν)]
-            : ℝ₊₊ → ℝ₊₊
+             : (m_d : ℝ₊₊) → ℝ₊₊
        ───────────────────────────────────────────────
-  out  𝐴𝑀𝐵  : ℝ₊₊ → ℝ₊₊
+  out  𝐴𝑀𝐵∼  : (m_d : ℝ₊₊) → ℝ₊₊
 
 Rule
-  𝐴𝑀𝐵(m_d) = E_{ν}[𝐶𝐸(m_d, ν)^(1 − η)]^(1/(1 − η))
+  𝐴𝑀𝐵∼(m_d) = E_{ν}[𝐶𝐸∼(m_d, ν)^(1 − η)]^(1/(1 − η))
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   24  AMB = E_{ν}(CE^(1-η))^(1/(1-η))  :: [id=ambiguity_ce, !node]
@@ -474,13 +474,13 @@ STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
   / ambiguity_ce:Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝐴𝑀𝐵  : ℝ₊₊ → ℝ₊₊
-       ────────────────
-  out  𝐴𝑀𝐵  : ℝ₊₊ → ℝ₊₊
+  in   𝐴𝑀𝐵∼  : (m_d : ℝ₊₊) → ℝ₊₊
+       ─────────────────────────
+  out  𝐴𝑀𝐵∼  : (m_d : ℝ₊₊) → ℝ₊₊
 
 Rule
-  𝐴𝑀𝐵(m_d) = E_{ν}[𝐶𝐸(m_d, ν)^(1 − η)]^(1/(1 − η))
-  𝐴𝑀𝐵 : ℝ₊₊ → ℝ₊₊
+  𝐴𝑀𝐵∼(m_d) = E_{ν}[𝐶𝐸∼(m_d, ν)^(1 − η)]^(1/(1 − η))
+  𝐴𝑀𝐵∼ : (m_d : ℝ₊₊) → ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   24  AMB = E_{ν}(CE^(1-η))^(1/(1-η))  :: [id=ambiguity_ce, !node]
@@ -494,15 +494,15 @@ Definitions referenced
 STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝐴𝑀𝐵  : ℝ₊₊ → ℝ₊₊
-       ────────────────
-  out  𝑉    : ℝ₊₊ → ℝ₊₊
+  in   𝐴𝑀𝐵∼  : (m_d : ℝ₊₊) → ℝ₊₊
+       ─────────────────────────
+  out  𝑉∼    : (m_d : ℝ₊₊) → ℝ₊₊
 
 Rule
-  𝑉(m_d) = ((1 − β) · 𝑐(m_d)^(1 − ρ) + β · 𝐴𝑀𝐵(m_d)^(1 − ρ))^(1/(1 − ρ))
+  𝑉∼(m_d) = ((1 − β) · 𝑐∼(m_d)^(1 − ρ) + β · 𝐴𝑀𝐵∼(m_d)^(1 − ρ))^(1/(1 − ρ))
 
 Conditions
-  𝑉(m_d) ∈ ℝ₊₊
+  𝑉∼(m_d) ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   25  V = ((1-β)*c^(1-ρ) + β*AMB^(1-ρ))^(1/(1-ρ))  :: [id=value]
@@ -516,13 +516,13 @@ Definitions referenced
 STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉  : ℝ₊₊ → ℝ₊₊
-       ──────────────
-  out  𝑉  : ℝ₊₊ → ℝ₊₊
+  in   𝑉∼  : (m_d : ℝ₊₊) → ℝ₊₊
+       ───────────────────────
+  out  𝑉∼  : (m_d : ℝ₊₊) → ℝ₊₊
 
 Rule
-  𝑉(m_d) = ((1 − β) · 𝑐(m_d)^(1 − ρ) + β · 𝐴𝑀𝐵(m_d)^(1 − ρ))^(1/(1 − ρ))
-  𝑉 : ℝ₊₊ → ℝ₊₊
+  𝑉∼(m_d) = ((1 − β) · 𝑐∼(m_d)^(1 − ρ) + β · 𝐴𝑀𝐵∼(m_d)^(1 − ρ))^(1/(1 − ρ))
+  𝑉∼ : (m_d : ℝ₊₊) → ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   β     sa_savings:parameter:β
@@ -533,24 +533,24 @@ Definitions referenced
 STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / risk_ce
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊₊ → ℝ₊₊
+  in   𝑉≻   : (a : ℝ₊₊) → ℝ₊₊
        ───────────────────────────────────────────────────────────────────
-  out  𝐶𝐸  : ℝ₊₊ × ℝ → ℝ₊₊
+  out  𝐶𝐸∼  : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
 
 At
-  𝑐  : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  𝑐∼  : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Operations
   1  Pullback
-     in: 𝑉≻                             out: 𝑉≻ ∘ 𝑔≻(·, 𝑐, ·)
+     in: 𝑉≻                             out: 𝑉≻ ∘ 𝑔≻(·, 𝑐∼, ·)
      ─────────────────────────────────────────────────────────────────────
-     rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐, ·))(m_d, Ψ) = 𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))
+     rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐∼, ·))(m_d, Ψ) = 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))
 
   2  Aggregation:1
      in: (1)
-     out: (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)
+     out: (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)
      ─────────────────────────────────────────────────────────────────────
-     rule: (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)
+     rule: (m_d, Ψ) ↦ 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)
 
   3  Expectation:1
      in: (2)                            out: (m_d, ν) ↦ E_{Ψ}[(2)(m_d, Ψ)]
@@ -558,15 +558,15 @@ Operations
      rule: (3)(m_d, ν) = E_{Ψ}[(2)(m_d, Ψ)]
 
   4  Aggregation
-     in: (3)                            out: 𝐶𝐸
+     in: (3)                            out: 𝐶𝐸∼
      ─────────────────────────────────────────────────────────────────────
-     rule: 𝐶𝐸 = E_{Ψ}[𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ)]^(1/(1 − γ))
+     rule: 𝐶𝐸∼ = E_{Ψ}[𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ))^(1 − γ)]^(1/(1 − γ))
            on (m_d, ν) ∈ ℝ₊₊ × ℝ
 
   5  Evaluation
-     in: 𝐶𝐸                             out: 𝐶𝐸
+     in: 𝐶𝐸∼                            out: 𝐶𝐸∼
      ─────────────────────────────────────────────────────────────────────
-     rule: 𝐶𝐸 : ℝ₊₊ × ℝ → ℝ₊₊
+     rule: 𝐶𝐸∼ : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   23  CE = E_{Ψ}(V[>]^(1-γ))^(1/(1-γ))  :: [id=risk_ce, !node]
@@ -583,33 +583,33 @@ Definitions referenced
 STAGE sa_savings / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / ambiguity_ce
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝐶𝐸   : ℝ₊₊ × ℝ → ℝ₊₊
-       ───────────────────────────────────────────────────────────────────
-  out  𝐴𝑀𝐵  : ℝ₊₊ → ℝ₊₊
+  in   𝐶𝐸∼   : (m_d : ℝ₊₊, ν : ℝ) → ℝ₊₊
+       ────────────────────────────────────────────────────────────────────
+  out  𝐴𝑀𝐵∼  : (m_d : ℝ₊₊) → ℝ₊₊
 
 At
-  𝑐  : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  𝑐∼  : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Operations
   1  Aggregation:1
-     in: 𝐶𝐸                             out: (m_d, ν) ↦ 𝐶𝐸(m_d, ν)^(1 − η)
-     ─────────────────────────────────────────────────────────────────────
-     rule: (m_d, ν) ↦ 𝐶𝐸(m_d, ν)^(1 − η)
+     in: 𝐶𝐸∼                            out: (m_d, ν) ↦ 𝐶𝐸∼(m_d, ν)^(1 − η)
+     ──────────────────────────────────────────────────────────────────────
+     rule: (m_d, ν) ↦ 𝐶𝐸∼(m_d, ν)^(1 − η)
 
   2  Expectation:1
      in: (1)                            out: m_d ↦ E_{ν}[(1)(m_d, ν)]
-     ─────────────────────────────────────────────────────────────────────
+     ──────────────────────────────────────────────────────────────────────
      rule: (2)(m_d) = E_{ν}[(1)(m_d, ν)]
 
   3  Aggregation
-     in: (2)                            out: 𝐴𝑀𝐵
-     ─────────────────────────────────────────────────────────────────────
-     rule: 𝐴𝑀𝐵(m_d) = E_{ν}[𝐶𝐸(m_d, ν)^(1 − η)]^(1/(1 − η))
+     in: (2)                            out: 𝐴𝑀𝐵∼
+     ──────────────────────────────────────────────────────────────────────
+     rule: 𝐴𝑀𝐵∼(m_d) = E_{ν}[𝐶𝐸∼(m_d, ν)^(1 − η)]^(1/(1 − η))
 
   4  Evaluation
-     in: 𝐴𝑀𝐵                            out: 𝐴𝑀𝐵
-     ─────────────────────────────────────────────────────────────────────
-     rule: 𝐴𝑀𝐵 : ℝ₊₊ → ℝ₊₊
+     in: 𝐴𝑀𝐵∼                           out: 𝐴𝑀𝐵∼
+     ──────────────────────────────────────────────────────────────────────
+     rule: 𝐴𝑀𝐵∼ : (m_d : ℝ₊₊) → ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   24  AMB = E_{ν}(CE^(1-η))^(1/(1-η))  :: [id=ambiguity_ce, !node]
@@ -624,9 +624,9 @@ Definitions referenced
 STAGE sa_savings / POLICY BUILDER policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊₊ → ℝ₊₊
+  in   𝑉≻  : (a : ℝ₊₊) → ℝ₊₊
        ───────────────────────────────────────────────────────────────────────
-  out  𝑐   : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  out  𝑐∼  : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Operations
   1  Pullback
@@ -668,9 +668,9 @@ Operations
                + β · ((5)(m_d, c)^(1/(1 − η)))^(1 − ρ))^(1/(1 − ρ))
 
   7  objective:Argmax
-     in: (6)                            out: 𝑐
+     in: (6)                            out: 𝑐∼
      ─────────────────────────────────────────────────────────────────────────
-     rule: 𝑐(m_d)
+     rule: 𝑐∼(m_d)
              ∈ argmax_{c ∈ Γ(m_d)}
                  [((1 − β) · c^(1 − ρ)
                     + β · (E_{ν}[(E_{Ψ}[𝑉≻(𝑔≻(m_d, c, Ψ))^(1 − γ)]^(1/(1
@@ -678,9 +678,9 @@ Operations
                       − ρ))]
 
   8  Evaluation
-     in: 𝑐                              out: 𝑐
+     in: 𝑐∼                             out: 𝑐∼
      ─────────────────────────────────────────────────────────────────────────
-     rule: 𝑐 : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+     rule: 𝑐∼ : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Conditions
   objective:Aggregation  (1 − β) · c^(1 − ρ)
@@ -709,7 +709,7 @@ Definitions referenced
 STAGE sa_savings / POLICY BUILDER policy / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : ℝ₊₊ → ℝ₊₊
+  in   𝑉≻  : (a : ℝ₊₊) → ℝ₊₊
        ──────────────────────────────────────────────────────
   out  𝑉≻ ∘ 𝑔≻
            : {m_d, c, Ψ ∈ ℝ₊₊ × ℝ₊₊ × ℝ₊₊ | c ∈ Γ(m_d)} → ℝ₊₊
@@ -881,12 +881,12 @@ Signature
          ↦ ((1 − β) · c^(1 − ρ)
            + β · (objective:Expectation:1(m_d, c)^(1/(1 − η)))^(1 − ρ))^(1/(1
              − ρ))
-          : {m_d, c ∈ ℝ₊₊ × ℝ₊₊ | c ∈ Γ(m_d)} → ℝ₊₊
+           : {m_d, c ∈ ℝ₊₊ × ℝ₊₊ | c ∈ Γ(m_d)} → ℝ₊₊
        ──────────────────────────────────────────────────────────────────────
-  out  𝑐  : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  out  𝑐∼  : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Rule
-  𝑐(m_d)
+  𝑐∼(m_d)
     ∈ argmax_{c ∈ Γ(m_d)}
         [((1 − β) · c^(1 − ρ)
            + β · (E_{ν}[(E_{Ψ}[𝑉≻(𝑔≻(m_d, c, Ψ))^(1 − γ)]^(1/(1 − γ)))^(1
@@ -913,17 +913,17 @@ Definitions referenced
 STAGE sa_savings / POLICY BUILDER policy / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑐  : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
-       ────────────────────────────────
-  out  𝑐  : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  in   𝑐∼  : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
+       ──────────────────────────────────────────
+  out  𝑐∼  : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Rule
-  𝑐(m_d)
+  𝑐∼(m_d)
     ∈ argmax_{c ∈ Γ(m_d)}
         [((1 − β) · c^(1 − ρ)
            + β · (E_{ν}[(E_{Ψ}[𝑉≻(𝑔≻(m_d, c, Ψ))^(1 − γ)]^(1/(1 − γ)))^(1
                       − η)]^(1/(1 − η)))^(1 − ρ))^(1/(1 − ρ))]
-  𝑐 : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  𝑐∼ : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   β     sa_savings:parameter:β
@@ -940,31 +940,42 @@ Definitions referenced
 STAGE sa_savings / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ   : finite measure on ℝ₊₊
-       ───────────────────────────────────────────────────
+  in   μ∼  : finite measure on ℝ₊₊
+       ────────────────────────────────────────────────────
   out  μ≻  : finite measure on ℝ₊₊
 
+Forward interpretations
+  !var → !var
+    map  Compose the individual updates.
+    in   (m_d∼, Ψ)
+    out  a≻
+  !measure → !measure
+    map  Compose the measure operations.
+    in   μ∼ on m_d∼
+    out  μ≻ on a≻
+
 At
-  𝑐  : ℝ₊₊ → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  𝑐∼  : (m_d : ℝ₊₊) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Operations
-  1  DistributionExtension:ν
-     in: μ                              out: μ⊗P_ν
-     ─────────────────────────────────────────────────────
-     rule: μ⊗P_ν(B) = ∫_{m_d ∈ ℝ₊₊} [P_ν({ν ∈ ℝ | (m_d, ν) ∈ B})] μ(dm_d)
+  1  ShockDraw:ν
+     in: μ∼                             out: μ∼⊗P_ν
+     ──────────────────────────────────────────────────────
+     rule: μ∼⊗P_ν(B) = ∫_{m_d ∈ ℝ₊₊} [P_ν({ν ∈ ℝ | (m_d, ν) ∈ B})] μ∼(dm_d)
 
-  2  DistributionExtension:Ψ
-     in: (1)                            out: μ⊗P_ν⊗P_{Ψ|ν}
-     ─────────────────────────────────────────────────────
-     rule: μ⊗P_ν⊗P_{Ψ|ν}(B)
+  2  ShockDraw:Ψ
+     in: (1)                            out: μ∼⊗P_ν⊗P_{Ψ|ν}
+     ──────────────────────────────────────────────────────
+     rule: μ∼⊗P_ν⊗P_{Ψ|ν}(B)
              = ∫_{(m_d, ν) ∈ ℝ₊₊ × ℝ}
-                 [P_{Ψ|ν}(ν)({Ψ ∈ ℝ₊₊ | (m_d, ν, Ψ) ∈ B})] μ⊗P_ν(d(m_d, ν))
+                 [P_{Ψ|ν}(ν)({Ψ ∈ ℝ₊₊ | (m_d, ν, Ψ) ∈ B})] μ∼⊗P_ν(d(m_d, ν))
 
   3  Pushforward
      in: (2)                            out: μ≻
-     ─────────────────────────────────────────────────────
-     rule: μ≻(B) =
-           μ⊗P_ν⊗P_{Ψ|ν}({m_d, ν, Ψ ∈ ℝ₊₊ × ℝ × ℝ₊₊ | 𝑔≻(m_d, 𝑐(m_d), Ψ) ∈ B})
+     ──────────────────────────────────────────────────────
+     rule: μ≻(B)
+             = μ∼⊗P_ν⊗P_{Ψ|ν}({m_d, ν, Ψ ∈ ℝ₊₊ × ℝ × ℝ₊₊ |
+                               𝑔≻(m_d, 𝑐∼(m_d), Ψ) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   19  a = (m_d - c)*Ψ  :: [id=savings]
@@ -978,18 +989,27 @@ Definitions referenced
   𝑔≻       sa_savings:g:dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-==== forward dcsn_to_cntn / DistributionExtension:ν ====
-STAGE sa_savings / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn)
-  / DistributionExtension:ν
+==== forward dcsn_to_cntn / ShockDraw:ν ====
+STAGE sa_savings / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn) / ShockDraw:ν
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ  : finite measure on ℝ₊₊
-       ──────────────────────────────
-  out  μ⊗P_ν
-          : finite measure on ℝ₊₊ × ℝ
+  in   μ∼  : finite measure on ℝ₊₊
+       ───────────────────────────────
+  out  μ∼⊗P_ν
+           : finite measure on ℝ₊₊ × ℝ
+
+Forward interpretations
+  !var → !var
+    map  Adjoin the realized draw of ν.
+    in   m_d∼
+    out  (m_d∼, ν)
+  !measure → !measure
+    map  Extend by the declared shock law.
+    in   μ∼ on m_d∼
+    out  μ∼⊗P_ν on (m_d∼, ν)
 
 Rule
-  μ⊗P_ν(B) = ∫_{m_d ∈ ℝ₊₊} [P_ν({ν ∈ ℝ | (m_d, ν) ∈ B})] μ(dm_d)
+  μ∼⊗P_ν(B) = ∫_{m_d ∈ ℝ₊₊} [P_ν({ν ∈ ℝ | (m_d, ν) ∈ B})] μ∼(dm_d)
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   12  ν ~ N(κ_1, σ_ν^2)
@@ -999,21 +1019,30 @@ Definitions referenced
   P_ν   sa_savings:distribution:ν
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-==== forward dcsn_to_cntn / DistributionExtension:Ψ ====
-STAGE sa_savings / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn)
-  / DistributionExtension:Ψ
+==== forward dcsn_to_cntn / ShockDraw:Ψ ====
+STAGE sa_savings / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn) / ShockDraw:Ψ
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ⊗P_ν
+  in   μ∼⊗P_ν
          : finite measure on ℝ₊₊ × ℝ
        ───────────────────────────────────
-  out  μ⊗P_ν⊗P_{Ψ|ν}
+  out  μ∼⊗P_ν⊗P_{Ψ|ν}
          : finite measure on ℝ₊₊ × ℝ × ℝ₊₊
 
+Forward interpretations
+  !var → !var
+    map  Adjoin the realized draw of Ψ.
+    in   (m_d∼, ν)
+    out  (m_d∼, ν, Ψ)
+  !measure → !measure
+    map  Extend by the declared shock law.
+    in   μ∼⊗P_ν on (m_d∼, ν)
+    out  μ∼⊗P_ν⊗P_{Ψ|ν} on (m_d∼, ν, Ψ)
+
 Rule
-  μ⊗P_ν⊗P_{Ψ|ν}(B)
+  μ∼⊗P_ν⊗P_{Ψ|ν}(B)
     = ∫_{(m_d, ν) ∈ ℝ₊₊ × ℝ} [P_{Ψ|ν}(ν)({Ψ ∈ ℝ₊₊ | (m_d, ν, Ψ) ∈ B})]
-      μ⊗P_ν(d(m_d, ν))
+      μ∼⊗P_ν(d(m_d, ν))
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   14  Ψ ~ LogNormal(ν, σ_Ψ)
@@ -1029,13 +1058,24 @@ Definitions referenced
 STAGE sa_savings / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn) / Pushforward
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ⊗P_ν⊗P_{Ψ|ν}
+  in   μ∼⊗P_ν⊗P_{Ψ|ν}
            : finite measure on ℝ₊₊ × ℝ × ℝ₊₊
        ─────────────────────────────────────
   out  μ≻  : finite measure on ℝ₊₊
 
+Forward interpretations
+  !var → !var
+    map  Apply the law of motion to each realized input.
+    in   (m_d∼, ν, Ψ)
+    out  a≻
+  !measure → !measure
+    map  Push the joint law forward.
+    in   μ∼⊗P_ν⊗P_{Ψ|ν} on (m_d∼, ν, Ψ)
+    out  μ≻ on a≻
+
 Rule
-  μ≻(B) = μ⊗P_ν⊗P_{Ψ|ν}({m_d, ν, Ψ ∈ ℝ₊₊ × ℝ × ℝ₊₊ | 𝑔≻(m_d, 𝑐(m_d), Ψ) ∈ B})
+  μ≻(B)
+    = μ∼⊗P_ν⊗P_{Ψ|ν}({m_d, ν, Ψ ∈ ℝ₊₊ × ℝ × ℝ₊₊ | 𝑔≻(m_d, 𝑐∼(m_d), Ψ) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   19  a = (m_d - c)*Ψ  :: [id=savings]
@@ -1193,7 +1233,7 @@ Source  sa_savings.bl
 STAGE sa_savings / BACKWARD BLOCK cntn_to_dcsn / value
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  𝑉(m_d) ∈ ℝ₊₊
+  𝑉∼(m_d) ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   25  V = ((1-β)*c^(1-ρ) + β*AMB^(1-ρ))^(1/(1-ρ))  :: [id=value]
@@ -1213,8 +1253,8 @@ Source  sa_savings.bl
 STAGE sa_savings / LAW OF MOTION dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≻  : {m_d, c, Ψ ∈ ℝ₊₊ × ℝ₊₊ × ℝ₊₊ | c ∈ Γ(m_d)} → ℝ₊₊,
-        (m_d, c, Ψ) ↦ (m_d − c) · Ψ
+  𝑔≻ : (m_d : ℝ₊₊, c : ℝ₊₊, Ψ : ℝ₊₊) → ℝ₊₊,  c ∈ Γ(m_d)
+  a = 𝑔≻(m_d, c, Ψ) = (m_d − c) · Ψ
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   19  a = (m_d - c)*Ψ  :: [id=savings]
@@ -1228,29 +1268,19 @@ Definitions referenced
 STAGE sa_savings / VALUE AGGREGATOR cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺_risk_ce≻       : {V≻, m_d, c, Ψ ∈ ℝ₊₊ × ℝ₊₊ × ℝ₊₊ × ℝ₊₊ | c ∈ Γ(m_d)}
-                       → UNRESOLVED[𝐺; result set],
-                     (V≻, m_d, c, Ψ) ↦ V≻^(1 − γ)
-  𝐺_risk_ce≻       : {cntn_to_dcsn.risk_ce:Expectation:1, m_d, c, ν ∈
-                       ℝ₊₊ × ℝ₊₊ × ℝ₊₊ × ℝ |
-                       c ∈ Γ(m_d)} → UNRESOLVED[𝐺; result set],
-                     (w, m_d, c, ν) ↦ w^(1/(1 − γ))
-  𝐺_ambiguity_ce≻  : {CE, m_d, c, ν ∈
-                       UNRESOLVED[CE; argument set] × ℝ₊₊ × ℝ₊₊ × ℝ |
-                       c ∈ Γ(m_d)} → UNRESOLVED[𝐺; result set],
-                     (CE, m_d, c, ν) ↦ CE^(1 − η)
-  𝐺_ambiguity_ce≻  : {cntn_to_dcsn.ambiguity_ce:Expectation:1, m_d, c ∈
-                       ℝ₊₊ × ℝ₊₊ × ℝ₊₊ |
-                       c ∈ Γ(m_d)} → UNRESOLVED[𝐺; result set],
-                     (w, m_d, c) ↦ w^(1/(1 − η))
-  𝐺_value≻         : {AMB, m_d, c ∈
-                       UNRESOLVED[AMB; argument set] × ℝ₊₊ × ℝ₊₊ |
-                       c ∈ Γ(m_d)} → ℝ₊₊,
-                     (AMB, m_d, c)
-                       ↦ ((1 − β) · c^(1 − ρ) + β · AMB^(1 − ρ))^(1/(1 − ρ))
+  𝐺_risk_ce:1≻(V≻, m_d, c, Ψ) = V≻^(1 − γ),
+    V≻ ∈ ℝ₊₊, m_d ∈ ℝ₊₊, c ∈ ℝ₊₊, Ψ ∈ ℝ₊₊, c ∈ Γ(m_d)
+  CE∼ = 𝐺_risk_ce≻(w, m_d, c, ν) = w^(1/(1 − γ)),
+    w ∈ ℝ₊₊, m_d ∈ ℝ₊₊, c ∈ ℝ₊₊, ν ∈ ℝ, c ∈ Γ(m_d)
+  𝐺_ambiguity_ce:1≻(CE∼, m_d, c, ν) = CE∼^(1 − η),
+    m_d ∈ ℝ₊₊, c ∈ ℝ₊₊, ν ∈ ℝ, c ∈ Γ(m_d)
+  AMB∼ = 𝐺_ambiguity_ce≻(w, m_d, c) = w^(1/(1 − η)),
+    w ∈ ℝ₊₊, m_d ∈ ℝ₊₊, c ∈ ℝ₊₊, c ∈ Γ(m_d)
+  𝐺≻ : (AMB∼, m_d : ℝ₊₊, c : ℝ₊₊) → ℝ₊₊,  c ∈ Γ(m_d)
+  V∼ = 𝐺≻(AMB∼, m_d, c) = ((1 − β) · c^(1 − ρ) + β · AMB∼^(1 − ρ))^(1/(1 − ρ))
 
 Conditions
-  𝑉(m_d) ∈ ℝ₊₊
+  𝑉∼(m_d) ∈ ℝ₊₊
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   23  CE = E_{Ψ}(V[>]^(1-γ))^(1/(1-γ))             :: [id=risk_ce, !node]
@@ -1271,18 +1301,13 @@ Definitions referenced
 STAGE sa_savings / VALUE AGGREGATOR policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺_objective≻  : {V≻, m_d, c, Ψ ∈ ℝ₊₊ × ℝ₊₊ × ℝ₊₊ × ℝ₊₊ | c ∈ Γ(m_d)}
-                    → UNRESOLVED[𝐺; result set],
-                  (V≻, m_d, c, Ψ) ↦ V≻^(1 − γ)
-  𝐺_objective≻  : {policy.objective:Expectation:2, m_d, c, ν ∈
-                    ℝ₊₊ × ℝ₊₊ × ℝ₊₊ × ℝ |
-                    c ∈ Γ(m_d)} → UNRESOLVED[𝐺; result set],
-                  (w, m_d, c, ν) ↦ (w^(1/(1 − γ)))^(1 − η)
-  𝐺_objective≻  : {policy.objective:Expectation:1, m_d, c ∈ ℝ₊₊ × ℝ₊₊ × ℝ₊₊ |
-                    c ∈ Γ(m_d)} → ℝ₊₊,
-                  (w, m_d, c)
-                    ↦ ((1 − β) · c^(1 − ρ) + β · (w^(1/(1 − η)))^(1 − ρ))^(1
-                      /(1 − ρ))
+  𝐺_policy.objective:2≻(V≻, m_d, c, Ψ) = V≻^(1 − γ),
+    V≻ ∈ ℝ₊₊, m_d ∈ ℝ₊₊, c ∈ ℝ₊₊, Ψ ∈ ℝ₊₊, c ∈ Γ(m_d)
+  𝐺_policy.objective:1≻(w, m_d, c, ν) = (w^(1/(1 − γ)))^(1 − η),
+    w ∈ ℝ₊₊, m_d ∈ ℝ₊₊, c ∈ ℝ₊₊, ν ∈ ℝ, c ∈ Γ(m_d)
+  𝐺_policy.objective≻ : (w : ℝ₊₊, m_d : ℝ₊₊, c : ℝ₊₊) → ℝ₊₊,  c ∈ Γ(m_d)
+  𝐺_policy.objective≻(w, m_d, c) =
+    ((1 − β) · c^(1 − ρ) + β · (w^(1/(1 − η)))^(1 − ρ))^(1/(1 − ρ))
 ──────────────────────────────────────────────────────────────────────────────
 Source  sa_savings.bl
   29  c = argmax_{c : Γ(m_d)}(((1-β)*c^(1-ρ) +

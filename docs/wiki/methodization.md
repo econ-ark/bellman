@@ -35,17 +35,19 @@ n_a : ℕ              :: ["number of points of the savings grid"]
 extra_grid : ℝ₊     :: ["distance from the borrowing bound to the first savings point"]
 a_max : Xa           :: ["upper bound of the savings grid"]
 
-[id=policy, policy.method : !egm | policy.grid : !Cartesian(a=(L + extra_grid, a_max, n_a))
-    | evaluate.method : !Linear] {
+[id=policy, policy.method : !egm | policy.grid : !Cartesian(a=(extra_grid - h_min[>], a_max, n_a))
+    | policy.evaluate.method : !Linear] {
     c[>] = (β*D_{a}V[>])^(-1/ρ)       :: [id=InvEuler]
     m[>] = a + c[>]                 :: [id=g_cntn_to_dcsn]
     c[~] = c[>]                     :: [id=cons_choice]
 }
 ```
 
-The method stands on the policy builder, `policy`: the block of the addition names the stage's block by its `id`, its entry `policy.method : !egm` types the builder's method component, its entry `policy.grid : !Cartesian(a=(L + extra_grid, a_max, n_a))` types the builder's [[grid]] component, whose lower bound is the sum of the borrowing bound `L` that the stage takes in and the setting `extra_grid`, the group `| evaluate.method : !Linear` types the Evaluation inside the block, and its three lines are the rows by which the method computes the policy at the operative level, the stage keeping the declared maximization in `stage.declared` ([[addition]] §3). `stage.methods["policy"]` answers the method by the place it binds at. A handler is written as a binding in the same form, `policy.handler : "cons-port:egm"`, with or without a method word. The settings the entries name are declared in the addition with their domains and valued in the settings file.
+The method stands on the policy builder, `policy`: the block of the addition names the stage's block by its `id`, its entry `policy.method : !egm` types the builder's method component, its entry `policy.grid : !Cartesian(a=(extra_grid - h_min[>], a_max, n_a))` types the builder's [[grid]] component, whose lower bound is the difference between the numerical offset `extra_grid` and incoming minimum human wealth `h_min[>]`, the group `| policy.evaluate.method : !Linear` types the Evaluation inside the block by its absolute path, and its three lines are the rows by which the method computes the policy in the methodized stage, the stage that methodization makes, where the stage file's maximization stays in the policy block as a documentation line marked `!doc` ([[addition]] §3). The first two lines define auxiliary variables, which no header lists and no declaration introduces ([Kinds and sorts](../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §5, Step 2): candidate consumption `c[>]` at the savings `a`, which is not the control, and the market resources `m[>]` implied by those savings and that consumption. The third line identifies the control `c[~]`, consumption at the decision perch, with the candidate: at the resources `m[>]` the policy takes the value `c[>]`, so that the consumption policy is a function of resources. `stage.methods["policy"]` answers the method by the place it binds at. A handler is written as a binding in the same form, `policy.handler : "cons-port:egm"`, with or without a method word. The settings the entries name are declared in the addition with their domains and valued in the settings file.
 
-## Where a method stands
+<a id="where-a-method-stands"></a>
+
+## Places of a method
 
 A method type states the kinds of place it admits and the keyword arguments it reads ([method types](../Bellman-Sym/reference/methods.md)). A place is what `stage.places()` lists: a whole builder; the [Evaluation](../Bellman-Sym/reference/operations.md#evaluation) that closes a builder, where a representation of what it stores stands; a line marked `!node` or any other [[statement]] with an id; a function the [[stage|stage file]] defines; or one occurrence of an operator inside a line. The path written before `.method` names it:
 
@@ -62,6 +64,6 @@ A method type states the kinds of place it admits and the keyword arguments it r
 
 ## Specification contract
 
-The stage verb `stage.methodize` reads its additions into the stage, which is elaborated anew from the union, so that the stage carries the method and grid components and the handlers the additions type. In a [[trellis]], `elaborate_trellis` reads at every position the additions the [[wiki/spec_factory|recipe]] names for the [[stage|stage occurrence]], in order, with the stage text, and `methodize_trellis` binds nothing more. A component typed by two files with different content is refused, an unknown method word and an unresolved path are refused, and a method at a place of a kind it does not admit is refused naming the place.
+For one stage the call is `stage.bind(methods_source)`, the second of the three [layering steps](../Bellman-Sym/API/stage/09-binding-verbs.md), taken once the stage holds its parameters. It returns the methodized stage, elaborated anew from the union of the stage file with its additions, which carries the method and grid components and the handlers the additions type; the stage it is called on, a stage as declared, is left unchanged. In a [[trellis]], `elaborate_trellis` reads at every position the additions the [[wiki/spec_factory|recipe]] names for the [[stage|stage occurrence]], in order, with the stage text, and `methodize_trellis` binds nothing more. A component typed by two files with different content is refused, an unknown method word and an unresolved path are refused, and a method at a place of a kind it does not admit is refused naming the place.
 
 The entry [[specified_stage|specified stage]] states the order of the bindings. The [[wiki/spec_factory|specification factory]] states how the recipe combines its sources, and it creates no mathematical object. Whether a handler can carry a method out requires checks of the implementation in addition to the declared contract. See [Methodization](../Bellman-Sym/04-methodization.md) and [Stage functions](../Bellman-Sym/API/factory/stage-factory.md).

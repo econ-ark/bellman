@@ -61,8 +61,7 @@ R : ℝ₊₊          :: ["gross return on assets"]
 
 The declarations are the worker's without the wage. The feasible set is
 empty at zero resources, where the retiree has nothing to consume and the
-value is minus infinity; that is why the value fields below admit minus
-infinity.
+value is minus infinity. The declared range of the value function includes that endpoint.
 
 ## Transitions and value equations
 
@@ -78,9 +77,7 @@ The retiree earns no wage, so cash on hand is the return on assets alone.
 }
 ```
 
-The fields carry the suffix `_ret` because the period holds the worker's
-and the retiree's fields at once, and each join between stages must name
-one field.
+The suffix `_ret` distinguishes the retiree’s assets, resources and savings from the worker’s when a connector names its endpoints.
 
 The backward blocks are the worker's. The stage file writes the two value
 lines:
@@ -135,8 +132,9 @@ The policy block's one statement is the definition of the control, the
 maximizer over the feasible set. The endogenous grid method that computes
 it is written in the block `policy` of the methods file, whose bracket types
 the builder with `!egm`, its grid on the savings `b_ret` and its handler,
-and whose three lines stand in place of the maximization at the operative
-level while the declared level keeps the maximization; the three settings
+and whose three lines are the lines of the policy block in the methodized
+stage, the stage that methodization gives, where the maximization stays as a
+documentation line marked `!doc`; the three settings
 the grid reads are declared above it with their sets:
 
 ```bl

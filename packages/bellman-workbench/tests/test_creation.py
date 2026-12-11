@@ -22,9 +22,12 @@ through the page. The fixtures and the helpers are those of
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import ipyvuetify as v
@@ -54,8 +57,6 @@ from workbench_support import (
     WORKER_ID,
     applications_copy,
     applied,
-    clear_gesture_state,
-    clear_trellis_state,
     code_cell_outputs,
     drawn_text,
     dropped_event,
@@ -89,7 +90,7 @@ from bellman.trellis import (
     specify_trellis,
     split_entry,
 )
-from bellman_workbench import app, creation, model
+from bellman_workbench import app, creation, matsya_window, model
 from bellman_workbench.recipe import Source, read_source
 from bellman_workbench.trellis import (
     Gesture,
@@ -285,7 +286,7 @@ def test_the_checklist_reads_every_list_and_survives_a_broken_file(tmp_path):
 
 
 def test_the_checklist_survives_answers_of_the_wrong_type_and_lists_each_place_once(
-    tmp_path, app_state
+    tmp_path, open_in_app
 ):
     """A `required.slots` that is not a list, 5 or null, gives no entry,
     since no slot is an entry (K-D29), and a `required.connectors` of 5
@@ -316,7 +317,7 @@ def test_the_checklist_survives_answers_of_the_wrong_type_and_lists_each_place_o
         "    - {file: ../outside.yml, address: conn}\n",
         encoding="utf-8",
     )
-    app_state(folder)
+    open_in_app(folder)
     entries = app.checklist.value
     assert [(entry.file, entry.address) for entry in entries] == [
         ("trellis.yml", "inter_connectors[0]"),
@@ -373,7 +374,42 @@ def test_the_checklist_counts_from_the_buffers(tmp_path):
     assert creation.checklist(folder) == entries
 
 
-def test_the_checklist_block_lists_the_entries_and_opens_the_file_at_one(tmp_path, app_state):
+def test_a_key_written_twice_in_answers_yml_or_the_recipe_is_refused_as_the_package_refuses_it(
+    tmp_path,
+):
+    """The package's reader of YAML files (`entry_value`) refuses a text
+    that writes a key twice, where PyYAML keeps the second value. In a
+    folder of the forms whose answers.yml requires the trellis file's
+    inter-period mapping, an answers.yml that writes `required` a second
+    time gives no checklist entry, and a recipe that writes `stages` a
+    second time gives no stage key (`recipe_keys`). An empty recipe and a
+    recipe whose document is a list give no stage key, as before. A tag
+    written on the `stages` mapping adds no stage key."""
+    folder = written_from_the_forms(tmp_path / "demo")
+    answers = folder / creation.ANSWERS
+    connector = '    - {file: declaration/trellis.yml, address: "inter_connectors[0]"}\n'
+    text = answers.read_text(encoding="utf-8").replace(
+        "  connectors: []\n", f"  connectors:\n{connector}"
+    )
+    answers.write_text(text, encoding="utf-8")
+    assert len(creation.checklist(folder)) == 1
+    answers.write_text(f"{text}required:\n  connectors:\n{connector}", encoding="utf-8")
+    assert creation.checklist(folder) == ()
+    recipe = folder / creation.factory_path(creation.RECIPE)
+    written = recipe.read_text(encoding="utf-8")
+    assert creation.recipe_keys(folder) == tuple(key for key, _ in DEMO_STAGES)
+    twice = f"{written}stages: {{extra: {{stage: stages/extra/extra.bl}}}}\n"
+    recipe.write_text(twice, encoding="utf-8")
+    assert creation.recipe_keys(folder) == ()
+    for unread in ("", "- stages\n"):
+        recipe.write_text(unread, encoding="utf-8")
+        assert creation.recipe_keys(folder) == ()
+    assert written.count("stages:\n") == 1
+    recipe.write_text(written.replace("stages:\n", "stages: !kept\n"), encoding="utf-8")
+    assert creation.recipe_keys(folder) == tuple(key for key, _ in DEMO_STAGES)
+
+
+def test_the_checklist_block_lists_the_entries_and_opens_the_file_at_one(tmp_path, open_in_app):
     """The page reads the checklist with the tree; in a new folder whose
     answers.yml requires the period file's connector and the trellis file's
     inter-period mapping, its block lists one button per entry, by file and
@@ -394,7 +430,7 @@ def test_the_checklist_block_lists_the_entries_and_opens_the_file_at_one(tmp_pat
         ),
         encoding="utf-8",
     )
-    app_state(folder)
+    open_in_app(folder)
     assert [(entry.file, entry.address) for entry in app.checklist.value] == [
         ("period.yml", "connectors[0]"),
         ("trellis.yml", "inter_connectors[0]"),
@@ -771,7 +807,7 @@ def test_new_trellis_without_a_terminal_period_writes_the_period_repeated(reposi
 
 
 def test_new_trellis_from_the_form_opens_the_recipe_and_offers_the_commit(
-    repository, app_state, matsya_state
+    repository, open_in_app
 ):
     """The form "new trellis" filled and submitted, the test repository's
     folder typed as the parent folder (unit L, Task 13), writes the folder
@@ -786,9 +822,9 @@ def test_new_trellis_from_the_form_opens_the_recipe_and_offers_the_commit(
     usability walkthrough §4 items 20 and 21; unit L, Task 23, design pass 4
     §3)."""
     work, _ = repository
-    app_state(work)
-    matsya_state.exchanges.value = (
-        matsya_state.Exchange("What is a perch?", "An information set of a stage."),
+    open_in_app(work)
+    matsya_window.exchanges.value = (
+        matsya_window.Exchange("What is a perch?", "An information set of a stage."),
     )
     app.open_form("new trellis")
 
@@ -838,11 +874,35 @@ def test_new_trellis_from_the_form_opens_the_recipe_and_offers_the_commit(
     assert app.commit_message.value.startswith("New trellis lifecycle-demo")
     assert {change.path for change in app.commit_changes.value} == set(DEMO_FILES)
     assert git(work, "rev-list", "--count", "HEAD").strip() == "1"
-    assert matsya_state.exchanges.value == ()
+    assert matsya_window.exchanges.value == ()
+
+
+def test_without_git_the_new_trellis_form_asks_no_destination_and_offers_no_commit(
+    tmp_path, open_in_app, monkeypatch
+):
+    """Where Git is absent, the form "new trellis" over a folder outside a
+    repository shows no field for a push destination, and a creation from
+    templates closes the form in place of opening the commit form."""
+    monkeypatch.setattr(model, "git_absent", lambda: True)
+    parent = tmp_path / "parent"
+    parent.mkdir()
+    open_in_app(parent)
+    app.open_form("new trellis")
+    _, rendered = solara.render(app.NewTrellisForm(), handle_error=False)
+    destination = "Push destination of the new repository (optional)"
+    try:
+        assert form_field(rendered, "Parent folder").widgets
+        assert not form_field(rendered, destination).widgets
+    finally:
+        rendered.close()
+    app.submit_new_trellis(str(parent), "demo", "", "demo_period", 2, [("cons", CONS_ID)])
+    assert app.form_error.value == ""
+    assert (parent / "demo" / "declaration" / "spec.yml").is_file()
+    assert app.form_open.value is None
 
 
 def test_new_trellis_form_asks_each_chosen_stage_for_the_periods_that_hold_it(
-    repository, app_state
+    repository, open_in_app
 ):
     """Unit K, Task 12 (the usability walkthrough §4 items 7 and 21; unit L,
     Task 23, design pass 4 §3): in the form "new trellis" a template's row
@@ -855,7 +915,7 @@ def test_new_trellis_form_asks_each_chosen_stage_for_the_periods_that_hold_it(
     a stage marked `terminal period` into the terminal period alone, and the
     form "add stage" offers no such choice."""
     work, _ = repository
-    app_state(work)
+    open_in_app(work)
     app.open_form("new trellis")
 
     def button(rendered, template_id):
@@ -926,12 +986,12 @@ def test_new_trellis_form_asks_each_chosen_stage_for_the_periods_that_hold_it(
         rendered.close()
 
 
-def test_new_trellis_with_unsaved_text_writes_nothing(repository, app_state):
+def test_new_trellis_with_unsaved_text_writes_nothing(repository, open_in_app):
     """While a buffer of the tab holds unsaved text, "new trellis" is
     refused with a sentence naming the file, nothing is written, and the
     tab keeps its folder and its buffer (spec 0.3 §2.2 rule 3)."""
     work, _ = repository
-    app_state(work)
+    open_in_app(work)
     app.open_file("README.md")
     held = app.buffers.value["README.md"]
     app.buffers.value = {"README.md": {**held, "text": held["text"] + "typed\n"}}
@@ -1199,7 +1259,7 @@ def test_a_template_offers_no_derived_parameter_as_a_calibration_input(tmp_path)
     parameters of its stage file and no derived parameter, whose value its
     definition computes and for which `calibrate` refuses a value: the
     perfect-foresight stage of the refusal examples declares β, ρ, R and Γ
-    and derives h and R_n (AMD-MT-003 build contract §5)."""
+    and derives h and R_n."""
     from bellman.refusal_examples import PERFECT_FORESIGHT
 
     folder = tmp_path / "perfect_foresight"
@@ -1458,7 +1518,7 @@ def test_add_period_keeps_one_inter_period_mapping_for_each_pair(tmp_path):
     assert (len(read["periods"]), len(read["inter_connectors"])) == (4, 3)
 
 
-def test_add_stage_edits_the_unsaved_recipe_in_its_buffer(repository, app_state):
+def test_add_stage_edits_the_unsaved_recipe_in_its_buffer(repository, open_in_app):
     """Spec 0.4 §3.5 and brief rule 9 (unit J's plan, Task 11; ruling J-P5;
     J-D36): with the recipe open and its buffer holding unsaved text, the
     button of "add stage" first asks the editor for its text, and the
@@ -1478,68 +1538,64 @@ def test_add_stage_edits_the_unsaved_recipe_in_its_buffer(repository, app_state)
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     recipe, period = "declaration/spec.yml", "declaration/period.yml"
-    app_state(created.folder)
+    open_in_app(created.folder)
     # the recipe shown is then the folder's first source, its recipe
     app.source.value = None
-    try:
-        app.open_file(recipe)
-        held = app.buffers.value[recipe]
-        typed = held["text"] + "# typed\n"
-        app.buffers.value = {recipe: {**held, "text": typed}}
-        editor = {"path": recipe, "text": typed, "revision": held["document_revision"]}
-        before = file_bytes(created.folder)
-        app.open_form("add stage")
-        asked = app.edit_request.value
-        app.submit_add_stage(NOPORT_ID, "noport", creation.PERIOD)
-        assert app.edit_request.value is asked
-        app.on_change(editor)
-        request = app.edit_request.value
-        assert request == {"edits": [], "expected": typed, "n": request["n"]}
-        answer = {"path": recipe, "revision": held["document_revision"]}
-        app.on_applied({**answer, "n": request["n"], "applied": False})
-        assert app.form_error.value == (
-            f"{recipe}: nothing was written. The text changed after the form read it. "
+    app.open_file(recipe)
+    held = app.buffers.value[recipe]
+    typed = held["text"] + "# typed\n"
+    app.buffers.value = {recipe: {**held, "text": typed}}
+    editor = {"path": recipe, "text": typed, "revision": held["document_revision"]}
+    before = file_bytes(created.folder)
+    app.open_form("add stage")
+    asked = app.edit_request.value
+    app.submit_add_stage(NOPORT_ID, "noport", creation.PERIOD)
+    assert app.edit_request.value is asked
+    app.on_change(editor)
+    request = app.edit_request.value
+    assert request == {"edits": [], "expected": typed, "n": request["n"]}
+    answer = {"path": recipe, "revision": held["document_revision"]}
+    app.on_applied({**answer, "n": request["n"], "applied": False})
+    assert app.form_error.value == (
+        f"{recipe}: nothing was written. The text changed after the form read it. "
             "Press the button again."
-        )
-        assert (app.form_open.value, app.gesturing.value) == ("add stage", None)
-        assert file_bytes(created.folder) == before and period not in app.buffers.value
-        app.submit_add_stage(NOPORT_ID, "noport", creation.PERIOD)
-        assert app.form_error.value == ""
-        app.on_change(editor)
-        confirm = app.edit_request.value
-        assert confirm == {"edits": [], "expected": typed, "n": confirm["n"]}
-        app.on_applied({**answer, "n": confirm["n"], "applied": True})
-        request = app.edit_request.value
-        assert request["n"] != confirm["n"] and app.form_open.value == "add stage"
-        new = applied(typed, [model.Replacement(**edit) for edit in request["edits"]])
-        assert request["expected"] == typed and new.endswith("# typed\n")
-        assert NOPORT_ROW in new
-        app.on_applied({**answer, "n": request["n"], "applied": True})
-        assert (app.form_open.value, app.form_error.value, app.gesturing.value) == (None, "", None)
-        on_disk = (created.folder / period).read_text(encoding="utf-8")
-        assert app.buffers.value[period]["text"] == on_disk.replace(
-            "  - disc\n", "  - disc\n  - noport\n"
-        )
-        assert "    - noport_calibration\n" in app.buffers.value[creation.ANSWERS]["text"]
-        assert app.gesture_note.value["sentence"] == (
-            "period.yml, stages: noport written, periods 0–5; new: stages/noport/noport.bl, "
+    )
+    assert (app.form_open.value, app.gesturing.value) == ("add stage", None)
+    assert file_bytes(created.folder) == before and period not in app.buffers.value
+    app.submit_add_stage(NOPORT_ID, "noport", creation.PERIOD)
+    assert app.form_error.value == ""
+    app.on_change(editor)
+    confirm = app.edit_request.value
+    assert confirm == {"edits": [], "expected": typed, "n": confirm["n"]}
+    app.on_applied({**answer, "n": confirm["n"], "applied": True})
+    request = app.edit_request.value
+    assert request["n"] != confirm["n"] and app.form_open.value == "add stage"
+    new = applied(typed, [model.Replacement(**edit) for edit in request["edits"]])
+    assert request["expected"] == typed and new.endswith("# typed\n")
+    assert NOPORT_ROW in new
+    app.on_applied({**answer, "n": request["n"], "applied": True})
+    assert (app.form_open.value, app.form_error.value, app.gesturing.value) == (None, "", None)
+    on_disk = (created.folder / period).read_text(encoding="utf-8")
+    assert app.buffers.value[period]["text"] == on_disk.replace(
+        "  - disc\n", "  - disc\n  - noport\n"
+    )
+    assert "    - noport_calibration\n" in app.buffers.value[creation.ANSWERS]["text"]
+    assert app.gesture_note.value["sentence"] == (
+        "period.yml, stages: noport written, periods 0–5; new: stages/noport/noport.bl, "
             "settings/noport.yml, stages/noport/methods.bl"
-        )
-        after = file_bytes(created.folder)
-        assert {path: after[path] for path in before} == before
-        assert sorted(set(after) - set(before)) == [
-            "declaration/settings/noport.yml",
-            "declaration/stages/noport/methods.bl",
-            "declaration/stages/noport/noport.bl",
-        ]
-        app.on_change({**editor, "text": new})
-        assert app.checklist.value == ()
-    finally:
-        clear_gesture_state()
-        clear_trellis_state()
+    )
+    after = file_bytes(created.folder)
+    assert {path: after[path] for path in before} == before
+    assert sorted(set(after) - set(before)) == [
+        "declaration/settings/noport.yml",
+        "declaration/stages/noport/methods.bl",
+        "declaration/stages/noport/noport.bl",
+    ]
+    app.on_change({**editor, "text": new})
+    assert app.checklist.value == ()
 
 
-def test_add_period_with_no_file_open_edits_the_buffers_at_once(repository, app_state):
+def test_add_period_with_no_file_open_edits_the_buffers_at_once(repository, open_in_app):
     """Spec 0.4 §3.6 and brief rule 9, the first step of a gesture skipped
     where no file is open: the button of "add period" edits the buffers of
     the trellis file and of answers.yml at once, each unsaved, writes the
@@ -1548,31 +1604,27 @@ def test_add_period_with_no_file_open_edits_the_buffers_at_once(repository, app_
     reaches and the new file."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
-    app_state(created.folder)
+    open_in_app(created.folder)
     app.source.value = None
-    try:
-        assert app.open_path.value is None
-        before = file_bytes(created.folder)
-        app.open_form("add period")
-        app.submit_add_period("young", ["cons", "disc"])
-        assert (app.form_open.value, app.form_error.value, app.gesturing.value) == (None, "", None)
-        unsaved = app.unsaved_texts()
-        trellis_file = str((created.folder / "declaration/trellis.yml").resolve())
-        assert set(unsaved) == {trellis_file, str((created.folder / creation.ANSWERS).resolve())}
-        assert "  - {template: period.young.yml, repeat: 1}\n" in unsaved[trellis_file].text
-        after = file_bytes(created.folder)
-        assert {path: after[path] for path in before} == before
-        assert after["declaration/period.young.yml"].decode("utf-8") == creation.period_text(
-            "young", ["cons", "disc"]
-        )
-        assert sorted(set(after) - set(before)) == ["declaration/period.young.yml"]
-        assert app.gesture_note.value["sentence"] == (
-            "trellis.yml, periods: {template: period.young.yml, repeat: 1} written, periods 6; "
+    assert app.open_path.value is None
+    before = file_bytes(created.folder)
+    app.open_form("add period")
+    app.submit_add_period("young", ["cons", "disc"])
+    assert (app.form_open.value, app.form_error.value, app.gesturing.value) == (None, "", None)
+    unsaved = app.unsaved_texts()
+    trellis_file = str((created.folder / "declaration/trellis.yml").resolve())
+    assert set(unsaved) == {trellis_file, str((created.folder / creation.ANSWERS).resolve())}
+    assert "  - {template: period.young.yml, repeat: 1}\n" in unsaved[trellis_file].text
+    after = file_bytes(created.folder)
+    assert {path: after[path] for path in before} == before
+    assert after["declaration/period.young.yml"].decode("utf-8") == creation.period_text(
+        "young", ["cons", "disc"]
+    )
+    assert sorted(set(after) - set(before)) == ["declaration/period.young.yml"]
+    assert app.gesture_note.value["sentence"] == (
+        "trellis.yml, periods: {template: period.young.yml, repeat: 1} written, periods 6; "
             "new: period.young.yml"
-        )
-    finally:
-        clear_gesture_state()
-        clear_trellis_state()
+    )
 
 
 def test_the_writers_edit_answers_only_where_it_exists(tmp_path):
@@ -1611,11 +1663,10 @@ def test_the_writers_edit_answers_only_where_it_exists(tmp_path):
     assert file_bytes(folder) == before and not (folder / creation.ANSWERS).exists()
 
 
-def test_add_stage_and_add_period_name_every_file_they_write(repository, app_state):
+def test_add_stage_and_add_period_name_every_file_they_write(repository, open_in_app):
     """With a variant's recipe open in the editor and the folder's recipe
     shown, each form's note names, in one line, every file the form writes,
-    by its path from the model folder (ruling R64 of the model folder's
-    layout; AMD-MI-002 §6a rule 2): "add stage" names declaration/, where
+    by its path from the model folder: "add stage" names declaration/, where
     it writes the stage, the recipe declaration/spec.yml, the period file
     chosen, the note following the choice, and answers.yml; "add period"
     names the period file it writes, declaration/trellis.yml and
@@ -1625,7 +1676,7 @@ def test_add_stage_and_add_period_name_every_file_they_write(repository, app_sta
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     save_added(created.folder, creation.add_period(created.folder, "young", ["cons", "disc"]))
     creation.create_variant(created.folder, "two-stages", "spec.yml")
-    app_state(created.folder)
+    open_in_app(created.folder)
     app.source.value = None
     app.open_file("declaration/spec.two-stages.yml")
     # the forms' notes with answers.yml and, after it is removed, without it
@@ -1733,7 +1784,7 @@ def test_new_stage_answers_the_empty_stage_and_the_recipe_s_row(tmp_path):
     stage_path = "declaration/stages/buyer/buyer.bl"
     elaborated = model.elaborate_buffer(BUYER_STAGE, stage_path)
     assert model.loop_state(elaborated) == "parsed, refused"
-    assert list(elaborated.stage.fields()) == []
+    assert list(elaborated.stage.variables()) == []
     spans = source_spans(BUYER_STAGE, stage_path)
     headers = model.header_pairs(spans, BUYER_STAGE)
     groups = model.classification(elaborated.stage, spans, headers=headers)
@@ -1828,7 +1879,7 @@ def test_new_source_file_answers_the_empty_file_of_each_kind_at_its_place(tmp_pa
 
 
 def test_new_stage_from_the_folder_bar_writes_the_stage_and_opens_it(
-    scratch_folder, tmp_path, app_state
+    scratch_folder, tmp_path, open_in_app
 ):
     """K-D7 (plan, Task 9): the folder's bar holds `new stage`, after `new
     trellis` and the `+` of `new variant`, where the folder holds the
@@ -1844,86 +1895,81 @@ def test_new_stage_from_the_folder_bar_writes_the_stage_and_opens_it(
     nothing is written."""
     plain = tmp_path / "plain"
     plain.mkdir()
-    app_state(plain)
+    open_in_app(plain)
     _, rendered = solara.render(app.FolderActions(), handle_error=False)
     try:
         assert not rendered.find(v.Html, class_="bl-new-stage").widgets
     finally:
         rendered.close()
-    app_state(scratch_folder)
+    open_in_app(scratch_folder)
     app.source.value = None
     stage = "declaration/stages/buyer/buyer.bl"
+    _, rendered = solara.render(app.FolderActions(), handle_error=False)
     try:
-        _, rendered = solara.render(app.FolderActions(), handle_error=False)
-        try:
-            labels = [
-                button.attributes["label"]
-                for button in rendered.find(v.Html, tag="vscode-toolbar-button").widgets
-            ]
-            assert labels == ["New trellis", "New variant", "New stage"]
-            rendered.find(v.Html, class_="bl-new-stage").widget.fire_event("click", {})
-        finally:
-            rendered.close()
-        assert app.form_open.value == "new stage"
-        before = file_bytes(scratch_folder)
-        _, rendered = solara.render(app.NewStageForm(), handle_error=False)
-        try:
-            note = rendered.find(v.Html, class_="bl-form-note").widget
-            assert note.children == [
-                "writes declaration/stages/<key>/<key>.bl and adds the stage to "
-                "declaration/spec.yml"
-            ]
-            enter_text(rendered, "Stage key", "buyer")
-            press_words(rendered, "Write the stage")
-        finally:
-            rendered.close()
-        assert (app.form_error.value, app.form_open.value, app.gesturing.value) == ("", None, None)
-        after = file_bytes(scratch_folder)
-        row = f"  buyer: {creation.recipe_row('buyer')}\n"
-        assert {path: after[path] for path in before if path != RECIPE_FILE} == {
-            path: text for path, text in before.items() if path != RECIPE_FILE
-        }
-        assert after[RECIPE_FILE].decode("utf-8") == before[RECIPE_FILE].decode("utf-8") + row
-        assert sorted(set(after) - set(before)) == [stage]
-        assert after[stage].decode("utf-8") == BUYER_STAGE
-        assert app.unsaved_texts() == {}
-        assert app.buffers.value[RECIPE_FILE]["text"].endswith(row)
-        assert app.gesture_note.value["sentence"] == (
-            "spec.yml, stages: buyer written; new: stages/buyer/buyer.bl"
-        )
-        assert app.open_path.value == stage
-        app.open_form("new stage")
-        app.submit_new_stage("buyer")
-        held = app.buffers.value[stage]
-        editor = {"path": stage, "text": held["text"], "revision": held["document_revision"]}
-        app.on_change(editor)
-        assert (app.form_error.value, app.form_open.value) == (
-            "declaration/stages/buyer/ exists",
-            "new stage",
-        )
-        assert file_bytes(scratch_folder) == after
-        # the recipe's buffer holding unsaved text, which the save would write
-        held = app.buffers.value[RECIPE_FILE]
-        app.buffers.value = {
-            **app.buffers.value,
-            RECIPE_FILE: {**held, "text": held["text"] + "# typed\n"},
-        }
-        app.submit_new_stage("seller")
-        app.on_change(editor)
-        assert (app.form_error.value, app.form_open.value) == (
-            f"{RECIPE_FILE} holds unsaved text",
-            "new stage",
-        )
-        assert file_bytes(scratch_folder) == after
+        labels = [
+            button.attributes["label"]
+            for button in rendered.find(v.Html, tag="vscode-toolbar-button").widgets
+        ]
+        assert labels == ["New trellis", "New variant", "New stage"]
+        rendered.find(v.Html, class_="bl-new-stage").widget.fire_event("click", {})
     finally:
-        clear_gesture_state()
-        clear_trellis_state()
-        app.sources.value, app.tree.value = [], []
+        rendered.close()
+    assert app.form_open.value == "new stage"
+    before = file_bytes(scratch_folder)
+    _, rendered = solara.render(app.NewStageForm(), handle_error=False)
+    try:
+        note = rendered.find(v.Html, class_="bl-form-note").widget
+        assert note.children == [
+            "writes declaration/stages/<key>/<key>.bl and adds the stage to "
+                "declaration/spec.yml"
+        ]
+        enter_text(rendered, "Stage key", "buyer")
+        press_words(rendered, "Write the stage")
+    finally:
+        rendered.close()
+    assert (app.form_error.value, app.form_open.value, app.gesturing.value) == ("", None, None)
+    after = file_bytes(scratch_folder)
+    row = f"  buyer: {creation.recipe_row('buyer')}\n"
+    assert {path: after[path] for path in before if path != RECIPE_FILE} == {
+        path: text for path, text in before.items() if path != RECIPE_FILE
+    }
+    assert after[RECIPE_FILE].decode("utf-8") == before[RECIPE_FILE].decode("utf-8") + row
+    assert sorted(set(after) - set(before)) == [stage]
+    assert after[stage].decode("utf-8") == BUYER_STAGE
+    assert app.unsaved_texts() == {}
+    assert app.buffers.value[RECIPE_FILE]["text"].endswith(row)
+    assert app.gesture_note.value["sentence"] == (
+        "spec.yml, stages: buyer written; new: stages/buyer/buyer.bl"
+    )
+    assert app.open_path.value == stage
+    app.open_form("new stage")
+    app.submit_new_stage("buyer")
+    held = app.buffers.value[stage]
+    editor = {"path": stage, "text": held["text"], "revision": held["document_revision"]}
+    app.on_change(editor)
+    assert (app.form_error.value, app.form_open.value) == (
+        "declaration/stages/buyer/ exists",
+        "new stage",
+    )
+    assert file_bytes(scratch_folder) == after
+    # the recipe's buffer holding unsaved text, which the save would write
+    held = app.buffers.value[RECIPE_FILE]
+    app.buffers.value = {
+        **app.buffers.value,
+        RECIPE_FILE: {**held, "text": held["text"] + "# typed\n"},
+    }
+    app.submit_new_stage("seller")
+    app.on_change(editor)
+    assert (app.form_error.value, app.form_open.value) == (
+        f"{RECIPE_FILE} holds unsaved text",
+        "new stage",
+    )
+    assert file_bytes(scratch_folder) == after
 
 
-def test_new_stage_refuses_a_changed_period_before_writing(tmp_path, app_state, monkeypatch):
+def test_new_stage_refuses_a_changed_period_before_writing(tmp_path, open_in_app, monkeypatch):
     folder = creation.create_trellis(tmp_path, "inventory", [], "year", 2).folder
-    app_state(folder)
+    open_in_app(folder)
     path = "declaration/period.yml"
     period = folder / path
     recipe = folder / RECIPE_FILE
@@ -1939,33 +1985,29 @@ def test_new_stage_refuses_a_changed_period_before_writing(tmp_path, app_state, 
         return added
 
     monkeypatch.setattr(creation, "new_stage", changed_after)
-    try:
-        app.open_form("new stage")
-        app.submit_new_stage("inventory", "period.yml")
-        answer = {"path": path, "revision": editor["document_revision"]}
-        app.on_change({**answer, "text": editor["text"]})
+    app.open_form("new stage")
+    app.submit_new_stage("inventory", "period.yml")
+    answer = {"path": path, "revision": editor["document_revision"]}
+    app.on_change({**answer, "text": editor["text"]})
+    app.on_applied({**answer, "n": app.edit_request.value["n"], "applied": True})
+    if app.gesturing.value is not None:
         app.on_applied({**answer, "n": app.edit_request.value["n"], "applied": True})
-        if app.gesturing.value is not None:
-            app.on_applied({**answer, "n": app.edit_request.value["n"], "applied": True})
-        assert app.form_open.value == "new stage"
-        assert path in app.form_error.value
-        assert recipe.read_bytes() == original
-        assert period.read_text(encoding="utf-8") == other
-        assert not (folder / "declaration/stages/inventory").exists()
-    finally:
-        clear_gesture_state()
-        clear_trellis_state()
+    assert app.form_open.value == "new stage"
+    assert path in app.form_error.value
+    assert recipe.read_bytes() == original
+    assert period.read_text(encoding="utf-8") == other
+    assert not (folder / "declaration/stages/inventory").exists()
 
 
 def test_l_17_new_stage_opens_the_unsaved_file_if_it_changes_during_the_write(
-    scratch_folder, app_state, monkeypatch
+    scratch_folder, open_in_app, monkeypatch
 ):
     """Unit L, Task 17 (unit L's final judgment, §6 item 6): where the
     recipe changes on disk after `new stage` applied its row to the
     recipe's buffer and before the save, as a write by another program
     changes it, the recipe on disk keeps the other program's text. The
     editor opens the unsaved recipe and the status says the stage exists."""
-    app_state(scratch_folder)
+    open_in_app(scratch_folder)
     app.source.value = None
     written = scratch_folder / RECIPE_FILE
     other = written.read_text(encoding="utf-8") + "# written by another program\n"
@@ -1977,29 +2019,23 @@ def test_l_17_new_stage_opens_the_unsaved_file_if_it_changes_during_the_write(
         return failed
 
     monkeypatch.setattr(app, "apply_edits", changed_after)
-    try:
-        app.open_form("new stage")
-        app.submit_new_stage("buyer")
-        assert app.form_open.value is None
-        assert app.gesturing.value is None
-        assert app.open_path.value == RECIPE_FILE
-        stage = "declaration/stages/buyer/buyer.bl"
-        assert (scratch_folder / stage).is_file()
-        assert stage in app.gesture_note.value["sentence"]
-        assert f"{RECIPE_FILE}: the file changed on disk" in app.gesture_note.value["sentence"]
-        assert written.read_text(encoding="utf-8") == other
-        held = app.buffers.value[RECIPE_FILE]
-        assert held["text"].endswith(f"  buyer: {creation.recipe_row('buyer')}\n")
-        assert RECIPE_FILE in app._dirty_paths()
-    finally:
-        app.close_form()
-        clear_gesture_state()
-        clear_trellis_state()
-        app.sources.value, app.tree.value = [], []
+    app.open_form("new stage")
+    app.submit_new_stage("buyer")
+    assert app.form_open.value is None
+    assert app.gesturing.value is None
+    assert app.open_path.value == RECIPE_FILE
+    stage = "declaration/stages/buyer/buyer.bl"
+    assert (scratch_folder / stage).is_file()
+    assert stage in app.gesture_note.value["sentence"]
+    assert f"{RECIPE_FILE}: the file changed on disk" in app.gesture_note.value["sentence"]
+    assert written.read_text(encoding="utf-8") == other
+    held = app.buffers.value[RECIPE_FILE]
+    assert held["text"].endswith(f"  buyer: {creation.recipe_row('buyer')}\n")
+    assert RECIPE_FILE in app._dirty_paths()
 
 
 def test_new_file_in_a_slot_s_cell_writes_the_empty_file_and_fills_the_slot(
-    scratch_lifecycle, app_state
+    scratch_lifecycle, open_in_app
 ):
     """K-D7 (plan, Task 9), on the Recipe tab of unit M's Task 10 (AAS,
     M-D17; design pass 9 §§3 and 4): in the lifecycle registry's recipe,
@@ -2022,74 +2058,67 @@ def test_new_file_in_a_slot_s_cell_writes_the_empty_file_and_fills_the_slot(
     address = "stages.disc.settings.all[0]"
     recipe = scratch_lifecycle / RECIPE_FILE
     original = recipe.read_text(encoding="utf-8")
-    app_state(scratch_lifecycle)
+    open_in_app(scratch_lifecycle)
     app.source.value = shown
     app.view_mode.value = "trellis"
+    app.run_trellis()
+    _, rendered = solara.render(app.RecipeRegion(), handle_error=False)
     try:
-        app.run_trellis()
-        _, rendered = solara.render(app.RecipeRegion(), handle_error=False)
-        try:
-            assert rendered.find(v.Html, class_="bl-new-file").widgets == []
-            open_rendered_recipe_row(rendered, "disc")
-            (button,) = rendered.find(v.Html, class_="bl-new-file").widgets
-            assert (
-                button.tag,
-                button.attributes["label"],
-                button.attributes["title"],
-                button.attributes["data-address"],
-            ) == ("vscode-toolbar-button", "New file", f"Write {settings}", address)
-            # the recipe's buffer no longer writes the slot
-            on_disk = model.read_file(folder, RECIPE_FILE)
-            changed = original.replace("[$disc_settings]", "[settings/disc]")
-            app.buffers.value = {
-                RECIPE_FILE: {
-                    "text": changed,
-                    "revision": 1,
-                    "digest": on_disk.digest,
-                    "document": changed,
-                    "document_revision": 1,
-                }
+        assert rendered.find(v.Html, class_="bl-new-file").widgets == []
+        open_rendered_recipe_row(rendered, "disc")
+        (button,) = rendered.find(v.Html, class_="bl-new-file").widgets
+        assert (
+            button.tag,
+            button.attributes["label"],
+            button.attributes["title"],
+            button.attributes["data-address"],
+        ) == ("vscode-toolbar-button", "New file", f"Write {settings}", address)
+        # the recipe's buffer no longer writes the slot
+        on_disk = model.read_file(folder, RECIPE_FILE)
+        changed = original.replace("[$disc_settings]", "[settings/disc]")
+        app.buffers.value = {
+            RECIPE_FILE: {
+                "text": changed,
+                "revision": 1,
+                "digest": on_disk.digest,
+                "document": changed,
+                "document_revision": 1,
             }
-            before = file_bytes(scratch_lifecycle)
-            button.fire_event("click", {})
-            refused = app.choice_refusal.value
-            assert (refused["sentence"], refused["address"], refused["control"]) == (
-                f"the file no longer writes $disc_settings at {address}",
-                address,
-                "new file",
-            )
-            marked = "bl-new-file bl-refusal-mark"
-            assert rendered.find(v.Html, class_=marked).widget
-            assert file_bytes(scratch_lifecycle) == before
-            assert app.buffers.value[RECIPE_FILE]["text"] == changed
-            app.buffers.value, app.choice_refusal.value = {}, None
-            new_file = rendered.find(v.Html, class_="bl-new-file").widget
-            new_file.fire_event("click", {})
-        finally:
-            rendered.close()
-        assert app.choice_refusal.value is None
-        assert (scratch_lifecycle / settings).read_text(encoding="utf-8") == "settings: {}\n"
-        written = app.buffers.value[RECIPE_FILE]["text"]
-        assert entry_value(written, address) == "settings/disc"
-        assert written == original.replace("[$disc_settings]", "[settings/disc]")
-        assert recipe.read_text(encoding="utf-8") == original
-        assert app.open_path.value == settings
-        # the slot's file now stands, and the entries of cons and port are
-        # no slots
-        app.open_path.value, app.buffers.value = None, {}
-        _, rendered = solara.render(app.RecipeRegion(), handle_error=False)
-        try:
-            for key in ("disc", "cons", "port"):
-                open_rendered_recipe_row(rendered, key)
-                assert rendered.find(v.Html, class_="bl-new-file").widgets == [], key
-        finally:
-            rendered.close()
+        }
+        before = file_bytes(scratch_lifecycle)
+        button.fire_event("click", {})
+        refused = app.choice_refusal.value
+        assert (refused["sentence"], refused["address"], refused["control"]) == (
+            f"the file no longer writes $disc_settings at {address}",
+            address,
+            "new file",
+        )
+        marked = "bl-new-file bl-refusal-mark"
+        assert rendered.find(v.Html, class_=marked).widget
+        assert file_bytes(scratch_lifecycle) == before
+        assert app.buffers.value[RECIPE_FILE]["text"] == changed
+        app.buffers.value, app.choice_refusal.value = {}, None
+        new_file = rendered.find(v.Html, class_="bl-new-file").widget
+        new_file.fire_event("click", {})
     finally:
-        clear_gesture_state()
-        clear_trellis_state()
-        app.source.value, app.buffers.value, app.open_path.value = None, {}, None
-        app.choice_refusal.value, app.view_mode.value = None, "stage"
-        app.sources.value, app.tree.value, app.rebind.value = [], [], 0
+        rendered.close()
+    assert app.choice_refusal.value is None
+    assert (scratch_lifecycle / settings).read_text(encoding="utf-8") == "settings: {}\n"
+    written = app.buffers.value[RECIPE_FILE]["text"]
+    assert entry_value(written, address) == "settings/disc"
+    assert written == original.replace("[$disc_settings]", "[settings/disc]")
+    assert recipe.read_text(encoding="utf-8") == original
+    assert app.open_path.value == settings
+    # the slot's file now stands, and the entries of cons and port are
+    # no slots
+    app.open_path.value, app.buffers.value = None, {}
+    _, rendered = solara.render(app.RecipeRegion(), handle_error=False)
+    try:
+        for key in ("disc", "cons", "port"):
+            open_rendered_recipe_row(rendered, key)
+            assert rendered.find(v.Html, class_="bl-new-file").widgets == [], key
+    finally:
+        rendered.close()
 
 
 # --- a period added between two periods (spec 0.4 §3.6; unit J, Task 12) ---
@@ -3380,7 +3409,7 @@ def test_new_variant_copies_each_period_file_and_stays_apart_from_its_source(rep
 
 
 def test_new_variant_from_the_page_writes_the_variant_and_opens_its_recipe(
-    scratch_pension, tmp_path, app_state
+    scratch_pension, tmp_path, open_in_app
 ):
     """The folder's bar holds `new variant` where the folder holds
     declaration/spec.yml and not elsewhere. Its one-line form, given the
@@ -3392,13 +3421,13 @@ def test_new_variant_from_the_page_writes_the_variant_and_opens_its_recipe(
     list of §3 shows the variant beside the first")."""
     plain = tmp_path / "plain"
     plain.mkdir()
-    app_state(plain)
+    open_in_app(plain)
     _, rendered = solara.render(app.FolderActions(), handle_error=False)
     try:
         assert not rendered.find(v.Html, class_="bl-new-variant").widgets
     finally:
         rendered.close()
-    app_state(scratch_pension)
+    open_in_app(scratch_pension)
     _, rendered = solara.render(app.FolderActions(), handle_error=False)
     try:
         rendered.find(v.Html, class_="bl-new-variant").widget.fire_event("click", {})
@@ -3412,29 +3441,25 @@ def test_new_variant_from_the_page_writes_the_variant_and_opens_its_recipe(
         press_words(rendered, "Write the variant")
     finally:
         rendered.close()
-    try:
-        assert (app.form_error.value, app.form_open.value) == ("", None)
-        roles = {path: entry["role"] for path, entry in tree_entries(app.tree.value).items()}
-        assert [roles.get(path) for path in VARIANT_FILES] == ["recipe", "trellis", "period"]
-        assert app.open_path.value == "declaration/spec.two-stages.yml"
-        variant = Source("recipe", "declaration/spec.two-stages.yml")
-        assert app.sources.value == [Source("recipe", "declaration/spec.yml"), variant]
-        assert (app.source.value, app.view_mode.value) == (variant, "trellis")
-    finally:
-        # the bar's text, the restriction and the window's own text of the
-        # bar, which the variant's trellis of fifteen periods opens with
-        app.restriction.value, app.restriction_text.value = None, ""
-        app.restriction_opening.value = ""
+    assert (app.form_error.value, app.form_open.value) == ("", None)
+    roles = {path: entry["role"] for path, entry in tree_entries(app.tree.value).items()}
+    assert [roles.get(path) for path in VARIANT_FILES] == ["recipe", "trellis", "period"]
+    assert app.open_path.value == "declaration/spec.two-stages.yml"
+    variant = Source("recipe", "declaration/spec.two-stages.yml")
+    assert app.sources.value == [Source("recipe", "declaration/spec.yml"), variant]
+    assert (app.source.value, app.view_mode.value) == (variant, "trellis")
 
 
-def test_new_variant_refuses_while_a_file_it_copies_holds_unsaved_text(scratch_pension, app_state):
+def test_new_variant_refuses_while_a_file_it_copies_holds_unsaved_text(
+    scratch_pension, open_in_app
+):
     """While the buffer of the recipe the variant copies, declaration/spec.yml,
     holds unsaved text, the form "new variant" is refused in one line
     naming the file, and nothing is written, since the variant copies the
     files on disk; the buffer keeps its text (spec 0.3 §4, new variant;
     §2.2 rule 3)."""
     recipe = "declaration/spec.yml"
-    app_state(scratch_pension)
+    open_in_app(scratch_pension)
     app.open_file(recipe)
     held = app.buffers.value[recipe]
     app.buffers.value = {recipe: {**held, "text": held["text"] + "# typed\n"}}
@@ -3501,9 +3526,9 @@ def test_independent_variant_refuses_an_unsupported_source_before_writing(scratc
     assert file_bytes(scratch_folder) == before
 
 
-def test_independent_variant_refuses_dirty_binding_before_writing(scratch_folder, app_state):
+def test_independent_variant_refuses_dirty_binding_before_writing(scratch_folder, open_in_app):
     path = "declaration/calibration/portfolio.yml"
-    app_state(scratch_folder)
+    open_in_app(scratch_folder)
     app.open_file(path)
     held = app.buffers.value[path]
     app.buffers.value = {path: {**held, "text": held["text"] + "# typed\n"}}
@@ -3624,8 +3649,8 @@ def test_l_13_a_refused_corpus_file_is_listed_with_its_rule_and_the_others_offer
     tmp_path, monkeypatch
 ):
     """Unit L, Task 13 (defect 1 of the UX simulation): the templates are
-    read per entry of TEMPLATE_SOURCES, so that with the portfolio model's
-    cons.bl refused under `output-defined` the entries are the eight in
+    read per entry of TEMPLATE_SOURCES, so that with cons-port's cons.bl
+    refused under `output-defined` the entries are the eight in
     their order, `cons` the one refused, with the package's sentence, its
     rule and the stage file refused, and the seven others are the templates
     offered, `template_of` refusing the id of `cons`; a second reading
@@ -3635,13 +3660,13 @@ def test_l_13_a_refused_corpus_file_is_listed_with_its_rule_and_the_others_offer
     entries alone, each with the reader's sentence."""
     corpus = refused_corpus(tmp_path / "corpus")
     monkeypatch.setattr(creation, "CORPUS", corpus)
-    cons_file = corpus / "portfolio-choice/declaration/stages/cons/cons.bl"
+    cons_file = corpus / "cons-port/declaration/stages/cons/cons.bl"
     entries = creation.template_entries()
     assert [entry.id for entry in entries] == TEMPLATE_IDS
     (refused,) = [entry for entry in entries if isinstance(entry, creation.RefusedTemplate)]
     assert (refused.id, refused.key, refused.rule) == (CONS_ID, "cons", "output-defined")
     assert refused.file == cons_file.resolve()
-    assert "declares output 'cons:dcsn:c'" in refused.sentence
+    assert "the header of block 'policy' lists c on its output side" in refused.sentence
     assert [template.id for template in creation.stage_templates()] == [
         template_id for template_id in TEMPLATE_IDS if template_id != CONS_ID
     ]
@@ -3651,9 +3676,7 @@ def test_l_13_a_refused_corpus_file_is_listed_with_its_rule_and_the_others_offer
     assert all(first is second for first, second in zip(entries, again, strict=True))
 
     # the stage file written correct is read again at the next reading
-    cons_file.write_text(
-        (PORTFOLIO / "stages/cons/cons.bl").read_text(encoding="utf-8"), encoding="utf-8"
-    )
+    cons_file.write_text(DEMONSTRATION_CONS_FILE.read_text(encoding="utf-8"), encoding="utf-8")
     cons = creation.template_of(CONS_ID)
     assert (cons.key, cons.calibration) == ("cons", ("ρ",))
 
@@ -3673,14 +3696,14 @@ def test_l_13_an_exception_of_the_package_refuses_its_own_entries_and_the_others
     """Unit L, Task 13 (unit L's final judgment, §6 item 7): an exception of
     no class of the package's refusals, as the KeyError the elaborator
     raises for an unresolved semantic input, refuses the entries whose
-    reading raised it, as Python prints the exception and under the rule
-    `package-exception`, and the other entries are offered: raised by the
+    reading raised it, as Python prints the exception and with no rule,
+    and the other entries are offered: raised by the
     reading of the pension model's recipe, its four entries; raised by the
     reading of the stage file of `noport`, that entry alone."""
     corpus = refused_corpus(tmp_path / "corpus")
     monkeypatch.setattr(creation, "CORPUS", corpus)
     pension = (corpus / "pension-retirement/declaration/spec.yml").resolve()
-    noport = (corpus / "portfolio-choice/declaration/stages/noport/noport.bl").resolve()
+    noport = (corpus / "cons-port/declaration/stages/noport/noport.bl").resolve()
     load_recipe, load_stage = creation.load_recipe, creation.load_stage
     raised = KeyError("unresolved semantic input at dcsn_to_cntn.contributions")
 
@@ -3706,8 +3729,8 @@ def test_l_13_an_exception_of_the_package_refuses_its_own_entries_and_the_others
     }
     assert refused.pop(CONS_ID)[0] == "output-defined"
     assert refused == {
-        NOPORT_ID: ("package-exception", sentence, noport),
-        **{each: ("package-exception", sentence, pension) for each in TEMPLATE_IDS[4:]},
+        NOPORT_ID: (None, sentence, noport),
+        **{each: (None, sentence, pension) for each in TEMPLATE_IDS[4:]},
     }
     assert [template.id for template in creation.stage_templates()] == [PORT_ID, DISC_ID]
 
@@ -3764,8 +3787,52 @@ def test_l_13_new_trellis_refuses_a_parent_that_is_no_folder_or_lies_in_a_model_
     assert sorted(path.relative_to(tmp_path) for path in tmp_path.rglob("*")) == before
 
 
+def test_a_named_resources_folder_gives_the_templates_and_the_shortcuts(tmp_path):
+    resources = tmp_path / "resources folder"
+    # each application's declaration folder and the page that gives its title
+    for name, page in (("cons-port", "README.md"), ("pension-retirement", "economics.md")):
+        shutil.copytree(
+            ROOT / "applications" / name / "declaration",
+            resources / "applications" / name / "declaration",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        shutil.copyfile(
+            ROOT / "applications" / name / page, resources / "applications" / name / page
+        )
+    snippets = Path("editor/dynspec-vscode/snippets/dynspec.json")
+    (resources / snippets).parent.mkdir(parents=True)
+    shutil.copyfile(ROOT / snippets, resources / snippets)
+    reading = (
+        "import json\n"
+        "from bellman_workbench import creation, model\n"
+        "print(json.dumps({\n"
+        "    'templates': [\n"
+        "        [entry.id, str(entry.stage), entry.model, entry.key, list(entry.calibration)]\n"
+        "        for entry in creation.template_entries()\n"
+        "    ],\n"
+        "    'snippets': str(model.SNIPPETS),\n"
+        "    'shortcuts': model.unicode_shortcuts(),\n"
+        "}))\n"
+    )
+    finished = subprocess.run(
+        [sys.executable, "-c", reading],
+        env={**os.environ, "BELLMAN_WORKBENCH_RESOURCES": str(resources)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    answer = json.loads(finished.stdout)
+    assert [row[0] for row in answer["templates"]] == TEMPLATE_IDS
+    assert all(Path(row[1]).is_relative_to(resources) for row in answer["templates"])
+    assert [row[2:] for row in answer["templates"]] == [
+        [entry.model, entry.key, list(entry.calibration)] for entry in creation.template_entries()
+    ]
+    assert Path(answer["snippets"]) == resources / snippets
+    assert answer["shortcuts"] == model.unicode_shortcuts()
+
+
 def test_l_13_the_form_new_trellis_writes_beside_the_open_model_with_one_template_refused(
-    tmp_path, app_state, monkeypatch
+    tmp_path, open_in_app, monkeypatch
 ):
     """Unit L, Task 13 (defects 1, 15 and 26; design pass 4 §3): over a copy
     of the durables model with the corpus's cons.bl refused, the form `new
@@ -3783,7 +3850,7 @@ def test_l_13_the_form_new_trellis_writes_beside_the_open_model_with_one_templat
     models = tmp_path / "models"
     durables = repository_copy(DURABLES, models / "durables")
     before = file_bytes(durables)
-    app_state(durables)
+    open_in_app(durables)
     app.open_form("new trellis")
 
     def submit():
@@ -3797,9 +3864,9 @@ def test_l_13_the_form_new_trellis_writes_beside_the_open_model_with_one_templat
         rows = rendered.find(v.Html, class_="bl-template-refused").widgets
         assert [row.attributes["data-template"] for row in rows] == [CONS_ID]
         texts = [part.children[0] for part in rows[0].children if part.tag == "span"]
-        assert texts == ["cons", "portfolio-choice", "refused · output-defined"]
+        assert texts == ["cons", "cons-port", "refused · output-defined"]
         hover = rows[0].attributes["title"]
-        assert "declares output 'cons:dcsn:c'" in hover and "rule output-defined" in hover
+        assert "lists c on its output side" in hover and "rule output-defined" in hover
         assert str(corpus) not in hover
         listed = [
             widget.attributes["data-template"]
@@ -3814,30 +3881,20 @@ def test_l_13_the_form_new_trellis_writes_beside_the_open_model_with_one_templat
     finally:
         rendered.close()
     created = (models / "pension-model").resolve()
-    try:
-        assert app.form_error.value == ""
-        assert app.tab_folder.value.root == created
-        assert app.open_path.value == "declaration/spec.yml"
-        assert app.form_open.value is None
-        assert sorted(
-            path.relative_to(created).as_posix()
-            for path in created.rglob("*")
-            if path.is_file() and ".git" not in path.relative_to(created).parts
-        ) == list(EMPTY_FOLDER_FILES)
-        assert file_bytes(durables) == before
-    finally:
-        # the new folder's source, its trellis's state and its tree, which
-        # opening it set and `app_state` does not clear, cleared, so that a
-        # later test of the process starts with no source (unit L's final
-        # judgment, §6 item 5)
-        clear_trellis_state()
-        app.sources.value, app.tree.value, app.git_line.value = [], [], ""
-        app.folder_read.value = False
-        app.commit_message.value = ""
+    assert app.form_error.value == ""
+    assert app.tab_folder.value.root == created
+    assert app.open_path.value == "declaration/spec.yml"
+    assert app.form_open.value is None
+    assert sorted(
+        path.relative_to(created).as_posix()
+        for path in created.rglob("*")
+        if path.is_file() and ".git" not in path.relative_to(created).parts
+    ) == list(EMPTY_FOLDER_FILES)
+    assert file_bytes(durables) == before
 
 
 def test_l_13_the_form_new_trellis_draws_a_refusal_under_the_field_it_concerns(
-    tmp_path, app_state, monkeypatch
+    tmp_path, open_in_app, monkeypatch
 ):
     """Unit L, Task 13 (design pass 4 §2; unit L's final judgment, §6 item
     10): the form `new trellis` draws its one refusal under the field the
@@ -3851,7 +3908,7 @@ def test_l_13_the_form_new_trellis_draws_a_refusal_under_the_field_it_concerns(
     models = tmp_path / "models"
     durables = repository_copy(DURABLES, models / "durables")
     before = sorted(path.relative_to(models) for path in models.rglob("*"))
-    app_state(durables)
+    open_in_app(durables)
     app.open_form("new trellis")
     _, rendered = solara.render(app.NewTrellisForm(), handle_error=False)
 
@@ -3906,8 +3963,9 @@ def test_l_13_the_form_new_trellis_draws_a_refusal_under_the_field_it_concerns(
     assert sorted(path.relative_to(models) for path in models.rglob("*")) == before
 
 
+@pytest.mark.complete_set
 def test_l_13_a_variant_s_labels_come_from_its_own_recipe_and_its_form_names_the_registry(
-    scratch_durables, app_state, own_cache_folder
+    scratch_durables, open_in_app, own_cache_folder
 ):
     """Unit L, Task 13 (defect 19): the form `new variant` over the durables
     model, whose recipe holds a `registry` block, names under its note the
@@ -3924,7 +3982,7 @@ def test_l_13_a_variant_s_labels_come_from_its_own_recipe_and_its_form_names_the
     source.write_text(
         text + "\nregistry: {calibration: [calibration/wage_schedule]}\n", encoding="utf-8"
     )
-    app_state(copy)
+    open_in_app(copy)
     previous_source = app.source.value
     app.source.value = Source("recipe", "declaration/spec.yml")
     app.open_form("new variant")
@@ -4169,9 +4227,9 @@ def test_l_25_the_tree_offers_the_period_files_and_stage_folders_nothing_names(
     row names, and no folder or period file a recipe or a trellis file
     names; `stages/port/` once neither the recipe's unsaved text nor its
     text on disk names it, the disk's text naming it until then
-    (`deletable`). The durables model's unreferenced disc and retiree_saving
-    stage folders are offered; period.two-stages.yml is offered only after
-    the variant's recipe and trellis file are gone."""
+    (`deletable`). The durables model's unreferenced disc, port, Port2 and
+    retiree_saving stage folders are offered; period.two-stages.yml is
+    offered only after the variant's recipe and trellis file are gone."""
     root = scratch_folder
     held = ("declaration/stages/cons_obs", "declaration/stages/noport")
     assert creation.removable_files(root) == held
@@ -4189,7 +4247,12 @@ def test_l_25_the_tree_offers_the_period_files_and_stage_folders_nothing_names(
     named = ["declaration/stages/port", "declaration/period.yml"]
     assert creation.deletion_names(root, named) == ["stages/port/", "period.yml"]
 
-    unnamed = ("declaration/stages/disc", "declaration/stages/retiree_saving")
+    unnamed = (
+        "declaration/stages/Port2",
+        "declaration/stages/disc",
+        "declaration/stages/port",
+        "declaration/stages/retiree_saving",
+    )
     assert creation.removable_files(scratch_durables) == unnamed
     for name in ("spec.two-stages.yml", "trellis.two-stages.yml"):
         (scratch_durables / "declaration" / name).unlink()

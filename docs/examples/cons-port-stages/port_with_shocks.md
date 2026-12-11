@@ -6,12 +6,12 @@ topic: [applications]
 # Port-with-Shocks Model
 
 > [!note] Source
-> The YAML stages of this page are the earlier form of the portfolio–consumption model, kept as recorded sources of its fixed reference under [`applications/cons-port/reference/legacy/syntax/`](https://github.com/econ-ark/bellman/tree/main/applications/cons-port/reference/legacy/syntax). The model's current stage files are the `.bl` files under `applications/cons-port/declaration/stages/`, written with the maximization alone, and its recipes and trellis files stand beside them in `applications/cons-port/declaration/` ([Model directory layout](../../Bellman-Sym/reference/model-directory-layout.md)).
+> The YAML files of this page are the earlier dolo-plus form of the portfolio–consumption model, the library `port-with-shocks/library/`, which was removed from the repository on 13 September 2026; the page quotes its three period files without their comments. Copies of the stage and period files, kept as recorded sources of the model's fixed reference, stand under [`applications/cons-port/reference/legacy/syntax/`](https://github.com/econ-ark/bellman/tree/main/applications/cons-port/reference/legacy/syntax) in a later form: their stage files write the equations in later blocks, all three period files write the connector `{a: k}`, and the comments of `cons_period.yaml` and `port_cons_period.yaml` read the list of stages as the backward solve order, with consumption first in forward time. This page reads each list in forward order, as the folder's README does and as the current trellis files of the model order the same stages. The model's current stage files are the `.bl` files under `applications/cons-port/declaration/stages/`, written with the maximization alone, and its recipes and trellis files stand beside them in `applications/cons-port/declaration/` ([Model directory layout](../../Bellman-Sym/reference/model-directory-layout.md)).
 > Earlier reference notebook: `applications/cons-port/notebooks/port-cons/solve_port_cons_ffp.ipynb`
 
-**A modular lifecycle model with portfolio choice and correlated shocks.**
+**A modular lifecycle model with portfolio choice and shocks to income and to the risky return.**
 
-This example demonstrates how dolo-plus stages compose into different period configurations, showing the power of modular stage-based specification.
+This example shows how the stages of the earlier dolo-plus form compose into three period configurations.
 
 ## Model Overview
 
@@ -30,11 +30,11 @@ The port-with-shocks model separates three concerns:
 2. **Portfolio allocation** (`port_stage`): Allocates wealth before shocks resolve
 3. **Consumption choice** (`cons_stage`): Optimizes consumption given cash-on-hand
 
-By combining these stages differently, we get distinct economic models from the same building blocks.
+Combining these stages in different orders gives different period configurations from the same building blocks.
 
 ## Stages
 
-| Stage | Type | Decision | Prestate → Poststate |
+| Stage | Type | Decision | Arrival → Continuation |
 |-------|------|----------|----------------------|
 | `noport_stage` | Shock realization | None | `k → m` via `m = k*R + θ` |
 | `port_stage` | Portfolio | `ς` (continuous) | `k → m` via `m = k*(ς*Ψ + (1-ς)*R) + θ` |
@@ -50,9 +50,9 @@ k ──[θ shock]──▶ m = k*R + θ
 
 | Symbol | Role |
 |--------|------|
-| `k` | Investable assets (prestate) |
+| `k` | Investable assets (arrival state) |
 | `θ` | Transitory income shock |
-| `m` | Cash-on-hand (poststate) |
+| `m` | Cash on hand (continuation state) |
 
 ### port_stage (Portfolio Choice)
 
@@ -64,10 +64,10 @@ k ──[choose ς]──[Ψ,θ shocks]──▶ m = k*(ς*Ψ + (1-ς)*R) + θ
 
 | Symbol | Role |
 |--------|------|
-| `k` | Investable assets (prestate) |
+| `k` | Investable assets (arrival state) |
 | `ς` | Risky share (control) |
 | `Ψ, θ` | Return and income shocks |
-| `m` | Cash-on-hand (poststate) |
+| `m` | Cash on hand (continuation state) |
 
 ### cons_stage (Consumption)
 
@@ -79,9 +79,9 @@ m ──[choose c]──▶ a = m - c
 
 | Symbol | Role |
 |--------|------|
-| `m` | Cash-on-hand (prestate) |
+| `m` | Cash on hand (arrival state) |
 | `c` | Consumption (control) |
-| `a` | End-of-period assets (poststate) |
+| `a` | End-of-period assets (continuation state) |
 
 ## Period Configurations
 
@@ -162,7 +162,7 @@ The three period files show how modular stage composition works in practice:
 | `port_cons_period` | port → cons | identity (omitted) | `a → k` |
 | `cons_port_period` | cons → port | `{a: k}` (explicit) | `m → m` (identity) |
 
-**Key observation**: When stage output names match the next stage's input (`m → m`), the connector is identity and is omitted. When they differ (`a → k`), an explicit connector provides the rename. This is the **inter-period connector condition** from the DDSL foundations.
+**Key observation**: When stage output names match the next stage's input (`m → m`), the connector is identity and is omitted. When they differ (`a → k`), an explicit connector provides the rename. In the current language an equal name permits the inference of a connection only when the compatible connection is unique and introduces no cycle; see [Periods](../../Bellman-Sym/06-period.md).
 
 ## Trellis Construction
 
@@ -218,7 +218,7 @@ The `cons_stage` is designed for EGM solution:
 
 ## Files
 
-The YAML files of this page stand, as recorded sources of the fixed reference, under `applications/cons-port/reference/legacy/syntax/`:
+The recorded copies of the YAML files of this page, the recorded sources of the fixed reference, stand under `applications/cons-port/reference/legacy/syntax/`, in the later form described at the head of this page; the folder also holds the discounting stage `disc_stage` and a README. The comments in the tree below give this page's reading of each period file:
 
 ```
 applications/cons-port/reference/legacy/syntax/

@@ -6,7 +6,7 @@ topic: [applications]
 
 # Solving a finite-horizon consumption problem via Stachurski's Slider
 
-This note works through a concrete example — the portfolio-choice and consumption-savings problem over a finite horizon — to show how "order semiconjugate transform" connects a particular ordering of operators within a stage to the dolo solver -- which uses an alternative ordering of operators. 
+This note works through a concrete example — the consumption–savings problem with income risk over a finite horizon, written with the no-portfolio and consumption stages of the portfolio–consumption model — to show how the semiconjugate transform connects a particular ordering of operators within a stage to the dolo solver -- which uses an alternative ordering of operators. 
 
 We begin from the terminal period, build the object we need to iterate on, and show that two natural orderings of the same Bellman operator are semiconjugate. We use this duality relationship to transform one ordering to the other, send it to dolo, and bring it back via the "slider". 
 ## 1. The problem
@@ -18,9 +18,9 @@ Let's start with two equivalent formulations of the same finite-horizon consumpt
 
 Suppose we have technology (code) to solve problem A, but we actually want to solve problem B. On the surface these two views look irreconcilable, and one may retort, "but problem B is totally different and cannot be solved using machinery used to solve problem A". 
 
-However, these two dynamical systems *are related* by **order semiconjugacy** (due to Stachurski and Sargent (2026) and other references): they use the same sub-operators in opposite order.
+However, these two dynamical systems *are related* by **strong semiconjugacy** (Sargent and Stachurski 2026): they use the same sub-operators in opposite order.
 
-Thankfully, Bellman calculus stages can represent both problem A and problem B as stages, and we can see their duality clearly. 
+Stages of the Bellman calculus can represent both problem A and problem B, and the stages make the relation between the two visible. 
 
 ### A. The primal sequence problem with shocks after decision
 
@@ -60,7 +60,7 @@ Solving the finite-horizon problem amounts to computing the iterates $\hat{\math
 
 #### The Bellman equation at the three perches
 
-Map the period into a single stage with the three [perches](../../wiki/perch.md), the information sets arrival, decision and continuation (ADC). The shock $\theta'$ occurs *after* the decision — it is a post-decision shock in $\mathrm{g}_{\sim\succ}$. The three perches carry:
+Map the period into a single stage with three named [perches](../../wiki/perch.md), arrival, decision and continuation (ADC). Arrival and decision here share the same information about cash on hand. The shock $\theta'$ occurs *after* the decision — it is a post-decision shock in $\mathrm{g}_{\sim\succ}$. The three perches carry:
 
 | Perch | Variable | Description |
 |-------|----------|-------------|
@@ -87,11 +87,11 @@ $$
 
 - \(\mathbb{I}\) (decision → arrival): identity, \(\mathrm{v}_\prec(m) = \mathrm{v}_\cdot(m)\).
 
-The full stage operator is just $\mathbb{B}$ (since $\mathbb{I}$ is trivial). With the inter-period connector identifying $m' = m$, this gives exactly (B). The expectation is locked inside $\mathbb{B}$ — inseparable from the maximization.
+The full stage operator is just $\mathbb{B}$ (since $\mathbb{I}$ is trivial). With the inter-period connector identifying $m' = m$, this gives exactly (B). In this stage the expectation is part of $\mathbb{B}$ and is not written as an operator of its own.
 
 #### Factoring the operator
 
-Although $\mathbb{B}$ is monolithic in the ADC, it decomposes analytically into two sub-operators:
+Although $\mathbb{B}$ is a single builder of the stage, it decomposes analytically into two sub-operators:
 
 $$
 (\mathbf{E}\, v)(a) = \mathbb{E}_\theta\bigl[v(aR + \theta)\bigr],
@@ -130,7 +130,7 @@ Each stage is a complete ADC unit with its own perches, transitions, and backwar
 
 We want to iterate Problem B's modular operator $\mathbf{S} = \mathbf{E} \circ \mathbf{M}$ on asset-space values. Problem A's monolithic operator $\hat{\mathbf{S}} = \mathbf{M} \circ \mathbf{E}$ acts on cash-on-hand values — the same sub-operators in reverse order. Stachurski's semiconjugate transform connects the two.
 
-> **Definition** (Stachurski 2009, 2022). Dynamical systems $(V, \mathbf{S})$ and $(\hat V, \hat{\mathbf{S}})$ on posets are *order semiconjugate under $\mathbf{F}, \mathbf{G}$* when there exist order-preserving maps $\mathbf{F} \colon V \to \hat V$ and $\mathbf{G} \colon \hat V \to V$ satisfying
+> **Definition** (Sargent and Stachurski 2026, *Dynamic Programming, Volume II: General States*, §5.2.1). Dynamical systems $(V, \mathbf{S})$ and $(\hat V, \hat{\mathbf{S}})$ on posets are *strongly semiconjugate under $\mathbf{F}, \mathbf{G}$* when there exist maps $\mathbf{F} \colon V \to \hat V$ and $\mathbf{G} \colon \hat V \to V$ satisfying
 >
 > $$
 > \mathbf{S} = \mathbf{G} \circ \mathbf{F}
@@ -138,7 +138,7 @@ We want to iterate Problem B's modular operator $\mathbf{S} = \mathbf{E} \circ \
 > \hat{\mathbf{S}} = \mathbf{F} \circ \mathbf{G}.
 > $$
 
-From this, two commuting identities follow:
+The definition does not require the two maps to preserve order. Their result on order stability adds that requirement: both maps preserve order, or both reverse it. From the definition, two commuting identities follow:
 
 $$
 \mathbf{F} \circ \mathbf{S} = \hat{\mathbf{S}} \circ \mathbf{F}
@@ -178,7 +178,7 @@ Reading right-to-left: apply $\mathbf{M}$ once to the terminal value, iterate $\
 ## 3. The syntax
 
 > [!note] The earlier YAML design
-> Sections 3 and 4 write the stages in the dolo-plus YAML of the project's earlier design and solve problem A through its translator to Dolo. The dolo-plus files and the translator `doloplus_to_dolo` were archived with that design on 13 September 2026, and the other files the steps name are no longer in the repository, so the steps of §4 cannot be run from this repository. The current stage files of the portfolio-consumption model are under `applications/portfolio-choice/`, and the lesson `tutorials/models/cons-port/03-solving-the-two-orders.ipynb` solves both orders of its portfolio and consumption stages and recovers the portfolio-first order's value from the consumption-first order's.
+> Sections 3 and 4 write the stages in the dolo-plus YAML of the project's earlier design and solve problem A through its translator to Dolo. The dolo-plus files and the translator `doloplus_to_dolo` were archived with that design on 13 September 2026, and the other files the steps name are no longer in the repository, so the steps of §4 cannot be run from this repository. The current stage files of the portfolio-consumption model are under `applications/cons-port/declaration/stages/`, and the lesson `tutorials/models/cons-port/03-solving-the-two-orders.ipynb` solves both orders of its portfolio and consumption stages and recovers the portfolio-first order's value from the consumption-first order's.
 
 ### 3.1 Problem A: single-stage representation
 
@@ -321,11 +321,13 @@ Reading right-to-left: apply $\mathbf{M}$ once to the terminal value, iterate $\
 1. **\(\mathbf{E}\)**: integrate the current \(m\)-space value function \(v(\cdot)\) over the next-period shock to get an \(a\)-space continuation value \(w(a)=\mathbb{E}_\theta[v(aR+\theta)]\),
 2. **\(\mathbf{M}\)**: maximize \(u(c) + \beta\, w(m - c)\) over \(c\) (EGM-compatible since \(w\) is a smooth expected continuation value).
 
-**Conceptual seam (level values vs EGM objects).** The semiconjugacy identities above are stated for operators acting on level value functions (\(v, w, V\)). The dtcc/EGM “Dolo horse”, however, does not carry level values explicitly: it propagates a *marginal* object (`dV` in dolo-plus stage syntax, renamed to `mr` in vanilla Dolo) built from the envelope condition \(u'(c)\) and used in the inverse-Euler update. Accordingly, the translator synthesized the Dolo `expectation:` block from the stage’s marginal equations (e.g. `ShadowBellman` / `MarginalBellman`), and EGM’s inner loop accumulates `mr` (its internal `z`) rather than \(V\). This is why the final “\(\mathbf{E}\)” step in the code below returns `mr(a)` on the asset grid, not a level value function.
+**Level values and EGM objects.** The semiconjugacy identities above are stated for operators acting on level value functions (\(v, w, V\)). The dtcc EGM solver of Dolo, however, does not carry level values explicitly: it propagates a *marginal* object (`dV` in dolo-plus stage syntax, renamed to `mr` in vanilla Dolo) built from the envelope condition \(u'(c)\) and used in the inverse-Euler update. Accordingly, the translator synthesized the Dolo `expectation:` block from the stage’s marginal equations (e.g. `ShadowBellman` / `MarginalBellman`), and EGM’s inner loop accumulates `mr` (its internal `z`) rather than \(V\). This is why the final “\(\mathbf{E}\)” step in the code below returns `mr(a)` on the asset grid, not a level value function.
 
 ### Pseudocode
 
-#### Step 1: Translate a one-stage dolo-plus model → vanilla Dolo (dtcc/EGM horse)
+<a id="step-1-translate-a-one-stage-dolo-plus-model-vanilla-dolo-dtccegm-horse"></a>
+
+#### Step 1: Translate a one-stage dolo-plus model → vanilla Dolo (the dtcc EGM solver)
 
 The translator `doloplus_to_dolo` (formerly `packages/dolo/dolo/compiler/doloplus_translator/core.py`, archived) converted a dolo-plus `adc-stage` YAML file to a vanilla Dolo dtcc model using external mapping tables.
 
@@ -428,8 +430,10 @@ The Bellman calculus representation is agnostic to how the sub-operators are exe
 
 The mathematical content — the stages, their transitions, and the semiconjugate relationship between the two orderings — is invariant across all three approaches.
 
-### refs:
+<a id="refs"></a>
+
+### References
 - [Semiconjugacy](../../wiki/semiconjugacy.md), the concept wiki's entry, with the iterates identity and its source. #semi-conjugacy
 - Stachurski, J. (2009). *Economic Dynamics*. MIT Press.
 - Stachurski, J. (2022). *Economic Dynamics*, 2nd ed. MIT Press.
-- Sargent, T. J. and Stachurski, J. (2025). *Dynamic Programming*, vol. 2. Manuscript.
+- Sargent, T. J. and Stachurski, J. (2026). *Dynamic Programming, Volume II: General States*. Edition of 10 April 2026, §5.2.1.

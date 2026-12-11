@@ -1,5 +1,6 @@
-"""Write the recordings that the tests of the recordings compare, or the
-encodings of the stage files for a comparison between two commits.
+"""Write the recordings and the tables of digests that the tests of the
+recordings compare, or the files of a commit for a comparison between two
+commits.
 
 Run from `packages/bellman` with the project interpreter, at the commit the
 files are to describe. Run as a script, the file reads the package `bellman`
@@ -7,26 +8,37 @@ of the checkout that holds it, whatever copy the environment has installed.
 The script has two uses. Run with neither option, it prints its usage and
 exits with a non-zero status.
 
-1. With `--corpus` it writes the recordings of the stage files under
-   `applications/` that the tests of the recordings, in
-   `tests/test_applications.py`, collect:
+1. With `--corpus` it writes the recordings and the two tables of digests
+   that the tests of the recordings, in `tests/test_applications.py`,
+   compare:
 
        python tests/snapshot/record.py --corpus
 
-   It writes them in `tests/snapshot/corpus/<application>/`, at the path that
-   `recording_path` gives, one for each suffix that `compared_suffixes` gives:
-   for each file the parsed term `<file>.bl.ast.json`; unless the mapping
-   `REFUSED_STAGE_FILES` of `corpus_cases.py` holds the file as refused, the
-   printed text of the elaborated stage `<file>.bl.printed.txt`; and, for the
-   stage file of each of the eight corpus stages of `CORPUS` in
-   `application_files.py`, the text of the stage's graphs
-   `<file>.bl.graphs.txt` that `graphs_text` returns. It also writes the
-   printed text of the adjuster stage, the adjuster's consumption stage of the
-   durables model in the file `ADJUSTER_CONS_WITH_EGM_LINES_FILE`, in the
-   folder `fixtures` of the folder of the recordings, at
-   `ADJUSTER_CONS_PRINTED_TEXT_PATH`. `--corpus FOLDER` writes the same files
-   in FOLDER, at the same paths relative to FOLDER, for a comparison with the
-   stored ones.
+   For the stage file of each of the eight corpus stages of `CORPUS` in
+   `application_files.py`, it writes two recordings in
+   `tests/snapshot/corpus/<application>/`, at the paths that
+   `recording_path` gives: the printed text of the elaborated stage
+   `<file>.bl.printed.txt`, which `stage_printed_text` returns, and the text
+   of the stage's graphs `<file>.bl.graphs.txt`, which `graphs_text`
+   returns. It then writes two tables beside this file. The table
+   `parsed_term_digests.json` holds the digest (`digest`) of the text of the
+   parsed term of every stage file under `applications/`. The table
+   `printed_text_digests.json` holds the digests that
+   `digests_of_printed_text` gives of the printed text of each other stage
+   file that elaborates, and of the printed text of the adjuster stage: the
+   adjuster's consumption stage of the durables model, in the file
+   `ADJUSTER_CONS_WITH_EGM_LINES_FILE` of the fixtures of the tests. A stage
+   file elaborates unless the mapping `REFUSED_STAGE_FILES` of
+   `corpus_cases.py` holds it as refused.
+
+   `--corpus FOLDER` writes in FOLDER the parsed term `<file>.bl.ast.json`
+   of every stage file, the printed text of every stage file that
+   elaborates, the text of the graphs of the eight corpus stage files, and
+   the printed text of the adjuster stage, at
+   `ADJUSTER_CONS_PRINTED_TEXT_PATH`. Each file stands at its path relative
+   to the folder of the recordings. It writes no table. Run at two commits
+   with two folders, it shows what a change did to a parsed term or to a
+   printed text, of which the tests store the digests alone.
 
 2. With `--encodings FOLDER` it writes the encoding of every stage file
    that elaborates in FOLDER, so that a person can compare the encodings of
@@ -43,6 +55,7 @@ exits with a non-zero status.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -80,17 +93,27 @@ from snapshot.corpus_cases import REFUSED_STAGE_FILES  # noqa: E402
 
 APPLICATIONS = ROOT / "applications"
 # the folder of the recordings that the tests of the recordings compare, with
-# one folder per application and the folder `fixtures` for the adjuster stage
+# one folder for the application of each corpus stage
 CORPUS_RECORDINGS = HERE / "corpus"
-# the path, relative to the folder of the recordings, of the printed text of
-# the adjuster stage, the stage file that `ADJUSTER_CONS_WITH_EGM_LINES_FILE`
-# names
-ADJUSTER_CONS_PRINTED_TEXT_PATH = Path("fixtures") / (
-    Path(ADJUSTER_CONS_WITH_EGM_LINES_FILE).name + ".printed.txt"
-)
+# the stage file of the adjuster stage among the fixtures of the tests
+ADJUSTER_STAGE_FILE = ROOT / ADJUSTER_CONS_WITH_EGM_LINES_FILE
+# the key of the adjuster stage in the table of the printed texts
+ADJUSTER_CONS_KEY = f"fixtures/{ADJUSTER_STAGE_FILE.name}"
+# the path, relative to a folder that `--corpus FOLDER` writes, of the
+# printed text of the adjuster stage
+ADJUSTER_CONS_PRINTED_TEXT_PATH = Path(ADJUSTER_CONS_KEY + ".printed.txt")
+# the table of the digests of the parsed terms of all stage files
+TERM_DIGESTS_FILE = HERE / "parsed_term_digests.json"
+# the table of the digests of the printed texts that the folder of the
+# recordings does not hold
+PRINTED_DIGESTS_FILE = HERE / "printed_text_digests.json"
 # the command, run from packages/bellman, that writes every recording under
-# the folder of the recordings
+# the folder of the recordings, and the two tables of digests
 WRITE_RECORDINGS_COMMAND = "python tests/snapshot/record.py --corpus"
+# the command, run from packages/bellman, that writes in FOLDER the parsed
+# term of every stage file of a commit and the printed text of every stage
+# file that elaborates
+WRITE_FOLDER_COMMAND = "python tests/snapshot/record.py --corpus FOLDER"
 # the command, run from packages/bellman, that writes the encodings of the
 # stage files of a commit in FOLDER, outside the repository
 WRITE_ENCODINGS_COMMAND = "python tests/snapshot/record.py --encodings FOLDER"
@@ -110,28 +133,15 @@ def _within_applications(stage_path):
 
 
 def recording_path(stage_path, suffix):
-    """The path of a recording of the stage file `stage_path`, a file under
-    `applications/`, of the kind `suffix` names: `.ast.json`, the parsed term,
-    `.printed.txt`, the printed text of the elaborated stage, or
-    `.graphs.txt`, the text of the graphs of the elaborated stage. It is the
-    file's name followed by `suffix`, in the folder of the file's application
-    under `tests/snapshot/corpus/`:
-    `applications/durables/declaration/stages/tenure/tenure.bl` with
-    `.printed.txt` has `tests/snapshot/corpus/durables/tenure.bl.printed.txt`.
-    The path depends on the application's folder name and the file's name
-    alone, not on the folder the file stands in within its application.
-    `write_encodings` writes an encoding under the folder it is given, at
-    the path that this function gives with `.stage.json` relative to the
-    folder of the recordings."""
+    """The path of a recording of the stage file `stage_path`: the file's name
+    and `suffix`, in its application's folder under `CORPUS_RECORDINGS`."""
     within = _within_applications(stage_path)
     return CORPUS_RECORDINGS / within.parts[0] / (within.name + suffix)
 
 
 def elaborates(stage_path):
     """Whether the tests of the recordings elaborate the stage file
-    `stage_path`, a file under `applications/`: whether the mapping
-    `REFUSED_STAGE_FILES` of `corpus_cases.py` does not hold it as
-    refused."""
+    `stage_path`: whether `REFUSED_STAGE_FILES` does not hold it."""
     return _within_applications(stage_path).as_posix() not in REFUSED_STAGE_FILES
 
 
@@ -143,15 +153,10 @@ CORPUS_STAGE_FILES = [ROOT / path for path in CORPUS.values()]
 
 def compared_suffixes(stage_path):
     """The suffixes of the recordings of the stage file `stage_path` that the
-    tests of the recordings compare: `.ast.json`; `.printed.txt` when the file
-    elaborates; and `.graphs.txt` when the file elaborates and is one of
-    `CORPUS_STAGE_FILES`."""
-    if not elaborates(stage_path):
-        return (".ast.json",)
-    suffixes = (".ast.json", ".printed.txt")
+    tests of the recordings compare."""
     if APPLICATIONS / _within_applications(stage_path) in CORPUS_STAGE_FILES:
-        suffixes += (GRAPHS_SUFFIX,)
-    return suffixes
+        return (".printed.txt", GRAPHS_SUFFIX)
+    return ()
 
 
 # the stage files that the tests of the recordings elaborate
@@ -159,23 +164,13 @@ ELABORATED_FILES = [src for src in STAGE_FILES if elaborates(src)]
 
 
 def left_over_files(folder=CORPUS_RECORDINGS):
-    """The files under `folder` that are no recording the tests compare, by
-    their paths relative to `folder` with forward slashes, sorted.
-
-    A recording the tests compare is the recording of a stage file of
-    `STAGE_FILES` under a suffix that `compared_suffixes` gives, at the path
-    that `recording_path` gives relative to the folder of the recordings, or
-    the printed text of the adjuster stage, at
-    `ADJUSTER_CONS_PRINTED_TEXT_PATH`. A file whose name begins with a dot,
-    such as the `.DS_Store` that the macOS Finder writes, is left out, and so
-    is a file inside a folder whose name begins with a dot, since no recording
-    has such a name or stands in such a folder."""
+    """The files under `folder`, with no part of their path beginning with a
+    dot, that are no recording the tests compare, as sorted relative paths."""
     compared = {
         recording_path(src, suffix).relative_to(CORPUS_RECORDINGS)
         for src in STAGE_FILES
         for suffix in compared_suffixes(src)
     }
-    compared.add(ADJUSTER_CONS_PRINTED_TEXT_PATH)
     folder = Path(folder)
     return sorted(
         path.relative_to(folder).as_posix()
@@ -186,20 +181,99 @@ def left_over_files(folder=CORPUS_RECORDINGS):
     )
 
 
-def parsed_term_text(text, origin):
-    """The stored text of the parsed term of a stage text whose source is
-    named `origin`: `to_json` of the term `parse_with_spans` answers,
-    indented by two spaces."""
-    from bellman.syntax.lower import parse_with_spans, to_json
+def term_text(term):
+    """The text of a parsed term: `to_json` of the term, written as JSON
+    indented by two spaces, with one newline at its end."""
+    from bellman.syntax.lower import to_json
 
-    term = parse_with_spans(text, origin).term
     return json.dumps(to_json(term), indent=2, ensure_ascii=False) + "\n"
 
 
+def parsed_term_text(text, origin):
+    """The text of the parsed term of the stage text `text` whose source is
+    named `origin`."""
+    from bellman.syntax.lower import parse_with_spans
+
+    return term_text(parse_with_spans(text, origin).term)
+
+
+def digest(data: bytes) -> str:
+    """The digest of `data` that a table of digests holds: the first 16
+    hexadecimal characters, 64 bits, of its SHA-256 digest."""
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+def digest_key(stage_path) -> str:
+    """The key of the stage file `stage_path` in a table of digests,
+    `<application>/<file>.bl`."""
+    return recording_path(stage_path, "").relative_to(CORPUS_RECORDINGS).as_posix()
+
+
+# the stage files whose printed text the table `printed_text_digests.json`
+# holds by its digests, by their keys in the table: each stage file that
+# elaborates and is none of `CORPUS_STAGE_FILES`, and the adjuster stage
+PRINTED_DIGEST_FILES = {
+    digest_key(src): src for src in ELABORATED_FILES if src not in CORPUS_STAGE_FILES
+}
+PRINTED_DIGEST_FILES[ADJUSTER_CONS_KEY] = ADJUSTER_STAGE_FILE
+
+
+def term_digests():
+    """The table that `parsed_term_digests.json` holds: for every stage file,
+    refused or not, the digest of the text of its parsed term."""
+    table = {}
+    for src in STAGE_FILES:
+        path = APPLICATIONS / _within_applications(src)
+        text = parsed_term_text(path.read_text(encoding="utf-8"), origin_of(path))
+        table[digest_key(src)] = digest(text.encode("utf-8"))
+    return table
+
+
+def recorded_table(path):
+    """The table of digests that the file at `path` holds, or an empty
+    mapping when the file is missing."""
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+# the end of each failure message of a table of digests: the command that
+# writes the recordings and the two tables again
+WRITE_AGAIN = (
+    "run from packages/bellman the command that writes the recordings and the tables again: "
+    f"{WRITE_RECORDINGS_COMMAND}"
+)
+
+
+def term_digest_message(relative, recorded):
+    """The failure message for the stage file of key `relative`, whose parsed
+    term's digest differs from `recorded`, None if none is recorded."""
+    if recorded is None:
+        return (
+            f"{relative}: {TERM_DIGESTS_FILE.name} records no digest of the parsed term of this "
+            f"stage file.\nAfter reading the stage file, {WRITE_AGAIN}"
+        )
+    return (
+        f"{relative}: the digest of the text of the parsed term differs from "
+        f"{TERM_DIGESTS_FILE.name}.\n"
+        "Where no printed text shows the change, read it by running from packages/bellman "
+        f"{WRITE_FOLDER_COMMAND} at the commit before the change and at the commit after it, "
+        "with a new FOLDER each time, and by comparing the files <application>/<file>.bl.ast.json "
+        "of the two folders.\n"
+        f"After reading the change, {WRITE_AGAIN}"
+    )
+
+
+def write_table(path, table):
+    """Write the table of digests `table` at `path` as JSON, with its keys
+    sorted, and return the path written."""
+    text = json.dumps(table, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    return write_recording(path, text)
+
+
 def encoding_as_stored(stage):
-    """The text of the encoding of a version of a stage, which
-    `write_encodings` writes and whose digests `validate_encodings.py`
-    records: `stage.encoding()` on one line, its keys sorted."""
+    """The text of the encoding of a stage, which `write_encodings` writes and
+    whose digests `validate_encodings.py` records."""
     return json.dumps(stage.encoding(), ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n"
 
 
@@ -215,10 +289,8 @@ SAME_AS_LINE = re.compile("the same as (.*)")
 
 
 def stage_printed_text(stage):
-    """The printed text of a stage: `str(stage)`, then for each card that
-    `PrintedStage(stage).cards` gives, a blank line, the line
-    `==== <title> ====` and the card's text as printed. The text ends with
-    one newline."""
+    """The printed text of a stage: `str(stage)`, then for each card a blank
+    line, the line `==== <title> ====` and the card's text."""
     before, after = SECTION_MARKS
     lines = [str(stage)]
     for title, text, _ in PrintedStage(stage).cards:
@@ -226,26 +298,77 @@ def stage_printed_text(stage):
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
-def graphs_text(stage) -> str:
-    """The text of the graphs of a stage, which `graphs_of` gives.
+def digests_of_printed_text(text):
+    """The digests of the printed text `text`, read from its section lines, of
+    the whole text, of the stage's own text, and of each card by its title."""
+    lines = text.removesuffix("\n").split("\n")
+    starts = [index for index, line in enumerate(lines) if SECTION_LINE.fullmatch(line)]
 
-    The text is a sequence of sections, separated by blank lines. Each
-    section opens with the line `==== <title> ====`. The first section,
-    `wires`, holds `repr` of each distinct sort of a wire of the stage's
-    graphs, the graphs inside bubbles included, in the order in which
-    `graphs_of` first gives it. The second, `conditions of the stage`,
-    holds the conditions of the whole stage. Then, for each level and
-    direction, the section `<level> <direction>: conditions` holds the
-    conditions of that level and direction, and for each grain the section
-    `<level> <direction> <grain>: listing` holds the listing that the
-    package prints for the graph, and the section
-    `<level> <direction> <grain>: wiring` holds the wiring that
-    `wiring_lines` writes. A graph that the package refuses has the one
-    section `<level> <direction> <grain>: refused` in place of those two,
-    holding the line that `refusal_text` writes of its refusal. A section
-    whose body equals the body of an earlier section holds the line
-    `the same as <title of the earliest section with that body>`. The text
-    ends with one newline."""
+    def part(first, end):
+        held = lines[first:end]
+        if end < len(lines) and held and held[-1] == "":
+            held = held[:-1]
+        return digest("\n".join(held).encode("utf-8"))
+
+    cards = {}
+    for start, end in zip(starts, starts[1:] + [len(lines)]):
+        title = SECTION_LINE.fullmatch(lines[start]).group(1)
+        if title in cards:
+            raise ValueError(
+                f"The printed text has two cards titled {title!r}; a table of digests holds "
+                "one digest for each title."
+            )
+        cards[title] = part(start + 1, end)
+    own = part(0, starts[0] if starts else len(lines))
+    return {"text": digest(text.encode("utf-8")), "own text": own, "cards": cards}
+
+
+def printed_text_digests():
+    """The table that `printed_text_digests.json` holds: for each stage file of
+    `PRINTED_DIGEST_FILES`, the digests of the printed text of its stage."""
+    return {
+        key: digests_of_printed_text(stage_printed_text(stage_from_file(src)))
+        for key, src in PRINTED_DIGEST_FILES.items()
+    }
+
+
+def printed_digest_message(relative, recorded, live):
+    """The failure message for the stage file of key `relative`, whose printed
+    text's digests `live` differ from `recorded`, None if none is recorded."""
+    if recorded is None:
+        return (
+            f"{relative}: {PRINTED_DIGESTS_FILE.name} records no digests of the printed text of "
+            f"this stage file.\nAfter reading its printed text, {WRITE_AGAIN}"
+        )
+    held, now = recorded["cards"], live["cards"]
+    same_own_text = recorded["own text"] == live["own text"]
+    lines = [
+        f"{relative}: the digests of the printed text differ from {PRINTED_DIGESTS_FILE.name}.",
+        f"The stage's own text {'does not differ' if same_own_text else 'differs'}.",
+    ]
+    differing = [title for title in held.keys() & now.keys() if held[title] != now[title]]
+    for lead, titles in (
+        ("These cards differ", differing),
+        ("These cards of the live text are not in the table", now.keys() - held.keys()),
+        ("These cards of the table are not in the live text", held.keys() - now.keys()),
+    ):
+        if titles:
+            quoted = ", ".join(f'"{title}"' for title in sorted(titles))
+            lines.append(f"{lead}: {quoted}.")
+    if same_own_text and held == now:
+        lines.append("Only the digest of the whole text differs: the order of the cards changed.")
+    lines.append(
+        f"Read the change by running from packages/bellman {WRITE_FOLDER_COMMAND} at the commit "
+        "before the change and at the commit after it, with a new FOLDER each time, and by "
+        f"comparing the files {relative}.printed.txt of the two folders."
+    )
+    lines.append(f"After reading the change, {WRITE_AGAIN}")
+    return "\n".join(lines)
+
+
+def graphs_text(stage) -> str:
+    """The text of the graphs of a stage, which `graphs_of` gives, as sections
+    that open with `==== <title> ====`, separated by blank lines."""
     from bellman.refusals import NotConstructed
 
     graphs = list(graphs_of(stage))
@@ -285,10 +408,7 @@ def graphs_text(stage) -> str:
 
 def condition_lines(conditions):
     """The lines that write the conditions `conditions`, which the package
-    returns for a stage or for one of its graphs. Each condition is the line
-    `<condition> (<status>): <entries>`, its entries joined by "; ", followed
-    by its explanation, where it has one, on a line indented by four spaces.
-    An empty list of conditions or of entries is written `none`."""
+    returns for a stage or for one of its graphs."""
     from bellman.typing.typed_expressions import obligation_entry
 
     lines = []
@@ -301,19 +421,8 @@ def condition_lines(conditions):
 
 
 def wiring_lines(graph, indent=""):
-    """The lines that write the wiring of a graph, each line after `indent`.
-
-    The first two lines are `inputs:` and `outputs:`, each followed by the
-    identities of the wires at the graph's ports. Each box of the graph then
-    has the line `<name> [<kind>]`, with `kind_of(box)` as its kind and no
-    bracket when the kind is None, and, indented by four spaces, the line
-    `reads:` and the line `writes:`, followed by the identities of the wires
-    at its input ports and at its output ports. A box whose data are a
-    tuple of references has the line `refers to:`, followed by those
-    references. A block of an initial diagram has the line `declares:`,
-    followed by the names of the inputs that its author declared. A bubble
-    has the line `inside:`, followed by the lines of the graph inside it,
-    indented by four more spaces. An empty list is written `none`."""
+    """The lines that write the wiring of the graph `graph`, each line after
+    `indent`."""
     from bellman.stage.grains import kind_of
 
     sorts = wire_sorts(graph)
@@ -346,8 +455,7 @@ def wiring_lines(graph, indent=""):
 
 def _section_of_line(lines, index):
     """The section of a text, given as its `lines`, that holds the line at
-    `index`: the title of the last line `==== <title> ====` at or before
-    it, or the stage's own text when no such line comes before it."""
+    `index`, named by its title, or the stage's own text."""
     for line in reversed(lines[: index + 1]):
         opening = SECTION_LINE.fullmatch(line)
         if opening:
@@ -357,23 +465,7 @@ def _section_of_line(lines, index):
 
 def text_difference(recorded: str, live: str) -> str:
     """A message that names the first line at which the recorded text
-    `recorded` and the live text `live` differ, each a printed text or a
-    text of the graphs.
-
-    Before the lines are compared, each section of a text of the graphs that
-    is written as the one line `the same as <title>` is written out, in each
-    text, as the body of the section that it names, so that a section that
-    stops being equal to the section it names shows its changed line. The
-    message gives the line's number in the recorded text and the section
-    that holds the line: the title of the last line `==== <title> ====` at
-    or before it, or the stage's own text when no such line comes before it.
-    A line of a section written out has the number of the line
-    `the same as <title>` in the recorded text. The message shows the
-    recorded line and the live line. When one text is the other with lines
-    added at its end, the message says which text has more lines and shows
-    the first of those lines, with its number in that text. The message ends
-    with the command that writes the recordings again, to be run once the
-    difference has been read. Two equal texts give an empty message."""
+    `recorded` and the live text `live` differ; empty for two equal texts."""
     if recorded == live:
         return ""
     return (
@@ -389,12 +481,8 @@ def _numbered_lines(text):
 
 
 def _written_out(text):
-    """The lines of a text as `_numbered_lines` gives them, with the body of
-    each section that is the one line `the same as <title>` replaced by the
-    lines of the body of the earlier section titled `<title>`, each with the
-    number of the line it replaces. The body of a section is the lines after
-    its line `==== <title> ====` up to the next such line, without the blank
-    line before it."""
+    """The lines of a text as `_numbered_lines` gives them, with each section
+    body `the same as <title>` replaced by the body of section `<title>`."""
     lines = _numbered_lines(text)
     starts = [index for index, (line, _) in enumerate(lines) if SECTION_LINE.fullmatch(line)]
     if not starts:
@@ -451,18 +539,16 @@ def _where_the_texts_differ(recorded, live):
     )
 
 
-def corpus_recordings(stage_path):
-    """The recordings `--corpus` writes of the stage file `stage_path`, one for
-    each suffix that `compared_suffixes` gives, each as the text stored and
-    compared by the tests of the recordings: the parsed term; when the file
-    elaborates, the printed text of the stage that `stage_from_file`
-    elaborates; and, when the file is one of `CORPUS_STAGE_FILES`, the text of
-    the graphs of that same stage."""
+def corpus_recordings(stage_path, every_file=False):
+    """The recordings that `--corpus` writes of the stage file `stage_path`,
+    as texts by suffix."""
     path = APPLICATIONS / _within_applications(stage_path)
-    text = path.read_text(encoding="utf-8")
-    recordings = {".ast.json": parsed_term_text(text, origin_of(path))}
     suffixes = compared_suffixes(stage_path)
-    if ".printed.txt" in suffixes:
+    recordings = {}
+    if every_file:
+        text = path.read_text(encoding="utf-8")
+        recordings[".ast.json"] = parsed_term_text(text, origin_of(path))
+    if suffixes or (every_file and elaborates(stage_path)):
         stage = stage_from_file(path)
         recordings[".printed.txt"] = stage_printed_text(stage)
         if GRAPHS_SUFFIX in suffixes:
@@ -471,10 +557,8 @@ def corpus_recordings(stage_path):
 
 
 def missing_recordings_message(missing):
-    """The failure message for recordings that are missing, given as pairs
-    `(stage file, recording)` of paths: one line for each pair, naming the
-    stage file and the recording by their paths in the repository, then the
-    command that writes the recordings."""
+    """The failure message for the missing recordings `missing`, given as pairs
+    `(stage file, recording)` of paths."""
     lines = [
         f"The stage file {origin_of(src)} has no recording {origin_of(path)}."
         for src, path in missing
@@ -494,30 +578,29 @@ def write_recording(path, text):
     return path
 
 
+def is_the_folder_of_the_recordings(folder):
+    """Whether `folder` is the folder of the recordings; a folder that does
+    not exist yet is another folder."""
+    # compared as files, since a file system may ignore the case of letters
+    return os.path.exists(folder) and Path(folder).samefile(CORPUS_RECORDINGS)
+
+
 def write_corpus_recordings(stage_path, folder=CORPUS_RECORDINGS):
-    """Write the recordings `corpus_recordings` makes of the stage file
-    `stage_path`, one for each suffix that `compared_suffixes` gives, in
-    `folder`, each at its `recording_path` relative to
-    `tests/snapshot/corpus/`, and answer the paths written, by suffix."""
+    """Write the recordings that `corpus_recordings` makes of the stage file
+    `stage_path` in `folder`, and answer the paths written, by suffix."""
     written = {}
-    for suffix, text in corpus_recordings(stage_path).items():
+    every_file = not is_the_folder_of_the_recordings(folder)
+    for suffix, text in corpus_recordings(stage_path, every_file).items():
         path = Path(folder) / recording_path(stage_path, suffix).relative_to(CORPUS_RECORDINGS)
         written[suffix] = write_recording(path, text)
     return written
 
 
-def adjuster_cons_printed_text():
-    """The printed text of the adjuster stage, elaborated by `stage_from_file`
-    from the file that `ADJUSTER_CONS_WITH_EGM_LINES_FILE` names."""
-    return stage_printed_text(stage_from_file(ADJUSTER_CONS_WITH_EGM_LINES_FILE))
-
-
-def write_adjuster_cons_printed_text(folder=CORPUS_RECORDINGS):
+def write_adjuster_cons_printed_text(folder):
     """Write the printed text of the adjuster stage in `folder` at
     `ADJUSTER_CONS_PRINTED_TEXT_PATH`, and return the path written."""
-    return write_recording(
-        Path(folder) / ADJUSTER_CONS_PRINTED_TEXT_PATH, adjuster_cons_printed_text()
-    )
+    text = stage_printed_text(stage_from_file(ADJUSTER_STAGE_FILE))
+    return write_recording(Path(folder) / ADJUSTER_CONS_PRINTED_TEXT_PATH, text)
 
 
 # the suffix of the file of an encoding that `write_encodings` writes
@@ -530,19 +613,13 @@ class FolderInsideTheRepository(ValueError):
 
 
 def folder_outside_the_repository(folder):
-    """`folder` as a path, when it lies outside the repository. A folder that
-    is the repository's root or lies under it raises a
-    `FolderInsideTheRepository`, a `ValueError`, so that no encoding is
-    written among the files of the repository.
-
-    The folder and each folder above it that exists are compared with the
-    repository's root as files, not as strings, so that a path written with
-    the case of its letters changed is refused too on a file system that
-    ignores case. A path that the user may not search counts as absent:
-    `os.path.exists` answers False for it, where `Path.exists` raises a
-    `PermissionError` under Python 3.12 and 3.13."""
+    """`folder` as a path, when it lies outside the repository; a folder at or
+    under the repository's root raises a `FolderInsideTheRepository`."""
     folder = Path(folder)
     resolved = folder.resolve()
+    # compared with the root as files, since a file system may ignore case;
+    # os.path.exists answers False for a path that the user may not search,
+    # where `Path.exists` raises a `PermissionError` under Python 3.12 and 3.13
     if any(os.path.exists(path) and path.samefile(ROOT) for path in (resolved, *resolved.parents)):
         raise FolderInsideTheRepository(
             f"The folder {folder} lies inside the repository {ROOT}. Name a folder "
@@ -553,13 +630,7 @@ def folder_outside_the_repository(folder):
 
 def write_encodings(folder, stage_files=ELABORATED_FILES):
     """Write the encoding of each stage file of `stage_files` in `folder`, at
-    `<application>/<file>.bl.stage.json`, and answer the paths written.
-
-    Each stage is elaborated anew by `stage_from_file`, and its encoding is
-    written as the text that `encoding_as_stored` returns, whose SHA-256
-    digest `encoding_digests.json` records under `encoding`. A `folder`
-    inside the repository raises the `FolderInsideTheRepository` of
-    `folder_outside_the_repository` before any stage is elaborated."""
+    `<application>/<file>.bl.stage.json`, and answer the paths written."""
     folder = folder_outside_the_repository(folder)
     written = []
     for src in stage_files:
@@ -572,8 +643,9 @@ def write_encodings(folder, stage_files=ELABORATED_FILES):
 
 if __name__ == "__main__":
     options = argparse.ArgumentParser(
-        description="Write with --corpus the recordings of the stage files that the tests of the "
-        "recordings collect, or with --encodings the encoding of every stage file that elaborates."
+        description="Write with --corpus the recordings and the tables of digests that the tests "
+        "of the recordings compare, or with --encodings the encoding of every stage file that "
+        "elaborates."
     )
     choice = options.add_mutually_exclusive_group(required=True)
     choice.add_argument(
@@ -582,8 +654,11 @@ if __name__ == "__main__":
         const=CORPUS_RECORDINGS,
         type=Path,
         metavar="FOLDER",
-        help="write the recordings of the stage files that the tests of the recordings "
-        "collect and the printed text of the adjuster stage, in FOLDER where one is named",
+        help="write the printed text and the text of the graphs of the eight corpus stage "
+        "files, the table of the digests of the parsed terms and the table of the digests of "
+        "the other printed texts; with FOLDER, write in FOLDER the parsed term of every stage "
+        "file, the printed text of every stage file that elaborates and of the adjuster stage, "
+        "and the text of the graphs of the eight corpus stage files, and no table",
     )
     choice.add_argument(
         "--encodings",
@@ -606,5 +681,12 @@ if __name__ == "__main__":
         for stage_file in STAGE_FILES:
             for path in write_corpus_recordings(stage_file, arguments.corpus).values():
                 print(path.relative_to(arguments.corpus).as_posix(), path.stat().st_size, "bytes")
-        path = write_adjuster_cons_printed_text(arguments.corpus)
-        print(path.relative_to(arguments.corpus).as_posix(), path.stat().st_size, "bytes")
+        if is_the_folder_of_the_recordings(arguments.corpus):
+            for path in (
+                write_table(TERM_DIGESTS_FILE, term_digests()),
+                write_table(PRINTED_DIGESTS_FILE, printed_text_digests()),
+            ):
+                print(path.name, path.stat().st_size, "bytes")
+        else:
+            path = write_adjuster_cons_printed_text(arguments.corpus)
+            print(path.relative_to(arguments.corpus).as_posix(), path.stat().st_size, "bytes")

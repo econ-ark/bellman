@@ -1,19 +1,8 @@
-"""Where a shock is drawn.
+"""Where a shock is drawn: the edge of the forward builder that draws each
+declared shock, and the joint distribution of the shocks of one edge.
 
-Each authored `~` declaration is the `DistributionDeclaration` of its shocks.
-`dependency_order` places a declaration after the declarations of its parents,
-the shocks among its arguments. `shock_builders` gives each shock the edge of
-one forward builder: the builder whose signature lists it, or else the edge of
-another shock of its declaration or of a shock whose declaration reads it as an
-argument.
-`drawn_edges` composes `distribution_declarations`, `dependency_order` and
-`shock_builders` for a stage's definitions. A `JointDistribution` is the joint
-distribution of the declarations drawn on the edge of one forward builder, the
-product of their conditional distributions in dependency order, and
-`joint_distribution` builds it.
-`factorization_obligation` writes that product as one sentence per declaration,
-with the independence of the components of a declaration on a collection
-whose law is the product of one scalar law.
+Each authored `~` declaration is the `DistributionDeclaration` of its shocks,
+their owner; its parents are the shocks among its arguments.
 Everything is computed from the retained `distribution` records and the
 signatures of the forward builders when it is asked for; nothing is stored
 beside the definitions table.
@@ -87,7 +76,7 @@ def drawn_edges(definitions, is_shock, listed_shocks, refuse) -> DrawnEdges:
     the shocks in declaration order and in dependency order: the one
     composition of `distribution_declarations`, `dependency_order` and
     `shock_builders` that the fold reads for the edges of its plan and
-    `stage.fields()` reads for the edge it prints, so that a shock a
+    `stage.variables()` reads for the edge it prints, so that a shock a
     declaration names is drawn on one edge by one rule. `definitions` is the
     definitions table, `is_shock(name)` decides whether an argument of a
     declaration is a shock, `listed_shocks` holds (builder, listed shock names)

@@ -6,17 +6,23 @@ configure a method, and the typing entries of a methods file."""
 from dataclasses import FrozenInstanceError
 
 import pytest
-from application_files import ROOT
-from stage_builders import method_argument, places_of, stage_from_text
+from application_files import (
+    BUFFER_STOCK_BASELINE_CALIBRATION,
+    BUFFER_STOCK_METHODS,
+    BUFFER_STOCK_SETTINGS,
+    ROOT,
+    WORKER_CONS_FILE,
+)
+from stage_builders import method_argument, methodized_by, places_of, stage_from_text
 from stage_texts import (
     CONDITIONAL_PLACE,
     addition_of_text,
     branching_text,
     bundles_text,
     methods_addition,
+    two_nodes_text_with_changes,
 )
 
-from bellman.native.hypergraphs import copy_native
 from bellman.refusals import ConstructionError, TargetError
 from bellman.stage import (
     admitted_methods,
@@ -26,18 +32,44 @@ from bellman.stage import (
     typing_entries,
     write_typing_entry,
 )
+from bellman.stage.binding_verbs import configure, methodize
+from bellman.stage.boxes import handlers_around
 
 # the methods file of the consumption stage of the cons-port application,
 # whose header types the policy builder's method, grid and handler
 CONS_PORT_METHODS = ROOT / "applications/cons-port/declaration/stages/cons/methods.bl"
 
 
+def test_a_bound_method_names_its_functions_on_their_own_perch(buffer_stock, sa_savings):
+    assert "CE" not in sa_savings.dcsn.list()
+    assert "c" not in buffer_stock.cntn.list()
+    with pytest.raises(KeyError):
+        buffer_stock.cntn["c"]
+    stage = methodized_by(buffer_stock, ROOT / BUFFER_STOCK_METHODS)
+    candidate, resources = (stage.cntn[name] for name in ("c", "m"))
+    policy = stage.dcsn["c"]
+    assert str(candidate.func.math).splitlines()[0] == "𝑐≻ : (a : Xa) → ℝ₊₊"
+    assert str(resources.func.math).splitlines()[0] == "𝑚≻ : (a : Xa) → Xm"
+    assert candidate.args[0].identity == resources.args[0].identity == stage.cntn["a"].identity
+    assert policy.args[0].identity == stage.dcsn["m"].identity
+
+
+def test_method_function_attachments_are_specific_to_their_perch(buffer_stock):
+    stage = methodized_by(buffer_stock, ROOT / BUFFER_STOCK_METHODS)
+    stage = stage.bind(BUFFER_STOCK_BASELINE_CALIBRATION).bind(ROOT / BUFFER_STOCK_SETTINGS)
+    candidate, resources = (stage.cntn[name] for name in ("c", "m"))
+    stage.supply({candidate.func: lambda a: a + 1, resources.func: lambda a: 2 * a + 1})
+    assert (candidate.func(2), resources.func(2)) == (3, 5)
+    assert stage.dcsn.list()["c"] == ("control", "never supplied")
+    stage.discard(candidate.func)
+    assert (stage.cntn.list()["c"][1], stage.cntn.list()["m"][1]) == ("discarded", "filled")
+    assert candidate.func.math.sort.coordinates == (stage.cntn["a"].identity,)
+
+
 # The catalogue of method words
 
 
 def test_the_catalogue_holds_linear_root_find_and_vfi_and_no_other_spelling_of_them():
-    """The catalogue holds the tags `!Linear`, `!root-find` and `!vfi`, and
-    none of `!linear`, `!rootfind` and `!value-iteration`."""
     tags = tuple(method_types)
     assert {"!Linear", "!root-find", "!vfi"} <= set(tags)
     assert not {"!linear", "!rootfind", "!value-iteration"}.intersection(tags)
@@ -45,9 +77,6 @@ def test_the_catalogue_holds_linear_root_find_and_vfi_and_no_other_spelling_of_t
 
 @pytest.mark.parametrize("tag", list(method_types))
 def test_a_row_of_the_catalogue_is_a_mapping_of_what_it_admits_and_its_keywords(tag):
-    """The row of each tag, a word that begins with `!`, is a mapping of
-    `admits` and `keywords`, read by key or by attribute, that admits at least
-    one kind of place."""
     rule = method_types[tag]
     assert tag.startswith("!")
     assert tuple(rule) == ("admits", "keywords")
@@ -57,8 +86,6 @@ def test_a_row_of_the_catalogue_is_a_mapping_of_what_it_admits_and_its_keywords(
 
 @pytest.mark.parametrize("tag", list(method_types))
 def test_a_row_of_the_catalogue_is_a_frozen_value(tag):
-    """The row of each tag hashes, and refuses a change of what it admits and
-    of its keywords."""
     rule = method_types[tag]
     assert isinstance(hash(rule), int)
     with pytest.raises((AttributeError, FrozenInstanceError, TypeError)):
@@ -69,16 +96,12 @@ def test_a_row_of_the_catalogue_is_a_frozen_value(tag):
 
 @pytest.mark.parametrize("tag", list(method_types))
 def test_the_card_of_a_row_of_the_catalogue_is_at_most_78_characters_wide(tag):
-    """Every line of the printed row of each tag holds at most 78
-    characters."""
     rule = method_types[tag]
     assert all(len(line) <= 78 for line in str(rule).splitlines())
 
 
 @pytest.mark.parametrize("tag", [tag for tag in method_types if method_types[tag].keywords])
 def test_each_keyword_of_a_row_prints_alike_by_repr_and_by_str(tag):
-    """Each keyword of a row that lists keywords prints the same text under
-    `repr` and under `str`."""
     rule = method_types[tag]
     assert all(repr(keyword) == str(keyword) for keyword in rule.keywords.values())
 
@@ -89,8 +112,7 @@ def test_each_keyword_of_a_row_prints_alike_by_repr_and_by_str(tag):
     ids=("gauss-hermite", "monte-carlo"),
 )
 def test_a_tag_written_with_an_underscore_reads_the_row_of_its_hyphenated_tag(written, tag):
-    """The catalogue reads a hyphenated tag written with underscores, as a
-    stage file writes it, as the row of the hyphenated tag."""
+    # a stage file writes a hyphenated tag with underscores
     assert method_types[written] is method_types[tag]
 
 
@@ -106,8 +128,6 @@ def test_a_tag_written_with_an_underscore_reads_the_row_of_its_hyphenated_tag(wr
     ids=("gauss-hermite", "monte-carlo", "vfi"),
 )
 def test_a_row_lists_each_keyword_with_its_kind_and_whether_it_is_required(tag, keywords):
-    """The row of a tag lists the keywords that the package reads, each with
-    its kind and with whether an entry must write it."""
     listed = method_types[tag].keywords.items()
     assert [(name, keyword.kind, keyword.required) for name, keyword in listed] == keywords
 
@@ -130,8 +150,6 @@ def test_a_row_lists_each_keyword_with_its_kind_and_whether_it_is_required(tag, 
 def test_the_card_of_a_row_prints_what_the_method_admits_and_no_derivation(
     tag, printed, not_printed
 ):
-    """The printed row of a tag holds its sections and what the method admits,
-    and no derivation, requirement or claim of the method."""
     card = str(method_types[tag])
     assert [phrase for phrase in printed if phrase not in card] == []
     assert [word for word in not_printed if word in card] == []
@@ -141,9 +159,6 @@ def test_the_card_of_a_row_prints_what_the_method_admits_and_no_derivation(
 
 
 def test_the_places_of_cons_are_its_builders_lines_operators_and_definitions_with_kinds(cons):
-    """`places()` lists each builder of `cons` with its named lines and their
-    operators, the Evaluation of each builder with every object it stores,
-    the operators of the stage and each definition, each with its kind."""
     addresses = places_of(cons)
     assert addresses == [
         "arvl_to_dcsn",
@@ -180,39 +195,10 @@ def test_the_places_of_cons_are_its_builders_lines_operators_and_definitions_wit
 
 
 def test_a_place_that_a_stage_lists_is_a_frozen_mapping_of_its_address_and_kind(cons):
-    """A row of `places()` is a mapping of the place's address and its kind
-    that refuses a change."""
     rows = cons.places()
     assert rows and {"address", "kind"} == set(rows[0])
     with pytest.raises(TypeError):
         rows[0]["kind"] = "changed"
-
-
-@pytest.mark.parametrize(
-    "stage_name, address",
-    [
-        ("tenure", "dcsn_to_cntn.keep.cash_on_hand"),
-        ("house_choice", "dcsn_to_cntn.adjust.total_resources"),
-    ],
-    ids=("tenure", "house_choice"),
-)
-def test_a_line_of_a_branch_is_a_place_under_the_label_of_its_branch(request, stage_name, address):
-    """A named line inside a branch of a block is the place
-    `<block>.<branch>.<line>`."""
-    assert address in places_of(request.getfixturevalue(stage_name))
-
-
-@pytest.mark.parametrize(
-    "stage_name, address",
-    [("retiree_death", "cntn_to_dcsn.value.E_s"), ("ret_choice", "policy.choice.argmax")],
-    ids=("retiree_death", "ret_choice"),
-)
-def test_an_operator_in_a_named_line_is_a_place_under_the_address_of_the_line(
-    request, stage_name, address
-):
-    """The occurrence of an operator in a named line of a block is the place
-    `<block>.<line>.<operator>`."""
-    assert address in places_of(request.getfixturevalue(stage_name))
 
 
 # a builder of a stage, a method word that it admits, and two words that it
@@ -230,16 +216,12 @@ def test_an_operator_in_a_named_line_is_a_place_under_the_address_of_the_line(
 def test_admitted_methods_answers_at_a_builder_the_words_whose_row_admits_a_builder(
     request, stage_name, place, admitted, not_admitted
 ):
-    """`admitted_methods` answers at a builder the words whose row admits a
-    builder, and no word whose row admits only an operator."""
     words = admitted_methods(request.getfixturevalue(stage_name), place)
     assert [word for word in admitted if word not in words] == []
     assert set(not_admitted).isdisjoint(words)
 
 
 def test_admitted_methods_answers_the_representations_at_an_object_of_an_evaluation(cons):
-    """At an object that an Evaluation stores, `admitted_methods` answers the
-    three representations of the catalogue, the closed form among them."""
     assert admitted_methods(cons, "cntn_to_dcsn.evaluate[V]") == (
         "!Linear",
         "!pchip",
@@ -248,10 +230,6 @@ def test_admitted_methods_answers_the_representations_at_an_object_of_an_evaluat
 
 
 def test_admitted_methods_answers_at_an_expectation_each_word_that_admits_its_operator(tenure):
-    """At the expectation of the branching stage `tenure`, `admitted_methods`
-    answers each word whose row admits the operator `E`, spelled with
-    underscores and in the order of the catalogue, `!gauss_hermite` among
-    them."""
     expectations = tuple(
         tag.replace("-", "_")
         for tag in method_types
@@ -273,8 +251,6 @@ def branching_with_two_derivatives():
 def test_a_line_that_holds_the_derivative_operator_twice_is_one_place_admitting_none(
     branching_with_two_derivatives,
 ):
-    """A line that holds the derivative operator `D` twice is one place,
-    listed once, at which `admitted_methods` answers no word."""
     stage = branching_with_two_derivatives
     assert admitted_methods(stage, "cntn_to_dcsn.marginal.D") == ()
     assert places_of(stage).count("cntn_to_dcsn.marginal.D") == 1
@@ -283,8 +259,6 @@ def test_a_line_that_holds_the_derivative_operator_twice_is_one_place_admitting_
 def test_admitted_methods_answers_at_a_line_of_a_branch_and_refuses_a_name_that_is_no_place(
     branching_with_two_derivatives,
 ):
-    """On one branching stage, `admitted_methods` answers a tuple at a named
-    line of a branch and refuses a name that is no place of the stage."""
     stage = branching_with_two_derivatives
     assert isinstance(admitted_methods(stage, "dcsn_to_cntn.work.working"), tuple)
     with pytest.raises(TargetError):
@@ -295,57 +269,39 @@ def test_admitted_methods_answers_at_a_line_of_a_branch_and_refuses_a_name_that_
 # refuses
 
 
-def test_methodize_binds_the_stage_it_is_called_on(cons, cons_sources):
-    """`methodize` returns the stage that it is called on, which then prints
-    its stopping point `methods`."""
-    stage = copy_native(cons)
-    assert stage.methodize(cons_sources["methods"]) is stage
-    assert repr(stage) == "ElaboratedStage('cons', methods)"
-
-
 def test_a_second_call_of_methodize_replaces_the_whole_selection(cons, cons_sources):
-    """A second `methodize` with an addition that types one place leaves that
-    place alone typed, and the rows of the first solution method gone."""
-    stage = copy_native(cons).methodize(cons_sources["methods"])
+    stage = methodize(cons, cons_sources["methods"])
     assert list(stage.methods) == [
         "arvl_to_dcsn",
         "dcsn_to_cntn",
         "cntn_to_dcsn.evaluate",
         "policy",
     ]
-    stage.methodize(methods_addition("cons", "cntn_to_dcsn.method : !vfi"))
+    stage = methodize(stage, methods_addition("cons", "cntn_to_dcsn.method : !vfi"))
     assert list(stage.methods) == ["cntn_to_dcsn"]
     assert str(stage.methods["cntn_to_dcsn"]) == "!vfi"
-    assert list(stage.builder.policy.list()) == list(stage.declared.policy.list())
+    assert list(stage.builder.policy.list()) == list(cons.builder.policy.list())
 
 
-def test_a_second_call_of_methodize_types_a_place_anew_on_the_same_stage(cons):
-    """A second `methodize` that types the representation of one Evaluation
-    again replaces the first representation, on the stage that both calls
-    bind."""
+def test_a_second_call_of_methodize_types_a_place_anew(cons):
     grid = (
         "n_m : ℕ",
         "m_min : ℝ₊",
         "m_max : ℝ₊",
         "cntn_to_dcsn.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_m))",
     )
-    stage = copy_native(cons)
     linear = methods_addition("cons", "cntn_to_dcsn.evaluate.method : !Linear", *grid)
     pchip = methods_addition("cons", "cntn_to_dcsn.evaluate.method : !pchip", *grid)
-    methodized = stage.methodize(linear)
-    assert methodized.methodize(pchip) is stage
+    retyped = methodize(methodize(cons, linear), pchip)
     assert (
-        str(stage.methods)
+        str(retyped.methods)
         == "cntn_to_dcsn.evaluate   !pchip   !Cartesian(m_d=(m_min, m_max, n_m))"
     )
 
 
 def test_methodize_refuses_an_addition_that_names_another_stage(cons):
-    """An addition whose first line names another stage is refused under
-    `metadata-mismatch` at that line, naming both stages and the form of the
-    line."""
     with pytest.raises(ConstructionError) as refused:
-        copy_native(cons).methodize({"text": "@methods: port\n", "origin": "port.methods.bl"})
+        methodize(cons, {"text": "@methods: port\n", "origin": "port.methods.bl"})
     assert refused.value.rule == "metadata-mismatch"
     assert str(refused.value).startswith("port.methods.bl:1:1")
     phrases = (
@@ -395,25 +351,18 @@ def cons_methods_text(cons_sources):
 def test_methodize_refuses_an_entry_at_no_place_or_a_component_written_twice(
     cons, cons_methods_text, tmp_path, written, rewritten, rule, phrases
 ):
-    """`methodize` refuses a methods file with an entry that names no place,
-    or that writes one component twice, under its rule and in its own
-    file."""
     assert cons_methods_text.count(written) == 1
     path = tmp_path / "methods.bl"
     path.write_text(cons_methods_text.replace(written, rewritten), encoding="utf-8")
     with pytest.raises(ConstructionError) as refused:
-        copy_native(cons).methodize(path)
+        methodize(cons, path)
     assert (refused.value.rule, refused.value.file) == (rule, str(path))
     assert [phrase for phrase in phrases if phrase not in str(refused.value)] == []
 
 
 def test_methodize_refuses_a_mapping_that_holds_no_text_of_an_addition(cons):
-    """`methodize` refuses a mapping of a stage name and a list of methods,
-    since an addition is a `.bl` file or a mapping of its text and origin."""
     with pytest.raises(TypeError, match="an addition is the path of a `.bl` file"):
-        copy_native(cons).methodize(
-            {"stage": "cons", "methods": [{"on": "policy", "method": "egm"}]}
-        )
+        methodize(cons, {"stage": "cons", "methods": [{"on": "policy", "method": "egm"}]})
 
 
 @pytest.mark.parametrize(
@@ -425,13 +374,11 @@ def test_methodize_refuses_a_mapping_that_holds_no_text_of_an_addition(cons):
     ids=("a-yaml-file", "a-file-that-does-not-exist"),
 )
 def test_methodize_refuses_a_file_that_is_no_readable_addition(cons, tmp_path, name, text, phrase):
-    """`methodize` refuses a YAML file, and a path at which no file stands,
-    under `readable-form`, naming the path."""
     path = tmp_path / name
     if text is not None:
         path.write_text(text, encoding="utf-8")
     with pytest.raises(ConstructionError, match=phrase) as refused:
-        copy_native(cons).methodize(path)
+        methodize(cons, path)
     assert refused.value.rule == "readable-form" and str(path) in str(refused.value)
 
 
@@ -461,11 +408,8 @@ def test_methodize_refuses_a_file_that_is_no_readable_addition(cons, tmp_path, n
 def test_a_method_word_at_a_place_of_a_kind_that_its_row_does_not_admit_is_refused(
     cons, entry, words
 ):
-    """A method word typed at a place of a kind that its row of the catalogue
-    does not admit is refused under `method-admission`, naming the place,
-    its kind and the kinds that the row admits."""
     with pytest.raises(ConstructionError) as refused:
-        copy_native(cons).methodize(methods_addition("cons", entry))
+        methodize(cons, methods_addition("cons", entry))
     assert (refused.value.rule, refused.value.stage) == ("method-admission", cons.name)
     assert [word for word in words if word not in str(refused.value)] == []
 
@@ -481,22 +425,19 @@ def test_a_method_word_at_a_place_of_a_kind_that_its_row_does_not_admit_is_refus
     ),
 )
 def test_a_method_word_that_no_row_of_the_catalogue_holds_is_refused(cons, word):
-    """A method word that no row of the catalogue holds is refused under
-    `syntax`, which names the word."""
     with pytest.raises(ConstructionError) as refused:
-        copy_native(cons).methodize(methods_addition("cons", f"policy.method : !{word}"))
+        methodize(cons, methods_addition("cons", f"policy.method : !{word}"))
     assert refused.value.rule == "syntax"
     assert f"`!{word}`, which no row of the catalogue holds" in str(refused.value)
 
 
 def test_policy_lines_added_without_a_solution_method_cannot_define_the_policy_again(corpus_path):
-    """Policy lines that an addition writes without a solution method stand
-    beside the declared maximization, so a second definition of the policy
-    is refused under `defined-once`."""
     again = {
         "text": "@methods: cons\n[id=policy] {\n    c = 𝑑𝑢(1)    :: [id=again]\n}\n",
         "origin": "again.bl",
     }
+    # policy lines that an addition writes without a solution method stand
+    # beside the declared maximization
     with pytest.raises(ConstructionError) as refused:
         elaborate_stage(load_stage(corpus_path("cons"), [again]))
     assert refused.value.rule == "defined-once"
@@ -529,12 +470,9 @@ UNREADABLE_LINES = {
 def test_methodize_refuses_an_addition_that_the_parser_cannot_read_at_its_line(
     derived_parameter_stages, line, reason, conditional
 ):
-    """`methodize` refuses an addition that the parser cannot read under
-    `syntax`, in the addition's file at the marked line, with the reason
-    and, at a conditional, the advice on where a conditional stands."""
     methods = {"text": f"@methods: perfect_foresight\n{line}", "origin": "m.bl"}
     with pytest.raises(ConstructionError) as refused:
-        derived_parameter_stages.stage().methodize(methods)
+        methodize(derived_parameter_stages.stage(), methods)
     error = refused.value
     assert (error.rule, error.file, error.line) == ("syntax", "m.bl", 2)
     assert reason in error.parts.why and line.rstrip("\n") in error.parts.what
@@ -547,12 +485,9 @@ def test_methodize_refuses_an_addition_that_the_parser_cannot_read_at_its_line(
 def test_methodize_refuses_an_unreadable_addition_in_the_words_of_elaborate_stage(
     derived_parameter_stages, line
 ):
-    """`elaborate_stage` refuses the perfect-foresight stage file with an
-    addition that the parser cannot read in the words in which `methodize`
-    refuses the addition."""
     methods = {"text": f"@methods: perfect_foresight\n{line}", "origin": "m.bl"}
     with pytest.raises(ConstructionError) as refused:
-        derived_parameter_stages.stage().methodize(methods)
+        methodize(derived_parameter_stages.stage(), methods)
     error = refused.value
     with pytest.raises(ConstructionError) as elaborated:
         elaborate_stage(
@@ -571,22 +506,23 @@ def test_methodize_refuses_an_unreadable_addition_in_the_words_of_elaborate_stag
 
 @pytest.fixture(scope="module")
 def accepted_options(cons):
-    """`cons` with the keyword `option` of `!Linear` at `policy.evaluate`
-    written as the declared setting `choice`, and `cons` with it written as
-    the quoted string `"literal"`."""
-    declared = copy_native(cons).methodize(
+    """`cons` with the keyword `option` of `!Linear` written as the declared
+    setting `choice`, and `cons` with it written as the string `"literal"`."""
+    declared = methodize(
+        cons,
         {
             "text": (
                 "@methods: cons\nchoice : ℕ\npolicy.evaluate.method : !Linear(option=choice)\n"
             ),
             "origin": "keywords.methods.bl",
-        }
+        },
     )
-    allowed = copy_native(cons).methodize(
+    allowed = methodize(
+        cons,
         {
             "text": '@methods: cons\npolicy.evaluate.method : !Linear(option="literal")\n',
             "origin": "keywords.methods.bl",
-        }
+        },
     )
     return declared, allowed
 
@@ -618,16 +554,13 @@ def accepted_options(cons):
 def test_a_keyword_argument_reads_declared_names_and_quoted_strings_and_no_number(
     cons, accepted_options, value, rule, phrase
 ):
-    """The value of a keyword argument is refused at its line where it names
-    an undeclared setting or writes a number, at any depth, while a declared
-    setting and a quoted string at the same place are read as written."""
     declared, allowed = accepted_options
     addition = {
         "text": f"@methods: cons\npolicy.evaluate.method : !Linear(option={value})\n",
         "origin": "keywords.methods.bl",
     }
     with pytest.raises(ConstructionError) as caught:
-        copy_native(cons).methodize(addition)
+        methodize(cons, addition)
     error = caught.value
     assert error.rule == rule
     assert error.file == "keywords.methods.bl" and error.line == 2
@@ -645,14 +578,12 @@ def test_a_keyword_argument_reads_declared_names_and_quoted_strings_and_no_numbe
 def test_a_method_typed_at_the_argmax_of_a_policy_line_is_held_by_the_box_of_that_argmax(
     ez_savings,
 ):
-    """A method typed at the argmax of the line `objective` of the policy
-    block is held under the address that the entry writes and by the box
-    `objective:Argmax`, whose card prints it."""
     # the box that realizes the argmax of a named line is the row `Argmax`
     # that the line forms, and the table of methods reads the box from that
     # row, so the entry's address and the box name one place
-    bound = copy_native(ez_savings).methodize(
-        methods_addition("ez_savings", "policy.objective.argmax.method : !golden_section")
+    bound = methodize(
+        ez_savings,
+        methods_addition("ez_savings", "policy.objective.argmax.method : !golden_section"),
     )
     assert list(bound.methods) == ["policy.objective.argmax"]
     argmax = bound.builder.policy["objective:Argmax"]
@@ -714,22 +645,15 @@ def test_a_method_typed_at_the_argmax_of_a_policy_line_is_held_by_the_box_of_tha
             [],
             id="the-aggregation-of-the-backward-arrival-builder",
         ),
-        pytest.param(lambda stage: stage.declared.policy, [], id="the-declared-policy-builder"),
     ],
 )
 def test_each_piece_of_a_stage_answers_the_methods_typed_within_it(cons_methodized, piece, places):
-    """A graph, a builder, a block, a primitive or a line of `cons` with its
-    methods answers the places of the methods typed within it, and no
-    other."""
     assert list(piece(cons_methodized).methods) == places
 
 
 def test_the_policy_method_is_held_by_its_builder_and_the_initial_diagrams_and_by_no_row(
     cons_methodized,
 ):
-    """The method typed on the policy builder of `cons` is held by the
-    builder and by the initial diagrams, and by none of the builder's
-    rows."""
     stage = cons_methodized
     assert str(stage.builder.policy.methods["policy"]) == (
         '!egm   !Cartesian(a=(a_min, a_max, n_a))   "cons-port:egm"'
@@ -738,21 +662,7 @@ def test_the_policy_method_is_held_by_its_builder_and_the_initial_diagrams_and_b
     assert all(stage.builder.policy[key].methods == {} for key in stage.builder.policy.list())
 
 
-def test_a_configured_representation_prints_its_grid_by_the_names_of_its_settings(
-    cons_configured,
-):
-    """The representation typed at the Evaluation of the decision builder
-    prints its word, its grid by the names of its settings and its handler,
-    while the settings bind `n_m` to 8000."""
-    evaluation = cons_configured.builder.bwd["cntn_to_dcsn"]["Evaluation"]
-    held = evaluation.methods["cntn_to_dcsn.evaluate"]
-    assert str(held) == '!Linear   !Cartesian(m_d=(m_min, m_max, n_m))   "cons-port:_make_interp"'
-    assert cons_configured.bindings.settings["n_m"] == 8000
-
-
 def test_the_signature_of_an_evaluation_prints_its_method_grid_and_handler(cons_methodized):
-    """The signature of the Evaluation of the decision builder prints the
-    method, the grid and the handler typed at it after its fields."""
     stage = cons_methodized
     evaluation = stage.builder["cntn", "dcsn"].primitives["cntn_to_dcsn:Evaluation"]
     assert str(evaluation.signature()).splitlines()[2:] == [
@@ -765,27 +675,13 @@ def test_the_signature_of_an_evaluation_prints_its_method_grid_and_handler(cons_
 def test_a_method_is_read_by_its_address_or_by_the_name_of_the_box_that_realizes_it(
     cons_methodized,
 ):
-    """The methods of a stage answer one record at the address of a place and
-    at the name of the box that realizes it."""
     stage = cons_methodized
     assert stage.methods["cntn_to_dcsn:Evaluation"] is stage.methods["cntn_to_dcsn.evaluate"]
-
-
-def test_the_methods_of_a_stage_hold_no_place_at_which_no_method_is_typed(cons_methodized):
-    """The methods of `cons` refuse, and do not hold, the address of a
-    builder at which no method is typed."""
-    stage = cons_methodized
-    with pytest.raises(KeyError):
-        stage.methods["dcsn_to_arvl"]
-    assert "dcsn_to_arvl" not in stage.methods
 
 
 def test_the_methods_file_of_cons_binds_a_handler_beside_the_method_where_one_is_written(
     cons_methodized,
 ):
-    """The methods file of `cons` binds a handler alone at the forward
-    decision builder and beside the method and grid at the policy
-    builder."""
     assert str(cons_methodized.methods["dcsn_to_cntn"]) == '"cons-port:transition_fwd"'
     assert str(cons_methodized.methods["policy"]) == (
         '!egm   !Cartesian(a=(a_min, a_max, n_a))   "cons-port:egm"'
@@ -793,32 +689,26 @@ def test_the_methods_file_of_cons_binds_a_handler_beside_the_method_where_one_is
 
 
 def test_a_keyword_argument_prints_the_value_of_the_setting_that_it_names(cons):
-    """The policy card prints a keyword argument of `!vfi` with the
-    configured value of the setting that it names, and not with the value of
-    a setting whose name is the keyword's own."""
-    configured = (
-        copy_native(cons)
-        .methodize(
+    configured = configure(
+        methodize(
+            cons,
             methods_addition(
                 "cons",
                 "points : ℕ",
                 "tolerance : ℝ₊₊",
                 "policy.method : !vfi(n_c=points, tol=tolerance)",
-            )
-        )
-        .configure({"n_c": 17, "points": 8000, "tol": 3, "tolerance": 1e-06})
+            ),
+        ),
+        {"n_c": 17, "points": 8000, "tol": 3, "tolerance": 1e-06},
     )
-    card = str(configured.builder.policy.denote())
+    card = str(configured.builder.policy.math)
     assert "n_c = 8000" in card and "tol = 1e-06" in card
     assert "n_c = 17" not in card and "tol = 3" not in card
 
 
 def test_a_setting_that_no_method_names_leaves_the_grid_on_the_card_as_written(cons_configured):
-    """A configured setting that no method names is not printed on the card
-    of the decision builder, whose grid stays as the methods file writes
-    it."""
-    gridded = copy_native(cons_configured).configure({"orders": 17})
-    card = str(gridded.builder.bwd["cntn_to_dcsn"].denote())
+    gridded = configure(cons_configured, {"orders": 17})
+    card = str(gridded.builder.bwd["cntn_to_dcsn"].math)
     assert "!Cartesian(m_d=(m_min, m_max, n_m))" in card and "orders = 17" not in card
 
 
@@ -902,8 +792,6 @@ def two_values():
     ],
 )
 def test_two_entries_whose_places_reach_one_box_are_refused(two_values, entries, phrases):
-    """Two entries whose places reach one box are refused under
-    `component-typed-twice`, with the box's operator and block."""
     bundles_text_with_two_value_lines = bundles_text(**TWO_VALUE_LINES)
     assert [
         written
@@ -911,23 +799,20 @@ def test_two_entries_whose_places_reach_one_box_are_refused(two_values, entries,
         if bundles_text_with_two_value_lines.count(written) != 1
     ] == []
     with pytest.raises(ConstructionError) as refused:
-        copy_native(two_values).methodize(methods_addition("bundles", *entries))
+        methodize(two_values, methods_addition("bundles", *entries))
     assert refused.value.rule == "component-typed-twice"
     assert [phrase for phrase in phrases if phrase not in str(refused.value)] == []
 
 
 def test_an_entry_at_the_head_of_a_block_types_the_one_merged_box_of_its_lines(two_values):
-    """An entry at the head of the arrival block types the one box into which
-    the expectations of its two value lines merge, which holds and prints
-    that one method."""
     bundles_text_with_two_value_lines = bundles_text(**TWO_VALUE_LINES)
     assert [
         written
         for written, _ in TWO_VALUE_HEADERS
         if bundles_text_with_two_value_lines.count(written) != 1
     ] == []
-    bound = copy_native(two_values).methodize(
-        methods_addition("bundles", "dcsn_to_arvl.E_y_z.method : !quadrature")
+    bound = methodize(
+        two_values, methods_addition("bundles", "dcsn_to_arvl.E_y_z.method : !quadrature")
     )
     merged = bound.builder.bwd.primitives["dcsn_to_arvl:Expectation"]
     assert {place: str(held) for place, held in merged.methods.items()} == {
@@ -939,17 +824,14 @@ def test_an_entry_at_the_head_of_a_block_types_the_one_merged_box_of_its_lines(t
 def test_an_evaluation_and_one_of_its_objects_cannot_both_be_typed_while_its_objects_can(
     port,
 ):
-    """A method typed at the whole of an Evaluation and again at one object
-    that it stores is refused under `component-typed-twice`, while the two
-    objects, the value and its stated derivative, take a representation
-    each."""
     with pytest.raises(ConstructionError) as refused:
-        copy_native(port).methodize(
+        methodize(
+            port,
             methods_addition(
                 "port",
                 "cntn_to_dcsn.evaluate.method : !Linear",
                 "cntn_to_dcsn.evaluate[V].method : !pchip",
-            )
+            ),
         )
     assert refused.value.rule == "component-typed-twice"
     phrases = (
@@ -957,12 +839,13 @@ def test_an_evaluation_and_one_of_its_objects_cannot_both_be_typed_while_its_obj
         "the object `V` stored at the operator `evaluate` of block 'cntn_to_dcsn'",
     )
     assert [phrase for phrase in phrases if phrase not in str(refused.value)] == []
-    apart = copy_native(port).methodize(
+    apart = methodize(
+        port,
         methods_addition(
             "port",
             "cntn_to_dcsn.evaluate[V].method : !Linear",
             "cntn_to_dcsn.evaluate[D_{k_d}V].method : !pchip",
-        )
+        ),
     )
     assert {place: str(held) for place, held in apart.methods.items()} == {
         "cntn_to_dcsn.evaluate[V]": "!Linear",
@@ -970,21 +853,145 @@ def test_an_evaluation_and_one_of_its_objects_cannot_both_be_typed_while_its_obj
     }
 
 
+def test_builders_graphs_and_initial_diagrams_list_their_directional_handlers(port):
+    stage = methodized_by(
+        port,
+        'dcsn_to_cntn.handler : "forward"\n'
+        'cntn_to_dcsn.E_Ψ_θ.handler : "quadrature"\n'
+        'policy.handler : "policy"',
+    )
+    backward = (
+        {"place": "cntn_to_dcsn.E_Ψ_θ", "handler": "quadrature"},
+        {"place": "policy", "handler": "policy"},
+    )
+    forward = ({"place": "dcsn_to_cntn", "handler": "forward"},)
+    assert stage.builder.bwd.handlers() == backward
+    assert stage.builder.fwd.handlers() == forward
+    assert stage.builder["cntn_to_dcsn"].primitives["cntn_to_dcsn:Evaluation"].handlers() == ()
+    assert stage.initial.backward.handlers() == backward
+    assert stage.initial.forward.handlers() == forward
+
+
+def test_the_workbench_reads_the_covering_handler_of_an_operation_box(port):
+    stage = methodized_by(port, 'policy.handler : "choice"')
+    box = stage.builder["policy"]["foc:Expectation:1"].box
+    assert handlers_around(stage, box) == (("policy", "choice"),)
+
+
+def test_an_initial_branch_lists_its_own_handlers_and_its_builders_handler():
+    stage = stage_from_text(branching_text())
+    parts = methodized_by(
+        stage,
+        'dcsn_to_cntn.work.working.handler : "first"\n'
+        'dcsn_to_cntn.retire.retiring.handler : "second"',
+    )
+    assert parts.initial.forward["dcsn_to_cntn"]["dcsn_to_cntn.work"].handlers() == (
+        {"place": "dcsn_to_cntn.work.working", "handler": "first"},
+    )
+    assert parts.initial.forward.sub_builders.handlers() == parts.initial.forward.handlers()
+    whole = methodized_by(stage, 'dcsn_to_cntn.handler : "whole"')
+    assert whole.initial.forward["dcsn_to_cntn"]["dcsn_to_cntn.work"].handlers() == (
+        {"place": "dcsn_to_cntn", "handler": "whole"},
+    )
+    assert whole.initial.forward.sub_builders.handlers() == whole.initial.forward.handlers()
+
+
+def test_unnamed_initial_lines_read_their_builders_handlers_at_each_grain(two_nodes_stage):
+    stage = methodized_by(
+        two_nodes_stage,
+        'arvl_to_dcsn.handler : "arrival"\ndcsn_to_cntn.handler : "continuation"',
+    )
+    expected = (
+        {"place": "arvl_to_dcsn", "handler": "arrival"},
+        {"place": "dcsn_to_cntn", "handler": "continuation"},
+    )
+    assert stage.initial.forward.sub_builders.handlers() == expected
+    assert stage.initial.forward.primitives.handlers() == expected
+
+
+def test_a_shared_expectation_handler_is_listed_at_both_initial_lines(bound_port_cons_trellis):
+    stage = bound_port_cons_trellis["periods"][0]["stages"]["port"]
+    initial = stage.initial.backward
+    expected = ({"place": "cntn_to_dcsn.E_Ψ_θ", "handler": "cons-port:gauss_hermite"},)
+    builder = initial["cntn_to_dcsn"]
+    assert builder["value"].handlers() == builder["envelope"].handlers() == expected
+    assert initial.sub_builders.handlers() == initial.primitives.handlers() == initial.handlers()
+
+
+def test_a_node_handler_covers_its_expectation_and_evaluation(two_nodes_stage):
+    stage = methodized_by(
+        two_nodes_stage,
+        'cntn_to_dcsn.first.handler : "example:node"',
+    )
+    expected = ({"place": "cntn_to_dcsn.first", "handler": "example:node"},)
+    assert stage.builder["cntn_to_dcsn"].primitives["first:Expectation:1"].handlers() == expected
+    assert stage.builder["cntn_to_dcsn"].primitives["first:Evaluation"].handlers() == expected
+    assert stage.builder["cntn_to_dcsn"].primitives["second:Evaluation"].handlers() == ()
+
+
+def test_an_evaluation_lists_the_separate_handlers_of_its_stored_objects(port):
+    stage = methodized_by(
+        port,
+        'cntn_to_dcsn.evaluate[V].handler : "value"\n'
+        'cntn_to_dcsn.evaluate[D_{k_d}V].handler : "marginal"',
+    )
+    assert stage.builder["cntn_to_dcsn"].primitives["cntn_to_dcsn:Evaluation"].handlers() == (
+        {"place": "cntn_to_dcsn.evaluate[V]", "handler": "value"},
+        {"place": "cntn_to_dcsn.evaluate[D_{k_d}V]", "handler": "marginal"},
+    )
+
+
+def test_an_operations_own_handler_is_excluded_from_its_enclosing_handlers(port):
+    stage = methodized_by(port, 'cntn_to_dcsn.E_Ψ_θ.handler : "quadrature"')
+    box = stage.builder["cntn_to_dcsn"]["value:Expectation:1"].box
+    assert handlers_around(stage, box) == ()
+
+
+def test_an_operation_lists_the_handlers_of_each_line_it_realizes(worker_cons):
+    stage = methodized_by(worker_cons, (ROOT / WORKER_CONS_FILE).with_name("methods.bl"))
+    assert stage.builder["policy"].primitives["cand_value:Aggregation"].handlers() == (
+        {"place": "policy.endoggrid", "handler": "asva:make_egm_1d"},
+        {"place": "policy.cand_value", "handler": "asva:make_egm_1d"},
+    )
+    assert stage.builder["policy"].primitives["envelope:Pullback"].handlers() == (
+        {"place": "policy.upper_env", "handler": "dcsmm:EGM_UE"},
+    )
+
+
+def test_each_expectation_in_one_line_lists_only_its_own_handler():
+    stage = stage_from_text(
+        two_nodes_text_with_changes(
+            backward="    V = E_{y}(y) + E_{y,z}(β*V[>])\n",
+            objective="E_{y}(y) + E_{y,z}(β*V[>])",
+        )
+    )
+    stage = methodized_by(
+        stage,
+        'policy.objective.E_y.handler : "first"\npolicy.objective.E_y_z.handler : "second"',
+    )
+    assert stage.builder["policy"].primitives["objective:Expectation:1"].handlers() == (
+        {"place": "policy.objective.E_y", "handler": "first"},
+    )
+    assert stage.builder["policy"].primitives["objective:Expectation:2"].handlers() == (
+        {"place": "policy.objective.E_y_z", "handler": "second"},
+    )
+
+
 # Configure: the settings that a method reads
 
 
 @pytest.fixture(scope="module")
 def cons_with_vfi_settings(cons):
-    """`cons` with `!vfi` and two keyword arguments typed on its policy
-    builder, the settings declared on the sets ℝ and [-inf, inf], so that the
-    keyword's own kind, and not the declared set, refuses a value."""
-    return copy_native(cons).methodize(
+    """`cons` with `!vfi` on its policy builder, its settings declared on wide
+    sets, so that the keyword's own kind and not the set refuses a value."""
+    return methodize(
+        cons,
         methods_addition(
             "cons",
             "points : ℝ",
             "tolerance : [-inf, inf]",
             "policy.method : !vfi(n_c=points, tol=tolerance)",
-        )
+        ),
     )
 
 
@@ -1027,28 +1034,24 @@ def cons_with_vfi_settings(cons):
 def test_configure_takes_only_a_value_of_its_kind_for_each_keyword_argument_of_vfi(
     cons_with_vfi_settings, settings, rule, phrase, address
 ):
-    """`configure` refuses a setting that a keyword argument of `!vfi` names
-    and the source does not value, or values outside the keyword's kind,
-    while a positive count and a positive tolerance configure."""
     methodized = cons_with_vfi_settings
     with pytest.raises(ConstructionError, match=phrase) as refused:
-        methodized.configure({"settings": settings})
+        configure(methodized, {"settings": settings})
     assert (refused.value.rule, refused.value.stage, refused.value.address) == (
         rule,
         "cons",
         address,
     )
-    configured = copy_native(methodized).configure({"settings": {"points": 8, "tolerance": 1e-6}})
+    configured = configure(methodized, {"settings": {"points": 8, "tolerance": 1e-6}})
     assert configured.bindings.settings["points"] == 8
 
 
 @pytest.fixture(scope="module")
 def cons_with_a_grid_of_resources(cons):
-    """`cons` with a representation and its grid of resources typed at the
-    Evaluation of the decision builder, the settings declared on ℤ and ℝ, so
-    that the checks of the grid, and not the declared sets, refuse a count or
-    a bound."""
-    return copy_native(cons).methodize(
+    """`cons` with a grid of resources at its decision builder, its settings
+    declared on ℤ and ℝ so that the grid's checks refuse a count or a bound."""
+    return methodize(
+        cons,
         methods_addition(
             "cons",
             "n_m : ℤ",
@@ -1056,7 +1059,7 @@ def cons_with_a_grid_of_resources(cons):
             "m_max : ℝ",
             "cntn_to_dcsn.evaluate.method : !Linear",
             "cntn_to_dcsn.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_m))",
-        )
+        ),
     )
 
 
@@ -1107,12 +1110,9 @@ def cons_with_a_grid_of_resources(cons):
 def test_configure_refuses_a_grid_count_below_two_or_a_bound_out_of_order_or_outside_its_set(
     cons_with_a_grid_of_resources, settings, rule, phrase, address
 ):
-    """`configure` refuses a grid whose count is below two, or whose bounds
-    are out of order, outside the declared set of the coordinate or not
-    finite numbers."""
     gridded = cons_with_a_grid_of_resources
     with pytest.raises(ConstructionError, match=phrase) as refused:
-        gridded.configure({"settings": settings})
+        configure(gridded, {"settings": settings})
     assert (refused.value.rule, refused.value.stage, refused.value.address) == (
         rule,
         "cons",
@@ -1121,10 +1121,9 @@ def test_configure_refuses_a_grid_count_below_two_or_a_bound_out_of_order_or_out
 
 
 def test_methodize_refuses_a_grid_factor_on_a_coordinate_that_the_function_lacks(cons):
-    """A grid factor on a coordinate that the function at the place lacks is
-    refused under `grid-coordinate` where the entry is read."""
     with pytest.raises(ConstructionError, match="'m'.*no coordinate.*m_d") as refused:
-        copy_native(cons).methodize(
+        methodize(
+            cons,
             methods_addition(
                 "cons",
                 "n_m : ℕ",
@@ -1132,7 +1131,7 @@ def test_methodize_refuses_a_grid_factor_on_a_coordinate_that_the_function_lacks
                 "m_max : ℝ₊",
                 "cntn_to_dcsn.evaluate.method : !Linear",
                 "cntn_to_dcsn.evaluate.grid : !Cartesian(m=(m_min, m_max, n_m))",
-            )
+            ),
         )
     assert refused.value.rule == "grid-coordinate"
 
@@ -1141,13 +1140,14 @@ def test_methodize_refuses_a_grid_factor_on_a_coordinate_that_the_function_lacks
 def port_with_two_node_counts(port):
     """`port` with a quadrature at its expectation whose node counts of the
     two shocks name the settings `nodes_Ψ` and `nodes_θ`, declared on ℝ."""
-    return copy_native(port).methodize(
+    return methodize(
+        port,
         methods_addition(
             "port",
             "nodes_Ψ : ℝ",
             "nodes_θ : ℝ",
             "E_Ψ_θ.method : !gauss_hermite(n_Ψ=nodes_Ψ, n_θ=nodes_θ)",
-        )
+        ),
     )
 
 
@@ -1167,24 +1167,19 @@ def port_with_two_node_counts(port):
 def test_configure_refuses_a_node_count_of_a_quadrature_that_is_no_positive_integer(
     port_with_two_node_counts, value, rule, phrase
 ):
-    """`configure` refuses a node count of a quadrature that is no positive
-    integer."""
     quadrature = port_with_two_node_counts
     with pytest.raises(ConstructionError, match=phrase) as refused:
-        quadrature.configure({"settings": {"nodes_Ψ": value, "nodes_θ": 7}})
+        configure(quadrature, {"settings": {"nodes_Ψ": value, "nodes_θ": 7}})
     assert refused.value.rule == rule
 
 
 def test_a_setting_that_both_node_counts_of_a_quadrature_name_is_read_as_a_node_count(
     port_with_one_node_count,
 ):
-    """A setting that both node counts of a quadrature name is refused at
-    zero as the count `n_Ψ`, and is configured at seven as a setting that
-    `!gauss_hermite` reads at the expectation."""
     quadrature = port_with_one_node_count
     with pytest.raises(ConstructionError, match="keyword 'n_Ψ': 0 is not a positive integer"):
-        quadrature.configure({"settings": {"nodes": 0}})
-    configured = copy_native(quadrature).configure({"settings": {"nodes": 7}})
+        configure(quadrature, {"settings": {"nodes": 0}})
+    configured = configure(quadrature, {"settings": {"nodes": 7}})
     assert configured.bindings.settings["nodes"] == 7
     assert str(configured.settings["nodes"]) == "nodes = 7 : ℕ, read at E_Ψ_θ by !gauss_hermite"
 
@@ -1201,32 +1196,30 @@ def test_a_setting_that_both_node_counts_of_a_quadrature_name_is_read_as_a_node_
     ],
 )
 def test_methodize_refuses_an_entry_that_omits_a_keyword_its_row_requires(port, entries, keyword):
-    """An entry that omits a keyword that the row of its word requires is
-    refused under `method-admission`, naming the keyword."""
     with pytest.raises(ConstructionError, match=f"without the keyword {keyword}") as refused:
-        copy_native(port).methodize(methods_addition("port", *entries))
+        methodize(port, methods_addition("port", *entries))
     assert refused.value.rule == "method-admission"
 
 
 def test_configure_refuses_an_infinite_minimum_probability_of_tauchen(port):
-    """`configure` refuses an infinite value of the keyword `min_prob` of
-    `!tauchen`, which is a finite positive real."""
-    positive_real = copy_native(port).methodize(
+    positive_real = methodize(
+        port,
         methods_addition(
             "port",
             "minimum_probability : [-inf, inf]",
             "E_Ψ_θ.method : !tauchen(min_prob=minimum_probability)",
-        )
+        ),
     )
     with pytest.raises(ConstructionError, match="finite value"):
-        positive_real.configure({"settings": {"minimum_probability": float("inf")}})
+        configure(positive_real, {"settings": {"minimum_probability": float("inf")}})
 
 
 @pytest.fixture(scope="module")
 def monte_carlo_port(port):
     """`port` with `!monte_carlo` and a keyword that its row does not list on
     the forward decision builder, and a quadrature at its expectation."""
-    return copy_native(port).methodize(
+    return methodize(
+        port,
         methods_addition(
             "port",
             "n_sim : ℕ",
@@ -1234,39 +1227,15 @@ def monte_carlo_port(port):
             "n_θ_nodes : ℕ",
             'dcsn_to_cntn.method : !monte_carlo(n_paths=n_sim, antithetic="yes")',
             "E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)",
-        )
+        ),
     )
-
-
-def test_a_keyword_that_the_row_does_not_list_is_kept_for_the_handler(monte_carlo_port):
-    """A keyword argument that the row of `!monte_carlo` does not list is
-    admitted and kept as written."""
-    row = method_types["!monte_carlo"]
-    assert method_argument(monte_carlo_port.methods["dcsn_to_cntn"], "antithetic") == '"yes"'
-    assert "antithetic" not in row.keywords
-
-
-def test_a_method_word_written_with_underscores_binds_the_row_of_its_hyphenated_tag(
-    monte_carlo_port,
-):
-    """A method word that an addition writes with underscores binds the row
-    of its hyphenated tag."""
-    bound = monte_carlo_port
-    assert (
-        method_types["!" + bound.methods["dcsn_to_cntn"].method.name]
-        is method_types["!monte-carlo"]
-    )
-    assert method_types["!" + bound.methods["E_Ψ_θ"].method.name] is method_types["!gauss-hermite"]
 
 
 def test_the_configured_settings_are_listed_in_order_and_a_node_count_names_its_method(
     monte_carlo_port,
 ):
-    """The settings of a configured stage are listed in the order of their
-    declarations, and the node count `n_Ψ_nodes` names `!gauss_hermite`, the
-    method that reads it."""
-    configured = copy_native(monte_carlo_port).configure(
-        {"settings": {"n_sim": 100, "n_Ψ_nodes": 7, "n_θ_nodes": 5}}
+    configured = configure(
+        monte_carlo_port, {"settings": {"n_sim": 100, "n_Ψ_nodes": 7, "n_θ_nodes": 5}}
     )
     assert list(configured.settings) == ["n_sim", "n_Ψ_nodes", "n_θ_nodes"]
     assert str(configured.settings["n_Ψ_nodes"]).endswith("by !gauss_hermite")
@@ -1299,41 +1268,29 @@ def test_the_configured_settings_are_listed_in_order_and_a_node_count_names_its_
 def test_methodize_checks_the_settings_configured_before_against_a_new_addition(
     buffer_stock, values, declarations, rule, corrected
 ):
-    """`methodize` refuses an addition whose declarations or methods the
-    settings configured before do not meet, leaving the stage as it was, and
-    reads it once the settings are corrected."""
-    stage = copy_native(buffer_stock)
-    stage.configure(values)
-    before = stage.encoding()
+    stage = configure(buffer_stock, values)
     source = addition_of_text("@methods: buffer_stock\n" + declarations)
     with pytest.raises(ConstructionError) as refused:
-        stage.methodize(source)
+        methodize(stage, source)
     assert refused.value.rule == rule
-    assert stage.encoding() == before
-    stage.configure(corrected)
-    stage.methodize(source)
+    stage = methodize(configure(stage, corrected), source)
     assert dict(stage.bindings.settings) == {**values, **corrected}
 
 
 @pytest.fixture(scope="module")
 def arrival_signatures(buffer_stock):
-    """The signature of the backward arrival builder of buffer-stock before
-    an addition types `!vfi` on it, after, and after the same addition is
-    read a second time."""
-    stage = copy_native(buffer_stock)
-    bare = stage.builder["dcsn", "arvl"].signature()
+    """The signatures of the arrival builder of buffer-stock before and after
+    an addition types `!vfi` on it, and after the addition is read again."""
+    bare = buffer_stock.builder["dcsn", "arvl"].signature()
     source = addition_of_text("@methods: buffer_stock\ndcsn_to_arvl.method : !vfi\n")
-    stage.methodize(source)
+    stage = methodize(buffer_stock, source)
     typed = stage.builder["dcsn", "arvl"].signature()
-    stage.methodize(source)
-    equal = stage.builder["dcsn", "arvl"].signature()
+    again = methodize(stage, source)
+    equal = again.builder["dcsn", "arvl"].signature()
     return bare, typed, equal
 
 
 def test_two_signatures_are_equal_when_their_fields_and_typed_components_are(arrival_signatures):
-    """Two signatures of one builder with the same fields are equal, and hash
-    alike, when the same components are typed at the builder, and differ
-    when they are not."""
     bare, typed, equal = arrival_signatures
     assert bare != typed
     assert not bare == typed
@@ -1343,14 +1300,12 @@ def test_two_signatures_are_equal_when_their_fields_and_typed_components_are(arr
 
 
 def test_a_signature_unpacks_into_its_inputs_and_its_outputs(arrival_signatures):
-    """A signature unpacks into its inputs and its outputs."""
     _, typed, _ = arrival_signatures
     inputs, outputs = typed
     assert (inputs, outputs) == (typed.inputs, typed.outputs)
 
 
 def test_a_signature_refuses_an_assignment_to_its_components(arrival_signatures):
-    """A signature refuses an assignment to its typed components."""
     _, typed, _ = arrival_signatures
     with pytest.raises(AttributeError):
         typed.components = ()
@@ -1368,9 +1323,6 @@ def cons_port_methods_text():
 def test_typing_entries_answers_each_entry_of_a_methods_file_by_the_address_it_types(
     cons_port_methods_text,
 ):
-    """`typing_entries` answers each typing entry and handler binding of a
-    methods file, an entry in the bracket of a block under that block, with
-    its subject, its value and its line."""
     entries = typing_entries(cons_port_methods_text, str(CONS_PORT_METHODS))
     assert list(entries) == [
         "policy.method",
@@ -1392,8 +1344,6 @@ def test_typing_entries_answers_each_entry_of_a_methods_file_by_the_address_it_t
 def test_write_typing_entry_replaces_the_value_of_one_entry_and_keeps_every_other_character(
     cons_port_methods_text,
 ):
-    """`write_typing_entry` answers the text with the value of one entry
-    replaced and every other character kept."""
     text = cons_port_methods_text
     written = write_typing_entry(
         text, str(CONS_PORT_METHODS), "cntn_to_dcsn.evaluate", "method", "!pchip"
@@ -1405,8 +1355,6 @@ def test_write_typing_entry_replaces_the_value_of_one_entry_and_keeps_every_othe
 def test_write_typing_entry_appends_an_entry_at_file_level_where_the_text_writes_none(
     cons_port_methods_text,
 ):
-    """`write_typing_entry` appends an entry at file level where the text
-    writes none, and `typing_entries` reads it back."""
     text = cons_port_methods_text
     appended = write_typing_entry(
         text, str(CONS_PORT_METHODS), "arvl_to_dcsn", "method", "!deterministic"
@@ -1418,8 +1366,6 @@ def test_write_typing_entry_appends_an_entry_at_file_level_where_the_text_writes
 def test_write_typing_entry_refuses_a_value_that_the_grammar_does_not_read(
     cons_port_methods_text,
 ):
-    """`write_typing_entry` refuses a value that the grammar does not read
-    under `syntax`."""
     with pytest.raises(ConstructionError) as refused:
         write_typing_entry(
             cons_port_methods_text, str(CONS_PORT_METHODS), "policy", "method", "!egm("
@@ -1430,8 +1376,6 @@ def test_write_typing_entry_refuses_a_value_that_the_grammar_does_not_read(
 def test_write_typing_entry_refuses_an_entry_whose_place_the_parser_does_not_record(
     cons_port_methods_text,
 ):
-    """`write_typing_entry` refuses an entry whose place the parser does not
-    record, with the advice to write it in the editor."""
     text = cons_port_methods_text
     entries = typing_entries(text, str(CONS_PORT_METHODS))
     # the line `m[>] = a + c[>] :: [id=grid]` of the block `policy` carries

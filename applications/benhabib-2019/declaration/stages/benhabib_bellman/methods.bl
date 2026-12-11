@@ -7,10 +7,10 @@
 # callable realizes yet, and with its grid of savings, and writes the two
 # candidate lines of the method, the inverted Euler equation and the inverted
 # law of motion, each marked !node, and the identification c = c[>]; with the
-# solution method on the builder these lines stand in place of the stage
-# file's maximization at the operative level, and the declared level keeps
-# the maximization. The block `cntn_to_dcsn` appends the envelope line of the
-# decision value builder. The three settings the grid reads are declared
+# solution method on the builder these lines are lines of the block in the
+# methodized stage, and the stage file's maximization stays in the block as
+# a line marked !doc. The block `cntn_to_dcsn` appends the envelope line of
+# the decision value builder. The three settings the grid reads are declared
 # with their sets, the bounds as points of Xa, the set of the savings a, and
 # the count in ℕ; their values stay in settings/default.yml.
 

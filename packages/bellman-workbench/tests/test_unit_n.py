@@ -1271,8 +1271,7 @@ CABLES_JS = r"""
 def test_task_7_the_cable_is_one_connection_per_branch_and_moves_whole_through_its_list(
     browser, server_on, scratch_durables
 ):
-    """Task 7 (design pass 10 §§6–8; the brief, § Wires, cables and
-    connections; AMD-COMP-001 §3). On a copy of the durables model at
+    """Task 7. On a copy of the durables model at
     periods 0 to 2, the forward trellis graph: (a) each card shows one port
     per continuation branch, two for `tenure` and one for every other
     stage, and one arrival port, each a press target of 10 px with a 6-px
@@ -1415,7 +1414,7 @@ def test_task_7_the_cable_is_one_connection_per_branch_and_moves_whole_through_i
         # `h_kp`, which the list left unpaired, the package would pair with
         # `keeper_cons` again, so the branch would stand on two destinations:
         # the move is refused in one sentence under Problems and nothing is
-        # written (AMD-COMP-001 §3.2)
+        # written
         split = (
             "Nothing was written. The proposed source still selects tenure.h_kp → keeper_cons.h_kp, "
             "so the branch would stand on two destinations."

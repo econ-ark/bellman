@@ -70,11 +70,10 @@ the constructed stage, so the note lives in the source text alone.
 ## Transitions and value equations
 
 Each block header lists its inputs and outputs and marks each side with a
-perch. A **perch** is one of the stage's three information sets: arrival,
-decision, or continuation. The vocabulary words `!arvl`, `!dcsn` and
+perch. A **perch** is a named node (arrival, decision or continuation) with an
+associated information set. The vocabulary words `!arvl`, `!dcsn` and
 `!cntn`, written after a side's closing parenthesis, locate that side at
-the corresponding perch. Inside a side, a colon after a name gives that
-field's set: in `(a : ℝ₊) : !arvl`, the set `ℝ₊` applies to `a` and the
+the corresponding perch. Inside a side, a colon after a name gives its declared set: in `(a : ℝ₊) : !arvl`, the set `ℝ₊` applies to `a` and the
 side sits at arrival. [Stages](../../../../../docs/Bellman-Sym/01-stage.md) states
 the typing rules in full.
 
@@ -109,11 +108,7 @@ The outer header's output side is the empty pair of parentheses: this
 transition produces no single continuation state. Instead the body
 contains one labelled block per branch, each with its own header and its
 own continuation side. Each branch copies assets unchanged into its own
-continuation field, `a_w` or `a_r`. The two fields are distinct because
-each is the entry state of a different stage: `a_w` is the state at which
-the worker's consumption stage is entered, `a_r` the state at which the
-retiree's is. This is the branching form ruled canonical for the
-language; [Branching](../../../../../docs/Bellman-Sym/05-branching.md) states it.
+continuation coordinate, `a_w` or `a_r`. The work branch supplies the worker’s entry assets `a_w`. The retire branch supplies the retiree’s entry assets through the connector `{a_r: a_ret}`. [Branching](../../../../../docs/Bellman-Sym/05-branching.md) gives the syntax of the labelled blocks.
 
 The first backward block evaluates the choice at a given `d`.
 

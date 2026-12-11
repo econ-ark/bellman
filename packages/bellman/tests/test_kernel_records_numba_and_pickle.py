@@ -35,9 +35,9 @@ from application_files import (
 from stage_builders import stage_from_text
 from stage_texts import corpus_text
 
-from bellman.native.hypergraphs import copy_native
 from bellman.refusals import ConstructionError
 from bellman.stage import elaborate_stage, load_stage
+from bellman.stage.binding_verbs import methodize
 from bellman.stage.pieces import (
     BoxHandle,
     BubbleHandle,
@@ -67,18 +67,16 @@ STEP_KERNEL_IDS = ["candidate-line", "grid-line", "law-of-motion", "aggregation"
 
 
 def operation(version, builder, key):
-    """The operation `key` of the builder that the path `builder` of
-    `stage.dcsn.builder` reads: `policy`, the policy builder, or `bwd`, the
-    backward decision builder."""
+    """The operation `key` of the builder `builder` of `version.dcsn.builder`:
+    `policy`, the policy builder, or `bwd`, the backward decision builder."""
     return getattr(version.dcsn.builder, builder)[key]
 
 
 def kernel_arguments(piece, value):
-    """The arguments of the compiled kernel of the operation `piece`:
-    `value` for each argument of its printed kernel, then the calibrated
-    value of each parameter that the kernel reads."""
-    held = piece.kernel()
-    count = len(inspect.signature(piece.compile_kernel()).parameters) - len(held.parameters)
+    """The arguments of the compiled kernel of `piece`: `value` for each
+    argument of its printed kernel, then its calibrated parameter values."""
+    held = piece.kernel
+    count = len(inspect.signature(piece.kernel.func.compiled).parameters) - len(held.parameters)
     return [value] * count + list(held.parameter_values)
 
 
@@ -86,7 +84,7 @@ def explicit_operations(graph):
     """(key, operation) of each operation of a builders graph or a builder,
     at the primitive grain, whose kernel holds a Python text."""
     pieces = [(str(key), graph.primitives[str(key)]) for key in graph.primitives.list()]
-    return [(key, piece) for key, piece in pieces if piece.kernel().python is not None]
+    return [(key, piece) for key, piece in pieces if piece.kernel.python is not None]
 
 
 def definition_block(text):
@@ -113,9 +111,8 @@ def at_twos(function):
 
 
 def run_in_a_new_process(code, *arguments, path=()):
-    """The finished process of a new Python interpreter that runs `code`
-    with the given arguments and the folders `path` before the import path
-    of this process."""
+    """The finished process of a new Python interpreter that runs `code` with
+    `arguments`, and with `path` before the import path of this process."""
     folders = [str(folder) for folder in path] + [folder for folder in sys.path if folder]
     return subprocess.run(
         [sys.executable, "-c", code, *map(str, arguments)],
@@ -129,28 +126,22 @@ def run_in_a_new_process(code, *arguments, path=()):
 def methodized_cons_elaborated_again():
     """The consumption stage elaborated anew from its file, with its
     methods file, calibrated at ρ = 6, as `cons_methodized` is."""
-    stage = stage_from_text(corpus_text("cons"), CORPUS["cons"]).methodize(CONS_METHODS)
-    return stage.calibrate(FIRST_CALIBRATIONS["cons"])
+    stage = methodize(stage_from_text(corpus_text("cons"), CORPUS["cons"]), CONS_METHODS)
+    return stage.bind(FIRST_CALIBRATIONS["cons"])
 
 
 @pytest.fixture(scope="module")
 def methodized_cons_at_rho_two(cons_methodized_without_calibration):
-    """A copy of the consumption stage with its methods file, calibrated at
-    ρ = 2."""
-    return copy_native(cons_methodized_without_calibration).calibrate(SECOND_CALIBRATIONS["cons"])
+    """The consumption stage with its methods file, calibrated at ρ = 2."""
+    return cons_methodized_without_calibration.bind(SECOND_CALIBRATIONS["cons"])
 
 
 @pytest.mark.parametrize(("builder", "key"), STEP_KERNELS, ids=STEP_KERNEL_IDS)
 def test_numba_compiles_a_kernel_of_the_step_in_one_call_to_a_function_that_takes_arrays(
     cons_methodized, builder, key
 ):
-    """`numba.njit` compiles the function of each kernel of the endogenous
-    grid step in one call, with no function that the kernel calls compiled
-    beforehand, to a function that gives on arrays, at each point, its value
-    on numbers; a refusal of Numba or a value that differs fails the
-    test."""
     piece = operation(cons_methodized, builder, key)
-    function = numba.njit(piece.compile_kernel())
+    function = numba.njit(piece.kernel.func.compiled)
     # each argument of the kernel is 2, as a number and as an array of three
     # points
     at_numbers = function(*kernel_arguments(piece, 2.0))
@@ -173,10 +164,7 @@ def test_numba_compiles_a_kernel_of_the_step_in_one_call_to_a_function_that_take
 def test_the_function_that_numba_compiles_from_a_kernel_of_the_decision_builder_gives_its_value(
     cons_methodized, key, arguments, value
 ):
-    """The function that `numba.njit` compiles from the law of motion or
-    from the aggregator of the decision builder gives its value at a
-    point."""
-    compiled = numba.njit(operation(cons_methodized, "bwd", key).compile_kernel())
+    compiled = numba.njit(operation(cons_methodized, "bwd", key).kernel.func.compiled)
     assert compiled(*arguments) == value
 
 
@@ -203,16 +191,13 @@ def test_the_function_that_numba_compiles_from_a_kernel_of_the_decision_builder_
 def test_the_source_of_each_compiled_kernel_is_the_function_definition_of_its_text(
     cons_methodized, direction, among
 ):
-    """`inspect.getsource` gives, for the function compiled from each kernel
-    of a builders graph that holds a Python text, the definition of the
-    function in that text, from its line `def` to its last line."""
     explicit = explicit_operations(getattr(cons_methodized.builder, direction))
     # the kernels of the endogenous grid step, or the two push-forwards, are
     # among them
     assert {key for key, _ in explicit} >= among
     for key, piece in explicit:
-        assert inspect.getsource(piece.compile_kernel()) == definition_block(
-            piece.kernel().python
+        assert inspect.getsource(piece.kernel.func.compiled) == definition_block(
+            piece.kernel.python
         ), key
 
 
@@ -222,15 +207,12 @@ def test_the_source_of_each_compiled_kernel_is_the_function_definition_of_its_te
 def test_a_second_elaboration_of_the_stage_file_gives_each_kernel_the_same_text_byte_for_byte(
     cons_methodized, methodized_cons_elaborated_again, direction
 ):
-    """A second elaboration of the consumption stage file with its methods
-    file gives each kernel of a builders graph the Python text that it has
-    in the methodized consumption stage, byte for byte."""
     explicit = explicit_operations(getattr(cons_methodized.builder, direction))
     assert explicit, direction
     again = getattr(methodized_cons_elaborated_again.builder, direction)
     for key, piece in explicit:
-        text = piece.kernel().python
-        assert again.primitives[key].kernel().python.encode("utf-8") == text.encode("utf-8"), key
+        text = piece.kernel.python
+        assert again.primitives[key].kernel.python.encode("utf-8") == text.encode("utf-8"), key
 
 
 @pytest.mark.parametrize(
@@ -239,14 +221,11 @@ def test_a_second_elaboration_of_the_stage_file_gives_each_kernel_the_same_text_
 def test_a_second_calibration_changes_only_the_parameter_values_of_each_kernel(
     cons_methodized, methodized_cons_at_rho_two, direction
 ):
-    """At ρ = 2 in place of ρ = 6, each kernel of a builders graph keeps its
-    Python text, byte for byte, and the names of its parameters, and holds 2
-    as the value of each parameter."""
     explicit = explicit_operations(getattr(cons_methodized.builder, direction))
     assert explicit, direction
     other = getattr(methodized_cons_at_rho_two.builder, direction)
     for key, piece in explicit:
-        six, two = piece.kernel(), other.primitives[key].kernel()
+        six, two = piece.kernel, other.primitives[key].kernel
         assert two.python.encode("utf-8") == six.python.encode("utf-8"), key
         assert two.parameters == six.parameters, key
         assert two.parameter_values == tuple(2.0 for _ in two.parameters), key
@@ -256,11 +235,8 @@ def test_a_second_calibration_changes_only_the_parameter_values_of_each_kernel(
 def test_cloudpickle_saves_and_loads_the_function_compiled_from_a_kernel(
     cons_methodized, builder, key
 ):
-    """cloudpickle saves the function compiled from each kernel of the
-    endogenous grid step, which was made in memory, and loads a function
-    that gives the same values."""
     piece = operation(cons_methodized, builder, key)
-    function = piece.compile_kernel()
+    function = piece.kernel.func.compiled
     # each argument of the kernel is 2
     values = kernel_arguments(piece, 2.0)
     restored = cloudpickle.loads(cloudpickle.dumps(function))
@@ -283,18 +259,14 @@ print(json.dumps({name: numpy.asarray(value, dtype=float).ravel().tolist()
 def test_a_new_process_loads_the_function_that_pickle_saved_from_a_kernel_text_in_a_module(
     cons_methodized, tmp_path, monkeypatch
 ):
-    """The Python text of each kernel of the endogenous grid step, written
-    to a file of the reader's choosing, is a module whose function the
-    standard pickle saves by the module's name, and a new process loads
-    each such function, which gives the values of the compiled kernel."""
     expected, pickled = {}, {}
     for index, (builder, key) in enumerate(STEP_KERNELS):
         piece = operation(cons_methodized, builder, key)
-        function = piece.compile_kernel()
+        function = piece.kernel.func.compiled
         # each argument of the kernel is 2
         values = kernel_arguments(piece, 2.0)
         name = f"cons_kernel_{index}"
-        (tmp_path / f"{name}.py").write_text(piece.kernel().python, encoding="utf-8")
+        (tmp_path / f"{name}.py").write_text(piece.kernel.python, encoding="utf-8")
         specification = importlib.util.spec_from_file_location(name, tmp_path / f"{name}.py")
         module = importlib.util.module_from_spec(specification)
         monkeypatch.setitem(sys.modules, name, module)
@@ -310,31 +282,27 @@ def test_a_new_process_loads_the_function_that_pickle_saved_from_a_kernel_text_i
 
 
 def derivative_function(version):
-    """The function of the piece of kind `Derivative` in the record of the
-    backward decision builder's kernels: the stated derivative of the
-    value."""
+    """The plain function of the stated derivative of the value, the kernel of
+    kind `Derivative` in the record of the backward decision builder."""
     pieces = version.dcsn.builder.bwd.kernels().pieces
-    return next(piece.function for piece in pieces if piece.kind == "Derivative")
+    return next(piece.func.compiled for piece in pieces if piece.kind == "Derivative")
 
 
 def test_a_second_calibration_reaches_the_aggregation_that_numba_compiled_once(
     cons_methodized, methodized_cons_at_rho_two
 ):
-    """The aggregation of the decision builder, compiled by `numba.njit` at
-    ρ = 6, gives at the values of a second calibration, ρ = 2, what that
-    calibration's own function gives, with no second compilation."""
-    six = operation(cons_methodized, "bwd", "Aggregation").kernel()
-    two = operation(methodized_cons_at_rho_two, "bwd", "Aggregation").kernel()
+    six = operation(cons_methodized, "bwd", "Aggregation").kernel
+    two = operation(methodized_cons_at_rho_two, "bwd", "Aggregation").kernel
     assert six.parameter_values == (6.0,)
     assert two.parameter_values == (2.0,)
-    compiled = numba.njit(operation(cons_methodized, "bwd", "Aggregation").compile_kernel())
+    compiled = numba.njit(operation(cons_methodized, "bwd", "Aggregation").kernel.func.compiled)
     # (V≻, m_d, c) = (2, 3, 0.5): 𝑢(0.5) + 2 = 0.5^(1-ρ)/(1-ρ) + 2, which is
     # -6.4 + 2 at ρ = 6 and -2 + 2 at ρ = 2
     at_six = compiled(2.0, 3.0, 0.5, *six.parameter_values)
     at_two = compiled(2.0, 3.0, 0.5, *two.parameter_values)
     assert at_six == pytest.approx(-4.4)
     assert at_two == pytest.approx(0.0)
-    own = operation(methodized_cons_at_rho_two, "bwd", "Aggregation").compile_kernel()
+    own = operation(methodized_cons_at_rho_two, "bwd", "Aggregation").kernel.func.compiled
     assert as_floats(at_two) == as_floats(own(2.0, 3.0, 0.5, *two.parameter_values))
     assert len(compiled.signatures) == 1
 
@@ -342,29 +310,18 @@ def test_a_second_calibration_reaches_the_aggregation_that_numba_compiled_once(
 def test_a_second_calibration_reaches_the_stated_derivative_that_numba_compiled_once(
     cons_methodized, methodized_cons_at_rho_two
 ):
-    """The function of the stated derivative in the record of the decision
-    builder, compiled by `numba.njit`, gives the marginal utility at ρ = 6
-    and at ρ = 2, as the second calibration's record does, with no second
-    compilation."""
     marginal = numba.njit(derivative_function(cons_methodized))
     second = derivative_function(methodized_cons_at_rho_two)
-    # (V≻, m_d, c, ρ): 𝑑𝑢(0.5) = 0.5^(-ρ), which is 64 at ρ = 6 and 4 at
-    # ρ = 2
-    assert marginal(2.0, 3.0, 0.5, 6.0) == 64.0
-    assert marginal(2.0, 3.0, 0.5, 2.0) == second(2.0, 3.0, 0.5, 2.0) == 4.0
+    # (c, ρ): 𝑑𝑢(0.5) = 0.5^(-ρ), which is 64 at ρ = 6 and 4 at ρ = 2
+    assert marginal(0.5, 6.0) == 64.0
+    assert marginal(0.5, 2.0) == second(0.5, 2.0) == 4.0
     assert len(marginal.signatures) == 1
 
 
 def test_the_stated_derivative_that_numba_compiles_gives_arrays_on_arrays(cons_methodized):
-    """The function of the stated derivative, compiled by `numba.njit`,
-    gives on arrays the marginal utility at each point; a refusal of Numba
-    or a value that differs fails the test."""
     marginal = numba.njit(derivative_function(cons_methodized))
-    # (V≻, m_d, c, ρ) = (2, 3, 0.5, 6) at each point: 0.5^(-6)
-    numpy.testing.assert_array_equal(
-        marginal(numpy.full(3, 2.0), numpy.full(3, 3.0), numpy.full(3, 0.5), 6.0),
-        numpy.full(3, 64.0),
-    )
+    # (c, ρ) = (0.5, 6) at each point: 0.5^(-6)
+    numpy.testing.assert_array_equal(marginal(numpy.full(3, 0.5), 6.0), numpy.full(3, 64.0))
 
 
 # what a record walked by `held_by` holds without being opened
@@ -384,14 +341,8 @@ def stage_objects(version):
 
 
 def held_by(record, stops=(), into_functions=True):
-    """Every object a record holds, the record included: the items of a
-    tuple, a list, a set or a mapping; of a function Numba compiled the
-    Python function it compiled; of an object of a class of the package
-    its attributes; and, with `into_functions`, of a function its closure,
-    its defaults and the values of its namespace other than the builtins,
-    the modules, the classes and the functions. A string, a number, an
-    array, a module, a class and an object of a class in `stops` are held
-    and not opened."""
+    """Every object that `record` holds, at any depth, itself included; an
+    object of a class in `LEAVES` or `stops` is held and not opened."""
     seen, stack, found = set(), [record], []
     while stack:
         held = stack.pop()
@@ -445,10 +396,10 @@ def cell_holds(cell):
 
 
 def functions_of(record, stops=()):
-    """The Python functions a record holds, by name; a function held only
-    inside another function is not one of them."""
+    """The plain Python functions a record holds by name, a kernel's `func`
+    read as `func.compiled`, and no function held only inside another."""
     return {
-        held.__name__: held
+        held.__name__: getattr(held, "compiled", held)
         for held in held_by(record, stops, into_functions=False)
         if isinstance(held, types.FunctionType)
     }
@@ -458,34 +409,32 @@ def stated_derivatives(record):
     """The names of the functions of the pieces of kind `Derivative` of a
     record of a builder's kernels, one for each stated derivative."""
     return {
-        piece.function.__name__
+        piece.func.compiled.__name__
         for piece in record.pieces
-        if piece.kind == "Derivative" and piece.function is not None
+        if piece.kind == "Derivative" and piece.python is not None
     }
 
 
 @pytest.fixture(scope="module")
 def adjuster_cons_with_egm_lines_calibrated(adjuster_cons_with_egm_lines):
-    """A copy of the two-control durable-adjustment stage whose policy
-    block writes its endogenous grid lines in the stage file itself,
-    calibrated by the calibration file of the durables model."""
-    return copy_native(adjuster_cons_with_egm_lines).calibrate(
+    """The two-control durable-adjustment stage with endogenous grid lines in
+    its stage file, calibrated by the durables calibration file."""
+    return adjuster_cons_with_egm_lines.bind(
         str(DURABLES / "calibration/durables.yml")
     )
 
 
 @pytest.fixture(scope="module")
 def cons_argmax_calibrated(cons_argmax):
-    """A copy of the consumption stage whose maximization is its operative
-    line, calibrated at ρ = 6."""
-    return copy_native(cons_argmax).calibrate(FIRST_CALIBRATIONS["cons"])
+    """The consumption stage whose maximization is its operative line,
+    calibrated at ρ = 6."""
+    return cons_argmax.bind(FIRST_CALIBRATIONS["cons"])
 
 
 @pytest.fixture(scope="module")
 def sa_savings_calibrated(sa_savings):
-    """A copy of the smooth-ambiguity savings stage at its first
-    calibration."""
-    return copy_native(sa_savings).calibrate(SA_SAVINGS_CALIBRATIONS[0])
+    """The smooth-ambiguity savings stage at its first calibration."""
+    return sa_savings.bind(SA_SAVINGS_CALIBRATIONS[0])
 
 
 @pytest.mark.parametrize(
@@ -528,35 +477,27 @@ def sa_savings_calibrated(sa_savings):
         ),
     ],
 )
-def test_compile_kernel_refuses_exactly_the_operations_that_apply_no_explicit_function(
+def test_the_function_of_a_kernel_is_refused_for_exactly_the_operations_that_apply_none(
     request, stage, graph, refused
 ):
-    """`compile_kernel` refuses under `kernel-target` each operation that
-    applies no explicit function, an evaluation, an expectation, a choice
-    or a relation with no explicit side, and compiles each other operation
-    of the builders graph or the builder, whose kernel holds the Python
-    text of the function."""
     handle = attrgetter(graph)(request.getfixturevalue(stage))
     keys = [str(key) for key in handle.primitives.list()]
     assert refused <= set(keys)
     for key in sorted(refused):
         with pytest.raises(ConstructionError) as refusal:
-            handle.primitives[key].compile_kernel()
+            handle.primitives[key].kernel.func.compiled
         assert refusal.value.rule == "kernel-target", key
     for key in keys:
         if key not in refused:
-            assert handle.primitives[key].kernel().python is not None, key
+            assert handle.primitives[key].kernel.python is not None, key
             # the operation compiles; a refusal fails the test
-            handle.primitives[key].compile_kernel()
+            handle.primitives[key].kernel.func.compiled
 
 
 @pytest.mark.parametrize("builder", ["policy", "bwd"], ids=["policy-builder", "decision-builder"])
 def test_the_record_of_a_builders_kernels_is_a_named_tuple_that_holds_no_object_of_the_stage(
     cons_methodized, builder
 ):
-    """The record that `kernels()` answers for the policy builder or the
-    backward decision builder is a named tuple, and no object that it holds
-    is a stage or a handle of a piece of one."""
     record = getattr(cons_methodized.dcsn.builder, builder).kernels()
     stops = stage_objects(cons_methodized)
     assert isinstance(record, tuple) and hasattr(type(record), "_fields")
@@ -580,16 +521,12 @@ RECORDED_BUILDERS = [
 def test_the_record_of_a_builders_kernels_holds_the_function_of_each_operation_with_a_text(
     request, stage, builder
 ):
-    """Apart from its stated derivatives, the record of a builder's kernels
-    holds the function compiled from each operation whose kernel holds a
-    Python text, and no other function, each with the source of that
-    text."""
     handle = attrgetter(builder)(request.getfixturevalue(stage))
     record = handle.kernels()
     derivatives = stated_derivatives(record)
     functions = functions_of(record, stage_objects(handle.version))
     compiled = {
-        piece.compile_kernel().__name__: definition_block(piece.kernel().python)
+        piece.kernel.func.compiled.__name__: definition_block(piece.kernel.python)
         for _, piece in explicit_operations(handle)
     }
     texts = {
@@ -632,19 +569,16 @@ def test_the_record_of_a_builders_kernels_holds_the_function_of_each_operation_w
 def test_an_operation_that_compiles_to_no_function_stands_in_the_record_as_its_relation(
     request, stage, builder, key
 ):
-    """An operation whose kernel `compile_kernel` refuses under
-    `kernel-target` stands in the record of its builder's kernels as the
-    relation that its kernel prints."""
     handle = attrgetter(builder)(request.getfixturevalue(stage))
     with pytest.raises(ConstructionError) as refused:
-        handle[key].compile_kernel()
+        handle[key].kernel.func
     assert refused.value.rule == "kernel-target"
-    record = handle.kernels()
-    relation = str(handle[key].kernel())
     texts = [
-        held for held in held_by(record, stage_objects(handle.version)) if isinstance(held, str)
+        held
+        for held in held_by(handle.kernels(), stage_objects(handle.version))
+        if isinstance(held, str)
     ]
-    assert relation in texts or relation in str(record)
+    assert handle[key].kernel.math in texts
 
 
 # the program that a new process runs on the records and texts that the test
@@ -658,7 +592,7 @@ import numpy
 
 def functions(held, found):
     if isinstance(held, types.FunctionType):
-        found[held.__name__] = held
+        found[held.__name__] = getattr(held, "compiled", held)
     elif isinstance(held, dict):
         [functions(value, found) for value in held.values()]
     elif isinstance(held, (tuple, list)):
@@ -690,12 +624,6 @@ print(json.dumps(answers))
 def test_a_new_process_with_numpy_alone_gives_the_values_of_the_functions_of_two_records(
     cons_methodized, tmp_path
 ):
-    """A new process reads the records of the policy builder's and of the
-    decision builder's kernels, which cloudpickle saved, and the source
-    texts of their functions, which pickle saved, makes from each text a
-    function in a namespace that holds NumPy alone, and each function of a
-    record and of a text gives there the value that it gives in this
-    process."""
     stops = stage_objects(cons_methodized)
     saved, expected = {}, {}
     for builder in ("policy", "bwd"):
@@ -734,9 +662,8 @@ CHANGED_GRIDS = {
 
 @pytest.fixture(scope="module")
 def cons_port_tool():
-    """The modules `cons_port_tool` of applications/cons-port/code and
-    `asva.egm_1d` of packages/asva, imported with both folders on the
-    module path."""
+    """The modules `cons_port_tool` and `asva.egm_1d`, imported with the
+    folders of the cons-port code and of packages/asva on the module path."""
     with pytest.MonkeyPatch.context() as patch:
         patch.syspath_prepend(str(ROOT / "packages/asva"))
         patch.syspath_prepend(str(APPLICATION / "code"))
@@ -747,10 +674,8 @@ def cons_port_tool():
 
 @pytest.fixture(scope="module")
 def cons_port_stages():
-    """The consumption stage of cons-port with its methods file, bound at
-    two sets of values by name: `reference`, the calibration and the grid
-    settings with which the application's reference solution was computed,
-    and `changed`, the calibration ρ = 2 and the changed grids."""
+    """The consumption stage of cons-port with its methods file, bound by name
+    at `reference`, the values of the reference solution, and at `changed`."""
     methods = str(APPLICATION / "declaration/stages/cons/methods.bl")
     # the methods file of cons-port restates the signature of the policy
     # builder of the consumption stage beside it, so it is bound to that
@@ -764,7 +689,7 @@ def cons_port_stages():
         "changed": (SECOND_CALIBRATIONS["cons"], CHANGED_GRIDS),
     }
     return {
-        name: copy_native(stage).calibrate(calibration).methodize(methods).configure(settings)
+        name: stage.bind(calibration).bind(methods).bind(settings)
         for name, (calibration, settings) in bindings.items()
     }
 
@@ -779,11 +704,6 @@ BINDING_IDS = ["calibration-and-grids-of-the-reference", "second-calibration-and
 def test_the_cons_port_tool_builds_its_step_by_one_call_of_egm_on_two_records_and_two_grids(
     cons_port_tool, cons_port_stages, monkeypatch, binding
 ):
-    """The cons-port tool builds the endogenous grid operator of its
-    consumption stage by one call of asva's `egm` from this checkout, on the
-    record of the policy builder's kernels, the record of the decision
-    builder's kernels less its stated derivative, the savings grid and the
-    evaluation grid."""
     adapter, tool = cons_port_tool.adapter, cons_port_tool.tool
     assert Path(adapter.__file__).resolve().is_relative_to(ROOT.resolve()), adapter.__file__
     stage = cons_port_stages[binding]
@@ -817,20 +737,14 @@ def test_the_cons_port_tool_builds_its_step_by_one_call_of_egm_on_two_records_an
 
 
 def step_composed_from_the_kernels(stage, tool, continuation):
-    """The endogenous grid step on the consumption stage of cons-port,
-    composed here from its four compiled kernels, each given the parameter
-    values of its kernel: on the savings grid the candidate line gives
-    consumption and the grid line the resources it is chosen at;
-    consumption is interpolated onto the evaluation grid and held in
-    (1e-10, m_d - 1e-10); savings follow from the law of motion, held to
-    the savings grid; the value from the aggregation, and the marginal value
-    c^(-ρ)."""
+    """The endogenous grid step on the consumption stage of cons-port, composed
+    here from its four compiled kernels with the parameter values of each."""
     resources = tool.evaluation_grid(stage.dcsn.builder.bwd.kernels())
     savings = tool.savings_grid(stage.builder.policy.kernels())
     bound = {
         key: (
-            operation(stage, builder, key).compile_kernel(),
-            operation(stage, builder, key).kernel().parameter_values,
+            operation(stage, builder, key).kernel.func.compiled,
+            operation(stage, builder, key).kernel.parameter_values,
         )
         for builder, key in STEP_KERNELS
     }
@@ -862,11 +776,6 @@ def step_composed_from_the_kernels(stage, tool, continuation):
 def test_the_step_of_the_cons_port_tool_reads_no_stage_and_gives_the_step_of_its_four_kernels(
     cons_port_tool, cons_port_stages, monkeypatch, binding
 ):
-    """The endogenous grid operator that the cons-port tool builds with
-    asva from this checkout reads no attribute of a stage while it
-    computes, and gives on the evaluation grid the values, the marginal
-    values, the consumption and the savings of the step composed from the
-    four compiled kernels."""
     adapter, tool = cons_port_tool.adapter, cons_port_tool.tool
     assert Path(adapter.__file__).resolve().is_relative_to(ROOT.resolve()), adapter.__file__
     stage = cons_port_stages[binding]
@@ -898,9 +807,6 @@ LESSON = "topics/kernels"
 
 
 def test_the_lesson_on_kernels_is_recorded_as_executed_without_failures_for_its_notebook():
-    """The record tutorials/lessons.json holds the lesson topics/kernels as
-    executed to its end with no failure, at the digest of its present
-    notebook."""
     record = json.loads((ROOT / "tutorials/lessons.json").read_text(encoding="utf-8"))
     entry = record.get(LESSON)
     assert entry is not None, f"execute tutorials/tools/execute_lessons.py --record {LESSON}"

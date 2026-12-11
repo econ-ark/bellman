@@ -6,7 +6,7 @@ stage file, read against the three canonical ASDL listings (dynsym.asdl,
 dynsym_new.asdl, stage.asdl; merged in dynspec_full.asdl). The test
 parses the example fresh through the Lark route (stage.lark + ToAst) and
 compares statement by statement against the hand-built constructor
-trees; it does not read the stored .ast.json. A final test checks that
+trees; it reads no stored recording.
 
 Deliberate conventions asserted here, not incidental output: a bare
 declaration line becomes Declare(Declaration(...)); @value and @marginal

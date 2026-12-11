@@ -60,7 +60,7 @@ which joins the keep branch's `w_kp` and `h_kp` to the decision states of
 `declaration/calibration/housing_frictions.yml` states (T = 60, §6.2.4). Its
 terminal period, `periods[0]`, is written out with a fourth stage,
 `declaration/stages/terminal/terminal.bl`, and two connectors, the first from
-both saving stages' post-states to the terminal stage's arrival fields `y_f_T`
+both saving stages’ continuation states to the terminal stage’s arrival coordinates `y_f_T`
 and `y_h_T` and the second that of `period.yml`; the fifty-nine earlier
 periods repeat `period.yml`. The terminal stage keeps the arrival block that
 copies `y_f_T` and `y_h_T` to its decision states: it writes no block from

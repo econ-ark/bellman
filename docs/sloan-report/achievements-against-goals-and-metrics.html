@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Achievements against goals and metrics · Bellman: A Declarative Modeling Language for Economic Dynamics</title>
+<!-- The report is online to be shared by its address. Search engines are asked to leave the
+     pages out of their results and to follow no link from them (AAS, 5 December 2026). -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Final substantive report to the Alfred P. Sloan Foundation on Bellman, a declarative modeling language for economic dynamics.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+<a class="skip" href="#report">Skip to the report</a>
+
+<header class="bar">
+  <div class="bar-inner">
+    <a class="home" href="https://bellman.io/"><img src="logo.svg" alt="" width="40" height="36">Project Bellman</a>
+    <a class="report" href="index.html">Sloan final substantive report</a>
+    <a class="pdf" href="sloan-final-report.pdf">Download PDF</a>
+  </div>
+</header>
+
+<main id="report">
+<h2 id="achievements-against-goals-and-metrics"><span class="secnum">1</span> Achievements against goals and metrics</h2>
+<aside class="box box-goals" id="box-goals">
+<div class="box-body">
+<p class="box-title">
+Goals and outputs
+</p>
+<div class="goal">
+<span class="goal-num">1</span><span class="goal-name">Bellman language</span><span class="goal-gloss">In the proposal: draft of the general language</span>
+</div>
+<ul class="outputs">
+<li class="output">
+Grammar adapted from dynspec
+</li>
+<li class="output">
+Formal statement of semantic compiler as Bellman calculus
+</li>
+</ul>
+<div class="goal">
+<span class="goal-num">2</span><span class="goal-name">Software release</span><span class="goal-gloss">In the proposal: HARK release with the language</span>
+</div>
+<ul class="outputs">
+<li class="output">
+Pre-release of Project Bellman
+</li>
+<li class="output">
+Initial Rosetta stones for HARK and dolo
+</li>
+<li class="output">
+Catalogue ontology of numerical methods
+</li>
+<li class="output">
+Matsya, the AI harness
+</li>
+</ul>
+<div class="goal">
+<span class="goal-num">3</span><span class="goal-name">Working group</span><span class="goal-gloss">In the proposal: outside working group and workshop</span>
+</div>
+<ul class="outputs">
+<li class="output">
+Venice workshop, 28 June 2026
+</li>
+<li class="output">
+Working Group 1 of the Society for Computational Economics
+</li>
+<li class="output">
+First full meeting, 1 October 2026
+</li>
+<li class="output">
+Help initiate and active co-development of QuantEcon community library
+</li>
+</ul>
+</div>
+</aside>
+<p>Our primary output is the release of the Bellman language as part of <strong><a href="https://github.com/econ-ark/bellman">Project Bellman</a></strong>, an Econ-ARK project that also provides a system to produce and use the semantic ontologies of dynamic economic models. Outside Project Bellman, our work established and was guided by deep and ongoing collaborations as part of <a href="https://econ-ark.github.io/sce-wg-1/">Working Group 1</a> of the SCE, on language and semantics. Econ-ARK and <a href="https://quantecon.org/">QuantEcon</a> jointly host and support the working group.</p>
+<p>Every goal of the proposal’s work plan is complete, with the HARK goal in its revised form (section 2). The box in the margin gives each goal’s outputs.</p>
+<h3 id="project-bellman"><span class="secnum">1.1</span> Project Bellman</h3>
+<h4 id="bellman-language-and-semantics">Bellman language and semantics</h4>
+<p>To use the Bellman language system, an economist describes a model in <em>stages</em> (single decision problems) and writes each stage in a <code>.bl</code> file (Figure 2). Within each <code>.bl</code> file, the economist writes the <em>economic relations</em> of the stage and assigns each variable of the stage to <em>information types</em>. Typing gives each variable the domain in which it realizes its value (real numbers, positive integers etc.), its role (state, control, shock or value) and its place in the order in which events and information unfold within the stage.</p>
+<aside class="box box-parts">
+<div class="box-body">
+<p class="box-title">
+Components of Project Bellman
+</p>
+<div class="part">
+<span class="part-name">Bellman language</span><span class="part-gloss">the text of a model, in <code>.bl</code> files</span>
+</div>
+<div class="part">
+<span class="part-name">Bellman semantics</span><span class="part-gloss">the compiler of the semantic ontology</span>
+</div>
+<div class="part">
+<span class="part-name">Bellman calculus</span><span class="part-gloss">the formal type system, our main theoretical contribution</span>
+</div>
+<div class="part">
+<span class="part-name">Rosetta stones</span><span class="part-gloss">correspondences between toolkit routines and model operators</span>
+</div>
+<div class="part">
+<span class="part-name">Matsya</span><span class="part-gloss">the AI harness that translates between papers and the language</span>
+</div>
+</div>
+<div class="part part-dotted">
+<span class="part-name">Bellman Workbench</span><span class="part-gloss">the editor for text and semantic ontology</span><span class="part-status">In development</span>
+</div>
+</aside>
+<aside class="box box-tech">
+<div class="box-body">
+<p class="box-title">
+Higher-order objects
+</p>
+<p>
+Formally, the solution of a stage is a function, and its simulation is a distribution belonging to an arbitrary mathematical space. The difficulty is that, in general, an economist cannot declare operators on these higher-order objects without much more mathematical structure in the language. The information types resolve this difficulty, because the compiler uses them to give the equations the context needed to compile the syntax tree of the language statements into a semantic ontology containing the mathematical operations.
+</p>
+</div>
+</aside>
+<p>The economic relations are written as simple equations among the variables in a stage. Such relations describe the evolution of the variables values and an immediate intuitive economic interpretation. Solving and simulating a stage, however, requires higher-order abstract operators. Our core technical innovation is that the information types give the compiler sufficient context to lift the equations to these operators (Figure 2, right pane), and so to convert the text into a formal, fully specified mathematical statement as part of the <a href="https://bellman.io/wiki/elaborated_stage/">semantic ontology</a>.</p>
+<figure>
+<img src="figures/text-and-ontology.svg" style="width:100.0%" alt="The consumption-saving stage of a household with uncertain income, as Bellman text (left, abridged) and as the backward operators of its semantic ontology (right). Arrival-typed variables are known before the stage’s shocks and actions, decision-typed variables when the choice is made, and continuation-typed variables after them. The compiler lifts each of the last three blocks to a graph of operators, and these operators together map the continuation value function 𝑉≻ to the arrival value 𝑉≺ and the consumption policy 𝑐∼. The equations of the first two blocks enter those operators as the transitions 𝑔≺ and 𝑔≻." />
+<figcaption><span class="fignum">Figure 2.</span> The <a href="https://github.com/econ-ark/bellman/blob/d0aef6bb2abd8c2b049a55926fbf2b2b1e25d3cb/applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl">consumption-saving stage</a> of a household with uncertain income, as Bellman text (left, abridged) and as the backward operators of its semantic ontology (right). Arrival-typed variables are known before the stage’s shocks and actions, decision-typed variables when the choice is made, and continuation-typed variables after them. The compiler lifts each of the last three blocks to a graph of operators, and these operators together map the continuation value function 𝑉≻ to the arrival value 𝑉≺ and the consumption policy 𝑐∼. The equations of the first two blocks enter those operators as the transitions 𝑔≺ and 𝑔≻.</figcaption>
+</figure>
+<p><strong class="parahead">Compiler.</strong> The compiler has two steps. First, a parser converts the statements into an abstract syntax tree (AST), which records the arrangement of their symbols under the grammar of the Bellman language (adapted from <a href="https://github.com/EconForge/dyno.py">dynspec</a>; see the <a href="key-changes.html#box-dolo-dynspec">box in section 2</a>).</p>
+<p>Second, the compiler applies the core technical innovation of our project, a formal mathematical system (the <a href="https://bellman.io/bellman-calculus/">Bellman calculus</a>) that maps the abstract syntax tree, along with the information types, into the semantic ontology. Intuitively, the information types are highly targeted context that gives the statements of the <code>.bl</code> text the added meaning needed to convert them into representations of the mathematical and computational operations of the model.</p>
+<aside class="box box-tech">
+<div class="box-body">
+<p class="box-title">
+Implementation in Python
+</p>
+<p>
+The semantic ontology is a typed graph built with the open-source library <a href="https://github.com/discopy/discopy">DisCoPy</a>, and Bellman can also represent the graph as JSON files.
+</p>
+<p>
+The package is written in Python, and a compiled stage is a Python object that users manipulate in their own solver code.
+</p>
+</div>
+</aside>
+<p><strong class="parahead">Layers of meaning.</strong> In the Bellman text on the left of Figure 2, the household observes its income before choosing how much to consume. The mathematics layer on the right therefore maximizes value given cash on hand and then averages over possible incomes. Each operation appears in the compiler’s graph as an abstract computational object corresponding to its mathematical operator, and the graph thus defines the formal statement of the backward solution of the model. The mathematics layer also gives a formal statement of the forward simulation.</p>
+<p>The numerical methods layer builds on the operators shown in Figure 2. The economist attaches numerical methods to these operators and thereby chooses how to compute each operator and which solver carries out the computation. The vocabulary of the <a href="https://github.com/econ-ark/bellman/blob/d0aef6bb2abd8c2b049a55926fbf2b2b1e25d3cb/applications/consumption-savings-iid/declaration/stages/cons_savings_iid/methods.bl">methods declaration</a> is general and flexible enough that, once the economist names the solver, the semantic ontology maps uniquely into its implementation. The mathematics layer can exist separately from the methods and their numerical settings, so an economist can compare different methods on the same model and check each implementation against one mathematical statement.</p>
+<figure>
+<img src="figures/modularity.svg" style="width:100.0%" alt="One period of the housing model. A hatched block represents the numerical method for a stage. The circular arrows show where the method can change at the owner’s consumption stage. The blue block is the portfolio stage of another example, added as an illustration." />
+<figcaption><span class="fignum">Figure 3.</span> One period of the <a href="https://github.com/econ-ark/bellman/tree/d0aef6bb2abd8c2b049a55926fbf2b2b1e25d3cb/applications/housing-renting">housing model</a>. A hatched block represents the numerical method for a stage. The circular arrows show where the method can change at the owner’s consumption stage. The blue block is the <a href="https://github.com/econ-ark/bellman/tree/d0aef6bb2abd8c2b049a55926fbf2b2b1e25d3cb/applications/cons-port">portfolio stage</a> of another example, added as an illustration.</figcaption>
+</figure>
+<p><strong class="parahead">Combining modular stages.</strong> The information types also make each stage self-contained; stages connect with each other through commonly named typed variables. Instead of constructing a new monolithic model, dynamic models are built by combining existing stages and swapping their methods and settings. Figure 3 illustrates how a model of housing tenure and consumption choice could be extended to give owners and renters a choice over how to invest their savings by adding the portfolio stage after their consumption decisions.</p>
+<h4 id="numerical-ontologies-and-rosetta-stones">Numerical ontologies and Rosetta stones</h4>
+<p>In addition to the language, the Project Bellman package contains ontologies for numerical operations, that is, catalogues or taxonomies of numerical methods. These catalogues cover probability distributions and interpolation methods.</p>
+<p>To connect the language to existing toolkits, Project Bellman builds <em>Rosetta stones</em>. A Rosetta stone identifies the routines of one toolkit that implement those methods, and relates the results of the routines to the methods, settings and operations of the model. Toolkits can therefore describe their routines in common terms, without a separate translation for each pair. We have built an initial set of Rosetta stones for HARK and dolo, and we are building on this set for <a href="https://www.dynare.org/">Dynare</a>, <a href="https://quantecon.org/">QuantEcon</a> and other toolkits. The objective is that an LLM, given a Rosetta stone, can translate a semantic ontology into that toolkit’s code.</p>
+<h4 id="matsya">AI harness: Matsya</h4>
+<aside class="box box-cycle">
+<div class="box-body">
+<p class="box-title">
+Training of Matsya
+</p>
+<p>
+In the outer training loop, Matsya makes repeated passes through a set of over 100 recent papers on dynamic economic models. For each paper, the inner loop checks the translation as shown below.
+</p>
+<p>
+<img class="box-figure" src="figures/matsya-round-trip.svg" alt="Matsya describes a semantic ontology in prose, writes new .bl text from the description and compares the compiled result with the original ontology.">
+</p>
+<p>
+After each pass of the outer training loop, we use translations that failed to converge to revise Matsya’s instructions and programs.
+</p>
+</div>
+</aside>
+<p>While the Bellman language is designed to be written by economists, to aid economists to write <code>.bl</code> model files, Project Bellman includes an AI harness called <a href="https://bellman.io/matsya/">Matsya</a>. <a href="https://bellman.io/matsya/">Matsya</a> translates the model description in prose of a research paper into <code>.bl</code> files by directing a commercial LLM through its API. To check the translation, Matsya describes its compiled semantic ontology in prose, then writes and compiles new files from that description alone. A program compares the two semantic ontologies. If they differ, Matsya repeats the process. When two successive ontologies agree, Matsya reports convergence and returns the model files. Convergence checks the semantic ontology, as Lean checks a proof, and the user judges only Matsya’s description against the original paper.</p>
+<h3 id="society-for-computational-economics-working-group-1"><span class="secnum">1.2</span> Society for Computational Economics Working Group 1</h3>
+<p>Bellman supplies semantic ontologies for recursive decision processes. Other parts of the field, such as economic data, structural estimation, general equilibrium analysis and the running of experiments, require ontologies of their own, and these ontologies can be knowledge graphs, formal mathematical systems or taxonomies. The field also needs Rosetta stones for its toolkits, and demonstrations and comparisons of the toolkits through Bellman. The further ontologies and the comparisons are the work of <a href="https://econ-ark.github.io/sce-wg-1/">Working Group 1</a> of the SCE. The group was launched at the Venice workshop on 28 June 2026 and held its first full meeting on 1 October 2026.</p>
+<p>The working group has two projects. It is drafting a proposal for a <a href="https://econ-ark.github.io/sce-wg-1/project-a.html">journal special issue</a> on semantic ontologies in economics. In the second project, participants will use their toolkits to solve the same baseline models in the <a href="https://quantecon.github.io/community-library/">QuantEcon community library</a>. Sloan supported <a href="https://quantecon.org/">QuantEcon</a> under grant <a href="https://sloan.org/grant-detail/g-2016-7052">G-2016-7052</a>, and <a href="https://quantecon.org/">QuantEcon</a> is our partner through Working Group 1.</p>
+<h3 id="measures-of-success"><span class="secnum">1.3</span> Measures of success</h3>
+<p>The strongest measure of the grant’s success is that Matsya’s translations converged, in training, for the models of over 100 recent papers. A second measure is the collaborations built through the work. The list below gives the status of the proposal’s phases of success.</p>
+<ul>
+<li><strong>Reception of the draft at the workshop.</strong> Met: the <a href="https://llorracc.github.io/workspace-comp-econ-soc/preconference-summary/">record</a> shows support for the separation of the statement of a model from its computation.</li>
+<li><strong>HARK’s internal language.</strong> Revised to “Software release” (see the <a href="#box-goals">box on page 3</a>) and met: we built initial mappings to HARK routines.</li>
+<li><strong>A paper on the language and a complete specification, after the grant.</strong> In progress: the vocabulary of the language and the Bellman calculus are the draft of the specification, and the paper is to follow.</li>
+<li><strong>Use of the language by economists outside Econ-ARK.</strong> Too early to assess: the software has been in pre-release only since 31 October 2026.</li>
+</ul>
+
+<nav class="steps" aria-label="Sections"><a class="previous" href="index.html"><span class="step-label">Previous</span>Executive summary</a><a class="next" href="key-changes.html"><span class="step-label">Next</span><span class="secnum">2</span>Key changes</a></nav>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <p><strong>Econ-ARK</strong> Sloan final substantive report</p>
+    <p><a href="index.html">Contents</a> <a href="sloan-final-report.pdf">Download PDF</a> <a href="https://bellman.io/">bellman.io</a></p>
+  </div>
+</footer>
+</body>
+</html>

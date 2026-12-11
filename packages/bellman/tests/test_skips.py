@@ -22,8 +22,6 @@ FAULTY_PACKAGES = {
 
 
 def test_an_absent_package_skips_the_test_with_the_extra_that_installs_it(tmp_path, monkeypatch):
-    """`require_package` skips the test where the named package is absent, with
-    a reason that names the extra that installs it."""
     monkeypatch.syspath_prepend(str(tmp_path))
     assert not (tmp_path / "package_of_the_test").exists()
     with pytest.raises(pytest.skip.Exception) as skipped:
@@ -37,8 +35,6 @@ def test_an_absent_package_skips_the_test_with_the_extra_that_installs_it(tmp_pa
 def test_a_module_that_an_installed_package_cannot_import_raises_its_error(
     tmp_path, monkeypatch, init, missing
 ):
-    """`require_package` raises the `ModuleNotFoundError` of the module that an
-    installed package fails to import, in place of a skip."""
     package = tmp_path / "package_of_the_test"
     package.mkdir()
     (package / "__init__.py").write_text(init, encoding="utf-8")

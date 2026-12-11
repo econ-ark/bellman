@@ -38,6 +38,11 @@ own Chromium needs nothing; `page` is a page in a new browser context for
 one test. The functions after the fixtures read and drive the page; the
 script `screenshots.py` beside this module calls the same functions.
 
+Solara's session: the fixture `solara_session`, which every test of this
+folder uses, runs the test in a new kernel context of Solara's server, in
+which every reactive value of the page's modules has its default, so that
+no test restores the values it set.
+
 Matsya's client: the fixture `matsya_stub`, which every test of this
 folder uses, names in BELLMAN_WORKBENCH_MATSYA the stand-in
 `matsya_stub.py` beside this module, run by the tests' own interpreter
@@ -54,16 +59,9 @@ so that no test, and no server a test starts, writes a stage view into the
 user's own cache folder. A test that needs a cache folder of its own gives
 it to each server it starts, `start_server(..., cache_home=<folder>)`. A
 test that reads or keeps the binding of a trellis in its own process takes
-`own_cache_folder`, a cache folder of its own, as `app_state` does;
+`own_cache_folder`, a cache folder of its own, as `open_in_app` does;
 `specify_calls` records the calls of `specify_trellis` the reading makes,
 and `kept_bindings` lists the bindings a cache folder holds.
-
-The skip rule for the page's tests: every test of a file whose name begins
-with `test_page` is skipped, with the reason stated, when Playwright's
-Chromium cannot be launched here.
-`pytest_collection_modifyitems` launches Chromium once, headless, with
-`chromium_executable` as its executable when that is set, and marks each
-test of that file with the launch's error when the launch fails.
 
 Node: `node` is the path of the executable `node`, and a test that takes it
 is skipped when none is on the PATH; `node_output` runs a script as a Node
@@ -96,6 +94,12 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
+
+# The factor by which a test widens a time limit on the machines that run the
+# workflow, which are slower than a developer's machine and shared: GitHub
+# sets the environment variable CI on them. On a developer's machine a limit
+# holds as the test writes it.
+TIME_LIMIT_FACTOR = 10 if os.environ.get("CI") else 1
 
 # the Workbench's distribution folder, and the README of the graph's bundle,
 # which records its build (unit G, G-D15)
@@ -220,11 +224,6 @@ DEMO_FILLS = {
     "disc_calibration": "calibration/portfolio",
     "disc_settings": None,
 }
-
-# the files of the page's tests, which the skip rule applies to: every test
-# file whose name begins with this, test_page.py, test_page_creation.py and
-# test_page_demonstration.py
-PAGE_TESTS = "test_page"
 
 # the recipe of a folder in the one layout of a model folder, by its path
 # from the folder
@@ -464,7 +463,7 @@ BOX_EVENT_JS = """
 
 SELECT_NODE_JS = BOX_EVENT_JS.replace("__event__", "click")
 
-# A double click on a drawn box (AMD-MI-002 §3 rule 2).
+# A double click on a drawn box.
 DOUBLE_CLICK_NODE_JS = BOX_EVENT_JS.replace("__event__", "dblclick")
 
 # The graph ids of the collection held by the region, or an empty list.
@@ -641,6 +640,7 @@ ADJUSTER_CONS_DETAILS = (
                 "declaration/calibration/durables.yml",
                 "declaration/settings/durables.yml",
                 "declaration/stages/adjuster_cons/methods.bl",
+                "declaration/stages/adjuster_cons/methods.interpolation.bl",
             ],
         ),
     ],
@@ -848,42 +848,41 @@ PULLBACK_DETAILS = (
     # the graph's direction in sentence case (design pass 13 §3)
     ["𝑉≻ ∘ 𝑔≻ Pullback Backward", "cntn_to_dcsn:Pullback ≻ → ∼"],
     [
-        ["at", ["𝑐, ℎ_choice"]],
-        ["lines", ["adjuster_cons.bl 18–20"]],
+        ["at", ["𝑐∼, ℎ_choice∼"]],
+        ["lines", ["adjuster_cons.bl 20–22"]],
         ["reads", ["𝑉≻(a_nxt_adj, h_nxt_adj, z_nxt_adj)", "cntn · value"]],
-        ["writes", ["𝑉≻(𝑔(m, z_d, 𝑐(m, z_d), ℎ_choice(m, z_d)))", "cntn · value"]],
+        ["writes", ["𝑉≻(𝑔≻(m, z_d, 𝑐∼(m, z_d), ℎ_choice∼(m, z_d)))", "cntn · value"]],
         [
             "source",
             [
-                "18 a_nxt_adj = m - c - (1 + τ)*h_choice",
-                "19 h_nxt_adj = h_choice",
-                "20 z_nxt_adj = z_d",
+                "20 a_nxt_adj = m - c - (1 + τ)*h_choice",
+                "21 h_nxt_adj = h_choice",
+                "22 z_nxt_adj = z_d",
             ],
         ],
-        ["uses", ["τ 8 · Γ_c 14 · Γ_h 15 · 𝑔≻ 18"]],
+        ["uses", ["τ 10 · Γ_c 16 · Γ_h 17 · 𝑔≻ 20"]],
     ],
     [
         [
-            "rule",
+            "Rule",
             [
                 [
-                    "(𝑉≻ ∘ 𝑔≻(·, ·, 𝑐, ℎ_choice))(m, z_d)",
-                    "= 𝑉≻(𝑔≻(m, z_d, 𝑐(m, z_d), ℎ_choice(m, z_d)))",
+                    "(𝑉≻ ∘ 𝑔≻(·, ·, 𝑐∼, ℎ_choice∼))(m, z_d)",
+                    "= 𝑉≻(𝑔≻(m, z_d, 𝑐∼(m, z_d), ℎ_choice∼(m, z_d)))",
                 ]
             ],
         ],
         [
-            "kernel",
+            "Kernel",
             [
                 [
-                    "𝑔 of dcsn_to_cntn: 𝑔(m, z_d, c, h_choice)",
-                    "= (m - c - (1 + τ)*h_choice, h_choice, z_d)",
+                    "𝑔≻ : (m : ℝ₊₊, z_d : ℝ₊₊, c : ℝ₊₊, h_choice : ℝ₊₊) → ℝ₊ × ℝ₊₊ × ℝ₊₊, "
+                    "c ∈ Γ_c(m), h_choice ∈ Γ_h(m − c)"
                 ],
                 [
-                    "outputs (a_nxt_adj≻, h_nxt_adj≻, z_nxt_adj≻);",
-                    "a_nxt_adj≻ reads m, c, h_choice;",
-                    "h_nxt_adj≻ reads h_choice;",
-                    "z_nxt_adj≻ reads z_d",
+                    "(a_nxt_adj, h_nxt_adj, z_nxt_adj)",
+                    "= 𝑔≻(m, z_d, c, h_choice)",
+                    "= (m − c − (1 + τ) · h_choice, h_choice, z_d)",
                 ],
             ],
         ],
@@ -924,13 +923,6 @@ TRELLIS_STATUS_FIT_JS = """
   return [line ? line.textContent : null, rest ? rest.textContent : null,
           line !== null && line.querySelector('.bl-trellis-rest') !== null, overflowing];
 }
-"""
-
-# the items of the checklist, each a row (design pass 8 §6; unit M, Task
-# 6), each its text and its hover
-CHECKLIST_ITEMS_JS = """
-() => Array.from(document.querySelectorAll('.bl-checklist-list .bl-row'))
-  .map((item) => [item.textContent.trim(), item.getAttribute('title')])
 """
 
 # the type of the first element of each selector given, as the browser
@@ -1126,6 +1118,15 @@ ATTRIBUTE_ROWS_JS = """
   .map((row) => [row.dataset.key, row.querySelector('.bl-attribute-value').textContent])
 """
 
+# the rows of the first part and of the entries of Details, outside every
+# fold, each as [word, value]
+ENTRY_ROWS_JS = """
+() => Array.from(document.querySelectorAll('.bl-panel .bl-entry-row'))
+  .filter((row) => !row.closest('details'))
+  .map((row) => [row.querySelector('.bl-entry-key').textContent,
+                 row.querySelector('.bl-entry-value').textContent])
+"""
+
 # the ports of the panel, `.bl-port` items of the rows `reads` and `writes`
 # or `inputs` and `outputs` (unit K, Task 5), each as its cells, [label,
 # perch, type, role], the type read from the label's hover and the empty
@@ -1186,7 +1187,7 @@ BUTTON_SHOWN_JS = """
 })
 """
 
-# The lines of the list under the error mark (AMD-MI-002 §6a rule 1), read
+# The lines of the list under the error mark, read
 # whether the list is open or closed, newest first: each line's sentence,
 # the file of its link or the file it names alone, and the line of its
 # link, each null where the line names none.
@@ -1303,9 +1304,8 @@ def stage_files() -> list[Path]:
     module `packages/bellman/tests/application_files.py`: every `.bl` file
     in a stage folder of the layout of a model folder under `applications/`
     whose first line is `@stage:`. The function loads that module from its
-    path, under the name `bellman_tests_application_files`, since the folder
-    of the package's tests is not on the module path of this folder's tests;
-    the module imports nothing from its own folder."""
+    path, under the name `bellman_tests_application_files`; the module
+    imports nothing from its own folder."""
     import importlib.util
 
     spec = importlib.util.spec_from_file_location(
@@ -1324,11 +1324,10 @@ def layout_faults_of(folder: Path) -> list[str]:
     `applications/<the folder's name>/<its path from the folder>`, git's own
     folder left out. The function loads that test file from its path, under
     the name `bellman_layout_rule`. The file imports `ROOT` from the module
-    `application_files` of the package's tests, whose folder is not on the
-    module path of this folder's tests. During the load, `sys.modules` holds
-    under the name `application_files` a stand-in module that holds `ROOT`
-    alone; after the load, it holds the module that it held before, or no
-    module under that name."""
+    `application_files` of the package's tests. During the load,
+    `sys.modules` holds under the name `application_files` a stand-in module
+    that holds `ROOT` alone; after the load, it holds the module that it held
+    before, or no module under that name."""
     import importlib.util
     import types
 
@@ -1591,7 +1590,7 @@ def demonstration_beside(folder: Path) -> Path:
 
 
 # the folders of the application corpus whose files `creation.TEMPLATE_SOURCES`
-# reads, and the lines of the portfolio model's cons.bl, by their ids, that
+# reads, and the lines of the consumption stage's cons.bl, by their ids, that
 # define its policy `c`
 TEMPLATE_APPLICATIONS = ("cons-port", "portfolio-choice", "pension-retirement")
 CONS_POLICY_LINES = ("[id=optimality", "[id=cons_choice]")
@@ -1601,8 +1600,9 @@ def refused_corpus(target: Path) -> Path:
     """A copy, under `target`, of the three folders of the application
     corpus whose files `creation.TEMPLATE_SOURCES` reads, each folder's
     `declaration/` with its pages `economics.md` and `README.md`, in which the
-    portfolio model's `cons.bl` holds neither line that defines its policy
-    `c` (CONS_POLICY_LINES), so that the package refuses it under
+    `cons.bl` of cons-port, the file the template `cons` reads, holds no line
+    that defines its policy `c` (CONS_POLICY_LINES), so that the package
+    refuses it under
     `output-defined`, as the UX simulation of 8 October 2026 found the corpus
     (its defect 1); the demonstration's `declaration/` stands beside the
     cons-port copy (`demonstration_beside`). Answers `target`, the copy's
@@ -1618,7 +1618,7 @@ def refused_corpus(target: Path) -> Path:
             if (source / page).is_file():
                 shutil.copyfile(source / page, target / name / page)
     demonstration_beside(target / "cons-port")
-    cons = target / "portfolio-choice/declaration/stages/cons/cons.bl"
+    cons = target / "cons-port/declaration/stages/cons/cons.bl"
     lines = cons.read_text(encoding="utf-8").splitlines(keepends=True)
     kept = [line for line in lines if not any(mark in line for mark in CONS_POLICY_LINES)]
     cons.write_text("".join(kept), encoding="utf-8")
@@ -1968,16 +1968,13 @@ def git_identity(monkeypatch):
 
 
 @pytest.fixture
-def app_state(monkeypatch, own_cache_folder):
-    """A function `app_state(folder)` that makes `folder` the process's
+def open_in_app(monkeypatch, own_cache_folder):
+    """A function `open_in_app(folder)` that makes `folder` the process's
     folder and the tab's in the page module, reads its tree, and answers
-    the module; at the test's end the tab's state is cleared and its folder
-    is the one it was. The test has a cache folder of its own
+    the module. The test has a cache folder of its own
     (`own_cache_folder`), since the trellis's task keeps the binding it
     reads there."""
     from bellman_workbench import app, model
-
-    original = app.tab_folder.value
 
     def on(folder):
         opened = model.open_folder(folder)
@@ -1986,19 +1983,30 @@ def app_state(monkeypatch, own_cache_folder):
         app.refresh_folder()
         return app
 
-    yield on
-    app.form_open.value = None
-    app.form_error.value = ""
-    app.git_answer.value = None
-    app.buffers.value = {}
-    app.results.value = {}
-    app.shown.value = None
-    app.open_path.value = None
-    app.checklist.value = ()
-    app.pending_goto.value = None
-    app.desktop_pending.value = None
-    app.desktop_refusal.value = None
-    app.tab_folder.value = original
+    return on
+
+
+# --- Solara's session ---
+
+
+@pytest.fixture(autouse=True)
+def solara_session():
+    """A new kernel context of Solara's server for every test of this
+    folder, Solara's record of one browser session, entered for the test
+    and closed at its end: every reactive value of the page's modules has
+    its default in it, so that a test finds no value another test set.
+    Solara keeps a reactive value for each kernel context only once its
+    server module `solara.server.starlette` is imported; before that, one
+    value serves every context."""
+    import solara.server.starlette  # noqa: F401
+    from solara.server import kernel, kernel_context
+
+    context = kernel_context.VirtualKernelContext(
+        id="bellman-workbench-test", kernel=kernel.Kernel(), session_id="bellman-workbench-test"
+    )
+    with context:
+        yield context
+    context.close()
 
 
 # --- Matsya ---
@@ -2185,29 +2193,6 @@ def kept_binding_entry(cache: Path, folder: Path, source) -> Path:
         return trellis.binding_entry(syntactic)
 
 
-@pytest.fixture
-def matsya_state():
-    """The module of the Matsya window with its state emptied before and
-    after the test: no text in the field, no question sent."""
-    from bellman_workbench import matsya_window
-
-    def empty() -> None:
-        matsya_window.draft.value = ""
-        matsya_window.exchanges.value = ()
-        matsya_window.asked.value = 0
-        matsya_window.opened.value = frozenset()
-        matsya_window.jobs.value = {}
-        matsya_window.builds.value = {}
-        matsya_window.requested.value = 0
-        matsya_window.kind.value = matsya_window.ASK
-        matsya_window.target.value = "Recipe"
-        matsya_window.discussed.value = None
-
-    empty()
-    yield matsya_window
-    empty()
-
-
 # --- the server ---
 
 
@@ -2354,38 +2339,6 @@ def launch_chromium(playwright, executable: str | None = None):
     return playwright.chromium.launch(headless=True, **options)
 
 
-def _chromium_launch_error() -> str | None:
-    """None when Playwright's Chromium launches headless here, with the
-    executable `BELLMAN_WORKBENCH_CHROMIUM` names when that is set; otherwise
-    the sentence of the error."""
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError as error:
-        return f"playwright is not installed: {error}"
-    try:
-        with sync_playwright() as playwright:
-            browser = launch_chromium(playwright)
-            browser.close()
-    except Exception as error:  # the reason is the skip's sentence
-        return str(error).strip().split("\n")[0]
-    return None
-
-
-def pytest_collection_modifyitems(config, items):
-    """Marks every test of `test_page.py` as skipped, with the launch's
-    error as the reason, when Playwright's Chromium cannot launch here;
-    the launch is tried once, and only when such a test is collected."""
-    page_tests = [item for item in items if Path(str(item.fspath)).name.startswith(PAGE_TESTS)]
-    if not page_tests:
-        return
-    error = _chromium_launch_error()
-    if error is None:
-        return
-    marker = pytest.mark.skip(reason=f"Playwright's Chromium cannot launch here: {error}")
-    for item in page_tests:
-        item.add_marker(marker)
-
-
 @pytest.fixture(scope="session")
 def browser(chromium_executable):
     """One headless Chromium for the session, launched from the executable
@@ -2518,7 +2471,7 @@ def decision_fields(text: str, path: str) -> list[str]:
     from bellman_workbench import model
 
     stage = model.elaborate_buffer(text, path).stage
-    return [str(identity) for identity, sort in stage.fields().items() if sort.perch == "dcsn"]
+    return [str(identity) for identity, sort in stage.variables().items() if sort.perch == "dcsn"]
 
 
 def stage_of(text: str):
@@ -3020,7 +2973,7 @@ def expected_layout(graph: dict, opened: set[str], split=()) -> dict:
                 )
             )
             if whole[key]:
-                name = re.split(r"[≺≻(]", attribute_of(reading_port(wire), "label") or "")[0]
+                name = re.split(r"[≺∼≻(]", attribute_of(reading_port(wire), "label") or "")[0]
                 held = names.setdefault(key, [])
                 if name and name not in held:
                     held.append(name)
@@ -3240,7 +3193,7 @@ def recorded_texts(page, selector: str) -> list[str]:
 def press_outside_fields(page, *keys: str) -> None:
     """Presses each of `keys` in turn, with no wait between them, with the
     focus on the page's body, outside every text field, where the window
-    reads Alt+← and Alt+→ (AMD-MI-002 §3 rule 4; in a text field they move
+    reads Alt+← and Alt+→ (in a text field they move
     the cursor by a word on macOS and do nothing elsewhere)."""
     page.evaluate(BLUR_JS)
     for key in keys:
@@ -3254,7 +3207,7 @@ def press_in_field(page, selector: str, key: str) -> bool:
     page (`KEY_PREVENTED_RECORDER_JS`). Headless Chromium does not act on
     the browser's own keys, such as Alt+← for a step back in the browser's
     history on Windows and Linux, so that the page's prevention is what a
-    test reads (AMD-MI-002 §3 rule 4)."""
+    test reads."""
     page.evaluate(KEY_PREVENTED_RECORDER_JS)
     page.focus(selector)
     page.keyboard.press(key)
@@ -3412,7 +3365,7 @@ def choose_option(page, selector: str, text: str) -> None:
 
 
 def used_at(page) -> list[tuple[str, str, str]]:
-    """Where the panel's open stage file is used (AMD-MI-002 §3 rule 6),
+    """Where the panel's open stage file is used,
     its rows `periods` and `also` (design pass §2): each recipe that holds
     the file, in the panel's order, as its path, its periods as the page
     prints them, `0–50`, after the recipe's path in `also`, and the
@@ -3471,8 +3424,8 @@ def history_buttons(page) -> tuple[int, int]:
 
 def error_count(page) -> int:
     """The count the error mark at the end of the window's first row reads,
-    0 where it reads none, as while nothing stands refused (AMD-MI-002 §6a
-    rule 1); read in one call that does not wait, as `panel_heads` reads."""
+    0 where it reads none, as while nothing stands refused; read in one
+    call that does not wait, as `panel_heads` reads."""
     texts = page.locator(".bl-error-count").all_text_contents()
     return int(texts[0]) if texts else 0
 
@@ -3838,8 +3791,8 @@ def git_line_sentence(page) -> str:
     """The sentence git's line prints: git's own sentence of the last
     command, or the sentence of the last export, where neither was refused;
     the empty string before any command or export and after a refused one,
-    whose sentence stands in the list under the error mark (`error_lines`;
-    AMD-MI-002 §6a rule 1)."""
+    whose sentence stands in the list under the error mark
+    (`error_lines`)."""
     found = page.locator(".bl-git-sentence")
     return found.text_content() if found.count() else ""
 
@@ -3850,11 +3803,6 @@ def checklist_count(page) -> int:
     and K-D28); 0 where the head counts none or no checklist is drawn."""
     found = page.locator(".bl-problem-check")
     return int(found.get_attribute("data-count")) if found.count() else 0
-
-
-# the count of the entries to check in the head of the checklist, `2
-# entries to check` or `1 entry to check`
-CHECKLIST_CHECK = re.compile(r"(\d+) entr(?:y|ies) to check")
 
 
 # the keywords of the slots the Recipe tab's entries write, each once in
@@ -4497,13 +4445,12 @@ def bound_as_the_recipe_binds(folder: Path, text: str, relpath: str):
     its text `text`, bound as the folder's first source binds it, as the
     page binds a file opened from the tree (`recipe.find_occurrence`,
     `recipe.bind_occurrence`)."""
-    from bellman.stage import elaborate_text
     from bellman_workbench import model, recipe
 
     opened = model.open_folder(folder)
     sources = recipe.model_sources(opened)
     found = recipe.find_occurrence(opened, sources[0] if sources else None, relpath)
-    return recipe.bind_occurrence(elaborate_text(text, found.origin), found).stage
+    return recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found).stage
 
 
 # The region's viewport: the translation and the scale of React Flow's
@@ -5352,19 +5299,6 @@ OPEN_PATH_JS = """
 () => {
   const name = document.querySelector('.bl-file-name');
   return name === null ? null : name.dataset.path;
-}
-"""
-
-# the face, as the browser computes it, of a span set in the stack the
-# custom property given names; the span is removed at once
-FACE_OF_JS = """
-(property) => {
-  const probe = document.createElement('span');
-  probe.style.fontFamily = `var(${property})`;
-  document.body.append(probe);
-  const face = getComputedStyle(probe).fontFamily;
-  probe.remove();
-  return face;
 }
 """
 
@@ -6773,87 +6707,6 @@ def origin_alone(page, url: str) -> list[str]:
     return requested
 
 
-# Every text the page draws and every hover, accessible name, accessible
-# description, placeholder and image's text of a drawn element, in document
-# order, for the interface-text review (the project's lean-implementation rule,
-# last section; Task 16 of unit R's plan). An element is drawn where the
-# browser gives it a box. A drawn text is the text nodes an element holds
-# directly, joined, or the content of its ::before or ::after; the editor's
-# source lines and its line numbers are the file's text, not the page's,
-# and are left out. Each record names the element's classes of the page
-# (`bl-`, `bf-`, `cm-`, `react-flow__`), those of its nearest ancestor that
-# has some where it has none.
-PAGE_TEXTS_JS = r"""
-() => {
-  const own = /^(bl-|bf-|cm-|react-flow__)/;
-  const classOf = (element) => {
-    for (let at = element; at && at !== document.documentElement; at = at.parentElement) {
-      const names = (at.getAttribute('class') || '').split(/\s+/)
-        .filter((name) => own.test(name));
-      if (names.length) return '.' + names.join('.');
-    }
-    return element.tagName.toLowerCase();
-  };
-  const tidy = (text) => (text || '').replace(/\s+/g, ' ').trim();
-  const generated = (element, place) => {
-    const content = getComputedStyle(element, place).content;
-    if (!content || content === 'none' || content === 'normal') return '';
-    return tidy(content.replace(/^"(.*)"$/, '$1'));
-  };
-  const skipped = 'SCRIPT, STYLE, NOSCRIPT, TEMPLATE';
-  const records = [];
-  const seen = new Set();
-  const add = (kind, element, text) => {
-    text = tidy(text);
-    if (!text) return;
-    const record = {kind, class: classOf(element), text};
-    const key = JSON.stringify(record);
-    if (seen.has(key)) return;
-    seen.add(key);
-    records.push(record);
-  };
-  for (const element of document.body.querySelectorAll('*')) {
-    if (element.matches(skipped) || element.closest('.cm-content, .cm-gutters')) continue;
-    if (element.getClientRects().length === 0 && element.tagName.toLowerCase() !== 'title') {
-      continue;
-    }
-    if (element.tagName.toLowerCase() === 'title') {
-      if (element.parentElement && element.parentElement.getClientRects().length) {
-        add('title', element.parentElement, element.textContent);
-      }
-      continue;
-    }
-    const direct = Array.from(element.childNodes)
-      .filter((node) => node.nodeType === Node.TEXT_NODE)
-      .map((node) => node.textContent).join(' ');
-    add('text', element, generated(element, '::before'));
-    add('text', element, direct);
-    add('text', element, generated(element, '::after'));
-    add('title', element, element.getAttribute('title'));
-    add('aria-label', element, element.getAttribute('aria-label'));
-    add('aria-description', element, element.getAttribute('aria-description'));
-    const described = (element.getAttribute('aria-describedby') || '').split(/\s+/)
-      .filter(Boolean).map((id) => document.getElementById(id))
-      .filter(Boolean).map((found) => found.textContent).join(' ');
-    add('aria-description', element, described);
-    add('placeholder', element, element.getAttribute('placeholder'));
-    add('alt', element, element.getAttribute('alt'));
-  }
-  return records;
-}
-"""
-
-
-def page_texts(page) -> list[dict]:
-    """Every drawn text of the page and every hover, accessible name,
-    accessible description, placeholder and image's text of a drawn
-    element, each once, in document order, as PAGE_TEXTS_JS reads them: a
-    record holds `kind` (`text`, `title`, `aria-label`, `aria-description`,
-    `placeholder` or `alt`), `class`, the element's classes of the page,
-    and `text`."""
-    return page.evaluate(PAGE_TEXTS_JS)
-
-
 # --- unit J: the gestures of the trellis graph ---
 
 
@@ -7000,7 +6853,7 @@ COMPOSITION_STAGE = """@stage: relay
 
 
 # Two complete branch routes with distinct joint laws; the decision value states its
-# derivatives by branch as derivative lines (AMD-MB-001 §4.3), and the arrival builder,
+# derivatives by branch as derivative lines, and the arrival builder,
 # whose law is the identity, carries them (D3).
 COMPOSITION_BRANCH_STAGE = """@stage: merge
 β : (0,1)
@@ -7179,16 +7032,6 @@ DRAG_STATE_JS = f"""
 }}
 """
 
-# the hover of the port whose id in the graph JSON is the argument, null
-# where the region draws no such port
-PORT_TITLE_JS = """
-(id) => {
-  const port = Array.from(document.querySelectorAll('.bl-view-host .react-flow__handle'))
-    .find((handle) => handle.dataset.port === id);
-  return port ? port.getAttribute('title') : null;
-}
-"""
-
 # the record of the reading the region holds and returns with the event
 # `connected`; null where it holds none (spec 0.4 §3.2)
 REGION_READING_JS = "() => document.querySelector('.bl-view-host').bellmanFlow.reading()"
@@ -7244,12 +7087,6 @@ def ports_on_box(page, box: str) -> list[str]:
     """The ids, in the graph JSON and in sorted order, of the ports a drag
     can take that the region draws on the box `box` (spec 0.4 §3.4)."""
     return sorted(port["port"] for port in page.evaluate(UNJOINED_PORTS_JS) if port["box"] == box)
-
-
-def reached_layers(page) -> list[str]:
-    """The ids of the layers the region marks as reached by the line of a
-    drag, `.bf-reached`, in sorted order (spec 0.4 §3.2)."""
-    return page.evaluate(REACHED_LAYERS_JS)
 
 
 def hold_events(page, name: str) -> None:
@@ -7370,17 +7207,17 @@ def click_toggle(page, layer: str) -> None:
     page.click(toggle)
 
 
-def gesture_trellis(app_state, target: Path, builder=None):
+def gesture_trellis(open_in_app, target: Path, builder=None):
     """The copy `emptied_port_cons` under `target`, or the copy the function
     `builder` makes there, made the tab's folder of the page module
-    (`app_state`), lesson 05's trellis file the tab's source, the forward
+    (`open_in_app`), lesson 05's trellis file the tab's source, the forward
     trellis graph shown, and the trellis read by the trellis's task, its
     reading not refused; answers the copy and the trellis shown (unit J's
     plan, Tasks 10 and 19)."""
     from bellman_workbench import app, recipe
 
     copy = (builder or emptied_port_cons)(target)
-    app_state(copy)
+    open_in_app(copy)
     app.source.value = recipe.Source("recipe", PORT_CONS_RECIPE)
     app.view_mode.value = "trellis"
     app.graph.value = "forward"

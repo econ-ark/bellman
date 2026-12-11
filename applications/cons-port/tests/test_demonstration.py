@@ -23,9 +23,9 @@ POLICY_CARD = """\
 STAGE cons / POLICY BUILDER policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : Xa → ℝ
+  in   𝑉≻  : (a : Xa) → ℝ
        ──────────────────────────────────────────────────────────────────
-  out  𝑐   : Xm → ℝ₊₊,  𝑐(m) ∈ Γ(m)
+  out  𝑐∼  : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ Γ(m)
 
 Operations
   1  Pullback
@@ -39,14 +39,14 @@ Operations
      rule: (m, c) ↦ 𝑢(c) + 𝑉≻(𝑔≻(m, c))
 
   3  optimality:Argmax
-     in: (2)                            out: 𝑐
+     in: (2)                            out: 𝑐∼
      ────────────────────────────────────────────────────────────────────
-     rule: 𝑐(m) ∈ argmax_{cp ∈ Γ(m)} [𝑢(cp) + 𝑉≻(𝑔≻(m, cp))]
+     rule: 𝑐∼(m) ∈ argmax_{cp ∈ Γ(m)} [𝑢(cp) + 𝑉≻(𝑔≻(m, cp))]
 
   4  Evaluation
-     in: 𝑐                              out: 𝑐
+     in: 𝑐∼                             out: 𝑐∼
      ────────────────────────────────────────────────────────────────────
-     rule: 𝑐 : Xm → ℝ₊₊,  𝑐(m) ∈ Γ(m)
+     rule: 𝑐∼ : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ Γ(m)
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons.bl
   17  c = argmax_{cp : Γ(m)}(𝑢(cp) + V[>])  :: [id=optimality]
@@ -91,7 +91,7 @@ def stage_file(key):
 def test_item_1_the_three_stage_files_elaborate_and_cons_prints_the_argmax_policy_card():
     elaborated = {key: elaborate_stage(load_stage(str(stage_file(key)))) for key in STAGES}
     assert {key: stage.name for key, stage in elaborated.items()} == {key: key for key in STAGES}
-    assert str(elaborated["cons"].dcsn.builder.policy.denote()) + "\n" == POLICY_CARD
+    assert str(elaborated["cons"].dcsn.builder.policy.math) + "\n" == POLICY_CARD
 
 
 @pytest.mark.parametrize("recipe", sorted(RECIPES))

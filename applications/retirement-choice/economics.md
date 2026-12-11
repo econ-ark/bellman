@@ -22,8 +22,7 @@ the gross return `R`, consumes `c > 0` with utility `log c`, and
 discounts the future by `β`. In a period of work she earns the wage `y`
 and bears a utility cost of working. She may retire, and retirement is
 permanent: a retiree never returns to work. There is no income risk, no
-mortality risk and, in this version, no taste shock, so every quantity in
-the files is deterministic given the state.
+mortality risk and, in this version, no taste shock. Given the state and the chosen action, the next state is determined.
 
 The model is the one Iskhakov, Jørgensen, Rust and Schjerning (2017)
 solve in section 2 and Dobrescu and Shanker use as the first application
@@ -84,7 +83,7 @@ in the period of the wage.
 | `retiree_cons` | assets `a_ret` | cash on hand `w_ret = R*a_ret`; consumption `c` is chosen | savings `b_ret = w_ret - c` |
 
 None of the three has a shock, so no expectation appears in any of their
-equations. The fields the stages share fix the order: the choice stage
+equations. The choice stage
 supplies the arrival assets of both consumption stages, so in forward
 time it comes first, and value is computed backwards from the two
 consumption stages to the choice.
@@ -105,11 +104,9 @@ connectors:
   - {a_r: a_ret}
 ```
 
-The work branch's continuation field `a_w` and the worker's arrival field
-have the same name, so they join without a rename; the retire branch's
-`a_r` is renamed onto the retiree's arrival assets. `trellis.yml` writes
+On the work branch, continuation assets and the worker's arrival assets share the name `a_w` and join by name. On the retire branch the connector pairs `a_r` with the retiree's arrival assets `a_ret`. `trellis.yml` writes
 the terminal period out, the three stages with the bequest and a second
-connector from both consumption stages to the bequest's arrival field,
+connector from both consumption stages to assets at entry to the bequest stage,
 repeats the period nineteen times before it, and joins consecutive periods
 with one mapping:
 
@@ -142,7 +139,7 @@ and between periods from the previous period's retiree, through the
 inter-period mapping's pair `b_ret: a_ret`. The package records both joins,
 `ret_choice:a_r → retiree_cons:a_ret` within each period and
 `retiree_cons:b_ret → retiree_cons:a_ret` across each pair of periods: an
-arrival field may take several sources, within its period and across a
+arrival coordinate may take several sources, within its period and across a
 pair, and the distribution of assets at `a_ret` is the sum of the two
 incoming distributions (`docs/Bellman-Sym/07-trellis.md` §2). The two
 sources are disjoint parts of the population, since an agent is either a

@@ -6,12 +6,12 @@ on:
   # every push to a branch; the push of a tag alone starts no run
   push:
     branches: ['**']
-    # the development repository keeps its internal records in the folder AI, which the public repository does not have;
+    # the development repository keeps its internal records in the folder dev, which the public repository does not have;
     # a push that changes files of that folder alone starts no run
-    paths-ignore: ['AI/**']
+    paths-ignore: ['dev/**']
   pull_request:
     # nor does a pull request whose changes all lie in that folder
-    paths-ignore: ['AI/**']
+    paths-ignore: ['dev/**']
   # a run started by hand from the page of the workflow on GitHub
   workflow_dispatch:
 
@@ -53,14 +53,25 @@ jobs:
       # editable, so that the tests import bellman from the checkout; JAX, which no extra lists, is not installed
       - name: Install the package and its test dependencies
         run: |
-          # the extras docs and explore hold the packages of the documentation site and of the viewer
-          python -m pip install -e "packages/bellman[dev,docs,explore]"
+          # The package tests exercise the symbolic equations and the viewer.
+          python -m pip install -e "packages/bellman[dev,docs,explore,symbolic]"
           python -m pip install -e packages/asva
+          # the test of the lessons reads their notebooks with nbformat, at the version that requirements.txt pins
+          python -m pip install nbformat==5.10.4
 
       # from the root, one process for each logical processor, with the reason of each skip and expected failure
       - name: Run the tests of the package
         id: package
         run: python -m pytest packages/bellman/tests -n logical $SET -rfEsxX
+
+      # the tests of the applications and of the lessons, in the same set; neither folder has a conftest.py that adds the
+      # option --complete, so -p loads the hooks of the two sets from two_sets.py of the package's tests, as a run of pytest
+      # from the root loads them; HARK is not installed, so the two files that compare with HARK are skipped with the reason
+      - name: Run the tests of the applications and the lessons
+        if: ${{ !cancelled() && steps.package.outcome != 'skipped' }}
+        env:
+          PYTHONPATH: ${{ github.workspace }}/packages/bellman/tests
+        run: python -m pytest applications tutorials/tests -p two_sets -n logical $SET -rfEsxX
 
       # the files of the checks of the documentation, named one by one, in the same set
       - name: Run the checks of the documentation

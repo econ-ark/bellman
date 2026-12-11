@@ -1,57 +1,12 @@
-"""The rows of the method table that name no representation family, one
-row per method word, with the record of a row, the row of a representation
-family and the domains of a keyword's value (AMD-SG-005 §4; AMD-SG-006 §4;
-specification 0.7 §5; AMD-MT-003 build contract §§3, 7). The table itself,
-`METHOD_TYPES` of `stage/method_table.py`, reads these rows with one row for
-each family of the representation registry between them.
+"""The rows of the method table that name no representation family, one row
+per method word, with the record of a row, the row of a representation family
+and the domains of a keyword's value.
 
-A row states the kinds of place the word admits (`admits`, the admission of
-specification 0.7 §5); the keyword arguments the package reads (`keywords`),
-each a `MethodOption` with the domain of its value and whether the word
-requires it, a keyword written `n_<shock>` standing for one keyword per
-shock the expectation at the place integrates; the perch on whose states the
-word's grid lies where it reads one (`grid`); whether the word is a solution
-method whose lines open a builder (`takes_block`, the two levels of D8); the
-condition its construction requires, which `stage.obligations()` lists; the
-derivatives a representation evaluates; and the kind of the word, a solution
-method or a representation. A method word takes keyword arguments and no
-positional ones (D1): `!vfi(tol=tol_v, n_c=n_c)`,
-`!gauss_hermite(n_ψ=n_ψ_nodes)`. A keyword the row does not list is admitted
-and kept for the handler that realizes the word, which reads it or refuses
-it; the kind of a keyword's value is one of `KEYWORD_DOMAINS`, which configure
-checks. A method is written as the typing of an operator's method component
-at its place, `policy.method : !egm`, and stands where it is written: the
-reading of the entries is `stage/places.py`, their checks against the rows
-are `stage/components.py`, and no row places a word.
-
-The grid of an operator is a classifier component of its signature beside the
-method, the discretized domain, written by its own typing entry as one outer
-grid word (D5; AMD-MT-003 build contract §2): `!Cartesian(a=(a_min, a_max,
-n_a))`, at most one factor per coordinate of the function the place holds,
-keyed by the coordinate's name, in one of four shapes, a spaced factor of a
-lower bound, an upper bound and a count with an optional spacing word, a listed
-node set, a quadrature factor naming the expectation operator whose nodes the
-coordinate takes, and a feasible factor naming a control's feasible set with
-a count; `!Points(nodes=P)`, the finite support of declared points; and
-`!Fibred(base=…, fibre=…)`, each base state paired with its feasible
-controls. The records of the three grid constructors, their arguments and
-their checks stand in `stage/grids.py`. Where a place writes no grid, and for
-a coordinate no factor names (decision S7-C17), the default is the product
-over the states of the function's domain, on the perch the word's row names:
-the output perch of the place, and the continuation perch for `!egm`, whose
-exogenous grid lies on the input perch of the policy builder.
-
-Each row may carry `text`, the `EntryText` of `native/records.py` that its
-generated reference entry prints: the one-sentence meaning, the
-compatibility, a small example with its meaning, the identified numerical
-implementation and the links (AMD-MT-003 build contract §7). The text stands
-beside the row and nowhere else.
-
-These rows stand below the registry of the representation families,
-`stage/representations.py`, which reads them where `register` refuses a
-family's word that names one of them and where `bound_row` answers the row
-a version reads for a word that names no family; the table that joins the
-rows and the registry, `stage/method_table.py`, stands above both.
+A method word takes keyword arguments and no positional ones; a keyword the
+row does not list is admitted and kept for the handler that realizes the
+word. Where a place writes no grid, and for a coordinate no factor names, the
+default grid is the product over the states of the function's domain, on the
+perch the word's row names.
 """
 
 import dataclasses
@@ -70,10 +25,10 @@ from bellman.syntax.vocabulary import CONTINUATION
 class _MethodType(Mapping):
     """One row of the method table, the catalogue entry of one method word.
 
-    The mapping exposes the two public parts of AMD-SG-025, `admits`, the
+    The mapping exposes two public parts: `admits`, the
     kinds of place the word stands at, and `keywords`, the keyword arguments
     the package reads, each a `MethodOption` with the domain of its value and
-    whether the word requires it (specification 0.7, D1). A keyword written
+    whether the word requires it. A keyword written
     `n_<shock>` stands for one keyword per shock the expectation at the place
     integrates.
     """
@@ -81,8 +36,8 @@ class _MethodType(Mapping):
     admits: tuple
     keywords: Mapping
     _tag: str
-    # the columns of specification 0.6 decision 2 as AMD-MB-001 §5.2 amends
-    # them, read as attributes and not among the two parts of the mapping:
+    # the other columns of the row, read as attributes and not among the two
+    # parts of the mapping:
     # whether the method takes a block, the name of the condition its
     # construction requires, which `stage.obligations()` lists, and the
     # derivatives a representation evaluates, by order, with the sentence
@@ -92,18 +47,17 @@ class _MethodType(Mapping):
     condition: str | None = None
     derivatives: tuple = ()
     evaluates: str | None = None
-    # the kind of binding the method makes, of which a place holds one
-    # (decision SD-15): `solution` or `representation`
+    # the kind of binding the method makes, of which a place holds one:
+    # `solution` or `representation`
     kind: str = "solution"
-    # the perch on whose states the word's grid lies, where it reads one
-    # (specification 0.7, D5): `output`, the perch at which the function the
+    # the perch on whose states the word's grid lies, where it reads one:
+    # `output`, the perch at which the function the
     # place holds stands, or the continuation perch, the input perch of the
     # policy builder, on which the exogenous grid of `!egm` lies; None for a
     # word that reads no grid
     grid: str | None = None
     # the explanation the word's generated reference entry prints, an
-    # `EntryText`, or None for a row that carries none (AMD-MT-003 build
-    # contract §7)
+    # `EntryText`, or None for a row that carries none
     text: EntryText | None = None
 
     def __post_init__(self):
@@ -157,14 +111,7 @@ def _method_type(
     text=None,
 ):
     """One named row of the method table, `(tag, _MethodType)`, the tag
-    written once, with the columns of specification 0.6 decision 2 as
-    AMD-MB-001 §5.2 amends them: whether the method's lines open a builder,
-    the condition its construction requires, and for a representation the
-    derivatives it evaluates, by order, with the sentence that says what
-    they are; the kind of the word, a `solution` method or a
-    `representation` (decision SD-15); the perch on whose states its grid
-    lies, where it reads one; and the `EntryText` its reference entry
-    prints."""
+    written once."""
     return tag, _MethodType(
         admits=admits,
         keywords=keywords or {},
@@ -184,7 +131,7 @@ def _method_type(
 OUTPUT_PERCH = "output"
 
 # the keywords of a word that reads one positive integer per shock the
-# expectation at its place integrates, `n_ψ=n_ψ_nodes` (D1, F4)
+# expectation at its place integrates, `n_ψ=n_ψ_nodes`
 _NODES_PER_SHOCK = {
     "n_<shock>": MethodOption(
         "positive integer",
@@ -197,10 +144,10 @@ _NODES_PER_SHOCK = {
 }
 
 # the formal definitions an entry links: the method as a type over the kind
-# of operator, the two levels a solution method's lines open, and the grid as
+# of operator, the methodized stage that holds a solution method's lines, and the grid as
 # the discretized domain (docs/bellman-calculus/06-Methods.md)
 _METHOD_TYPE = "bellman-calculus/06-Methods.md#4-the-method-as-a-type-over-the-kind-of-operator"
-_TWO_LEVELS = "bellman-calculus/06-Methods.md#9-the-two-levels-of-a-stage"
+_METHODIZED_STAGE = "bellman-calculus/06-Methods.md#9-the-methodized-stage"
 _THE_GRID = "bellman-calculus/06-Methods.md#5-the-grid-as-the-discretized-domain"
 
 # the type parameters the attachment site supplies; each meaning is one
@@ -232,7 +179,7 @@ _NO_IMPLEMENTATION = (
 ROWS_BEFORE = dict(
     (
         # the endogenous grid method reads its exogenous grid of savings on
-        # the states of the continuation perch (AMD-MB-003 §1; D5)
+        # the states of the continuation perch
         _method_type(
             "egm",
             ("builder", ("operator", "argmax")),
@@ -248,8 +195,8 @@ ROWS_BEFORE = dict(
                 compatibility=(
                     "Its grid lies on the continuation states, written by the builder's grid "
                     "entry or taken as the default product over those states. Its block's lines "
-                    "stand in place of the declared lines at the operative level. A "
-                    "representation at the builder's closing Evaluation reads the pairs it "
+                    "stand in place of the declared lines, which stay in the block marked `!doc`. "
+                    "A representation at the builder's closing Evaluation reads the pairs it "
                     "selects and takes no grid there. A block of explicit formulas that reads no "
                     "value input is refused, naming `!explicit`. The condition `egm-eligibility` "
                     "is listed among the obligations and checked by nothing."
@@ -264,7 +211,7 @@ ROWS_BEFORE = dict(
                     "consumption-portfolio application and `asva:make_egm_1d` of the asva "
                     "package; the package itself solves nothing."
                 ),
-                definition=_TWO_LEVELS,
+                definition=_METHODIZED_STAGE,
                 type_parameters=(_GRID_STATES,),
                 related=("explicit", "time-iteration", "vfi", "Linear"),
             ),
@@ -303,7 +250,7 @@ ROWS_BEFORE = dict(
                     "Its grid lies on the states of the builder's output perch and may write a "
                     "feasible factor for the control it searches over; where no grid is written "
                     "the default product over those states stands. The values of `tol` and "
-                    "`n_c` are checked at configuration."
+                    "`n_c` are checked at settingization."
                 ),
                 example="cntn_to_dcsn.method : !vfi(n_c=n_c)",
                 example_meaning=(
@@ -321,8 +268,7 @@ ROWS_BEFORE = dict(
         ),
         # time iteration solves the first-order condition a method's lines
         # write, which read the continuation value's derivative, on the grid
-        # of the decision states (resolution SA-12 of 22 October 2026;
-        # AMD-MB-001 §4.2; F40)
+        # of the decision states
         _method_type(
             "time-iteration",
             ("builder", "node", ("operator", "solve")),
@@ -337,7 +283,7 @@ ROWS_BEFORE = dict(
                 compatibility=(
                     "Its grid lies on the states of the output perch, or takes the default "
                     "product over them. On a builder its block's lines stand in place of the "
-                    "declared lines. A block of explicit formulas that reads no value input is "
+                    "declared lines, which stay in the block marked `!doc`. A block of explicit formulas that reads no value input is "
                     "refused, naming `!explicit`."
                 ),
                 example="policy.method : !time_iteration",
@@ -349,7 +295,7 @@ ROWS_BEFORE = dict(
                     "Application handlers realize it, such as `cons-port:share_search`; the "
                     "package itself solves nothing."
                 ),
-                definition=_TWO_LEVELS,
+                definition=_METHODIZED_STAGE,
                 type_parameters=(_GRID_STATES,),
                 related=("egm", "explicit", "root-find"),
             ),
@@ -358,9 +304,9 @@ ROWS_BEFORE = dict(
         # lines of its block write every output as an authored expression of
         # the states of the builder's output perch, the parameters and the
         # block's earlier local names, and stand in place of the declared
-        # lines at the operative level; the closed form represents the
-        # builder's Evaluation where no entry names a representation there
-        # (AMD-MT-003 build contract §5; `stage/explicit.py`)
+        # lines, which stay in the block marked `!doc`; the closed form
+        # represents the builder's Evaluation where no entry names a
+        # representation there (`stage/explicit.py`)
         _method_type(
             "explicit",
             ("builder",),
@@ -376,11 +322,11 @@ ROWS_BEFORE = dict(
                     "a forward builder and a grid. Each line defines one name by "
                     "`name = expression`, reads no value input or its derivative, states no "
                     "relation, applies no "
-                    "`argmax`, `solve` or `upper_env`, and defines or reads no field at another "
+                    "`argmax`, `solve` or `upper_env`, and defines or reads no variable at another "
                     "perch; every output has such a line and a compiled kernel. The declared "
-                    "optimization problem stays at the declared level. The builder's Evaluation "
-                    "takes the closed form generated from this entry unless an entry names "
-                    "another representation there."
+                    "optimization problem stays in the block as a line marked `!doc`. The "
+                    "builder's Evaluation takes the closed form generated from this entry unless "
+                    "an entry names another representation there."
                 ),
                 example=(
                     "[id=policy, policy.method : !explicit] {\n"
@@ -389,14 +335,14 @@ ROWS_BEFORE = dict(
                 ),
                 example_meaning=(
                     "Consumption is the authored expression of resources and the parameters, "
-                    "which stands in place of the declared maximization when the stage is "
-                    "solved."
+                    "which stands in place of the declared maximization in the methodized "
+                    "stage."
                 ),
                 implementation=(
                     "The compiled kernels of the block's lines evaluate the solution; compiling "
                     "establishes an evaluator and no optimality."
                 ),
-                definition=_TWO_LEVELS,
+                definition=_METHODIZED_STAGE,
                 related=("closed-form", "egm", "time-iteration"),
             ),
         ),
@@ -406,9 +352,9 @@ ROWS_BEFORE = dict(
 # the representation families stand here, one row for each family of the
 # registry (`stage/representations.py`), read when the table is read: a
 # representation names its family as the method and its grid by the place's
-# grid component, on the coordinates of the function it stores (D5); the
+# grid component, on the coordinates of the function it stores; the
 # derivatives it evaluates, by order, are information for the stage that
-# reads them and checked by nothing (AMD-MB-001 §5.2, D6); what it does
+# reads them and checked by nothing; what it does
 # outside the grid, such as extrapolation, is a keyword its handler reads
 ROWS_AFTER = dict(
     (
@@ -424,7 +370,7 @@ ROWS_AFTER = dict(
                 compatibility=(
                     "The method stands at an expectation and takes no grid. It requires one node "
                     "count `n_<shock>` for each shock the expectation integrates, a positive "
-                    "integer checked at configuration; a point mass of a mixture is carried "
+                    "integer checked at settingization; a point mass of a mixture is carried "
                     "exactly."
                 ),
                 example="E_ψ_ξ.method : !gauss_hermite(n_ψ=n_ψ_nodes, n_ξ=n_ξ_nodes)",
@@ -596,7 +542,7 @@ ROWS_AFTER = dict(
                 ),
                 compatibility=(
                     "The method stands at an expectation and takes no grid; the values of its "
-                    "keywords are checked at configuration."
+                    "keywords are checked at settingization."
                 ),
                 example="E_ε.method : !tauchen(n_states=n_ε)",
                 example_meaning=(
@@ -609,9 +555,9 @@ ROWS_AFTER = dict(
                 related=("markov",),
             ),
         ),
-        # the methods of a forward builder represent its measure
-        # (decision SD-15); a histogram keeps it on a grid of the states of
-        # the builder's output perch
+        # the methods of a forward builder represent its measure; a
+        # histogram keeps it on a grid of the states of the builder's output
+        # perch
         _method_type(
             "deterministic",
             ("builder",),
@@ -702,7 +648,8 @@ ROWS_AFTER = dict(
                 ),
                 compatibility=(
                     "The method stands at a builder or an expectation and takes no grid. It "
-                    "requires `n_paths`; the values of its keywords are checked at configuration."
+                    "requires `n_paths`; the values of its keywords are checked at "
+                    "settingization."
                 ),
                 example="dcsn_to_cntn.method : !monte_carlo(n_paths=n_paths)",
                 example_meaning=(
@@ -756,7 +703,7 @@ ROWS_AFTER = dict(
                 meaning="The method is golden-section search for a scalar maximum on an interval.",
                 compatibility=(
                     "The method stands at an `argmax` and takes no grid; the value of "
-                    "`n_sections` is checked at configuration."
+                    "`n_sections` is checked at settingization."
                 ),
                 example="policy.argmax.method : !golden_section(n_sections=n_sections)",
                 example_meaning=(
@@ -909,7 +856,7 @@ def family_row(family):
 def fixed_row(word):
     """The row of `ROWS_BEFORE` or `ROWS_AFTER` for a method word as written,
     without its `!`, or with each underscore read as a hyphen, `gauss-hermite`
-    for `gauss_hermite` (D1); None where neither holds it, and for a word
+    for `gauss_hermite`; None where neither holds it, and for a word
     that is no string. A representation family's word names none of these
     rows (`representations.register`)."""
     if not isinstance(word, str):

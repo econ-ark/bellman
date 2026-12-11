@@ -20,7 +20,7 @@ The main Bellman objects and operations, in five lessons read in order, on the s
 2. [Value functions and the backward builders](getting-started/02-value-functions.ipynb): how a stage computes the value at each [[perch]] from the value at the next, and where its file states a value's derivative. After lesson 1.
 3. [Distributions and the forward builders](getting-started/03-distributions.ipynb): how the declared shocks carry the distribution of the state through a stage, paired with the expectation. After lessons 1 and 2.
 4. [Parameter values, methods and settings](getting-started/04-parameters-methods-and-settings.ipynb): how a stage is bound to its parameter values, numerical methods and settings, and what each binding changes. After lessons 1 and 2.
-5. [Periods and trellises](getting-started/05-periods-and-trellises.ipynb): how stages join into a [[period]] by the fields they share, and periods into a [[trellis]] built backwards. After lessons 1 and 4.
+5. [Periods and trellises](getting-started/05-periods-and-trellises.ipynb): how the outputs of one stage supply the inputs of the next in a [[period]], and periods into a [[trellis]] built backwards. After lessons 1 and 4.
 
 ## 2 Specific topics
 
@@ -37,7 +37,7 @@ How the parts fit together for a named economic model: construction, numerical s
 
 The portfolio–consumption model, in order:
 
-1. [Two stages, two orders](models/cons-port/01-two-stages-two-orders.ipynb): how a consumption stage and a portfolio stage form a period in either order, the order following from the fields they share. After Getting started 1.
+1. [Two stages, two orders](models/cons-port/01-two-stages-two-orders.ipynb): how a consumption stage and a portfolio stage form a period in either order, depending on which stage supplies the resources for the other. After Getting started 1.
 2. [A trellis built backwards](models/cons-port/02-a-life-cycle-built-backwards.ipynb): how the stages are bound, one period is repeated six times, and terminal inputs are supplied separately. After lesson 1 of this model.
 3. [Solving the two orders](models/cons-port/03-solving-the-two-orders.ipynb): how both orders are solved, one order's value recovered from the other's, and one stage's method changed. After lessons 1 and 2 of this model.
 

@@ -1,23 +1,14 @@
-"""The readers of the calibration and the settings a stage is bound from, and
-the one reader of a YAML file.
+"""The readers of the calibration and the settings a stage is bound from, the
+layers such a source shows, and the one reader of a YAML file.
 
-`load_calibration` and `load_settings` read a calibration or a settings
-source, a mapping or the path of a YAML file, into what a binding verb binds:
-the parameter values or the numerical settings. A methods source is no YAML
+A source is a mapping or the path of a YAML file. A methods source is no YAML
 source: the methods of a stage are `.bl` additions, read by
-`bellman.stage.levels.read_addition` (specification 0.7 §4). A source given by
-its path is read by `read_yaml_mapping`, the one reader of a YAML file of the
-binding verbs and of the Bellman factory: it keeps every tag, refuses a key
-written twice, which YAML reads silently as its last value, at the second key
-with the first as a related location, and refuses every file it cannot read
-as one mapping, as a `FactoryError` under the rule its caller names; the two
-readers name `readable-file`. `key_marks` is the one reader of the node marks
-of a YAML file, from which a refusal of a key is positioned, and
-`settings_key_positions` reads from it the position of each setting's key in
-the settings files a stage is configured from (Model Interface 0.9 §4,
-decision 7). The binding verbs, which accept a source by its path, are
-defined in `bellman.stage.binding_verbs`.
-"""
+`bellman.stage.levels.read_addition`. `layers_shown` answers which of the
+parameters and the settings a source holds, by the keys the two readers
+read. `read_yaml_mapping` is the one reader of a YAML file of `bind`, of its
+three operators and of the Bellman factory; it refuses a key written twice,
+which YAML reads silently as its last value. `key_marks` is the one reader of
+the node marks of a YAML file."""
 
 from __future__ import annotations
 
@@ -30,12 +21,18 @@ import yaml
 from bellman.refusals import FactoryError, Location
 
 __all__ = [
+    "LAYERS",
     "key_marks",
+    "layers_shown",
     "load_calibration",
     "load_settings",
+    "names_no_layer",
     "read_yaml_mapping",
     "settings_key_positions",
 ]
+
+# The three layers of a stage, in the order they are bound.
+LAYERS = ("parameters", "methods", "settings")
 
 
 # --- the readers of a source ---
@@ -92,6 +89,34 @@ def load_settings(source: Union[str, Path, dict]) -> dict:
     return dict(data)
 
 
+def layers_shown(source: Union[str, Path, dict]) -> tuple:
+    """The layers a calibration or settings source shows, `("parameters",)`,
+    `("settings",)` or both, with the mapping the source holds.
+
+    The tests are those of the two readers. A section `calibration` or
+    `parameters` shows the parameters, as `load_calibration` reads it. A
+    section `settings`, at the top or under `calibration`, shows the
+    settings, as `load_settings` reads it, and values written flat beside
+    it are parameters. A flat mapping, the empty one included, names no
+    layer and shows both, so that the reader called decides what it holds.
+    """
+    data = _load_source(source)
+    if names_no_layer(data):
+        return ("parameters", "settings"), data
+    inner = data.get("calibration")
+    parameters = any(key != "settings" for key in data)
+    settings = "settings" in data or (isinstance(inner, Mapping) and "settings" in inner)
+    shown = (("parameters", parameters), ("settings", settings))
+    return tuple(layer for layer, present in shown if present), data
+
+
+def names_no_layer(data: Mapping) -> bool:
+    """Whether a mapping is flat: it has no section `calibration`,
+    `parameters` or `settings`, so that it names no layer and `bind` reads
+    it by the order of the steps."""
+    return not any(section in data for section in ("calibration", "parameters", "settings"))
+
+
 def _load_source(source: Union[str, Path, dict]) -> dict:
     """The mapping of a source given as a mapping or as the path of a YAML
     file that holds one."""
@@ -111,7 +136,7 @@ def read_yaml_mapping(path, *, rule, address, text=None):
     as a `FactoryError` under `rule`, at `address`, where the file is missing,
     cannot be read, does not read as YAML, writes a key twice or holds no
     mapping. A `text` given is read in the file's place, the text of an
-    unsaved buffer of `path` (model interface spec 0.4 §3.1), with the same
+    unsaved buffer of `path`, with the same
     refusals but the two of a missing or unreadable file."""
     try:
         if text is None:
@@ -259,7 +284,7 @@ class TagPreservingLoader(yaml.SafeLoader):
         followed directly by a comma or a closing bracket ends before it, as
         YAML 1.2 reads a tag (its `ns-tag-char` excludes the flow
         indicators), so that `{grid: !Cartesian, orders: {a: n_a}}` reads
-        `!Cartesian` as the tag of an empty value (AMD-MB-003 §1); the
+        `!Cartesian` as the tag of an empty value; the
         scanner of PyYAML, which follows YAML 1.1 here, reads `Cartesian,` as
         the tag and refuses the text. The name is read over the letters, the
         digits and the characters `-;/?:@&=+$_.~*'()`; a tag that holds any

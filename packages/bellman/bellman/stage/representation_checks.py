@@ -1,31 +1,11 @@
 """The checks of the data a function representation reads, at binding and at
-configuration, and the conditions a representation owes (AMD-MT-003 build
-contract §§3, 4).
+configuration, and the conditions a representation owes.
 
 `representations.selected_source` selects, from the combined declarations of
 a version, the data each representation reads; this module checks the
-selection. `check_sources`, at binding, refuses a representation whose family
-does not accept the data its place supplies, a grid where the family reads
-the pairs of `!egm`, a grid beside an authored table that discretizes another
-coordinate domain than the table's, and a local expression whose explicit
-kernel the compiler cannot write; `check_table_supports`, at configuration,
-compares the optional grid beside an authored table with the table, by
-`representations.supports_equal`; and `representation_conditions` answers the
-conditions each representation owes, which `stage.obligations()` lists.
-
-A representation typed at a `!node` line, `<node>.method : !Linear`, and a
-grid or a handler typed at the node's Evaluation, `<node>.evaluate.grid :
-!Points(nodes=P)`, assign one representation to the function the node
-computes, which its Evaluation holds (build contract §3, the canonical
-resolution). The checks read the two entries as one assignment at the
-Evaluation (`assigned_components`), so that such a grid is compared with the
-node's table, and the check of a grid at binding reads the representation
-typed at the node's line (`components.check_components`).
-
-The checks read the places, the grids and the kernels of the stage, and the
-places read the selection of `stage/representations.py`; this module stands
-above `stage/places.py`, `stage/grids.py` and `stage/kernels.py`, and below
-`stage/components.py` and `stage/stage_answers.py`, which call it.
+selection. It stands above `stage/places.py`, `stage/grids.py` and
+`stage/kernels.py`, and below `stage/components.py` and
+`stage/stage_answers.py`, which call it.
 """
 
 from __future__ import annotations
@@ -34,10 +14,11 @@ import dataclasses
 
 from bellman.fold.wire_terms import term_nodes
 from bellman.native.records import Components, Condition, refuse_at_entry
+from bellman.native.versions import stored
 from bellman.refusals import ConstructionError
 from bellman.stage.grains import construction_table
 from bellman.stage.grids import place_coordinates
-from bellman.stage.kernels import kernel
+from bellman.stage.kernels import kernel_of
 from bellman.stage.places import EVALUATE, components_by_place, places_by_address, typings
 from bellman.stage.representations import (
     bound_family,
@@ -70,8 +51,8 @@ def assigned_components(stage, place, held):
     line where no method is typed, the function representation typed at the
     node's line, with the source it reads, joins the grid and the handler
     typed at the Evaluation, since the two entries assign one
-    representation to the function the Evaluation holds (AMD-MT-003 build
-    contract §3); `held` itself at every other place."""
+    representation to the function the Evaluation holds; `held` itself at
+    every other place."""
     if held.method is not None or not evaluation_of_node(place):
         return held
     node = components_by_place(stage).get(place.boxes[0].address)
@@ -81,15 +62,8 @@ def assigned_components(stage, place, held):
 
 
 def _represented(stage):
-    """Each function representation of `stage`, one for each represented
-    function, as `(Place, Components, address)` triples in the order of the
-    inventory: the place the assignment is read at, the components assigned
-    there and the address of the entry that types the method. The place is
-    the one the typing entries at the address resolve to
-    (`places.places_by_address`), the Evaluation of a `!node` line for
-    `<node>.evaluate`; a representation typed at the node's line `<node>` is
-    read at the node's Evaluation, with the grid and the handler typed there
-    (`assigned_components`), so that the source is checked there."""
+    """Each function representation as a triple: the place it is read at, the
+    components assigned there and the address of its method's entry."""
     by_place = components_by_place(stage)
     by_address = places_by_address(stage)
     found = []
@@ -217,18 +191,9 @@ def _check_table_coordinate(stage, place, held, record):
 
 def _table_grid_fault(stage, place, box, call, grid):
     """The sentence that says why the grid `grid` beside the authored table
-    `call` of the box `box` discretizes another coordinate domain than the
-    table, or None where the two agree (build contract §3, case 1). The
-    table's knots are points of its third argument. A `!Points` grid
-    discretizes the coordinates of the place, in whose domain its points
-    lie, and a `!Cartesian` grid those coordinates, a coordinate no factor
-    names taking the default, and each control or shock a factor names
-    (`_grid_coordinates`). The two agree where the third argument is a name,
-    or a tuple of names, equal in order to the coordinates the grid
-    discretizes; a table written at the same names in another order is
-    refused, since its knots are points in that order. A grid of another
-    kind has no exact support before numerical preparation, where it is
-    compared."""
+    `call` discretizes another coordinate domain than the table, or None."""
+    # a grid of another kind has no exact support before numerical
+    # preparation, where it is compared
     if not isinstance(grid, (T.PointGrid, T.Cartesian)):
         return None
     point = call.args[2] if len(call.args) == 3 else None
@@ -246,10 +211,8 @@ def _table_grid_fault(stage, place, box, call, grid):
 
 
 def _grid_coordinates(stage, place, box, grid):
-    """The coordinates the grid `grid` at `place` discretizes, in their
-    order: the coordinates of the place's box `box`, in their declared order
-    (`grids.place_coordinates`), and for a `!Cartesian` grid each further
-    control or shock a factor names, in the order of the factors."""
+    """The coordinates the grid `grid` at `place` discretizes, in order: those
+    of the box `box`, then for a `!Cartesian` grid each further factor's."""
     discretized = tuple(place_coordinates(stage, box, place.block))
     if isinstance(grid, T.Cartesian):
         discretized = tuple(
@@ -260,8 +223,7 @@ def _grid_coordinates(stage, place, box, grid):
 
 def _evaluated_names(point):
     """The names at which an authored table is evaluated, its third argument
-    `point`: one name, or a tuple of names, in their written order; None for
-    any other argument."""
+    `point`, one name or a tuple of names; None for any other argument."""
     items = point.items if isinstance(point, T.Tuple) else (point,)
     if not all(isinstance(item, T.Sym) and isinstance(item.symbol, T.Constant) for item in items):
         return None
@@ -270,19 +232,10 @@ def _evaluated_names(point):
 
 def _check_local_kernel(stage, place, held, record, address):
     """The refusal of a local expression that the kernel compiler writes as
-    no explicit function, positioned at the entry `record` that types the
-    representation at `address`. At a line or a node, every row the line
-    forms, other than the Evaluation of a node, has an explicit kernel, so
-    that the representation reads the expression through its kernels; an
-    expectation, a choice or a symbolic derivative inside it forms a row
-    with none, and a label without an expression is insufficient. At a
-    declared function, which the compiler writes as an inner function of a
-    kernel that calls it, every call in its body, and in the body of each
-    function it calls, names a function the stage defines in closed form
-    (`_unwritten_call`)."""
+    no explicit function, at the entry `record` that types it at `address`."""
     if place.kind == "definition":
         functions = declared_functions(stage)
-        name = stage.definitions[place.boxes[0]].identity.field
+        name = stored(stage, "definitions")[place.boxes[0]].identity.field
         fault = _unwritten_call(functions, function_body(functions, name))
         if fault is None:
             return
@@ -308,7 +261,7 @@ def _check_local_kernel(stage, place, held, record, address):
 
     def explicit(row):
         try:
-            return kernel(stage, str(row.identity)).python is not None
+            return kernel_of(stage, str(row.identity)).python is not None
         except ConstructionError:
             return False
 
@@ -328,14 +281,8 @@ def _check_local_kernel(stage, place, held, record, address):
 
 
 def _unwritten_call(functions, body):
-    """The sentence that names the first call, in the expression `body` or in
-    the body of a function it calls, that the kernel compiler writes into no
-    explicit function; None where it writes every call. The compiler writes
-    a call only of a function the stage defines in closed form, through that
-    function's body (`representations.function_body`), and refuses under
-    `kernel-form` a call of a function no definition declares, such as
-    `log(x)`, and of a function defined in another form, such as an alias
-    of a derivative."""
+    """The sentence naming the first call in `body`, or in a function it calls,
+    that the kernel compiler writes into no explicit function; or None."""
     for node in term_nodes(body):
         if not isinstance(node, T.Call):
             continue
@@ -373,14 +320,11 @@ def _authored_calls(stage, place):
 
 
 def _concrete_supports(stage, place, box, call, grid, values):
-    """The knots of the authored table `call` of the box `box` and the points
-    of its grid `grid` as two tuples of points, where the grid discretizes
-    the table's coordinate domain (`_table_grid_fault`) and both supports are
-    given exactly at the bound `values`; None otherwise, the comparison then
-    remaining the obligation `table-grid-support`."""
+    """The knots of the authored table `call` and the points of its grid `grid`
+    at `values`, where both are given exactly in one domain; None otherwise."""
     if _table_grid_fault(stage, place, box, call, grid) is not None:
         return None
-    knots = table_support(stage, call, values)
+    knots = table_support(call, values)
     points = grid_support(grid, values, _grid_coordinates(stage, place, box, grid))
     return None if knots is None or points is None else (knots, points)
 
@@ -418,7 +362,7 @@ def check_table_supports(stage, values):
                     record,
                     "representation-source",
                     f"the authored table `{to_source(call)}` and its grid "
-                    f"{to_source(T.Grid(held.grid))} are compared exactly at configuration, "
+                    f"{to_source(T.Grid(held.grid))} are compared exactly at settingization, "
                     f"and {error}",
                     write="Write finite real points",
                 )

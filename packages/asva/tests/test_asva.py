@@ -28,6 +28,7 @@ from pathlib import Path
 import pytest
 
 from bellman.stage import elaborate_stage, load_stage
+from bellman.stage.binding_verbs import methodize
 
 ASVA = Path(__file__).resolve().parents[1]
 ROOT = ASVA.parents[1]
@@ -54,7 +55,7 @@ FIRST = "5413c170d"
 # lane's scope; the changelog and this file are left out, and the lines the
 # review of the plan marks "leave" are history
 PATTERN = re.compile(r"(?<!what-to-do-with-)\bkikku\b|\bdynx\b")
-AI_README = Path("AI", "README.md").as_posix()
+AI_README = Path("dev", "README.md").as_posix()
 SCOPE = ("docs", "tutorials", "applications", "packages", "README.md", "pytest.ini", "install-dev.sh", AI_README)
 LEFT_OUT = {"docs/changelog.md", Path(__file__).resolve().relative_to(ROOT).as_posix()}
 # the decision records, which state the rules of their time with the names of
@@ -182,7 +183,7 @@ def test_item_4_the_old_names_occur_in_the_lane_scope_only_in_the_lines_left_as_
     """Every tracked text file of the scope is read line by line; a line that
     matches the pattern is admitted only where the review of the plan leaves it
     as history (the README's line on the factory's restructure, two lines of
-    the README of the folder AI on folders removed in May and July 2026)."""
+    the README of the internal folder dev on folders removed in May and July 2026)."""
     hits = []
     for name in _git("ls-files", "-z", "--", *SCOPE).split("\0"):
         if not name or name in LEFT_OUT:
@@ -213,11 +214,11 @@ def test_item_5_the_retirement_choice_page_quotes_both_methods_files_and_the_app
         assert f"```yaml\n{text}```" in page, name
 
     retiree = elaborate_stage(load_stage(STAGE_FOLDERS / "retiree_cons" / "retiree_cons.bl"))
-    bound = retiree.methodize(methods["retiree_cons"])
+    bound = methodize(retiree, methods["retiree_cons"])
     assert [method.handler for method in bound.methods.values() if method.tag == "egm"] == [HANDLER]
 
     worker = elaborate_stage(load_stage(STAGE_FOLDERS / "worker_cons" / "worker_cons.bl"))
-    bound = worker.methodize(methods["worker_cons"])
+    bound = methodize(worker, methods["worker_cons"])
     assert [(str(place), method.handler) for place, method in bound.methods.items()
             if method.tag == "egm"] == [("policy:Evaluation", HANDLER)]
     assert "worker_cons   binds" in page and "retiree_cons  binds" in page

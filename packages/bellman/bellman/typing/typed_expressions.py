@@ -1,23 +1,12 @@
-"""The expressions the elaboration adds to the parsed AST (maps,
-compositions, integrals, suprema, measures, finite products of measures, and
-the sets of functions and measures that type them), the operations that
-respect their bound variables, and the printer that writes a term as the
-mathematical text of a card.
+"""The expressions the elaboration adds to the parsed AST (maps, compositions,
+integrals, suprema, measures, finite products of measures, and the sets of
+functions and measures that type them), the operations that respect their
+bound variables, and the printer of the mathematical text of a card.
 
-The constructors are generated from `syntax/grammars/semantic.asdl`. A binding
-is a pair of a `ResolvedName`, the bound variable, and the set expression it
-ranges over. The operations on bound variables rewrite structured terms; they
-evaluate no mathematical operation.
-
-The expressions of this module print themselves in the notation of
-`format_expression`. A term of `bellman.syntax.terms` and a predicate of
-`bellman.native.predicates` print as the dataclasses they are, whichever
-modules are imported; their mathematical text is asked for by name,
-`format_expression(term)`. An obligation writes its entries by
-`obligation_entry` and a predicate by `predicate_text`, in the glyphs the
-semgraph documents use. `WireType`, the answer record of a wire's
-carrier, stands at the end: it compares two carriers by the alpha-equivalence
-of their expressions and prints its carrier in their notation.
+A binding is a pair of a `ResolvedName`, the bound variable, and the set
+expression it ranges over; the operations on bound variables rewrite terms
+and evaluate no mathematical operation. A term of `bellman.syntax.terms`
+prints as the dataclass it is; `format_expression(term)` writes its text.
 """
 
 from __future__ import annotations
@@ -44,7 +33,8 @@ from bellman.native.records import (
 from bellman.syntax import layout
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import EXTENDED_REAL, PERCH_MARK
+from bellman.syntax.vocabulary import EXTENDED_REAL, PERCH_MARK, PERCH_OF_SIDE
+from bellman.syntax.walk import nodes
 from bellman.typing.sets import endpoints, primitive_of
 
 # --- the expressions and their checks ---
@@ -272,8 +262,7 @@ def free_identities(expression):
 
 def _alpha_key(value, bound=(), collect_free=None):
     """The comparison key of `value`, each bound reference written by the
-    position of its binder; every free identity met is added to the set
-    `collect_free` when one is given."""
+    position of its binder, each free identity met added to `collect_free`."""
 
     def reference(identity):
         for index, name in enumerate(reversed(bound)):
@@ -417,10 +406,7 @@ def binder_parts(value):
 
 def _set_of(value, outside, index):
     """The set the variable at `index` of a binding expression ranges over,
-    read from the parts outside its scope as `binder_parts` orders them: its
-    own set for a Lambda or an operator, the one set of every variable for an
-    integral, a supremum, a measure, a product of measures or a
-    comprehension."""
+    read from the parts outside its scope as `binder_parts` orders them."""
     if isinstance(value, Lambda):
         return outside[index]
     if isinstance(value, T.Operator):
@@ -844,8 +830,7 @@ def semantic_type_of(carrier):
 
 
 def _checked_replacements(replacements):
-    """The replacements of a substitution, each key checked to be an identity
-    or a formal name and each value a structured, immutable expression, less
+    """The replacements of a substitution, each key and value checked, less
     the replacements of an identity by a reference to itself."""
     replacements = dict(replacements)
     for identity, value in replacements.items():
@@ -934,12 +919,8 @@ def _with_children(value, child):
 
 
 def _rebuilt(value, parts, *, visit_outside, groups=None):
-    """The expression `value` binds variables in, rebuilt from `parts`, its
-    `_BinderParts` with the parts outside visited and the bodies rebuilt.
-    `groups[i]`, where given, is the bindings that replace the variable
-    `parts.variables[i]`, one or several; a variable with no group stays, as
-    every variable does where no groups are given. `visit_outside` rebuilds
-    the sets the typed group of a comprehension's binder writes."""
+    """The expression `value` binds variables in, rebuilt from its visited
+    `parts`, each `parts.variables[i]` replaced by `groups[i]` where given."""
     groups = [None] * len(parts.variables) if groups is None else groups
     outside = parts.outside
     if isinstance(value, Lambda):
@@ -989,8 +970,7 @@ def _rebuilt(value, parts, *, visit_outside, groups=None):
 
 def _binder(original, variables, visit_outside=lambda value: value):
     """The binder of an integral, a supremum, a measure or a product of
-    measures rebuilt with `variables`: a `Subject` with its coordinates
-    replaced in order, one variable otherwise."""
+    measures rebuilt with `variables`."""
     if isinstance(original, T.Subject):
         return _replace_coordinates(original, iter(variables), visit_outside)
     return variables[0]
@@ -1027,9 +1007,7 @@ def _primed(variable):
 
 def _comprehension_rebound(value, parts, groups):
     """A comprehension with some of its bound coordinates replaced by
-    several: the coordinates flattened in order, the base a product of the
-    replacing domains where it was one of the replaced, and the bound written
-    in the form it had."""
+    several, the bound written in the form it had."""
     variables = parts.variables
     flat = tuple(
         held
@@ -1078,10 +1056,11 @@ class PolicySetParts(NamedTuple):
 
 def policy_set_parts(carrier):
     """The parts a signature writes a set of functions in, since a policy
-    prints as its type and its rules: for a set of policies `{c ∈ (Xm → ℝ₊₊)
-    | c(m_d) ∈ Γ(m_d)}`, or the power set of one, the bound variables, the
-    set of maps and the conditions, `((c,), Xm → ℝ₊₊, (c(m_d) ∈ Γ(m_d),))`,
-    so that a card writes `𝑐 : Xm → ℝ₊₊, 𝑐(m_d) ∈ Γ(m_d)`; for any other
+    prints as its type and its rules: for a set of policies `{c ∈ ((m_d :
+    Xm) → ℝ₊₊) | c(m_d) ∈ Γ(m_d)}`, or the power set of one, the bound
+    variables, the set of maps and the conditions, `((c,), Xm → ℝ₊₊, (c(m_d) ∈ Γ(m_d),))`,
+    so that a card writes `𝑐∼ : (m_d : Xm) → ℝ₊₊, 𝑐∼(m_d) ∈ Γ(m_d)`, its
+    arguments named (`named_carrier_document`); for any other
     set, no variable, the set itself and no condition. Nothing is rewritten:
     the three parts are the held term's own."""
     while isinstance(carrier, PowerSet):
@@ -1096,9 +1075,8 @@ def policy_set_parts(carrier):
 
 
 def _is_set_of_maps(term):
-    """Whether a set is a set of maps, `Xm → ℝ₊₊`, or a joint policy's set of
-    tuples of functions, a product of sets of maps, `(X → ℝ₊₊) × (X →
-    ℝ₊₊)`."""
+    """Whether a set is a set of maps, or a product of sets of maps, a joint
+    policy's set of tuples of functions."""
     maps = (FunctionSet, MeasurableMapSet, StochasticKernelSet)
     if isinstance(term, T.Product):
         return bool(term.factors) and all(isinstance(factor, maps) for factor in term.factors)
@@ -1114,12 +1092,12 @@ class MembershipParts(NamedTuple):
 def membership_parts(statement):
     """The parts a card writes a statement that functions lie in a set of maps
     with their feasibility in, as a signature writes a set of policies (the
-    rule of an Evaluation, the identity into the declared carrier): for `𝑐 ∈
-    (Xm → ℝ₊₊) ∧ 𝑐(m_d) ∈ Γ(m_d)`, a conjunction nested on the left whose
+    rule of an Evaluation, the identity into the declared carrier): for `𝑐∼ ∈
+    (Xm → ℝ₊₊) ∧ 𝑐∼(m_d) ∈ Γ(m_d)`, a conjunction nested on the left whose
     first term is the membership, the functions, the set of maps and the
-    conditions, `(𝑐, Xm → ℝ₊₊, (𝑐(m_d) ∈ Γ(m_d),))`, so that a card writes
-    `𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)`; None for any other statement. Nothing
-    is rewritten: the three parts are the held term's own."""
+    conditions, `(𝑐∼, Xm → ℝ₊₊, (𝑐∼(m_d) ∈ Γ(m_d),))`, so that a card writes
+    `𝑐∼ : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)`; None for any other statement.
+    Nothing is rewritten: the three parts are the held term's own."""
     conditions = []
     while isinstance(statement, And):
         conditions.insert(0, statement.right)
@@ -1131,10 +1109,10 @@ def membership_parts(statement):
 
 def stated_function(statement):
     """The identity whose value at a point a relation states: the function
-    its left side applies, the name an Evaluation gives a result in `𝑉(m_d)
+    its left side applies, the name an Evaluation gives a result in `𝑉∼(m_d)
     = …`, a result's own reference in `(2)(k_d) = E_{Ψ, θ}[…]`, or the
     function its left side names bare, which stands for its value at a point
-    of several coordinates that the rule's region note names, `𝑉 = …` on
+    of several coordinates that the rule's region note names, `𝑉∼ = …` on
     `(m, z_d) ∈ ℝ₊₊ × ℝ₊₊` (`card-redesign.md` §2, change 4); None for a
     statement of any other form."""
     if not isinstance(statement, Compare):
@@ -1263,21 +1241,7 @@ _RELATIONS = frozenset(_RELATION_SIGNS.values()) | {"∈"}
 
 def _document_at(expression, names=(), precedence=BOTTOM):
     """The layout document of an expression, read directly from its structured
-    children.
-
-    `precedence` is the level of the position the expression stands in; the
-    expression is set in parentheses exactly when its own form binds looser
-    than that level. The maximand of `argmax`, `max` and `sup` and the operand
-    of a sum, an expectation and an integral stand in square brackets; a
-    quantifier's body keeps its parentheses, since they delimit its scope; a
-    sign standing directly after an operator sign is set in parentheses. A map
-    prints its binders by name, `m_d ↦ body`, the binders' sets standing on the
-    type line of the card that prints it. Every relation, every operator and
-    the bar of a comprehension is a group of the document, with a nest of two.
-
-    Existing source terms keep their own printing behavior. This display does
-    not provide a source serialization or a parser for mathematical text.
-    """
+    children, in parentheses where it binds looser than `precedence`."""
     document, level = _document_and_level(expression, names)
     if level < precedence:
         return layout.concat("(", document, ")")
@@ -1359,21 +1323,81 @@ def _document_and_level(expression, names):
     raise TypeError(f"no mathematical display for {type(expression).__name__}")
 
 
+class _ValuePartialAt(NamedTuple):
+    value: T.expr
+    variable: ResolvedName
+    index: int
+    arguments: tuple
+
+
+def applied_value_partial(expression):
+    """A value partial and its ordered arguments after evaluation."""
+    match expression:
+        case Apply(Apply(head, (Lambda(inner, Apply(value, args)),)), (point, T.Tuple(()))):
+            from bellman.typing.primitive_definitions import primitive_definition
+
+            source = variable_identity(value)
+            if not (
+                isinstance(source, Identity) and source.kind == "function" and source.perch
+            ):
+                return None
+            if variable_identity(head) != primitive_definition("D").identity or len(inner) != 2:
+                return None
+            (variable, _), (unit, fixed_domain) = inner
+            if not isinstance(variable, ResolvedName) or not isinstance(unit, ResolvedName):
+                return None
+            if fixed_domain != T.Product(()):
+                return None
+            arguments = list(_arguments(args))
+            identities = tuple(map(variable_identity, arguments))
+            if identities.count(variable.identity) != 1:
+                return None
+            index = identities.index(variable.identity)
+            # Only the selected argument varies in the section of the value.
+            fixed = arguments[:index] + arguments[index + 1 :]
+            if {variable.identity, unit.identity} & free_identities(tuple(fixed)):
+                return None
+            arguments[index] = point
+            return _ValuePartialAt(value, variable, index, tuple(arguments))
+    return None
+
+
+def value_partial(function):
+    """The value function and argument position selected by its partial."""
+    if isinstance(function, Lambda) and (partial := applied_value_partial(function.body)):
+        parameters = tuple(variable_identity(var) for var, _ in function.bindings)
+        if tuple(map(variable_identity, partial.arguments)) == parameters:
+            return partial.value, partial.index
+    return None
+
+
 def _maps_document(expression, names):
     """The document of an application, a composition, a Lambda, an integral,
     a supremum, a measure or a product of measures, and its level."""
     if isinstance(expression, Apply):
-        function = (
-            _document_at(expression.function, names)
-            if _callable(expression.function, names)
-            else layout.concat("(", _document_at(expression.function, names), ")")
-        )
+        if (partial := value_partial(expression.function)) is not None:
+            # Print the formal partial followed by its evaluation point.
+            value, index = partial
+            variable, _ = expression.function.bindings[index]
+            applied = Apply(value, expression.args)
+            derivative = T.Operator("D", (T.Var(variable.identity),), (applied,))
+            return _applications_document(derivative, names)
+        if (partial_at := applied_value_partial(expression)) is not None:
+            applied = Apply(partial_at.value, partial_at.arguments)
+            derivative = T.Operator("D", (T.Var(partial_at.variable.identity),), (applied,))
+            return _applications_document(derivative, names)
+        constant = _constant_value(expression)
+        if constant is not None:
+            return _Printed(layout.text(constant), ATOM)
+        function = _function_document(expression.function, names)
         return _Printed(
             layout.concat(
                 function, _enclosed("(", _arguments_document(expression.args, names), ")")
             ),
             ATOM,
         )
+    # a map prints its binders by name, the binders' sets standing on the
+    # type line of the card that prints it
     if isinstance(expression, Lambda):
         # several binders stand as a list in parentheses, which may break
         # after a comma like an argument list where the column is deep
@@ -1386,26 +1410,20 @@ def _maps_document(expression, names):
         # the composition of two maps, `𝑉≻ ∘ 𝑔≻`: a part that is a name
         # stands as it is; an inner map that reads a named function at the
         # point it binds stands as that function with the point left open,
-        # `𝑉≻ ∘ 𝑔≻(·, 𝑐)` for the law at the policy written out (RL14;
-        # `_opened_document`); any other part stands in parentheses, as the
+        # `𝑉≻ ∘ 𝑔≻(·, 𝑐∼)` for the law at the policy written out
+        # (`_opened_document`); any other part stands in parentheses, as the
         # function of an application does
         opened = _opened_document(expression.inner, names)
         parts = [
             opened
             if part is expression.inner and opened is not None
-            else _document_at(part, names)
-            if _callable(part, names)
-            else layout.concat("(", _document_at(part, names), ")")
+            else _function_document(part, names)
             for part in (expression.outer, expression.inner)
         ]
         return _Printed(_binary(parts[0], "∘", parts[1]), ATOM)
     if isinstance(expression, Integral):
         variable, _ = expression.binding
-        measure = (
-            _document_at(expression.measure, names)
-            if _callable(expression.measure, names)
-            else layout.concat("(", _document_at(expression.measure, names), ")")
-        )
+        measure = _function_document(expression.measure, names)
         # the integrand follows the binder after a space where it fits on the
         # line, and otherwise stands on a line of its own two columns in from
         # the integral sign; the measure follows the integrand where it fits
@@ -1437,7 +1455,7 @@ def _maps_document(expression, names):
         )
     if isinstance(expression, Measure):
         # a measure by the mass it gives an event, `measure on Xa given by
-        # B ↦ μ({m_d ∈ Xm | 𝑔≻(m_d, 𝑐(m_d)) ∈ B})`: the event's set, the
+        # B ↦ μ∼({m_d ∈ Xm | 𝑔≻(m_d, 𝑐∼(m_d)) ∈ B})`: the event's set, the
         # measurable sets of the space, is held on the binding and printed
         # nowhere, as a map's binders' sets are not
         variable, _ = expression.binding
@@ -1526,6 +1544,85 @@ def _sets_of_maps_document(expression, names):
         )
 
 
+def named_carrier_document(carrier, arguments, *, names=(), domain=None):
+    """The document of the carrier of a function with each argument named in
+    its set, the function type of type theory, `(x : X) → Y`: `(k : Xa) →
+    ℝ`, `(z : Z, m : Xm) → ℝ₊₊`, a correspondence `(a : Xa) ⇉ ℝ₊₊`, and a set
+    of policies with the maps it ranges over so named, `𝒫({c ∈ ((m : Xm) →
+    ℝ₊₊) | c(m) ∈ Γ_c(m)})`. `arguments` holds the printed name of each
+    argument in order. `domain`, where given, is the set the arguments range
+    over in place of the domain of a set of maps on the empty product: the
+    function of a constant composed with the projection on the states of its
+    perch. None where the carrier holds no set of maps whose domain is one set
+    for each argument; a domain written as a comprehension binds its
+    arguments by its own names and is not split."""
+    names = tuple(names.items()) if hasattr(names, "items") else tuple(names)
+    printed = _named_carrier(carrier, tuple(arguments), names, domain)
+    return printed.document if printed is not None else None
+
+
+def _named_carrier(carrier, arguments, names, domain):
+    """The `_Printed` of `named_carrier_document`, or None."""
+    if isinstance(carrier, (FunctionSet, MeasurableMapSet)):
+        return _named_maps(carrier, arguments, names, domain)
+    if isinstance(carrier, PowerSet):
+        inner = _named_carrier(carrier.domain, arguments, names, domain)
+        if inner is None:
+            return None
+        return _Printed(layout.concat("\U0001d4ab(", inner.document, ")"), ATOM)
+    if isinstance(carrier, T.Comprehension) and carrier.base is not None:
+        base = _named_carrier(carrier.base, arguments, names, domain)
+        return _comprehension_document(carrier, names, base) if base is not None else None
+    if isinstance(carrier, T.Product) and _is_set_of_maps(carrier):
+        # a joint policy's tuple of functions, each on the same arguments
+        factors = [_named_carrier(factor, arguments, names, domain) for factor in carrier.factors]
+        if any(factor is None for factor in factors):
+            return None
+        return _Printed(
+            _joined((_at_level(factor, PRODUCT + 1) for factor in factors), "×"), PRODUCT
+        )
+    return None
+
+
+def _named_maps(maps, arguments, names, domain):
+    """The `_Printed` of a set of maps with `arguments` named in its domain,
+    or in `domain` where the domain of `maps` is the empty product; None
+    where the domain is not one set for each argument."""
+    held = maps.domain
+    if domain is not None and isinstance(held, T.Product) and not held.factors:
+        held = domain
+    if not arguments or isinstance(held, T.Comprehension):
+        return None
+    if len(arguments) == 1:
+        factors = (held,)
+    else:
+        factors = held.factors if isinstance(held, T.Product) else ()
+    if len(factors) != len(arguments):
+        return None
+    named = _enclosed(
+        "(",
+        _listed(
+            layout.concat(argument, " : ", _document_at(factor, names, SET_CHILD))
+            for argument, factor in zip(arguments, factors)
+        ),
+        ")",
+    )
+    several = isinstance(maps.codomain, PowerSet)
+    codomain = maps.codomain.domain if several else maps.codomain
+    return _Printed(
+        _joined((named, _document_at(codomain, names, SET_CHILD)), "⇉" if several else "→"),
+        ARROW,
+    )
+
+
+def _at_level(printed, precedence):
+    """The document of `printed`, in parentheses where it binds looser than
+    `precedence`."""
+    if printed.level < precedence:
+        return layout.concat("(", printed.document, ")")
+    return printed.document
+
+
 def _clause_document(expression, names):
     """The document of a relation and its bound, `r ⟂ s`, at the level of a
     relation."""
@@ -1544,39 +1641,21 @@ def _statements_document(expression, names):
     two-bound clause, and its level."""
     if isinstance(expression, T.Slack):
         # a clause statement, the relation with its complementary inequality,
-        # `𝑑𝑢(𝑐(m_r)) = β · 𝑑𝑉_f≻(𝑔≻(m_r, 𝑐(m_r))) ⟂ y_f_ret ≥ 0`
+        # `𝑑𝑢(𝑐∼(m_r)) = β · D_{y_f_ret}𝑉≻(𝑔≻(m_r, 𝑐∼(m_r))) ⟂ y_f_ret ≥ 0`
         return _clause_document(expression, names)
-    if isinstance(expression, T.Equation):
-        return _Printed(
-            _binary(
-                _document_at(expression.lhs, names, ADD),
-                "=",
-                _document_at(expression.rhs, names, ADD),
-            ),
-            RELATION,
+    if isinstance(expression, (T.Equation, T.Inequality, T.Rel)):
+        left, right = (
+            (expression.left, expression.right)
+            if isinstance(expression, T.Rel)
+            else (expression.lhs, expression.rhs)
         )
-    if isinstance(expression, T.Inequality):
-        sign = _RELATION_SIGNS[type(expression.op)]
+        sign = "=" if isinstance(expression, T.Equation) else _RELATION_SIGNS[type(expression.op)]
         return _Printed(
-            _binary(
-                _document_at(expression.lhs, names, ADD),
-                sign,
-                _document_at(expression.rhs, names, ADD),
-            ),
-            RELATION,
-        )
-    if isinstance(expression, T.Rel):
-        sign = _RELATION_SIGNS[type(expression.op)]
-        return _Printed(
-            _binary(
-                _document_at(expression.left, names, ADD),
-                sign,
-                _document_at(expression.right, names, ADD),
-            ),
+            _binary(_document_at(left, names, ADD), sign, _document_at(right, names, ADD)),
             RELATION,
         )
     if isinstance(expression, T.Between):
-        # a two-bound clause, `0 ≤ 𝑐_p(m_f, m_p, w_d) ≤ w_d`,
+        # a two-bound clause, `0 ≤ 𝑐_p∼(m_f, m_p, w_d) ≤ w_d`,
         # breaking before a sign where long, two columns in
         low, high = _RELATION_SIGNS[type(expression.lo)], _RELATION_SIGNS[type(expression.hi)]
         return _Printed(
@@ -1620,6 +1699,11 @@ def _names_document(expression, names):
     if isinstance(expression, T.Sym):
         return _document_and_level(expression.symbol, names)
     if isinstance(expression, T.Variable):
+        if isinstance(expression.when, T.At) and not expression.shift:
+            # a name the file writes with the mark of a perch, `V[>]`, is
+            # written in mathematics with the sign of that perch, `V≻`
+            mark = PERCH_MARK[PERCH_OF_SIDE[type(expression.when.side)]]
+            return _Printed(layout.text(printed_name(expression.name, names) + mark), ATOM)
         at = {T.Arrival: "<", T.Decision: "|", T.Continuation: ">"}
         when = (
             at[type(expression.when.side)]
@@ -1653,10 +1737,7 @@ def _names_document(expression, names):
 
 def _conditional_document(expression, names):
     """The document of a definition by cases, `if p = 0 then θ else ξ`, and
-    its level: the words of the form with its test and its two branches, on
-    one line where it fits and otherwise broken before `then` and before
-    `else`, two columns in. The form stands as a whole right side, so it
-    binds loosest."""
+    its level, the loosest, since the form stands as a whole right side."""
     return _Printed(
         layout.group(
             "if ",
@@ -1786,11 +1867,18 @@ def _applications_document(expression, names):
                     and isinstance(expression.args[0].symbol, T.Constant)
                     and isinstance(expression.args[0].symbol.name, Identity)
                 )
+                or (
+                    isinstance(expression.args[0], T.Sym)
+                    and isinstance(expression.args[0].symbol, T.Variable)
+                    and isinstance(expression.args[0].symbol.when, T.At)
+                )
             )
         ):
-            # the derivative of a value read at a point, `D_{m_next}𝑉≻(𝑔≻(k, ς, Ψ, θ))`,
-            # or of the value as a function, `D_{a}𝑉≻`: the operator roman, the
-            # function after it with no further parentheses (AMD-MB-001 §4.2; MB-A19)
+            # the derivative of a value read at a point,
+            # `D_{m_next}𝑉≻(𝑔≻(k, ς, Ψ, θ))`, of the value as a function,
+            # `D_{a}𝑉≻`, or of a value the file writes with the mark of a
+            # perch, `D_{a}V≻`: the operator roman, the function or the value
+            # after it with no further parentheses
             applied = _document_at(expression.args[0], names)
             return _Printed(layout.concat("D_{", subs, "}", applied), ATOM)
         head = layout.concat(printed_name(expression.head, names), "_{", subs, "}")
@@ -1807,8 +1895,8 @@ def _applications_document(expression, names):
             return _Printed(_head_and_operand(head, _enclosed("[", args, "]")), ATOM)
         if expression.head == "D" and len(expression.args) == 1 and isinstance(expression.args[0], Apply):
             # the derivative of a function read at a point follows its head
-            # bare, `D_{m_d}𝑉(m_d)`, the spelling of a derivative term on a
-            # value (AMD-MB-001 §4.2, D2); the point's parentheses are the
+            # bare, `D_{m_d}𝑉∼(m_d)`, the spelling of a derivative term on a
+            # value; the point's parentheses are the
             # function's own
             return _Printed(layout.concat(head, _document_at(expression.args[0], names)), ATOM)
         return _Printed(layout.concat(head, _enclosed("(", args, ")")), ATOM)
@@ -1820,11 +1908,11 @@ def _applications_document(expression, names):
     if isinstance(expression, T.Select):
         family = (
             _document_at(expression.family, names)
-            if _callable(expression.family, names) or isinstance(expression.family, T.Tuple)
-            else layout.concat("(", _document_at(expression.family, names), ")")
+            if isinstance(expression.family, T.Tuple)
+            else _function_document(expression.family, names)
         )
         # a key that holds a term is printed as every term is, with the names
-        # the card gives it: a function of the card in italic, `[𝑑(a_d)]`;
+        # the card gives it: a function of the card in italic, `[𝑑∼(a_d)]`;
         # a key that is a name or a position as written
         at = expression.sel.at
         key = (
@@ -1836,9 +1924,8 @@ def _applications_document(expression, names):
 
 
 def _sets_document(expression, names):
-    """The document of a set written as a space, a product, an interval, a
-    finite set, a set of functions, a union, a difference or a
-    comprehension, and its level."""
+    """The document of a set written as a space, a product, an interval or
+    another set form of `_SETS`, and its level."""
     if isinstance(expression, T.Space):
         return _document_and_level(expression.set, names)
     if isinstance(expression, T.Product):
@@ -1920,35 +2007,49 @@ def _sets_document(expression, names):
             PRODUCT - 1,
         )
     if isinstance(expression, T.Comprehension):
-        # the bound names are a list, which may break after a comma
-        bound_names = _listed(
-            layout.text(printed_name(variable_identity(v), names))
-            for v in subject_coordinates(expression.bound)
+        return _comprehension_document(expression, names)
+
+
+def _comprehension_document(expression, names, base=None):
+    """The document of a comprehension and its level: its bound names, its
+    base after `∈`, as `base`, a `_Printed`, where given, and its conditions
+    after the bar."""
+    # a point that the set binds prints bare at every perch, as a point of a
+    # rule does, in the head and in the conditions
+    entries = tuple(names.items()) if hasattr(names, "items") else tuple(names)
+    names = entries + tuple(
+        (identity, identity.stem)
+        for identity in map(variable_identity, subject_coordinates(expression.bound))
+        if isinstance(identity, Identity) and identity.kind == "field"
+    )
+    # the bound names are a list, which may break after a comma
+    bound_names = _listed(
+        layout.text(printed_name(variable_identity(v), names))
+        for v in subject_coordinates(expression.bound)
+    )
+    head = layout.concat("{", bound_names)
+    if expression.base is not None:
+        # the base may follow its `∈` on the next line where the head is
+        # long, two columns in
+        held = (
+            _document_at(expression.base, names, SET_CHILD)
+            if base is None
+            else _at_level(base, SET_CHILD)
         )
-        head = layout.concat("{", bound_names)
-        if expression.base is not None:
-            # the base may follow its `∈` on the next line where the head is
-            # long, two columns in
-            head = layout.concat(
-                head,
-                " ∈",
-                layout.group(
-                    layout.nest(2, layout.line(), _document_at(expression.base, names, SET_CHILD))
-                ),
-            )
-        conditions = [
-            condition
-            for condition in expression.conds
-            if not _same_carrier_restriction(condition, expression.bound, expression.base)
-        ]
-        if not conditions:
-            return _Printed(layout.concat(head, "}"), ATOM)
-        body = (
-            _document_at(conditions[0], names)
-            if len(conditions) == 1
-            else _conjunction(_document_at(condition, names, AND) for condition in conditions)
-        )
-        return _Printed(layout.group(head, " |", layout.nest(2, layout.line(), body), "}"), ATOM)
+        head = layout.concat(head, " ∈", layout.group(layout.nest(2, layout.line(), held)))
+    conditions = [
+        condition
+        for condition in expression.conds
+        if not _same_carrier_restriction(condition, expression.bound, expression.base)
+    ]
+    if not conditions:
+        return _Printed(layout.concat(head, "}"), ATOM)
+    body = (
+        _document_at(conditions[0], names)
+        if len(conditions) == 1
+        else _conjunction(_document_at(condition, names, AND) for condition in conditions)
+    )
+    return _Printed(layout.group(head, " |", layout.nest(2, layout.line(), body), "}"), ATOM)
 
 
 def _predicates_document(expression, names):
@@ -1964,19 +2065,23 @@ def _predicates_document(expression, names):
         )
     if isinstance(expression, P.Compare):
         sign = {"<=": "≤", ">=": "≥"}.get(expression.relation, expression.relation)
+        # a definition by cases stands as the whole right side of an
+        # equation, `h_min≺ = if σ_ψ > 0 then 0 else Γ · h_min∼/R`, as it
+        # stands as an item of a tuple
+        whole = expression.relation == "=" and isinstance(expression.right, T.Conditional)
         return _Printed(
             _binary(
                 _document_at(expression.left, names, ADD),
                 sign,
-                _document_at(expression.right, names, ADD),
+                _document_at(expression.right, names, BOTTOM if whole else ADD),
                 kept=isinstance(expression.right, Apply),
             ),
             RELATION,
         )
     if isinstance(expression, P.Complementarity):
         # a relation and its bound at the point,
-        # `𝑑𝑢(𝑐(m_d)) = 𝑑𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
-        # ⟂ 𝑔≻(m_d, 𝑐(m_d)) ≥ 0`, broken before ⟂ when long
+        # `𝑑𝑢(𝑐∼(m_d)) = 𝑑𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
+        # ⟂ 𝑔≻(m_d, 𝑐∼(m_d)) ≥ 0`, broken before ⟂ when long
         return _clause_document(expression, names)
     if isinstance(expression, P.Not):
         return _Printed(layout.concat("¬(", _document_at(expression.operand, names), ")"), ATOM)
@@ -2014,8 +2119,7 @@ def _obligations_document(expression, names):
 
 def _bound_document(binding, names):
     """A variable bound in its set, `x ∈ X`: the set may follow its `∈` on the
-    next line, two columns in, as the base of a comprehension may; several
-    coordinates bound as one, `(m_d, ν)`, are a list that may break."""
+    next line, two columns in."""
     variable, domain = binding
     if isinstance(variable, T.Subject):
         bound_names = _enclosed(
@@ -2035,19 +2139,13 @@ def _arguments_document(args, names):
     return _listed(_document_at(argument, names) for argument in _arguments(args))
 
 
-# the dot that stands for an argument a map leaves open, `𝑔≻(·, 𝑐)` (RL14)
+# the dot that stands for an argument a map leaves open, `𝑔≻(·, 𝑐∼)`
 OPEN_ARGUMENT = "·"
 
 
 def _opened_document(value, names):
-    """The document of a map that reads a named function at the point it
-    binds, as that function with the point left open: a dot for each bound
-    coordinate, which stands as an argument once and in the order bound,
-    and each named function read at bound coordinates by its name, which
-    stands for its value at the point; `𝑔≻(·, 𝑐)` for `m_d ↦ 𝑔≻(m_d,
-    𝑐(m_d))` and `𝑔≻(·, 𝜍, ·, ·)` for `(k_d, Ψ, θ) ↦ 𝑔≻(k_d, 𝜍(k_d), Ψ,
-    θ)`, the law of motion at the policy written out (RL14). None for
-    every other value, which prints as it is held."""
+    """The document of a map reading a named function at the point it binds,
+    as that function with the point left open; None for any other value."""
     if not isinstance(value, Lambda) or not isinstance(value.body, Apply):
         return None
     bound = tuple(variable_identity(variable) for variable, _ in value.bindings)
@@ -2113,7 +2211,7 @@ def printed_name(value, names=()):
             # a declared shock distribution as a measure, by its subjects,
             # `P_ν`, `P_{Ψ, θ}`
             return declared_distribution_symbol(value.subjects)
-        if value.kind == "measure" and value.mark == "with-distribution":
+        if value.kind == "measure" and value.mark == "with-shock":
             # a measure extended by a declared shock distribution: its
             # input's name, the measure it is the owner of, followed by the
             # distribution it extends by, `μ⊗P_ν`, `μ≺⊗P_ψ⊗P_ξ`; the
@@ -2143,7 +2241,7 @@ def printed_name(value, names=()):
             # spelling without the mark that tells the package the wire from
             # its box, `dcsn_to_arvl.value:Expectation:1`; the identity, the
             # ids of the graph JSON and the keys of every record keep the mark
-            # (design pass 14 §4; S-D8, AAS, 21 October 2026)
+            # (AAS, 21 October 2026)
             return value.stem.removesuffix(":result")
         return value.stem
     return str(value)
@@ -2172,30 +2270,20 @@ def declared_distribution_symbol(subjects):
 
 
 def _enclosed(opening, document, closing):
-    """`document` between `opening` and `closing`, `(…)`, `[…]`, `{…}`, its
-    continuation lines aligned at the column after the opening bracket, so
-    that a call broken over lines sets its later arguments under the first.
-    No line breaks between a name and its opening bracket, whatever the
-    column: the bracket and the name before it are one unit. On one line the
-    alignment adds nothing: the text is the opening bracket, the document
-    and the closing bracket."""
+    """`document` between `opening` and `closing`, its continuation lines
+    aligned at the column after the opening bracket."""
     return layout.concat(opening, layout.align(document), closing)
 
 
 def _head_and_operand(head, operand):
-    """`head`, then its bracketed `operand` after one space where the operand
-    fits on the rest of the line, and otherwise on a line of its own two
-    columns in from the head's first column: a maximand under
-    `argmax_{c ∈ Γ_c(m_f), c_p ∈ Γ_p(w_d)}`, an integrand under
-    `∫_{m_d ∈ ℝ₊₊}`. The head and the operand are aligned at the head's first
-    column, so that a break inside the head's binders continues there too."""
+    """`head`, then its bracketed `operand` after one space where it fits on
+    the rest of the line, and otherwise on a line of its own two columns in."""
     return layout.align(head, layout.group(layout.nest(2, layout.line(), operand)))
 
 
 def _listed(documents):
     """`documents` separated by a comma and a space, one group: on one line
-    where they fit, and otherwise one per line, each after a comma, under
-    the first, so that the arguments of one call align and break together."""
+    where they fit, and otherwise one per line, each after a comma."""
     parts = []
     for place, document in enumerate(documents):
         if place:
@@ -2206,8 +2294,7 @@ def _listed(documents):
 
 def _arguments(args):
     """The printed arguments of an application: a function applied to one
-    tuple prints the tuple's components as its arguments, `g(m_d, c)` and
-    not `g((m_d, c))`."""
+    tuple prints the tuple's components as its arguments."""
     if len(args) == 1 and isinstance(args[0], T.Tuple):
         return args[0].items
     return args
@@ -2215,9 +2302,7 @@ def _arguments(args):
 
 def _callable(value, names=()):
     """Whether `value` may stand as the function of an application or the
-    family of a selection without parentheses: a name, a variable, an
-    application, a selection, an unresolved reference, or any child that a
-    declared name of `names` replaces."""
+    family of a selection without parentheses."""
     if _context_name(value, names) is not None:
         return True
     return isinstance(
@@ -2240,32 +2325,47 @@ def _callable(value, names=()):
     )
 
 
-def _binary(left, sign, right, spaced=True, *, kept=False):
+def _constant_value(expression):
+    """The value of the function of a constant that the application
+    `expression` applies to no point, as a rule writes it: the field in
+    roman with the mark of its perch, `h_min≻`; None for every other
+    application."""
+    if expression.args not in ((), (T.Tuple(()),)):
+        return None
+    function = _unwrapped(expression.function)
+    if isinstance(function, T.Constant):
+        function = function.name
+    if (
+        isinstance(function, Identity)
+        and function.kind in ("function", "choice")
+        and function.field
+        and function.perch is not None
+    ):
+        return function.field + PERCH_MARK.get(function.perch, "")
+    return None
+
+
+def _function_document(value, names):
+    """The document of `value`, bare where `_callable` admits it and in
+    parentheses otherwise."""
+    if _callable(value, names):
+        return _document_at(value, names)
+    return layout.concat("(", _document_at(value, names), ")")
+
+
+def _binary(left, sign, right, *, kept=False):
     """`left`, a possible break, then `sign` and `right`: the group of one
-    operator, which breaks before its sign with the continuation two columns
-    in. A spaced sign has one space on each side; `/` has none. The
-    right-hand side of a relation that does not fit on one line after its
-    sign but fits at the sign's column stands on the next line at that
-    column, on one line, the sign ending the line before it, `μ≻(B) =`
-    (`layout.operand`); with `kept`, a right-hand side that is an
-    application, which fits there neither but fits two columns to the left,
-    stands there, under the relation's first character, so that the
-    application a rule states is kept whole where the rule's column holds
-    it (`card-redesign.md` §7 item 2; RL14)."""
-    if spaced and sign in _RELATIONS:
+    operator, broken before its sign, the continuation two columns in."""
+    if sign in _RELATIONS:
         return layout.group(
             left, layout.nest(2, layout.operand(sign, right, dedent=2 if kept else 0))
         )
-    if spaced:
-        return layout.group(left, layout.nest(2, layout.line(), sign + " ", right))
-    return layout.group(left, layout.nest(2, layout.line(""), sign, right))
+    return layout.group(left, layout.nest(2, layout.line(), sign + " ", right))
 
 
 def _joined(documents, sign):
     """`documents` joined by `sign`, a product's `×` or a map's `→`, each
-    after a possible break, deciding for itself, with the continuation two
-    columns in and the sign at its head, so that a set of maps or a product
-    breaks before the sign and never leaves it at the end of a line."""
+    after a possible break that it decides for itself."""
     parts = []
     for place, document in enumerate(documents):
         if place:
@@ -2284,9 +2384,7 @@ def _unwrapped(term):
 
 def _right_of(operand, level):
     """The level the right operand of a left-associative operator at `level`
-    is printed at: one more than the operator's, and the level of an atom
-    where the operand is a sign, so that `a − (−b)` and `a · (−b)` never print
-    a sign directly after an operator sign."""
+    is printed at, so that no sign stands directly after an operator sign."""
     if isinstance(operand, T.Sym):
         return _right_of(operand.symbol, level)
     if isinstance(operand, T.Neg):
@@ -2301,15 +2399,10 @@ _SUPERSCRIPT_DIGITS = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹�
 
 def _superscript(exponent):
     """The superscript spelling of an integer exponent, `²`, `⁻²`, and None
-    for any other exponent: a written number that is an integer, or the sign
-    of one."""
-    while isinstance(exponent, T.Sym):
-        exponent = exponent.symbol
-    negative = False
+    for any other exponent."""
+    exponent, negative = _unwrapped(exponent), False
     if isinstance(exponent, T.Neg):
-        exponent, negative = exponent.operand, True
-        while isinstance(exponent, T.Sym):
-            exponent = exponent.symbol
+        exponent, negative = _unwrapped(exponent.operand), True
     if not isinstance(exponent, T.Number):
         return None
     value = exponent.value
@@ -2393,33 +2486,17 @@ def predicate_text(p) -> str:
 
 
 def _term_text(term):
-    """A retained term as an obligation writes it: a term of the source by
-    `to_source`, and a term that holds a semantic constructor, the condition
-    of an aggregation or a maximization with the constructed output
-    substituted, by `format_expression`."""
+    """A retained term as an obligation writes it: by `format_expression`
+    where it holds a semantic constructor, and by `to_source` otherwise."""
     if _holds_semantic(term):
         return format_expression(term, width=None)
     return to_source(term)
 
 
 def _holds_semantic(term):
-    """Whether a term holds a constructor of the semantic expressions, an
-    application, a composition, a Lambda, or a reference by identity, such
-    as the residuals `(r₁, r₂)` of a solve's input, which the source printer
-    has no rule for."""
-    return any(isinstance(node, (_Expression, Identity)) for node in _nodes(term))
-
-
-def _nodes(node):
-    """Every node of a term, depth first: the term, then the nodes of each
-    field of a dataclass or of each item of a tuple."""
-    yield node
-    if is_dataclass(node) and not isinstance(node, type):
-        for field in fields(node):
-            yield from _nodes(getattr(node, field.name))
-    elif isinstance(node, tuple):
-        for item in node:
-            yield from _nodes(item)
+    """Whether a term holds a constructor of the semantic expressions or a
+    reference by identity, which the source printer has no rule for."""
+    return any(isinstance(node, (_Expression, Identity)) for node in nodes(term))
 
 
 def _group(p, outer) -> str:

@@ -50,20 +50,20 @@
 </template>
 
 <script>
-// The tabs Parameters, Settings and Methods of the BellmanType panel
-// (AMD-MI-002 §5 rules 3 to 6): the values and the methods of the shown
+// The tabs Parameters, Settings and Methods of the BellmanType panel:
+// the values and the methods of the shown
 // stage at the occurrence it is bound as, read by Python through the tab's
 // recipe, one row each, set in Code small, the file's words, with the file
 // the tab writes named above them (design pass 8 §5.1). A
 // value typed in a row of Parameters or Settings is sent on Enter, and a
 // method chosen in a row of Methods at once; Python writes it, or refuses
 // it in one sentence, which stands in the list under the error mark while
-// the row's input or select carries the refusal's mark (AMD-MI-002 §6a
-// rule 1). A row's name is a button that opens the file at the line at
-// which its value or its method is written, its accessible description
-// that file and line, `declaration/settings/cons.yml:5`, since the tab has
-// no line column (spec 0.4 §5.5; unit R, review 13, R-D23); a row that no
-// file writes prints its name alone. A value typed is held in its input
+// the row's input or select carries the refusal's mark. A row's name is a
+// button that opens the file at the line at which its value or its method
+// is written, its accessible description that file and line,
+// `declaration/settings/cons.yml:5`, since the tab has no line column
+// (spec 0.4 §5.5; unit R, review 13, R-D23); a row that no file writes
+// prints its name alone. A value typed is held in its input
 // from its Enter until Python answers the write, written or refused, so
 // that no table drawn from an earlier reading takes it out; the input of a
 // parameter whose value the package refuses is marked, the package's

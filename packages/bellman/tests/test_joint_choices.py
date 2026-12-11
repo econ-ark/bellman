@@ -9,9 +9,9 @@ import pytest
 from stage_builders import stage_from_text
 from stage_texts import JOINT_CHOICE
 
-from bellman.native.hypergraphs import copy_native
+from bellman.display.answer_encoding import encode_answer
 from bellman.refusals import ConstructionError
-from bellman.stage.kernels import compile_kernel, kernel
+from bellman.stage.kernels import kernel_of
 from bellman.syntax.terms import In, Operator, Var
 from bellman.typing.typed_expressions import alpha_equivalent, format_expression
 
@@ -66,9 +66,6 @@ def stage_of_binders():
 # reason where it gives one control of a joint choice no set of its own
 @pytest.mark.parametrize("name", list(BINDERS_OF_TWO_CONTROLS))
 def test_the_two_outputs_of_a_joint_choice_carry_one_set_of_joint_policies(stage_of_binders, name):
-    """The policy builder of a joint choice of two controls has two outputs,
-    each of the one set of joint policies that the `Argmax` determines and
-    neither an unresolved projection of a joint relation."""
     outputs = stage_of_binders(name).builder.policy.signature().outputs
     assert len(outputs) == 2
     assert all("joint relation projection" not in str(wire.mathematical_type) for wire in outputs)
@@ -93,10 +90,8 @@ def test_the_two_outputs_of_a_joint_choice_carry_one_set_of_joint_policies(stage
 def test_a_correspondence_of_a_joint_choice_is_a_definition_of_the_stage(
     stage_of_binders, name, symbol, expression
 ):
-    """A correspondence that a joint choice reads is a definition of the
-    stage, of the type ℝ ⇉ ℝ and with the expression that the file writes."""
     [correspondence] = (
-        stage_of_binders(name).definitions.denote(f"joint_choice:correspondence:{symbol}").denoted
+        stage_of_binders(name).definitions[f"joint_choice:correspondence:{symbol}"].math.denoted
     )
     assert str(correspondence.mathematical_type) == "ℝ ⇉ ℝ"
     assert str(correspondence.expression) == expression
@@ -107,10 +102,7 @@ def test_a_correspondence_of_a_joint_choice_is_a_definition_of_the_stage(
     ["a_set_on_the_second_control", "a_set_on_the_second_control_and_an_unused_correspondence"],
 )
 def test_the_choice_records_which_control_of_a_joint_choice_reads_the_set(stage_of_binders, name):
-    """Where one control of a joint choice has a set, the right side of the
-    choice binds the first control alone and the second in the set
-    `Γ(x_d)`."""
-    choice = stage_of_binders(name).definitions["policy.choice"].equations[0].rhs
+    choice = stage_of_binders(name).definitions["policy.choice"].record.equations[0].rhs
     assert isinstance(choice, Operator) and choice.head == "argmax"
     assert isinstance(choice.subs[0], Var) and choice.subs[0].name == "c"
     assert isinstance(choice.subs[1], In) and choice.subs[1].var == "l"
@@ -118,11 +110,8 @@ def test_the_choice_records_which_control_of_a_joint_choice_reads_the_set(stage_
 
 
 def test_each_control_of_a_joint_choice_reads_the_set_in_its_own_position(stage_of_binders):
-    """Where each control of a joint choice has a set, the set in a control's
-    position of the subscript is that control's, whatever letter the
-    subscript names."""
     stage = stage_of_binders("a_set_on_each_control_under_other_letters")
-    choice = stage.definitions["policy.choice"].equations[0].rhs
+    choice = stage.definitions["policy.choice"].record.equations[0].rhs
     assert isinstance(choice, Operator) and choice.head == "argmax"
     assert [
         (sub.var, format_expression(sub.set, width=None))
@@ -137,10 +126,8 @@ def test_each_control_of_a_joint_choice_reads_the_set_in_its_own_position(stage_
 def test_the_controls_of_a_joint_choice_are_coordinates_and_not_wires(
     stage_of_binders, direction, block
 ):
-    """Both controls of a joint choice are the coordinates at which a block
-    of an initial diagram is read, and neither is a wire of the block."""
     piece = getattr(stage_of_binders("no_set").initial, direction)[block]
-    assert [(item.symbol, str(item.mathematical_type)) for item in piece.denote().coordinate] == [
+    assert [(item.symbol, str(item.mathematical_type)) for item in piece.math.coordinate] == [
         ("c", "ℝ"),
         ("l", "ℝ"),
     ]
@@ -167,24 +154,19 @@ SPELLINGS = {
 def stage_of_spelling():
     """`stage_of_spelling(name)`: the stage of the text `SPELLINGS[name]`
     with an empty calibration bound, elaborated once."""
-    return functools.cache(lambda name: stage_from_text(SPELLINGS[name]).calibrate({}))
+    return functools.cache(lambda name: stage_from_text(SPELLINGS[name]).bind({}))
 
 
 @pytest.mark.parametrize("name", list(SPELLINGS))
 def test_a_joint_choice_writes_its_outputs_in_the_order_of_its_left_side(stage_of_spelling, name):
-    """Each spelling of the joint choice of `c` and `l` gives the evaluation
-    of the policy builder the outputs `𝑐(x_d)` and `𝑙(x_d)`, in the order of
-    the left side."""
-    evaluation = stage_of_spelling(name).builder.bwd.primitives["policy:Evaluation"].denote()
+    evaluation = stage_of_spelling(name).builder.bwd.primitives["policy:Evaluation"].math
     assert tuple(output.identity.field for output in evaluation.outputs) == ("c", "l")
-    assert tuple(output.name for output in evaluation.outputs) == ("𝑐(x_d)", "𝑙(x_d)")
+    assert tuple(output.name for output in evaluation.outputs) == ("𝑐∼(x_d)", "𝑙∼(x_d)")
 
 
 @pytest.mark.parametrize("name", list(SPELLINGS))
 def test_the_objective_of_a_joint_choice_does_not_depend_on_its_spelling(stage_of_spelling, name):
-    """The kernel of the objective of each spelling of the joint choice gives
-    the same value at one point."""
-    objective = compile_kernel(stage_of_spelling(name), "policy.choice:Aggregation")
+    objective = kernel_of(stage_of_spelling(name), "policy.choice:Aggregation").func.compiled
     # the kernel's arguments in order: the value 𝑉≻ = 10, the state x_d = 8
     # and the controls c = 1 and l = 2, so that −c² − 4·l² + 𝑉≻ = −7
     assert float(objective(10, 8, 1, 2)) == -7
@@ -192,13 +174,11 @@ def test_the_objective_of_a_joint_choice_does_not_depend_on_its_spelling(stage_o
 
 @pytest.mark.parametrize("name", list(SPELLINGS))
 def test_the_image_of_the_argmax_of_a_joint_choice_is_unresolved(stage_of_spelling, name):
-    """The image of the `Argmax` of each spelling of the joint choice prints
-    as `UNRESOLVED[…]`, since the package constructs no set of maximizing
-    pairs of a joint choice."""
     # the spelling that marks the line `!node` puts the Argmax inside a
     # sub-builder; at the primitive grain its key is the same
     argmax = stage_of_spelling(name).builder.bwd.primitives["policy.choice:Argmax"]
-    candidates = argmax.denote().image
+    candidates = argmax.math.image
+    # the package constructs no set of maximizing pairs of a joint choice
     assert "UNRESOLVED" in str(candidates)
 
 
@@ -207,9 +187,6 @@ def test_the_image_of_the_argmax_of_a_joint_choice_is_unresolved(stage_of_spelli
 def test_every_grain_of_the_backward_graph_of_a_joint_choice_is_constructed(
     stage_of_spelling, name, grain
 ):
-    """The backward builders graph of each spelling of the joint choice
-    constructs its graph at each grain, and the test fails where that
-    construction raises."""
     backward = stage_of_spelling(name).builder.bwd
     handle = backward if grain == "builders" else getattr(backward, grain)
     # reading the attribute `graph` constructs the graph at the grain
@@ -217,32 +194,25 @@ def test_every_grain_of_the_backward_graph_of_a_joint_choice_is_constructed(
 
 
 def test_a_subscript_in_another_order_than_the_left_side_is_refused():
-    """A joint choice whose subscript names its controls in another order
-    than its left side is refused at the choice line."""
     with pytest.raises(ConstructionError, match="different order") as refused:
         stage_from_text(TWO_CONTROLS.replace("argmax_{c,l}", "argmax_{l,c}"))
     assert refused.value.address == "policy.choice"
 
 
 def test_a_product_control_retains_its_coupled_correspondence():
-    """A correspondence that couples the two components of a product control
-    keeps the coupling `u[1] + u[2] < x` in its definition."""
     source = JOINT_CHOICE.replace(
         "@stage: joint_choice",
         "@stage: joint_choice\nΓ(x : ℝ) := {u : ℝ × ℝ | u[1]+u[2] < x}",
     ).replace("argmax_{u}", "argmax_{u : Γ(x_d)}")
     stage = stage_from_text(source)
     assert "u[1] + u[2] < x" in str(
-        stage.definitions.denote(stage.definitions.list()["correspondence"][0])
+        stage.definitions[stage.definitions.list()["correspondence"][0]].math
     )
 
 
 def test_the_choice_sets_of_the_adjuster_establish_the_range_of_its_saving(
     adjuster_cons_with_egm_lines,
 ):
-    """The obligation that the law of motion of the durables adjuster maps
-    into the declared set of its saving is established from the two declared
-    choice sets and an arithmetic inclusion."""
     [condition] = [
         item
         for item in adjuster_cons_with_egm_lines.obligations()
@@ -251,8 +221,8 @@ def test_the_choice_sets_of_the_adjuster_establish_the_range_of_its_saving(
     ]
     assert condition.status == "established"
     assert condition.evidence == (
-        "declared choice set for adjuster_cons:dcsn:c: (0, m]",
-        "declared choice set for adjuster_cons:dcsn:h_choice: (0, (m − c)/(1 + τ)]",
+        "declared choice set for adjuster_cons:dcsn:c: (0, m∼]",
+        "declared choice set for adjuster_cons:dcsn:h_choice: (0, (m∼ − c∼)/(1 + τ)]",
         "arithmetic range inclusion at dcsn_to_cntn.savings",
     )
 
@@ -260,18 +230,14 @@ def test_the_choice_sets_of_the_adjuster_establish_the_range_of_its_saving(
 def test_the_law_of_motion_of_the_adjuster_leaves_zero_saving_at_the_bound_of_the_housing_choice(
     adjuster_cons_with_egm_lines,
 ):
-    """The compiled law of motion of the calibrated durables adjuster, whose
-    one parameter is τ, gives the outputs (0, 3, 2) at the largest housing
-    choice that the joint choice set admits, a saving of zero, and a negative
-    saving beyond it."""
     tau, resources, consumption, housing = 1.0, 10.0, 4.0, 3.0
     assert 0 < consumption <= resources
     assert 0 < housing <= (resources - consumption) / (1 + tau)
-    stage = copy_native(adjuster_cons_with_egm_lines).calibrate(
+    stage = adjuster_cons_with_egm_lines.bind(
         {"β": 0.96, "α": 0.5, "γ_c": 2.0, "γ_h": 2.0, "κ": 1.0, "τ": tau}
     )
-    law = compile_kernel(stage, "dcsn_to_cntn:Pushforward")
-    assert kernel(stage, "dcsn_to_cntn:Pushforward").parameter_values == (tau,)
+    law = kernel_of(stage, "dcsn_to_cntn:Pushforward").func.compiled
+    assert kernel_of(stage, "dcsn_to_cntn:Pushforward").parameter_values == (tau,)
     # the law's arguments in order: the resources m, the income state z_d = 2,
     # the consumption c, the housing choice h_choice and the parameter τ; its
     # outputs in order: the saving m − c − (1 + τ)·h_choice = 10 − 4 − 2·3 = 0,
@@ -287,10 +253,31 @@ def control_outputs(stage):
     )
 
 
+def test_the_policy_has_one_latex_text_on_its_two_paths_the_latex_of_its_signature(buffer_stock):
+    policy = buffer_stock.dcsn["c"].func.math
+    output = buffer_stock.builder.policy.signature().outputs[0]
+    signature = str(policy).splitlines()[0]
+    assert signature == "𝑐∼ : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ Γ_c(m)"
+    # the signature in LaTeX, with the spaces that the package writes and TeX
+    # ignores
+    latex = r"c_{\sim} : (m : Xm) \to  \mathbb{R}_{++}, c_{\sim}(m) \in  \Gamma _{c}(m)"
+    assert policy.latex == output.latex == latex
+    assert encode_answer(policy)["value"]["node"] == "records.Wire"
+
+
+def test_joint_control_reads_select_their_own_output_and_feasible_function():
+    text = BINDERS_OF_TWO_CONTROLS["a_set_on_each_control_under_other_letters"]
+    stage = stage_from_text(text.replace("l : ℝ @ !ctrl", "l : ℝ₊ @ !ctrl"), "joint.bl")
+    for wire, expected in zip(
+        control_outputs(stage), ("𝑐∼ : (x_d : ℝ) → ℝ,", "𝑙∼ : (x_d : ℝ) → ℝ₊,"), strict=True
+    ):
+        policy = stage.dcsn[wire.identity.field].func.math
+        assert policy.identity == wire.identity
+        assert str(policy).startswith(expected) and "∃" in str(policy)
+        assert wire.type.startswith("𝒫(")
+
+
 def test_the_two_controls_of_the_adjuster_are_one_joint_policy(adjuster_cons_with_egm_lines):
-    """Each of the two control outputs of the policy builder of the durables
-    adjuster lists both controls and is resolved, and the two carry one
-    set."""
     controls = control_outputs(adjuster_cons_with_egm_lines)
     assert len(controls) == 2
     for wire in controls:
@@ -309,9 +296,6 @@ def test_the_two_controls_of_the_adjuster_are_one_joint_policy(adjuster_cons_wit
 def test_the_adjusters_joint_policy_has_a_component_at_each_control_and_at_no_other_name(
     adjuster_cons_with_egm_lines, name, control
 ):
-    """The joint policy of the durables adjuster answers at each of its
-    controls a component that is resolved and quantifies the other control
-    existentially, and raises `KeyError` at a name that is no control."""
     joint = control_outputs(adjuster_cons_with_egm_lines)[0]
     if control:
         projected = joint.component(name)

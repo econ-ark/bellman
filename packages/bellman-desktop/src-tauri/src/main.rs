@@ -1,11 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod address;
 mod recent;
+mod runtime;
 mod server;
 mod settings;
 
 use address::OpenRequest;
 use recent::RecentProjects;
+use runtime::{about_line, command_list, runtime_present, workbench_launch, Launch};
 use settings::Settings;
 use std::{
     collections::HashMap,
@@ -17,7 +19,7 @@ use std::{
     time::Duration,
 };
 use tauri::{
-    menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder},
+    menu::{AboutMetadataBuilder, MenuBuilder, MenuItemBuilder, SubmenuBuilder},
     webview::PageLoadEvent,
     window::Color,
     AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
@@ -40,6 +42,12 @@ struct Desktop {
     requests: mpsc::Sender<OpenRequest>,
     settings: Mutex<Settings>,
     settings_path: PathBuf,
+    // The value of BELLMAN_DESKTOP_COMMAND when the application started.
+    command_variable: Option<String>,
+    // The editor command of BELLMAN_WORKBENCH_EDITOR, which comes before the saved one.
+    editor_variable: Option<Vec<String>>,
+    // The application's resource folder, which may hold the runtime.
+    resources: Option<PathBuf>,
     recent: Mutex<RecentProjects>,
     welcome_folders: Mutex<Vec<PathBuf>>,
     recent_path: PathBuf,
@@ -131,6 +139,16 @@ fn show_error(app: &AppHandle, error: String) {
         .title("Bellman Workbench")
         .kind(MessageDialogKind::Error)
         .show(|_| {});
+}
+
+fn current_launch(app: &AppHandle) -> Result<Launch, String> {
+    let state = app.state::<Desktop>();
+    let saved = state.settings.lock().unwrap().external_workbench.clone();
+    workbench_launch(
+        state.command_variable.as_deref(),
+        saved.as_deref(),
+        state.resources.as_deref(),
+    )
 }
 
 fn deliver(window: &WebviewWindow, request: &OpenRequest) -> tauri::Result<()> {
@@ -290,18 +308,24 @@ fn route_request(app: &AppHandle, request: OpenRequest) {
     );
     state.active_starts.fetch_add(1, Ordering::SeqCst);
     drop(folders);
-    let settings = state.settings.lock().unwrap().clone();
+    let launch = current_launch(app);
+    let editor = state
+        .editor_variable
+        .clone()
+        .unwrap_or_else(|| state.settings.lock().unwrap().editor_command.clone());
     let log = state.logs.join(format!("{label}.log"));
     let app = app.clone();
     std::thread::spawn(move || {
         let _start = Starting(app.clone());
-        let started = server::start(
-            &settings.workbench_command,
-            &request.folder,
-            &settings.editor_command,
-            &log,
-            &app.state::<Desktop>().exit_approved,
-        );
+        let started = launch.and_then(|launch| {
+            server::start(
+                &launch,
+                &request.folder,
+                &editor,
+                &log,
+                &app.state::<Desktop>().exit_approved,
+            )
+        });
         let server = match started {
             Ok(server) => server,
             Err(error) => {
@@ -543,24 +567,76 @@ fn choose_command(app: &AppHandle, editor: bool) {
             if editor {
                 settings.editor_command = vec![path.to_string_lossy().into(), "--goto".into()];
             } else {
-                settings.workbench_command = vec![path.to_string_lossy().into()];
+                settings.external_workbench = Some(vec![path.to_string_lossy().into()]);
             }
-            if let Err(error) = settings.save(&state.settings_path) {
-                show_error(&app, error);
-            } else {
-                app.dialog()
-                    .message("Saved. The command applies to model windows opened next.")
-                    .title("Bellman Workbench")
-                    .show(|_| {});
+            let saved = settings.save(&state.settings_path);
+            drop(settings);
+            // The choice is in use from now, also where its file could not be written.
+            refresh_welcome(&app);
+            match saved {
+                Err(error) => show_error(&app, error),
+                Ok(()) => {
+                    let message = if editor && state.editor_variable.is_some() {
+                        "Saved. BELLMAN_WORKBENCH_EDITOR names the editor of this launch. \
+                         Start the application without it to use the chosen command."
+                    } else if !editor && state.command_variable.is_some() {
+                        "Saved. BELLMAN_DESKTOP_COMMAND names the Workbench of this launch. \
+                         Start the application without it to use the chosen command."
+                    } else {
+                        "Saved. The command applies to model windows opened next."
+                    };
+                    app.dialog()
+                        .message(message)
+                        .title("Bellman Workbench")
+                        .show(|_| {});
+                }
             }
         }
     });
 }
 
+fn use_built_in_workbench(app: &AppHandle) {
+    let state = app.state::<Desktop>();
+    let mut settings = state.settings.lock().unwrap();
+    settings.external_workbench = None;
+    let saved = settings.save(&state.settings_path);
+    drop(settings);
+    // The choice is cleared from now, also where its file could not be written.
+    refresh_welcome(app);
+    match saved {
+        Err(error) => show_error(app, error),
+        Ok(()) => {
+            let message = if state.command_variable.is_some() {
+                "Saved. BELLMAN_DESKTOP_COMMAND names the Workbench of this launch. \
+                 Start the application without it to use the built-in Workbench."
+            } else {
+                "Saved. Model windows opened next use the built-in Workbench."
+            };
+            app.dialog()
+                .message(message)
+                .title("Bellman Workbench")
+                .show(|_| {});
+        }
+    }
+}
+
+fn refresh_welcome(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("welcome") {
+        if let Err(error) = render_welcome(&window) {
+            eprintln!("Cannot update Welcome: {error}");
+        }
+    }
+}
+
 fn render_welcome(window: &WebviewWindow) -> tauri::Result<()> {
     let state = window.state::<Desktop>();
     let folders = state.recent.lock().unwrap().folders().to_vec();
+    let external = current_launch(window.app_handle())
+        .ok()
+        .filter(Launch::is_external)
+        .map(|launch| launch.command_text());
     let data = serde_json::json!({
+        "externalWorkbench": external,
         "recentProjects": folders.iter().map(|folder| serde_json::json!({
             "name": folder.file_name().unwrap_or(folder.as_os_str()).to_string_lossy(),
             "path": folder.to_string_lossy(),
@@ -619,7 +695,10 @@ fn show_welcome(app: &AppHandle) -> tauri::Result<()> {
         .on_page_load(|window, payload| {
             if matches!(payload.event(), PageLoadEvent::Finished) {
                 if let Err(error) = render_welcome(&window) {
-                    show_error(window.app_handle(), format!("Cannot list recent projects: {error}"));
+                    show_error(
+                        window.app_handle(),
+                        format!("Cannot list recent projects: {error}"),
+                    );
                 }
             }
         });
@@ -665,6 +744,19 @@ fn main() {
         .setup(|app| {
             let settings_path = app.path().app_config_dir()?.join("commands.json");
             let settings = Settings::load(&settings_path);
+            let command_variable = std::env::var_os(runtime::COMMAND_VARIABLE)
+                .map(|value| value.to_string_lossy().into_owned());
+            let editor_variable = std::env::var_os("BELLMAN_WORKBENCH_EDITOR")
+                .map(|value| command_list("BELLMAN_WORKBENCH_EDITOR", &value.to_string_lossy()))
+                .transpose();
+            let resources = app.path().resource_dir().ok();
+            let about = resources
+                .as_ref()
+                .and_then(|folder| {
+                    std::fs::read_to_string(folder.join("runtime").join("versions.json")).ok()
+                })
+                .and_then(|text| about_line(&text));
+            let has_runtime = runtime_present(resources.as_deref());
             let recent_path = app.path().app_config_dir()?.join("recent-projects.json");
             let recent = RecentProjects::load(&recent_path);
             let logs = app.path().app_log_dir()?;
@@ -675,6 +767,9 @@ fn main() {
                 requests,
                 settings: Mutex::new(settings.clone().unwrap_or_default()),
                 settings_path,
+                command_variable,
+                editor_variable: editor_variable.clone().unwrap_or_default(),
+                resources,
                 recent: Mutex::new(recent),
                 welcome_folders: Mutex::new(Vec::new()),
                 recent_path,
@@ -713,12 +808,25 @@ fn main() {
                 .paste()
                 .select_all()
                 .build()?;
+            let built_in = MenuItemBuilder::with_id("built-in-workbench", "Built-in Workbench")
+                .enabled(has_runtime)
+                .build(app)?;
             let settings_menu = SubmenuBuilder::new(app, "Settings")
-                .text("workbench-command", "Workbench command…")
+                .text("external-workbench", "External Workbench…")
+                .item(&built_in)
+                .separator()
                 .text("editor-command", "Editor command…")
                 .build()?;
+            let about = about.map(|line| {
+                AboutMetadataBuilder::new()
+                    .name(Some("Bellman Workbench".to_owned()))
+                    .version(Some(app.package_info().version.to_string()))
+                    .credits(Some(line.clone()))
+                    .comments(Some(line))
+                    .build()
+            });
             let application = SubmenuBuilder::new(app, "Bellman Workbench")
-                .about(None)
+                .about(about)
                 .separator()
                 .quit()
                 .build()?;
@@ -728,7 +836,11 @@ fn main() {
                     .build()?,
             )?;
             show_welcome(app.handle())?;
-            if let Err(error) = settings {
+            let launch_error = current_launch(app.handle()).err();
+            for error in [settings.err(), editor_variable.err(), launch_error]
+                .into_iter()
+                .flatten()
+            {
                 show_error(app.handle(), error);
             }
             let handle = app.handle().clone();
@@ -752,7 +864,8 @@ fn main() {
             "open-folder" => choose_path(app, true),
             "open-file" => choose_path(app, false),
             "welcome" => request_welcome(app),
-            "workbench-command" => choose_command(app, false),
+            "external-workbench" => choose_command(app, false),
+            "built-in-workbench" => use_built_in_workbench(app),
             "editor-command" => choose_command(app, true),
             _ => {}
         })

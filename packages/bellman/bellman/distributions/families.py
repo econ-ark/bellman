@@ -19,21 +19,37 @@ draws the second of two points with probability `p`.
 the chain with transition probabilities `Π` over `points`, and with a third
 argument, `DiscreteMarkov(Π, points, z_pre)`, from the row of `Π` that the
 previous state `z_pre` selects, so that the declaration denotes a stochastic
-kernel in that field. The weights of a mixture and of a categorical each lie
-in the unit interval and sum to one; the condition is retained symbolically
-(`weights_condition`) and decided when the calibration gives the numbers
-(`check_weights`). The distribution of a label shock gives each label one
-weight in label order (`label_weights`).
+kernel in that state. `Normal(μ, σ)` is the normal law of mean `μ` and standard
+deviation `σ`; `PointMass(x)` is the law of the one point `x`. Four operations
+change a law `D`, written as their first argument, and take numbers after it.
+`Truncated(D, l, u)` is `D` conditional on the interval [l, u], with both
+bounds written and `-inf` and `inf` admitted; `Scaled(D, c)` is the law of `c`
+times a draw of `D`; `Standardized(D, m, s)` is the law of a draw of `D` less
+its mean, divided by its standard deviation, times `s` and plus `m`;
+`MeanOne(D)` is the law of a draw of `D` divided by its mean. The function
+`exp` applied to a law is the law of the exponential of its draw, and applied
+to a number it is the exponential of the number. The weights of a mixture and
+of a categorical each lie in the unit interval and sum to one; the condition is
+retained symbolically (`weights_condition`) and decided when the calibration
+gives the numbers (`check_weights`). The distribution of a label shock gives
+each label one weight in label order (`label_weights`).
 
 `FAMILY_ARGUMENTS` is the one table of the arguments each family takes.
-`check_argument_count` refuses a call of another number of arguments. The fold,
+`check_argument_count` refuses a call of another number of arguments, and
+`check_law_form` refuses a right side of a distribution line that is no law
+expression but holds a distribution call, and a distribution call at a place
+for a number or a non-law at a place for a law. `is_law_expression` says
+whether a term is a law expression, and `law_tree` gives its tree. The fold,
 the graphs and the stage read the admitted families from the table.
 `check_real_parameter_shapes` refuses a uniform, truncated normal, truncated
 lognormal or type-I extreme-value law of several subjects or of a parameter
 declared on a collection, and `parameter_condition` states the condition on
-such a law's parameters that the fold retains where an argument has no value.
+such a law's parameters that the fold retains where an argument has no value,
+and the condition defined by an integral of a truncation, a standardization
+or a scaling to mean one, which the package never decides.
 `law_support` gives the support of a declared law where the package knows
-it, for the condition `law-support` decided at calibration.
+it, for the condition `law-support` decided at calibration: a truncated
+lognormal law in either of its two spellings.
 `product_law` says whether the law of a declaration on a collection is the
 product of one scalar law over its index set.
 `numeric_value` gives the number a term takes at the calibration's values.
@@ -67,7 +83,7 @@ LOGNORMAL = "LogNormal"
 # brief `additional-continuous-shock-distributions.md`), the uniform law on
 # an interval, the normal law conditional on an interval, and the maximum
 # type-I extreme-value law, and the lognormal law conditional on an interval
-# of the draw (AMD-SG-036, requested by CDC on 18 October 2026 and spelled
+# of the draw (requested by CDC on 18 October 2026 and spelled
 # as the truncated normal is on CDC's ruling of 20 October). Each takes real
 # numbers alone: a tuple argument, a tuple subject and a collection-valued
 # parameter are refused
@@ -76,10 +92,13 @@ TRUNCATED_NORMAL = "TruncatedNormal"
 TRUNCATED_LOGNORMAL = "TruncatedLogNormal"
 EXTREME_VALUE = "TypeIExtremeValue"
 REAL_PARAMETER_FAMILIES = (UNIFORM, TRUNCATED_NORMAL, TRUNCATED_LOGNORMAL, EXTREME_VALUE)
+# the normal law written with its standard deviation, and the law of one point
+NORMAL_BY_DEVIATION = "Normal"
+POINT_MASS = "PointMass"
 # the scalar families: those whose definition the table of definitions holds
 # and whose declaration of one real subject denotes the measure at the
 # written arguments
-SCALAR_FAMILIES = (NORMAL, LOGNORMAL, *REAL_PARAMETER_FAMILIES)
+SCALAR_FAMILIES = (NORMAL, LOGNORMAL, *REAL_PARAMETER_FAMILIES, NORMAL_BY_DEVIATION, POINT_MASS)
 # the two families whose declaration carries weights: a mixture writes one
 # (weight, component) pair per component, a categorical one weight per
 # declared label
@@ -97,12 +116,29 @@ BERNOULLI = "Bernoulli"
 # state
 DISCRETE_MARKOV = "DiscreteMarkov"
 MARKOV_CHAIN = "MarkovChain"
+# the four operations with a row of the table: each takes a law first and
+# numbers after it
+TRUNCATED = "Truncated"
+SCALED = "Scaled"
+STANDARDIZED = "Standardized"
+MEAN_ONE = "MeanOne"
+OPERATIONS = (TRUNCATED, SCALED, STANDARDIZED, MEAN_ONE)
+# the three operations with a condition defined by an integral of the law
+# they change, which the package records and never decides
+_INTEGRAL_CONDITION_OPERATIONS = (TRUNCATED, STANDARDIZED, MEAN_ONE)
+# the function that is an operation where its one argument is a law, and the
+# exponential of a number elsewhere
+EXPONENTIAL = "exp"
+# the three families whose weights `check_weights` checks
+_WEIGHT_FAMILIES = (MIXTURE, CATEGORICAL, BERNOULLI)
 
 
 # --- each family's arguments, and the conditions on them ---
 
 
-def check_family_conditions(owner, values, refuse, *, indexed=False, dimension=None) -> bool:
+def check_family_conditions(
+    owner, values, refuse, *, indexed=False, dimension=None, functions=()
+) -> bool:
     """The family conditions of one declaration, refused under the rule
     distribution-domain. A normal declaration's mean and covariance have the
     dimension of its subject. Where `values` makes the terms numbers, a scalar
@@ -116,14 +152,25 @@ def check_family_conditions(owner, values, refuse, *, indexed=False, dimension=N
     finite positive standard deviation of the logarithm and endpoints of the
     draw in order, 0 ≤ l < u; a type-I extreme-value law has a finite
     location and a finite positive scale; every argument of these four is a
-    real number (`_real_argument`). Every component of a mixture that is a
-    call of a scalar family is checked as a declaration of that family, its
-    messages naming the component. `values` binds parameter names; a
-    condition on a term that names another value is not decided here. The
-    fold records such a condition on weights, on a covariance matrix or on
-    the parameters of the four families as an obligation; a scalar variance
-    and a lognormal standard deviation are decided only at the calibration.
-    Returns whether every condition was decided.
+    real number (`_real_argument`). `Normal(μ, σ)` has a finite mean and a
+    finite positive standard deviation; `PointMass(x)` has a finite point,
+    whereas a number written as a component of a mixture has no condition. Of
+    the operations, `Truncated(D, l, u)` has extended-real bounds in order,
+    l < u, `Scaled(D, c)` a finite positive factor, and `Standardized(D, m,
+    s)` a finite mean and a finite positive standard deviation of the result
+    (`_check_law`). Every family and every operation of a law expression is
+    checked, at every depth: inside an operation, under `exp` and as a
+    component of a mixture, its messages naming the law it checks. The
+    weights of a mixture, of a categorical or of a `Bernoulli` written at
+    such a depth are checked as those of a declaration are. `values`
+    binds parameter names; a condition on a term that names another value is
+    not decided here. The fold records such a condition on weights, on a
+    covariance matrix or on the parameters of the four families as an
+    obligation; a scalar variance, a standard deviation and the numbers of
+    an operation are decided only at the calibration. A law expression with
+    a condition defined by an integral, a truncation, a standardization or a
+    scaling to mean one, is never decided here; `parameter_condition` states
+    that condition. Returns whether every condition was decided.
 
     `indexed` says that the one subject is a collection on an index set, one
     random vector whose components are the members of that set, and
@@ -135,8 +182,10 @@ def check_family_conditions(owner, values, refuse, *, indexed=False, dimension=N
 
     The number of arguments is checked first, so that a call of the wrong
     number of arguments is refused before any condition is read off its
-    arguments."""
+    arguments, and then the form of the right side (`check_law_form`), with
+    `functions` the names of the functions the stage declares."""
     check_argument_count(owner, refuse)
+    check_law_form(owner, refuse, functions)
     term = owner.term
     if (
         weights_of(owner)
@@ -145,19 +194,18 @@ def check_family_conditions(owner, values, refuse, *, indexed=False, dimension=N
     ):
         decided = check_weights(owner, values, refuse, dimension=dimension)
         if isinstance(term, T.Call) and term.fun == MIXTURE:
-            for law, named in _scalar_laws(owner):
-                decided = _check_scalar_law(law, values, refuse, named) and decided
+            decided = _check_components(owner, term, values, refuse) and decided
         return decided
     if isinstance(term, T.Call) and term.fun in SCALAR_FAMILIES:
         return _check_scalar_law(owner, values, refuse, indexed=indexed, dimension=dimension)
+    if is_law_expression(term):
+        return _check_law(owner, term, values, refuse)
     return True
 
 
 def _check_scalar_law(owner, values, refuse, named=None, *, indexed=False, dimension=None) -> bool:
-    """The conditions of a declaration, or of a mixture's component, whose
-    term is a call of a family in `SCALAR_FAMILIES`. `named` names a
-    component in the messages; a declaration is named as its family's check
-    names it. Returns whether every condition was decided."""
+    """The check of `owner`, a declaration or a law within one calling a
+    family in `SCALAR_FAMILIES`: whether every condition was decided."""
     fun = owner.term.fun
     if fun == NORMAL:
         return _check_normal(
@@ -166,24 +214,226 @@ def _check_scalar_law(owner, values, refuse, named=None, *, indexed=False, dimen
     if fun == LOGNORMAL:
         return len(owner.term.args) != 2 or _check_lognormal(owner, values, refuse, named=named)
     named = named or declaration_text(owner)
+    if fun == POINT_MASS:
+        return _real_argument(owner, 0, values, refuse, named, strict=False) is not None
+    if fun == NORMAL_BY_DEVIATION:
+        return _check_normal_by_deviation(owner, values, refuse, named)
     if fun == UNIFORM:
         return _check_uniform(owner, values, refuse, named)
-    if fun == TRUNCATED_NORMAL:
-        return _check_truncated_normal(owner, values, refuse, named)
-    if fun == TRUNCATED_LOGNORMAL:
-        return _check_truncated_lognormal(owner, values, refuse, named)
-    return _check_extreme_value(owner, values, refuse, named)
+    if fun in (TRUNCATED_NORMAL, TRUNCATED_LOGNORMAL):
+        return _check_truncated(owner, values, refuse, named)
+    if fun == EXTREME_VALUE:
+        return _check_extreme_value(owner, values, refuse, named)
+    return True
+
+
+def _check_law(owner, law, values, refuse, named=None) -> bool:
+    """The conditions of the law expression `law`, which the declaration
+    `owner` writes as its right side or within it, `named` the words naming
+    `law` in a message, None for the right side itself: whether every
+    condition was decided. A family is checked as a declaration of that
+    family; an operation has the conditions on its numbers checked and then
+    the law it changes; `exp` has the law it changes checked; a mixture has
+    each component that is a law checked. A mixture, a `Categorical` or a
+    `Bernoulli` written below the head of the right side has its weights
+    checked as those of a declaration are (`check_weights`); the weights of
+    the right side itself are checked by `check_family_conditions`. A law
+    expression with a condition defined by an integral is never decided. A
+    family whose conditions this module does not state is not checked."""
+    fun = law.fun
+    held = owner if law is owner.term else replace(owner, term=law)
+    if fun in SCALAR_FAMILIES:
+        return _check_scalar_law(held, values, refuse, named)
+    if fun in _WEIGHT_FAMILIES:
+        decided = True
+        if law is not owner.term and _carries_weights(held):
+            decided = check_weights(held, values, refuse, named=named)
+        if fun == MIXTURE:
+            decided = _check_components(owner, law, values, refuse) and decided
+        return decided
+    if fun == EXPONENTIAL:
+        return _check_inner_law(owner, law.args[0], values, refuse)
+    if fun not in OPERATIONS:
+        return True
+    decided = _check_operation(held, values, refuse, named or declaration_text(owner))
+    decided = _check_inner_law(owner, law.args[0], values, refuse) and decided
+    return decided and fun not in _INTEGRAL_CONDITION_OPERATIONS
+
+
+def _carries_weights(owner) -> bool:
+    """Whether the term of `owner` writes weights that `check_weights`
+    checks: the weights of a mixture or of a categorical, the matrix a
+    categorical selects a row of, or the probability of a `Bernoulli`."""
+    return bool(
+        weights_of(owner)
+        or weight_matrix_text(owner) is not None
+        or bernoulli_probability(owner) is not None
+    )
+
+
+def _inner_laws(law):
+    """The law expressions that the law expression `law` holds in a place for
+    a law: the first argument of an operation, the argument of `exp`, and
+    each component of a mixture that is a law."""
+    if not (isinstance(law, T.Call) and law.args):
+        return
+    if law.fun == EXPONENTIAL or law.fun in OPERATIONS:
+        if is_law_expression(law.args[0]):
+            yield law.args[0]
+    elif law.fun == MIXTURE:
+        for pair in law.args:
+            if (
+                isinstance(pair, T.Tuple)
+                and len(pair.items) == 2
+                and is_law_expression(pair.items[1])
+            ):
+                yield pair.items[1]
+
+
+def weight_laws_within(owner):
+    """The laws with weights that the declaration `owner` writes below the
+    head of its right side, at every depth and in the order the file writes
+    them: a mixture, a `Categorical` or a `Bernoulli` in the place of the law
+    of an operation or of `exp`, or as a component of a mixture. Each is
+    given as the declaration holding that law as its term, the form in which
+    `check_weights` and `weights_condition` read a law."""
+    if not is_law_expression(owner.term):
+        return
+    pending = list(_inner_laws(owner.term))
+    while pending:
+        law = pending.pop(0)
+        held = replace(owner, term=law)
+        if law.fun in _WEIGHT_FAMILIES and _carries_weights(held):
+            yield held
+        pending[0:0] = list(_inner_laws(law))
+
+
+def weights_conditions_within(owner, values, refuse) -> tuple:
+    """The weight condition, in words, of each law with weights that the
+    declaration `owner` writes below the head of its right side
+    (`weight_laws_within`) and whose weights `values` does not decide. Each
+    sentence names the law and the declaration. A weight that `values`
+    decides to fail is refused under distribution-domain (`check_weights`)."""
+    sentences = []
+    for held in weight_laws_within(owner):
+        if check_weights(held, values, refuse, named=_inner_text(owner, held.term)):
+            continue
+        named = f"the law {to_source(held.term)} within {declaration_identity_text(owner)}"
+        sentences.append(weights_condition(held, named=named))
+    return tuple(sentences)
+
+
+def _check_inner_law(owner, law, values, refuse) -> bool:
+    """The conditions of `law`, the law that an operation or `exp` changes
+    within the declaration `owner`: whether every condition was decided."""
+    if not is_law_expression(law):
+        return True
+    return _check_law(owner, law, values, refuse, _inner_text(owner, law))
+
+
+def _check_components(owner, mixture, values, refuse) -> bool:
+    """The conditions of each component of the mixture `mixture` that is a
+    law, within the declaration `owner`, its messages naming the component:
+    whether every condition was decided."""
+    decided = True
+    for pair in mixture.args:
+        if not (isinstance(pair, T.Tuple) and len(pair.items) == 2):
+            continue
+        component = pair.items[1]
+        if is_law_expression(component):
+            named = _component_text(owner, component)
+            decided = _check_law(owner, component, values, refuse, named) and decided
+    return decided
+
+
+def _check_operation(owner, values, refuse, named) -> bool:
+    """The conditions on the numbers of `owner`, a declaration or a law within
+    one calling an operation: the bounds of `Truncated(D, l, u)` in order,
+    l < u, with -inf and inf admitted; the finite factor c > 0 of
+    `Scaled(D, c)`; the finite mean m and the finite standard deviation
+    s > 0 of `Standardized(D, m, s)`. Whether each number was decided. An
+    argument that is no single real number at `values`, a tuple or a
+    parameter declared on a collection, is not checked and not refused."""
+    call = owner.term
+    fun = call.fun
+    form = _written_form(fun)
+    if fun == TRUNCATED:
+        lower = _real_argument(owner, 1, values, refuse, named, endpoint=True, strict=False)
+        upper = _real_argument(owner, 2, values, refuse, named, endpoint=True, strict=False)
+        if lower is not None and upper is not None and not lower < upper:
+            refuse(
+                "distribution-domain",
+                owner.address,
+                f"{named} has the bounds l = {_value_text(call.args[1], lower)} and "
+                f"u = {_value_text(call.args[2], upper)}, which are not in order; `{form}` "
+                f"takes l < u",
+            )
+        return lower is not None and upper is not None
+    if fun == SCALED:
+        factor = _real_argument(owner, 1, values, refuse, named, strict=False)
+        if factor is not None and not factor > 0:
+            refuse(
+                "distribution-domain",
+                owner.address,
+                f"{named} has the factor c = {_value_text(call.args[1], factor)}, which is not "
+                f"positive; `{form}` takes c > 0",
+            )
+        return factor is not None
+    if fun == STANDARDIZED:
+        mean = _real_argument(owner, 1, values, refuse, named, strict=False)
+        deviation = _real_argument(owner, 2, values, refuse, named, strict=False)
+        if deviation is not None and not deviation > 0:
+            refuse(
+                "distribution-domain",
+                owner.address,
+                f"{named} has the standard deviation of the result s = "
+                f"{_value_text(call.args[2], deviation)}, which is not positive; `{form}` "
+                f"takes s > 0",
+            )
+        return mean is not None and deviation is not None
+    return True
+
+
+def _check_normal_by_deviation(owner, values, refuse, named) -> bool:
+    """The conditions of `Normal(μ, σ)`: a finite mean and a finite positive
+    standard deviation. Returns whether they were decided. An argument that
+    is no single real number at `values` is not checked and not refused."""
+    call = owner.term
+    mean = _real_argument(owner, 0, values, refuse, named, strict=False)
+    deviation = _real_argument(owner, 1, values, refuse, named, strict=False)
+    if deviation is not None and not deviation > 0:
+        refuse(
+            "distribution-domain",
+            owner.address,
+            f"{named} has the standard deviation σ = {_value_text(call.args[1], deviation)}, "
+            f"which is not positive; `{_written_form(call.fun)}` takes σ > 0",
+            write=_value_action(call.args[1], "a standard deviation", "is positive"),
+        )
+    return mean is not None and deviation is not None
+
+
+def _inner_text(owner, law):
+    """The words naming the law expression `law` within the declaration
+    `owner` in a message: the law as the file writes it and the declaration's
+    words."""
+    return f"the law {to_source(law)} within {declaration_text(owner)}"
 
 
 @dataclass(frozen=True)
 class ArgumentShape:
     """The arguments one admitted family takes: the fewest it admits, the most
-    it admits (None where any number above the fewest is admitted), and the
-    words naming them, which the refusal of a call of another number quotes."""
+    it admits (None where any number above the fewest is admitted), the
+    words naming them, which the refusal of a call of another number quotes,
+    and the name of each argument in order, as the module docstring writes the
+    call. A call may give an argument by that name
+    (`syntax/named_arguments.py`); a family whose written call names no
+    argument, a mixture or a categorical, takes its arguments by position
+    only."""
 
     fewest: int
     most: int | None
     named: str
+    parameters: tuple[str, ...] = ()
 
     def admits(self, count) -> bool:
         """Whether the family admits a call of `count` arguments."""
@@ -203,34 +453,40 @@ _CHAIN_ARGUMENTS = (
     "the transition probabilities, written as a matrix, named or a tuple of rows, or as the "
     "one row the previous state selects; the chain's states, written as a tuple of points, a "
     "named vector, a set or a tuple of the subjects' sets; and, where a third is written, the "
-    "previous state, a field of the stage on whose value the draw is conditioned"
+    "previous state, on which the draw is conditioned"
 )
 # the arguments each admitted family takes, in the conventions at the head of
 # this module: the one table of each family's arguments. `check_argument_count`
 # reads it; so do the refusal of a family the table does not name, in
 # `graphs/wire_sorts.py`, and the readers of a stage's external calls in the
 # fold and the stage, for which a family's call is no external call. The keys
-# are the admitted families.
+# are the admitted families, the mixture and the four operations.
 FAMILY_ARGUMENTS = {
     NORMAL: ArgumentShape(
         fewest=2,
         most=2,
         named="a mean and a variance, or for a tuple subject a mean vector and a "
         "covariance matrix",
+        parameters=("μ", "v"),
     ),
     LOGNORMAL: ArgumentShape(
         fewest=2,
         most=2,
         named="a location and a scale, the mean and the standard deviation of the logarithm",
+        parameters=("μ", "σ"),
     ),
     UNIFORM: ArgumentShape(
-        fewest=2, most=2, named="the two endpoints of the interval, finite and in order, a < b"
+        fewest=2,
+        most=2,
+        named="the two endpoints of the interval, finite and in order, a < b",
+        parameters=("a", "b"),
     ),
     TRUNCATED_NORMAL: ArgumentShape(
         fewest=4,
         most=4,
         named="the mean and the standard deviation of the underlying normal and the two "
         "endpoints of the truncation interval, l < u, with -inf and inf admitted",
+        parameters=("μ", "σ", "l", "u"),
     ),
     TRUNCATED_LOGNORMAL: ArgumentShape(
         fewest=4,
@@ -238,12 +494,20 @@ FAMILY_ARGUMENTS = {
         named="the mean and the standard deviation of the logarithm and the two endpoints "
         "of the truncation interval in the draw's own units, 0 ≤ l < u, with 0 and inf "
         "admitted",
+        parameters=("μ", "σ", "l", "u"),
     ),
     EXTREME_VALUE: ArgumentShape(
-        fewest=2, most=2, named="a location and a scale, the scale positive"
+        fewest=2,
+        most=2,
+        named="a location and a scale, the scale positive",
+        parameters=("μ", "s"),
     ),
-    DISCRETE_MARKOV: ArgumentShape(fewest=2, most=3, named=_CHAIN_ARGUMENTS),
-    MARKOV_CHAIN: ArgumentShape(fewest=2, most=3, named=_CHAIN_ARGUMENTS),
+    DISCRETE_MARKOV: ArgumentShape(
+        fewest=2, most=3, named=_CHAIN_ARGUMENTS, parameters=("Π", "points", "z_pre")
+    ),
+    MARKOV_CHAIN: ArgumentShape(
+        fewest=2, most=3, named=_CHAIN_ARGUMENTS, parameters=("Π", "points", "z_pre")
+    ),
     MIXTURE: ArgumentShape(
         fewest=2, most=None, named="one pair of a weight and a component for each component"
     ),
@@ -253,7 +517,23 @@ FAMILY_ARGUMENTS = {
         named="the weights, written as a tuple, as the rows of a matrix or as the "
         "one row a previous state selects",
     ),
-    BERNOULLI: ArgumentShape(fewest=1, most=1, named="one probability"),
+    BERNOULLI: ArgumentShape(fewest=1, most=1, named="one probability", parameters=("p",)),
+    NORMAL_BY_DEVIATION: ArgumentShape(
+        fewest=2, most=2, named="a mean and a standard deviation", parameters=("μ", "σ")
+    ),
+    POINT_MASS: ArgumentShape(fewest=1, most=1, named="the one point", parameters=("x",)),
+    TRUNCATED: ArgumentShape(
+        fewest=3,
+        most=3,
+        named="a law and the two bounds of the interval, l < u, with -inf and inf admitted",
+    ),
+    SCALED: ArgumentShape(fewest=2, most=2, named="a law and a positive factor"),
+    STANDARDIZED: ArgumentShape(
+        fewest=3, most=3, named="a law, the mean and the positive standard deviation of the result"
+    ),
+    MEAN_ONE: ArgumentShape(
+        fewest=1, most=1, named="a law with a positive draw and a finite mean"
+    ),
 }
 
 
@@ -264,7 +544,9 @@ def check_argument_count(owner, refuse) -> None:
     the family and the arguments it takes. A call of a family the table does
     not name is not checked: it is an author's own provider, whose signature
     the stage does not fix. A declaration that is no call is not checked
-    either."""
+    either. A call of `exp` that holds a distribution call takes one
+    argument, the law, and a call of another number is refused under the same
+    rule; `exp` on numbers is not checked here."""
     for term in _family_calls(owner.term):
         declared = FAMILY_ARGUMENTS[term.fun]
         if declared.admits(len(term.args)):
@@ -274,20 +556,39 @@ def check_argument_count(owner, refuse) -> None:
             owner.address,
             f"{declaration_text(owner)} writes {to_source(term)}, a call of "
             f"{_counted(len(term.args))}; `{term.fun}` takes {declared.in_words()}, "
-            f"{declared.named}; write the call with the arguments the family takes",
+            f"{declared.named}; write the call with the arguments the "
+            f"{'operation' if term.fun in OPERATIONS else 'family'} takes",
             write=f"Write the call of `{term.fun}` with {declared.in_words()}, {declared.named}",
+        )
+    for term in _exponentials_of_distributions(owner.term):
+        if len(term.args) == 1:
+            continue
+        refuse(
+            "readable-form",
+            owner.address,
+            f"{declaration_text(owner)} writes {to_source(term)}, a call of "
+            f"{_counted(len(term.args))} that holds a distribution; `{EXPONENTIAL}` applied to "
+            f"a law takes one argument, the law; write `{EXPONENTIAL}` applied to one law",
+            write=f"Write the call of `{EXPONENTIAL}` with one argument, the law",
         )
 
 
 def _family_calls(term):
-    """Every call of an admitted family within a declaration's term, the head
-    call first and then the calls its arguments hold, in the order the term is
-    written: a component of a mixture may itself be a family's call, and a
-    call of another number of arguments is refused wherever it stands."""
+    """Every call of an admitted family within the term `term`, the head call
+    first and then the calls its arguments hold, in the order it is written."""
     if isinstance(term, T.Call) and term.fun in FAMILY_ARGUMENTS:
         yield term
     for part in _subterms(term):
         yield from _family_calls(part)
+
+
+def _exponentials_of_distributions(term):
+    """Every call of `exp` within the term `term` whose arguments hold a
+    distribution call, the outermost first, in the order it is written."""
+    if isinstance(term, T.Call) and term.fun == EXPONENTIAL and _holds_distribution(term):
+        yield term
+    for part in _subterms(term):
+        yield from _exponentials_of_distributions(part)
 
 
 def _subterms(term):
@@ -304,7 +605,242 @@ def _subterms(term):
             yield value
 
 
-def check_weights(owner, values, refuse, dimension=None) -> bool:
+# --- the form of a law expression ---
+
+
+# the terms of arithmetic on numbers
+_ARITHMETIC = (T.Neg, T.Add, T.Sub, T.Mul, T.Div, T.Pow)
+
+
+def is_law_expression(term) -> bool:
+    """Whether a term is a law expression: a distribution call, or `exp`
+    applied to one argument that is a law expression."""
+    if not isinstance(term, T.Call):
+        return False
+    if term.fun in FAMILY_ARGUMENTS:
+        return True
+    return term.fun == EXPONENTIAL and len(term.args) == 1 and is_law_expression(term.args[0])
+
+
+def _holds_distribution(term) -> bool:
+    """Whether a term holds a distribution call, the term itself included."""
+    return next(_family_calls(term), None) is not None
+
+
+def _function_of_numbers(name, functions) -> bool:
+    """Whether `name` is a function of numbers: a function the stage declares,
+    among `functions`, or a function the table of definitions defines that is
+    no distribution call and no operator of a builder."""
+    if name in functions:
+        return True
+    # imported here, since the module of definitions imports this module
+    from bellman.native.identity import OPERATOR_KINDS
+    from bellman.typing.primitive_definitions import primitive_definition
+
+    return (
+        primitive_definition(name) is not None
+        and name not in FAMILY_ARGUMENTS
+        and name not in OPERATOR_KINDS
+        # the definition of a relation, which no line writes as a call
+        and name != "Relation"
+    )
+
+
+def _no_law_case(term, functions) -> str:
+    """The words saying what a term that is no law expression is, where a law
+    is taken: a number, arithmetic on a distribution, a function of numbers on
+    a distribution, or a term that is no law."""
+    if not _holds_distribution(term):
+        return "a number" if _names_read(term) is not None else "a term that is no law"
+    if isinstance(term, _ARITHMETIC):
+        return "arithmetic on a distribution"
+    if isinstance(term, T.Call) and (
+        term.fun == EXPONENTIAL or _function_of_numbers(term.fun, functions)
+    ):
+        return "a function of numbers on a distribution"
+    return "a term that is no law"
+
+
+def _exponential_of_one_term(term) -> bool:
+    """Whether a term is `exp` applied to one argument."""
+    return isinstance(term, T.Call) and term.fun == EXPONENTIAL and len(term.args) == 1
+
+
+def check_law_form(owner, refuse, functions=()) -> None:
+    """The form of the right side of one distribution line, refused under the
+    rule readable-form. A right side that is a law expression has each of its
+    places checked (`_check_places`). A right side that is `exp` applied to
+    one argument holding a distribution call has that argument checked as a
+    place for a law. A right side that is arithmetic, or a call of a function
+    of numbers other than `exp`, and that holds a distribution call, is
+    refused. Every other right side is not checked. `functions` holds the
+    names of the functions the stage declares."""
+    term = owner.term
+    if is_law_expression(term):
+        _check_places(owner, term, refuse, functions)
+        return
+    if not _holds_distribution(term):
+        return
+    if _exponential_of_one_term(term):
+        _check_law_place(owner, term, 0, term.args[0], refuse, functions)
+        return
+    if isinstance(term, _ARITHMETIC) or (
+        isinstance(term, T.Call)
+        and term.fun != EXPONENTIAL
+        and _function_of_numbers(term.fun, functions)
+    ):
+        case = _no_law_case(term, functions)
+        refuse(
+            "readable-form",
+            owner.address,
+            f"the declaration `{names_text(owner.subjects)} ~ {to_source(term)}` writes {case}, "
+            f"which is no law; a law is a family, an operation on a law, `exp` applied to a "
+            f"law or a mixture",
+            write=(
+                "Write the law as a family, an operation on a law, `exp` applied to a law or a "
+                "mixture"
+            ),
+        )
+
+
+def _check_places(owner, law, refuse, functions) -> None:
+    """The places of the law expression `law` within one declaration: the
+    first argument of an operation and the argument of `exp` take a law; a
+    component of a mixture takes a law or a number expression; every other
+    argument, a weight of a mixture included, takes a number."""
+    fun, arguments = law.fun, law.args
+    if fun == EXPONENTIAL or fun in OPERATIONS:
+        for position, argument in enumerate(arguments):
+            if position == 0:
+                _check_law_place(owner, law, position, argument, refuse, functions)
+            else:
+                _check_number_place(owner, law, f"argument {position + 1}", argument, refuse)
+        return
+    if fun == MIXTURE:
+        for position, pair in enumerate(arguments):
+            if not (isinstance(pair, T.Tuple) and len(pair.items) == 2):
+                continue
+            weight, component = pair.items
+            place = f"the weight of component {position + 1}"
+            _check_number_place(owner, law, place, weight, refuse)
+            if is_law_expression(component):
+                _check_places(owner, component, refuse, functions)
+            elif _exponential_of_one_term(component) and _holds_distribution(component):
+                # `exp` applied to one term that is no law: the fault is that term
+                _check_law_place(owner, component, 0, component.args[0], refuse, functions)
+            elif _holds_distribution(component):
+                case = _no_law_case(component, functions)
+                refuse(
+                    "readable-form",
+                    owner.address,
+                    f"{declaration_text(owner)} writes {to_source(component)} as component "
+                    f"{position + 1} of `{MIXTURE}`, {case}; a component of a mixture is a law "
+                    f"or a number",
+                    write=f"Write component {position + 1} of `{MIXTURE}` as a law or a number",
+                )
+        return
+    for position, argument in enumerate(arguments):
+        _check_number_place(owner, law, f"argument {position + 1}", argument, refuse)
+
+
+def _check_law_place(owner, law, position, argument, refuse, functions) -> None:
+    """The argument at `position` of `law`, a place for a law: a law expression
+    has its own places checked, and any other term is refused. Where the
+    argument is `exp` applied to one term that holds a distribution and is no
+    law, that term is refused at its place under `exp`."""
+    if is_law_expression(argument):
+        _check_places(owner, argument, refuse, functions)
+        return
+    if _exponential_of_one_term(argument) and _holds_distribution(argument):
+        _check_law_place(owner, argument, 0, argument.args[0], refuse, functions)
+        return
+    case = _no_law_case(argument, functions)
+    refuse(
+        "readable-form",
+        owner.address,
+        f"{declaration_text(owner)} writes {to_source(argument)} as argument {position + 1} of "
+        f"`{law.fun}`, {case}, where `{law.fun}` takes a law; write a family, an operation on "
+        f"a law or `exp` applied to a law there",
+        write=f"Write a law as argument {position + 1} of `{law.fun}`",
+    )
+
+
+def _check_number_place(owner, law, place, argument, refuse) -> None:
+    """The argument `argument` of `law` at `place`, a place for a number: a
+    term holding a distribution call is refused."""
+    if not _holds_distribution(argument):
+        return
+    kind = "an operation" if law.fun in OPERATIONS or law.fun == EXPONENTIAL else "a family"
+    if law.fun == MIXTURE:
+        kind = "a mixture"
+    refuse(
+        "readable-form",
+        owner.address,
+        f"{declaration_text(owner)} writes {to_source(argument)} as {place} of `{law.fun}`, a "
+        f"distribution where {kind} takes a number; write a number there",
+        write=f"Write a number as {place} of `{law.fun}`",
+    )
+
+
+# --- the tree of a law expression ---
+
+
+def law_tree(term, values=None):
+    """The tree of the law expression `term`, as its root node, or None where
+    `term` is no law expression. A node is the triple (name, arguments,
+    values): the family, the operation, `exp` or `Mixture`; each argument as
+    `to_source` prints it; and for each argument its number at `values`, or
+    its node where it is a law, or for a component of a mixture the pair of
+    the number of its weight and the node of the component. A number is None
+    where the argument is no single number at `values`: a parameter with no
+    value there, or an argument that reads a state or another shock.
+    `TruncatedNormal(μ, σ, l, u)`
+    and `TruncatedLogNormal(μ, σ, l, u)` have the tree of
+    `Truncated(Normal(μ, σ), l, u)` and `Truncated(LogNormal(μ, σ), l, u)`,
+    and a number expression x as a component of a mixture the node of
+    `PointMass(x)`."""
+    if not is_law_expression(term):
+        return None
+    return _tree_node(term, values)
+
+
+def _tree_node(law, values):
+    """The node of the law expression `law` at `values`."""
+    fun, arguments = law.fun, tuple(law.args)
+    if fun in (TRUNCATED_NORMAL, TRUNCATED_LOGNORMAL) and len(arguments) == 4:
+        inner = NORMAL_BY_DEVIATION if fun == TRUNCATED_NORMAL else LOGNORMAL
+        composed = T.Call(TRUNCATED, (T.Call(inner, arguments[:2]), *arguments[2:]))
+        return _tree_node(composed, values)
+    texts = tuple(to_source(argument) for argument in arguments)
+    if fun == MIXTURE:
+        items = tuple(
+            (numeric_value(pair.items[0], values), _component_node(pair.items[1], values))
+            if isinstance(pair, T.Tuple) and len(pair.items) == 2
+            else None
+            for pair in arguments
+        )
+        return (fun, texts, items)
+    items = tuple(
+        _tree_node(argument, values)
+        if is_law_expression(argument)
+        else numeric_value(argument, values)
+        for argument in arguments
+    )
+    return (fun, texts, items)
+
+
+def _component_node(component, values):
+    """The node of a component of a mixture: its own node where it is a law,
+    the node of `PointMass(x)` where it is a number expression x, and None
+    otherwise."""
+    if is_law_expression(component):
+        return _tree_node(component, values)
+    if _names_read(component) is None:
+        return None
+    return (POINT_MASS, (to_source(component),), (numeric_value(component, values),))
+
+
+def check_weights(owner, values, refuse, dimension=None, named=None) -> bool:
     """The weight condition of a declaration where `values` decides it,
     refused under the rule distribution-domain. Each written probability
     vector of a mixture or a categorical lies in the unit interval and sums to
@@ -314,8 +850,12 @@ def check_weights(owner, values, refuse, dimension=None) -> bool:
     every row has one entry per member of the subject's set, `dimension`,
     where that count is known, lies in the unit interval and sums to one; the
     refusal names the row. The p of a `Bernoulli(p)` lies in the unit
-    interval. Returns whether every condition was decided."""
+    interval. Returns whether every condition was decided. `named` holds the
+    words naming the law in a message, where `owner` holds a law written
+    below the head of a right side (`weight_laws_within`); None for a
+    declaration, which is named by `declaration_text`."""
     decided = True
+    named = named or declaration_text(owner)
     probability = bernoulli_probability(owner)
     if probability is not None:
         number = numeric_value(probability, values)
@@ -325,7 +865,7 @@ def check_weights(owner, values, refuse, dimension=None) -> bool:
             refuse(
                 "distribution-domain",
                 owner.address,
-                f"{declaration_text(owner)} has the probability {to_source(probability)} = "
+                f"{named} has the probability {to_source(probability)} = "
                 f"{number!r}, which is not a probability; `Bernoulli(p)` takes p in [0, 1]",
             )
         return True
@@ -341,7 +881,7 @@ def check_weights(owner, values, refuse, dimension=None) -> bool:
                 refuse(
                     "distribution-domain",
                     owner.address,
-                    f"the row at {key} of {matrix}, the matrix {declaration_text(owner)} selects "
+                    f"the row at {key} of {matrix}, the matrix {named} selects "
                     f"from, has {len(row)} entries where the subject's set has {dimension} "
                     f"members at the values; write one probability "
                     f"per member",
@@ -352,7 +892,7 @@ def check_weights(owner, values, refuse, dimension=None) -> bool:
                 refuse(
                     "distribution-domain",
                     owner.address,
-                    f"the row at {key} of {matrix}, the matrix {declaration_text(owner)} selects "
+                    f"the row at {key} of {matrix}, the matrix {named} selects "
                     f"from, has the entry {outside[0]!r}, which is not a probability; each entry "
                     f"lies in [0, 1]",
                 )
@@ -361,7 +901,7 @@ def check_weights(owner, values, refuse, dimension=None) -> bool:
                 refuse(
                     "distribution-domain",
                     owner.address,
-                    f"the row at {key} of {matrix}, the matrix {declaration_text(owner)} selects "
+                    f"the row at {key} of {matrix}, the matrix {named} selects "
                     f"from, sums to {total!r}, not to one; write rows that sum to one",
                     write=f"Write the row at {key} with entries that sum to one",
                 )
@@ -376,7 +916,7 @@ def check_weights(owner, values, refuse, dimension=None) -> bool:
             refuse(
                 "distribution-domain",
                 owner.address,
-                f"{declaration_text(owner)} writes {len(weights)} weights, {written}, where the "
+                f"{named} writes {len(weights)} weights, {written}, where the "
                 f"subject's set has {dimension} members at the values; "
                 f"write one weight per member",
                 write=f"Write {dimension} weights, one per member",
@@ -389,7 +929,7 @@ def check_weights(owner, values, refuse, dimension=None) -> bool:
             refuse(
                 "distribution-domain",
                 owner.address,
-                f"{declaration_text(owner)} has the weight {_value_text(term, number)}, which "
+                f"{named} has the weight {_value_text(term, number)}, which "
                 f"is not a probability; each weight of {written} lies in [0, 1] and they sum to "
                 f"one; "
                 f"write weights in the unit interval",
@@ -400,7 +940,7 @@ def check_weights(owner, values, refuse, dimension=None) -> bool:
             refuse(
                 "distribution-domain",
                 owner.address,
-                f"the weights {written} of {declaration_text(owner)} sum to {total!r}, not to "
+                f"the weights {written} of {named} sum to {total!r}, not to "
                 f"one; write weights that sum to one",
                 write="Write weights that sum to one",
             )
@@ -408,11 +948,8 @@ def check_weights(owner, values, refuse, dimension=None) -> bool:
 
 
 def _named_rows(owner, values):
-    """The rows of the matrix a categorical selects a row of, read from the
-    values: for a named matrix, `Categorical(Π[z_prev])`, each row of the
-    value of `Π` with its position counted from one; for a tuple of named
-    rows, `Categorical((Q_h, Q_m, Q_l)[e_c])`, the value of each name with the
-    name. None where a value is missing or is no sequence of numbers."""
+    """The rows of a named matrix, by position, or of a tuple of named rows, by
+    name, that a categorical selects from, read from `values`; else None."""
     argument = owner.term.args[0]
     family = argument.family
     if isinstance(family, T.Sym) and isinstance(family.symbol, T.Constant):
@@ -450,26 +987,29 @@ def _number_of(value):
     return float(value)
 
 
-def weights_condition(owner) -> str:
+def weights_condition(owner, named=None) -> str:
     """The weight condition of a declaration in words, the sentence of the
     obligation the fold records: each written probability vector lies in the
     unit interval and sums to one; the rows of a named transition matrix
     likewise; and the two points of a `Bernoulli` have the probabilities
     1 - p (the first) and p (the second), with p in the unit interval. The
     complement is the term 1 - p, which the printer writes with a compound p
-    in brackets."""
+    in brackets. `named` holds the words naming the law in the sentence,
+    where `owner` holds a law written below the head of a right side; None
+    for a declaration, which is named by `declaration_identity_text`."""
+    named = named or declaration_identity_text(owner)
     probability = bernoulli_probability(owner)
     if probability is not None:
         complement = T.Sub(T.Number(1), probability)
         return (
-            f"{declaration_identity_text(owner)} gives its subject the value 1 with probability "
+            f"{named} gives its subject the value 1 with probability "
             f"{to_source(probability)} and the value 0 with probability {to_source(complement)}, "
             f"both in its declared set, and {to_source(probability)} lies in [0, 1]"
         )
     written_matrix = weight_matrix_text(owner)
     if written_matrix is not None:
         return (
-            f"each row of {written_matrix}, the matrix {declaration_identity_text(owner)} selects "
+            f"each row of {written_matrix}, the matrix {named} selects "
             f"from, lies in [0, 1] and sums to one"
         )
     lists = weights_of(owner)
@@ -477,7 +1017,7 @@ def weights_condition(owner) -> str:
         "(" + ", ".join(to_source(term) for term in weights) + ")" for weights in lists
     )
     return (
-        f"the weights {written} of {declaration_identity_text(owner)} each lie in [0, 1] and sum "
+        f"the weights {written} of {named} each lie in [0, 1] and sum "
         f"to one"
     )
 
@@ -555,15 +1095,8 @@ def bernoulli_probability(owner):
 
 
 def _check_normal(owner, values, refuse, *, indexed=False, dimension=None, named=None) -> bool:
-    """The conditions of a normal declaration: its mean and covariance have
-    the dimension of its subject; where `values` makes every entry of the
-    covariance a number, a scalar variance is nonnegative and a covariance
-    matrix is symmetric positive semidefinite. For an indexed subject the
-    dimension is `dimension`, the count of its index set at the values: a law
-    written for another number of components, and a named mean or covariance
-    whose value has another size, are refused. `named` names the declaration,
-    or the mixture's component, in the messages of a law of one subject.
-    Returns whether the conditions at numbers were decided."""
+    """The conditions of a normal declaration on the dimension of its mean and
+    covariance and on the covariance; whether those at numbers were decided."""
     term = owner.term
     parts = normal_mean_and_covariance(owner, indexed=indexed)
     if parts is None:
@@ -690,10 +1223,8 @@ def _check_normal(owner, values, refuse, *, indexed=False, dimension=None, named
 
 
 def _check_lognormal(owner, values, refuse, named=None) -> bool:
-    """The condition of a lognormal declaration `LogNormal(μ, σ)`: where
-    `values` makes σ a number, σ is nonnegative. `named` names the
-    declaration, or the mixture's component, in the message. Returns whether
-    it was decided."""
+    """The condition σ ≥ 0 of a lognormal declaration `LogNormal(μ, σ)` where
+    `values` makes σ a number; returns whether it was decided."""
     term = owner.term
     named = named or declaration_text(owner)
     deviation = numeric_value(term.args[1], values)
@@ -710,8 +1241,9 @@ def _check_lognormal(owner, values, refuse, named=None) -> bool:
     return True
 
 
-# the arguments of the four real-parameter families in order, each as the
-# letter of the family's written form and the words naming it in a message
+# the arguments of the four real-parameter families, of `Normal` and of the
+# four operations in order, each as the letter of the written form and the
+# words naming it in a message
 _PARAMETERS = {
     UNIFORM: (("a", "the lower endpoint"), ("b", "the upper endpoint")),
     TRUNCATED_NORMAL: (
@@ -727,15 +1259,31 @@ _PARAMETERS = {
         ("u", "the upper endpoint"),
     ),
     EXTREME_VALUE: (("μ", "the location"), ("s", "the scale")),
+    NORMAL_BY_DEVIATION: (("μ", "the mean"), ("σ", "the standard deviation")),
+    POINT_MASS: (("x", "the point"),),
+    TRUNCATED: (("D", "the law"), ("l", "the lower bound"), ("u", "the upper bound")),
+    SCALED: (("D", "the law"), ("c", "the factor")),
+    STANDARDIZED: (
+        ("D", "the law"),
+        ("m", "the mean of the result"),
+        ("s", "the standard deviation of the result"),
+    ),
+    MEAN_ONE: (("D", "the law"),),
 }
-# the condition on the parameters of each of the four families, the
-# sentence `parameter_condition` completes with the written arguments, one
+# the condition on the numbers of each of the four families, of `Normal`,
+# of `PointMass` and of the three operations that take numbers: the sentence
+# `parameter_condition` completes with the written arguments, one
 # `letter = term` per position
 _DOMAIN_CONDITIONS = {
     UNIFORM: "a < b, with {0} and {1}, both finite",
     TRUNCATED_NORMAL: "σ > 0 and l < u, with {0} and {1} finite, {2} and {3}",
     TRUNCATED_LOGNORMAL: "σ > 0 and 0 ≤ l < u, with {0} and {1} finite, {2} and {3}",
     EXTREME_VALUE: "s > 0, with {0} and {1}, both finite",
+    NORMAL_BY_DEVIATION: "σ > 0, with {0} and {1}, both finite",
+    POINT_MASS: "x is finite, with {0}",
+    TRUNCATED: "l < u, with {1} and {2}",
+    SCALED: "c > 0, with {1} finite",
+    STANDARDIZED: "s > 0, with {1} and {2}, both finite",
 }
 
 
@@ -757,60 +1305,31 @@ def _check_uniform(owner, values, refuse, named) -> bool:
     return True
 
 
-def _check_truncated_normal(owner, values, refuse, named) -> bool:
-    """The conditions of `TruncatedNormal(μ, σ, l, u)`: a finite real mean, a
-    finite positive standard deviation, and extended-real endpoints in order,
-    l < u, so that `-inf` and `inf` are admitted as endpoints and two equal
-    endpoints, infinite ones included, are refused. Returns whether they were
-    decided."""
+def _check_truncated(owner, values, refuse, named) -> bool:
+    """The conditions of `TruncatedNormal(μ, σ, l, u)`, finite real μ, finite
+    σ > 0 and extended-real l < u, and of `TruncatedLogNormal(μ, σ, l, u)`,
+    which takes 0 ≤ l < u; returns whether they were decided."""
+    fun = owner.term.fun
+    form = _written_form(fun)
     mean = _real_argument(owner, 0, values, refuse, named)
     deviation = _real_argument(owner, 1, values, refuse, named)
     if deviation is not None and not deviation > 0:
+        letter, words = _PARAMETERS[fun][1]
         refuse(
             "distribution-domain",
             owner.address,
-            f"{named} has the standard deviation σ = "
+            f"{named} has {words} {letter} = "
             f"{_value_text(owner.term.args[1], deviation)}, which is not positive; "
-            f"`TruncatedNormal(μ, σ, l, u)` takes σ > 0",
+            f"`{form}` takes {letter} > 0",
         )
     lower = _real_argument(owner, 2, values, refuse, named, endpoint=True)
     upper = _real_argument(owner, 3, values, refuse, named, endpoint=True)
-    if lower is not None and upper is not None and not lower < upper:
-        refuse(
-            "distribution-domain",
-            owner.address,
-            f"{named} has the truncation endpoints l = {_value_text(owner.term.args[2], lower)} "
-            f"and u = {_value_text(owner.term.args[3], upper)}, which are not in order; "
-            f"`TruncatedNormal(μ, σ, l, u)` takes l < u",
-        )
-    return None not in (mean, deviation, lower, upper)
-
-
-def _check_truncated_lognormal(owner, values, refuse, named) -> bool:
-    """The conditions of `TruncatedLogNormal(μ, σ, l, u)`: a finite real mean
-    and a finite positive standard deviation of the logarithm, and endpoints
-    of the draw in order with the lower one nonnegative, 0 ≤ l < u, so that
-    `0` is admitted as the lower endpoint and `inf` as the upper, two equal
-    endpoints are refused, and a negative lower endpoint, `-inf` included, is
-    refused, since the draw is positive. Returns whether they were decided."""
-    mean = _real_argument(owner, 0, values, refuse, named)
-    deviation = _real_argument(owner, 1, values, refuse, named)
-    if deviation is not None and not deviation > 0:
-        refuse(
-            "distribution-domain",
-            owner.address,
-            f"{named} has the standard deviation of the logarithm σ = "
-            f"{_value_text(owner.term.args[1], deviation)}, which is not positive; "
-            f"`TruncatedLogNormal(μ, σ, l, u)` takes σ > 0",
-        )
-    lower = _real_argument(owner, 2, values, refuse, named, endpoint=True)
-    upper = _real_argument(owner, 3, values, refuse, named, endpoint=True)
-    if lower is not None and lower < 0:
+    if fun == TRUNCATED_LOGNORMAL and lower is not None and lower < 0:
         refuse(
             "distribution-domain",
             owner.address,
             f"{named} has the lower endpoint l = {_value_text(owner.term.args[2], lower)}, "
-            f"which is negative; `TruncatedLogNormal(μ, σ, l, u)` takes 0 ≤ l < u, the draw "
+            f"which is negative; `{form}` takes 0 ≤ l < u, the draw "
             f"being positive, with 0 for no lower bound",
         )
     if lower is not None and upper is not None and not lower < upper:
@@ -819,7 +1338,7 @@ def _check_truncated_lognormal(owner, values, refuse, named) -> bool:
             owner.address,
             f"{named} has the truncation endpoints l = {_value_text(owner.term.args[2], lower)} "
             f"and u = {_value_text(owner.term.args[3], upper)}, which are not in order; "
-            f"`TruncatedLogNormal(μ, σ, l, u)` takes l < u",
+            f"`{form}` takes l < u",
         )
     return None not in (mean, deviation, lower, upper)
 
@@ -829,19 +1348,35 @@ def law_support(owner, values):
     arguments, as a `truncation.Support`, where the package knows it: for a
     truncated lognormal whose four arguments are numbers that satisfy its
     conditions, the interval [l, u] of the draw, open at a lower endpoint 0
-    and at an upper endpoint inf (AMD-SG-036 §4). None for another family,
+    and at an upper endpoint inf. `Truncated(LogNormal(μ, σ), l, u)` has the
+    support of `TruncatedLogNormal(μ, σ, l, u)`. None for another law,
     a mixture with a truncated component included, and where a number is
     missing."""
-    term = owner.term
-    if not (isinstance(term, T.Call) and term.fun == TRUNCATED_LOGNORMAL and len(term.args) == 4):
+    arguments = _truncated_lognormal_arguments(owner.term)
+    if arguments is None:
         return None
-    numbers = [numeric_value(argument, values) for argument in term.args]
+    numbers = [numeric_value(argument, values) for argument in arguments]
     if any(number is None for number in numbers):
         return None
     mean, deviation, lower, upper = numbers
     if math.isinf(mean) or math.isinf(deviation) or not deviation > 0 or not 0 <= lower < upper:
         return None
     return truncation.support(lower, upper)
+
+
+def _truncated_lognormal_arguments(term):
+    """The four arguments μ, σ, l and u of a truncated lognormal law, written
+    `TruncatedLogNormal(μ, σ, l, u)` or `Truncated(LogNormal(μ, σ), l, u)`;
+    None for another term."""
+    if not isinstance(term, T.Call):
+        return None
+    if term.fun == TRUNCATED_LOGNORMAL and len(term.args) == 4:
+        return tuple(term.args)
+    if term.fun == TRUNCATED and len(term.args) == 3:
+        inner = term.args[0]
+        if isinstance(inner, T.Call) and inner.fun == LOGNORMAL and len(inner.args) == 2:
+            return (*inner.args, *term.args[1:])
+    return None
 
 
 def _check_extreme_value(owner, values, refuse, named) -> bool:
@@ -859,29 +1394,18 @@ def _check_extreme_value(owner, values, refuse, named) -> bool:
     return location is not None and scale is not None
 
 
-def _real_argument(owner, position, values, refuse, named, *, endpoint=False):
-    """The number the argument at `position` of a uniform, truncated normal or
-    type-I extreme-value call takes at `values`, or None where the argument
-    has no number at `values`. An argument that reads a parameter `values`
-    does not bind keeps its condition until a calibration binds it. An
-    argument that is a call or any other term outside the arithmetic
-    `numeric_value` evaluates, or that reads a state, a control or a parent
-    shock, keeps its condition as the obligation
-    distribution-parameters-in-domain, which no calibration decides.
-    Refused under the rule distribution-domain: a tuple; a name bound to a
-    value that is no real number, a list or a boolean; arithmetic of valued
-    names that has no number, a division by zero, a power with no real value
-    or a power beyond the floating-point range; the number NaN, as
-    `inf - inf` gives; and an infinite number, except at a truncation
-    endpoint (`endpoint`). `inf`, `∞` and `-inf` are numbers. The binder
-    refuses a value that is no real number for a parameter declared on a
-    real set before this check is made, so the refusal of such a bound value
-    here decides only a value that reaches this function by another path."""
+def _real_argument(owner, position, values, refuse, named, *, endpoint=False, strict=True):
+    """The number the argument at `position` of a real-parameter family's call
+    takes at `values`, or None where it has none or is refused. With `strict`
+    False, a tuple argument and a name whose value is no real number give
+    None without a refusal."""
     call = owner.term
     term = call.args[position]
     letter, words = _PARAMETERS[call.fun][position]
     form = _written_form(call.fun)
     if isinstance(term, T.Tuple):
+        if not strict:
+            return None
         refuse(
             "distribution-domain",
             owner.address,
@@ -890,12 +1414,18 @@ def _real_argument(owner, position, values, refuse, named, *, endpoint=False):
         )
         return None
     names = _names_read(term)
+    # a term outside the arithmetic `numeric_value` evaluates keeps its
+    # condition as the obligation distribution-parameters-in-domain
     if names is None:
         return None
     if any(name not in values for name in names):
         return None
+    # the binder refuses earlier a value that is no real number for a parameter
+    # declared on a real set; this loop refuses one that comes by another path
     for name in sorted(names):
         if _number_of(values[name]) is None:
+            if not strict:
+                return None
             refuse(
                 "distribution-domain",
                 owner.address,
@@ -933,13 +1463,8 @@ def _real_argument(owner, position, values, refuse, named, *, endpoint=False):
 
 
 def _value_action(term, noun, held):
-    """The action of a condition that the number of `term` fails, `noun`
-    what the term is, `a weight`, and `held` the condition in words, `lies
-    in the unit interval`. A term written as a number is replaced in the
-    declaration, `Write a weight that lies in the unit interval in place of
-    1.5`; a term that reads parameters is given a value in the calibration
-    file, `Give π a value in the calibration file at which 1 - π lies in the
-    unit interval`, so that the term as written tells the two files apart."""
+    """The action of a condition that the number of `term` fails, `noun` what
+    the term is and `held` the condition in words."""
     names = sorted(_names_read(term) or ())
     written = to_source(term)
     if not names:
@@ -967,12 +1492,8 @@ def _written_form(family):
 
 
 def _scalar_laws(owner, text=None):
-    """The calls of a family in `SCALAR_FAMILIES` a declaration writes, each
-    as a declaration of its own with the words naming it in a message: the
-    declaration itself with None where its term is such a call, the
-    declaration's words then standing, and each such component of a mixture
-    with the words `the <family> component of the <family> declaration …`,
-    the declaration named by `text`, `declaration_text` where none is given."""
+    """The calls of a family in `SCALAR_FAMILIES` that `owner` writes, each as
+    a declaration with the words naming it, None where it is `owner` itself."""
     for call in _family_calls(owner.term):
         if call.fun not in SCALAR_FAMILIES:
             continue
@@ -1030,30 +1551,101 @@ def product_law(term) -> bool:
 
 
 def parameter_condition(owner) -> str | None:
-    """The condition on the parameters of each uniform, truncated normal and
-    type-I extreme-value law a declaration writes, as the declaration or as
-    a component of a mixture, whose arguments are not all numbers: the
-    sentence of the obligation `distribution-parameters-in-domain` the fold
-    records, decided at the calibration by `check_family_conditions`. The
-    parameters of `Uniform(a_y, b_y)` lie in the family's domain where
-    a < b, with a = a_y and b = b_y, both finite. None where every such law's
-    arguments are numbers, or the declaration writes none."""
+    """The conditions a declaration states that the fold records under
+    `distribution-parameters-in-domain`, as one sentence, in the order the
+    file writes the laws. Two kinds of condition enter it.
+
+    The condition on the numbers of each uniform, truncated normal,
+    truncated lognormal and type-I extreme-value law, of each `Normal(μ, σ)`
+    and `PointMass(x)`, and of each `Truncated(D, l, u)`, `Scaled(D, c)` and
+    `Standardized(D, m, s)` that a declaration writes, as the declaration or
+    within it, whose numbers are not all written as numbers. The calibration
+    decides the condition where its values make them numbers
+    (`check_family_conditions`), and the condition stays to hold at each
+    value of a state or a shock that an argument reads: the parameters of
+    `Uniform(a_y, b_y)` lie in the family's domain where a < b, with
+    a = a_y and b = b_y, both finite; the numbers of
+    `Truncated(D, ψ_min, ψ_max)` satisfy l < u, with l = ψ_min and
+    u = ψ_max.
+
+    The condition defined by an integral of each truncation, standardization
+    and scaling to mean one, whatever its arguments, which the package never
+    decides: D(A) > 0 for `Truncated(D, l, u)`, with A the interval from l
+    to u; a finite mean and a finite, positive variance of D for
+    `Standardized(D, m, s)`; and a positive draw with probability one and a
+    finite mean for `MeanOne(D)`. Each names the law it concerns. The
+    condition on the numbers of an operation comes before the condition
+    defined by its integral.
+
+    None where the declaration states neither kind."""
     clauses = []
-    for law, named in _scalar_laws(owner, declaration_identity_text):
-        call = law.term
-        if call.fun not in REAL_PARAMETER_FAMILIES:
-            continue
-        if all(numeric_value(argument, {}) is not None for argument in call.args):
-            continue
-        written = [
-            f"{letter} = {to_source(argument)}"
-            for argument, (letter, _) in zip(call.args, _PARAMETERS[call.fun])
-        ]
-        clauses.append(
-            f"the parameters of {named or declaration_identity_text(owner)} lie in the "
-            f"family's domain: " + _DOMAIN_CONDITIONS[call.fun].format(*written)
-        )
+    for call in _family_calls(owner.term):
+        condition = _DOMAIN_CONDITIONS.get(call.fun)
+        letters = _PARAMETERS.get(call.fun, ())
+        # the numbers of an operation follow the law it changes
+        numbers = call.args[1:] if call.fun in OPERATIONS else call.args
+        if (
+            condition is not None
+            and len(call.args) == len(letters)
+            and any(numeric_value(argument, {}) is None for argument in numbers)
+        ):
+            named = _law_identity_text(owner, call)
+            written = [
+                f"{letter} = {to_source(argument)}"
+                for argument, (letter, _) in zip(call.args, letters)
+            ]
+            lead = (
+                f"the numbers of {named} satisfy: "
+                if call.fun in OPERATIONS
+                else f"the parameters of {named} lie in the family's domain: "
+            )
+            clauses.append(lead + condition.format(*written))
+        if call.fun in _INTEGRAL_CONDITION_OPERATIONS and call.args:
+            clauses.append(_integral_condition(owner, call))
     return "; ".join(clauses) or None
+
+
+def _law_identity_text(owner, call):
+    """The words naming the call `call` of the declaration `owner` in the
+    sentence of an obligation: the declaration where the call is its right
+    side, a component of the mixture the declaration writes, and otherwise
+    the law as the file writes it within the declaration."""
+    head = owner.term
+    if call is head:
+        return declaration_identity_text(owner)
+    if (
+        isinstance(head, T.Call)
+        and head.fun == MIXTURE
+        and any(
+            isinstance(pair, T.Tuple) and len(pair.items) == 2 and pair.items[1] is call
+            for pair in head.args
+        )
+    ):
+        return _component_text(owner, call, declaration_identity_text)
+    return f"the law {to_source(call)} within {declaration_identity_text(owner)}"
+
+
+def _integral_condition(owner, call):
+    """The condition defined by an integral of the operation `call` within the
+    declaration `owner`, in words: the law it concerns, the condition, and the
+    law D the operation changes, with the numbers the condition reads."""
+    law = to_source(call.args[0])
+    concerned = f"the law {to_source(call)} of {declaration_identity_text(owner)}"
+    if call.fun == TRUNCATED:
+        lower, upper = (to_source(argument) for argument in call.args[1:3])
+        return (
+            f"{concerned} satisfies D(A) > 0, with D = {law} and A = {{x ∈ Z : l ≤ x ≤ u}}, "
+            f"Z the set of D, l = {lower} and u = {upper}"
+        )
+    if call.fun == STANDARDIZED:
+        return (
+            f"{concerned} satisfies: D has a finite mean and a finite, positive variance, "
+            f"with D = {law}"
+        )
+    return (
+        f"{concerned} satisfies: X > 0 with probability one and D has a finite mean, with "
+        f"D = {law} and X a draw of D"
+    )
 
 
 class MeanAndCovariance(NamedTuple):
@@ -1319,7 +1911,9 @@ def _specialize_family(term, values, domains, set_terms, functions, formals, ref
             )
             substituted = T.Call(node.fun, terms)
             if node.fun in SCALAR_FAMILIES and any(
-                not real_arguments(value, finite=node.fun in (NORMAL, LOGNORMAL))
+                not real_arguments(
+                    value, finite=node.fun in (NORMAL, LOGNORMAL, NORMAL_BY_DEVIATION)
+                )
                 for value in arguments
             ):
                 refuse(
@@ -1441,8 +2035,7 @@ def _specialize_family(term, values, domains, set_terms, functions, formals, ref
 
 def _names_read(term):
     """The names an arithmetic term of numbers and named constants reads, the
-    terms `numeric_value` evaluates; None where the term holds any other
-    node, such as a call, a field or a selection."""
+    terms `numeric_value` evaluates; None where it holds any other node."""
     if isinstance(term, T.Number):
         return frozenset()
     if isinstance(term, T.Sym) and isinstance(term.symbol, T.Constant):

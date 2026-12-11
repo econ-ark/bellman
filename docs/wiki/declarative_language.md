@@ -111,7 +111,9 @@ subjects are software specification languages (TLA+, Alloy, Event-B); the
 characterization applies equally to a model file whose equations are
 constraints on functions.
 
-## What is declared, and what is supplied separately
+<a id="what-is-declared-and-what-is-supplied-separately"></a>
+
+## Declaration and separate realization
 
 Stan is the published case closest to the separation of a semgraph from its
 numerical realization. The Stan Reference Manual (Stan Development Team 2025,
@@ -205,8 +207,8 @@ economists have used.
 
 A stage file may contain both a declaration and the lines of a method that
 realize it, and the mark **`!doc`** tells the two apart. The policy block of the
-consumption stage `cons.bl` states the choice as a maximization over the
-feasible set,
+consumption stage `cons_obs.bl` of the portfolio-choice application states the
+choice as a maximization over the feasible set,
 
 ```
 c = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[>])   :: [id=optimality, !doc]
@@ -215,9 +217,10 @@ c = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[>])   :: [id=optimality, !doc]
 The mark `!doc` identifies the declarative statement of what the control is, the
 mathematical definition of the object; it is neither documentation to be
 skipped nor an implementation detail. The other lines of the block, the
-inverse Euler inequality with its clause, the endogenous-grid line and the
-identification `c = c[>]`, are one realization of that statement by a
-method, the endogenous grid method. The file thus reads as the economist
+multiplier line `μ[>] : ℝ₊ ⟂ a >= 0` with its complementary-slackness clause,
+the inverse Euler line, the endogenous-grid line and the identification
+`c = c[>]`, are one realization of that statement by a method, the
+endogenous grid method. The file thus reads as the economist
 writes the problem, a maximization subject to a feasibility constraint, with
 the numerical method's lines recognizable as a realization of it. The card
 of the policy [[builder]] prints the `!doc` line under `Declared` and the
@@ -235,7 +238,9 @@ whose output is the set of maximizing policies, and a numerical method bound
 to the row makes the selection
 ([operations](../Bellman-Sym/reference/operations.md#argmax)).
 
-## What declaring does not settle
+<a id="what-declaring-does-not-settle"></a>
+
+## Limits of a declaration
 
 Declaring a meaning leaves the behavior of a computation open, in two
 directions. First, two texts with one [[semantics|denotation]] can compute differently. The
@@ -278,20 +283,25 @@ numerical primitives, not a model-specification language". A stage file kept
 as abstract syntax can be read by more than one interpretation, of which the
 semgraph is the first.
 
-## Where the design looks procedural
+<a id="where-the-design-looks-procedural"></a>
+
+## Procedural features of the design
 
 Three features of the design look procedural; the documents state the
 following about each.
 
 1. **The order of the bindings.** A [[stage|stage version]] is the [[stage|stage occurrence]]
    as it stands after elaboration or after one of its three bindings, the
-   [[calibration]], the methods and the settings. Methodization precedes
-   configuration, because the methods name the settings, and calibration
-   may come at any point; each binding adds to the stage occurrence it is
-   called on and returns that stage
-   ([The binding verbs](../Bellman-Sym/API/stage/09-binding-verbs.md) §§1 and 3;
+   [[calibration]], the methods and the settings. The three layering steps
+   are taken in one order: parameterization, methodization and
+   settingization. Parameterization comes first, because the parameter
+   values complete the economic problem before the numerical choices are
+   made, and settingization follows methodization, because the methods name
+   the settings. Each layering step returns a new stage version and leaves
+   the stage it is applied to unchanged
+   ([The layering steps](../Bellman-Sym/API/stage/09-binding-verbs.md) §§1 and 3;
    [[specified_stage|specified stage]]).
-2. **Statement order within a block.** The boxes of a builder are emitted in
+2. **Statement order within a block.** The boxes of a builder are constructed in
    the order the terms nest them, and a builder's card lists its operations
    in the order of application, each after every operation whose output it
    reads ([operations](../Bellman-Sym/reference/operations.md) §1).
@@ -310,7 +320,7 @@ following about each.
 - [[syntax]] and [[statement]]: the concrete and abstract forms of what is declared, and the `!doc` mark.
 - [[referential_transparency|Referential transparency]] and [[ffp|Functional programming and FFP]]: substitution of equals, and Backus's functional style.
 - [[initial_algebra|Initial algebra]]: the algebraic form of compositional meaning.
-- [[specified_stage|Specified stage]]: the stage after methods, settings and parameter values are attached.
+- [[specified_stage|Specified stage]]: the stage after parameter values, methods and settings are attached.
 - [Workflow](../overview/06-workflow.md) §1: the workflow in which the declaration is the first step.
 
 ## References

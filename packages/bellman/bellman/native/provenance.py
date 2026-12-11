@@ -1,6 +1,6 @@
 """The provenance of a stage version: the description of each source it was
 elaborated or bound from, with the SHA-256 digest of what was loaded; the
-record a binding verb adds, which holds the provenance before it as its
+record a binding operator adds, which holds the provenance before it as its
 parent; the versions of the package and of its grammar files; and the source
 file a version names in a refusal.
 """
@@ -19,11 +19,11 @@ from bellman.native.frozen import freeze
 
 
 def binding_provenance(stage, operation, source, loaded):
-    """The provenance of the version a binding verb makes. `operation` is the
-    verb, `methodize`, `configure` or `calibrate`; the record holds it, the
-    description of the verb's source, the sources of every binding so far
-    and the provenance of `stage` as its parent. The values bound are held in
-    the bindings alone, and the provenance holds their digest only."""
+    """The provenance of the version a binding operator makes. `operation` is
+    the operator, `methodize`, `configure` or `calibrate`; the record holds it,
+    the description of the operator's source, the sources of every binding so
+    far and the provenance of `stage` as its parent. The values bound are held
+    in the bindings alone, and the provenance holds their digest only."""
 
     names = {"methodize": "methods", "configure": "settings", "calibrate": "calibration"}
     if operation not in names:
@@ -32,8 +32,8 @@ def binding_provenance(stage, operation, source, loaded):
     description = source_description(loaded, supplied)
     sources = dict(stage.provenance.get("sources", {}))
     name = names[operation]
-    # A source recorded before elaboration, where the verb is given a mapping
-    # and no path, keeps its path or origin in the new description. The
+    # A source recorded before elaboration, where the operator is given a
+    # mapping and no path, keeps its path or origin in the new description. The
     # methods of a version are no binding: the additions its provenance
     # records say whether methodize has read a selection into it.
     unbound = (
@@ -87,11 +87,8 @@ def source_description(loaded, supplied=None):
 
 
 def _source_value(value):
-    """The tagged form of a source value that the digest is computed from:
-    each value tagged with its kind, a float and a bytes value in hexadecimal
-    form, a mapping with its string keys sorted, a set with its items sorted.
-    A value of another type is refused, and no conversion a value defines for
-    itself is called."""
+    """The tagged form of a source value that the digest is computed from,
+    each value tagged with its kind; a value of another type is refused."""
     if value is None:
         return ["none"]
     if type(value) in (str, bool, int):

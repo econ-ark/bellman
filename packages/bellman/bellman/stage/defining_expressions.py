@@ -2,49 +2,11 @@
 what a wire denotes, what an operator and a definition denote, and the names
 a card, a kernel and a drawing give the wires, the measures and the results.
 
-The expressions name mathematical functions and laws, not numerical methods.
-Their restricted domains state requirements; construction proves no analytic
-closure theorem. No expression is retained on the stage or recovered from text.
-
-The expression a wire denotes (`wire_expression`) is read from the rows of the
-native semgraph that produce it: the query expands the generated intermediate
-wires and stops at the evaluated fields and the authored function names, and
-the rules and the residual lines an operation declares on its output are read
-from the same row (`wire_rules`, `wire_residual_rules`). It adds no expression
-field to the stage or a graph; an answer is kept in the version's own cache of
-derived answers.
-
-The derived records are made by the named operations on terms of
-`term_operations` (AMD-SG-034 §2 item 0a; AMD-SG-035 §3), composed: substitute
-a variable (`S.substitute`), apply a function at a point, restrict a domain,
-compose two maps, and the residual, the slack and the Kuhn–Tucker system of a
-relation and its bound; this module adds the reading of a declaration by its
-identity (`declared_set_of`), the reading of a line at the point
-(`line_at_point`) and the relation a row of candidate statements holds
-there, the conjunction of its members so read (`system_relation`). A short
-form of §4 is one such composition, and no derivation branches on the shape
-of a particular stage.
-
-A row is read by its kind after two tests (`grains.is_relation`): an
-`Argmax` row by the definition of its kind, and a row whose output is its
-own unknown by the one relation definition, `RELATION`, unless its relation
-holds an explicit side (`grains.explicit_side`), which the row maps by the
-definition of its kind, the relation standing as its rule.
-
-A candidate line written with a clause, `c[>] <= 𝑑𝑢𝑖𝑛𝑣(dV[>]) ⟂ a >= 0`,
-admits at each saving the set of values its clause admits, read by the
-regions of its Kuhn–Tucker condition (`ranges.clause_regions`): one value
-where the bound is slack and a segment where it binds. Its output carries a
-correspondence (`WireTable.carries_correspondence`), and so does every
-output an aggregation or a pullback forms by reading it at its point, each
-taking the values its map gives at the admitted values. The identification
-`c = c[>]` then ranges over the admitted pairs, the grid line read at each
-admitted value, and the residual of a joint solve that is the difference
-between a control and such a candidate is read as the control's membership
-in the candidate's values. Where the rules of a row read the outputs of a
-law of motion that writes several coordinates, they read them by the
-coordinates' names, and the row states the law's line once under `where`
-(`law_outputs_read`).
+Each expression names mathematical functions and laws, not numerical methods,
+and is composed of the operations of `term_operations`. A row is read by its
+kind, except that a row whose output is its own unknown and whose relation
+holds no explicit side is read by `RELATION`. The candidate of a line written
+with a clause carries a correspondence, the values its clause admits.
 """
 
 from __future__ import annotations
@@ -57,19 +19,22 @@ from discopy.frobenius import Bubble
 from bellman.display.cards import Rule
 from bellman.display.drawing import drawn_sorts
 from bellman.distributions.families import (
+    EXPONENTIAL,
     FAMILY_ARGUMENTS,
-    LOGNORMAL,
     MIXTURE,
     NORMAL,
+    NORMAL_BY_DEVIATION,
+    OPERATIONS,
+    POINT_MASS,
     SCALAR_FAMILIES,
-    TRUNCATED_LOGNORMAL,
+    SCALED,
+    is_law_expression,
     product_law,
 )
 from bellman.fold.block_lines import (
     blocks_in_file_order,
     fields_of,
     marked_inputs_of,
-    perches_of,
 )
 from bellman.fold.conditions import distribution_formal_fields
 from bellman.fold.stage_names import StageNames, branches_of
@@ -77,6 +42,7 @@ from bellman.fold.wire_terms import (
     defined_field,
     is_wire_symbol,
     label_case,
+    term_nodes,
     wire_symbol,
     wires_read,
 )
@@ -88,18 +54,21 @@ from bellman.native.labels import (
     function_name,
     is_wiring,
     italic,
+    perch_of_name,
     wire_spelling,
 )
 from bellman.native.predicates import And, Compare, Complementarity, Member, Not, Or
-from bellman.native.versions import kept_answer
+from bellman.native.versions import kept_answer, stored
 from bellman.refusals import NotConstructed
 from bellman.stage.boxes import builder_rows_of, row_of
 from bellman.stage.carriers import (
     coordinate_bindings,
     coordinate_domain,
     declared_set_term,
+    definition_kernel,
     definition_type,
     joint_name,
+    law_labels,
     policy_carrier,
     product,
     resolve_set,
@@ -117,7 +86,10 @@ from bellman.stage.kernel_records import (
     aggregator_kernel,
     derivative_term_of_field,
     distribution_arguments,
+    edge_mark,
+    law_names,
     law_of_motion_kernel,
+    marked_field,
     spelling,
     stems_of,
 )
@@ -126,21 +98,24 @@ from bellman.stage.term_operations import (
     SIGN,
     apply_at,
     component,
-    compose,
     kuhn_tucker,
+    measure_at_set,
+    membership_as_conditions,
     reduced,
     reference_term,
     relation_of,
     restrict,
     tuple_term,
 )
+from bellman.syntax import layout
 from bellman.syntax import terms as T
 from bellman.syntax.vocabulary import CONTINUATION, PERCH_MARK, SHCK, VALUE_ROLES
+from bellman.syntax.walk import nodes
 from bellman.typing import typed_expressions as S
 from bellman.typing.line_unknowns import maximand
 from bellman.typing.primitive_definitions import (
-    PRIMITIVE_DEFINITIONS,
     bound_variable,
+    exponential_law,
     instantiated_definition,
     measurable_sets,
     point_mass,
@@ -171,11 +146,7 @@ def wire_expression(stage, sort_or_identity, *, expand=False, explicit=False):
     instead, `a ↦ 𝑑𝑢𝑖𝑛𝑣(𝑑𝑉≻(a))`, the requested wire's alone.
     """
     rendering, producers = _producer_index(stage)
-    sort = (
-        rendering.sort_of(sort_or_identity)
-        if isinstance(sort_or_identity, Identity)
-        else sort_or_identity
-    )
+    sort = _sort(rendering, sort_or_identity)
     if not hasattr(sort, "identity"):
         raise TypeError("wire_expression requires a native wire sort or identity")
     memo = {}
@@ -236,7 +207,7 @@ def wire_expression(stage, sort_or_identity, *, expand=False, explicit=False):
 
 def wire_rules(stage, sort_or_identity):
     """The rules the operation that writes a wire declares on it, each a
-    `Rule` at the point (AMD-SG-034 §4 item 3): the relation a row whose
+    `Rule` at the point: the relation a row whose
     output is its own unknown states, an inequality with its clause, the
     grid relation of the identification on its image or a solve head; the
     membership an `Argmax` row states and the properties attached to its
@@ -248,11 +219,7 @@ def wire_rules(stage, sort_or_identity):
     declared carrier with its feasibility; every other wire holds none
     (`output_rules`)."""
     rendering, producers = _producer_index(stage)
-    sort = (
-        rendering.sort_of(sort_or_identity)
-        if isinstance(sort_or_identity, Identity)
-        else sort_or_identity
-    )
+    sort = _sort(rendering, sort_or_identity)
 
     def compute():
         current, held = sort, producers.get(sort.identity)
@@ -263,26 +230,40 @@ def wire_rules(stage, sort_or_identity):
             current = inputs[tuple(o.identity for o in outputs).index(current.identity)]
             held = producers.get(current.identity)
         if held is None:
-            return own
-        return tuple(output_rules(stage, held[0], current, held[1], held[2])) + own
+            return _with_law_names(stage, own)
+        return _with_law_names(
+            stage, tuple(output_rules(stage, held[0], current, held[1], held[2])) + own
+        )
 
     return kept_answer(stage, ("wire-rules", sort.identity), compute)
 
 
+def _with_law_names(stage, rules):
+    """`rules`, each holding the printed name of each law of motion of the
+    stage (`kernel_records.law_names`), by which it prints a law, `𝑔≻`."""
+    return tuple(dataclasses.replace(rule, laws=law_names(stage)) for rule in rules)
+
+
 def wire_residual_rules(stage, sort_or_identity):
     """The lines an unnamed input of a solve is made from, one `Rule` per
-    residual (AMD-SG-034 §4 item 9); empty on every other wire."""
+    residual; empty on every other wire."""
     rendering, _ = _producer_index(stage)
-    sort = (
+    sort = _sort(rendering, sort_or_identity)
+    return kept_answer(
+        stage,
+        ("wire-lines", sort.identity),
+        lambda: _with_law_names(stage, residual_rules(stage, sort)),
+    )
+
+
+def _sort(rendering, sort_or_identity):
+    """The native wire sort of `sort_or_identity`, read from the wire table
+    `rendering` where it is an identity."""
+    return (
         rendering.sort_of(sort_or_identity)
         if isinstance(sort_or_identity, Identity)
         else sort_or_identity
     )
-
-    def compute():
-        return residual_rules(stage, sort)
-
-    return kept_answer(stage, ("wire-lines", sort.identity), compute)
 
 
 # --- the producer of a wire ---
@@ -339,10 +320,8 @@ def _one_step(stage, row, inputs, outputs, output, *, explicit=False):
 
 
 def _named_boundary(sort, row):
-    """Whether a wire is its own reference in a defining expression, not
-    expanded into its producer's equation: a field, a measure, the output of
-    an Evaluation, an operation's result, and a function, a choice or an
-    alias that is no composite with the law of motion."""
+    """Whether the wire `sort` is its own reference in a defining expression,
+    not expanded into the equation of its producer `row`."""
     identity = sort.identity
     if identity.kind == "field":
         return True
@@ -357,16 +336,14 @@ def _named_boundary(sort, row):
         # holds its equation over its input wires and copies no producer's
         # term; a card prints the reference by the producer's row
         return True
+    # a function, choice or alias that is no composite with the law of motion
     return identity.kind in ("function", "choice", "alias") and identity.mark != "g"
 
 
 def _passed(row, identity):
-    """The input an Aggregation's output is the identity on: the map the
-    record holds for that output is the input's own wire symbol, as a merged
-    G writes for the component it leaves alone (`_paired_segment`) and the
-    block's outside aggregation writes for a line whose term is one bare
-    wire; None for every other output, and for every output of a relation,
-    whose map is no equation of its output (`grains.is_relation`)."""
+    """The input that the output `identity` of an Aggregation is the identity
+    on, its map being the input's own wire symbol; None otherwise."""
+    # the map of a relation is no equation of its output
     if (
         row is None
         or row.kind != "Aggregation"
@@ -385,16 +362,11 @@ def _passed(row, identity):
 
 def operator_expression(stage, box, row):
     """The shared primitive definition at this occurrence's declared data."""
-    return _operator_expression(stage, row, tuple(box.dom.inside), tuple(box.cod.inside))
-
-
-def _operator_expression(stage, row, inputs, outputs):
-    """The primitive definition on explicitly supplied native wire sorts."""
+    inputs, outputs = tuple(box.dom.inside), tuple(box.cod.inside)
     components = _operator_components(stage, row, inputs, outputs)
     if isinstance(components, S.Unresolved):
         return components
     pack, bodies, guards = components
-    outputs = tuple(outputs)
     result = product(wire_type(stage, sort).carrier for sort in outputs)
     guards = tuple(guards) + (Member(tuple_term(bodies), result),)
     domain = T.Comprehension(pack.variable, pack.domain, guards) if guards else pack.domain
@@ -402,16 +374,8 @@ def _operator_expression(stage, row, inputs, outputs):
 
 
 def _operator_components(stage, row, inputs, outputs, *, explicit=False):
-    """The component formulas and guards shared by an operator and its wires:
-    the binding of the operator's inputs as one pack, the formula of each
-    output and the guards under which the formulas hold, from the step of
-    the row's reading: an `Argmax` by its definition, a row whose output is
-    its own unknown and whose relation holds no explicit side by the one
-    relation definition, and every other row, a relation with an explicit
-    side included, by its kind; a kind no step reads, and an expectation
-    whose input is not mapped, answer `Unresolved`. With `explicit`, the
-    candidate of a line written with a clause is its explicit side and not
-    the set its clause admits (`_aggregation_components`)."""
+    """The binding of the inputs as one pack, the formula of each output and
+    the guards of `row`, read by its kind or by `RELATION`, or `Unresolved`."""
     ctx = StageNames(stage)
     inputs, outputs = tuple(inputs), tuple(outputs)
     owner = row.identity
@@ -437,7 +401,7 @@ def _operator_components(stage, row, inputs, outputs, *, explicit=False):
         parts = _expectation_components(ctx, row, inputs, outputs, references)
     elif row.kind == "Evaluation":
         parts = ((given,), ())
-    elif row.kind in ("Pushforward", "PolicyInsertion", "DistributionExtension"):
+    elif row.kind in ("Pushforward", "PolicyInsertion", "ShockDraw"):
         parts = _forward_components(ctx, row, inputs, outputs, references)
     else:
         return S.Unresolved(owner, "instantiated " + row.kind + " definition")
@@ -449,18 +413,14 @@ def _operator_components(stage, row, inputs, outputs, *, explicit=False):
 
 def _one_formula(held):
     """The one formula and the guard of an `Argmax` or of a relation, as the
-    component formulas and guards of its operator; an `Unresolved` formula
-    stands as the one formula."""
+    component formulas and guards of its operator."""
     body, guard = held
     return (body,), (() if guard is None else (guard,))
 
 
 def _pullback_components(ctx, row, inputs, outputs, types, references):
     """The formula and the guard of each output of a pullback: the input
-    function pulled back along the law of motion, held as the composition
-    with the law or with its section at a label, by reference, and at the
-    policy with the law at the policy written out as a map of the point,
-    `m_d ↦ 𝑔≻(m_d, 𝑐(m_d))` (RL14)."""
+    function pulled back along the law of motion."""
     bodies, guards = [], []
     for n, output in enumerate(outputs):
         source = inputs[n]
@@ -479,9 +439,9 @@ def _pullback_components(ctx, row, inputs, outputs, types, references):
         # the pulled-back function is the composition with the law of
         # motion or with its section at a label, held by reference, and at
         # the policy with the law at the policy written out as a map of the
-        # point, `m_d ↦ 𝑔≻(m_d, 𝑐(m_d))`, which no name abbreviates, so that
-        # the composite read at a point is `𝑉≻(𝑔≻(m_d, 𝑐(m_d)))` (RL14); each
-        # with the coordinates the law writes (AMD-SG-034 §4 item 6; §5)
+        # point, `m_d ↦ 𝑔≻(m_d, 𝑐∼(m_d))`, which no name abbreviates, so that
+        # the composite read at a point is `𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))`; each
+        # with the coordinates the law writes
         if (
             isinstance(g, S.Lambda)
             and isinstance(g.body, S.Apply)
@@ -495,22 +455,15 @@ def _pullback_components(ctx, row, inputs, outputs, types, references):
                     row.definition if row.section is None
                     else section_identity(ctx, row.builder, row.section)
                 )
-            body = compose(references[source.identity], inner, law_outputs)
+            body = S.Compose(references[source.identity], inner, tuple(law_outputs))
         bodies.append(body)
         guards.append(guard)
     return tuple(bodies), tuple(guards)
 
 
 def _aggregation_components(ctx, row, inputs, outputs, references, *, explicit=False):
-    """The formula and the guard of each output of an aggregation: the map
-    its line writes, at the point. An output that carries a correspondence
-    (`WireTable.carries_correspondence`) takes a set of values at each
-    point: the candidate of a line written with a clause, the values its
-    clause admits (`_admitted_values`), unless `explicit` asks for the
-    explicit side its line writes; any other output, the values its map
-    takes at the values each correspondence it reads admits
-    (`_image_at_admitted`). The guard is the aggregation's own in every
-    case."""
+    """The formula and guard of each output of an aggregation: the map its line
+    writes, or the set of `_admitted_values` or `_image_at_admitted`."""
     stage = ctx.stage_object
     rendering = wire_table(stage)
     clause = _candidate_clause(stage, row)
@@ -532,32 +485,19 @@ ADMITTED = 150
 
 
 def _candidate_clause(stage, row):
-    """The line of a relational row written with a clause on a candidate,
-    `c[>] <= 𝑑𝑢𝑖𝑛𝑣(dV[>]) ⟂ a >= 0`, a clause statement: the relation's
-    explicit side (`grains.explicit_side`) is the part a kernel computes, and
-    the clause admits at each point the values `_admitted_values` reads.
-    None for every other row."""
+    """The line of a relational row with an explicit side where that line is a
+    clause statement, written with a clause on a candidate; None otherwise."""
     if not is_relation(row) or explicit_side(stage, row) is None:
         return None
-    core = stage.definitions[row.statements[0]].equations[0]
+    core = stored(stage, "definitions")[row.statements[0]].equations[0]
     return core if isinstance(core, T.Slack) else None
 
 
 def _admitted_values(ctx, row, output, explicit, core):
-    """The formula of the candidate a line written with a clause defines,
-    `c[>] <= 𝑑𝑢𝑖𝑛𝑣(dV[>]) ⟂ a >= 0`: at each point, the set of the values
-    `x` of the candidate's declared set that the clause admits there, the
-    regions of the Kuhn–Tucker condition of the line's relation in `x`,
-    `x ≤ 𝑑𝑢𝑖𝑛𝑣(𝑑𝑉≻(a))` in the order and with the sign the line writes, and
-    of its bound read at the point (`ranges.clause_regions`):
-
-        a ↦ {x ∈ ℝ₊₊ | a > 0 ∧ x − 𝑑𝑢𝑖𝑛𝑣(𝑑𝑉≻(a)) = 0
-                        ∨ a = 0 ∧ x − 𝑑𝑢𝑖𝑛𝑣(𝑑𝑉≻(a)) ≤ 0}
-
-    one value where the bound is slack and, where it binds, every value on
-    the side of the explicit value the sign admits. `explicit` is the
-    aggregation's formula of the explicit side, a map of the point, and
-    `core` the line, a clause statement."""
+    """The formula of the candidate the clause line `core` defines: at each
+    point, the set of the values of its declared set that the clause admits."""
+    # `explicit` is the aggregation's formula of the explicit side, a map of
+    # the point
     stage = ctx.stage_object
     point, points = bound_point(ctx, row.identity, output.coordinates)
     at = tuple_term(points[identity] for identity in output.coordinates)
@@ -579,17 +519,8 @@ def _admitted_values(ctx, row, output, explicit, core):
 
 
 def _image_at_admitted(ctx, row, inputs, output, references):
-    """The formula of an output an aggregation writes by reading a
-    correspondence at its point, `m_d[>] = a + c[>]` over the candidate of a
-    line written with a clause: at each point, the set of the values its
-    map takes where each correspondence it reads is read at a value it
-    admits there and every other input at the point,
-
-        a ↦ {m_d ∈ Xm | ∃ x ∈ 𝑐≻(a): (m_d = a + x)}
-
-    so that where the candidate admits a segment the output takes the value
-    of the map at each of its values. The map is the row's kernel
-    (`_aggregator_kernel_and_carrier`)."""
+    """The formula of an output an aggregation writes from correspondences: at
+    each point, the values its map takes at the values they admit there."""
     rendering = wire_table(ctx.stage_object)
     kernel, carrier, point, points, used = _aggregator_kernel_and_carrier(ctx, row, inputs, output)
     bindings, values = [], []
@@ -621,12 +552,8 @@ def _image_at_admitted(ctx, row, inputs, output, references):
 
 
 def _expectation_components(ctx, row, inputs, outputs, references):
-    """The formula of each output of an expectation, as the file declares
-    it, `E_{Ψ}[body]`: the shocks bound one variable each under their names,
-    the input read at the point and the shocks, and the law reached by the
-    shocks' names, the declaration listed under `definitions`; no measure is
-    constructed (AMD-SG-034 §4 item 7). An output whose input is
-    not mapped answers `Unresolved`."""
+    """The formula `E_{Ψ}[body]` of each output of an expectation, its input
+    read at the point and the shocks; `Unresolved` for an unmapped input."""
     bodies = []
     for n, output in enumerate(outputs):
         mapped = row.maps[n] if n < len(row.maps) else None
@@ -647,7 +574,7 @@ def _expectation_components(ctx, row, inputs, outputs, references):
 
 def _forward_components(ctx, row, inputs, outputs, references):
     """The formula of each output of a push-forward, a policy insertion or a
-    distribution extension, and the guards some of them hold."""
+    shock draw, and the guards some of them hold."""
     bodies, guards = [], []
     for output in outputs:
         body, guard = _forward_measure(ctx, row, inputs[0], output, references[inputs[0].identity])
@@ -661,20 +588,15 @@ def _forward_components(ctx, row, inputs, outputs, references):
 
 
 def _law_map_at_policy(ctx, row, source_coordinates, target_coordinates, references):
-    """The law of motion applied at the point and read in the target order.
-
-    The point binds state and shock coordinates. Controls may be read at
-    their policies, and the law reads each constant from its incoming wire.
-    """
+    """The law of motion applied at the point of `source_coordinates` and read
+    in the order of `target_coordinates`."""
     point, points = bound_point(ctx, row.identity, source_coordinates)
+    at_policy = points_at_policy(ctx, row, points)
     image = _law_image(
-        ctx, row.definition, points_at_policy(ctx, row, points), row.identity,
-        label=row.section, references=references,
+        ctx, row.definition, at_policy, row.identity, label=row.section, references=references
     )
     if isinstance(image, S.Unresolved):
-        components = _law_components(
-            ctx, row, points_at_policy(ctx, row, points), target_coordinates
-        )
+        components = _law_components(ctx, row, at_policy, target_coordinates)
         return image if components is None else S.Lambda(point, components)
     forward, outputs = _law_outputs(ctx, row)
     if forward is None:
@@ -698,18 +620,18 @@ def _law_components(ctx, row, points, target):
     """The components of the law for the target coordinates, written from
     their retained equations, where those equations read the point alone."""
     spec = law_of_motion_kernel(ctx.stage_object, row.definition, label=row.section)
-    names = tuple(wire_spelling(identity) for identity in target)
-    if not names or any(name not in spec.outputs for name in names):
+    # each target is matched to the output of the law it is, by its identity
+    if not target or any(identity not in spec.targets for identity in target):
         return None
     local = {**points, **{identity.field: value for identity, value in points.items()}}
     terms = tuple(
         term_by_reference(
-            ctx, spec.terms[spec.outputs.index(name)], row.identity, spec.builder, local,
+            ctx, spec.terms[spec.targets.index(identity)], row.identity, spec.builder, local,
             declared=True,
         )
-        for name in names
+        for identity in target
     )
-    if any(isinstance(node, S.Unresolved) for term in terms for node in _walk(term)):
+    if any(isinstance(node, S.Unresolved) for term in terms for node in term_nodes(term)):
         return None
     return tuple_term(terms)
 
@@ -738,9 +660,8 @@ LAW_OUTPUTS = 700
 
 
 def _law_forward(ctx, law):
-    """The forward row that applies the law of motion `law`, the one
-    `Pushforward` whose definition it is; None where no forward row applies
-    it."""
+    """The `Pushforward` row whose definition is the law of motion `law`, or
+    None."""
     return next(
         (
             op
@@ -752,12 +673,8 @@ def _law_forward(ctx, law):
 
 
 def _law_outputs(ctx, row, label=None):
-    """The forward row that applies the law of motion a row composes with,
-    and the continuation coordinates that law writes, bound one variable each
-    under the coordinate's name (AMD-SG-034 §4 item 6); `(None, ())` where no
-    forward row applies it. Where a label is given, or the row composes with
-    the law's section at a label, the coordinates are those of that label's
-    branch."""
+    """The forward row that applies the law of motion `row` composes with and
+    the coordinates it writes, bound one variable each, or `(None, ())`."""
     forward = _law_forward(ctx, row.definition)
     if forward is None:
         return None, ()
@@ -776,11 +693,11 @@ def _law_coordinates(ctx, forward, label):
 
 def law_outputs_rule(ctx, row, source_coordinates, label=None):
     """The outputs of the law of motion a row composes with, as the statement
-    a card states once under `where` (AMD-SG-034 §4 item 6):
+    a card states once under `where`:
     `(a_nxt_adj, h_nxt_adj, z_nxt_adj) = 𝑔≻(m, z_d, c, h_choice)` at no policy,
     and at the policy the row is held at the law written out, each control
-    read as its policy at the point, `= 𝑔≻(m, z_d, 𝑐(m, z_d), ℎ_choice(m,
-    z_d))` (RL14); at a label, the outputs of that label's branch as the
+    read as its policy at the point, `= 𝑔≻(m, z_d, 𝑐∼(m, z_d), ℎ_choice∼(m,
+    z_d))`; at a label, the outputs of that label's branch as the
     section at the decision states, `(w_kp, h_kp, z_kp) = 𝑔_keep≻(a_d, h_d,
     z_d)`; None where the law writes one coordinate, whose name the
     coordinate's own set states."""
@@ -860,7 +777,9 @@ def _aggregator_kernel_and_carrier(ctx, row, inputs, output, *, references=None)
     # formal argument of the numerical kernel.
     mentioned.update(wire for node, _ in spec.derivative_terms for wire in wires_read(node))
     used = tuple(sort for sort in inputs if sort.identity in mentioned)
-    conditional = references is not None and any(isinstance(node, T.Conditional) for node in _walk(term))
+    conditional = references is not None and any(
+        isinstance(node, T.Conditional) for node in term_nodes(term)
+    )
     if conditional:
         scalar_values = {
             sort.identity: _at(sort, references[sort.identity], points) for sort in used
@@ -876,7 +795,7 @@ def _aggregator_kernel_and_carrier(ctx, row, inputs, output, *, references=None)
     local.update({identity.field: value for identity, value in points.items()})
     local.update(scalar_values)
     # a derivative term of a value the row reads stands in the kernel as one
-    # argument (MB-A16); here it is the operator D applied to the value as
+    # argument; here it is the operator D applied to the value as
     # the row reads it, `D_{m_next}𝑉≻(…)`, and nothing is differentiated
     for node, key in spec.derivative_terms:
         local[key] = T.Operator(
@@ -907,7 +826,7 @@ def expectation(bindings, body):
     return T.Operator("E", tuple(T.Var(variable.identity) for variable, _ in bindings), (body,))
 
 
-# --- a push-forward, a policy insertion and a distribution extension ---
+# --- a push-forward, a policy insertion and a shock draw ---
 
 # the base of the event a measure is read at
 EVENT = 800
@@ -915,22 +834,7 @@ EVENT = 800
 
 def _forward_measure(ctx, row, source, output, reference):
     """The measure a forward row writes, by the mass it gives an event `B` of
-    the target space, `B` ranging over its measurable sets: a
-    push-forward along the law at the policy by the mass of the preimage,
-    the law written out with each control read as its policy at the point,
-    `B ↦ μ({m_d ∈ Xm | 𝑔≻(m_d, 𝑐(m_d)) ∈ B})` (restrict a domain, apply at a
-    point; RL14);
-    a policy insertion by the mass of the states whose pair with the policy
-    lies in the event; an extension by a declared law by the integral, over
-    the source point, of the law's mass on the event's section,
-    `B ↦ ∫_{(m_d, ν) ∈ ℝ₊₊ × ℝ} [P_{Ψ|ν}(ν)({Ψ ∈ Xψ | (m_d, ν, Ψ) ∈ B})]
-    μ(d(m_d, ν))`, the law by reference to its declaration, applied at the
-    coordinates it is conditioned on, and the shocks' sets by their declared
-    names; a push-forward into one label's branch by the mass of the states
-    the policy sends to that label whose section value lies in the event,
-    `μ_keep≻(B) = μ({x | 𝑑(x) = keep ∧ 𝑔_keep≻(x) ∈ B})`, and, for a
-    draw, `μ_survive≻(B) = μ⊗P_s({x, s | s = survive ∧ 𝑔_survive≻(x) ∈ B})`.
-    No measure is constructed from indicators (§4 item 7)."""
+    the target space, `B` ranging over its measurable sets, with no guard."""
     owner = row.identity
     source_domain = coordinate_domain(ctx, source.coordinates, owner)
     target_domain = coordinate_domain(ctx, output.coordinates, owner)
@@ -942,7 +846,7 @@ def _forward_measure(ctx, row, source, output, reference):
         label = output.identity.field
         if label is not None:
             # the states the policy sends to the label, pushed along the
-            # section: μ_keep≻(B) = μ({x | 𝑑(x) = keep ∧ 𝑔_keep≻(x) ∈ B})
+            # section: μ_keep≻(B) = μ∼({x | 𝑑∼(x) = keep ∧ 𝑔_keep≻(x) ∈ B})
             chosen = points_at_policy(ctx, row, names)
             # the label coordinate: the policy's value at the state for a
             # choice, the drawn coordinate of the extended measure for a draw
@@ -957,7 +861,7 @@ def _forward_measure(ctx, row, source, output, reference):
             )
             return S.Measure(target_domain, event, S.Apply(reference, (preimage,))), None
         # at the policy the law is written out, each control read as its
-        # policy at the source point, `𝑔≻(m_d, 𝑐(m_d))` (RL14)
+        # policy at the source point, `𝑔≻(m_d, 𝑐∼(m_d))`
         image = _law_image(ctx, row.definition, points_at_policy(ctx, row, names), owner)
         if isinstance(image, S.Unresolved):
             return image, None
@@ -997,11 +901,9 @@ def _forward_measure(ctx, row, source, output, reference):
 
 
 def _declared_law(ctx, row, values):
-    """The declared law an extension draws its shocks under, by reference to
-    its declaration, applied at the supplied constant fields and at the
-    coordinates it conditions on. `values` holds the coordinates, with
-    controls read at the policy."""
-    table = ctx.stage_object.definitions
+    """The declared law an extension draws its shocks under, applied at the
+    constant fields and at the coordinates in `values` it conditions on."""
+    table = stored(ctx.stage_object, "definitions")
     laws = [
         table[reference]
         for reference in row.references
@@ -1032,26 +934,6 @@ def points_at_policy(ctx, row, points):
         field = Identity("field", stage=ctx.stage_name, perch=identity.perch, field=identity.field)
         result[field] = _at(sort, reference_term(identity), points)
     return result
-
-
-def _policy_data(ctx, row, source_coordinates, target_coordinates):
-    """The free policy reference and its coordinate insertion, not
-    a selector."""
-    point, points = bound_point(ctx, row.identity, source_coordinates)
-    controls, values = [], []
-    for identity in row.policy:
-        sort = wire_table(ctx.stage_object).sort_of(identity)
-        field = Identity("field", stage=ctx.stage_name, perch=identity.perch, field=identity.field)
-        controls.append(field)
-        values.append(_at(sort, reference_term(identity), points))
-    policy = S.Lambda(point, tuple_term(values))
-    # The generic policy rule uses (state, control); adaptation keeps the
-    # native coordinate order rather than changing a graph's wire order.
-    chosen, choices = bound_point(ctx, row.identity, controls, 200)
-    adapted = {**points, **choices}
-    if any(identity not in adapted for identity in target_coordinates):
-        return None
-    return point, policy, chosen, adapted, coordinate_domain(ctx, controls, row.identity)
 
 
 def state_choice_measure(stage, box):
@@ -1096,18 +978,14 @@ def state_choice_measure(stage, box):
 
 
 def _argmax_definition(ctx, row, inputs, outputs, references):
-    """The formula of an `Argmax` row's one output and its guard: the
-    `Argmax` definition at the maximand, read at the point and at the
-    choice, the controls together one variable, over the graph of the
-    feasibility correspondence; the answer is the set of the maximizers.
-    `Unresolved` where the row writes several outputs or names no unknown,
-    holds no `argmax` with one binder per unknown, or reads no input."""
+    """The formula of an `Argmax` row's one output and its guard: the `Argmax`
+    definition at the maximand over the feasibility graph, or `Unresolved`."""
     if len(outputs) != 1 or not row.unknowns:
         return S.Unresolved(row.identity, "joint policy candidate representation"), None
     declaration = next(
         (
             term
-            for term in _walk(row.equations)
+            for term in term_nodes(row.equations)
             if isinstance(term, T.Operator) and term.head == "argmax"
         ),
         None,
@@ -1188,24 +1066,11 @@ RELATION = "Relation"
 
 
 def _relation_definition(ctx, row, inputs, outputs, references, pack):
-    """The formula of the one output of a row whose output is its own
-    unknown and whose relation holds no explicit side, and its guard: the
-    relation definition `RELATION` at the candidate policies. A solve and a
-    system of candidate statements range over the decision states, every
-    state admitted and the candidate read at the state itself, their
-    relation the residuals equal to zero or the members read at the point,
-    the policy's value at the point being the candidate's. The
-    identification ranges over the admitted pairs `(a, x)` of a point of its
-    candidate's grid and a value the candidate admits there, the candidate
-    policy read at the grid line's value at that pair, `a + x`, and its
-    relation the truth of that value's equality with `x`:
-    `∀ a ∈ Xa, x ∈ 𝑐≻(a): (f(a + x) = x)` where the candidate carries a
-    correspondence, `x ∈ {x ∈ ℝ₊₊ | x = 𝑐≻(a)}` where it is a function
-    (`_grid_pairs`). No record states whether some function satisfies the
-    relation: where two admitted pairs reach one value of the grid line with
-    different values, the set it defines is empty.
-    `Unresolved` where the row writes several outputs, names no unknown, or
-    forms no relation."""
+    """The formula and guard of the one output of a row whose output is its own
+    unknown: the relation definition `RELATION` at the candidate policies."""
+    # no record states whether some function satisfies the relation: where two
+    # admitted pairs reach one value of the grid line with different values,
+    # the set it defines is empty
     if len(outputs) != 1 or not row.unknowns:
         return S.Unresolved(row.identity, "joint solution candidate representation"), None
     output = outputs[0]
@@ -1213,7 +1078,7 @@ def _relation_definition(ctx, row, inputs, outputs, references, pack):
     result = wire_type(ctx.stage_object, output).sort[4]
     # the candidates are the policies with the feasibility the file declares,
     # by the correspondence where it declares one and by the law's image
-    # otherwise, the same set the Evaluation carries (AMD-SG-034 §10 item 4)
+    # otherwise, the same set the Evaluation carries
     candidate = bound_variable(
         row.identity,
         joint_name(row.unknowns),
@@ -1271,13 +1136,11 @@ def _relation_definition(ctx, row, inputs, outputs, references, pack):
 
 
 def _admitted_subscripts(term):
-    """The term with each subscript that ranges over the values of a set a
-    correspondence admits written over that set: `x ∈ {x ∈ ℝ₊₊ | x ∈
-    𝑐≻(a)}` as `x ∈ 𝑐≻(a)`, the two being one set, since a correspondence's
-    values lie in its declared set. A caller's bindings over a set are made
-    by `S.rebind`, which binds over a set expression, and the value of a
-    correspondence at a point is an application; the subscript is written
-    over it here, as an argmax's is written over `Γ(m_d)`."""
+    """The term with each subscript `x ∈ {x ∈ S | x ∈ A}` written as `x ∈ A`,
+    one set where `A` is the value of a correspondence declared in `S`."""
+    # a caller's bindings over a set are made by `S.rebind`, which binds over
+    # a set expression, and the value of a correspondence at a point is an
+    # application, so the subscript is written over it here
     if isinstance(term, T.In):
         held = term.set
         if (
@@ -1309,12 +1172,7 @@ def _admitted_subscripts(term):
 
 def _holds_at_the_point(ctx, row, references, point, points, held):
     """The relation of a solve or of a system of candidate statements at a
-    decision state, in the value `held` the candidate takes there: of a
-    solve that reads its residuals from an input, that input at the state
-    and the value, equal to zero; of a solve whose residuals are its own
-    terms (`_own_residuals`), those residuals at the state and the value,
-    equal to zero; of a system (`system_relation`), the relation read at the
-    state with the policy's value there the candidate's."""
+    decision state, in the value `held` the candidate takes there."""
     unknowns = tuple(row.unknowns)
     valued = {identity: component(held, n, len(unknowns)) for n, identity in enumerate(unknowns)}
     if _solve_head(row) is None:
@@ -1323,7 +1181,7 @@ def _holds_at_the_point(ctx, row, references, point, points, held):
             return relation
         # the policy read at the state is the candidate's value there
         read = {ctx.function_wire(unknowns[0]): S.Lambda(tuple(point), held)}
-        return _reduced(S.substitute(relation, read))
+        return reduced(S.substitute(relation, read), beta=True)
     residual = _residual_input(ctx, row)
     if residual is not None:
         target = resolve_set(ctx, wire_type(ctx.stage_object, residual).sort[4], residual.identity)
@@ -1347,7 +1205,7 @@ def _holds_at_the_point(ctx, row, references, point, points, held):
         zero = (
             T.Number(0) if len(residuals) == 1 else T.Tuple(tuple(T.Number(0) for _ in residuals))
         )
-        return _reduced(S.substitute(Compare(zero, "=", tuple_term(residuals)), taken))
+        return reduced(S.substitute(Compare(zero, "=", tuple_term(residuals)), taken), beta=True)
     # a residual read as a membership holds as that membership, and every
     # other residual equals zero; the conditions conjoined in the line's
     # order, the conjunction nested on the left
@@ -1358,26 +1216,12 @@ def _holds_at_the_point(ctx, row, references, point, points, held):
     relation = held[0]
     for part in held[1:]:
         relation = And(relation, part)
-    return _reduced(S.substitute(relation, taken))
+    return reduced(S.substitute(relation, taken), beta=True)
 
 
 def _grid_pairs(ctx, row, inputs, references, result):
-    """The pairs the identification `c = c[>]` ranges over, as the relation
-    definition reads them: the bindings of a point `a` of its candidate's
-    grid and of a value `x`, `x` bound over the values the candidate admits
-    at `a`; the set of the pairs, the grid's points and the values; the
-    pairs admitted, those whose value the candidate admits at their point;
-    the grid line read at the admitted value, `a + x` of `m_d[>] = a +
-    c[>]`, where the policy is read (`_grid_line_at`); `x`, the value the
-    policy equals there; and whether the candidate carries a
-    correspondence. A candidate that carries one admits the values of the
-    correspondence at `a`, `𝑐≻(a)`, the segment `(0, 𝑐≻(0)]` at zero saving
-    included, so that the relation pairs each admitted value with its own
-    value of the grid line and not the image of one correspondence with the
-    image of another; a candidate that is a function admits its one value,
-    `{x ∈ ℝ₊₊ | x = 𝑐≻(a)}`, where the grid line's value is `𝑚_d≻(a)`. A
-    grid that holds a multiplier is bound as one variable over the
-    observable set (AMD-SG-035 §5, fold B)."""
+    """The pairs (a, x) that `c = c[>]` ranges over, their set, the admitted
+    ones, the grid line at x, x, and whether the candidate is set-valued."""
     if len(row.unknowns) != 1:
         return S.Unresolved(row.identity, "joint solution candidate representation")
     read = _identification_wires(ctx, row, inputs)
@@ -1407,16 +1251,10 @@ def _grid_pairs(ctx, row, inputs, references, result):
 
 
 def _identification_wires(ctx, row, inputs):
-    """The wires the identification `c = c[>]` is read through, by the rules
-    of a statement across two perches: the candidate its line's right side
-    names at the continuation perch, `𝑐≻`, with that field's identity; and
-    the coordinate function of the grid, `𝑚_d≻`, with the address of the
-    line that writes it, the line of the block whose left side is a state
-    coordinate of the unknown's perch under the continuation mark, `m_d[>] =
-    a + c[>]`. `Unresolved` where the line's right side names no one field
-    whose wire the row reads, or no such line writes an input of the row."""
+    """The candidate wire and field that the identification `c = c[>]` names,
+    the grid wire and the address of its line, or `Unresolved`."""
     stage = ctx.stage_object
-    table = stage.definitions
+    table = stored(stage, "definitions")
     core = relation_of(table[row.statements[0]].equations[0]) if row.statements else None
     named = tuple(ctx.mentioned(core.rhs, row.builder)) if isinstance(core, T.Equation) else ()
     wires = {sort.identity: sort for sort in inputs}
@@ -1433,9 +1271,8 @@ def _identification_wires(ctx, row, inputs):
 
 
 def _coordinate_line(ctx, identity, perch):
-    """The address of the line that writes the wire `identity` where its
-    left side is a state coordinate of `perch` under the continuation mark,
-    `m_d[>] = a + c[>]`, the grid line; None for any other wire."""
+    """The address of the grid line, whose left side is a state coordinate of
+    `perch` under the continuation mark, that writes `identity`; or None."""
     stage = ctx.stage_object
     producer = wire_table(stage).produced.get(identity)
     if producer is None or not producer.statements:
@@ -1443,7 +1280,7 @@ def _coordinate_line(ctx, identity, perch):
     position = tuple(producer.outputs).index(identity)
     statements = tuple(producer.statements)
     address = statements[position] if len(statements) == len(producer.outputs) else statements[0]
-    line = stage.definitions.get(address)
+    line = stored(stage, "definitions").get(address)
     core = relation_of(line.equations[0]) if line is not None and line.equations else None
     if not (isinstance(core, T.Equation) and isinstance(core.lhs, T.Sym)):
         return None
@@ -1458,16 +1295,13 @@ def _coordinate_line(ctx, identity, perch):
 
 
 def _grid_line_at(ctx, row, address, field, x, points, references):
-    """The grid line read at an admitted value: the right side of the line
-    at `address`, `a + c[>]` of `m_d[>] = a + c[>]`, read at the point
-    `points` with the candidate `field` the identification names read as
-    the admitted value `x`, `a + x`, and every other function the line reads
-    as the identification's input at the point. The grid line is read as
-    the file writes it, not as a merged row's map, which may hold the
-    candidate's own map in its place."""
+    """The right side of the grid line at `address`, read at `points` with the
+    candidate `field` read as the admitted value `x`."""
     stage = ctx.stage_object
     rendering = wire_table(stage)
-    rhs = relation_of(stage.definitions[address].equations[0]).rhs
+    # the grid line is read as the file writes it, not as a merged row's map,
+    # which may hold the candidate's own map in its place
+    rhs = relation_of(stored(stage, "definitions")[address].equations[0]).rhs
     local = {**points, **{identity.field: value for identity, value in points.items()}}
     local[field] = x
     local[ctx.function_wire(field)] = x
@@ -1499,9 +1333,8 @@ def _truth(owner, predicate):
 
 def _formed_at_the_point(ctx, row):
     """Whether a relation is formed from lines read at the point: no `solve`
-    head, and its lines not all coordinate relations `c = c[>]`, which the
-    identification writes."""
-    table = ctx.stage_object.definitions
+    head, and its lines not all coordinate relations `c = c[>]`."""
+    table = stored(ctx.stage_object, "definitions")
     cores = [table[a].equations[0] for a in row.statements if a in table and table[a].equations]
     return (
         _solve_head(row) is None
@@ -1511,8 +1344,8 @@ def _formed_at_the_point(ctx, row):
 
 
 def system_relation(ctx, row, points, *, by_name=False):
-    """The relation a row of candidate statements holds at the point
-    (AMD-SG-035 §3): its members in file order, each read at `points` by
+    """The relation a row of candidate statements holds at the point:
+    its members in file order, each read at `points` by
     `line_at_point`, a member with a clause as its `Complementarity` and one
     without as its equation, conjoined, the conjunction nested on the left.
     With `by_name`, the outputs of a law of several coordinates are read
@@ -1520,7 +1353,7 @@ def system_relation(ctx, row, points, *, by_name=False):
     is a tuple by their bare names, as the row's rule states them
     (`_rules_at_the_point`); the relation of the row's formula reads the law
     itself and each control at the point."""
-    table = ctx.stage_object.definitions
+    table = stored(ctx.stage_object, "definitions")
     held = [
         line_at_point(
             ctx, table[a], tuple(row.unknowns), points, owner=row.identity, by_name=by_name
@@ -1542,7 +1375,7 @@ def _solve_head(row):
     return next(
         (
             term
-            for term in _walk(row.equations)
+            for term in term_nodes(row.equations)
             if isinstance(term, T.Operator) and term.head == "solve"
         ),
         None,
@@ -1550,25 +1383,8 @@ def _solve_head(row):
 
 
 def _own_residuals(stage, ctx, row, *, by_name=False):
-    """The residuals of a solve whose residuals are the row's own terms, and
-    no input of the row, at the point of the decision states and the
-    unknowns: the bindings of that point, each coordinate's reference, and
-    one residual per argument the line writes under `solve`, read from the
-    row's maps, the residuals as the fold reduced them, a local name the line
-    reads being the wire it was folded to. A value at the next perch is the
-    function the block pulls back, at the point (`_row_scope`), and an
-    unnamed result the row reads is its own expression there,
-    `r₁ = c − 𝑐≻(𝑔≻(m, z_d, c, h_choice))`; with `by_name`, where the law
-    writes several coordinates, that function at the names the row binds the
-    law's outputs by, `𝑐≻(a_nxt_adj, h_nxt_adj, z_nxt_adj)`, whose line
-    `law_outputs_read` states once under `where`. A residual that is the
-    difference between a term and a correspondence the row reads,
-    `c − c[>]` against the candidate of a line written with a clause, is
-    read as the membership of the term in the correspondence's values,
-    `c ∈ 𝑐≻(…)`, since the residual is zero exactly where the term is one of
-    the values the correspondence admits (`_membership`): equality where the
-    candidate admits one value and the segment where it admits several.
-    None where the maps hold no one residual per argument."""
+    """The point of the decision states and unknowns, its references and the
+    residuals of a solve whose residuals are the row's own terms, or None."""
     head = _solve_head(row)
     if head is None or not head.args:
         return None
@@ -1602,20 +1418,14 @@ def _own_residuals(stage, ctx, row, *, by_name=False):
 
 
 def _membership(ctx, row, term, scope):
-    """One residual of a solve read in `scope`. A residual that reads one
-    wire carrying a correspondence (`WireTable.carries_correspondence`), the
-    candidate of a line written with a clause pulled back along the law,
-    once and affinely with a nonzero coefficient is zero exactly where that
-    wire takes the value the residual set to zero solved for it gives
-    (`ranges.solved_for`, the rearrangement of an explicit statement), so
-    it is read as the membership of that value in the correspondence's
-    values: `c − c[>]` as `c ∈ 𝑐≻(…)`. Every other residual is read as the
-    fold reduced it."""
+    """One residual of a solve read in `scope`, as a membership where it reads
+    one wire carrying a correspondence and can be solved for it."""
     rendering = wire_table(ctx.stage_object)
 
     def read(part):
-        return _reduced(
-            term_by_reference(ctx, part, row.identity, row.builder, scope, declared=True)
+        return reduced(
+            term_by_reference(ctx, part, row.identity, row.builder, scope, declared=True),
+            beta=True,
         )
 
     held = [w for w in dict.fromkeys(wires_read(term)) if rendering.carries_correspondence(w)]
@@ -1626,12 +1436,9 @@ def _membership(ctx, row, term, scope):
     return read(term)
 
 
-def _law_names(stage, ctx, row):
-    """The law of motion a row reads by name, the coordinates it writes and
-    the variables the row binds them by: the one law that reads the row's
-    unknowns (`_law_reading`), where it writes several coordinates; None
-    where it writes one, whose name the coordinate's own set states, or no
-    one law reads the unknowns."""
+def _law_names(ctx, row):
+    """The one law of motion that reads the row's unknowns, the coordinates it
+    writes and their bindings, where it writes several; None otherwise."""
     law = _law_reading(ctx, tuple(row.unknowns))
     forward = _law_forward(ctx, law) if law is not None else None
     if forward is None or len(forward.outputs) <= 1:
@@ -1641,14 +1448,9 @@ def _law_names(stage, ctx, row):
 
 
 def _law_named_reads(stage, ctx, row, points):
-    """The values at the next perch a solve reads, each read at the names of
-    the law's outputs (`_law_names`): the output of each pullback of the
-    row's block along that law, `𝑐≻ ∘ 𝑔≻`, as the function it pulls back at
-    those names, `𝑐≻(a_nxt_adj, h_nxt_adj, z_nxt_adj)`, by its wire and by
-    its field, where every coordinate the law reads stands at the row's
-    point `points`, so that the names stand for the law at that point;
-    nothing otherwise."""
-    held = _law_names(stage, ctx, row)
+    """The output of each pullback of the row's block along the law of
+    `_law_names`, as the function it pulls back at the law's output names."""
+    held = _law_names(ctx, row)
     if held is None:
         return {}
     law, outputs, bindings = held
@@ -1685,24 +1487,20 @@ def _law_named_reads(stage, ctx, row, points):
 
 def law_outputs_read(stage, row):
     """The outputs of the law of motion the rules of a row read by name, as
-    the statement its card states once under `where` (AMD-SG-034 §4 item 6;
-    `card-redesign.md` §2, change 3): for a relation formed from lines read
-    at the point, the law at the decision states with each control the
-    policy there as the row's rules read it, by its bare name where the
-    point is a tuple, `(y_f, y_p) = 𝑔≻(m_f, m_p, w_d, 𝑐, 𝑐_p)`, and at the
-    point where it is one coordinate, `(y_f_ret, y_p_ret) = 𝑔≻(m_r,
-    𝑐(m_r))` (change 4); for a solve whose residuals are its own terms, the
+    the statement its card states once under `where`: for a relation formed
+    from lines read at the point, the law at the decision states with each
+    control the policy there as the row's rules read it, by its bare name
+    where the point is a tuple, `(y_f, y_p) = 𝑔≻(m_f, m_p, w_d, 𝑐∼, 𝑐_p∼)`,
+    and at the point where it is one coordinate, `(y_f_ret, y_p_ret) = 𝑔≻(m_r,
+    𝑐∼(m_r))` (change 4); for a solve whose residuals are its own terms, the
     law at the decision states and the unknowns, `(a_nxt_adj, h_nxt_adj,
     z_nxt_adj) = 𝑔≻(m, z_d, c, h_choice)`. The names are the variables the
     row binds the law's outputs by, which its rules read (`line_at_point`,
     `_law_named_reads`). None for every other row, and where the law writes
-    one coordinate, whose name the coordinate's own set states. Kept for the
-    version by the row."""
+    one coordinate, whose name the coordinate's own set states."""
     if not is_relation(row):
         return None
-    return kept_answer(
-        stage, ("law outputs read", row.identity), lambda: _outputs_read(stage, row)
-    )
+    return _outputs_read(stage, row)
 
 
 def _outputs_read(stage, row):
@@ -1710,7 +1508,7 @@ def _outputs_read(stage, row):
     ctx = StageNames(stage)
     if explicit_side(stage, row) is not None:
         return None
-    held = _law_names(stage, ctx, row)
+    held = _law_names(ctx, row)
     if held is None:
         return None
     law, _, bindings = held
@@ -1741,44 +1539,45 @@ def _outputs_read(stage, row):
 
 def output_rules(stage, row, output, inputs=None, outputs=None):
     """The relations a row declares on one of its outputs, each a `Rule` at
-    the point (AMD-SG-034 §4 item 3, §10 items 8 and 10). An `Argmax` row's
-    are the membership its line holds, `𝑐(m_d) ∈ argmax_{cp ∈ Γ(m_d)}
+    the point. An `Argmax` row's
+    are the membership its line holds, `𝑐∼(m_d) ∈ argmax_{cp ∈ Γ(m_d)}
     [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]`, and each property attached to its line by a
     dotted id, read at the point on the domain of the decision states,
-    `𝑑𝑢(𝑐(m_d)) = 𝑑𝑉≻(𝑔≻(m_d, 𝑐(m_d))) ⟂ 𝑔≻(m_d, 𝑐(m_d)) ≥ 0 on Xm`. A row
+    `𝑑𝑢(𝑐∼(m_d)) = 𝑑𝑉≻(𝑔≻(m_d, 𝑐∼(m_d))) ⟂ 𝑔≻(m_d, 𝑐∼(m_d)) ≥ 0 on Xm`. A row
     whose output is its own unknown (`grains.is_relation`) declares its
     relation: with an explicit side (`grains.explicit_side`) the relation its
     line writes with the sign the line writes, `𝑐≻(a) ≤ 𝑑𝑢𝑖𝑛𝑣(𝑑𝑉≻(a))`,
-    held with its clause read at the grid point where the line carries one
-    (AMD-SG-035 §2); formed from candidate statements, `system_relation` on
-    the domain of the decision states, `𝑑𝑢(𝑐(m_d)) = 𝑑𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
-    ⟂ 𝑔≻(m_d, 𝑐(m_d)) ≥ 0 on Xm` (AMD-SG-035 §3), the outputs of a law of
+    held with its clause read at the grid point where the line carries one;
+    formed from candidate statements, `system_relation` on
+    the domain of the decision states, `𝑑𝑢(𝑐∼(m_d)) = 𝑑𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
+    ⟂ 𝑔≻(m_d, 𝑐∼(m_d)) ≥ 0 on Xm`, the outputs of a law of
     several coordinates read by their names, `⟂ y_f ≥ 0`, and where the
     point is a tuple the controls by their bare names with the point named
     in the region note, `on (m_f, m_p, w_d) ∈ ℝ₊₊ × Xp × ℝ₊₊`; the
-    identification, the grid relation on the image of the grid,
-    `𝑐(𝑚_d≻(a)) = 𝑐≻(a) on 𝑚_d≻(Xa)`, where a candidate written with a
-    clause and its grid take every value the clause admits at zero saving;
+    identification, the grid relation at the points of the grid,
+    `𝑐∼(m_d) = 𝑐≻(a)  at m_d = 𝑚_d≻(a), a ∈ Xa`, where a candidate written
+    with a clause and its grid take every value the clause admits at zero
+    saving;
     a solve, the head `(c, h_choice) = solve_{c, h_choice}(r₁, r₂)`, the
     residuals named as the lines of the unnamed input name them, and where
     the residuals are the row's own terms, those lines before the head, a
     residual read as a membership standing in the head as that membership,
     `c ∈ 𝑐≻(a_nxt_adj, h_nxt_adj, z_nxt_adj)`. A pullback's on each
     output is the composite at a point of its domain, the law at the policy
-    written out (RL14), `(𝑉≻ ∘ 𝑔≻(·, 𝑐))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))`; an
+    written out, `(𝑉≻ ∘ 𝑔≻(·, 𝑐∼))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))`; an
     expectation's the integral at a point of its domain, the output at the
     point equal to the expectation there over the declared law of the
     shocks, `(2)(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))]`; an
     Evaluation's the `Member` statements of the output's declared
-    carrier with its feasibility, `𝑐 ∈ (Xm → ℝ₊₊) ∧ 𝑐(m_d) ∈ Γ(m_d)` (the
-    plan's K row; `card-redesign.md` §2, change 2). An aggregation's on a
+    carrier with its feasibility, `𝑐∼ : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)`
+    (`card-redesign.md` §2, change 2). An aggregation's on a
     named output is the line's relation at the point; a forward row's on
-    its measure the mass it gives an event, `μ≻(B) = μ({m_d ∈ Xm |
-    𝑔≻(m_d, 𝑐(m_d)) ∈ B})`, the measure read at the event its own binding
+    its measure the mass it gives an event, `μ≻(B) = μ∼({m_d ∈ Xm |
+    𝑔≻(m_d, 𝑐∼(m_d)) ∈ B})`, the measure read at the event its own binding
     names. Every other row declares no rule on its outputs.
     `inputs` and `outputs` are the row's wire sorts where the caller holds
     them, the measures of a forward row; the wire table's sorts otherwise."""
-    if row.kind in ("Pushforward", "PolicyInsertion", "DistributionExtension"):
+    if row.kind in ("Pushforward", "PolicyInsertion", "ShockDraw"):
         return _forward_rules(stage, row, output, inputs, outputs)
     ctx = StageNames(stage)
     if row.kind == "Argmax":
@@ -1803,17 +1602,8 @@ def output_rules(stage, row, output, inputs=None, outputs=None):
 
 
 def _pullback_rules(stage, ctx, row, output):
-    """The rule a pullback declares on an output: the composite the output
-    is, applied at a point of its domain, equals the input function read at
-    the value there of the map it composes with, the law at the policy
-    written out (RL14), `(𝑉≻ ∘ 𝑔≻(·, 𝑐))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))`; on a
-    policy block, whose point holds the controls,
-    `(𝑑𝑉_f≻ ∘ 𝑔≻)(m_f, m_p, w_d, c, c_p) = 𝑑𝑉_f≻(𝑔≻(m_f, m_p, w_d, c,
-    c_p))`, and at a label, `(𝑉_kp≻ ∘ 𝑔_keep≻)(a_d, h_d, z_d) =
-    𝑉_kp≻(𝑔_keep≻(a_d, h_d, z_d))` (`card-redesign.md` §2, change 2). The
-    point is the output's coordinates, and the right side is the composite
-    applied there (`term_operations.apply_at`). An output whose expression
-    is no composite declares none."""
+    """The rule a pullback declares on an output: the composite the output is,
+    at a point, equals the input function read at the map's value there."""
     composite = wire_expression(stage, output)
     if not isinstance(composite, S.Compose):
         return ()
@@ -1823,20 +1613,11 @@ def _pullback_rules(stage, ctx, row, output):
 
 
 def _expectation_rules(stage, ctx, row, output):
-    """The rule an expectation declares on an output: the integral at a
-    point of its domain, the output read there equal to the expectation of
-    its input over the declared law of the shocks at that point, in the
-    file's notation, `(2)(k_d) = E_{Ψ, θ}[𝑉≻(𝑔≻(k_d, 𝜍(k_d), Ψ, θ))]`, where
-    `(2)` is the output's own reference. A result an Evaluation names reads
-    by that name, as an aggregation's does (`carriers.written_name`). The
-    right side is the output's expression, a map, applied at the point
-    (`term_operations.apply_at`); no measure is constructed (AMD-SG-034 §4
-    item 7). An output that a solve reads as its residuals declares none of
-    its own: its residual lines state the integral at the point under the
-    residual's name, `r₁ = E_{Ψ, θ}[𝑑𝑉≻(𝑔≻(k_d, ς, Ψ, θ)) · (Ψ − R)]`
-    (`wire_residual_rules`; AMD-SG-034 §4 item 9). Nor does an output whose
-    input is not mapped."""
+    """The rule an expectation declares on an output: the output at a point
+    equals the expectation of its input over the declared law of the shocks."""
     mapping = wire_expression(stage, output)
+    # an output that a solve reads as its residuals declares none of its own:
+    # its residual lines state the integral under the residual's name
     if not isinstance(mapping, S.Lambda) or wire_residual_rules(stage, output):
         return ()
     _, points = bound_point(ctx, row.identity, output.coordinates)
@@ -1847,26 +1628,8 @@ def _expectation_rules(stage, ctx, row, output):
 
 
 def _evaluation_rules(stage, ctx, row, output):
-    """The rule an Evaluation declares on an output, the identity from the
-    derived carrier into the declared one: the `Member` statements of the
-    declared carrier with its feasibility, the output in the set of maps and
-    each condition of the carrier read at the point, conjoined, the
-    conjunction nested on the left: `𝑐 ∈ (Xm → ℝ₊₊) ∧ 𝑐(m_d) ∈ Γ(m_d)` for
-    a policy, `(𝑐, 𝑐_p) ∈ (ℝ₊₊ × Xp × ℝ₊₊ → ℝ₊₊ × ℝ₊) ∧ 𝑐(m_f, m_p, w_d) ∈
-    Γ_c(m_f) ∧ 𝑐_p(m_f, m_p, w_d) ∈ Γ_p(w_d)` for a joint policy,
-    `𝑉 ∈ (Xm → [−∞, ∞))` for a value function, and the policy's statement
-    again, `𝑐 ∈ (Xm → ℝ₊₊) ∧ 𝑐(m_d) ∈ Γ(m_d)`, for a builder's closing
-    Evaluation that reads the output of a `!node` Evaluation, the form the
-    fold makes of `c = c[>] :: [id=cons_choice, !node]` (`card-redesign.md`
-    §2, change 2). The carrier is the one `carriers.wire_type` derives, a set
-    of policies read without its power set
-    (`typed_expressions.policy_set_parts`).
-    A policy is named by the function wires of its controls: the unknowns
-    of the row that answers the wire the Evaluation reads
-    (`grains.answering_row`), where that row answers a set of functions
-    (`grains.answers_function_set`). The function wires stand for the
-    carrier's bound functions in its conditions; every other output is named
-    by itself."""
+    """The rules an Evaluation declares on an output: the `Member` statements
+    of its declared carrier with its feasibility, then its derivative lines."""
     source = row.inputs[tuple(row.outputs).index(output.identity)]
     answering = answering_row(stage, source)
     controls = (
@@ -1899,35 +1662,31 @@ def _evaluation_rules(stage, ctx, row, output):
 
 
 def _stated_derivative_rule(stage, ctx, row, output, coordinate, right_side):
-    """The rule a derivative line states on the value an Evaluation writes,
-    read at the point (AMD-MB-001 §4.3, D4): the derivative of the output in
-    the coordinate the line names, at the point of the output's coordinates,
-    `D_{m_d}𝑉(m_d)`, equal to the line's right side read in the row's
-    spelling, the controls as the policy at the point, `𝑑𝑢(𝑐(m_d))`. The
-    package reads the line and differentiates nothing."""
-    _, points = bound_point(ctx, row.identity, output.coordinates)
-    x = tuple_term(points[identity] for identity in output.coordinates)
-    left = T.Operator("D", (T.Var(coordinate.field),), (S.Apply(reference_term(output.identity), (x,)),))
+    """The rule a derivative line states on an Evaluation's output: its
+    derivative in `coordinate` at the point equals `right_side` read there."""
     # the right side is read in the scope of the row that computes the value,
     # which is held at the policy, so that a control reads as the policy at
-    # the point, `𝑐(m_d)`, as the aggregation's own rule reads it
+    # the point, `𝑐∼(m_d)`, as the aggregation's own rule reads it
     source = row.inputs[tuple(row.outputs).index(output.identity)]
     producer = answering_row(stage, source) or row
+    # A stage may state a partial in a coordinate its value omits.
+    coordinates = tuple(dict.fromkeys((*output.coordinates, coordinate)))
+    scope = _row_scope(stage, producer, right_side, coordinates, name_law_outputs=True)
+    point = tuple_term(scope[identity] for identity in output.coordinates)
+    left = T.Operator(
+        "D",
+        (T.Var(S.variable_identity(scope[coordinate])),),
+        (S.Apply(reference_term(output.identity), (point,)),),
+    )
     right = term_by_reference(
-        ctx,
-        right_side,
-        producer.identity,
-        producer.builder,
-        _row_scope(stage, producer, right_side, output.coordinates, name_law_outputs=True),
-        declared=True,
+        ctx, right_side, producer.identity, producer.builder, scope, declared=True
     )
     return Rule(Compare(left, "=", right))
 
 
 def _forward_rules(stage, row, output, inputs, outputs):
-    """The rule a forward row declares on its measure: the mass it gives an
-    event, the measure read at the event its own binding names; none where
-    the caller holds no wire sorts."""
+    """The rule a forward row declares on its measure, the mass it gives an
+    event; none where the caller holds no wire sorts."""
     if inputs is None or outputs is None:
         return ()
     held = _one_step(stage, row, tuple(inputs), tuple(outputs), output)
@@ -1946,25 +1705,12 @@ def _forward_rules(stage, row, output, inputs, outputs):
 
 
 def _explicit_relation_rules(stage, ctx, row, output):
-    """The relation the line of a row with an explicit side writes
-    (`grains.explicit_side`), with the sign and in the order the line writes
-    them: the output at the point against the explicit side read there, the
-    row's own map expanded, `𝑐≻(a) ≤ 𝑑𝑢𝑖𝑛𝑣(𝑑𝑉≻(a))`, held with its clause
-    read at the row's own point, the grid point, where the line carries one:
-    `𝑐≻(a) ≤ 𝑑𝑢𝑖𝑛𝑣(𝑑𝑉≻(a)) ⟂ a ≥ 0`. The clause's segment at the zero
-    saving is the relation's and no part of the explicit side: the explicit
-    side is read as the line writes it (`wire_expression`, `explicit`), and
-    the set of the values the clause admits is the output's formula
-    (`_admitted_values`). Where the point has several coordinates, the
-    output and each wire read at the point print by their bare names and
-    the rule's region note names the point and its domain, `𝑐≻ ≤
-    𝑢_c_inv(β · 𝑑𝑉_a≻) ⟂ a_nxt_adj ≥ 0 on (a_nxt_adj, h_nxt_adj, z_nxt_adj)
-    ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊` (`_read_bare`, `_point_region`; `card-redesign.md` §2,
-    change 4)."""
+    """The relation, with its sign and order, that the line of a row with an
+    explicit side writes, held with its clause where the line carries one."""
     point, points = bound_point(ctx, row.identity, output.coordinates)
     x = tuple_term(points[identity] for identity in output.coordinates)
     region = _point_region(ctx, row, output.coordinates, points)
-    core = stage.definitions[row.statements[0]].equations[0]
+    core = stored(stage, "definitions")[row.statements[0]].equations[0]
     # the sign is the relation's own, a clause's line read through its
     # core
     relation = relation_of(core)
@@ -1997,19 +1743,14 @@ def _explicit_relation_rules(stage, ctx, row, output):
 
 
 def _aggregation_rules(stage, row, output):
-    """The relation the line of an aggregation declares on a named output,
-    read at the point; none on an unnamed result. Where the point has
-    several coordinates, the output and each wire read at the point print by
-    their bare names and the rule's region note names the point and its
-    domain, `𝑚≻ = a_nxt_adj + 𝑐≻ + (1 + τ) · h_nxt_adj on (a_nxt_adj,
-    h_nxt_adj, z_nxt_adj) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊` (`_read_bare`, `_point_region`;
-    `card-redesign.md` §2, change 4)."""
+    """The relation the line of an aggregation declares on a named output, read
+    at the point; none on an unnamed result."""
     ctx = StageNames(stage)
     # a named field an aggregation writes satisfies the relation its line
     # declares, read at the point: `𝑚_d≻(a) = a + 𝑐≻(a)` (§2 item 5, the
     # rail under `endoggrid:Aggregation` in the drawing of §4 item 12);
     # so does the field an Evaluation names the aggregation's result as,
-    # `𝑉(m_d) = 𝑢(𝑐(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))`; an unnamed
+    # `𝑉∼(m_d) = 𝑢(𝑐∼(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))`; an unnamed
     # result prints its map in the `out` column instead. The relation is
     # the line's own right side read in the row's spelling, the earlier
     # outputs of a merged row by name and no substitution
@@ -2020,7 +1761,7 @@ def _aggregation_rules(stage, row, output):
     # the row's lines: a block may write its outputs in another order than
     # its header lists them, and may begin with a local definition
     address = _writing_line(stage, ctx, row, named)
-    definition = stage.definitions.get(address) if address is not None else None
+    definition = stored(stage, "definitions").get(address) if address is not None else None
     core = definition.equations[0] if definition is not None and definition.equations else None
     core = relation_of(core)
     point, points = bound_point(ctx, row.identity, output.coordinates)
@@ -2039,30 +1780,31 @@ def _aggregation_rules(stage, row, output):
             isinstance(term, S.Unresolved)
             and isinstance(term.identity, Identity)
             and ctx.alias_body(term.identity.field, row.builder) is not None
-            for term in _walk(right)
+            for term in term_nodes(right)
         ):
             expanded = apply_at(wire_expression(stage, output, expand=True), x)
-            if any(isinstance(term, T.Conditional) for term in _walk(expanded)):
+            if any(isinstance(term, T.Conditional) for term in term_nodes(expanded)):
                 right = expanded
     else:
         right = apply_at(wire_expression(stage, output, expand=True), x)
+    named_sort = wire_table(stage).sort_of(named)
     if region is None:
-        return (Rule(Compare(S.Apply(reference_term(named), (x,)), "=", right)),)
-    return (Rule(Compare(reference_term(named), "=", _read_bare(right, x)), (), region),)
+        argument = tuple_term(()) if named_sort.constant else x
+        return (Rule(Compare(S.Apply(reference_term(named), (argument,)), "=", right)),)
+    # the function of a constant is read at no point, as its value, `age∼`
+    left = (
+        S.Apply(reference_term(named), (tuple_term(()),))
+        if named_sort.constant
+        else reference_term(named)
+    )
+    return (Rule(Compare(left, "=", _read_bare(right, x)), (), region),)
 
 
 def _writing_line(stage, ctx, row, named):
-    """The address of the line of the row `row` that writes the output named
-    `named`: the first of the row's lines whose left side defines the field
-    of that name (`wire_terms.defined_field`), at the perch of `named` where
-    both stand at a perch; None where no line of the row defines it. The
-    row's lines stand in the order of the block, which is not the order of
-    the row's outputs: a value block may write `L = L[>]` before `V = 𝑢(c) +
-    β*V[>]` under a header that lists `(V, L)`, and may begin with a local
-    definition, `c = z_d*𝑓(k_d) + (1-δ)*k_d - k_nxt`, which writes no
-    output."""
+    """The address of the first line of `row` whose left side defines the field
+    `named`, at the perch of `named` where both have one, or None."""
     for address in row.statements:
-        definition = stage.definitions.get(address)
+        definition = stored(stage, "definitions").get(address)
         if definition is None or not definition.equations:
             continue
         defined = defined_field(ctx, row.builder, definition.equations[0])
@@ -2076,16 +1818,12 @@ def _writing_line(stage, ctx, row, named):
 
 
 def _argmax_rules(stage, ctx, row):
-    """The rules of an `Argmax` row: the membership its line holds,
-    `𝑐(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]`, then each
-    property the row holds, a line attached to its line by a dotted id
-    (`row.properties`), read at the point on the domain of the decision
-    states as a relation of candidate statements is, `𝑑𝑢(𝑐(m_d)) =
-    𝑑𝑉≻(𝑔≻(m_d, 𝑐(m_d))) ⟂ 𝑔≻(m_d, 𝑐(m_d)) ≥ 0 on Xm`. A property is what the
-    author asserts of the maximization; the elaborator neither checks it
-    against the objective nor derives anything from it (the sub-brief
-    `inv-Euler-functional-operation.md` §2a)."""
-    table = stage.definitions
+    """The rules of an `Argmax` row: the membership its line holds, then each
+    property attached to its line by a dotted id, read at the point."""
+    # a property is what the author asserts of the maximization; the
+    # elaborator neither checks it against the objective nor derives
+    # anything from it
+    table = stored(stage, "definitions")
     rules = []
     for address in row.statements:
         if address not in table or not table[address].equations:
@@ -2109,20 +1847,8 @@ def _argmax_rules(stage, ctx, row):
 
 
 def _rules_at_the_point(ctx, row):
-    """The rules of a relation formed from lines read at the point: the
-    members of a system as one `Rule`, their conjunction at the point on the
-    domain of the decision states, which every output of the row holds and
-    the card prints once (AMD-SG-035 §3), each value at the next perch and
-    each bound read through a law of several coordinates read at the names
-    of the law's outputs, `𝑑𝑉_f≻(y_f, y_p)` and `⟂ y_f ≥ 0`, whose line the
-    row states under `where` (`law_outputs_read`). Where the point is one
-    coordinate, each control keeps it, `𝑑𝑢(𝑐(m_d))`, and the rule holds on
-    the domain, `on Xm`; where the point is a tuple, each control is read
-    by its bare name, `𝑑𝑢(𝑐)`, and the rule's region note names the point
-    and its domain, `on (m_f, m_p, w_d) ∈ ℝ₊₊ × Xp × ℝ₊₊`, so that the
-    reader knows at which coordinates the bare names are read
-    (`card-redesign.md` §2, change 4). A coordinate relation, `c = c[>]`,
-    holds the grid relation of `_grid_rules`."""
+    """The rules of a relation formed from lines read at the point: the members
+    of a system as one `Rule` on the decision states' domain or region note."""
     states = ctx.coordinates(row.unknowns[0].perch, roles=("state",))
     _, points = bound_point(ctx, row.identity, states)
     relation = system_relation(ctx, row, points, by_name=True)
@@ -2135,18 +1861,8 @@ def _rules_at_the_point(ctx, row):
 
 
 def _point_region(ctx, row, coordinates, points):
-    """The region note of a rule read at a point of several coordinates,
-    which names the coordinates at which its bare names are read: the
-    membership of the point in its domain, `(a_nxt_adj, h_nxt_adj,
-    z_nxt_adj) ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊` and `(m, z_d, c, h_choice) ∈ ℝ₊₊ × ℝ₊₊ ×
-    ℝ₊₊ × ℝ₊₊`. The domain is the product of the coordinates' declared sets,
-    the domain `coordinate_domain` starts from before it restricts a
-    control by its feasibility, and the block's observable set by reference
-    where a coordinate is a multiplier, `(a, μ) ∈ A≻,policy`, as the grid
-    relation holds the image of the grid (`_grid_rules`). None where the
-    point is one coordinate, at which every name keeps its argument
-    (`card-redesign.md` §2, change 4). `points` maps each coordinate to its
-    reference."""
+    """The region note of a rule read at a point of several coordinates, the
+    membership of the point in its domain, or None for one coordinate."""
     coordinates = tuple(coordinates)
     if len(coordinates) <= 1:
         return None
@@ -2162,15 +1878,8 @@ def _point_region(ctx, row, coordinates, points):
 
 
 def _read_bare(term, x):
-    """`term` with each function the file names without arguments, applied
-    at the point `x`, written by its bare name, which stands for its value
-    there: the policy of a control, `𝑐` for `𝑐(m, z_d)`, and a wire read at
-    the point, `𝑑𝑉_a≻` for `𝑑𝑉_a≻(a_nxt_adj, h_nxt_adj, z_nxt_adj)`
-    (`card-redesign.md` §2, change 4). A declared function, a law of motion,
-    a composite and an abbreviation the card introduces keep their
-    arguments, and so does a function applied at anything but the point.
-    The rule that holds the term names the point in its region note
-    (`_point_region`)."""
+    """`term` with each function the file names without arguments, applied at
+    the point `x`, written by its bare name, which stands for that value."""
     if isinstance(term, tuple):
         items = tuple(_read_bare(item, x) for item in term)
         return term if all(a is b for a, b in zip(items, term)) else items
@@ -2187,9 +1896,8 @@ def _read_bare(term, x):
 
 
 def _file_function(term):
-    """Whether `term` refers to a function the file names without arguments:
-    a function wire at a perch that no law of motion composes, the policy
-    of a control, `c`, or a field under a perch mark, `dV_a[>]`, `c[>]`."""
+    """Whether `term` refers to a function the file names without arguments: a
+    function wire at a perch that no law of motion composes."""
     identity = term.symbol.name if is_wire_symbol(term) else None
     return (
         identity is not None
@@ -2200,17 +1908,8 @@ def _file_function(term):
 
 
 def _solve_rules(stage, ctx, row):
-    """The head of a relation on a solve, `(c, h_choice) = solve_{c,
-    h_choice}(r₁, r₂)`: the residuals named as the lines of the unnamed
-    input name them, or, where the residuals are the row's own terms, named
-    by the row and preceded by their lines, a residual read as a membership
-    standing in the head as that membership, `solve_{c, h_choice}(c ∈
-    𝑐≻(a_nxt_adj, h_nxt_adj, z_nxt_adj), r₂)` (`_own_residual_rules`).
-    Where the residuals are the row's own terms at a point of several
-    coordinates, the point is named once in a region note, `on (m, z_d, c,
-    h_choice) ∈ ℝ₊₊ × ℝ₊₊ × ℝ₊₊ × ℝ₊₊`, under the last residual line, as
-    `card-redesign.md` §5 draws it, and under the head where the row has
-    no residual line."""
+    """The head of a relation on a solve, after the lines of its residuals
+    where they are the row's own terms."""
     residual = _residual_input(ctx, row)
     region = None
     if residual is not None:
@@ -2235,19 +1934,7 @@ def _solve_rules(stage, ctx, row):
 
 def _own_residual_rules(stage, ctx, row):
     """The arguments of the head of a solve whose residuals are the row's own
-    terms, and no input of the row, and the lines that name them, at the
-    point of the decision states and the unknowns, the outputs of a law of
-    several coordinates read by their names (`_own_residuals`): for each
-    residual in the line's order, the variable `rₙ` the row owns, `n` its
-    place among the arguments, with the `Rule` that names it, `r₂ =
-    (1 + τ) · 𝑢_c(c) − 𝑢_h(h_choice) − β · 𝑑𝑉_h≻(a_nxt_adj, h_nxt_adj,
-    z_nxt_adj)`; and for a residual read as a membership, the membership
-    itself and no line, `c ∈ 𝑐≻(a_nxt_adj, h_nxt_adj, z_nxt_adj)`; and the
-    region note of that point (`_point_region`), `(m, z_d, c, h_choice) ∈
-    ℝ₊₊ × ℝ₊₊ × ℝ₊₊ × ℝ₊₊`, where each wire read at the point prints by its
-    bare name (`_read_bare`), and None where the point is one coordinate.
-    Nothing where the row's maps hold no one residual per argument of its
-    `solve`."""
+    terms, the lines that name them, and the region note of their point."""
     own = _own_residuals(stage, ctx, row, by_name=True)
     if own is None:
         return (), (), None
@@ -2261,25 +1948,16 @@ def _own_residual_rules(stage, ctx, row):
         if isinstance(residual, Member):
             arguments.append(residual)
             continue
-        variable, _ = bound_variable(
-            row.identity,
-            "r" + str(n + 1).translate(_SUBSCRIPT_DIGITS),
-            T.Named("ℝ"),
-            n,
-            role="residual",
-        )
+        variable, _ = _residual(row.identity, n, T.Named("ℝ"))
         arguments.append(reference_term(variable.identity))
         lines.append(Rule(Compare(reference_term(variable.identity), "=", residual)))
     return tuple(arguments), tuple(lines), region
 
 
 def _grid_rules(stage, ctx, row, output):
-    """The grid relation of the identification, a relation on a coordinate
-    relation `c = c[>]`, on the image of the grid: `𝑐(𝑚_d≻(a)) = 𝑐≻(a) on
-    𝑚_d≻(Xa)`, the wires read as `_identification_wires` reads them. Where
-    the candidate carries a correspondence, `𝑐≻(a)` and `𝑚_d≻(a)` are the
-    values it admits at `a`, each paired with its own, which the relation of
-    the row's output states (`_grid_pairs`)."""
+    """The grid relation of the identification, the policy at the decision
+    state equal to the candidate at the point of the grid that the decision
+    state is the image of, `𝑐∼(m) = 𝑐≻(a)  at m = 𝑚≻(a), a ∈ Xa`."""
     inputs = tuple(wire_table(stage).sort_of(identity) for identity in row.inputs)
     if len(row.unknowns) != 1 or len(output.coordinates) != 1:
         return ()
@@ -2289,28 +1967,30 @@ def _grid_rules(stage, ctx, row, output):
     value, _, coordinate, _ = read
     point, points = bound_point(ctx, row.identity, value.coordinates)
     a = tuple_term(points[identity] for identity in value.coordinates)
-    grid = S.Apply(reference_term(coordinate.identity), (a,))
+    _, states = bound_point(ctx, row.identity, output.coordinates)
+    m = tuple_term(states[identity] for identity in output.coordinates)
     statement = Compare(
-        S.Apply(reference_term(ctx.function_wire(row.unknowns[0])), (grid,)),
+        S.Apply(reference_term(ctx.function_wire(row.unknowns[0])), (m,)),
         "=",
         S.Apply(reference_term(value.identity), (a,)),
     )
-    # the image of the grid: of the block's observable set by reference where
-    # the grid holds a multiplier (AMD-SG-035 §10), of the coordinate domain
-    # otherwise; the statement keeps its coordinates free
+    # the points of the grid: the block's observable set by reference where
+    # the grid holds a multiplier, the coordinate domain otherwise; the
+    # statement keeps its coordinates free
     held = (
         reference_term(observable_set(ctx, row.builder))
         if any(ctx.role(identity) == "multiplier" for identity in value.coordinates)
         else coordinate_domain(ctx, value.coordinates, row.identity)
     )
-    return (Rule(statement, (), S.Apply(reference_term(coordinate.identity), (held,))),)
+    at = And(Compare(m, "=", S.Apply(reference_term(coordinate.identity), (a,))), Member(a, held))
+    return (Rule(statement, (), at),)
 
 
 def residual_rules(stage, sort):
     """The lines an unnamed input of a solve is made from, one `Rule` per
     residual at the point of the wire's coordinates, `r₁ = c − 𝑐≻(…)`, the
-    controls read as the coordinates the line writes (AMD-SG-034 §4 item 9,
-    §10 item 8); empty on every other wire."""
+    controls read as the coordinates the line writes; empty on every other
+    wire."""
     ctx = StageNames(stage)
     solves = [
         row
@@ -2332,7 +2012,7 @@ def residual_rules(stage, sort):
             Compare(
                 reference_term(variable.identity),
                 "=",
-                _reduced(component(value, n, len(variables))),
+                reduced(component(value, n, len(variables)), beta=True),
             )
         )
         for n, (variable, _) in enumerate(variables)
@@ -2340,10 +2020,8 @@ def residual_rules(stage, sort):
 
 
 def _residual_input(ctx, row):
-    """The unnamed input a `solve` reads its residuals from: the wire the
-    row's map is, made from the authored lines (AMD-SG-034 §4 item 9); None
-    where the row's maps are the residuals themselves, a solve formed in one
-    row with its residuals (`_own_residual_rules`)."""
+    """The unnamed input a `solve` reads its residuals from, the wire the row's
+    map is; None where the row's maps are the residuals themselves."""
     rendering = wire_table(ctx.stage_object)
     if not row.maps or not all(is_wire_symbol(term) for term in row.maps):
         return None
@@ -2358,27 +2036,20 @@ _SUBSCRIPT_DIGITS = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉"
 
 def _residual_variables(ctx, sort):
     """The residuals an unnamed input of a solve carries, one variable each,
-    named `r₁`, `r₂`, … in the order the line writes them, over the set of
-    the residual (AMD-SG-034 §4 item 9); their owner is the wire, so that the
-    lines of the wire and the head of the solve name one residual alike."""
+    named `r₁`, `r₂`, … in the order the line writes them."""
     target = resolve_set(ctx, wire_type(ctx.stage_object, sort).sort[4], sort.identity)
     factors = target.factors if isinstance(target, T.Product) else (target,)
-    return tuple(
-        bound_variable(
-            sort.identity,
-            "r" + str(n + 1).translate(_SUBSCRIPT_DIGITS),
-            factor,
-            n,
-            role="residual",
-        )
-        for n, factor in enumerate(factors)
+    # their owner is the wire, so that the lines of the wire and the head of
+    # the solve name one residual alike
+    return tuple(_residual(sort.identity, n, factor) for n, factor in enumerate(factors))
+
+
+def _residual(owner, n, domain):
+    """The residual variable of `owner` on `domain` at position `n`, named
+    `rₙ₊₁`."""
+    return bound_variable(
+        owner, "r" + str(n + 1).translate(_SUBSCRIPT_DIGITS), domain, n, role="residual"
     )
-
-
-def _reduced(term):
-    """The term with its written projections taken and its applications of
-    a Lambda beta-reduced (`term_operations.reduced`)."""
-    return reduced(term, beta=True)
 
 
 # --- the declared definitions ---
@@ -2390,8 +2061,8 @@ def definition_expression(stage, definition, row=None):
     `LogNormal(−σ_ψ²/2, σ_ψ)`, the product of that law over the index set
     where the subject is a collection and the family is a scalar family
     other than `N`, `⊗_{i ∈ I_J} TypeIExtremeValue(0, 1)`, and a kernel over
-    the arguments the law reads only where the file conditions it
-    (AMD-SG-034 §4 item 7); a law whose lines stand in branches as the tuple
+    the arguments the law reads only where the file conditions it;
+    a law whose lines stand in branches as the tuple
     of its branches' values indexed by its label coordinate. A scalar `N` on
     a collection is the joint normal of its convention and is no product."""
     ctx = StageNames(stage)
@@ -2426,54 +2097,55 @@ def definition_expression(stage, definition, row=None):
             )
             law = S.ProductMeasure(variable, law)
         return S.Lambda(arguments + point, law) if arguments or point else law
-    spec = (
-        law_of_motion_kernel(stage, definition.identity)
-        if definition.kind == "g"
-        else aggregator_kernel(stage, row)
-        if definition.kind == "G" and row is not None
-        else None
-    )
+    spec = definition_kernel(stage, definition, row)
     if spec is not None:
-        declared = tuple(zip(spec.index, spec.names, spec.argument_sets))
-        terms, block = spec.terms, spec.builder
-    elif definition.kind in ("function", "correspondence") and isinstance(
+        return kernel_expression(stage, spec, definition.identity)
+    if definition.kind in ("function", "correspondence") and isinstance(
         definition.equations[0], (T.FuncDef, T.CorrDef)
     ):
         declared = tuple((name, name, domain) for name, domain in definition.coordinates)
-        terms, block = (definition.equations[0].body,), definition.address
-    else:
-        return S.Unresolved(definition.identity, "typed defining function")
+        return _bound_terms(
+            ctx, definition.identity, declared, (definition.equations[0].body,), definition.address
+        )
+    return S.Unresolved(definition.identity, "typed defining function")
+
+
+def kernel_expression(stage, spec, owner):
+    """The defining map of the kernel record `spec` of a law of motion, a
+    value aggregator or a stated derivative, its arguments bound under the
+    definition `owner`: `(m, c) ↦ m − c`, and of a law whose lines stand in
+    branches the tuple of its branches' values indexed by its label
+    coordinate, the form of a branch value."""
+    ctx = StageNames(stage)
+    declared = tuple(zip(spec.index, spec.names, spec.argument_sets))
+    labels, key = law_labels(ctx, spec)
+    return _bound_terms(ctx, owner, declared, spec.terms, spec.builder, spec, labels, key)
+
+
+def _bound_terms(ctx, owner, declared, terms, block, spec=None, labels=(), key=None):
+    """The map binding the arguments `declared`, each `(key, name, set)`, of
+    the definition `owner` and writing `terms`; with `labels`, the tuple of
+    the terms of each branch indexed by the label coordinate `key`."""
     bindings, local = [], {}
-    for n, (key, name, domain) in enumerate(declared):
+    for n, (held, name, domain) in enumerate(declared):
         # a law of motion binds each argument by the coordinate it reads, with
         # its perch and role; a declared function by the author's name
-        coordinate = key if isinstance(key, Identity) and key in ctx.ports else None
+        coordinate = held if isinstance(held, Identity) and held in ctx.ports else None
         variable = bound_variable(
-            definition.identity,
+            owner,
             name,
-            declared_set_term(ctx, domain, definition.identity, "argument set"),
+            declared_set_term(ctx, domain, owner, "argument set"),
             n,
             role=(ctx.role(coordinate) or "bound") if coordinate is not None else "bound",
             perch=coordinate.perch if coordinate is not None else None,
         )
         bindings.append(variable)
-        local[key] = reference_term(variable.variable.identity)
+        local[held] = reference_term(variable.variable.identity)
         local[name] = reference_term(variable.variable.identity)
     resolved = tuple(
-        term_by_reference(
-            ctx, term, definition.identity, block, local, active=(definition.identity,)
-        )
-        for term in terms
+        term_by_reference(ctx, term, owner, block, local, active=(owner,)) for term in terms
     )
-    # a law whose lines stand in branches is the tuple of its sections' values
-    # indexed by its label coordinate, the form of a branch value
-    labels = (
-        tuple(dict.fromkeys(Identity("line", address=a).branch for a in spec.sources))
-        if definition.kind == "g" and spec is not None
-        else ()
-    )
-    if labels and None not in labels:
-        key = next(k for k in spec.index if ctx.labels(k))
+    if labels:
         body = T.Select(
             T.Tuple(
                 tuple(
@@ -2498,10 +2170,8 @@ _PRODUCT_INDEX = 230
 
 
 def _index_set(ctx, subjects):
-    """The index set of the one subject of a distribution declaration where
-    the subject is a collection, as its declared set of functions writes it,
-    `I_J` for `ε : I_J → ℝ`; None for several subjects and for a subject of
-    any other set."""
+    """The domain of the set of functions in which the one subject of a
+    distribution declaration is declared, its index set; None otherwise."""
     if len(subjects) != 1:
         return None
     identity = Identity("field", stage=ctx.stage_name, perch=SHCK, field=subjects[0])
@@ -2520,12 +2190,30 @@ def definition_measure(stage, definition):
     where the file conditions it. None where the declaration is not one
     real-parameter call of a scalar family on one subject: a mixture, a
     tuple subject or argument, a scalar `N` on a collection and a family
-    with no definition."""
+    with no definition.
+
+    A law expression holding an operation, `exp` applied to a law, `Normal`
+    or `PointMass` denotes the measure that `law_expression_measure` forms,
+    for one subject declared alone, and None on a collection, on several
+    subjects and where that function forms none."""
     declaration = definition.equations[0]
     family = getattr(declaration.law, "fun", None)
-    if definition.kind != "distribution" or family not in SCALAR_FAMILIES:
+    if definition.kind != "distribution":
         return None
     if len(declaration.subjects) != 1:
+        return None
+    if _composed_law(declaration.law):
+        if _index_set(StageNames(stage), declaration.subjects) is not None:
+            return None
+        declared = definition_expression(stage, definition)
+        kernel = declared if isinstance(declared, S.Lambda) else None
+        law = kernel.body if kernel is not None else declared
+        taken = {variable.identity.field for variable, _ in kernel.bindings} if kernel else set()
+        measure = law_expression_measure(law, taken)
+        if measure is None:
+            return None
+        return S.Lambda(kernel.bindings, measure) if kernel is not None else measure
+    if family not in SCALAR_FAMILIES:
         return None
     if family == NORMAL and _index_set(StageNames(stage), declaration.subjects) is not None:
         return None
@@ -2568,14 +2256,206 @@ def definition_measure(stage, definition):
     return S.Lambda(kernel.bindings, measure) if kernel is not None else measure
 
 
+# --- the set and the measure of a law expression ---
+
+# the two families that `_composed_law` counts with the operations: a line
+# written with either one takes its measure from `law_expression_measure`
+_FAMILIES_OF_LAW_EXPRESSIONS = (NORMAL_BY_DEVIATION, POINT_MASS)
+
+
+def _composed_law(term):
+    """Whether the right side `term` of a distribution line, as the file
+    writes it, holds an operation, `exp` applied to a law, `Normal` or
+    `PointMass`."""
+    return is_law_expression(term) and any(
+        isinstance(node, T.Call)
+        and (
+            node.fun in OPERATIONS
+            or node.fun in _FAMILIES_OF_LAW_EXPRESSIONS
+            or (node.fun == EXPONENTIAL and is_law_expression(node))
+        )
+        for node in nodes(term)
+    )
+
+
+def _law_head(term):
+    """The name and the arguments of a law expression, written or resolved:
+    a call of a name, or an application of a definition of the table of
+    definitions; None for any other term."""
+    if isinstance(term, T.Call) and isinstance(term.fun, str):
+        return term.fun, tuple(term.args)
+    if isinstance(term, S.Apply):
+        identity = S.variable_identity(term.function)
+        if (
+            isinstance(identity, Identity)
+            and identity.kind == "function"
+            and identity.stage == "bellman"
+            and primitive_definition(identity.field) is not None
+        ):
+            return identity.field, tuple(term.args)
+    return None
+
+
+def _is_law(term):
+    """Whether a written or resolved term is a law expression: a call or an
+    application of a family, an operation or a mixture, or `exp` applied to
+    one law expression."""
+    head = _law_head(term)
+    if head is None:
+        return False
+    name, arguments = head
+    if name in FAMILY_ARGUMENTS:
+        return True
+    return name == EXPONENTIAL and len(arguments) == 1 and _is_law(arguments[0])
+
+
+def law_expression_set(term):
+    """The set of the law expression `term`, written or resolved: the set of
+    the result of the definition of a family; for an operation applied to a
+    law of set Z, the set of the result of the operation's definition at Z,
+    where the set of `Scaled` is ℝ for a Z other than ℝ and (0, ∞); (0, ∞)
+    for `exp` applied to a law; for a mixture, the union of the sets of its
+    components, a number expression having the set ℝ. None where a family
+    of the expression has no definition, and where the set is no union of ℝ
+    and (0, ∞)."""
+    head = _law_head(term)
+    if head is None:
+        return None
+    name, arguments = head
+    if name == EXPONENTIAL:
+        if len(arguments) != 1 or law_expression_set(arguments[0]) is None:
+            return None
+        return exponential_law().body.domain
+    if name == MIXTURE:
+        return _union_of_sets(_component_set(argument) for argument in arguments)
+    definition = primitive_definition(name)
+    if name not in FAMILY_ARGUMENTS or definition is None:
+        return None
+    result = definition.equations[0].body.domain
+    if name not in OPERATIONS:
+        return result
+    inner = law_expression_set(arguments[0]) if arguments else None
+    if inner is None:
+        return None
+    if name == SCALED and inner not in _SETS_OF_LAW_EXPRESSIONS:
+        return _REAL_SET
+    return S.substitute(result, {"Z": inner})
+
+
+_REAL_SET = T.Named("ℝ")
+_POSITIVE_SET = exponential_law().body.domain
+# the two sets a law expression has: ℝ and (0, ∞)
+_SETS_OF_LAW_EXPRESSIONS = (_REAL_SET, _POSITIVE_SET)
+
+
+def _component_set(pair):
+    """The set of a component of a mixture written as the pair of its weight
+    and its component: the set of a law expression, and ℝ for a number
+    expression; None for any other argument."""
+    if not isinstance(pair, T.Tuple) or len(pair.items) != 2:
+        return None
+    held = pair.items[1]
+    if _is_law(held):
+        return law_expression_set(held)
+    return _REAL_SET
+
+
+def _union_of_sets(sets):
+    """The union of sets each ℝ or (0, ∞): (0, ∞) where every set is (0, ∞),
+    and ℝ where one is ℝ; None where a set is neither or where there is
+    none."""
+    sets = tuple(sets)
+    if not sets or any(held not in _SETS_OF_LAW_EXPRESSIONS for held in sets):
+        return None
+    return _POSITIVE_SET if all(held == _POSITIVE_SET for held in sets) else _REAL_SET
+
+
+def law_expression_measure(term, taken=frozenset()):
+    """The measure of the resolved law expression `term` of one real shock:
+    for a family, the defining expression of its definition at the
+    arguments; for an operation applied to a law D of set Z, the defining
+    expression of its definition at Z, at the measure of D and at the
+    further arguments; for `exp` applied to a law D, the image of D under
+    exp (`exponential_law`). Each level is put in the form of
+    `law_normal_form`. A variable that a definition binds is primed where
+    its name is in `taken` or is read by `term`. None for a mixture, for a
+    tuple argument, and where a family of the expression has no
+    definition."""
+    taken = set(taken) | {getattr(free, "field", free) for free in S.free_identities(term)}
+    return _law_measure(term, taken)
+
+
+def _law_measure(term, taken):
+    """The measure of the resolved law expression `term`, its bound names
+    primed apart from `taken`; None where `law_expression_measure` forms
+    none."""
+    head = _law_head(term)
+    if head is None:
+        return None
+    name, arguments = head
+    if any(isinstance(argument, T.Tuple) for argument in arguments):
+        return None
+    if name == EXPONENTIAL:
+        if len(arguments) != 1:
+            return None
+        rule, further = exponential_law(), ()
+    else:
+        definition = primitive_definition(name)
+        if name == MIXTURE or name not in FAMILY_ARGUMENTS or definition is None:
+            return None
+        rule = definition.equations[0]
+        if len(arguments) != len(rule.bindings):
+            return None
+        if name not in OPERATIONS:
+            measure = S.substitute(
+                _primed(rule.body, taken),
+                {v.identity: a for (v, _), a in zip(rule.bindings, arguments)},
+            )
+            return law_normal_form(measure)
+        further = arguments[1:]
+    inner = _law_measure(arguments[0], taken)
+    inner_set = law_expression_set(arguments[0])
+    if inner is None or inner_set is None:
+        return None
+    body = S.substitute(_primed(rule.body, taken), {"Z": inner_set})
+    values = (inner, *further)
+    return law_normal_form(
+        S.substitute(body, {v.identity: a for (v, _), a in zip(rule.bindings, values)})
+    )
+
+
+def _primed(body, taken):
+    """`body` with each variable it binds whose name is in `taken` written
+    with primes, `z′`, until its name is in `taken` no more."""
+    for bound in S.bound_domains(body):
+        if isinstance(bound, Identity) and bound.field in taken:
+            field = bound.field + "′"
+            while field in taken:
+                field += "′"
+            body = S.renamed_bound(body, bound, dataclasses.replace(bound, field=field))
+    return body
+
+
+def law_normal_form(term):
+    """`term` with each application of a Lambda beta-reduced, each written
+    measure applied to a set replaced by its body at the set
+    (`measure_at_set`), and each membership in a comprehension replaced by
+    its conditions (`membership_as_conditions`), until nothing changes."""
+    previous = None
+    while term != previous:
+        previous = term
+        term = membership_as_conditions(measure_at_set(reduced(term, beta=True)))
+    return term
+
+
 # --- a line read at the point ---
 
 
 def declared_statement(stage, definition, unknowns=None):
     """A line marked `!doc` as the condition on the constructed output of its
-    builder (AMD-SG-034 §3 `declared`), by the named
+    builder, by the named
     operations: the line's equation is read by identity; each control on its
-    left is replaced by the policy at the state coordinates, `𝑐(m_d)`, the
+    left is replaced by the policy at the state coordinates, `𝑐∼(m_d)`, the
     coordinates free; each continuation field its right side reads is
     replaced by the function at that perch pulled back along the law of
     motion that reads the controls, by reference, `𝑉≻(𝑔≻(m_d, cp))`, the
@@ -2583,11 +2463,11 @@ def declared_statement(stage, definition, unknowns=None):
     a set ranges over the control's declared set; an operator the rules do
     not define, `argmax`, `E`, stands as written; and an equation whose right
     side is an `argmax` is read as a membership,
-    `𝑐(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]`.
+    `𝑐∼(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]`.
 
     A line a relation is formed from, and a property of an operative
     `argmax` line, is read at the point by `line_at_point`, its unknowns
-    given (AMD-SG-035 §3)."""
+    given."""
     ctx = StageNames(stage)
     core = definition.equations[0]
     equation = relation_of(core)
@@ -2604,23 +2484,23 @@ def declared_statement(stage, definition, unknowns=None):
 
 
 def line_at_point(ctx, definition, unknowns, points, *, owner=None, by_name=False):
-    """A line read at the point (AMD-SG-035 §3): each control as the policy
-    at the state coordinates `points`, `𝑐(m_d)`, or as the binder of a
+    """A line read at the point: each control as the policy
+    at the state coordinates `points`, `𝑐∼(m_d)`, or as the binder of a
     maximization; each value read at the next perch as the function there
-    applied to the law at the point, by reference, `𝑑𝑉≻(𝑔≻(m_d, 𝑐(m_d)))`;
+    applied to the law at the point, by reference, `𝑑𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))`;
     where the unknowns are given and the line is no maximization, each
     continuation coordinate the law writes as the law at the point where the
-    law writes one, `𝑔≻(m_d, 𝑐(m_d))`, and as its component where it writes
+    law writes one, `𝑔≻(m_d, 𝑐∼(m_d))`, and as its component where it writes
     several, and otherwise under its name; parameters and numbers as
     written. With `by_name`, where the law writes several coordinates, each
     coordinate it writes is read under its name and each value at the next
     perch as the function there at those names, `𝑑𝑉_f≻(y_f, y_p)` and
     `⟂ y_f ≥ 0`, the names being the variables `owner` binds the law's
     outputs by (`law_outputs_read` states their line once under `where`);
-    no projection of the law's value is written (AMD-SG-034 §4 item 6).
+    no projection of the law's value is written.
     With `by_name`, where the point is a tuple, each control is read by its
-    bare name, which stands for its value at the point, `𝑑𝑢(𝑐)` and
-    `⟂ 0 ≤ 𝑐_p ≤ w_d` (`_policy_at_point`).
+    bare name, which stands for its value at the point, `𝑑𝑢(𝑐∼)` and
+    `⟂ 0 ≤ 𝑐_p∼ ≤ w_d` (`_policy_at_point`).
     A clause is held with its statement as one `Complementarity`, its bound
     read at the same point; an `argmax` line is a membership. `points` maps
     each state coordinate to its reference, in the order of the coordinates;
@@ -2741,11 +2621,8 @@ def line_at_point(ctx, definition, unknowns, points, *, owner=None, by_name=Fals
 
 
 def _policy_at_point(ctx, control, points, *, bare=False):
-    """The policy of `control` read at the point `points`: its function
-    applied there, `𝑐(m_d)`, and with `bare`, where the point is a tuple,
-    its name alone, which stands for its value at the point, `𝑐` for
-    `𝑐(m_f, m_p, w_d)`; a rule that reads it so names the point in its
-    region note (`_rules_at_the_point`; `card-redesign.md` §2, change 4)."""
+    """The policy of `control` read at the point `points`: its function applied
+    there, or with `bare`, where the point is a tuple, its name alone."""
     function = reference_term(ctx.function_wire(control))
     if bare and len(points) > 1:
         return function
@@ -2753,12 +2630,10 @@ def _policy_at_point(ctx, control, points, *, bare=False):
 
 
 def _bound_shocks(ctx, term, block, owner):
-    """The shocks a term binds under `E`, each as the variable an operator
-    of `owner` binds it by (base 200, as an Expectation binds its shocks), by
-    the shock's identity: the reading of `E_{Ψ}[…]` binds Ψ by that
-    variable wherever the term reads it."""
+    """The shocks `term` binds under `E`, by identity, each as the variable at
+    base 200 by which `owner` binds it, as an Expectation binds its shocks."""
     found = {}
-    for node in _walk(term):
+    for node in term_nodes(term):
         if isinstance(node, T.Operator) and node.head == "E":
             for sub in node.subs:
                 name = sub.name if isinstance(sub, T.Var) else sub.var
@@ -2778,7 +2653,7 @@ def _law_reading(ctx, controls):
     arguments include them all; None where none or several do."""
     found = [
         definition.identity
-        for definition in ctx.stage_object.definitions.values()
+        for definition in stored(ctx.stage_object, "definitions").values()
         if definition.kind == "g"
         and set(controls) <= set(law_of_motion_kernel(ctx.stage_object, definition.identity).index)
     ]
@@ -2787,7 +2662,7 @@ def _law_reading(ctx, controls):
 
 def spelled_condition(stage, row, predicate):
     """A condition the fold records on a line, read in the spelling of the
-    row whose expression holds it: `𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ)) > 0`
+    row whose expression holds it: `𝑉≻(𝑔≻(m_d, 𝑐∼(m_d), Ψ)) > 0`
     for the fold's `V[>] > 0`."""
     ctx = StageNames(stage)
     return term_by_reference(
@@ -2796,18 +2671,8 @@ def spelled_condition(stage, row, predicate):
 
 
 def _row_scope(stage, row, term, coordinates=None, *, name_law_outputs=False):
-    """The scope a row's line is read in, so that a source term of the line
-    is spelled as the record spells it: the row's
-    coordinates as the variables of its point, a control the row is not
-    bound at as the policy at the point, `𝑐(m_d)`; a shock the term binds
-    under `E` by its name; a continuation field the block pulls back as the
-    pulled-back function at the point, `𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))`; a named
-    function the row reads as that function at its coordinates,
-    `𝐶𝐸(m_d, ν)`; an earlier output of a merged row by its name at the
-    point, `𝑐≻(a)`. The point is that of the row's first output unless
-    `coordinates` names another, the decision states and the unknowns of a
-    solve's residuals. A derivative rule can read the named law outputs
-    where its point is the point of the pullback's law."""
+    """The scope in which a line of `row` is read, so that a source term of the
+    line is spelled as the record spells it."""
     ctx = StageNames(stage)
     rendering = wire_table(stage)
     if coordinates is None:
@@ -2819,8 +2684,8 @@ def _row_scope(stage, row, term, coordinates=None, *, name_law_outputs=False):
         local.setdefault(identity, value)
 
     def at(sort, function):
-        # a wire of no coordinates, a field of a forward block, is a value
-        # and is referred to, not applied
+        if sort.kind == "function" and sort.constant:
+            return _at(sort, function, {})
         if not sort.coordinates:
             return function
         if any(identity not in local for identity in sort.coordinates):
@@ -2857,6 +2722,11 @@ def _row_scope(stage, row, term, coordinates=None, *, name_law_outputs=False):
                     value = _at(rendering.sort_of(source), reference_term(source), named)
                 else:
                     value = at(sort, wire_expression(stage, sort, expand=True))
+                if value is None and name_law_outputs and identity in row.inputs:
+                    # The value may ignore one of the transition’s inputs.
+                    image = _law_components(ctx, other, points, arguments)
+                    if image is not None:
+                        value = S.Apply(reference_term(source), (image,))
                 if value is None:
                     continue
                 # a Pullback's output is read as the composite at the point,
@@ -2867,7 +2737,7 @@ def _row_scope(stage, row, term, coordinates=None, *, name_law_outputs=False):
                     local[port_of(identity)] = value
     # a named function the block reads or writes is that function at its
     # coordinates, under the perch-marked name the line writes it by,
-    # `𝑑𝑉≻(a)`, and under its bare name, `𝐶𝐸(m_d, ν)`: the row's own wires
+    # `𝑑𝑉≻(a)`, and under its bare name, `𝐶𝐸∼(m_d, ν)`: the row's own wires
     # first, so that a merged row's later line reads an earlier output by
     # name, `𝑐≻(a)`, then the wires of the block's other rows, which a line
     # computed in slices reads through its slices
@@ -2885,10 +2755,10 @@ def _row_scope(stage, row, term, coordinates=None, *, name_law_outputs=False):
         # component of a merged G that passes a wire unchanged is that wire,
         # and a Pullback's output the composite mapped above, under its bare
         # name too, so that an arrival block's line reads its input as the
-        # composite, `𝑉≺(b) = E_{y}[𝑉(𝑔≺(b, y))]`
+        # composite, `𝑉≺(b) = E_{y}[𝑉∼(𝑔≺(b, y))]`
         target = identity
-        while identity_input_of(stage, target) is not None:
-            target = identity_input_of(stage, target)
+        while (passed := identity_input_of(stage, target)) is not None:
+            target = passed
         value = (
             local[target]
             if target in local
@@ -2928,7 +2798,7 @@ def matching_term(row, node, *, terms=None):
         (
             held
             for term in terms
-            for held in _walk(term)
+            for held in term_nodes(term)
             if type(held) is type(node) and _same_term(node, held)
         ),
         None,
@@ -2957,7 +2827,7 @@ def _same_term(source, held):
 # --- the local abbreviations and their names ---
 #
 # The law of motion at the policy has no abbreviation: it is written out
-# where a term reads it, `𝑔≻(m_d, 𝑐(m_d))` (RL14).
+# where a term reads it, `𝑔≻(m_d, 𝑐∼(m_d))`.
 
 
 def section_identity(ctx, block, label):
@@ -2974,8 +2844,8 @@ def section_identity(ctx, block, label):
 
 
 def observable_set(ctx, block):
-    """The identity of a policy block's observable set, `A≻,policy`
-    (AMD-SG-035 §10): the letter `A`, the perch mark, the block; a
+    """The identity of a policy block's observable set, `A≻,policy`:
+    the letter `A`, the perch mark, the block; a
     local abbreviation of that block, as a law's section at a label,
     `𝑔_keep≻`, is of the block that reads it."""
     return Identity(
@@ -3001,7 +2871,7 @@ def observable_set_rule(ctx, block, coordinates):
 
 
 def local_abbreviation(letter, mark="", qualifiers=(), label=None):
-    """The spelling of a local abbreviation (AMD-SG-034 §4 item 11): the
+    """The spelling of a local abbreviation: the
     letter, a label after an underscore, the perch mark directly after, and
     the names that qualify it after a comma: `𝑔_keep≻`, `𝐺_value≻`, and a
     policy block's observable set, `A≻,policy`."""
@@ -3015,12 +2885,9 @@ def local_abbreviation(letter, mark="", qualifiers=(), label=None):
 
 def _perch_mark(ctx, block):
     """The mark of the perch a block reads or writes beside the decision
-    perch, `≺` for the arrival perch and `≻` for the continuation perch."""
-    box = wire_table(ctx.stage_object).box_of.get(block)
-    if box is None:
-        return ""
-    perches = perches_of(box, ctx.ports)
-    return next((PERCH_MARK[perch] for perch in perches if PERCH_MARK.get(perch)), "")
+    perch, `≺` for the arrival perch and `≻` for the continuation perch, which
+    the name of a kernel of the block carries (`kernel_records.edge_mark`)."""
+    return edge_mark(ctx.stage_object, block)
 
 
 # --- the operations that read the stage ---
@@ -3037,8 +2904,7 @@ def term_by_reference(ctx, term, owner, block, local, *, active=(), declared=Fal
 
     With `declared`, the term is a law as the file declares it: a `Mixture`
     stays the application of its rule to the written pairs, a numeric atom
-    left as the number the rule interprets, and no measure is constructed
-    (AMD-SG-034 §4 item 7)."""
+    left as the number the rule interprets, and no measure is constructed."""
     if isinstance(term, T.Sym):
         return _resolved_symbol(ctx, term, block, local)
     if isinstance(term, T.Call):
@@ -3090,9 +2956,8 @@ def term_by_reference(ctx, term, owner, block, local, *, active=(), declared=Fal
 
 
 def _resolved_symbol(ctx, term, block, local):
-    """A name resolved: an input function by the scope, a name the scope
-    binds, an identity by reference, infinity as written, and a name of the
-    stage by the identity it resolves to in `block`."""
+    """A name resolved: by the scope where it binds it, an identity by
+    reference, and a name of the stage by its identity in `block`."""
     symbol = term.symbol
     if is_wire_symbol(term):
         return local.get(symbol.name, S.Unresolved(symbol.name, "input function reference"))
@@ -3121,10 +2986,8 @@ def _resolved_symbol(ctx, term, block, local):
 
 
 def _resolved_call(ctx, term, owner, block, local, *, active, declared):
-    """A call resolved: of a function the stage defines as its application,
-    of a rule the definitions hold as the rule's application, of `max`,
-    `min` and a mixture as the finite form the rule reads, and of a law the
-    rules do not define, where the term is declared, as the file writes it."""
+    """A call resolved: its function or rule applied, `max`, `min` and a
+    mixture in finite form, a declared law that no rule defines as written."""
     arguments = tuple(
         term_by_reference(ctx, a, owner, block, local, active=active, declared=declared)
         for a in term.args
@@ -3169,7 +3032,7 @@ def _resolved_call(ctx, term, owner, block, local, *, active, declared):
     if term.fun == MIXTURE and not declared:
         return _finite_mixture(owner, arguments)
     if (
-        term.fun in SCALAR_FAMILIES
+        (term.fun in SCALAR_FAMILIES or term.fun in _FAMILIES_OF_LAW_EXPRESSIONS)
         and not declared
         and (
             len(arguments) != len(rule.equations[0].bindings)
@@ -3186,10 +3049,8 @@ def _resolved_call(ctx, term, owner, block, local, *, active, declared):
 
 
 def _resolved_operator(ctx, term, owner, block, local, *, active, declared):
-    """An operator resolved: a case operation by its weighted case, an
-    operator the rules do not define as the file writes it where the term is
-    declared, a derivative of one argument by the rule `D`, and any other by
-    the rule's identity."""
+    """An operator resolved: a case operation by its weighted case, any other
+    by its rule, and one that no rule defines as written where declared."""
     case = None if declared else label_case(ctx, term, block)
     if case is not None:
         # the weighted case operation; the card's rule, read declared, keeps
@@ -3216,9 +3077,7 @@ def _resolved_operator(ctx, term, owner, block, local, *, active, declared):
 
 def _resolved_declared_operator(ctx, term, owner, block, local, *, active, declared):
     """An operator the rules do not define, `argmax`, `E`, as the file writes
-    it: its binders under the author's names, each set read in the scope of
-    the binders before it, its arguments read in the scope of them all
-    (AMD-SG-034 §3 `declared`)."""
+    it, each binder's set read in the scope of the binders before it."""
     scope, subs = dict(local), []
     for sub in term.subs:
         name = sub.name if isinstance(sub, T.Var) else sub.var
@@ -3253,9 +3112,8 @@ def _resolved_declared_operator(ctx, term, owner, block, local, *, active, decla
 
 
 def _resolved_derivative(ctx, term, owner, block, local, *, active):
-    """A derivative of one argument by the rule `D`: of a function the stage
-    defines, the derivative at a bound variable of its declared domain; of
-    an expression, the derivative of its lambda at the argument."""
+    """A derivative of one argument by the rule `D`, of a function the stage
+    defines or of the lambda of an expression."""
     sub = term.subs[0]
     name = sub.name if isinstance(sub, T.Var) else sub.var
     identity = ctx.resolve(name, block)
@@ -3264,17 +3122,19 @@ def _resolved_derivative(ctx, term, owner, block, local, *, active):
     if is_wire_symbol(argument):
         # a derivative of a value the row reads is the operator D applied to
         # the value as the row reads it, at the law's image or at its own
-        # coordinate (AMD-MB-001 §4.2; MB-A19); no limit is expanded
-        return T.Operator(
-            "D", (T.Var(name),), (term_by_reference(ctx, argument, owner, block, local, active=active),)
-        )
+        # coordinate; no limit is expanded
+        value = term_by_reference(ctx, argument, owner, block, local, active=active)
+        return _value_partial(ctx, name, value)
     if derivative_term_of_field(term):
         field, side = spelling(argument)
-        if ctx.role(ctx.resolve(field, block, side)) in VALUE_ROLES:
-            value = _resolved_symbol(ctx, argument, block, local)
+        source = ctx.resolve(field, block, side)
+        if ctx.role(source) in VALUE_ROLES:
+            value = local.get(source)
+            if value is None:
+                return S.Unresolved(source, "derivative evaluation point")
             # The supplied partial is evaluated at the function's argument.
             # The law which supplies that argument is outside the derivative.
-            return T.Operator("D", (T.Var(name),), (value,))
+            return _value_partial(ctx, name, value)
     defined = ctx.functions.get(argument.symbol.name) if isinstance(argument, T.Sym) else None
     if defined is not None:
         domain = definition_type(ctx.stage_object, defined).sort[3]
@@ -3308,23 +3168,51 @@ def _resolved_derivative(ctx, term, owner, block, local, *, active):
     return S.Apply(derivative, (local.get(name, reference_term(identity)), T.Tuple(())))
 
 
+def _value_partial(ctx, name, value):
+    """The partial of a value function at its stated argument."""
+    if isinstance(value, S.Apply) and is_wire_symbol(value.function):
+        function = value.function.symbol.name
+        if function.kind == "function" and function.perch is not None:
+            coordinate = Identity("field", stage=function.stage, perch=function.perch, field=name)
+            coordinates = wire_table(ctx.stage_object).sort_of(function).coordinates
+            if coordinate in coordinates:
+                # Differentiate on the value function's own domain.
+                bindings, points = bound_point(ctx, function, coordinates)
+                axis = coordinates.index(coordinate)
+                variable = bound_variable(function, name, bindings[axis].domain, 200)
+                unit = bound_variable(function, "unit", T.Product(()), 201)
+                argument = points[coordinate]
+                points[coordinate] = reference_term(variable.variable.identity)
+                section_point = tuple_term(points[c] for c in coordinates)
+                value_at_axis = S.Apply(value.function, (section_point,))
+                section = S.Lambda((variable, unit), value_at_axis)
+                operator = reference_term(primitive_definition("D").identity)
+                derivative = S.Apply(operator, (section,))
+                partial = S.Lambda(bindings, S.Apply(derivative, (argument, T.Tuple(()))))
+                return S.Apply(partial, value.args)
+    return T.Operator("D", (T.Var(name),), (value,))
+
+
 def _resolved_key(ctx, term, block, local):
-    """A key read at the point: the value its name has in scope, the policy
-    at the point for a control the row is held at, `[𝑑(a_d, h_d, z_d)]`
-    (§3 item 5); a key nothing in scope binds, and one whose value
-    there is a name or a bound variable, the binder of an `argmax` or the
-    argument of a declared law, stays the name the author wrote
-    (AMD-SG-034 §4 item 2)."""
+    """A key read at the point: the value its name has in scope, or the name
+    the author wrote where that value is absent, a name or a bound variable."""
     value = local.get(ctx.resolve(term.at, block), local.get(term.at))
     if term.at.startswith("_") and _bound_variable(value) is not None:
         return T.Key(value)
     return term if value is None or isinstance(value, T.Sym) else T.Key(value)
 
 
+# the position of the variable binding the arguments of a finite extremum,
+# `a ↦ sup_{r ∈ {a[1], a[2]}} [r]`, which `written_extrema` reads
+_EXTREMUM_ARGUMENTS = 210
+
+
 def _finite_extremum(owner, name, arguments):
     if not arguments:
         return S.Unresolved(owner, "nonempty finite extremum")
-    inputs = bound_variable(owner, "a", product(T.Named("ℝ") for _ in arguments), 210)
+    inputs = bound_variable(
+        owner, "a", product(T.Named("ℝ") for _ in arguments), _EXTREMUM_ARGUMENTS
+    )
     values = tuple(
         component(reference_term(inputs.variable.identity), n, len(arguments))
         for n in range(len(arguments))
@@ -3336,6 +3224,50 @@ def _finite_extremum(owner, name, arguments):
     if name == "min":
         result = T.Neg(result)
     return S.Apply(S.Lambda((inputs,), result), (tuple_term(arguments),))
+
+
+def written_extrema(expression):
+    """`expression` with each finite extremum that a call of `max` or `min`
+    denotes, `(a ↦ sup_{r ∈ {a[1], a[2]}} [r])(Θ≻, b)`, written as the call
+    its author wrote, `max(Θ≻, b)`; the rule of a kernel prints it so."""
+    if isinstance(expression, tuple):
+        return tuple(written_extrema(item) for item in expression)
+    if not dataclasses.is_dataclass(expression) or isinstance(expression, type):
+        return expression
+    if (
+        isinstance(expression, S.Apply)
+        and isinstance(expression.function, S.Lambda)
+        and len(expression.function.bindings) == 1
+        and len(expression.args) == 1
+    ):
+        variable = expression.function.bindings[0][0].identity
+        body = expression.function.body
+        if (
+            getattr(variable, "kind", None) == "function-parameter"
+            and variable.field == "a"
+            and variable.occurrence == _EXTREMUM_ARGUMENTS
+            and isinstance(body, (S.Sup, T.Neg))
+        ):
+            held = expression.args[0]
+            arguments = held.items if isinstance(held, T.Tuple) else (held,)
+            # the coordinates of one argument on a product set are that
+            # argument, `max(L∼)`
+            if all(
+                isinstance(item, T.Select)
+                and item.family == arguments[0].family
+                and item.sel == T.Pos(place)
+                for place, item in enumerate(arguments, 1)
+            ):
+                arguments = (arguments[0].family,)
+            name = "max" if isinstance(body, S.Sup) else "min"
+            return T.Call(name, tuple(written_extrema(argument) for argument in arguments))
+    return dataclasses.replace(
+        expression,
+        **{
+            field.name: written_extrema(getattr(expression, field.name))
+            for field in dataclasses.fields(expression)
+        },
+    )
 
 
 def _finite_mixture(owner, arguments):
@@ -3368,14 +3300,9 @@ def _finite_mixture(owner, arguments):
         actual_weight, actual_law = argument.items
         if isinstance(actual_law, (T.Number, T.Neg)):
             actual_law = point_mass(actual_law, domain)
-        elif (
-            isinstance(actual_law, S.Apply)
-            and isinstance(actual_law.function, T.Sym)
-            and getattr(actual_law.function.symbol.name, "field", None)
-            in (LOGNORMAL, TRUNCATED_LOGNORMAL)
-        ):
-            # a lognormal component, truncated or not, is a measure on (0, ∞),
-            # pushed forward into ℝ by the inclusion (AMD-SG-036 §3)
+        elif law_expression_set(actual_law) == _POSITIVE_SET:
+            # a component whose set is (0, ∞), a lognormal law truncated or
+            # not, is pushed forward into ℝ by the inclusion
             positive = bound_variable(owner, "positive", T.Named("ℝ₊₊"), 222)
             inclusion = S.Lambda((positive,), reference_term(positive.variable.identity))
             actual_law = _instantiate(
@@ -3407,19 +3334,15 @@ def _bound_variable(value):
 
 def _instantiate(name, replacements, argument, binders=None):
     """The rule `name` at the sets and functions `replacements`, applied to
-    `argument`: its body and the membership of the argument in its domain.
-
-    `binders` maps a set as the rule declares it, `T.Named("D")`,
-    `T.Product((T.Named("X"), T.Named("C")))` or `S.MeasurableMapSet(...)`,
-    to the caller's bindings; every variable the rule binds over that set is
-    replaced by them (`S.rebind`), so that the record reads at the stage's
-    coordinates and not at the rule's letters (AMD-SG-034 §4 item 2)."""
+    `argument`: its body and the membership of the argument in its domain."""
+    # `binders` maps a set as the rule declares it to the caller's bindings, so
+    # that the record reads at the stage's coordinates, not the rule's letters
     rule = instantiated_definition(name, replacements)
     variable, domain = rule.bindings[0]
     body = S.substitute(rule.body, {variable.identity: argument})
     condition = Member(argument, domain)
     if binders:
-        declared = S.bound_domains(_rule_equation(name))
+        declared = S.bound_domains(instantiated_definition(name, {}))
         mapping = {
             identity: bindings
             for identity, held in declared.items()
@@ -3431,17 +3354,9 @@ def _instantiate(name, replacements, argument, binders=None):
     return body, condition
 
 
-def _rule_equation(name):
-    return PRIMITIVE_DEFINITIONS["definitions"][name].equations[1 if name == "Expectation" else 0]
-
-
 def _quantified(head, bindings, body):
     """`∀ m_d ∈ Xm, c ∈ ℝ₊₊: body`, one subscript per binding."""
     return T.Operator(head, tuple(T.In(*held) for held in bindings), (body,))
-
-
-def _forall(variable, condition):
-    return T.Operator("forall", (T.In(*variable),), (condition,))
 
 
 def _at(sort, reference, points):
@@ -3450,22 +3365,12 @@ def _at(sort, reference, points):
     return S.Apply(reference, (tuple_term(points[identity] for identity in sort.coordinates),))
 
 
-def _walk(term):
-    yield term
-    if isinstance(term, tuple):
-        for child in term:
-            yield from _walk(child)
-    elif dataclasses.is_dataclass(term) and not isinstance(term, type):
-        for field in dataclasses.fields(term):
-            yield from _walk(getattr(term, field.name))
-
-
 # --- the point and its bound variables ---
 
 
 def bound_point(ctx, owner, coordinates, position=100):
-    """The coordinates bound one variable each, named by their fields
-    (AMD-SG-034 §4 item 2), and each coordinate's reference by identity."""
+    """The coordinates bound one variable each, named by their fields,
+    and each coordinate's reference by identity."""
     held = coordinate_bindings(ctx, tuple(coordinates), owner, position)
     parts = {
         identity: reference_term(variable.identity)
@@ -3475,12 +3380,8 @@ def bound_point(ctx, owner, coordinates, position=100):
 
 
 def _joint_point(ctx, owner, coordinates, position):
-    """The coordinates bound as one variable where a record binds one: an
-    integral's variable, a joint choice. It is the coordinate's own variable
-    where there is one coordinate, and otherwise one variable named by their
-    fields together, `(Ψ, θ)`, over their domain, each coordinate read as a
-    component of it. The answer is a one-entry tuple of bindings and the
-    references, as `bound_point` answers."""
+    """The coordinates bound as one variable, as `bound_point` answers: the
+    coordinate's own for one coordinate, else one over their joint domain."""
     coordinates = tuple(coordinates)
     if len(coordinates) == 1:
         return bound_point(ctx, owner, coordinates, position)
@@ -3509,11 +3410,12 @@ def wire_name(stage, sort):
     Measures retain their structured construction."""
     identity = sort.identity
     if identity.kind == "function" and identity.mark == "g":
-        # a function composed with the law of motion, `𝑉∘𝑔`, and with the
-        # law at the policy written out, `𝑉≻∘𝑔(·, 𝑐)` (RL14)
+        # a function composed with the law of motion by the name of its
+        # kernel, `𝑉∼ ∘ 𝑔≺`, and with the law at the policy written out,
+        # `𝑉≻ ∘ 𝑔≻(·, 𝑐∼)`, as the card of the operation writes it
         row = wire_table(stage).produced.get(identity)
-        law = _law_symbol(stage, row) if getattr(row, "policy", ()) else LAW_OF_MOTION_LETTER
-        return italic(wire_spelling(function_field(identity))) + "∘" + law
+        law = LAW_OF_MOTION_LETTER if row is None else _law_symbol(stage, row)
+        return italic(wire_spelling(function_field(identity))) + " ∘ " + law
     if identity.kind == "choice" and identity.perch is not None:
         expression = _wire_expression_text(stage, sort)
         if expression is not None:
@@ -3529,24 +3431,44 @@ def wire_name(stage, sort):
         return function_name(identity.field)
     if identity.is_result:
         # the result of an aggregation an Evaluation names carries that name,
-        # `𝑉` for the result of the aggregation that computes `V = 𝑢(c) + V[>]`
+        # `𝑉∼` for the result of the aggregation that computes
+        # `V = 𝑢(c) + V[>]`
         named = written_name(stage, identity)
         if named is not None and named.kind in ("function", "choice", "alias", "field"):
             return function_name(named.field, named.perch)
+        # the Evaluation of the policy builder writes the policy of its
+        # control; where the row it reads answers one function, as an
+        # explicit line does, no set of the control's policies names it, and
+        # the policy and the result that Evaluation names carry the name of
+        # the control, `𝑐∼`
+        policy = _explicit_policy(stage, named if named is not None else identity)
+        if policy is not None:
+            return function_name(policy.identity.field, policy.perch)
         return _result_name(stage, sort)
     return wire_spelling(identity)
 
 
-def _wire_expression_text(stage, sort, points=None):
-    """The text of a generated wire, its structured defining expression as
-    the record holds it: its bound variables are the stage's coordinates
-    (AMD-SG-034 §4 item 2), so nothing is substituted at printing time.
+def _explicit_policy(stage, identity):
+    """The sort of `identity` where it is the output of the policy builder's
+    Evaluation and the row that Evaluation reads answers one function; None
+    otherwise."""
+    rendering = wire_table(stage)
+    row = rendering.produced.get(identity)
+    if row is None or row.kind != "Evaluation":
+        return None
+    sort = rendering.sort_of(identity)
+    answering = answering_row(stage, identity)
+    if sort.role != "control" or answering is None or answers_function_set(stage, answering):
+        return None
+    return sort
 
-    A direct identity reference is an authored or evaluated name and therefore
-    returns None to its caller. With `points`, the names a caller reads the
-    wire at, a function is applied to those names; the source perch marks are
-    used on this non-card surface.
-    """
+
+def _wire_expression_text(stage, sort, points=None):
+    """The text of the structured defining expression of a generated wire, a
+    function applied to `points`; None where it is the wire's own reference.
+    A set of functions on the coordinates of the wire, such as the policies
+    that the identification of a policy block admits, names the arguments of
+    its maps as a signature does, `{c ∈ ((m_d : Xm) → ℝ₊₊) | …}`."""
 
     expression = wire_expression(stage, sort)
     identity = sort.identity
@@ -3559,6 +3481,25 @@ def _wire_expression_text(stage, sort, points=None):
         return None
     if points is not None and isinstance(expression, S.Lambda):
         expression = S.Apply(expression, tuple(T.Sym(T.Constant(point)) for point in points))
+    names = _wire_expression_names(stage, expression)
+    arguments = stems_of(getattr(sort, "coordinates", ()))
+    named = (
+        S.named_carrier_document(expression, arguments, names=names)
+        if points is None and arguments
+        else None
+    )
+    if named is not None:
+        return layout.flat(named)
+    return format_expression(expression, names=names, width=None)
+
+
+def objective_function_text(stage, sort):
+    """The text of the objective function of a maximization, the wire
+    `sort`, as a map of its points: its expression through the results it
+    reads, an expectation written as an expectation and not as the address
+    of its result; each law of motion by the name of its kernel, `𝑔≻`; and
+    a constant by its value, `(m, c) ↦ 𝑢(c) + β · 𝑉≻(𝑔≻(m, c, age≻))`."""
+    expression = reduced(wire_expression(stage, sort, expand=True), beta=True)
     return format_expression(
         expression, names=_wire_expression_names(stage, expression), width=None
     )
@@ -3578,12 +3519,14 @@ def _wire_expression_names(stage, expression):
             if value.kind in ("function", "choice") and value.field is not None:
                 name = function_name(value.field, value.perch)
                 if value.mark == "g":
-                    name += "∘" + LAW_OF_MOTION_LETTER
+                    row = wire_table(stage).produced.get(value)
+                    law = LAW_OF_MOTION_LETTER if row is None else _law_symbol(stage, row)
+                    name += " ∘ " + law
                 names.append((value, name))
             elif value.kind == "alias" and value.field is not None:
                 names.append((value, function_name(value.field)))
             elif value.kind == "g":
-                names.append((value, LAW_OF_MOTION_LETTER))
+                names.append((value, dict(law_names(stage)).get(value, LAW_OF_MOTION_LETTER)))
             elif value.kind == "G":
                 names.append((value, AGGREGATOR_LETTER))
             return
@@ -3614,15 +3557,12 @@ def distribution_symbol(subjects, given):
 
 
 def _measure_name(stage, sort):
-    """A measure wire by its construction (§2.1 item 5): the measure of the
-    perch, `μ[<]`, or of one branch, `μ_keep≻`; the image under the
-    policy of the coordinates it carries a
-    control in, `μ∘(id, 𝑐)⁻¹`; and one factor for each declaration whose shocks
-    it carries, `⊗ P_{Ψ, θ}` and `⊗ P_{Ψ|ν}` where that declaration is
-    conditioned. A measure is named by a formula and not by words such as
-    `μ (with policy)`: words cannot be composed in a formula, and they do not
-    say that a measure carries the policy and the earlier shock together."""
-    if sort.identity.mark == "with-distribution":
+    """A measure wire by its construction: the measure of the perch or branch,
+    the image under its controls' policy, and its distribution factors."""
+    # a measure is named by a formula and not by words such as `μ (with
+    # policy)`: words cannot be composed in a formula, and they do not say
+    # that a measure carries the policy and the earlier shock together
+    if sort.identity.mark == "with-shock":
         # a measure extended by a declared law is named by its input's name
         # and that law, `μ≺⊗P_ψ⊗P_ξ`, as a term refers to it,
         # the law as the file declares it, `P_{Ψ|ν}`
@@ -3631,7 +3571,7 @@ def _measure_name(stage, sort):
     coordinates = tuple(getattr(sort, "coordinates", ()))
 
     # the policy a control's coordinate carries is that control's own field,
-    # which is the field the policy builder writes (AMD-SG-013 §2)
+    # which is the field the policy builder writes
     controls = ", ".join(
         italic(c.stem) for c in coordinates if getattr(table.get(c), "role", None) == "control"
     )
@@ -3646,9 +3586,8 @@ def _measure_name(stage, sort):
 
 
 def _declared_law_names(stage):
-    """Each declared law by its declaration's identity and the symbol the
-    file's declaration gives it, `P_ψ`, `P_{Ψ, θ}`, `P_{Ψ|ν}` where it is
-    conditioned (§2.1 item 6): the names a measure's name reads its laws by."""
+    """Each declared law's identity and the symbol its declaration gives it,
+    `P_{Ψ|ν}`, by which a measure's name reads the law."""
     return tuple(
         (
             definition.identity,
@@ -3656,19 +3595,15 @@ def _declared_law_names(stage):
                 tuple(definition.equations[0].subjects), distribution_arguments(definition)
             ),
         )
-        for definition in stage.definitions.values()
+        for definition in stored(stage, "definitions").values()
         if definition.kind == "distribution"
     )
 
 
 def _distribution_factors(stage, shocks):
     """The distribution factors a measure carries, one for each declaration
-    whose subjects the measure's shock coordinates name, in the order of those
-    coordinates: `P_ν`, `P_{Ψ, θ}`, and `P_{Ψ|ν}` where the declaration is
-    conditioned (§2.1 item 6). Roman `P` with the shocks as subscript, since
-    `P(Ψ, θ)` reads as a function of the values and `μ_Ψ` is a declared
-    parameter of `port.bl`."""
-    table = stage.definitions
+    whose subjects its shock coordinates `shocks` name, in their order."""
+    table = stored(stage, "definitions")
     names = [shock.stem for shock in shocks]
     factors, seen = [], set()
     for name in names:
@@ -3693,16 +3628,15 @@ def _distribution_factors(stage, shocks):
 
 
 def _result_name(stage, sort):
-    """The structured coordinate-lambda expression of an unnamed result wire;
-    where the record holds none, the field the result is named by, and
-    otherwise the wire's key."""
+    """The structured coordinate-lambda expression of an unnamed result wire,
+    or else the field the result is named by, or else the wire's key."""
     expression = _wire_expression_text(stage, sort)
     if expression is not None:
         return expression
     identity = sort.identity
     if identity.field:
         points = tuple(stems_of(getattr(sort, "coordinates", ())))
-        name = function_name(identity.field, identity.perch)
+        name = function_name(identity.field, perch_of_name(sort))
         return name + "(" + ", ".join(points) + ")" if points else name
     return str(identity)
 
@@ -3732,7 +3666,7 @@ def result_labels(stage, blocks) -> dict:
 
     Drawings receive the same coordinate-lambda text as signatures and sheets;
     no expectation or aggregation result is replaced by an invented operator
-    name (AMD-SG-028 requirement 5)."""
+    name."""
     found = {}
     for block in blocks:
         for rows in builder_rows_of(stage, block):
@@ -3747,25 +3681,23 @@ def result_labels(stage, blocks) -> dict:
 def _blocks_drawn(graph) -> tuple:
     """The blocks whose boxes a graph holds, read from the box names: the
     segment before the first colon, without a sub-builder's own suffix."""
-    found = {}
+    return tuple(dict.fromkeys(box_identity(box).block for box in _drawn_boxes(graph)))
 
-    def walk(part):
-        for box in part.to_diagram().boxes if hasattr(part, "to_diagram") else part.boxes:
-            if is_wiring(box):
-                continue
-            found.setdefault(box_identity(box).block, None)
-            if isinstance(box, Bubble):
-                walk(box.arg)
 
-    walk(graph)
-    return tuple(found)
+def _drawn_boxes(part):
+    """Each box of a drawing of `part` that is no wiring, a bubble before the
+    boxes inside it."""
+    for box in part.to_diagram().boxes if hasattr(part, "to_diagram") else part.boxes:
+        if is_wiring(box):
+            continue
+        yield box
+        if isinstance(box, Bubble):
+            yield from _drawn_boxes(box.arg)
 
 
 def _applied_name(stage, sort, points):
-    """The structured value of a wire at the supplied coordinate names.
-
-    Authored functions retain their names. Generated choices and occurrence
-    results substitute the supplied point into wire_expression."""
+    """The structured value of a wire at the coordinate names `points`: an
+    authored function by its name, a generated one by its expression there."""
     identity = sort.identity
     at = ", ".join(points)
     if identity.kind == "function" and identity.mark == "g":
@@ -3795,32 +3727,27 @@ def _applied_name(stage, sort, points):
 
 def _law_symbol(stage, row, names=None):
     """The law a pulled-back function is composed with, or a measure pushed
-    forward along, as a drawing writes it, and with `names`, the name of
-    each coordinate of the point by its identity in the point's order, that
-    law read at the point: at a label, the section `section_identity` names
-    for the construction row the card reads, `𝑔_keep≻` and `𝑔_keep≻(a_d,
-    h_d, z_d)`; at the policies the row is held at, the law written out
-    (RL14), with a dot for each coordinate of the point and each policy by
-    its name, `𝑔(·, 𝑐)`, and read at the point with each policy read at its
-    own coordinates, `𝑔(m_d, 𝑐(m_d))`; otherwise the law, `𝑔` and
-    `𝑔(m)`."""
+    forward along, as the card of the operation writes it, read at `names`
+    where given: the law by the name of its kernel, `𝑔≻`, a section by its
+    own name, `𝑔_keep≻`, and the law at the policies the row is held at
+    written out, `𝑔≻(·, 𝑐∼)`."""
     if getattr(row, "section", None) is not None:
         symbol = section_identity(StageNames(stage), row.builder, row.section).field
-    elif getattr(row, "policy", ()):
-        arguments = _law_arguments_at_policy(stage, row, names)
-        return f"{LAW_OF_MOTION_LETTER}({', '.join(arguments)})"
     else:
-        symbol = LAW_OF_MOTION_LETTER
+        symbol = dict(law_names(stage)).get(row.definition, LAW_OF_MOTION_LETTER)
+        if getattr(row, "policy", ()):
+            arguments = _law_arguments_at_policy(stage, row, names)
+            return f"{symbol}({', '.join(arguments)})"
     return symbol if names is None else f"{symbol}({', '.join(names.values())})"
 
 
 def _law_arguments_at_policy(stage, row, names=None):
-    """The arguments of the law of motion at the policies a row is held at,
-    in the law's order (RL14): a coordinate of the point by its name in
-    `names`, or by a dot where no names are given, and a control by its
-    policy's name, read at the policy's own coordinates where names are
-    given."""
+    """The arguments of the law of motion at the policies `row` is held at: a
+    coordinate by its name in `names` or a dot, a control by its policy, and a
+    kept constant by its function, `𝑎𝑔𝑒≻`, or at a point by its value,
+    `age≻`."""
     rendering = wire_table(stage)
+    ports = StageNames(stage).ports
     policies = {
         Identity("field", stage=stage.name, perch=policy.perch, field=policy.field): policy
         for policy in row.policy
@@ -3828,28 +3755,34 @@ def _law_arguments_at_policy(stage, row, names=None):
     found = []
     for identity in law_of_motion_kernel(stage, row.definition).index:
         policy = policies.get(identity)
-        if policy is None:
+        port = ports.get(identity)
+        if policy is None and port is not None and port.constant:
+            found.append(
+                function_name(identity.field, identity.perch)
+                if names is None
+                else marked_field(identity)
+            )
+        elif policy is None:
             found.append(OPEN_ARGUMENT if names is None else names.get(identity, identity.stem))
         elif names is None:
-            found.append(italic(policy.field))
+            found.append(function_name(policy.field, policy.perch))
         else:
             read = (names.get(i, i.stem) for i in rendering.sort_of(policy).coordinates)
-            found.append(f"{italic(policy.field)}({', '.join(read)})")
+            found.append(f"{function_name(policy.field, policy.perch)}({', '.join(read)})")
     return found
 
 
 def _aggregator_symbol(stage, row):
-    """The aggregator an Aggregation at the policies it is held at applies,
-    as a drawing writes it, written out (RL14): the letter with a dot for
-    each argument left open, its value inputs and its coordinates, and each
-    policy by its name, in the order of the aggregator's arguments,
-    `𝐺(·, ·, 𝑐)`."""
+    """The aggregator an Aggregation at its policies applies, as a drawing
+    writes it, `𝐺(·, ·, 𝑐∼)`: a dot per open argument, each policy by name."""
     policies = {
         Identity("field", stage=stage.name, perch=policy.perch, field=policy.field): policy
         for policy in row.policy
     }
     arguments = (
-        italic(policies[key].field) if key in policies else OPEN_ARGUMENT
+        function_name(policies[key].field, policies[key].perch)
+        if key in policies
+        else OPEN_ARGUMENT
         for key in aggregator_kernel(stage, row).index
     )
     return f"{AGGREGATOR_LETTER}({', '.join(arguments)})"
@@ -3858,38 +3791,33 @@ def _aggregator_symbol(stage, row):
 def drawn_laws(stage, graph):
     """The law or the aggregator each box of a drawing of `graph` applies, by
     the box's identity, where the drawing cannot write it from the box
-    alone: for a pullback whose construction row reads the law at a label,
-    the section the card writes, `𝑔_keep≻`; for a pullback and a
-    push-forward at the policies their row is held at, the law written out,
-    `𝑔(·, 𝑐)` (`_law_symbol`); and for an aggregation there, the aggregator
-    written out, `𝐺(·, ·, 𝑐)` (`_aggregator_symbol`; RL14). A box at no
-    label and no policy applies `𝑔` or `𝐺`, which the drawing writes, and
-    is not listed."""
+    alone: for a pullback and a push-forward, the law by the name of its
+    kernel, `𝑔≻`, the section the card writes where the construction row
+    reads the law at a label, `𝑔_keep≻`, and the law written out at the
+    policies the row is held at, `𝑔≻(·, 𝑐∼)` (`_law_symbol`); and for an
+    aggregation at policies, the aggregator written out, `𝐺(·, ·, 𝑐∼)`
+    (`_aggregator_symbol`). A pullback that applies no law of motion and an
+    aggregation at no policy are not listed: the drawing names the first by
+    the edge of its box and writes `𝐺` for the second."""
     rows = {}
     for row in wire_table(stage).table.primitive_rows:
         rows.setdefault(row.identity, row)
     found = {}
-
-    def walk(part):
-        for box in part.to_diagram().boxes if hasattr(part, "to_diagram") else part.boxes:
-            if is_wiring(box):
-                continue
-            identity = box_identity(box)
-            row = rows.get(identity)
-            if row is None and identity.kind in ("Pullback", "Pushforward", "Aggregation"):
-                row = row_of(stage, box)
-            if identity.kind in ("Pullback", "Pushforward") and (
-                getattr(row, "section", None) is not None or getattr(row, "policy", ())
-            ):
-                found[identity] = _law_symbol(stage, row)
-            elif (
-                identity.kind == "Aggregation"
-                and getattr(row, "policy", ())
-                and not answers_function_set(stage, row)
-            ):
-                found[identity] = _aggregator_symbol(stage, row)
-            if isinstance(box, Bubble):
-                walk(box.arg)
-
-    walk(graph)
+    for box in _drawn_boxes(graph):
+        identity = box_identity(box)
+        row = rows.get(identity)
+        if row is None and identity.kind in ("Pullback", "Pushforward", "Aggregation"):
+            row = row_of(stage, box)
+        if identity.kind in ("Pullback", "Pushforward") and (
+            getattr(row, "section", None) is not None
+            or getattr(row, "policy", ())
+            or getattr(row, "definition", None) in dict(law_names(stage))
+        ):
+            found[identity] = _law_symbol(stage, row)
+        elif (
+            identity.kind == "Aggregation"
+            and getattr(row, "policy", ())
+            and not answers_function_set(stage, row)
+        ):
+            found[identity] = _aggregator_symbol(stage, row)
     return found

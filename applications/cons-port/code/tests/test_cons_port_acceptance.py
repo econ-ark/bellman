@@ -27,12 +27,13 @@ from bellman.trellis import (
 from .conftest import (ARCHIVE_SHA256, BACKWARD, CONFIGURATIONS, DECLARATION, EVIDENCE, LEGACY_SOURCES, REFERENCE, STAGES,
                        consumption_stage, stage_file,
                        TERMINAL, specified, tool)
+from bellman.stage.binding_verbs import calibrate
 
 
 def test_item_1_port_continues_to_w_and_each_period_is_ordered_by_its_fields():
     stage = {name: elaborate_stage(load_stage(str(stage_file(name))))
              for name in ("cons", "port", "noport", "disc")}
-    assert "port:cntn:w" in str(stage["port"].fields())
+    assert "port:cntn:w" in str(stage["port"].variables())
     # (stages, connectors, forward order, the continuation fields that leave the period); in cons then port the
     # connector names disc.a, as trellis.cons-port.yml writes it, since the consumption and the discount stage
     # both continue to a field a (SD-38)
@@ -101,7 +102,7 @@ def test_item_2_the_reference_structure_is_reproduced(reference_runs, manifest, 
     names = {"rho": manifest["calibration_as_loaded"]["ρ"], "c": c, "a": a, "m_d": m_d, "V_cont": continuation,
              "dV_cont": lambda x: np.interp(x, a, dv)}
     legacy = {role: eval(text, {"__builtins__": {}}, names) for role, text in manifest["expressions"].items()}
-    inputs = {"V[>]": continuation}
+    inputs = {cons.cntn["V"].func: continuation}
     cons.check_inputs(inputs)
     decision, policy = cons.dcsn.builder.bwd.kernels(inputs=inputs), cons.builder.policy.kernels(inputs=inputs)
     continued = continuation(tool.by_name(decision, "Pullback", {"m": m_d, "c": c}))
@@ -112,7 +113,7 @@ def test_item_2_the_reference_structure_is_reproduced(reference_runs, manifest, 
                "dcsn_to_cntn_transition": tool.by_name(decision, "Pullback", {"m": m_d, "c": c}),
                "utility": tool.by_name(decision, "Aggregation", {"V≻": np.zeros_like(c), "m": m_d, "c": c}),
                "inv_euler": tool.by_name(policy, "InvEuler:Aggregation",
-                                         {"V≻": continuation(a), "a": a, "D_{a}(V≻)": dv}),
+                                         {"V≻": continuation(a), "a": a, "D_{a}V≻": dv}),
                # the grid line is `grid` in the methods file, `endoggrid` in the earlier stage file (SD-33)
                "cntn_to_dcsn_transition": tool.by_name(policy, "grid:Aggregation", {"c≻": c, "a": a})}
     for role, computed in kernels.items():
@@ -146,7 +147,7 @@ def share_ties(port, continuation, computed, reference):
     apart = np.flatnonzero(np.isclose(np.abs(computed - reference), step, rtol=0, atol=1e-12))
     if len(apart) == 0:
         return apart
-    inputs = {"V[>]": continuation}
+    inputs = {port.cntn["V"].func: continuation}
     port.check_inputs(inputs)
     record = port.dcsn.builder.bwd.kernels(inputs=inputs)
     method = tool.method_at(port, tool.expectation_place(port))
@@ -267,7 +268,7 @@ def test_item_4_the_reference_quadrature_adds_the_mean_of_the_logarithms_twice(r
     noport = runs["cons_only"][0]["periods"][0]["stages"]["noport"]
     terminal = tool.terminal_value(ending, TERMINAL["a"])
     assert tool.method_at(port, "cntn_to_dcsn.E_Ψ_θ").handler == "cons-port:gauss_hermite_reference"
-    shocks, mean, covariance = tool.lognormal_law(port.dcsn.builder.bwd.kernels(inputs={"V[>]": terminal}))
+    shocks, mean, covariance = tool.lognormal_law(port.dcsn.builder.bwd.kernels(inputs={port.cntn["V"].func: terminal}))
     assert shocks == ("Ψ", "θ")
     declared, weights = tool.normal_nodes(mean, covariance, [7, 7])
     doubled, same_weights = tool.reference_normal_nodes(mean, covariance, [7, 7])
@@ -276,17 +277,17 @@ def test_item_4_the_reference_quadrature_adds_the_mean_of_the_logarithms_twice(r
     np.testing.assert_allclose(weights @ np.exp(declared), [1.040000, 1.000000], atol=5e-7)
     np.testing.assert_allclose(weights @ np.exp(doubled), [1.070524, 0.988813], atol=5e-7)
     # in one dimension the earlier library added the mean once, so the two rules agree
-    _, mean_1, covariance_1 = tool.lognormal_law(noport.dcsn.builder.bwd.kernels(inputs={"V[>]": terminal}))
+    _, mean_1, covariance_1 = tool.lognormal_law(noport.dcsn.builder.bwd.kernels(inputs={noport.cntn["V"].func: terminal}))
     np.testing.assert_array_equal(tool.normal_nodes(mean_1, covariance_1, [7])[0],
                                   tool.reference_normal_nodes(mean_1, covariance_1, [7])[0])
 
 
 def test_item_5_a_trellis_accreted_by_hand_equals_the_trellis_its_recipe_writes():
     stage = {name: elaborate_stage(load_stage(str(stage_file(name))))
-             .calibrate(str(DECLARATION / "calibration" / "portfolio.yml")) for name in ("port", "cons", "disc")}
-    stage["port"] = stage["port"].methodize(str(STAGES / "port" / "methods.bl")).configure(str(DECLARATION / "settings" / "port_wide.yml"))
-    stage["cons"] = stage["cons"].methodize(str(STAGES / "cons" / "methods.bl")).configure(str(DECLARATION / "settings" / "cons_wide.yml"))
-    stage["disc"] = stage["disc"].methodize(str(STAGES / "disc" / "methods.bl")).configure({})
+             .bind(str(DECLARATION / "calibration" / "portfolio.yml")) for name in ("port", "cons", "disc")}
+    stage["port"] = stage["port"].bind(str(STAGES / "port" / "methods.bl")).bind(str(DECLARATION / "settings" / "port_wide.yml"))
+    stage["cons"] = stage["cons"].bind(str(STAGES / "cons" / "methods.bl")).bind(str(DECLARATION / "settings" / "cons_wide.yml"))
+    stage["disc"] = stage["disc"].bind(str(STAGES / "disc" / "methods.bl")).bind({})
     period = {"stages": stage, "connectors": [{"w": "m"}]}
     by_hand = accrete({"periods": [], "inter_connectors": []}, period)
     for _ in range(5):
@@ -307,7 +308,7 @@ def test_item_5_a_trellis_accreted_by_hand_equals_the_trellis_its_recipe_writes(
 
 def addition_text(name, old, new):
     """The text of the consumption stage's methods file `name` with `old` replaced by `new`, as a `{text, origin}`
-    mapping the verb `methodize` reads, for a test that binds a methods file the folder does not hold."""
+    mapping that methodization reads, for a test that binds a methods file the folder does not hold."""
     path = STAGES / "cons" / name
     text = path.read_text(encoding="utf-8")
     assert text.count(old) >= 1
@@ -317,8 +318,8 @@ def addition_text(name, old, new):
 def test_an_unknown_handler_is_refused_with_the_handlers_the_tool_realizes():
     # the methods file of the consumption stage with its handler renamed: the method opens the policy builder
     # with the methods file's lines, which the stage file needs since AAS's instruction of 21 October 2026 (SD-33)
-    cons = consumption_stage().methodize(addition_text("methods.bl", '"cons-port:egm"', '"cons-port:unknown"')
-                                         ).configure(str(DECLARATION / "settings" / "cons.yml"))
+    cons = consumption_stage().bind(addition_text("methods.bl", '"cons-port:egm"', '"cons-port:unknown"')
+                                         ).bind(str(DECLARATION / "settings" / "cons.yml"))
     with pytest.raises(ValueError) as refused:
         tool.stage_operator(cons, {"V[>]": tool.ValueFn([0, 100], [-1, 0], [1, 0.01])})
     assert "'cons-port:unknown'" in str(refused.value) and "cons-port:egm" in str(refused.value)
@@ -357,9 +358,8 @@ def test_the_endogenous_grid_operator_is_built_from_the_records_under_a_new_cali
     value of the aggregation."""
     ρ = 3.0
     settings = {"n_m": 150, "m_min": 0.05, "m_max": 20.0, "n_a": 300, "a_min": 1.0e-6, "a_max": 40.0}
-    # a stage of its own, since a binding binds the stage it is called on (SB-10); the methods file's grids are
-    # multi-exponential, the word !expmult of their factors
-    stage = consumption_stage().calibrate({"ρ": ρ}).methodize(str(STAGES / "cons" / "methods.bl")).configure(settings)
+    # the methods file's grids are multi-exponential, the word !expmult of their factors
+    stage = calibrate(consumption_stage(), {"ρ": ρ}).bind(str(STAGES / "cons" / "methods.bl")).bind(settings)
     grid = tool.expmult_grid(50.0, 400)
     continuation = tool.ValueFn(grid, -1.0 / (grid + 0.5), 1.0 / (grid + 0.5) ** 2)
     operator = tool.stage_operator(stage, {"V[>]": continuation})
@@ -369,7 +369,7 @@ def test_the_endogenous_grid_operator_is_built_from_the_records_under_a_new_cali
     grid = tool.expmult_grid(50.0, 400)
     continuation = tool.ValueFn(grid, -1.0 / (grid + 0.5), 1.0 / (grid + 0.5) ** 2)
     solved = operator(continuation)
-    savings, resources = tool.savings_grid(stage.builder.policy.kernels(inputs={"V[>]": continuation})), tool.evaluation_grid(stage.dcsn.builder.bwd.kernels(inputs={"V[>]": continuation}))
+    savings, resources = tool.savings_grid(stage.builder.policy.kernels(inputs={stage.cntn["V"].func: continuation})), tool.evaluation_grid(stage.dcsn.builder.bwd.kernels(inputs={stage.cntn["V"].func: continuation}))
     assert (len(savings), len(resources)) == (300, 150)
 
     def expression(role, **names):
@@ -391,17 +391,17 @@ def test_the_spacing_word_of_a_grid_factor_gives_the_even_and_the_multi_exponent
     continuation = tool.ValueFn([0, 2000], [-1, 0], [1, 0.01])
     settings = {"n_m": 500, "m_min": 0.01, "m_max": 2000.0, "n_a": 400, "a_min": 1.0e-6, "a_max": 100.0}
     # no spacing word, the grids of methods.reference.bl: numpy.linspace from the lower bound to the upper, bit
-    # for bit; a stage of its own, since a binding binds the stage it is called on (SB-10)
-    stage = consumption_stage().methodize(str(STAGES / "cons" / "methods.reference.bl")).configure(settings)
-    np.testing.assert_array_equal(tool.evaluation_grid(stage.dcsn.builder.bwd.kernels(inputs={"V[>]": continuation})), np.linspace(0.01, 2000.0, 500))
-    np.testing.assert_array_equal(tool.savings_grid(stage.builder.policy.kernels(inputs={"V[>]": continuation})), np.linspace(1.0e-6, 100.0, 400))
+    # for bit
+    stage = consumption_stage().bind(str(STAGES / "cons" / "methods.reference.bl")).bind(settings)
+    np.testing.assert_array_equal(tool.evaluation_grid(stage.dcsn.builder.bwd.kernels(inputs={stage.cntn["V"].func: continuation})), np.linspace(0.01, 2000.0, 500))
+    np.testing.assert_array_equal(tool.savings_grid(stage.builder.policy.kernels(inputs={stage.cntn["V"].func: continuation})), np.linspace(1.0e-6, 100.0, 400))
     # `!expmult`, the grids of methods.bl: the count asked, strictly increasing from just above the lower bound to
     # the upper bound, the multi-exponential grid of the tool shifted by the lower bound, and dense near it: the
     # first spacing is less than a thousandth of the last, and more than half of the points lie in the lowest
     # tenth of the range
-    stage = consumption_stage().methodize(str(STAGES / "cons" / "methods.bl")).configure(settings)
-    for grid, (low, high, count) in ((tool.evaluation_grid(stage.dcsn.builder.bwd.kernels(inputs={"V[>]": continuation})), (0.01, 2000.0, 500)),
-                                     (tool.savings_grid(stage.builder.policy.kernels(inputs={"V[>]": continuation})), (1.0e-6, 100.0, 400))):
+    stage = consumption_stage().bind(str(STAGES / "cons" / "methods.bl")).bind(settings)
+    for grid, (low, high, count) in ((tool.evaluation_grid(stage.dcsn.builder.bwd.kernels(inputs={stage.cntn["V"].func: continuation})), (0.01, 2000.0, 500)),
+                                     (tool.savings_grid(stage.builder.policy.kernels(inputs={stage.cntn["V"].func: continuation})), (1.0e-6, 100.0, 400))):
         assert len(grid) == count and low < grid[0] and np.isclose(grid[-1], high, rtol=1e-12, atol=0)
         assert np.all(np.diff(grid) > 0) and np.diff(grid)[0] < np.diff(grid)[-1] / 1000
         assert (grid <= low + (high - low) / 10).sum() > count / 2
@@ -409,9 +409,9 @@ def test_the_spacing_word_of_a_grid_factor_gives_the_even_and_the_multi_exponent
         expected[-1] = high
         np.testing.assert_array_equal(grid, expected)
     # a spacing word the tool does not read is refused with the words it reads
-    stage = consumption_stage().methodize(addition_text("methods.bl", "!expmult", "!geometric")).configure(settings)
+    stage = consumption_stage().bind(addition_text("methods.bl", "!expmult", "!geometric")).bind(settings)
     with pytest.raises(ValueError) as refused:
-        tool.evaluation_grid(stage.dcsn.builder.bwd.kernels(inputs={"V[>]": continuation}))
+        tool.evaluation_grid(stage.dcsn.builder.bwd.kernels(inputs={stage.cntn["V"].func: continuation}))
     assert "!geometric" in str(refused.value) and "!expmult" in str(refused.value)
 
 

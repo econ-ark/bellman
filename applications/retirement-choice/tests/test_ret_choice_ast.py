@@ -6,8 +6,8 @@ methods file beside each, `declaration/stages/<stage>/methods.bl`, an addition
 to the stage file that holds its derivative lines, its method entries and, for
 the two consumption stages, its inverse Euler lines, and from the generated
 term constructors (`bellman.sym.terms`, generated from `dynspec_full.asdl`), not
-copied from their recorded encodings `*.ast.json` under
-`packages/bellman/tests/snapshot/corpus/retirement-choice/`. Each file is parsed
+copied from the JSON texts of their parsed terms that
+`packages/bellman/tests/snapshot/record.py` writes. Each file is parsed
 fresh through the Lark route (`stage.lark`, then the `ToAst` lowering) and the
 items under test are compared with their expectations. Runnable under pytest or
 directly:
@@ -314,16 +314,18 @@ def test_worker_policy_block():
     # The stage file's policy block holds the maximization, and the block
     # `policy` of the methods file holds the four lines of the method. That
     # block's bracket types the builder with the endogenous grid method, its
-    # grid on the savings b and its handler, and the operator `upper_env` of
-    # its last line with the fast upper envelope scan and its threshold, a
-    # keyword argument whose value is the setting's name.
+    # grid on the savings b, the handler at each candidate line, and the
+    # operator `upper_env` with the fast upper envelope scan and its
+    # threshold, a keyword argument whose value is the setting's name.
     added = block(WORKER_ADDITION.items, "policy")
     check(added.tag, Annotation([
         KeyValue("id", "policy"),
         Typer(Declaration(Path([Segment("method")]), [Method(Word("egm"))])),
         Typer(Declaration(Path([Segment("grid")]), [Grid(Cartesian([
             Spaced("b", Name("a_min"), Name("a_max"), Name("n_a"))]))])),
-        Typer(Handler(Path([Segment("handler")]), "asva:make_egm_1d")),
+        Typer(Handler(Path([Segment("InvEuler"), Segment("handler")]), "asva:make_egm_1d")),
+        Typer(Handler(Path([Segment("endoggrid"), Segment("handler")]), "asva:make_egm_1d")),
+        Typer(Handler(Path([Segment("cand_value"), Segment("handler")]), "asva:make_egm_1d")),
         Typer(Declaration(Path([Segment("upper_env"), Segment("method")]),
                           [Method(Word("FUES", [Keyword("m_bar", Name("m_bar"))]))])),
         Typer(Handler(Path([Segment("upper_env"), Segment("handler")]), "dcsmm:EGM_UE")),

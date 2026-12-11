@@ -45,16 +45,14 @@ def test_aggregation_uses_the_value_line_after_a_derivative():
     V = 2*k + β*V[>]
 }
 """
-    stage = stage_from_text(text, "derivative_order.bl").calibrate({"calibration": {"β": 0.5}})
+    stage = stage_from_text(text, "derivative_order.bl").bind({"calibration": {"β": 0.5}})
     (piece,) = (
         piece
         for piece in stage.builder["cntn", "dcsn"].kernels().pieces
         if piece.kind == "Aggregation"
     )
     values = {"V≻": 4, "k": 3}
-    assert (
-        piece.function(*(values[name] for name in piece.arguments), *piece.parameter_values) == 8
-    )
+    assert piece.func(*(values[name] for name in piece.arguments)) == 8
 
 
 def test_derivative_passes_through_an_expectation_under_the_identity_law():
@@ -137,7 +135,7 @@ def test_rendahl_multiplier_prints_a_derivative_term():
     path = ROOT / "packages/bellman/tests/copied_files/rendahl-2015/growth.bl"
     growth = stage_from_text(path.read_text(encoding="utf-8"), str(path))
     aggregation = growth.builder["cntn", "dcsn"].primitives["multiplier:Aggregation"]
-    rule = "\n".join(card_section_lines(str(aggregation.denote()), "Rule"))
+    rule = "\n".join(card_section_lines(str(aggregation.math), "Rule"))
     assert "D_{k_c}𝑉≻(" in rule
     assert "sup_{" not in rule
 
@@ -151,6 +149,6 @@ def test_self_expectation_requires_distinct_perch_marks():
     assert "reads the bare name L" in caught.value.message
 
     stage = stage_from_text(marked, "arrival.bl")
-    card = str(stage.builder["dcsn", "arvl"].denote())
+    card = str(stage.builder["dcsn", "arvl"].math)
     assert "𝐿≺" in card
     assert "E_{y}[" in card

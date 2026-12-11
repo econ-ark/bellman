@@ -1,17 +1,14 @@
-"""The Matsya window of Bellman Workbench (model interface specification
-0.3, unit M), drawn as Matsya's column at the right of the window (spec 0.4
-§§5.1 and 5.6; unit R, brief rules 2, 3 and 8; design pass 8 §6), to the
-standard of Cursor's agent column since design pass 16 (unit G4 of
-specification 0.6; amendment 06 of spec 0.4, §2 items 1, 3, 6, 25 and 28;
-row S0-9): the page's ground, one hairline at its left edge, which
-brand.css draws, and no rule under its head.
+"""The Matsya window of Bellman Workbench, drawn as Matsya's column at the
+right of the window, to the standard of Cursor's agent column: the page's
+ground, one hairline at its left edge, which brand.css draws, and no rule
+under its head.
 
 The head, 36 px from the window's top, level with the title bar, holds the
 heading `Matsya`, Υ as text in periwinkle and the icon button `Fold
 Matsya`, the Codicon `close`, which window.vue reads as the column's fold.
 The conversation lists each exchange: a question in a faintly bounded box,
 then Matsya's answer as plain text, with the speaker `Matsya` kept as the
-turn's spoken label and not drawn (SG4-4), and the citations the answer
+turn's spoken label and not drawn, and the citations the answer
 rests on, one row each, each resolved to its destination (`resolve`): a
 file of the model folder opens at its line, a returned file opens in its
 saved copy, a retrieved passage opens its quotation, and a destination
@@ -25,12 +22,12 @@ which the Workbench never runs; then the actions on its returned files,
 files…`, the last showing the plan of the adoption before the files are
 written.
 
-The composer at the foot is one bordered box (design pass 16 §3 rule 7):
+The composer at the foot is one bordered box:
 the context chips (`Context`): the selected recipe or source with `saved`
 or `unsaved`, the session, the job discussed and the service with its
 configuration; the text area, one line when empty, Enter sending its text
 and Shift+Enter beginning a line, sized by its text or by the handle
-`composer` on the box's top edge (amendment 07 of spec 0.4), Escape in it
+`composer` on the box's top edge, Escape in it
 moving the focus to the conversation; and the foot row: the kind of
 request, `Ask`, `Search sources` or `Build declaration`, then a search's
 collection or a build's output level, and last the send control, named by
@@ -42,10 +39,10 @@ project session and starting Architect through `Build declaration`; a folder not
 for the page's life and written to no file. Each question is answered in
 a task run off the page's thread (`answer_last`), so that the page stays
 live while the service answers: in a folder connected to Matsya as a turn
-of its project session (decision SG4-25), otherwise by
-`matsya_client.ask_cited` in unit M's conversation.
+of its project session, otherwise by
+`matsya_client.ask_cited`.
 `app.py` renders the window only where `matsya_client.switched_off()`
-answered False at the server's start (spec 0.4 §6; R-D8). The window
+answered False at the server's start. The window
 draws its controls with the page's own components, `app.Field`,
 `app.ToolbarButton`, `app.TextButton` and `app.Handle`, and calls the
 page's functions through `Actions`, which `app.Page` passes, since the page
@@ -60,7 +57,7 @@ CSS class names the tests rely on:
                        its aria-expanded whether the column is open);
                        while the column is folded it is not displayed, and
                        the button `Matsya` of the rail of icons opens it
-                       (`app.Rail`; AAS, L-D12)
+                       (`app.Rail`)
   bl-matsya-body       the body: .bl-matsya-exchanges (tabindex 0), one
                        .bl-matsya-exchange per exchange, holding
                        .bl-matsya-question and either .bl-matsya-pending,
@@ -121,7 +118,7 @@ class Exchange:
 
 
 class Context(NamedTuple):
-    """The context beside the composer (amendment 06 §2 item 1): `source`,
+    """The context beside the composer: `source`,
     the file name of the selected recipe or source, None where the folder
     has none; `unsaved`, whether a file it reads holds unsaved text in the
     editor; `session`, the name of the folder's project session, None where
@@ -144,7 +141,7 @@ class Actions(NamedTuple):
     opens a file of the folder, at the line `line` where it is not None;
     `open_copy(path)`, which opens a saved copy as the tab's model
     (`app.open_returned`); `buffers()`, the editor's unsaved buffers as
-    `matsya_work.Buffer` by the file's path from the folder; and
+    `model.FileText` by the file's path from the folder; and
     `open_commit(record)`, which opens the commit form after an adoption
     (`app.open_adoption_commit`); and `source()`, the recipe or trellis
     file the tab shows, a `recipe.Source`, None where the folder has
@@ -219,7 +216,7 @@ class BuildView(NamedTuple):
 
 # --- the words of the column ---
 
-# the kinds of request (amendment 06 §2 item 28), those whose operations
+# the kinds of request, those whose operations
 # stand in the order of the menu
 ASK = "Ask"
 SEARCH = "Search sources"
@@ -229,7 +226,7 @@ KINDS = (ASK, SEARCH, BUILD)
 ALL_COLLECTIONS = "All collections"
 COLLECTIONS = (ALL_COLLECTIONS, *matsya_work.COLLECTIONS)
 # the output levels of a build, each with the target the adapter takes and
-# the files that name it (amendment 06 §2 item 4)
+# the files that name it
 TARGETS = {"Stage": "stage", "Period": "period", "Trellis": "trellis", "Recipe": "recipe"}
 TARGET_FILES = {
     "Stage": "one .bl file",
@@ -243,7 +240,7 @@ KIND_NAME, TARGET_NAME, COLLECTION_NAME = "Kind of request", "Output level", "Co
 DISCUSS = "Discuss"
 CONNECT = "Connect this folder to Matsya"
 # the line of a build being prepared, the list of its files, and the
-# three choices for an unsaved buffer of unit G2 (`matsya_work.CHOICES`)
+# three choices for an unsaved buffer (`matsya_work.CHOICES`)
 PREPARING = "Preparing"
 FILES_SENT = "Files"
 CHOICE_WORDS = {
@@ -252,13 +249,12 @@ CHOICE_WORDS = {
     matsya_work.DISPLAYED_TEXT: "Displayed text",
 }
 
-# the hover of the send control, the words the empty composer shows (design
-# pass 8 §6, the mock's composer; the words of design pass 14 §5, AAS's, 21
-# October 2026) and the composer's spoken name, where it has no label
+# the hover of the send control, the words the empty composer shows and the
+# composer's spoken name, where it has no label
 ASK_HOVER = "Send the question to Matsya (Enter)"
 COMPOSER_PLACEHOLDER = "Matsya query?"
 COMPOSER_NAME = "Matsya query"
-# the line of a question Matsya answers (SG4-9)
+# the line of a question Matsya answers
 ANSWERING = "Answering"
 # the words of the chips
 SAVED, UNSAVED = "saved", "unsaved"
@@ -275,7 +271,7 @@ CHIP_KINDS = {
 # the kinds of a citation, and the words after one that cannot be resolved
 FILE, COPY, PASSAGE, UNAVAILABLE = "file", "copy", "passage", "unavailable"
 NOT_DOWNLOADED = "not downloaded"
-# the five parts of a job's result (amendment 06 §2 item 25)
+# the five parts of a job's result
 PART_NAMES = (
     "Semantic convergence",
     "Comments on the prose",
@@ -283,7 +279,7 @@ PART_NAMES = (
     "Construction and binding",
     "Numerical checks",
 )
-# the actions on a job's returned files (amendment 06 §2 item 3)
+# the actions on a job's returned files
 DOWNLOAD = "Download returned files"
 OPEN_COPY = "Open returned files"
 REPLACE = "Replace model files…"
@@ -300,8 +296,8 @@ NOT_CONNECTED_SENTENCE = "this folder is not connected to Matsya"
 
 
 def client_sentence(text: str) -> str:
-    """A sentence of the client as the column shows it (the no-slop review
-    of unit G5): the first line of what the client printed, without the
+    """A sentence of the client as the column shows it: the first line of what
+    the client printed, without the
     word `Error:` that the client prints before a refusal, at the line's
     start and after the colon of an adapter's sentence that quotes the
     client. The request's record keeps the client's text as it printed it."""
@@ -334,7 +330,7 @@ connections = solara.reactive(0)
 # the sentence of a connection refused
 connect_refusal = solara.reactive(None)
 # the job the conversation discusses, selected by its message's `Discuss`
-# alone, so that a job that ends never changes it (amendment 06 §2 item 2)
+# alone, so that a job that ends never changes it
 discussed = solara.reactive(None)
 # the builds, `BuildView` by the number of their exchange, and the count of
 # builds requested, on which the task that prepares the last depends
@@ -576,10 +572,9 @@ def discuss(name: str, quote: str | None) -> None:
 
 
 def connect(actions) -> None:
-    """`Connect this folder to Matsya` (amendment 06 §2 items 3 and 14; D-1):
-    unit G4's `matsya_work.connect`; the page reads the context again, so
-    that the chips name the new session, and a refusal is the client's
-    sentence."""
+    """`Connect this folder to Matsya`: `matsya_work.connect`; the page
+    reads the context again, so that the chips name the new session, and a
+    refusal is the client's sentence."""
     held, refusal = matsya_work.connect(actions.folder())
     connect_refusal.value = client_sentence(refusal) if refusal else refusal
     if held is not None:
@@ -768,7 +763,7 @@ def _line(location: dict) -> int | None:
 
 def resolve(root: Path, citation: dict) -> Citation:
     """The destination of the citation record `citation` in the model
-    folder at `root` (amendment 06 §2 item 6): a retrieved passage of the
+    folder at `root`: a retrieved passage of the
     service's index or of a guide opens its quotation, with its path and
     its place; a job's returned file opens in the folder's saved copy of
     that job, `not downloaded` where the folder holds none; a path that
@@ -1108,7 +1103,7 @@ def follow_jobs(
 
 def discuss_job(folder: model.Folder, job_id: str) -> None:
     """`Discuss` on a job's message: the job selected as the one the
-    project session's conversation discusses, by unit G2's
+    project session's conversation discusses, by
     `matsya_work.discuss`, which checks first that the job belongs to the
     selected session on the effective service; a refusal is its sentence."""
     session = matsya_work.connected_session(folder)
@@ -1125,8 +1120,8 @@ def discuss_job(folder: model.Folder, job_id: str) -> None:
 
 def download(folder: model.Folder, job_id: str) -> None:
     """`Download returned files`: one saved copy of the job's model folder
-    by unit G2's `matsya_work.download`, then the copy constructed as a
-    model of its own by unit G3's `returned.inspect`; a refusal is the
+    by `matsya_work.download`, then the copy constructed as a
+    model of its own by `returned.inspect`; a refusal is the
     adapter's sentence."""
     session = matsya_work.connected_session(folder)
     if session is None:
@@ -1285,7 +1280,7 @@ def ExchangeItem(number: int, exchange: Exchange, text_button=None, actions=None
     """One question in its faintly bounded box, with Matsya's answer as
     plain text under the speaker `Matsya`, which is spoken and not drawn,
     and its citations, one row each, or the line `Answering` while Matsya
-    answers (spec 0.4 §5.6; design pass 16 §3 rules 3 and 4)."""
+    answers."""
     with rv.Html(tag="li", class_="bl-matsya-exchange"):
         rv.Html(tag="div", class_="bl-matsya-question", children=[exchange.question])
         if exchange.answer is None:
@@ -1334,7 +1329,7 @@ def _meta(job: dict) -> str:
 
 @solara.component
 def JobItem(job_id: str, text_button, actions):
-    """A job's message (design pass 16 §3 rule 5): its number in Code name
+    """A job's message: its number in Code name
     and its state; its iteration, revision and configuration; once the job
     holds a result, its five parts apart; and the actions on its returned
     files, or the plan of an adoption with `Replace model files` and
@@ -1422,7 +1417,7 @@ def JobItem(job_id: str, text_button, actions):
 
 @solara.component
 def PlanItem(job_id: str, planned, text_button, actions):
-    """The plan of `Replace model files…` (amendment 06 §2 item 22): each
+    """The plan of `Replace model files…`: each
     file's destination and its line difference, the unsaved difference of
     an editor buffer where one stands, the refusals, and the two actions,
     `Replace model files`, absent while a refusal stands or no file
@@ -1471,7 +1466,7 @@ def PlanItem(job_id: str, planned, text_button, actions):
 def AdoptionItem(job_id: str, adoption, text_button, actions):
     """What an adoption answered: the files it wrote, its refusals, and,
     for an adoption recorded as adopted, `Commit…`, which opens the commit
-    form with the adopted files alone (amendment 06 §2 item 23)."""
+    form with the adopted files alone."""
     with rv.Html(tag="div", class_="bl-matsya-adoption"):
         for path in adoption.changed:
             rv.Html(tag="div", class_="bl-matsya-adopted bl-code-small", children=[path])
@@ -1507,7 +1502,7 @@ def AdoptionItem(job_id: str, adoption, text_button, actions):
 
 @solara.component
 def SearchItem(number: int, exchange: Exchange, text_button, actions):
-    """A search (amendment 06 §2 item 8): the query in its faintly bounded
+    """A search: the query in its faintly bounded
     box, `Search sources` with its collection, then `Answering` while the
     service searches, or the client's sentence, or the passages, each a
     retrieved passage whose quotation opens below its row with `Discuss`."""
@@ -1533,7 +1528,7 @@ def SearchItem(number: int, exchange: Exchange, text_button, actions):
 
 @solara.component
 def ConnectItem(text_button, actions, context):
-    """`Connect this folder to Matsya` (amendment 06 §2 items 3, 9 and 14),
+    """`Connect this folder to Matsya`,
     at the head of the conversation of a folder not connected, with what the
     connection sends, the folder's name and its `economics.md`, and the
     service it reaches, in one line under it, and the client's sentence
@@ -1562,13 +1557,13 @@ def ConnectItem(text_button, actions, context):
 
 @solara.component
 def BuildItem(number: int, exchange: Exchange, text_button, actions, context):
-    """A build (design pass 16 §3 rule 6; decision SG4-7): the request in
-    its faintly bounded box, then `Preparing` while the first step runs, or
-    its refusal, or the material prepared: the kind and the level, the
-    source with its number of files, the destination, each unsaved file
-    with the three choices of unit G2, `Files`, which lists each file
-    with the start of its fingerprint, and the one action `Build
-    declaration`, which sends the reviewed inputs as they stand."""
+    """A build: the request in its faintly bounded box, then `Preparing`
+    while the first step runs, or its refusal, or the material prepared:
+    the kind and the level, the source with its number of files, the
+    destination, each unsaved file with the three choices of
+    `matsya_work.CHOICES`, `Files`, which lists each file with the start of
+    its fingerprint, and the one action `Build declaration`, which sends
+    the reviewed inputs as they stand."""
     view = builds.value.get(number, BuildView())
     prepared = view.prepared
     with rv.Html(tag="li", class_="bl-matsya-exchange"):
@@ -1683,7 +1678,7 @@ def Chip(kind: str, value: str, state: str | None = None):
 
 @solara.component
 def Composer(context: Context, field, button, handle=None):
-    """The composer (design pass 16 §3 rule 7; amendment 07 of spec 0.4):
+    """The composer:
     one bordered box holding the handle `composer` on its top edge, which
     `handle`, the page's `app.Handle`, draws and window.vue reads, a drag
     upward enlarging the field, none where `handle` is None; the context
@@ -1771,7 +1766,7 @@ def Composer(context: Context, field, button, handle=None):
 def MatsyaWindow(
     session: str, field, button, text_button=None, context=None, actions=None, handle=None
 ):
-    """Matsya's column (design pass 16): its head, 36 px from the window's
+    """Matsya's column: its head, 36 px from the window's
     top, level with the title bar, with the heading `Matsya`, Υ and the
     icon button `Fold Matsya`, the Codicon `close`, a fold button
     `.bl-fold` with data-fold `matsya`, which window.vue reads; and its
@@ -1782,7 +1777,7 @@ def MatsyaWindow(
     `app.Page` passes; without `actions` no citation opens and no job is
     listed, and without `handle` the composer has no handle. `session`
     names the conversation the questions are asked in, a digest of the
-    folder's path (spec 0.4 §6, decision 32)."""
+    folder's path."""
     # the task that answers the last question, run in a thread off the
     # page's thread whenever a question is sent, as `app.Page` runs the
     # loop, so that the page stays live while Matsya answers

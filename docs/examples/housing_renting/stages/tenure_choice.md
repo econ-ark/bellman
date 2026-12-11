@@ -5,6 +5,8 @@ topic: [applications]
 ---
 # Stage 1: Tenure Choice (Branching)
 
+> Source: the stage in the earlier dolo-plus YAML of the FUES housing-renting model, which no file of the repository holds. The stage file `applications/housing-renting/declaration/stages/tenure_choice/tenure_choice.bl` writes the corresponding stage of a related model; [Housing tenure-choice model](../index.md) states the differences.
+
 The agent observes the income shock, then chooses own or rent.  The backward builder takes $\max$ over branch continuation values; the arrival builder integrates over the Markov income process.
 
 ## Bellman calculus
@@ -33,7 +35,7 @@ $$
 
 ## Stage YAML
 
-The branch poststates are **disjoint** (`a_o, H_o, y_o` vs `w_r, y_r`) as required by spec 0.1l.  The rent branch folds income, assets, and housing liquidation into a single cash variable $w_r$.
+The continuation states of the two branches are **disjoint** (`a_o, H_o, y_o` vs `w_r, y_r`), as the earlier YAML design required.  The rent branch folds income, assets, and housing liquidation into a single cash variable $w_r$.
 
 ```yaml
 name: TenureChoice

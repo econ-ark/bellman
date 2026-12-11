@@ -8,8 +8,8 @@ stage file whose block `policy` holds the lines of the endogenous grid
 method and whose block `cntn_to_dcsn` holds the derivative line, read
 against the merged ASDL
 listing (packages/bellman/bellman/sym/grammars/dynspec_full.asdl) and the
-generated term constructors (bellman.sym.terms), not copied from its recording
-packages/bellman/tests/snapshot/corpus/benhabib-2019/benhabib_bellman.bl.ast.json.
+generated term constructors (bellman.sym.terms), not copied from the JSON
+text of its parsed term that packages/bellman/tests/snapshot/record.py writes.
 The file is parsed fresh through the Lark route (stage.lark, then the ToAst
 lowering) and each top-level item is compared with its expectation.
 
@@ -99,15 +99,15 @@ _RETURN_TYPES = ["r1", "r2", "r3", "r4", "r5"]
 
 
 def test_item_census():
-    # One metadata line, four space assignments, eight parameter
+    # One metadata line, five space assignments, eight parameter
     # declarations (β, σ, μ, A, wage_fn, R_vec, tau, r_type), the feasible
-    # set of consumption `Γ_c(x : Xa) := [0, x]`, then three blocks
+    # set of consumption `Γ_c(x : Xm) := [0, x]`, then three blocks
     # (dcsn_to_cntn, cntn_to_dcsn, policy): the stage has no arrival perch,
     # its decision perch being the perch at which it is entered (decision
     # MB-V25). No law statement: the types are fixed within a life.
-    assert len(_ITEMS) == 17
+    assert len(_ITEMS) == 18
     kinds = [type(it).__name__ for it in _ITEMS]
-    assert kinds == (["Metadata"] + ["Statement"] * 4 + ["Declare"] * 8
+    assert kinds == (["Metadata"] + ["Statement"] * 5 + ["Declare"] * 8
                      + ["Statement"] + ["Block"] * 3)
     assert stage_ast.unlowered_parse_nodes(_AST) == []
 
@@ -118,26 +118,29 @@ def test_metadata_line():
 
 
 def test_space_assignments():
-    # Xa := ℝ₊ — a reserved set glyph, wrapped in Space(Named).
+    # Xa := ℝ₊ and Xm := ℝ₊, the sets of the saving and of the decision
+    # state — a reserved set glyph, wrapped in Space(Named).
     assert _ITEMS[1] == Statement(
         Assignment(Constant("Xa"), Space(Named("ℝ₊"))), None)
+    assert _ITEMS[2] == Statement(
+        Assignment(Constant("Xm"), Space(Named("ℝ₊"))), None)
     # Tau := {q1, …, q10} and R_type := {r1, …, r5} — finite sets with
     # named members (a finite set's members are names, so the paper's
     # integer labels are spelled q1…q10 and r1…r5), wrapped in
     # Space(FiniteSet).
-    assert _ITEMS[2] == Statement(
-        Assignment(Constant("Tau"), Space(FiniteSet(_DECILES))), None)
     assert _ITEMS[3] == Statement(
+        Assignment(Constant("Tau"), Space(FiniteSet(_DECILES))), None)
+    assert _ITEMS[4] == Statement(
         Assignment(Constant("R_type"), Space(FiniteSet(_RETURN_TYPES))),
         None)
-    assert _ITEMS[4] == Statement(
+    assert _ITEMS[5] == Statement(
         Assignment(Constant("Age"), Space(IntegerRange(Number(25), Number(61)))), None)
 
 
 def test_declare_beta_open_interval():
     # `β : (0,1)` — an open interval on both ends; the Domain sits on the
     # Declaration, the coordinate carries none.
-    assert _ITEMS[5] == Declare(Declaration(
+    assert _ITEMS[6] == Declare(Declaration(
         Subject([Coordinate("β", None, [])]),
         [Domain(Interval(Range(Open(), Number(0), Number(1), Open())))],
         None))
@@ -157,7 +160,7 @@ def test_declares_with_domains():
         ("tau", Named("Tau")), ("r_type", Named("R_type")),
     ]
     for offset, (stem, space) in enumerate(expected):
-        assert _ITEMS[6 + offset] == Declare(Declaration(
+        assert _ITEMS[7 + offset] == Declare(Declaration(
             Subject([Coordinate(stem, None, [])]),
             [Domain(space)],
             None)), stem
@@ -169,18 +172,18 @@ def test_types_carry_no_law():
     # carry no value.
     assert not any(isinstance(it, Statement) and isinstance(it.core, Law)
                    for it in _ITEMS)
-    assert _ITEMS[11].declaration.value is None and _ITEMS[12].declaration.value is None
+    assert _ITEMS[12].declaration.value is None and _ITEMS[13].declaration.value is None
 
 
 def test_block_dcsn_to_cntn_header():
-    # [id=dcsn_to_cntn, (m : Xa, c : !ctrl @ ℝ₊) : !dcsn -> (a : Xa) : !cntn]
-    # — the decision state is typed here, the first header that lists it;
-    # the classifiers on c keep their written order, role then domain; the
-    # return type is a parameter and so is not a coordinate.
-    assert _ITEMS[14].tag == _ann(
+    # [id=dcsn_to_cntn, (m : Xm, c : !ctrl @ ℝ₊, age[>]) : !dcsn -> (a : Xa) : !cntn]
+    # — the decision state is typed here, in the set Xm, the first header
+    # that lists it; the classifiers on c keep their written order, role
+    # then domain; the return type is a parameter and so is not a coordinate.
+    assert _ITEMS[15].tag == _ann(
         KeyValue("id", "dcsn_to_cntn"),
         Typer(Signature(
-            Subject([Coordinate("m", None, [Domain(Named("Xa"))]),
+            Subject([Coordinate("m", None, [Domain(Named("Xm"))]),
                      Coordinate("c", None, [Role(Control()),
                                             Domain(Named("ℝ₊"))]),
                      Coordinate("age", At(Continuation()), [])]),
@@ -194,7 +197,7 @@ def test_block_dcsn_to_cntn_body():
     # the saving and the earnings of the instance's decile are added after
     # it; the product binds before the sum, and the wage schedule selected
     # at the decile is a selection by name key, not a call.
-    assert list(_ITEMS[14].body) == [Statement(
+    assert list(_ITEMS[15].body) == [Statement(
         Equation(_c("a"), Add(Mul(_GROSS_R, Sub(_c("m"), _c("c"))),
                               _WAGE)),
         _ann(KeyValue("id", "savings")))]
@@ -205,7 +208,7 @@ def test_block_cntn_to_dcsn_header():
     #        -> (V : ℝ @ !vlu) : !dcsn]
     # The perch mark on V's binding occurrence sits in the coordinate's
     # index slot; !vlu is Role(Value(0)), after its Domain as written.
-    assert _ITEMS[15].tag == _ann(
+    assert _ITEMS[16].tag == _ann(
         KeyValue("id", "cntn_to_dcsn"),
         Typer(Signature(
             Subject([Coordinate("V", At(Continuation()),
@@ -224,12 +227,12 @@ def test_block_cntn_to_dcsn_value_equation():
     # the division before the sum, and V[>] is a continuation-perch
     # occurrence of V. No expectation: the stage has no shock.
     one_minus_sigma = Sub(Number(1), _c("σ"))
-    assert _ITEMS[15].body[0] == Statement(
+    assert _ITEMS[16].body[0] == Statement(
         Equation(_c("V"),
                  Add(Div(Pow(_c("c"), one_minus_sigma), one_minus_sigma),
                      Mul(_c("β"), _p("V", Continuation())))),
         _ann(KeyValue("id", "value")))
-    assert list(_ITEMS[15].body[1:]) == [Statement(
+    assert list(_ITEMS[16].body[1:]) == [Statement(
         Equation(_c("age"), Sub(_p("age", Continuation()), Number(1))),
         _ann(KeyValue("id", "age")),
     )]
@@ -255,7 +258,7 @@ def test_block_policy_header():
     # output carries the decision perch word and the control role with no
     # set written; V[>] is the value role Value(0), after its Domain. The
     # return type, a parameter, is not a coordinate.
-    assert _ITEMS[16].tag == _ann(
+    assert _ITEMS[17].tag == _ann(
         KeyValue("id", "policy"),
         Typer(Signature(
             Subject([Coordinate("V", At(Continuation()),
@@ -306,7 +309,7 @@ def test_block_policy_consumption():
     assert _EGM.body[2] == Statement(
         Equation(_c("c"), _p("c", Continuation())),
         _ann(KeyValue("id", "cons_choice")))
-    assert len(_EGM.body) == 3 and len(_ITEMS[16].body) == 1
+    assert len(_EGM.body) == 3 and len(_ITEMS[17].body) == 1
 
 
 def test_addition_item_census():

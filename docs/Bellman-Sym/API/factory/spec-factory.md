@@ -22,7 +22,7 @@ topic: [factory]
 > [!info]- Relationship with other documents
 > **Builds on** — [The Bellman factory](../../08-bellman-factory.md) §3: the registry and the recipe of the durables model; [Model directory layout](../../reference/model-directory-layout.md): the folders of a registry.
 > **Used by** — [The trellis factory](trellis-factory.md): the functions that elaborate and bind the syntactic trellis a recipe gives.
-> **See also** — [Stage functions](stage-factory.md) §3: the additions `methodize` reads.
+> **See also** — [Stage functions](stage-factory.md) §3: the additions that methodization reads.
 
 ## 1 The smallest registry
 
@@ -75,10 +75,10 @@ The index counts periods before the terminal one, so `"0-1"` is the terminal per
 ## 2 load_recipe
 
 ```python
-bellman.trellis.load_recipe(directory, recipe, **fills)
+bellman.trellis.load_recipe(directory, recipe, texts=None, /, **fills)
 ```
 
-`directory` is the registry directory, `recipe` the name of its recipe file, and each keyword of `fills` binds the slot of that name. The call reads the recipe, the trellis file the recipe names under `trellis:`, the stage file each entry names under `stage:`, the period templates the trellis file names and every source file the recipe names, each once. It expands each `{template, repeat}` entry of the trellis file and repeats a single inter-period connector for each adjacent pair; puts each fill in its slot; merges each source list; and writes one record per stage and period, holding the stage's text and digest, its three merged mappings and the ordered sources that produced them. It returns the [syntactic trellis](../../../wiki/trellis.md): `periods`, `inter_connectors`, `registry` and `provenance`. Nothing is elaborated, and the stage files' declarations are read only to check the names a fill gives.
+`directory` is the registry directory, `recipe` the name of its recipe file, and each keyword of `fills` binds the slot of that name. `texts`, given by position alone, maps the resolved path of the recipe, of the trellis file or of a period file to a text read in place of that file, as an editor supplies unsaved text; the three are positional parameters, so that no slot can name one of them. The call reads the recipe, the trellis file the recipe names under `trellis:`, the stage file each entry names under `stage:`, the period templates the trellis file names and every source file the recipe names, each once. It expands each `{template, repeat}` entry of the trellis file and repeats a single inter-period connector for each adjacent pair; puts each fill in its slot; merges each source list; and writes one record per stage and period, holding the stage's text and digest, its three merged mappings and the ordered sources that produced them. It returns the [syntactic trellis](../../../wiki/trellis.md): `periods`, `inter_connectors`, `registry` and `provenance`. Nothing is elaborated, and the stage files' declarations are read only to check the names a fill gives.
 
 ### 2.1 The recipe file
 
@@ -97,7 +97,7 @@ A later source changes the entries it names and keeps the rest. A methods list i
 
 ### 2.3 Slots and fills
 
-A slot's position in its list is its precedence, a slot bound by no keyword contributes nothing, and the same slot may stand in the lists of several stages and kinds, where one fill is read wherever the slot stands. A slot name is a Python identifier other than `directory` and `recipe`. A fill takes one of two shapes:
+A slot's position in its list is its precedence, a slot bound by no keyword contributes nothing, and the same slot may stand in the lists of several stages and kinds, where one fill is read wherever the slot stands. A slot name is a Python identifier. A fill takes one of two shapes:
 
 | Shape | Example | Read as |
 |---|---|---|
@@ -108,7 +108,7 @@ A mapping whose every top-level key is one of `calibration` and `settings` is re
 
 ### 2.4 The registry block
 
-A source named under `registry:` assigns names that no stage declares. They stand under the trellis's top-level `registry` key, `{kind: {name: value}}`, with their sources under the trellis's `provenance`, are bound to no stage, and are copied unread by `elaborate_trellis` and the trellis verbs; a fill of such a name changes the `registry` mapping and nothing else. These values are available to application code. The durables model's fixed income tables are calibration sources of the tenure stage, and age enters through a field.
+A source named under `registry:` assigns names that no stage declares. They stand under the trellis's top-level `registry` key, `{kind: {name: value}}`, with their sources under the trellis's `provenance`, are bound to no stage, and are copied unread by `elaborate_trellis` and the trellis verbs; a fill of such a name changes the `registry` mapping and nothing else. These values are available to application code. The durables model's fixed income tables are calibration sources of the tenure stage, and age enters through a variable.
 
 ### 2.5 Files and parents
 
@@ -137,7 +137,7 @@ The syntactic trellis holds no stage, no graph and no solution.
 ## 4 assemble_trellis
 
 ```python
-bellman.trellis.assemble_trellis(directory, recipe, **fills)
+bellman.trellis.assemble_trellis(directory, recipe, /, **fills)
 ```
 
-The call returns the specified trellis that `load_recipe(directory, recipe, **fills)`, `elaborate_trellis`, `calibrate_trellis`, `methodize_trellis` and `configure_trellis` make in this order, each verb given the syntactic trellis of the first call, and copies each stage occurrence once. It refuses whatever any of the five refuses, in the same order. A family of fills is a sweep, `[assemble_trellis(directory, recipe, fill=f) for f in fills]`; an estimation is the same expression inside its criterion function.
+`directory` and `recipe` are positional parameters, as they are of `load_recipe`. The call returns the specified trellis that `load_recipe(directory, recipe, **fills)`, `elaborate_trellis`, `calibrate_trellis`, `methodize_trellis` and `configure_trellis` make in this order, each verb given the syntactic trellis of the first call, and copies each stage occurrence once. It refuses whatever any of the five refuses, in the same order. A family of fills is a sweep, `[assemble_trellis(directory, recipe, fill=f) for f in fills]`; an estimation is the same expression inside its criterion function.

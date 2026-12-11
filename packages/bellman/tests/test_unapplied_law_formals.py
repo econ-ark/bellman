@@ -1,16 +1,18 @@
 """Shock law arguments have scope before a forward edge supplies them."""
 
+from stage_texts import CONSUMPTION
+
 from bellman.fold.conditions import numerical_law
 from bellman.stage import elaborate_text
 from bellman.syntax.source import to_source
-from test_modular_fields import CONSUMPTION
 
 LAW = "y : ℝ\ny(_mu) ~ N(_mu, 1)"
 
 
 def _law_card(stage):
+    """The card of the one shock law that `stage` declares."""
     (definition,) = (d for d in stage.definitions.values() if d.kind == "distribution")
-    return stage.definitions.denote(definition.identity)
+    return stage.definitions[definition.identity].math
 
 
 def test_unapplied_law_binds_its_formal_with_an_unresolved_domain():
@@ -38,10 +40,11 @@ def test_applied_law_uses_the_supplied_constant_domain_and_value():
     stage = elaborate_text(text, "applied_law.bl")
     assert str(_law_card(stage).denoted[0].mathematical_type) == "ℝ₊ → probability measure on ℝ"
     builder = stage.builder["dcsn", "cntn"]
-    missing = builder.kernels().laws["DistributionExtension:y"]
+    missing = builder.kernels().laws["ShockDraw:y"]
     assert missing.diagnostic["rule"] == "law-requirement"
-    assert "requires continuation fields location[>]" in missing.reason
+    assert "requires continuation inputs location[>]" in missing.reason
     for location in (1, 2):
-        laws = builder.kernels(inputs={"W[>]": lambda a: a, "location[>]": location}).laws
-        (declaration,) = laws["DistributionExtension:y"].declarations
+        supplied = {stage.cntn["W"].func: lambda a: a, stage.cntn["location"].func: location}
+        laws = builder.kernels(inputs=supplied).laws
+        (declaration,) = laws["ShockDraw:y"].declarations
         assert to_source(declaration.term) == f"N({location}, 1)"

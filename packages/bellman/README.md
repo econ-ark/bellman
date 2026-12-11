@@ -2,12 +2,12 @@
 
 The package `bellman` reads a stage file written in Bellman-SYM, the language
 of this repository (`.bl` files). A [stage](../../docs/Bellman-Sym/01-stage.md)
-is one step of a dynamic program, with three perches, the information sets at
-arrival, at the decision and at continuation. From the file the package
-constructs the stage's **semgraph**, its semantic graph: the typed fields,
+is one step of a dynamic program. A **perch** is a named node (arrival, decision or
+continuation) with an associated information set. From the file the package
+constructs the stage's **semgraph**, its semantic graph: the typed variables,
 equations and operators of the stage, held in four graphs of the DisCoPy
-library. The package binds numerical methods, parameter values and numerical
-settings to a stage. It joins stages into periods by their fields and
+library. The package binds parameter values, numerical methods and numerical
+settings to a stage. It joins stages into periods by their variables and
 constructs trellises, the author's diagrams of periods and their connections.
 It also prints what a stage holds. This file maps the package for a
 reader of its code. Its words are those of the documentation, whose concept
@@ -16,16 +16,16 @@ a user meets are stated in
 [the API](../../docs/Bellman-Sym/API/index.md) and
 [The Bellman factory](../../docs/Bellman-Sym/08-bellman-factory.md).
 
-A field name belongs to its stage occurrence. Two stages may each declare `a`
-without sharing a field, while two stages in one period that declare the same
-parameter name share one parameter and its value. An authored connector
-`{a: k}` selects a continuation state field and an arrival state field when
-each name has one eligible use; `{disc.a: port.k}` qualifies an endpoint by
+The name of a variable belongs to its stage occurrence. Two stages may each
+declare `a` without sharing a variable, while two stages in one period that
+declare the same parameter name share one parameter and its value. An
+authored connector `{a: k}` selects a continuation state variable and an
+arrival state variable when each name has one eligible use; `{disc.a: port.k}` qualifies an endpoint by
 stage key when a name has several. Authored pairs take precedence over
 automatic matching. An unclaimed equal-name pair is inferred only when its
 declared sets are compatible and it is the unique globally consistent choice.
 The public `bellman.trellis.connection_report` records selected pairs,
-rejected automatic candidates, diagnostics, unjoined fields and complete state
+rejected automatic candidates, diagnostics, unjoined variables and complete state
 routes without constructing another stage. Ordinary construction retains
 representable connection problems on an inspectable model; the report gives
 their reasons and authored source origins. Computation along an uncertified
@@ -51,13 +51,16 @@ import semgraph`.
 
 | What the names do | Names |
 |---|---|
-| read a stage file into its record, and construct the stage | `load_stage`; `elaborate_stage`, `elaborate_text`, `make_stage` |
-| answer the spans of a text, and bind a stage with a report of what bound | `source_spans`; `bind_stage` |
+| read a stage file into its record, and construct the stage | `load_stage`; `elaborate_stage`, `elaborate_text`, `make_sem_ontology` |
+| answer the spans of a text | `source_spans` |
+| keep the levels of one stage, declared, parameterized, methodized and settingized, under one name | `MakeStage` |
 | name the class of a stage and the method table, and answer the methods of that table a target admits under their placement rules | `ElaboratedStage`; `method_types`; `admitted_methods` |
+| name the two records that `stage.supply` attaches beside functions: observations of a population variable, and the matrix of a forward builder on its grids | `PopulationSample`, `TransitionMatrix` |
+| locate the typing entries of a `.bl` text, and write one entry into the text | `typing_entries`, `write_typing_entry` |
 | name the perches in a key of `stage.builder`, `stage.builder[cntn, dcsn]` | `arvl`, `dcsn`, `cntn` |
-| answer the refusal held in the place of a graph, the line of a block's header and the lines a card quotes | `graph_refusal`; `header_line`, `source_lines` |
+| answer the refusal held in the place of a graph, the line of a block's header, the lines a card quotes and the sections of a card | `graph_refusal`; `header_line`, `source_lines`, `card_sections` |
 | view a stage in Model Explorer, and read the view back | `explore`, `write_model_explorer`; `to_model_explorer`, `perch_overlays`, `box_attributes`, `layers_to_open`, `node_place`, `wire_counts`; `BOUNDARY_IDS`, `INITIAL_IDS`, `LAYER_ID_ENDING`, `LAYER_COLORS`, `NODE_STYLE`, `OUTPUT_STYLE`, `PERCH_COLORS` |
-| answer the sides a block's header declares, the field each listing of a header names in a text, the fields of each branch and the `.bl` text of a term, such as a set, and name the word of each role, the primitive set of each spelling and the mark a printed name carries for each perch | `header_of`, `header_fields`, `branches`, `to_source`; `ROLE_WORD`, `PRIMITIVE_SETS`, `PERCH_MARK` |
+| answer the sides a block's header declares, the variable each listing of a header names in a text, the variables of each branch and the `.bl` text of a term, such as a set, and name the word of each role, the primitive set of each spelling and the mark a printed name carries for each perch | `header_of`, `header_fields`, `branches`, `to_source`; `ROLE_WORD`, `PRIMITIVE_SETS`, `PERCH_MARK` |
 
 `from bellman.period import …`
 
@@ -71,9 +74,9 @@ import semgraph`.
 
 | What the names do | Names |
 |---|---|
-| read a trellis file, or a registry and its recipe | `load_trellis`, `load_recipe` |
-| construct and bind the stages of a trellis | `elaborate_trellis`, `accrete`, `changed_positions`; `calibrate_trellis`, `methodize_trellis`, `configure_trellis`, `specify_trellis`, `respecify_trellis`, `assemble_trellis` |
-| read the joins between two periods, the state fields no join reaches, the marginal values a route requires that no stage exports, the one selection of a trellis's connections and its report, and transport a point, a vector, a Hessian, the atoms of a measure or a function along a certified route | `inter_period_joins`, `unjoined_fields`, `marginal_missing`, `trellis_selection`, `connection_report`, `transport_point`, `transport_vector`, `transport_hessian`, `transport_atoms`, `pull_back`; `Selection`, `ConnectionReport` |
+| read a trellis file into its syntactic trellis or into its expanded periods, or read a registry and its recipe | `load_trellis`, `read_trellis_file`, `load_recipe` |
+| construct and bind the stages of a trellis, and attach supplied objects to its stage occurrences or discard them | `elaborate_trellis`, `accrete`, `changed_positions`; `calibrate_trellis`, `methodize_trellis`, `configure_trellis`, `specify_trellis`, `respecify_trellis`, `assemble_trellis`; `supply_trellis`, `discard_trellis` |
+| read the joins between two periods, the state variables no join reaches, the derivatives of values that a route requires and no stage exports, the one selection of a trellis's connections and its report, and transport a point, a vector, a Hessian, the atoms of a measure or a function along a certified route | `inter_period_joins`, `unjoined_fields`, `derivative_missing`, `trellis_selection`, `connection_report`, `transport_point`, `transport_vector`, `transport_hessian`, `transport_atoms`, `pull_back`; `Selection`, `ConnectionReport` |
 | draw a trellis, view it in Model Explorer and read the view back | `diagram_trellis`; `explore`, `write_model_explorer`, `to_model_explorer`, `perch_overlays`, `layers_to_open`, `node_place`, `wire_counts`, `unpaired_joins`; `UnpairedJoin`, `UnpairedWire`; `BOUNDARY_IDS`, `LAYER_ID_ENDING`, `LAYER_COLORS`, `NODE_STYLE`, `OUTPUT_STYLE`, `PERCH_COLORS` |
 | find, read, replace, append, insert, split and remove one entry of a model's YAML files, and name the entry that writes a period or a connector line | `entry_span`, `entry_value`, `replace_entry`, `append_to_mapping`, `append_to_sequence`, `insert_in_sequence`, `split_entry`, `remove_from_sequence`, `remove_from_mapping`, `written_at`, `written_spans`, `period_entries`, `connector_entry`; `EntrySpan`, `ConnectorEntry` |
 
@@ -81,12 +84,12 @@ The functions of the view that take a stage or a trellis, or read a view of
 either, and six of the view's constants, `BOUNDARY_IDS`, `LAYER_ID_ENDING`
 and its colors `LAYER_COLORS`, `NODE_STYLE`, `OUTPUT_STYLE` and
 `PERCH_COLORS`, stand in both `bellman.stage` and
-`bellman.trellis`, each naming the same module: one object in two tables
-(D2 of the import-rules brief). `box_attributes` and `INITIAL_IDS` stand in
+`bellman.trellis`, each naming the same module: one object in two tables.
+`box_attributes` and `INITIAL_IDS` stand in
 `bellman.stage` alone.
 
 Everything else a user asks, the stage answers through its own methods, such
-as `stage.view()`, `stage.fields()` and `stage.calibrate(x)`, and through its
+as `stage.view()`, `stage.variables()` and `stage.bind(x)`, and through its
 **pieces**, the parts of a stage reached from it, such as the backward
 builder `stage.builder["cntn", "dcsn"]`, read by the pair of perches it joins;
 `stage.dcsn.builder.bwd` reads the same builder from the decision perch. The
@@ -99,7 +102,8 @@ states.
 ## 2 From a stage file to a stage
 
 The composition a reader follows first is `elaborate_stage(load_stage(path))`,
-followed by the three binding verbs:
+followed by the three layering steps, each one call of `bind`, which `MakeStage`
+takes in their order:
 
 1. `load_stage` (`factory/loading.py`) reads the file into its **source
    record**: the text and its origin, empty mappings for the calibration, the
@@ -108,19 +112,32 @@ followed by the three binding verbs:
    **parsed AST**, the abstract syntax tree whose classes `syntax/terms.py`
    defines, with a table of source positions (`parse_with_spans` of
    `syntax/lower.py`, over the parser of `syntax/parse.py`), and calls
-   `make_stage` on the two.
-3. `make_stage` (`stage/construction.py`) constructs the stage in order: the
+   `make_sem_ontology` on the two.
+3. `make_sem_ontology` (`stage/construction.py`) constructs the stage in order: the
    declaration pass of `typing/declarations.py` and the typing walk of
    `typing/context.py`; the fold of `fold/stage_fold.py`; the four graphs,
    built by `construct_graphs` of `graphs/builders_graphs.py` from the wire
    table of `graphs/wire_sorts.py`, the two initial diagrams by
    `graphs/initial_diagrams.py`; and the `ElaboratedStage` of
    `stage/elaborated.py`, the symbolic stage version.
-4. `stage.calibrate(x)`, `stage.methodize(x)` and `stage.configure(x)`,
-   defined in `stage/binding_verbs.py`, each return a new **stage version**, the
-   stage after one more binding of parameter values, numerical methods or
-   numerical settings; a source given by its path is read by
-   `stage/sources.py`.
+4. `stage.bind(x)`, defined in `stage/binding_verbs.py`, takes one **layering
+   step**: it binds the first layer that the stage does not hold, its
+   parameter values, its numerical methods or its numerical settings, in
+   that order, from a source that shows that layer, and refuses a source of
+   another layer. It returns a new **stage version**, the stage after one
+   more binding, and leaves the stage it is called on unchanged. The three
+   operators of the same module, `calibrate`, `methodize` and `configure`,
+   each bind one layer; `methodize` returns the methodized stage, elaborated
+   anew from the stage file and its methods files. A source given by its
+   path is read by `stage/sources.py`.
+5. `MakeStage` (`factory/elaboration.py`) holds one stage under one name
+   through its four **levels**, declared, parameterized, methodized and
+   settingized, each a stage version. `stage = MakeStage(load_stage(path))`
+   keeps `elaborate_stage(record, bind=False)` as the declared level, and each
+   step, `stage.bind(x)`, calls `bind` on the level made last, keeps the
+   stage that call returns as the next level and returns the `MakeStage`;
+   every other read goes to the level made last
+   ([The layering steps](../../docs/Bellman-Sym/API/stage/09-binding-verbs.md)).
 
 A **block** is an authored group of typed lines of the stage file, and the
 **builder** it denotes is the operator its lines state, on value functions
@@ -129,7 +146,7 @@ block's lines into its builder's operator rows: `fold/stage_fold.py` writes
 each builder as the primitive operators it composes, one row each, of a kind
 that `typing/primitive_definitions.py` defines: `Pullback`, `Expectation`,
 `Aggregation`, `Argmax` and `Evaluation` in the builders of
-`stage.builder.bwd`, and `DistributionExtension` and `Pushforward` in those of
+`stage.builder.bwd`, and `ShockDraw` and `Pushforward` in those of
 `stage.builder.fwd`;
 the eighth kind the table defines, `PolicyInsertion`, is formed by no stage
 file under `applications/`
@@ -175,10 +192,10 @@ oracle of §6 reads this order from the first column of this table:
 | the root | `__init__`, `__main__`, `refusals`, `refusal_catalogue`, `refusal_examples`, `semantic_rules`, `dossier` | that the root exports nothing (§1); what a refusal carries; the catalogue of refusals; which functions implement and check each rule of the language; the dossier of a stage |
 
 The four graphs of a stage are its two **initial diagrams**, one backward and
-one forward, whose boxes are the blocks and whose wires are the fields the
-blocks read and write, and its two **builders graphs**, whose boxes are the
-builders and whose wires carry value functions backward and probability
-measures forward. A **grain** chooses which boxes of a graph are opened: the
+one forward, whose boxes are the blocks and whose wires are the initial wires
+of the variables the blocks read and write, and its two **builders graphs**,
+whose boxes are the builders and whose wires carry value functions backward
+and probability measures forward. A **grain** chooses which boxes of a graph are opened: the
 builders, their sub-builders or their primitive operators, among others.
 Each folder's `__init__.py` maps its modules one by one.
 
@@ -188,8 +205,9 @@ Each folder's `__init__.py` maps its modules one by one.
 group:
 
 - **the stage object**: `elaborated`, the class `ElaboratedStage`, whose body
-  binds the queries and the binding verbs as its methods; `construction`, the
-  construction; and `pieces`, the pieces and the verbs each answers;
+  binds the queries and the layering call `bind` as its methods;
+  `construction`, the construction; and `pieces`, the pieces and the verbs
+  each answers;
 - **the queries**, which answer what a stage and its pieces are asked:
   `stage_answers`, `grains`, `boxes`, `denotations`,
   `kernels`, `kernel_records`, `carriers`, `defining_expressions`,
@@ -199,17 +217,20 @@ group:
   `display` sets: `inventory`, the stage sheet, the definitions sheet and the
   directions of an initial diagram; and `encoding`, the JSON document of a
   stage version;
-- **the binding**: `binding_verbs`, the three binding verbs; `method_table`,
-  the catalogue of the methods, and `method_rows`, its rows of the methods
+- **the binding**: `binding_verbs`, the layering call `bind` and the three
+  operators that it applies; `method_table`, the catalogue of the methods,
+  and `method_rows`, its rows of the methods
   that are no representation family; `representations`, the registry of the
   representation families and the data each representation reads, and
   `representation_checks`, the checks of those data; `grids`, the grid
   constructors and the grids they construct; `explicit`, the explicit
   solution of a builder; `places`, the places of a stage and the components
   typed at them; `components`, the checks of the components against the
-  catalogue; `levels`, the two levels of a stage and the additions a methods
-  source names; `calibration_requirements`, the check of parameter values
-  against their declared sets; and `sources`, the readers of a calibration
+  catalogue; `levels`, the construction of a stage from the stage file or
+  from its union with its additions, in which each line that a method's lines
+  replace stays as a documentation line, and the reading of the additions a
+  methods source names; `calibration_requirements`, the check of parameter
+  values against their declared sets; and `sources`, the readers of a calibration
   or a settings source and the one reader of a YAML file.
 
 The interactive view of a stage in Google's Model Explorer reads these
@@ -233,14 +254,14 @@ asked for and is stored nowhere.
 |---|---|---|---|
 | the stage's **sheet**, its inventory | `stage.view()`, `print(stage)` | `stage/inventory.py` (`stage_sheet`), from the stage's queries | `display/sheets.py` |
 | a **short form** | `repr(stage)`, `repr(piece)` | `stage/inventory.py` (`version_word`); `stage/pieces.py` | the same modules |
-| a **card**, a piece's denotation | `print(piece.denote())`, `stage.definitions.denote(identity)` | the record, `display/cards.py`; its formulas, `typing/typed_expressions.py` (`format_expression`); the names of its wires, `stage/defining_expressions.py` (`wire_name`); its labels, `native/labels.py`; its block words, `display/cards.py` | `display/cards.py`, with `syntax/layout.py` |
+| a **card**, a piece's denotation | `print(piece.math)`, `stage.definitions[identity].math` | the record, `display/cards.py`; its formulas, `typing/typed_expressions.py` (`format_expression`); the names of its wires, `stage/defining_expressions.py` (`wire_name`); its labels, `native/labels.py`; its block words, `display/cards.py` | `display/cards.py`, with `syntax/layout.py` |
 | a listing, a signature, obligations, a table of rows | `piece.list()`, `piece.signature()`, `obligations()`, `stage.par`, `stage.settings`, `stage.places()` | `display/printed_records.py`, from the stage's queries; the types in a signature, `stage/carriers.py` and `typing/typed_expressions.py` | `display/printed_records.py`, with `display/sheets.py` and `syntax/layout.py` |
-| the fields, the diagnostics, the methods | `stage.fields()`, `stage.diagnostics()`, `stage.methods` | `display/printed_records.py`, from `fold/block_lines.py` and `stage/stage_answers.py` | `display/printed_records.py` |
-| a **kernel**, with the source text of its function where it has one | `operator.kernel()` | `stage/kernels.py` | `stage/kernels.py` |
-| a builder's record of its kernels | `builder.kernels()` | `stage/pieces.py` (`builder_kernels`), in the records `BuilderKernels` and `PieceKernel` | `display/printed_records.py` |
+| the variables, the diagnostics, the methods | `stage.variables()`, `stage.diagnostics()`, `stage.methods` | `display/printed_records.py`, from `fold/block_lines.py` and `stage/stage_answers.py` | `display/printed_records.py` |
+| a **kernel**, its two printed lines `math` and the source text of its function where it has one | `operation.kernel`, `builder.g`, `builder.G`, `stage.dcsn["V"].d["m"].kernel` | `stage/kernels.py` (`kernel_of`), in the record `Kernel`; its two lines, `display/cards.py` (`kernel_documents`) | `display/printed_records.py` |
+| a builder's record of its kernels | `builder.kernels()` | `stage/pieces.py` (`builder_kernels`), in the records `BuilderKernels` and `Kernel` | `display/printed_records.py` |
 | a drawing | `graph.diagram()`, `diagram_period`, `diagram_trellis` | the names of the wires and the laws, `stage/defining_expressions.py`; the symbols of the boxes and the DOT text, `display/drawing.py`; `factory/trellis_drawings.py` | Graphviz, whose libraries the Python package `pygraphviz` holds (`Drawing.svg`, `display/drawing.py`) |
 | the **stage encoding** | `stage.encoding()`, `python -m bellman --encoding` | `stage/encoding.py`, with `display/answer_encoding.py` for the answer records, each node under a kind of the one table there | JSON, which the one schema file of `display/` describes |
-| the **interactive view** | `explore(stage)` and `write_model_explorer(stage, folder)` of `bellman`, and `serve(graph_path)` of `bellman.factory.model_explorer` | `factory/model_explorer.py`, from the stage's queries, the symbols and labels of `display/drawing.py` and the sections of a card, `display/cards.py` | two JSON files, which Google's Model Explorer, the extra `explore` of the package, draws in the browser |
+| the **interactive view** | `explore(stage)` and `write_model_explorer(stage, folder)` of `bellman.stage`, and `serve(graph_path)` of `bellman.factory.model_explorer` | `factory/model_explorer.py`, from the stage's queries, the symbols and labels of `display/drawing.py` and the sections of a card, `display/cards.py` | two JSON files, which Google's Model Explorer, the extra `explore` of the package, draws in the browser |
 | the dossier | `python -m bellman --dossier` | `bellman/dossier.py`, from the public queries | `bellman/dossier.py` |
 | a refusal | `str(error)` | the module that refuses, in the refusal's message and advice | `bellman/refusals.py` |
 | the catalogue of refusals | `python -m bellman --refusals` | `bellman/refusal_catalogue.py`, from the examples of `bellman/refusal_examples.py` | `bellman/refusal_catalogue.py` |
@@ -252,19 +273,27 @@ such as `ElaboratedStage('cons', symbolic)`. A **card** is the printed form
 of a piece's denotation, the mathematical object the piece denotes: a title,
 a heavy line, then its sections, such as `Signature`, `Operations` and
 `Source`, each heading at the margin with its content two columns in, and no
-line wider than 78 characters. A **kernel** is the mathematical data an
-operator applies, such as the law of motion a pullback reads, and `kernel()`
-answers it as a record whose text is the kernel's line. Where the kernel is an
-explicit function, a law of motion or a value aggregator, the record also
-holds the source text of one plain Python function that computes it, and
-`compile_kernel()` answers that function, the **compiled kernel**, which
-refers to no stage. An operator with no explicit function refuses
-`compile_kernel()` under `kernel-target`: the identification of a policy
-block, which holds the relation its output satisfies in place of a function,
-an expectation, whose kernel is a shock distribution, and an Evaluation, whose
+line wider than 78 characters. A **kernel** is the pointwise function one
+operation of a builder applies, such as the law of motion a pullback reads,
+and every read of a kernel answers one record, `Kernel`, which refers to no
+stage: `operation.kernel`, `builder.g` of a forward builder, `builder.G` of a
+backward value builder or a node, `stage.dcsn["V"].d["m"].kernel` of a
+derivative that a line states, and `builder.kernels()[key]`. Its `math` is
+two lines, the signature with each argument named in its declared set and
+the rule with the outputs on its left, which the cards of the definitions
+`…:g:…` and `…:G:…` also print; its `sort` holds the declared sets of its
+arguments and its outputs. Where the kernel is an explicit function, a law of
+motion, a value aggregator or a stated derivative, the record also holds the
+source text of one plain Python function that computes it, `python`, and
+`func` evaluates it at the calibration of the stage, its arguments given by
+position or by name; `func.compiled` is the plain function itself, the
+**compiled kernel**, which takes the arguments and then the parameters.
+`K["V"]` is the kernel of one output. An operation with no explicit function
+refuses `func` under `kernel-target`: the identification of a policy block,
+which holds the relation its output satisfies in place of a function, an
+expectation, whose kernel is a shock distribution, and an Evaluation, whose
 kernel is the identity, among them. A builder's `kernels()` answers one record
-of its operations in the order they apply, each with its printed kernel, its
-wires and, where it has one, its compiled kernel or its relation, from which a
+of its operations in the order they apply, each its `Kernel`, from which a
 numerical operator is built without the stage. The **stage encoding** is the
 JSON-compatible record of a stage version, for a second tool to read. The
 **interactive view** is the two builders graphs of a stage version, or of
@@ -315,8 +344,8 @@ reads another module's private name.
 The tables of `bellman.stage`, `bellman.period` and `bellman.trellis` (§1)
 name modules of `factory/` by their dotted names, which no import statement
 reads; for `bellman.stage`, `factory/` is a later folder, so the tables are
-the package's facade, the one place a folder names a module above it (D1 of
-the import-rules brief, AAS). The tool checks them as its fourth measure:
+the package's facade, the one place a folder names a module above it. The
+tool checks them as its fourth measure:
 every entry names a module of the package that defines the name, and a name in
 two tables names one module, so that a moved function cannot leave a dead
 entry.
@@ -336,24 +365,29 @@ from `dynspec_full.asdl` by `gen_types.py` beside this file, and the marked
 region of `typing/typed_expressions.py` that holds its generated constructors from
 `semantic.asdl` by `gen_semantic_types.py`. The tests are under `tests/`.
 
-The folder `tests/snapshot/` stores four kinds of file:
+The folder `tests/snapshot/` stores five kinds of file:
 
-- the parsed term of each stage file under `applications/`, at
-  `corpus/<application>/<file>.bl.ast.json`;
-- the printed text of the stage of each stage file that elaborates, at
-  `corpus/<application>/<file>.bl.printed.txt`, and the printed text of the
-  one fixture stage, under `corpus/fixtures/`;
-- for each of the corpus stages, which the table `CORPUS` of the tests lists,
-  the text of its graphs, at
+- the table `parsed_term_digests.json`, which holds, for each stage file
+  under `applications/`, the SHA-256 digest of the text of its parsed term;
+- for each of the eight corpus stages, which the table `CORPUS` of the tests
+  lists, the printed text of its stage, at
+  `corpus/<application>/<file>.bl.printed.txt`;
+- for each of the same eight corpus stages, the text of its graphs, at
   `corpus/<application>/<file>.bl.graphs.txt`: the listing and the wiring
   of each graph at each grain, with the conditions and the sort of every
   wire;
+- the table `printed_text_digests.json`, which holds, for each other stage
+  file that elaborates and for the one fixture stage, the SHA-256 digests
+  of its printed text: of the whole text, of the stage's own text and of
+  each card, by the card's title;
 - the table `encoding_digests.json`, which holds the SHA-256 digest of the
   schema of encodings and, for each stage file that elaborates, the digest
   of its encoding and of each section of that encoding.
 
-The tests compare each stored file with the live value: the parsed term, the
-printed text, the text of the graphs and the digests of the live encoding.
+Each table holds the first 16 hexadecimal characters of each SHA-256
+digest. The tests compare each stored file with the live value: the digest of
+the parsed term, the printed text or its digests, the text of the graphs and
+the digests of the live encoding.
 They also check that each stage file recorded as refused is refused under its
 recorded rule, check properties of the graphs of every stage file that
 elaborates, and check that each piece of such a stage prints one card
@@ -365,17 +399,21 @@ Run the tests from the root of the repository, in an environment that holds
 what the workflow `.github/workflows/tests.yml` installs:
 
 ```bash
-python -m pip install -e "packages/bellman[dev,docs,explore]"
+python -m pip install -e "packages/bellman[dev,docs,explore,symbolic]"
 python -m pip install -e packages/asva
+python -m pip install nbformat==5.10.4
 ```
 
 These lines do not install JAX. The tests that need JAX are skipped, and
-pytest gives the reason. The workflow runs these commands, on Ubuntu with
-Python 3.12:
+pytest gives the reason. The last line installs `nbformat` at the version
+that `requirements.txt` pins, with which the test of the lessons reads their
+notebooks. The workflow runs these commands, on Ubuntu with Python 3.12:
 
 ```bash
 python -m pytest packages/bellman/tests -n logical -rfEsxX              # the default set
 python -m pytest packages/bellman/tests -n logical --complete -rfEsxX   # the complete set
+PYTHONPATH=packages/bellman/tests python -m pytest applications tutorials/tests \
+  -p two_sets -n logical -rfEsxX                                        # the applications and the lessons
 python -m pytest tests/test_documentation_structure.py tests/test_method_types_page.py \
   tests/test_package_documentation.py tests/test_documented_applications_and_lessons.py \
   tests/test_documentation_content.py tests/test_application_layout.py -n logical -rfEsxX   # the checks of the documentation
@@ -386,18 +424,49 @@ of some tests that run over a table, such as the list of the stage files of
 the applications, and a few tests that run only in the complete set, such as
 the elaboration of whole registries. The complete
 set runs every case. The default set reports each case that it leaves out as
-skipped, with the reason. The checks of the documentation take `--complete`
-too, which adds the strict build of the site among other checks. `-n logical`
+skipped, with the reason. The tests of the applications and the lessons take
+`--complete` too: neither folder has a `conftest.py` that adds the option, so
+`-p two_sets` loads the hooks of the two sets from `tests/two_sets.py` of this
+package. The checks of the documentation take `--complete` as well, which adds
+the strict build of the site among other checks. `-n logical`
 starts one process for each logical processor, and `-rfEsxX` lists each
 failure, skip and expected failure with its reason. The workflow runs the
 complete set on a pull request and on a push to `main`, and the default set
 on a push to any other branch.
 
+In a run with `-n`, the cases of one stage file run in one process, and so
+do the other cases of one test file, except those that the file puts in a
+named group; a process therefore elaborates a stage file once. The
+identifier of a case then ends in `@` and the name of its group; a single
+case is selected by its identifier without that ending.
+
+The file `tests/test_the_form_of_the_tests.py` checks the form of the test
+files:
+
+- a test function has no docstring, since its name states its claim;
+- a test function has at most 60 lines and 10 assert statements, and a file
+  at most 1,500 lines;
+- the docstring of a fixture, a helper or a class has at most two lines, and
+  a module docstring at most ten;
+- no file imports from a test file, since a piece that two test files read
+  stands in a shared module;
+- no two test functions have one name.
+
+A new test makes one claim about what a user of the package sees. Where a
+test already makes the claim, no second test is written, and where a table
+of cases already holds cases of the same kind, the new case is one more row.
+
 Tests never write the stored files. After a change has been read, these
 commands, run from `packages/bellman`, write each kind again:
 
-- `python tests/snapshot/record.py --corpus` writes the parsed terms, the
-  printed texts and the texts of the graphs under `tests/snapshot/corpus/`;
+- `python tests/snapshot/record.py --corpus` writes the printed texts and
+  the texts of the graphs of the eight corpus stages under
+  `tests/snapshot/corpus/`, and the tables `parsed_term_digests.json` and
+  `printed_text_digests.json`; with a folder, `--corpus FOLDER` writes
+  there the parsed term of every stage file, the printed text of every stage
+  file that elaborates and of the fixture stage, and the texts of the graphs
+  of the eight corpus stages, and no table, so that the files of two commits
+  can be compared;
 - `python tests/snapshot/validate_encodings.py` validates the live encoding
   of each stage file that elaborates against the schema, and only then
   writes `tests/snapshot/encoding_digests.json`.
@@ -407,8 +476,9 @@ package `bellman` of the checkout that holds it, whatever copy the
 environment has installed. No encoding is stored. The command `python tests/snapshot/record.py --encodings FOLDER`
 writes the encoding of each stage file that elaborates in FOLDER, which must
 lie outside the repository, so that the encodings of two commits can be
-compared. At a commit whose tests pass, the SHA-256 digest of each file it
-writes equals the digest under `encoding` in the table.
+compared. At a commit whose tests pass, the first 16 hexadecimal characters
+of the SHA-256 digest of each file it writes equal the digest under `encoding`
+in the table.
 The tests also check that the schema refuses malformed encodings.
 
 `applications/stage_ast.py` holds the helpers that the structural tests of the

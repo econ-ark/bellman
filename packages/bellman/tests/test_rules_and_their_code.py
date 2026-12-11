@@ -19,9 +19,7 @@ COLLECT = ("--collect-only", "-q", "-p", "no:cacheprovider")
 
 def refusal_of(text):
     """The rule under which the package refuses one text of an example, or
-    None where it reads the text. The stage text is elaborated, and the call
-    that ends the text, where it has one, is evaluated with `stage` naming
-    that stage and `methods` the methods file of the text."""
+    None where it reads the text."""
     try:
         stage = elaborate_text(text.stage, "t.bl")
         if text.call is not None:
@@ -33,9 +31,6 @@ def refusal_of(text):
 
 
 def test_every_function_that_a_row_names_resolves_to_a_function_a_method_or_a_property():
-    """Every name that a row lists among the functions that implement or check
-    its rule is imported and looked up as a function, a method or a
-    property."""
     problems = []
     for row in SEMANTIC_RULES:
         for name in row.implements + row.checks:
@@ -53,8 +48,6 @@ def test_every_function_that_a_row_names_resolves_to_a_function_a_method_or_a_pr
 
 
 def test_every_test_that_a_row_names_is_one_that_pytest_collects():
-    """Every test that a row names stands in a test file that exists, and
-    pytest collects it, as a case or as a function with all its cases."""
     named = {row.test for row in SEMANTIC_RULES if row.test is not None}
     files = sorted({test.split("::", 1)[0] for test in named})
     absent = [file for file in files if not (ROOT / file).is_file()]
@@ -82,8 +75,6 @@ def test_every_test_that_a_row_names_is_one_that_pytest_collects():
 
 
 def test_every_refusal_that_a_row_names_is_a_rule_of_the_refusal_catalogue():
-    """Every rule that a row names among its refusals is a rule of one of the
-    three vocabularies of the refusal catalogue."""
     rules = every_rule()
     problems = [
         f"{row.section}, {row.item!r}: {rule!r} is no rule of the three vocabularies"
@@ -95,8 +86,6 @@ def test_every_refusal_that_a_row_names_is_a_rule_of_the_refusal_catalogue():
 
 
 def test_a_row_of_a_checked_rule_holds_none_of_the_fields_of_a_rule_not_yet_checked():
-    """A row whose rule the package checks holds no `package_today`,
-    `example`, `also_concerns`, `see_also` or `refused_under`."""
     problems = []
     for row in SEMANTIC_RULES:
         held = (row.package_today, row.example, row.also_concerns, row.see_also, row.refused_under)
@@ -109,8 +98,6 @@ def test_a_row_of_a_checked_rule_holds_none_of_the_fields_of_a_rule_not_yet_chec
 
 
 def test_the_refusal_that_a_rule_not_yet_checked_names_is_a_rule_of_the_refusal_catalogue():
-    """The rule under which a row of a rule not yet checked says that its
-    example is refused is a rule of one of the three vocabularies."""
     rules = every_rule()
     problems = [
         f"{where}: {row.refused_under!r} is no rule of the three vocabularies"
@@ -121,9 +108,6 @@ def test_the_refusal_that_a_rule_not_yet_checked_names_is_a_rule_of_the_refusal_
 
 
 def test_the_example_of_each_rule_not_yet_checked_is_read_or_refused_as_its_row_says():
-    """Each row of a rule not yet checked states what the package does today
-    and gives an example, and the package reads each text of the example, or
-    refuses it under the rule that the row names."""
     # a row whose example no longer behaves as it says is out of date: where
     # the package now checks the rule, a row of SEMANTIC_RULES is given
     # checked=True with its functions, its refusals and a test, and a row of

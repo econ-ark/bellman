@@ -1,45 +1,12 @@
-"""The parameters, and the settings, the stages of one period share
-(AMD-COMP-001 §2.3; specification 0.7, S1).
+"""The parameters, and the settings, the stages of one period share.
 
-A parameter name that two or more stage occurrences of a period declare
-names one parameter of the period, whatever stage declares it: `a_min` in
-two stages of one period is one parameter, and the same spelling in another
-period is another. The declarations of such a parameter are reconciled and
-its value is supplied once for the period. A setting name that two or more
-occurrences declare in their methods files names one setting of the period
-in the same way, its declared sets reconciled and its value supplied once
-for the period (`period_settings`).
-
-`shared_parameters` reads the stage occurrences of one period and answers,
-for each parameter name two or more of them declare, the keys that declare
-it and the one set the declarations agree on: the set they all declare, or,
-where they declare different sets the package reads, a real set or an
-interval with numeric endpoints, the intersection of those sets, which
-`typing.sets.meet` writes. Two declarations whose intersection is empty,
-or is not one the package reads, are refused under
-`period-parameter-agreement`; a value cannot establish such an
-intersection. It reads no value, so that the symbolic elaboration
-identifies the shared parameters without borrowing a calibration.
-
-`period_calibrations` reads the positions of a trellis with the records
-the syntactic trellis holds there, and the stage occurrences placed at
-them, and answers the calibration mapping to bind at each position: the
-record's own mapping, after the recipe's precedence among the stage's own
-sources, with the one value the period supplies for each shared parameter.
-The suppliers of a shared parameter are the records of the stages that
-declare it, and the calibration a stage object placed by hand already
-holds. Two suppliers whose values differ are refused, and so is a value
-that decidably lies outside the set a declaring stage writes, each
-refusal naming the period, the parameter, the stages and the sources, and
-carrying the notes of a refused binding, the stage occurrence and the
-kind, so that a reader that binds the other kinds after a refused
-calibration tells the refusal from one of the elaboration. A position
-whose record is a stage object has no mapping to bind and keeps its
-calibration; a stage that declares a shared parameter its own sources do
-not supply takes the period's value. `period_settings` answers the settings
-mapping to bind at each position in the same way, from the records'
-settings mappings and the settings a stage object holds, for the settings
-the stages of the period share.
+A parameter name that two or more stage occurrences of one period declare
+names one parameter of that period, whatever stage declares it; the same
+spelling in another period names another. Its declarations are reconciled
+and its value is supplied once for the period, and a setting that two or
+more occurrences declare in their methods files is shared in the same way.
+The declarations are reconciled with no value read, so that the symbolic
+elaboration identifies the shared parameters without borrowing a calibration.
 """
 
 from __future__ import annotations
@@ -48,12 +15,12 @@ import math
 from collections.abc import Mapping
 from typing import NamedTuple
 
-from bellman.factory.loading import plain_python
+from bellman.factory.loading import SOURCE_READERS, plain_python
 from bellman.fold.block_lines import parameter_sets, setting_sets
 from bellman.native.identity import Identity
+from bellman.native.versions import stored
 from bellman.refusals import FactoryError
 from bellman.stage.elaborated import ElaboratedStage
-from bellman.stage.sources import load_calibration, load_settings
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
 from bellman.typing import sets
@@ -69,8 +36,7 @@ class SharedParameter(NamedTuple):
     order, the `domain`, the one retained set term the declarations agree
     on, and its `kind`, `parameter` or `setting`, the same in every
     declaring stage. A setting two stages of one period declare is one
-    setting of the period, as a parameter is one parameter (specification
-    0.7, S1)."""
+    setting of the period, as a parameter is one parameter."""
 
     name: str
     keys: tuple
@@ -169,7 +135,7 @@ def _set_definitions(stage):
     which a declared set is read."""
     return {
         definition.identity.field: definition.equations[0]
-        for definition in stage.definitions.values()
+        for definition in stored(stage, "definitions").values()
         if definition.kind == "set" and definition.equations
     }
 
@@ -183,9 +149,8 @@ def _stages(sites):
 
 
 def _sets(sites):
-    """The sets of the declarations `sites` in words, each as written; a set
-    that reads a name its stage defines is followed by the set the stage
-    reads it as, since two stages may define one name as two sets."""
+    """The sets of the declarations `sites` in words, each as written and
+    followed by the set its stage reads it as where the two differ."""
     read = [to_source(site.resolved) for site in sites]
     words = [
         site.written if text == site.written else f"{site.written}, read in {site.key} as {text}"
@@ -197,9 +162,9 @@ def _sets(sites):
 def _declaration_address(stage, name):
     """The address of a stage's declaration of the parameter or the setting
     `name`, as its definitions table records it, else the stage's origin."""
-    definition = stage.definitions.get(
+    definition = stored(stage, "definitions").get(
         Identity("parameter", stage=stage.name, field=name)
-    ) or stage.definitions.get(Identity("setting", stage=stage.name, field=name))
+    ) or stored(stage, "definitions").get(Identity("setting", stage=stage.name, field=name))
     address = getattr(definition, "address", None)
     return address or stage.provenance.get("origin") or stage.name
 
@@ -207,11 +172,9 @@ def _declaration_address(stage, name):
 # --- the values of one period reconciled ---
 
 # for each binding kind whose values a period supplies: the kind of the
-# shared names it values and the reader of a record's source
-_SUPPLIED = {
-    "calibration": ("parameter", load_calibration),
-    "settings": ("setting", load_settings),
-}
+# shared names it values; the reader of a record's source is that of
+# `SOURCE_READERS`
+_SUPPLIED = {"calibration": "parameter", "settings": "setting"}
 
 
 def period_calibrations(found, by_period, file=None):
@@ -237,8 +200,8 @@ def period_calibrations(found, by_period, file=None):
 def period_settings(found, by_period, file=None):
     """The settings mapping to bind at each position of `found`, as
     `period_calibrations` answers the calibration mapping, for the settings
-    two or more stages of a period declare in their methods files
-    (specification 0.7, S1): the record's own mapping where the period
+    two or more stages of a period declare in their methods files: the
+    record's own mapping where the period
     supplies nothing beyond it, the same object; a flat mapping of the
     record's values with the period's value for each shared setting the
     record does not supply or supplies otherwise; and None for a position
@@ -251,10 +214,9 @@ def period_settings(found, by_period, file=None):
 
 
 def _period_values(found, by_period, file, kind):
-    """The mapping of the binding `kind`, `calibration` or `settings`, to
-    bind at each position of `found`, as `period_calibrations` and
-    `period_settings` answer it."""
-    word, load = _SUPPLIED[kind]
+    """The mapping of the binding `kind` to bind at each position of `found`,
+    as `period_calibrations` and `period_settings` answer it."""
+    word, load = _SUPPLIED[kind], SOURCE_READERS[kind]
     effective = {}
     by_h = {}
     for h, key, address, record in found:
@@ -278,7 +240,7 @@ def _period_values(found, by_period, file, kind):
                     values = plain_python(load(mapping)) if mapping else {}
                 except Exception as error:
                     # a source the reader refuses is a refused binding, as
-                    # the stage verb's refusal of it is noted
+                    # the operator's refusal of it is noted
                     error.add_note(f"Stage occurrence: {address}")
                     error.add_note(f"Binding kind: {kind}")
                     raise
@@ -354,19 +316,17 @@ def _refuse_value(message, address, file, *, written, write, position, kind):
 
 
 def _declared_set(stage, name, word):
-    """The set `stage` declares the parameter or the setting `name` with,
-    `word` saying which, read through the sets the stage defines by name;
-    the reals where it names none."""
+    """The set `stage` declares `name` with, the reals where it names none,
+    read through the sets the stage defines by name."""
     declarations = parameter_sets(stage) if word == "parameter" else setting_sets(stage)
     setterm = declarations.get(name)
     return T.Named("ℝ") if setterm is None else sets.resolved(setterm, _set_definitions(stage))
 
 
 def _outside(value, declared):
-    """Whether a numeric value decidably lies outside a declared set: a
-    finite number as a point interval against the set, by `sets.within`;
-    False where the value is no number or the pair is not decided, which
-    the stage's own calibration then reads."""
+    """Whether a numeric value decidably lies outside a declared set, by
+    `sets.within`; False where it is no finite number or is not decided."""
+    # a value not decided here is read by the stage's own calibration
     if type(value) not in (int, float) or (type(value) is float and not math.isfinite(value)):
         return False
     point = T.Interval(
@@ -386,9 +346,7 @@ def _equal(left, right):
 
 def _sources(key, places, kind):
     """The sources of the binding of `kind` at the position `key` of
-    `places`, in words: the names of the record's source list of that kind,
-    a slot as `$<slot>`, the file a held binding names, or the record
-    itself."""
+    `places`, in words."""
     record = next(record for other, _, record in places if other == key)
     if isinstance(record, ElaboratedStage):
         source = record.provenance.get("sources", {}).get(kind, {})

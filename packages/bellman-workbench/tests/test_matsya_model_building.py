@@ -11,7 +11,7 @@ from bellman_workbench import matsya_client, matsya_window, matsya_work, model
 
 
 def test_connected_ask_shows_its_job_and_recovers_it_on_reopening(
-    tmp_path, matsya_state, monkeypatch
+    tmp_path, monkeypatch
 ):
     folder = model.open_folder(tmp_path)
     endpoint = "http://127.0.0.1:8710"
@@ -54,22 +54,22 @@ def test_connected_ask_shows_its_job_and_recovers_it_on_reopening(
         return matsya_client.Run(0, job, "")
 
     monkeypatch.setattr(matsya_client, "run", run)
-    matsya_state.send(question)
+    matsya_window.send(question)
     matsya_window.answer_last("local", SimpleNamespace(folder=lambda: folder))
-    assert [exchange.job for exchange in matsya_state.exchanges.value if exchange.job] == [
+    assert [exchange.job for exchange in matsya_window.exchanges.value if exchange.job] == [
         job["id"]
     ]
-    assert matsya_state.exchanges.value[0].answer == "Architect accepted the Recipe."
+    assert matsya_window.exchanges.value[0].answer == "Architect accepted the Recipe."
     before = {p: p.read_bytes() for p in (folder.root / matsya_work.REQUESTS_FOLDER).glob("*")}
     (request,) = before.values()
     assert json.loads(request)["started_job"] == job["id"]
     matsya_window.clear_conversation()
     matsya_window.recover_jobs(folder)
     matsya_window.recover_jobs(folder)
-    assert [exchange.job for exchange in matsya_state.exchanges.value if exchange.job] == [
+    assert [exchange.job for exchange in matsya_window.exchanges.value if exchange.job] == [
         job["id"]
     ]
-    assert [e.answer for e in matsya_state.exchanges.value if e.kind == "question"] == [
+    assert [e.answer for e in matsya_window.exchanges.value if e.kind == "question"] == [
         "Architect accepted the Recipe."
     ]
     assert before == {p: p.read_bytes() for p in before}

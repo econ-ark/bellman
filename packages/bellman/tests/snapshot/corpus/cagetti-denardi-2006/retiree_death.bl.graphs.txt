@@ -38,7 +38,7 @@ joint-distribution-factorization (required): retiree_death:distribution:s; dcsn_
     The joint distribution for dcsn_to_cntn is assumed to be the product of the declared conditional distributions given their named parents and the source coordinates: s given (a, y, θ) by retiree_death:distribution:s.
 mass-conservation (required): dcsn_to_cntn:Pushforward; retiree_death:distribution:s; dcsn_to_cntn.survive.1; dcsn_to_cntn.die.1; dcsn_to_cntn.die.2; dcsn_to_cntn.die.3
     The masses of μ_survive≻, μ_die≻ sum to the mass of μ: the distribution of s gives the labels probabilities that sum to one, and every line of a branch writes a value in the declared set of its field.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V(a, y, θ) ∈ ℝ
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V∼(a, y, θ) ∈ ℝ
     The equations at cntn_to_dcsn.value must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
 expectation-integrability (required): dcsn_to_arvl.value:Expectation:1; dcsn_to_arvl.value; V; retiree_death:distribution:y_n; retiree_death:distribution:θ_n
     The integrand V at dcsn_to_arvl.value must be integrable for dcsn_to_arvl.value:Expectation:1 under retiree_death:distribution:y_n, retiree_death:distribution:θ_n.
@@ -66,7 +66,7 @@ joint-distribution-factorization (required): retiree_death:distribution:y_n; ret
     The joint distribution for arvl_to_dcsn is assumed to be the product of the declared conditional distributions given their named parents and the source coordinates: y_n given (a_rd) by retiree_death:distribution:y_n; θ_n given (a_rd) by retiree_death:distribution:θ_n; y_n and θ_n are conditionally independent given (a_rd).
 joint-distribution-factorization (required): retiree_death:distribution:s; dcsn_to_cntn
     The joint distribution for dcsn_to_cntn is assumed to be the product of the declared conditional distributions given their named parents and the source coordinates: s given (a, y, θ) by retiree_death:distribution:s.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V(a, y, θ) ∈ ℝ
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V∼(a, y, θ) ∈ ℝ
     The equations at cntn_to_dcsn.value must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
 expectation-integrability (required): dcsn_to_arvl.value:Expectation:1; dcsn_to_arvl.value; V; retiree_death:distribution:y_n; retiree_death:distribution:θ_n
     The integrand V at dcsn_to_arvl.value must be integrable for dcsn_to_arvl.value:Expectation:1 under retiree_death:distribution:y_n, retiree_death:distribution:θ_n.
@@ -332,12 +332,12 @@ the same as initial backward: conditions
 
 ==== builders backward builder: listing ====
 cntn_to_dcsn
-  Pullback of 𝑊_r≻ along the law of motion 𝑔
-  Pullback of 𝑉_young≻ along the law of motion 𝑔
+  Pullback of 𝑊_r≻ along the law of motion 𝑔≻
+  Pullback of 𝑉_young≻ along the law of motion 𝑔≻
   Value aggregation 𝐺
-  Evaluation of 𝑉
+  Evaluation of 𝑉∼
 dcsn_to_arvl
-  Pullback of 𝑉 along the law of motion 𝑔
+  Pullback of 𝑉∼ along the law of motion 𝑔≺
   Expectation of the statement value under the distribution of y_n and θ_n
   Value aggregation 𝐺
   Evaluation of 𝑉≺
@@ -389,11 +389,11 @@ dcsn_to_arvl
             writes: retiree_death:function:arvl:V
 
 ==== builders backward sub-builder: listing ====
-Pullback of 𝑊_r≻ along the law of motion 𝑔
-Pullback of 𝑉_young≻ along the law of motion 𝑔
+Pullback of 𝑊_r≻ along the law of motion 𝑔≻
+Pullback of 𝑉_young≻ along the law of motion 𝑔≻
 Value aggregation 𝐺
-Evaluation of 𝑉
-Pullback of 𝑉 along the law of motion 𝑔
+Evaluation of 𝑉∼
+Pullback of 𝑉∼ along the law of motion 𝑔≺
 Expectation of the statement value under the distribution of y_n and θ_n
 Value aggregation 𝐺
 Evaluation of 𝑉≺
@@ -473,7 +473,7 @@ continuation-input (required): retiree_death:cntn:V_young; ℝ; retiree_death:cn
     The representing function for V_young[>] must be measurable on its declared domain, depend only on (a_rd_yc, y_rd_yc, θ_rd_yc) in that order, and take values in ℝ.
 
 ==== builders forward builder: refused ====
-refused: NotConstructed: applications/cagetti-denardi-2006/declaration/stages/retiree_death/retiree_death.bl:17:1-17:165: the forward measures are not constructed: the distribution of y_n is written with the family 'Invariant', whose result set is not declared; the forward measure is constructed only for the families N, LogNormal, Uniform, TruncatedNormal, TruncatedLogNormal, TypeIExtremeValue, DiscreteMarkov, MarkovChain, Mixture, Categorical, Bernoulli (address 'applications/cagetti-denardi-2006/declaration/stages/retiree_death/retiree_death.bl:17'; rule not-constructed)
+refused: NotConstructed: applications/cagetti-denardi-2006/declaration/stages/retiree_death/retiree_death.bl:17:1-17:165: the forward measures are not constructed: the distribution of y_n is written with the family 'Invariant', whose result set is not declared; the forward measure is constructed only for the families N, LogNormal, Uniform, TruncatedNormal, TruncatedLogNormal, TypeIExtremeValue, DiscreteMarkov, MarkovChain, Mixture, Categorical, Bernoulli, Normal, PointMass, for the operations Truncated, Scaled, Standardized, MeanOne on a law, and for `exp` applied to a law (address 'applications/cagetti-denardi-2006/declaration/stages/retiree_death/retiree_death.bl:17'; rule not-constructed)
 
 ==== builders forward sub-builder: refused ====
 the same as builders forward builder: refused

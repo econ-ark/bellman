@@ -27,13 +27,13 @@ arithmetic-definedness (required): cons:function:𝑢; ¬(1 - ρ = 0)
     The divisor 1 - ρ at cons:function:𝑢 must be nonzero.
 finite-real-arithmetic (required): policy.optimality; Add; ¬(𝑢(cp) ∈ [inf, inf] ∧ V[>] ∈ [-inf, -inf])
     The operands of Add at policy.optimality must have a defined result.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V(m_d) ∈ [-inf, inf)
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V∼(m_d) ∈ [-inf, inf)
     The equations at cntn_to_dcsn.value must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
 marginal-reading (required): cntn_to_dcsn.marginal
     the right side of each derivative line equals the derivative, in the named coordinate, of the value the builder writes, under the envelope conditions: concavity of the continuation value, interiority of the maximizer or the multiplier's term at a binding constraint, differentiability of the reward in the control, a measurable selection of the policy, and differentiability of the value at the point read; listed and not checked
 aggregation-admissibility (required): dcsn_to_arvl:Aggregation; dcsn_to_arvl.value; dcsn_to_arvl:Aggregation:V:result; V≺(m) ∈ ℝ
     The equations at dcsn_to_arvl.value must define dcsn_to_arvl:Aggregation on its declared inputs with values in its declared output sets.
-range-compatibility (established): dcsn_to_cntn.1; ℝ₊; Xa; m_d − c(m_d) ∈ Xa
+range-compatibility (established): dcsn_to_cntn.1; ℝ₊; Xa; m_d − c∼(m_d) ∈ Xa
     The restricted law of motion takes values in its declared output set.
 range-compatibility (required): dcsn_to_arvl.value; [-inf, inf); ℝ; V≺(m, l) ∈ ℝ
     V[<] is declared in ℝ while V is declared in [-inf, inf), so the construction assumes every value the line dcsn_to_arvl.value writes lies in ℝ
@@ -45,7 +45,7 @@ arithmetic-definedness (required): cons:function:𝑢; ¬(1 - ρ = 0)
     The divisor 1 - ρ at cons:function:𝑢 must be nonzero.
 finite-real-arithmetic (required): policy.optimality; Add; ¬(𝑢(cp) ∈ [inf, inf] ∧ V[>] ∈ [-inf, -inf])
     The operands of Add at policy.optimality must have a defined result.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V(m_d) ∈ [-inf, inf)
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V∼(m_d) ∈ [-inf, inf)
     The equations at cntn_to_dcsn.value must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
 marginal-reading (required): cntn_to_dcsn.marginal
     the right side of each derivative line equals the derivative, in the named coordinate, of the value the builder writes, under the envelope conditions: concavity of the continuation value, interiority of the maximizer or the multiplier's term at a binding constraint, differentiability of the reward in the control, a measurable selection of the policy, and differentiability of the value at the point read; listed and not checked
@@ -157,7 +157,7 @@ the same as initial backward sub-builder: wiring
 ==== initial forward: conditions ====
 arithmetic-definedness (required): cons:function:𝑢; ¬(1 - ρ = 0)
     The divisor 1 - ρ at cons:function:𝑢 must be nonzero.
-range-compatibility (established): dcsn_to_cntn.1; ℝ₊; Xa; m_d − c(m_d) ∈ Xa
+range-compatibility (established): dcsn_to_cntn.1; ℝ₊; Xa; m_d − c∼(m_d) ∈ Xa
     The restricted law of motion takes values in its declared output set.
 continuation-input (required): cons:cntn:V; [-inf, inf); cons:cntn:a
     The representing function for V[>] must be measurable on its declared domain, depend only on (a) in that order, and take values in [-inf, inf).
@@ -229,18 +229,18 @@ the same as initial backward: conditions
 
 ==== builders backward builder: listing ====
 cntn_to_dcsn
-  Pullback of 𝑉≻ along 𝑔 at 𝑐
+  Pullback of 𝑉≻ along 𝑔≻ at 𝑐∼
   Value aggregation 𝐺
-  Evaluation of 𝑉
+  Evaluation of 𝑉∼
 dcsn_to_arvl
-  Pullback of 𝑉 along the law of motion 𝑔
+  Pullback of 𝑉∼ along the law of motion 𝑔≺
   Value aggregation 𝐺
   Evaluation of 𝑉≺
 policy
-  Pullback of 𝑉≻ along the law of motion 𝑔
+  Pullback of 𝑉≻ along the law of motion 𝑔≻
   Apply 𝐺 of the statement optimality
   Argmax of the statement optimality
-  Evaluation of 𝑐
+  Evaluation of 𝑐∼
 
 ==== builders backward builder: wiring ====
 inputs: cons:function:cntn:V
@@ -302,16 +302,16 @@ policy
             writes: policy:Evaluation:c:result
 
 ==== builders backward sub-builder: listing ====
-Pullback of 𝑉≻ along 𝑔 at 𝑐
+Pullback of 𝑉≻ along 𝑔≻ at 𝑐∼
 Value aggregation 𝐺
-Evaluation of 𝑉
-Pullback of 𝑉 along the law of motion 𝑔
+Evaluation of 𝑉∼
+Pullback of 𝑉∼ along the law of motion 𝑔≺
 Value aggregation 𝐺
 Evaluation of 𝑉≺
-Pullback of 𝑉≻ along the law of motion 𝑔
+Pullback of 𝑉≻ along the law of motion 𝑔≻
 Apply 𝐺 of the statement optimality
 Argmax of the statement optimality
-Evaluation of 𝑐
+Evaluation of 𝑐∼
 
 ==== builders backward sub-builder: wiring ====
 inputs: cons:function:cntn:V
@@ -377,9 +377,9 @@ the same as initial forward: conditions
 
 ==== builders forward builder: listing ====
 arvl_to_dcsn
-  Push-forward through the law of motion 𝑔
+  Push-forward through the law of motion 𝑔≺
 dcsn_to_cntn
-  Push-forward through 𝑔 at 𝑐
+  Push-forward through 𝑔≻ at 𝑐∼
 
 ==== builders forward builder: wiring ====
 inputs: cons:measure:arvl
@@ -406,8 +406,8 @@ dcsn_to_cntn
             refers to: cons:g:dcsn_to_cntn, cons:function:dcsn:c
 
 ==== builders forward sub-builder: listing ====
-Push-forward through the law of motion 𝑔
-Push-forward through 𝑔 at 𝑐
+Push-forward through the law of motion 𝑔≺
+Push-forward through 𝑔≻ at 𝑐∼
 
 ==== builders forward sub-builder: wiring ====
 inputs: cons:measure:arvl

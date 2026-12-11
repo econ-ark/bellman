@@ -20,9 +20,11 @@ The canonical grammar lives with the package:
 `packages/bellman/bellman/syntax/grammars/` (the typed stage grammar and
 term listings). The worked models live here, one folder per model, each
 in the layout below; the spec's §2 listings mirror their stage files. The
-corpus test's recordings of the stage files, their parsed terms and the
-printed texts of their stages, stand with the package's tests, in
-`packages/bellman/tests/snapshot/corpus/<model>/`.
+corpus test's recordings of the stage files stand with the package's tests,
+in `packages/bellman/tests/snapshot/`. The folder `corpus/<model>/` holds the
+printed texts and the texts of the graphs of the eight corpus stages. Two
+tables beside it hold digests: of the parsed term of every stage file, and of
+the printed text of every other stage file that elaborates.
 
 ## The layout of a model folder
 
@@ -85,13 +87,13 @@ and are left as they are.
   three lessons stand in `tutorials/models/cons-port/`.
 - `consumption-perfect-foresight-crra/` holds the perfect foresight
   consumption model with CRRA utility, the buffer-stock stage without
-  its income shocks. Its stage file, which sends human wealth backward as
-  a constant field and has one derived parameter, the
-  methods file `methods.bl` that solves it in closed form with
-  `!explicit`, the methods file `methods.egm.bl` that solves it by the
-  endogenous grid method and its calibration stand in `declaration/`;
-  the module that binds both methods files and compares the two
-  solutions, with the notebook that shows each step, stands in `code/`.
+  its income shocks. The stage computes human wealth backward. At a given
+  date, human wealth is constant across wealth states. The return patience
+  factor is a derived parameter. The stage, its calibration and both
+  methods files are in `declaration/`. The file `methods.bl` gives the closed-form
+  solution with `!explicit`, and `methods.egm.bl` uses the endogenous grid
+  method. The module in `code/` compares the two solutions, and the
+  notebook there shows each step.
   Its documentation page is
   `docs/examples/consumption-perfect-foresight-crra/perfect_foresight.md`.
 - `portfolio-choice/` — the earlier folder of the same model, written

@@ -108,6 +108,7 @@ button:disabled { opacity: .5; cursor: wait; }
 .project-path { margin-top: 3px; color: var(--secondary); font: 400 10px/1.5 var(--mono); }
 #open-status { margin: 12px 0 0; color: #c5e5f1; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 #open-status:empty { margin: 0; }
+#external-workbench { margin: 12px 0 0; color: var(--secondary); font: 400 11px/1.6 var(--mono); overflow-wrap: anywhere; }
 footer { display: flex; justify-content: space-between; gap: 24px; padding: 13px 24px; border-top: 1px solid var(--rule); color: var(--secondary); font: 400 10px/1.5 var(--mono); }
 footer span:first-child { text-transform: uppercase; letter-spacing: .1em; }
 [hidden] { display: none !important; }

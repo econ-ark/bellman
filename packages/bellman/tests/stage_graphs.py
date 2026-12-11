@@ -23,17 +23,7 @@ DECISION_PULLBACK = "cntn_to_dcsn:Pullback"
 
 def graphs_of(stage):
     """Each graph of `stage` as `(level, direction, grain, graph)`, in the
-    order of `GRAPH_TRIPLES`: the two initial diagrams and the two builders
-    graphs, each at the five grains.
-
-    The builder, sub-builder and primitive grains are read through the
-    handles of the stage, `stage.initial.backward`, `stage.initial.forward`,
-    `stage.builder.bwd` and `stage.builder.fwd`, and their attributes
-    `sub_builders` and `primitives`; the combined and factored grains, which
-    no handle names, through `semgraph.record`. A graph that the package
-    refuses to construct is yielded as its refusal, the `NotConstructed`
-    error, in place of the graph: a caller tells the two apart by
-    `isinstance(graph, NotConstructed)`."""
+    order of `GRAPH_TRIPLES`; a refused graph is its `NotConstructed` error."""
     from bellman.refusals import NotConstructed
     from bellman.stage import semgraph
 
@@ -54,9 +44,7 @@ def graphs_of(stage):
 
 
 def graph_handle(stage, level, direction):
-    """The handle of the graph of `stage` at `level` and `direction`:
-    `stage.initial.backward`, `stage.initial.forward`, `stage.builder.bwd`
-    or `stage.builder.fwd`."""
+    """The handle of the graph of `stage` at `level` and `direction`."""
     if level == "initial":
         return stage.initial.backward if direction == "backward" else stage.initial.forward
     return stage.builder.bwd if direction == "backward" else stage.builder.fwd
@@ -117,8 +105,7 @@ def port_wires(graph):
 
 def boxes_with_wires(graph):
     """`(box, read, written)` for each box of a graph: the wires at its input
-    ports and the wires at its output ports, each in the order of the
-    ports."""
+    ports and at its output ports, each in the order of the ports."""
     return [
         (box, tuple(read), tuple(written))
         for box, (read, written) in zip(graph.boxes, graph.box_wires)

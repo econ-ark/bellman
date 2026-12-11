@@ -1,23 +1,12 @@
 """The strict inverse of `to_json`: the JSON encoding of a parsed AST read back
 into its term.
 
-`from_json` reads an already-parsed JSON value — the encoding that
-`bellman.syntax.lower.to_json` writes: a dataclass node is a mapping whose
-"__class__" names the constructor and whose other keys are the constructor's
+In the encoding that `bellman.syntax.lower.to_json` writes, a dataclass node is
+a mapping whose "__class__" names the constructor and whose other keys are its
 ASDL fields in ASDL order, an absent slot an explicit null; a sequence slot is
-a JSON array element-wise; a primitive is itself — and returns the
-`terms.FILE` it encodes. The constructors it admits are exactly the dataclasses
-defined in `terms.py` (a registry built once at import); a
-sort base such as `item`, a name imported into that module, or any other name
-is rejected. A mapping's key set must equal the constructor's field set; a
-sequence slot (annotated `tuple`) decodes only from a JSON array, and decodes
-to a tuple, the children a term holds; a single or optional slot (annotated
-`object`) decodes from a mapping, a primitive (str, int, float, bool) or null,
-never from an array. Sorts are not checked: the
-decoder inverts the encoding, it does not type the term. Every defect raises
-`TermDecodeError`, a ValueError whose message gives the JSON path of the
-offending value ("items[3].declaration.subject"; "the root" for the value
-itself) and the defect. Nothing here evaluates a name from the data.
+a JSON array; a primitive is itself. Sorts are not checked: the decoder inverts
+the encoding, it does not type the term. Nothing here evaluates a name from
+the data.
 """
 
 from dataclasses import fields, is_dataclass
@@ -54,9 +43,8 @@ def from_json(data):
 
 
 def _decoded_term(mapping, path):
-    """A mapping tagged "__class__": the constructor named must be in the
-    registry, the other keys must be exactly its fields, and each field
-    decodes by its slot category."""
+    """The term a mapping tagged "__class__" encodes, each field decoded by its
+    slot category."""
     if "__class__" not in mapping:
         _fail(
             path,
@@ -109,9 +97,8 @@ _PRIMITIVES = (str, int, float, bool)
 
 
 def _value(value, path, slot):
-    """One JSON value in a single slot or as an element of a sequence slot:
-    a mapping is a node, a primitive or null is itself, an array is a
-    defect (only a sequence slot decodes from an array)."""
+    """One JSON value in a single slot or as an element of a sequence slot: a
+    mapping is a node, a primitive or null is itself, an array is a defect."""
     if isinstance(value, dict):
         return _decoded_term(value, path)
     if isinstance(value, list):
@@ -146,10 +133,8 @@ def _child(path, name):
 
 
 def _generated(module):
-    """The classes the generated module defines, split into the constructors
-    — the dataclasses, each mapped to (class, slots) — and the sorts, the
-    plain base classes. A class imported into the module belongs to
-    neither, and a name that is not a class is ignored."""
+    """The classes the generated module defines, split into the constructors,
+    each mapped to (class, slots), and the sorts, the plain base classes."""
     constructors, sorts = {}, set()
     for name, obj in vars(module).items():
         if not (isinstance(obj, type) and obj.__module__ == module.__name__):
@@ -165,9 +150,7 @@ def _generated(module):
 
 def _slots(cls):
     """The (ASDL field name, is a sequence slot) pairs of a generated
-    constructor, in ASDL order. gen_types.py annotates a sequence slot
-    `tuple` and every other slot `object`; any other annotation is a change
-    to the generator this decoder does not know how to read."""
+    constructor, in ASDL order."""
     out = []
     for f in fields(cls):
         if f.type is tuple:

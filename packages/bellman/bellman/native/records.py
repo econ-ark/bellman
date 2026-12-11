@@ -4,35 +4,9 @@ A box of a graph of a constructed stage carries in its `data` a tuple of
 references to authored content, each the identity of a record of the
 definitions table or the address of an authored line, and `()` for a
 builder, a sub-builder and a statement. A wire carries its whole type in one
-`Sort`, the DisCoPy object of the wire's name. The sections of the module:
-
-- the base `Record`, which gives a record equality, a hash and a
-  repr read from its fields at every depth;
-- the sort of a wire, `Sort`, with the table of typings that refuses a second
-  sort of one identity;
-- the entry of the definitions table, `Definition`;
-- the stored graphs, `InitialDiagrams` and `Builders`, a `Refusal` in the
-  place of a graph the construction could not build, and `Semgraph`, the
-  record one graph is read into;
-- the conditions, `Condition` and its entries, with
-  `conditions_with_assumptions`, the conditions with a caller's assumptions
-  in their place;
-- the records of a version: `Bindings`, `Components`, `BoundBlock`,
-  `MethodOption`, `Metadata` and `Provenance`;
-- a typing entry as the stage writes it, `typing_text`, the position its
-  address holds, `entry_position`, and the refusal placed at that position,
-  `refuse_at_entry`, which the checks of the components, the grids, the
-  representations and the explicit solutions raise and which reads no
-  module of `stage/`;
-- the records of the construction: a block (`BlockData`, `NodeData`,
-  `BlockHeader`) and a line (`Line`, `OperatorOccurrence`, `ResolvedName`,
-  `ExpressionType`);
-- the validators and the equality of records.
-
-Every record a stage holds is immutable, and its fields take part in its
-equality, and so in the equality of the DisCoPy boxes and graphs that hold
-it.
-"""
+`Sort`, the DisCoPy object of the wire's name. Every record a stage holds is
+immutable, and its fields take part in its equality, and so in the equality
+of the DisCoPy boxes and graphs that hold it."""
 
 from __future__ import annotations
 
@@ -84,15 +58,17 @@ class Record:
 # --- the sort of a wire ---
 
 
-# What a wire carries: a field, a function or a measure.
-SORT_KINDS = ("field", "function", "measure")
+# What a wire carries: a field, a function, a measure or a population
+# variable. A sort of kind `var` is the image of an initial wire under the
+# variables interpretation, and no stored graph holds a wire of that kind.
+SORT_KINDS = ("field", "function", "measure", "var")
 
 
 class Sort(frobenius.Ob):
     """The type of one wire: `identity`, the wire's name, by which DisCoPy
     wires it; `kind`, what the wire carries, a field of the initial diagrams,
     a function of the backward builders graph or a measure of the forward
-    builders graph; `perch`, the information set the object belongs to
+    builders graph; `perch`, the stage node to which the wire belongs
     (`arvl`, `dcsn`, `cntn`; `shck` for a shock, which belongs to none; None
     for an object made on an edge); `role`, the role of what the wire carries
     (on a field wire the field's role, `state`, `control`, `value`, `shock`
@@ -108,7 +84,7 @@ class Sort(frobenius.Ob):
     measure is on, or the states a value field depends on; `constant` records
     its information-independent classifier; and `derivatives`, the ordered
     identities of the coordinates in which the block's derivative lines state
-    a derivative of the value a function wire carries (AMD-MB-001 §5.1), `()`
+    a derivative of the value a function wire carries, `()`
     where none is stated. A
     function's input domain is given by the sorts of its coordinates, not by
     `domain`.
@@ -259,7 +235,7 @@ def _validate_typing(sort):
         raise ValueError(
             f"the identity {sort.identity!r} is given a second sort whose {differing} differs "
             f"from the first: an identity carries one typing, "
-            f"validated where the second sort is built (AMD-SG-016 §3)"
+            f"validated where the second sort is built"
         )
 
 
@@ -273,24 +249,6 @@ def with_identity(box, identity):
 
 
 # --- the definitions table ---
-
-
-# The kinds of a record of the definitions table.
-DEFINITION_KINDS_TABLE = (
-    "set",
-    "distribution",
-    "parameter",
-    "derived_parameter",
-    "setting",
-    "function",
-    "function_alias",
-    "correspondence",
-    "g",
-    "G",
-    "line",
-    "multiplier",
-    "typing",
-)
 
 
 # The kinds whose record is made from a top-level item of the file, and whose
@@ -319,8 +277,7 @@ DEFINITION_KIND_WORDS = {
     "distribution": "distribution",
     "parameter": "parameter",
     # a stage constant defined from declared parameters, finite real
-    # constants and earlier such definitions, `h := 1/(1 - Γ/R)` (AMD-MT-003
-    # build contract §5)
+    # constants and earlier such definitions, `h := 1/(1 - Γ/R)`
     "derived_parameter": "derived parameter",
     "setting": "setting",
     "function": "function",
@@ -332,6 +289,10 @@ DEFINITION_KIND_WORDS = {
     "multiplier": "multiplier",
     "typing": "typing entry",
 }
+
+
+# The kinds of a record of the definitions table.
+DEFINITION_KINDS_TABLE = tuple(DEFINITION_KIND_WORDS)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -406,12 +367,11 @@ class Definition:
     `<stage>:derived:<name>` and the definition kind `derived_parameter`, its
     one equation the right side of its definition and, where the definition
     declares a set, `q : (0,1) := (β*R)^(1/ρ)/R`, its one coordinate the
-    derived parameter with that set (AMD-GRAM-005). A
+    derived parameter with that set. A
     typing entry, `policy.method : !egm`, has the identity
     `<stage>:typing:<place>:<component>`, its one equation the method word,
     the grid or the handler's program, its one tag the subject as written,
-    and the file position of the entry as its address (specification 0.7
-    §4).
+    and the file position of the entry as its address.
 
     `coordinates` holds the named coordinates of the definition as (name,
     retained set term or None) pairs, the fields and shocks a distribution's
@@ -443,6 +403,13 @@ class Definition:
     address: str = ""
     ordinal: int | None = None
     categories: CategoryCodes | None = None
+
+    @property
+    def sympy(self):
+        """The supported authored equations in declaration order."""
+        from bellman.typing.symbolic import expression
+
+        return tuple(expression(term) for term in self.equations)
 
     def __post_init__(self):
         if self.kind not in DEFINITION_KINDS_TABLE:
@@ -481,6 +448,7 @@ class Definition:
 # --- the stored graphs ---
 
 
+@dataclasses.dataclass(frozen=True, eq=False, repr=False)
 class _Graphs(Record):
     """What the two stored graph records of a stage share: each member is a
     `Hypergraph` or a `Refusal`, read by its name. The record keeps no
@@ -490,8 +458,11 @@ class _Graphs(Record):
     this record and the version.
     """
 
+    backward: Hypergraph = dataclasses.field(repr=False, hash=False)
+    forward: Hypergraph = dataclasses.field(repr=False, hash=False)
+
     # the members holding graphs, in the order they are listed
-    MEMBERS: tuple = ()
+    MEMBERS = ("backward", "forward")
 
     def __post_init__(self):
         for name in self.MEMBERS:
@@ -520,11 +491,7 @@ class InitialDiagrams(_Graphs):
     It is read by `block_lines.blocks_of` alone: it is no graph, and is never
     drawn or printed."""
 
-    backward: Hypergraph = dataclasses.field(repr=False, hash=False)
-    forward: Hypergraph = dataclasses.field(repr=False, hash=False)
     refused_blocks: tuple = dataclasses.field(default=(), repr=False, hash=False)
-
-    MEMBERS = ("backward", "forward")
 
 
 @dataclasses.dataclass(frozen=True, eq=False, repr=False)
@@ -533,11 +500,6 @@ class Builders(_Graphs):
     function wires and the forward builders on measure wires. A
     box of one of them is a `hypergraphs.Builder`, the operator the block of
     the same name denotes."""
-
-    backward: Hypergraph = dataclasses.field(repr=False, hash=False)
-    forward: Hypergraph = dataclasses.field(repr=False, hash=False)
-
-    MEMBERS = ("backward", "forward")
 
 
 @dataclasses.dataclass(frozen=True, eq=False, repr=False)
@@ -586,7 +548,18 @@ class Semgraph(Record):
     calibration: Mapping | None = None
 
     def __post_init__(self):
-        _require_functional_boundary(self, "graph")
+        for name in ("inputs", "outputs"):
+            _require_entries(self, name, Sort)
+            _require_distinct_identities(self, name)
+        _require_graph(self, "graph")
+        # the identities of the graph's input and output wires, not a type
+        # built from identity strings: a sort does not equal the plain library
+        # object of its name
+        if (
+            tuple(_identity_of(ob) for ob in self.graph.dom.inside),
+            tuple(_identity_of(ob) for ob in self.graph.cod.inside),
+        ) != (tuple(p.identity for p in self.inputs), tuple(p.identity for p in self.outputs)):
+            raise ValueError(f"{type(self).__name__}.graph must match ordered inputs and outputs")
         _require_entries(self, "obligations", Condition)
         _require_entries(self, "parameters", Sort)
         _require_distinct_identities(self, "parameters")
@@ -596,26 +569,6 @@ class Semgraph(Record):
             raise TypeError("Semgraph.calibration must be a mapping or None")
         object.__setattr__(self, "calibration", freeze(self.calibration))
         object.__setattr__(self, "graph", freeze_native(self.graph))
-
-
-def _require_functional_boundary(record, graph_name):
-    """Refuses a record whose `inputs` and `outputs` are not the sorts of
-    the input and output wires of its graph, in order."""
-    for name in ("inputs", "outputs"):
-        _require_entries(record, name, Sort)
-        _require_distinct_identities(record, name)
-    _require_graph(record, graph_name)
-    graph = getattr(record, graph_name)
-    # the identities of the graph's input and output wires, not a type built
-    # from identity strings: a sort does not equal the plain library object
-    # of its name
-    if (
-        tuple(_identity_of(ob) for ob in graph.dom.inside),
-        tuple(_identity_of(ob) for ob in graph.cod.inside),
-    ) != (tuple(p.identity for p in record.inputs), tuple(p.identity for p in record.outputs)):
-        raise ValueError(
-            f"{type(record).__name__}.{graph_name} must match ordered inputs and outputs"
-        )
 
 
 def _identity_of(ob):
@@ -768,7 +721,7 @@ def _require_obligation_entries(record, name) -> None:
             raise TypeError(
                 f"{type(record).__name__}.{name}[{index}] must be an identity, a retained "
                 f"term, the head of an arithmetic operation, a predicate or the record of "
-                f"an undeclared set (AMD-SG-017 §4); got {value!r}"
+                f"an undeclared set; got {value!r}"
             )
 
 
@@ -812,38 +765,23 @@ def checked_assumptions(assumptions):
 @dataclasses.dataclass(frozen=True, eq=False, repr=False)
 class Bindings(Record):
     """This version's `calibration` and `settings` mappings, each None until
-    bound and read-only afterwards, `blocks`, the rows a solution method's
-    lines add at the operative level, by the builder each opens, and
-    `families`, the record of each representation family the version's
-    typing entries name, by its word, as the record stood when the version
-    was made, so that a later registration or unregistration leaves the
-    meaning of the version as it was. Calibration maps parameters
+    bound and read-only afterwards, and `families`, the record of each
+    representation family the version's typing entries name, by its word,
+    as the record stood when the version was made, so that a later
+    registration or unregistration leaves the meaning of the version as it
+    was. Calibration maps parameters
     to values and configuration maps settings to values; the methods of a
     version are no binding but the components of its signatures, read from
-    the typing records of the definitions table. Each binding verb writes a new record into the
-    stage it is called on.
+    the typing records of the definitions table. Each binding operator gives
+    the new stage it returns a new record.
 
     See `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1."""
 
     calibration: Mapping | None
     settings: Mapping | None
-    blocks: Mapping | None = None
     families: Mapping | None = None
 
     def __post_init__(self):
-        # the records hold the rows of the construction, which `freeze` does
-        # not read, so the caller passes a read-only mapping
-        if self.blocks is not None and (
-            not isinstance(self.blocks, MappingProxyType)
-            or not all(
-                isinstance(key, str) and isinstance(item, BoundBlock)
-                for key, item in self.blocks.items()
-            )
-        ):
-            raise TypeError(
-                "Bindings.blocks must be a read-only mapping from builder names to "
-                "BoundBlock records"
-            )
         if self.families is not None and (
             not isinstance(self.families, MappingProxyType)
             or not all(
@@ -884,7 +822,7 @@ class Bindings(Record):
 
     def entries(self, readers=None, at=None):
         """The bindings as (label, content) entries: the calibration and the
-        settings of one version, an absent one naming the verb that supplies
+        settings of one version, an absent one naming the call that supplies
         it and a bound one listing what it binds in full, one entry per line.
         The stage sheet sets them in its two columns, with the methods line it
         writes from the components between them.
@@ -899,38 +837,46 @@ class Bindings(Record):
 
         See `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1."""
         return [
-            ("calibration", _calibration_lines(self.calibration)),
+            ("calibration", _calibration_lines(self.calibration, self.settings is not None)),
             ("settings", _setting_lines(self.settings, readers or {}, at)),
         ]
 
 
-def _calibration_lines(calibration):
+def binding_call(layer, settled=False):
+    """The call that binds `layer` to a stage that lacks it, as a hint
+    writes it: `stage = stage.bind(<layer>)`, and `stage = MakeStage(record)`
+    for a stage that is `settled`, one that holds its settings, since `bind`
+    adds no layer after the settings."""
+    return "stage = MakeStage(record)" if settled else f"stage = stage.bind({layer})"
+
+
+def _calibration_lines(calibration, settled):
     """The content of the calibration entry: each parameter with its value,
-    or the verb that binds a calibration."""
+    or the call that binds the parameters (`binding_call`)."""
     if calibration is None:
-        return "none   calibrate(stage, source)"
+        return f"none   {binding_call('parameters', settled)}"
     return [f"{name} = {value!r}" for name, value in calibration.items()] or ["none bound"]
 
 
-def method_lines(components):
+def method_lines(components, bound=False, settled=False):
     """The content of the methods entry of a stage sheet: each place with
     the components typed at it on one line, which the sheet breaks at its
-    spaces where it is too wide, or the verb that binds the methods where no
-    place carries a component."""
+    spaces where it is too wide. Where no place carries a component, the
+    entry names the call that binds the methods (`binding_call`, with
+    `settled` true for a stage that holds its settings), or says that none is
+    bound where `bound` is true, the methods of the stage being bound
+    already."""
     if not components:
-        return "none   methodize(stage, source)"
+        return ["none bound"] if bound else f"none   {binding_call('methods', settled)}"
     column = max([3] + [len(str(place)) for place in components]) + 3
     return [f"{place!s:<{column}}{held}" for place, held in components.items()]
 
 
 def _setting_lines(settings, readers, at):
     """The content of the settings entry: each setting with its value, once
-    for each place whose components name it, with that place and the method
-    word there; or the verb that binds the settings. With `at`, the column
-    the content begins at, a line too wide for `layout.WIDTH` is broken under
-    its third column."""
+    for each place whose components name it, or the call that binds them."""
     if settings is None:
-        return "none   configure(stage, source)"
+        return f"none   {binding_call('settings')}"
     named = [
         (name, value, place, held)
         for name, value in settings.items()
@@ -980,9 +926,8 @@ def setting_names(term, *, declared=()):
     factor and the declared points of `!Points`, each a setting a methods
     file declares, a set the stage defines or, for a listed factor, an
     expectation operator, told apart by the reader; and those of the base
-    and the fibre of `!Fibred` (specification 0.7 D1, D5; AMD-MT-003 build
-    contract §2). For a sum, only an unmarked operand in `declared`
-    can be a setting."""
+    and the fibre of `!Fibred`. For a grid expression, only an unmarked
+    operand in `declared` can be a setting."""
     if isinstance(term, Components):
         for held in (term.method, term.grid):
             yield from setting_names(held, declared=declared)
@@ -991,7 +936,7 @@ def setting_names(term, *, declared=()):
             yield from setting_names(keyword.value, declared=declared)
     elif isinstance(term, T.Name):
         yield term.name
-    elif isinstance(term, T.ExpressionArgument) and isinstance(term.value, T.Add):
+    elif isinstance(term, T.ExpressionArgument) and isinstance(term.value, (T.Add, T.Sub)):
         for operand in (term.value.left, term.value.right):
             if (
                 isinstance(operand, T.Sym) and isinstance(operand.symbol, T.Constant)
@@ -1163,33 +1108,8 @@ class Components(Record):
     __repr__ = __str__
 
 
-@dataclasses.dataclass(frozen=True, eq=False, repr=False)
-class BoundBlock(Record):
-    """What a solution method's rows add to a stage at its operative level
-    (specification 0.6 §§4.1, 7; specification 0.7 D8): the `builder` the
-    method component stands on, the `method` word, the `condition` the
-    method's row of the catalogue requires, listed among the stage's
-    obligations and checked by nothing; the `rows` the lines fold to at the
-    primitive and the sub-builder grain, which stand in the operative
-    builder in place of the builder's declared rows; the `definitions` the
-    rows write into the stage's table, new or in place of the builder's own,
-    and the declared records those replace (`replaced`); the `obligations`
-    of the rows; and the addresses of the builder's `declared_lines`, which
-    its card prints under `Declared`."""
-
-    builder: str
-    method: str
-    condition: str | None
-    rows: tuple
-    sub_builder_rows: tuple
-    definitions: tuple
-    replaced: tuple
-    obligations: tuple
-    declared_lines: tuple
-
-
 # What leaving an argument out means, one sentence for each kind of omission
-# an argument record names (AMD-MT-003 build contract §7): the refusal of a
+# an argument record names: the refusal of a
 # required argument, an optional omission, a value inferred from the
 # attachment site, and a choice the numerical handler makes. A generated
 # reference entry prints the sentence of each argument's kind.
@@ -1206,7 +1126,7 @@ OMISSIONS = MappingProxyType(
 # The sentence a generated reference entry prints for a method or a
 # registered representation family whose argument record is empty; it does
 # not forbid arguments, and the core supplies no type, default or meaning for
-# an unlisted keyword (AMD-MT-003 build contract §7).
+# an unlisted keyword.
 NO_REGISTERED_ARGUMENTS = (
     "No registered arguments; unlisted keywords are retained for the numerical handler."
 )
@@ -1263,8 +1183,7 @@ class TypeParameter:
     """One parameter that indexes the type of a method or of a grid
     constructor, such as the domain X of Grid[X]: its `name`, its `meaning`
     in one sentence, and whether the attachment site supplies it
-    (`inferred`). A type parameter is no source keyword (AMD-MT-003 build
-    contract §7)."""
+    (`inferred`). A type parameter is no source keyword."""
 
     name: str
     meaning: str
@@ -1275,7 +1194,7 @@ class TypeParameter:
 class EntryText:
     """The explanation a method or a grid constructor carries beside its
     owning definition, which its generated reference entry prints and no
-    second list repeats (AMD-MT-003 build contract §7): `meaning`, one
+    second list repeats: `meaning`, one
     sentence saying what it is; `compatibility`, the grids or data it
     accepts, the conditions checked once settings have values and the
     obligations checked before numerical use; `example`, a small declaration
@@ -1677,26 +1596,23 @@ def _require_entries(record, name: str, expected_type: type) -> None:
             )
 
 
-def _require_strings(record, *names, nonempty: bool = True) -> None:
-    """Refuses a field among `names` that is not a tuple of identities and
-    strings, empty strings refused where `nonempty` is set."""
-    for name in names:
-        require_tuple(record, name)
-        for index, value in enumerate(getattr(record, name)):
-            if isinstance(value, Identity):
-                continue
-            if not isinstance(value, str) or (nonempty and not value):
-                raise TypeError(
-                    f"{type(record).__name__}.{name}[{index}] must be a "
-                    f"{'non-empty ' if nonempty else ''}string; got {value!r}"
-                )
+def _require_strings(record, name: str) -> None:
+    """Refuses a field that is not a tuple of identities and non-empty
+    strings."""
+    require_tuple(record, name)
+    for index, value in enumerate(getattr(record, name)):
+        if isinstance(value, Identity):
+            continue
+        if not isinstance(value, str) or not value:
+            raise TypeError(
+                f"{type(record).__name__}.{name}[{index}] must be a non-empty string; "
+                f"got {value!r}"
+            )
 
 
-def _require_graph(record, name: str, *, optional: bool = False) -> None:
-    """Refuses a field that is not a graph, or None where it is optional."""
+def _require_graph(record, name: str) -> None:
+    """Refuses a field that is not a graph."""
     value = getattr(record, name)
-    if optional and value is None:
-        return
     if not isinstance(value, Hypergraph):
         raise TypeError(
             f"{type(record).__name__}.{name} must be a "

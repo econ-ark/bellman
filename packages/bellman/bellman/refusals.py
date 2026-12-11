@@ -4,39 +4,9 @@ vocabulary of rules each names, and the names of the conditions a stage states.
 A refusal says where the fault is, what stands there, why it is refused and
 what to write instead, the four parts of a refusal. Each class carries its
 rule as a field, so that a caller — the elaborator, an editor, a test — reads
-the rule and the position as fields rather than by matching the sentence:
-
-- `ConstructionError`, a stage file that graph construction refuses, under one
-  rule of `RULES`, with the position of the authored item responsible;
-  `NotConstructed`, its subclass, a form the construction does not read, under
-  the rule `not-constructed`;
-- `TargetError`, a name that reaches no piece of a stage, or two, under one
-  rule of `TARGET_RULES`;
-- `FactoryError`, a registry, a recipe, a fill, a trellis file, a trellis
-  dictionary, a record or a period that the Bellman factory refuses, under one
-  rule of `FACTORY_RULES`.
-
-`CONDITIONS` names the conditions a stage states and the construction does not
-discharge, the field `condition` of a `records.Condition`. The
+the rule and the position as fields rather than by matching the sentence. The
 catalogue of the rules is `bellman.refusal_catalogue`, and the smallest
 example that breaks each rule stands in `bellman.refusal_examples`.
-
-A refusal of graph construction or of the factory may name a second place
-beside the item it is raised at, a `Location` with its role, and may carry
-the action, `write`, where the check establishes the edit; both are fields,
-printed on lines after the sentence, so that a reader links the second place
-and labels the action without reading the sentence (Model Interface 0.9 §4).
-
-`Diagnostic` is what an elaboration records without refusing: a problem of a
-connection of a trellis (`bellman.factory.connections`), or a value input a
-backward block's header lists and no line of the block reads
-(`bellman.stage.stage_answers`), each with its rule, its address and its
-sentence. A reader shows a diagnostic beside the elaborated object; it stops
-nothing.
-
-A caller imports the four classes from this module, `bellman.refusals`;
-`packages/bellman/README.md` states where this module stands in the order of
-the folders.
 """
 
 from __future__ import annotations
@@ -72,7 +42,9 @@ class Location(NamedTuple):
     `role` in the refusal, `original declaration` for the earlier item of a
     pair, `authored law` for the forward law a backward line reaches a state
     through, `dependency` for an item of a cycle, `rejected setting` for the
-    key of a settings file, `settings source` for the settings file itself;
+    key of a settings file, `settings source` for the settings file itself,
+    and `inner entry` and `outer entry` for the two handler entries that a
+    warning names;
     the `file`; the range `line`, `column`, `end_line` and `end_column`,
     counted as `ConstructionError` counts them, each None where the place has
     no position; and the `address` of the item, a term address or a key of a
@@ -153,7 +125,11 @@ RULES = (
     # Supplied continuation data name exactly the declared external inputs,
     # and their values satisfy every requirement their representation decides.
     "continuation-input",
-    # A numerical law has a supplied value for every constant field its
+    # A supplied object is keyed by the reading it fills, on a stage that
+    # holds its parameters, its methods and its settings; its representation
+    # agrees with the declaration and its run record.
+    "supplied-result",
+    # A numerical law has a supplied value for every constant its
     # parameter arguments read.
     "law-requirement",
     # The file is written in the forms the grammar admits, and every !-marked
@@ -162,7 +138,7 @@ RULES = (
     # stops, and names the forms admitted at that place.
     "syntax",
     # The roles `!mrgnvl` and `!sndmrgnvl` are retired from the language: a
-    # backward header lists value fields and controls, and a derivative of a
+    # backward header lists values and controls, and a derivative of a
     # value is the term `D_{x}V`.
     "marginal-role-retired",
     # The file names itself once: exactly one `@stage` line, with a name.
@@ -171,18 +147,19 @@ RULES = (
     "declared-once",
     # Within one block, an operative equation defines each name-sided left
     # side once, and a derivative line states each derivative term, `D_{m}V`,
-    # once. A documentary line (`!doc`) defines and states none.
+    # once. A documentation line (`!doc`) defines and states none.
     "defined-once",
-    # A name is one of a field, a function, a named space, a shock or a
-    # parameter, and is not the name of a numerical operator.
+    # A name has exactly one meaning: a variable, a function, a named space or
+    # a parameter, with one role, and it is not the name of a numerical
+    # operator.
     "one-name-one-meaning",
-    # A name that a stage file declares at the top level is a field where a
+    # A name that a stage file declares at the top level is a variable where a
     # block header lists it; where none does, it is a parameter unless it has
     # a law or the word `!shck`, and a parameter carries no role word. No line
     # of a block writes a parameter, a derived parameter or a setting.
     "parameter-or-field",
-    # Every listed field has one perch, fixed by its side's perch word, its
-    # mark, or its role, and the three must agree.
+    # The perch of a listed variable agrees with its header, mark and role.
+    # A shock belongs to a transition and has no perch mark.
     "field-perch",
     # Every name a statement, method entry or definition body mentions is
     # declared where it is used, and every set a typing names, `n_m : Foo`, is a
@@ -196,7 +173,7 @@ RULES = (
     # bounds of an interval read numbers, and a label is no number; a function
     # is applied to as many arguments as it declares, each of the kind it
     # declares; `Inv` inverts one function; the two sides of a line are of one
-    # kind, and its left side names one field for each result of its
+    # kind, and its left side names one variable for each result of its
     # right side.
     "well-typed",
     # A divisor the file writes as a number is not zero: a division by a
@@ -206,23 +183,23 @@ RULES = (
     # A statement's perch has observed every shock the statement's right side
     # depends on; otherwise the statement asks for an expectation.
     "shock-observed",
-    # The word !cnst types a value-type field alone, and a field typed !cnst
+    # The word !cnst types a value alone, and a variable typed !cnst
     # has no state, shock or control dependence in its value or declared
     # domain.
     "constant-dependence",
-    # A maximization has exactly one decision field whose defining expression
+    # A maximization has exactly one decision value whose defining expression
     # is its objective, after renaming the bound candidate.
     "policy-objective",
-    # A feasibility correspondence reads only fields known before the choice.
+    # A feasibility correspondence reads only variables known before the choice.
     "policy-feasibility",
     # A backward function does not read a shock again beside a term whose
     # expectation has integrated it.
     "shock-reintroduced",
-    # The fields a statement's right side mentions are at the left side's
+    # The variables a statement's right side mentions are at the left side's
     # perch, before it, or forward of it along the stage's transitions.
     "forward-composite",
-    # One block writes a field between two perches: a second block that
-    # joins the same perches and writes a field the first writes is refused
+    # One block writes a variable between two perches: a second block that
+    # joins the same perches and writes a variable the first writes is refused
     # naming both blocks.
     "one-builder-per-output",
     # A candidate line of a policy block, `x[>] = …`, names a control at the
@@ -240,7 +217,7 @@ RULES = (
     # measure through g, and integration over a shock belongs to a value
     # block (Operators and builders, §"Forward operators").
     "transition-without-expectation",
-    # A block has at most one implicit statement for each output field.
+    # A block has at most one implicit statement for each output variable.
     "one-implicit-statement",
     # The function definitions have a dependency order, and each applies a
     # defined function.
@@ -249,11 +226,11 @@ RULES = (
     "derivative-one-name",
     # The one formal argument a derivative names is scalar, not product-valued.
     "derivative-scalar-coordinate",
-    # A derivative of a value field, `D_{a}V[>]`, names a state coordinate of the
-    # perch at which the field is read, and not a discrete one; for the value
+    # A derivative of a value, `D_{a}V[>]`, names a state coordinate of the
+    # perch at which the variable is read, and not a discrete one; for the value
     # of a branch, `D_{a_w}V_w[>]`, a state the branch writes.
     "derivative-coordinate",
-    # Every field is produced and consumed: a block writes it or the stage
+    # Every variable is produced and consumed: a block writes it or the stage
     # receives it, and a block reads it or the stage delivers it.
     "stage-boundary",
     # Every required block output has an equation or is kept under the same
@@ -283,10 +260,11 @@ RULES = (
     # expression or a handler's.
     "no-method-for-derivative",
     # A method word stands at a place of a kind its row of the catalogue
-    # admits, a representation at an Evaluation, a quadrature at an
-    # expectation, a solution method on a builder, and its entry writes every
-    # keyword the row requires there, one count per shock for a quadrature's
-    # nodes.
+    # admits, a function representation at a `!node` line, at an Evaluation
+    # or an `evaluate` occurrence or at a declared function, and never at
+    # another line or at a correspondence, a quadrature at an expectation, a
+    # solution method on a builder, and its entry writes every keyword the row
+    # requires there, one count per shock for a quadrature's nodes.
     "method-admission",
     # No argument of a method word is written as a number, at any depth of
     # its tuples and nested words: a number that a method reads is a setting
@@ -300,12 +278,12 @@ RULES = (
     # discretizes the coordinates at which the table is evaluated, written as
     # a name or as a tuple of names in the order of the grid's coordinates,
     # and has exactly its finite support where both are known at
-    # configuration.
+    # settingization.
     "representation-source",
     # An `!explicit` builder is a policy or backward value builder to which
     # an addition appends lines in a block of the builder's id, `[id=policy,
-    # policy.method : !explicit]`, which stand in place of the declared lines
-    # at the operative level; a builder with no such block is refused. The
+    # policy.method : !explicit]`, which stand in place of the declared lines;
+    # a builder with no such block is refused. The
     # lines write every output by `output = expression` on the states of the
     # builder's own perch, the parameters, the derived parameters and the
     # names the block introduces, with a compiled kernel for each output: a
@@ -313,7 +291,7 @@ RULES = (
     # derivative or a control at which a value builder's declared lines are
     # read, states a relation or applies an operator on its right side is
     # refused naming `!egm` or `!time_iteration`, a line that defines or reads
-    # a field at another perch, the candidate `c[>]` or the identification
+    # a variable at another perch, the candidate `c[>]` or the identification
     # `c = c[>]`, naming `!egm`, and a block that writes no output with the
     # line `<output> = <expression>` to write; each refusal stands at the line
     # at fault, and at the typing entry where no line is. A complete block of
@@ -331,7 +309,7 @@ RULES = (
     # of that block: a label the parent lacks, and a first segment that names
     # another block, are refused.
     "label-not-in-parent",
-    # The field names determine a signature: a coordinate an addition restates
+    # The variable names determine a signature: a coordinate an addition restates
     # keeps the stage's typing, and a different type on it, or a different
     # perch word on its side, is refused.
     "type-conflict",
@@ -361,12 +339,13 @@ RULES = (
     # methods file declares or a set the stage defines; a bound or a count
     # written as a number is refused.
     "grid-setting-declared",
-    # At configuration the bounds of a factor are in order and inside the
+    # At settingization the bounds of a factor are in order and inside the
     # coordinate's declared set, its count is at least two, and a node set
-    # is strictly increasing; each configured point of `!Points` has finite
-    # real coordinates inside the coordinates' declared sets. A declared set
-    # that reads a parameter is read at the calibration that is bound, and
-    # before one is bound a bound of a factor over such a set is refused.
+    # is strictly increasing; each point that the settings give `!Points`
+    # has finite real coordinates inside the coordinates' declared sets. A
+    # declared set that reads a parameter is read at the calibration that is
+    # bound, and before one is bound a bound of a factor over such a set is
+    # refused.
     "grid-bounds",
     # The predicate words a grid writes after `require` are among `!Empty`,
     # `!Cartesian`, `!NonCartesian` and `!UniformCartesian`, and no two
@@ -378,7 +357,7 @@ RULES = (
     # used, and reports what it cannot establish instead of supplying a
     # default.
     "grid-requirement",
-    # A setting's configured value lies in the set its declaration names.
+    # A setting's bound value lies in the set its declaration names.
     "setting-outside-set",
     # Every setting the methods file declares, and every setting a bound
     # method's keyword arguments or grid name, has a value when settings are
@@ -389,32 +368,32 @@ RULES = (
     # ⟂ that names continuation states, multipliers of the block, parameters,
     # numbers or `inf`.
     "multiplier-declaration",
-    # A field produced on one declared set and consumed on another is
+    # A variable produced on one declared set and consumed on another is
     # declared with sets whose inclusion holds; otherwise the stage
     # declares the inclusion through the control's feasible set.
     "set-mismatch",
     # A set marked `!categories` is a nonempty range of integers written as a
     # comprehension over ℤ or ℕ, whose annotation gives each member one
     # category name and each name one member. The marker is written only on
-    # a top-level named set, and a field declared on a set with category
+    # a top-level named set, and a variable declared on a set with category
     # codes names that set at every site that names a set.
     "category-codes",
     # A statement of a backward block reads values or marginal values, not
     # both: its kernel acts on one role and its output has that role.
     "value-input-role",
-    # A forward block's header lists every field its lines read that no earlier
+    # A forward block's header lists every variable its lines read that no earlier
     # line of the block defines. A backward block's header lists the value
-    # fields its lines read and the controls at which they are read, but no
-    # state; a state of its output perch is a coordinate. A value field a
+    # variables its lines read and the controls at which they are read, but no
+    # state; a state of its output perch is a coordinate. A value a
     # backward header lists and no line of the block reads is admitted: it is
     # left out of the block's builder and recorded as a diagnostic,
     # `unread-input`, in place of a refusal.
     "signature-complete",
-    # A backward block's header lists the value fields it reads and writes
+    # A backward block's header lists the values it reads and writes
     # and the controls at which its lines are read, and no state: a state of
     # the perch at which its output stands is a coordinate of the output
     # function, and a state of its input perch is reached through the law of
-    # motion. A forward block's header lists no field that a backward block
+    # motion. A forward block's header lists no variable that a backward block
     # of the same stage writes.
     "header-coordinate",
     # A backward line reads a state of its input or a later perch only through
@@ -422,17 +401,17 @@ RULES = (
     # a condition after `⟂`. A read under the expectation over the edge's shock
     # and continuation-state indexing on a policy candidate line are admitted.
     "input-perch-state",
-    # A kernel that `compile_kernel` writes as a Python function is retained
+    # A kernel whose function `func` is written as Python text is retained
     # arithmetic and calls to closed-form functions; a symbolic derivative has
-    # no compile rule. The function takes the values of the parameters it
-    # reads as arguments, so a symbolic version compiles too and answers no
-    # values, `parameter_values` None.
+    # no function. The plain function `func.compiled` takes the values of the
+    # parameters it reads as arguments, so a stage without a calibration has
+    # it too, with `parameter_values` None.
     "kernel-form",
-    # Every configured keyword argument of a method lies in the domain its
-    # row of the catalogue names for it.
+    # The bound value of every keyword argument of a method lies in the
+    # domain its row of the catalogue names for it.
     "method-option-value",
-    # `kernel` and `compile` read a primitive operator box, and `compile` one
-    # whose kernel is g or G.
+    # The read `kernel` reads a primitive operator box or a derivative line,
+    # and its `func` one whose kernel is an explicit function, g or G.
     "kernel-target",
     # The distribution declarations read one another without a cycle, and a
     # declaration does not read its own subject.
@@ -468,7 +447,7 @@ RULES = (
     # A branching block holds one labeled nested block per label and nothing
     # else, at least two, in the forward block from the decision perch to the
     # continuation perch, whose own output side is empty; a nested block has an
-    # empty input side and writes continuation fields.
+    # empty input side and writes continuation variables.
     "branch-form",
     # The nested blocks carry the labels of the block's label coordinate, a
     # control or a shock with its law, whose set is a finite set of at least
@@ -650,8 +629,7 @@ TARGET_RULES = (
     # A name given to a query reaches one piece of the version, not two.
     "target-ambiguous",
     # An object given to a query belongs to the version asked: a box or a
-    # record of one version is not read against another version, since
-    # versions share no object.
+    # record that the version does not hold is not read against it.
     "target-version",
 )
 TARGET_NOT_FOUND, TARGET_AMBIGUOUS, TARGET_VERSION = TARGET_RULES
@@ -719,12 +697,12 @@ FACTORY_RULES = (
     # supplied digest or origin agrees with the source.
     "record-shape",
     # The pairs of a period, authored by its connectors or inferred from
-    # equal field names, close no cycle, and no connector joins a stage to
+    # equal variable names, close no cycle, and no connector joins a stage to
     # itself.
     "period-join-cycle",
     # A connector is a mapping, flat or in the keyed form {from, to, fields}
-    # within a period, and one entry maps a continuation field; a connector
-    # whose endpoint names no field, or several, is a diagnostic of the
+    # within a period, and one entry maps a continuation variable; a connector
+    # whose endpoint names no variable, or several, is a diagnostic of the
     # trellis's selection of its connections and no refusal.
     "connector-names-no-field",
     # A parameter name two or more stages of one period declare names one
@@ -735,9 +713,9 @@ FACTORY_RULES = (
     # methods files names one setting of the period in the same way.
     "period-parameter-agreement",
     # A stage file, read by its path or named under `stage:` in a recipe, is a
-    # readable `.bl` file of UTF-8 text; a source file a binding verb reads, or
-    # a record of a trellis file names, is a readable YAML mapping that writes
-    # each key once.
+    # readable `.bl` file of UTF-8 text; a source file that `bind` reads, or
+    # that a record of a trellis file names, is a readable YAML mapping that
+    # writes each key once.
     "readable-file",
 )
 
@@ -799,7 +777,7 @@ class FactoryError(ValueError):
 # concavity under which a relation defines a policy: those are propositions of
 # the calculus, stated for the reader on its pages and held by no record.
 CONDITIONS = (
-    # A supplied continuation field has its declared range and dependence;
+    # A supplied continuation variable has its declared range and dependence;
     # a representing function is measurable on its declared coordinates.
     "continuation-input",
     # The joint law of the first period's external arrival states gives mass
@@ -830,10 +808,10 @@ CONDITIONS = (
     # to the mass of the measure it reads
     "mass-conservation",
     # a declared law gives probability only to values in its subjects'
-    # declared sets; established at calibration where the package knows the
-    # law's support (AMD-SG-036 §4). A numerical routine that provides the
-    # law is no condition: a solver reads one where a methods file names it
-    # and chooses its own otherwise
+    # declared sets; established at parameterization where the package knows
+    # the law's support. A numerical routine that provides the law is no
+    # condition: a solver reads one where a methods file names it and chooses
+    # its own otherwise
     "law-support",
     "numeric-domain-compatibility",
     "range-compatibility",
@@ -860,11 +838,10 @@ CONDITIONS = (
     # the condition under which the construction of a bound method satisfies
     # the builder's declared line, named by the method's row of the method
     # table, listed by `stage.obligations()` and checked by nothing
-    # (specification 0.6 §4.1 and decision 2)
     "egm-eligibility",
     "marginal-reading",
-    # the conditions a function representation owes (AMD-MT-003 build
-    # contract §§3, 4; `stage/representations.py`): that it is evaluated where
+    # the conditions a function representation owes
+    # (`stage/representations.py`): that it is evaluated where
     # its data support the represented function, that a family reading its
     # own nodes at an `!egm` builder's closing Evaluation is sampled from the
     # selected pairs, and that an optional grid beside an authored table has
@@ -877,7 +854,7 @@ CONDITIONS = (
 
 # The conditions a bound method requires, of `CONDITIONS`, each with the
 # sentence that states it; a card prints one by its name and its sentence,
-# since it holds no term (specification 0.6 §§4, 4.1).
+# since it holds no term.
 METHOD_CONDITIONS = {
     "egm-eligibility": (
         "the construction satisfies the declared line where the continuation value 𝑉≻ is "
@@ -932,7 +909,7 @@ class Diagnostic(NamedTuple):
     route diagnostic whose route is uncertified because an authored cycle or
     a use claimed twice stands among its pairs, and None otherwise, so that a
     reader suppresses the secondary finding by this fact and not by the text
-    of the sentence (Model Interface 0.9 §4). `write` is the action, the edit
+    of the sentence. `write` is the action, the edit
     the check establishes, held apart from the sentence as a refusal holds
     it, and None where the check establishes none."""
 

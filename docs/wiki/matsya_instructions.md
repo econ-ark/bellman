@@ -43,7 +43,9 @@ topic: [matsya]
 > **Used by:** [[matsya_handler|Matsya handlers]] assemble the language model's input and process its answer.
 > **See also:** [[reference-guides-matsya|Reference guides in Matsya]] supply documentation alongside the instructions; [[bellman_sym_writer|Bellman-SYM writer]] describes one role governed by them.
 
-## 1 What an instruction text specifies
+<a id="1-what-an-instruction-text-specifies"></a>
+
+## 1 Content of an instruction text
 
 A **role** is a task assigned to a language model, such as writing a Bellman-SYM declaration or comparing two descriptions. Its instruction text specifies the permitted evidence, the task's rules and the required answer format. For example, the Bellman-SYM writer's instructions require it to base a declaration on the supplied economic description of the model, BellmanStageProse, and identify the statements supporting its equations.
 
@@ -51,9 +53,11 @@ The instructions form one part of the **prompt**, the text supplied to a languag
 
 A **configuration** is the folder containing these texts, the reference guides, settings and the Python functions that coordinate the roles. The settings select the language model for each role separately from its instruction text. A role, its instructions and the language model executing it are therefore three distinct objects. The settings also limit how many **language-model tokens** one call and a whole job may use; a token is the unit of text, a word or part of a word, in which the language model's provider counts and prices a message.
 
-The Bellman-SYM writer's instructions allow joined fields to retain the same local name. They ask for a short mapping such as `{a: b}` whether the names agree or differ, and a stage-qualified endpoint only when the bare field name is ambiguous. A parameter's supplied value is shared across the stages of its period.
+The Bellman-SYM writer's instructions allow joined variables to retain the same local name. They ask for a short mapping such as `{a: b}` whether the names agree or differ, and a stage-qualified endpoint only when the bare variable name is ambiguous. A parameter's supplied value is shared across the stages of its period.
 
-## 2 The seven instruction texts
+<a id="2-the-seven-instruction-texts"></a>
+
+## 2 The instruction texts
 
 The configuration contains one file for each role. A file's name is the role's key with each underscore written as a hyphen: for example, `BellmanStageProse-to-BellmanSYMDeclaration.md` supplies the role `BellmanStageProse_to_BellmanSYMDeclaration`, the Bellman-SYM writer.
 
@@ -70,7 +74,9 @@ The configuration contains one file for each role. A file's name is the role's k
 
 A job of architect mode (a request to `POST /v1/model-iterations`) uses the first five roles as needed. The program that measures a training pass (`round_trip.py`, kept with the training's records outside this repository) calls the role `paraphrase` to compare reconstructions under changed wording. The typed-form text is required in the configuration, but the current job and that program both write the description from the dossier with `ElaboratedSemanticObject-to-BellmanStageProse.md`. Seven required instruction files therefore do not imply seven roles running in every job. The eighth text, `conversation-answer.md`, belongs to the optional conversation role: a configuration holds it only when its settings name that role, and then a question asked in a session (a request to `POST /v1/sessions/{session_id}/turns`) is answered by the role under it, with the prose writer called on the dossier of a stage file the question names.
 
-## 3 How a call uses the instructions
+<a id="3-how-a-call-uses-the-instructions"></a>
+
+## 3 Use of the instructions in a call
 
 1. At the start of a job, Matsya loads the configuration and checks its files against the **manifest**, a record of the configuration's version and content hashes identifying the saved files.
 2. The Matsya handler for the task selects the relevant material, such as an economic description, guide pages and feedback.
@@ -80,7 +86,9 @@ A job of architect mode (a request to `POST /v1/model-iterations`) uses the firs
 
 For the Bellman-SYM writer, the instructions require declaration files, the guide pages explain how to write them, and the task material states the particular economic model. The Matsya handler sends this input and passes the returned files to the Bellman-SYM elaborator. The language model produces the files; the elaboration is performed by the program.
 
-## 4 When instructions change
+<a id="4-when-instructions-change"></a>
+
+## 4 Revision of the instructions
 
 Instruction texts are authored or revised as part of a configuration. After a text changes, the configuration's manifest must be updated before that configuration is used. The job record identifies the configuration and its file hashes, so the instruction version used in a run can be recovered from the corresponding saved configuration.
 

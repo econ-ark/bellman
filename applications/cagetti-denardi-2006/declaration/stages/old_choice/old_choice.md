@@ -16,14 +16,14 @@ where $W_e$ is the value of staying in business this year (the stage `old_entrep
 
 ## Perches
 
-A perch is one of the stage's three information sets; a field is a named quantity at a perch.
+A perch is a named node of the stage with an associated information set.
 
-| Perch | Fields | What they are |
+| Perch | State coordinates | Economic meaning |
 |---|---|---|
 | Arrival | `a_oc`, `θ_oc` | The assets and this year's entrepreneurial ability of an old entrepreneur: a young entrepreneur who aged, or an old entrepreneur who survived. |
-| Decision | `a`, `θ` | The same quantities. |
-| Continuation, entrepreneur | `a_oe`, `θ_oe` | The arrival fields of `old_entrepreneur`, joined by their names. |
-| Continuation, retiree | `a_oc_rt` | Joined to the arrival field `a_rt` of `retiree`. |
+| Decision | `a`, `θ` | Assets and entrepreneurial ability retain their arrival values. |
+| Continuation, entrepreneur | `a_oe`, `θ_oe` | Assets and entrepreneurial ability enter `old_entrepreneur` under these same names. |
+| Continuation, retiree | `a_oc_rt` | The retiree enters with assets `a_rt`. |
 
 ## Declarations
 

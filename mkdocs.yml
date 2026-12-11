@@ -18,7 +18,7 @@ exclude_docs: |
   /_hooks/
   # Theme templates are read through custom_dir, not published as raw HTML.
   /_overrides/
-  # The canonical fields chapter is 04-fields, functions and types.md.
+  # The canonical variables chapter is 04-fields, functions and types.md.
   bellman-calculus/04-fields-functions-and-types--WIP-revision.md
   # Folders named old: `**/old/` of .gitignore keeps them out of git, so they
   # stand only in a checkout that holds them as leftovers and never in a clone.
@@ -77,6 +77,7 @@ hooks:
   - docs/_hooks/homepage.py       # the custom homepage omits docs controls
   - docs/_hooks/home_model.py     # native diagrams and their fonts for the homepage
   - docs/_hooks/public_properties.py  # a published page shows no status icon and no tag chips
+  - docs/_hooks/source_links.py   # a link to a file of the package is shown as its text
 
 markdown_extensions:
   - pymdownx.arithmatex:
@@ -128,7 +129,7 @@ nav:
     - "Semantics": overview/05-semantics.md
     - "Workflow": overview/06-workflow.md
     - "Bellman Workbench": overview/07-workbench.md
-    - "Fields, evaluation and methods": overview/08-fields-evaluation-and-methods.md
+    - "Variables, functions and evaluation": overview/08-fields-evaluation-and-methods.md
 
   - Workbench:
     - workbench/index.md
@@ -149,8 +150,9 @@ nav:
     - Bellman-Sym/index.md
     - "User guide":
       - "Stage tutorial": Bellman-Sym/01-stage.md
-      - "Field equations": Bellman-Sym/03-field-equations.md
+      - "Stage equations": Bellman-Sym/03-field-equations.md
       - "Methodization": Bellman-Sym/04-methodization.md
+      - "Handlers": Bellman-Sym/04a-handlers.md
       - "Branching": Bellman-Sym/05-branching.md
       - "Periods": Bellman-Sym/06-period.md
       - "Trellises": Bellman-Sym/07-trellis.md
@@ -168,6 +170,7 @@ nav:
         - "The trellis factory": Bellman-Sym/API/factory/trellis-factory.md
       - "The stage object":
         - "The stage": Bellman-Sym/API/stage/01-the-stage.md
+        - "Variables and functions": Bellman-Sym/API/stage/01a-variables-and-functions.md
         - "The initial diagrams": Bellman-Sym/API/stage/02-initial.md
         - "The builders graphs": Bellman-Sym/API/stage/03-build.md
         - "A builder": Bellman-Sym/API/stage/04-builder.md
@@ -175,16 +178,17 @@ nav:
         - "Parameters and settings": Bellman-Sym/API/stage/06-par-and-settings.md
         - "Methods and places": Bellman-Sym/API/stage/07-methods.md
         - "The definitions table": Bellman-Sym/API/stage/08-definitions.md
-        - "The binding verbs": Bellman-Sym/API/stage/09-binding-verbs.md
+        - "The layering steps": Bellman-Sym/API/stage/09-binding-verbs.md
         - "The view in Model Explorer": Bellman-Sym/API/stage/10-model-explorer.md
     - "Appendices":
       - "Equation parsing rules": Bellman-Sym/appendices/12-equation-parsing-rules.md
       - "Perch tagging rules": Bellman-Sym/appendices/13-perch-tagging-rules.md
       - "Appendix C — From source to semantics": Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md
-      - "Appendix D — Nodes and field indexing": Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing.md
+      - "Appendix D — Nodes and indexing": Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing.md
     - "Reference":
       - "Operations": Bellman-Sym/reference/operations.md
       - "Laws": Bellman-Sym/reference/laws.md
+      - "Probability distributions": Bellman-Sym/reference/probability-distributions.md
       - "Forms": Bellman-Sym/reference/forms.md
       - "Methods": Bellman-Sym/reference/methods.md
       - "Refusals": Bellman-Sym/reference/refusals.md
@@ -201,7 +205,7 @@ nav:
     - "01. Introduction": bellman-calculus/01-Introduction to T-calculus.md
     - "02. Illustrative example": bellman-calculus/02-Illustrative example.md
     - "03. Stages and perches": bellman-calculus/03-Stages and perches.md
-    - "04. Fields, functions and types": bellman-calculus/04-fields, functions and types.md
+    - "04. Variables, functions and types": bellman-calculus/04-fields, functions and types.md
     - "05. Operators and builders": bellman-calculus/05-Operators and builders.md
     - "06. Methods": bellman-calculus/06-Methods.md
     - "07. Stage composition": bellman-calculus/07-stage-composition.md
@@ -216,7 +220,7 @@ nav:
     - "Appendix D: Kinds and sorts": bellman-calculus/APPX-D-KINDS-AND-SORTS.md
     - "Appendix E: Catalogues":
       - "Overview": bellman-calculus/catalogues/index.md
-      - "E.1 Field types": bellman-calculus/catalogues/fields.md
+      - "E.1 Variable types": bellman-calculus/catalogues/fields.md
       - "E.2 Function types": bellman-calculus/catalogues/functions.md
       - "E.3 Operators": bellman-calculus/catalogues/operators.md
       - "E.4 Parameters and settings": bellman-calculus/catalogues/parameters-settings.md

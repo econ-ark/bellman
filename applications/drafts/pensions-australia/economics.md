@@ -127,8 +127,8 @@ with the three points its code names, `_next`, `_start` and `_curr`.
 
 ## The stages and the order of a period
 
-A stage is one decision step with three information sets, arrival, decision
-and continuation. A block of a stage file denotes a **builder**, the operator
+A stage is one decision step with three named nodes (arrival, decision and
+continuation), each with an associated information set. A block of a stage file denotes a **builder**, the operator
 that carries the block's equations: backward, on value functions, for the two
 blocks `cntn_to_dcsn` and `dcsn_to_arvl` and the policy block; forward, on
 distributions of households, for `arvl_to_dcsn` and `dcsn_to_cntn`
@@ -158,8 +158,7 @@ Backward, the bequest and the three consumption stages are computed first, in
 any order, because none reads another; `tenure` then compares their arrival
 values, `allocation` and `contribution` add their costs and choose,
 `survival` weights the two routes, and `shocks` integrates over the period's
-draws. The order of the stages is derived from their fields and not from the
-list in the period file ([Periods](../../../docs/Bellman-Sym/06-period.md) §3).
+draws. The connections between stages, and not the order of the list in the period file, determine their order ([Periods](../../../docs/Bellman-Sym/06-period.md) §3).
 The order follows the paper's main text, Section 4.F: the plan at t₀ by
 (15), then each period the contribution by (18), the share by (20) and the
 continuous choices inside (20); Appendix D.2 and the code place the share
@@ -176,7 +175,7 @@ syntax, including `!mrgnvl`, and are not directly executable stage files.
 Validate each fragment as part of a complete stage against the current
 language reference. Where a construct of the paper has no shown spelling,
 the line is prose; the section "Remaining modelling gaps" lists it. The
-survival fragment below uses the current field and derivative notation.
+survival fragment below uses the current notation for branch values and their derivatives.
 
 | Draft notation | Reference |
 |---|---|
@@ -191,8 +190,8 @@ survival fragment below uses the current field and derivative notation.
 | `exp(…)`, `log(…)`, powers `x^(…)` | [Expression forms](../../../docs/Bellman-Sym/reference/forms.md) §§1, 2; `tenure.bl` of the durables model |
 | a decision state used as a coordinate of a backward value, `𝑢(c, h_d)`, without listing `h_d` in the header; a value declared on `[-inf, inf)`; a marginal value `dV : ℝ₊₊ @ !mrgnvl`; a state as a factor in a backward line, read as a pointwise map of an Aggregation | `keeper_cons.bl` of the durables model; `applications/retirement-choice/declaration/stages/ret_choice/ret_choice.bl`; [Constraints](../../../docs/Bellman-Sym/10-constraints.md) §4 |
 | the maximization written without `!doc`, the operation that outputs the policy, with its first-order conditions attached as properties by dotted ids, `:: [id=optimality.euler]`, printed under the Argmax operation with their corners | [Constraints](../../../docs/Bellman-Sym/10-constraints.md) §4.1 (the stage `cons_argmax`), §5.1, §5.3 |
-| the operative-line spelling, where the condition names the control: `𝑑𝑢(c) = β*dV_f[>] ⟂ m_f - c - c_p >= 0` and the two-bound chain `𝑑𝑢(c) = β*(1 + 𝑑𝜒(c_p))*dV_p[>] ⟂ 0 <= c_p <= w_d`; `𝑢_c(c) = β*dV_f[>] ⟂ m_d - c >= 0`; a binder whose set depends on another control, `argmax_{c : Γ_c(m), h_choice : Γ_h(m - c)}`; the bound of a clause as an expression in declared quantities | `applications/pension-retirement/declaration/stages/worker_saving/worker_saving.bl`; `applications/housing-frictions/declaration/stages/keeper_saving/keeper_saving.bl` and `adjuster_saving.bl`; [Constraints](../../../docs/Bellman-Sym/10-constraints.md) §3, the Slack box |
-| policy headers listing value and marginal-value fields but no state, `(dV[>] …, V[>] …) : !cntn`; the continuation states `k_n`, `a` and `h_n` are omitted from those headers | [Constraints](../../../docs/Bellman-Sym/10-constraints.md) §§5.1, 5.2 |
+| the operative-line spelling, where the condition names the control: `𝑑𝑢(c) = β*dV_f[>] ⟂ m_f - c - c_p >= 0` and the two-bound chain `𝑑𝑢(c) = β*(1 + 𝑑𝜒(c_p))*dV_p[>] ⟂ 0 <= c_p <= w_d`; `𝑢_c(c) = β*dV_f[>] ⟂ m_d - c >= 0`; a binder whose set depends on another control, `argmax_{c : Γ_c(m), h_choice : Γ_h(m - c)}`; the bound of a clause as an expression in declared variables | `applications/pension-retirement/declaration/stages/worker_saving/worker_saving.bl`; `applications/housing-frictions/declaration/stages/keeper_saving/keeper_saving.bl` and `adjuster_saving.bl`; [Constraints](../../../docs/Bellman-Sym/10-constraints.md) §3, the Slack box |
+| legacy policy headers listing a value and separate marginal values, `(dV[>] …, V[>] …) : !cntn`; the continuation states `k_n`, `a` and `h_n` are omitted. Current headers list the value, and a derivative term in the block names the required coordinate | [Constraints](../../../docs/Bellman-Sym/10-constraints.md) §§5.1, 5.2 |
 | the candidate line of the endogenous grid method without a clause, `c[>] <= 𝑢_c_inv(β*dV_a[>])`, and with the clause, `c[>] <= 𝑑𝑢𝑖𝑛𝑣(dV[>]) ⟂ a >= 0`, the grid line and the identification | `keeper_cons.bl` of the durables model; `applications/portfolio-choice/declaration/stages/cons/cons.bl`; [Constraints](../../../docs/Bellman-Sym/10-constraints.md) §4.3 |
 | a constant line in a forward block, `y_p_ret = 0` | `applications/pension-retirement/declaration/stages/retiree_saving/retiree_saving.bl` |
 | the bequest as a stage: one marginal value at the decision perch and the chain rule in the arrival builder; a zero continuation value | `applications/durables/declaration/stages/bequest/bequest.bl` |
@@ -202,8 +201,7 @@ carries, the shadow values of liquid assets, of the housing stock and of the
 mortgage (`solvers/Bellman.py`, `Lambda_A`, `Lambda_H`, `Lambda_M`), written
 `dV_a`, `dV_h` and `dV_m` and named after the state coordinate of their perch
 where the rule `marginal-value-pairing` requires it; the mortgage's marginal
-value is declared on ℝ, since more debt lowers value. The value fields are
-declared on `[-inf, inf)` because a keeper with no housing consumes no
+value is declared on ℝ, since more debt lowers value. The draft declares values on `[-inf, inf)` because a keeper with no housing consumes no
 housing services and utility (1) is then minus infinity at the paper's
 negative ρ. Each coordinate a stage does not change is carried by one
 identity line, `x_out = x_in`, which the fragments below abbreviate as "the
@@ -224,11 +222,11 @@ state through the working periods; the paper's code solves the two plans as two 
 
 ### `shocks`
 
-| Perch | Fields |
+| Perch | Variables |
 |---|---|
 | arrival | `a : ℝ₊`, `a_dc : ℝ₊`, `π_pre : [0,1]`, `h : ℝ₊`, `m : ℝ₊`, `P_pre : ℝ₊₊`, `ξ_pre : ℝ`, `α_pre : (0,1)`, `β_pre : (0,1)`, `plan : Plan`: the state at the end of the previous period, before this period's shocks; and the shocks `u`, `ε_d`, `ε_h`, `α`, `β` as arguments of the transition |
 | decision | `a_s : ℝ₊` liquid assets with the return; `y_s : ℝ₊` earnings; `adc_s : ℝ₊` the balance with its return; `h_s : ℝ₊` the depreciated stock; `m_s : ℝ₊` the mortgage with interest; `P_s : ℝ₊₊`; `ξ_s : ℝ`; `α_s : (0,1)`; `β_s : (0,1)`; `plan_s : Plan`; `π_s : [0,1]` |
-| continuation | the same eleven fields, unchanged |
+| continuation | the same eleven state coordinates |
 
 The laws, written as the pages write them; `N` takes the variance:
 
@@ -283,7 +281,7 @@ shock without the division by 1 − δ (`solvers/conditionalExp.py`,
 and the mortgage rate as a third chain aligned with the safe return
 (`lifecycle_model.py`, lines 643 to 663 and 680 to 686); these are recorded
 differences, and the stage follows the paper's equations. The
-decision-to-continuation block is the identity on the eleven fields.
+decision-to-continuation block is the identity on the eleven state coordinates.
 Backward, the decision builder is the identity on the value and the three
 marginal values, and the arrival builder integrates over the five draws, the
 marginal value of liquid assets multiplied by the return `R`, that of housing
@@ -293,22 +291,21 @@ application writes a return inside the expectation. No policy block.
 
 ### `survival`
 
-| Perch | Fields |
+| Perch | Variables |
 |---|---|
-| arrival | the eleven fields of the continuation of `shocks`, `a_s` to `π_s` |
+| arrival | the eleven continuation coordinates of `shocks`, `a_s` to `π_s` |
 | decision | the same eleven, as `a_d` to `π_d` |
 | continuation, branch `survive` | `a_sv : ℝ₊`, `y_sv : ℝ₊`, `adc_sv : ℝ₊`, `h_sv : ℝ₊`, `m_sv : ℝ₊`, `P_sv : ℝ₊₊`, `ξ_sv : ℝ`, `α_sv : (0,1)`, `β_sv : (0,1)`, `plan_sv : Plan`, `π_sv : [0,1]` |
-| continuation, branch `die` | `a_bq : ℝ₊`, `adc_bq : ℝ₊`, `h_bq : ℝ₊`, `m_bq : ℝ₊`, `P_bq : ℝ₊₊`, the five quantities the bequest base of equation (33) reads |
+| continuation, branch `die` | `a_bq : ℝ₊`, `adc_bq : ℝ₊`, `h_bq : ℝ₊`, `m_bq : ℝ₊`, `P_bq : ℝ₊₊`, the five inputs to the bequest base in equation (33) |
 
 The draw follows [Branching](../../../docs/Bellman-Sym/05-branching.md)
 §4 and `retiree_death.bl`. The fixed parameter `p_s` is a table of survival
-probabilities. The constant value-type field `age_sv` supplies the age at
-which the table is read (the paper's p_{t−1} for the period of age t).
+probabilities. The backward input `age_sv` is constant across individuals at this perch and selects the row for their age (the paper's p_{t−1} for the period of age t).
 The user supplies terminal age at realization, and the backward equations
 compute the earlier ages. The shock law has weights `p_s[age_sv]` and
 `1 - p_s[age_sv]`. In the absorbing branch, `death = s(age_sv)` records
 the draw locally; `death` is not an output state. The fragment shows the
-branches and the backward fields, without specifying the table's numerical values.
+branches and their backward inputs. The table entries are calibration data.
 
 ```bl
 Age := {17, …, 101}
@@ -357,10 +354,10 @@ s(_age) ~ Categorical((p_s[_age], 1 - p_s[_age])) :: ["surviving or dying, with 
 }
 ```
 
-The backward block takes both branch value fields and the constant
+The backward block takes the continuation value on each branch and the constant
 `age_sv`; `E_{s}` names the shock. The death value is `V[>]`, whose base
 name pairs with the bequest stage's arrival value. The derivative lines
-read derivatives of those value fields. The value line is the bracket of
+read derivatives of the two branch value functions. The value line is the bracket of
 equation (20), p_t V_{t+1} + (1 − p_t) b(B_{t+1}), without the factor β_t,
 which the consumption stages of the previous period apply once. Equation (20)
 prints the bequest term as B_{t+1}; the online Appendix C's Bellman equation
@@ -376,9 +373,8 @@ two masses add up to the mass at the decision perch.
 
 ### `plan_choice`
 
-In the first period alone. Its arrival fields are the continuation fields of
-`shocks`, `a_s` to `π_s`, so that it stands where `survival` stands in the
-other periods, and its continuation fields are the survive-branch names,
+In the first period alone. Its arrival coordinates match the continuation coordinates of `shocks`, `a_s` to `π_s`, so that it stands where `survival` stands in the
+other periods, and its continuation coordinates have the survive-branch names,
 `a_sv` to `π_sv`, so that `contribution` follows it by name. The control is
 `plan_c : !ctrl @ Plan`, and the one line of its forward block that is not an
 identity writes `plan_sv = plan_c`, as `housing_choice.bl` of the housing-owner
@@ -392,7 +388,7 @@ and ζ_dc of equation (15) and the probability (16) are not written (see
 
 ### `contribution`
 
-| Perch | Fields |
+| Perch | Variables |
 |---|---|
 | arrival | `a_sv`, `y_sv`, `adc_sv`, `h_sv`, `m_sv`, `P_sv`, `ξ_sv`, `α_sv`, `β_sv`, `plan_sv`, `π_sv`, with the sets of the survive branch |
 | decision | the same, as `a_d` to `π_d`; the control `v : !ctrl @ Vol`, `Vol := {v0, v1, v2, v3, v4, v5}`, the label `v0` the default rate of zero |
@@ -442,7 +438,7 @@ probability alone (`model-brief.md` §5).
 
 ### `allocation`
 
-| Perch | Fields |
+| Perch | Variables |
 |---|---|
 | arrival | `w_c`, `adc_c`, `adc_pre_c`, `h_c`, `m_c`, `P_c`, `ξ_c`, `α_c`, `β_c`, `plan_c`, `π_c` |
 | decision | the same, as `w_d`, `adc_d`, `adc_pre_d` to `π_d`; the control `π : !ctrl @ Share`, `Share := {π0, π1, π2, π3, π4, π5}`, the label `π3` the default share of 0.7 |
@@ -451,8 +447,7 @@ probability alone (`model-brief.md` §5).
 The one forward line that is not an identity is
 `π_a = (0, π_1, π_2, π_d, π_4, π_5)[π]`, the numeric share the next period's
 `shocks` applies to the balance, equation (6); the first label is the share of
-zero and `π_d` the default of 0.7. The field `adc_pre_d` is read by the cost
-and passed on by no line. The value line is
+zero and `π_d` the default of 0.7. The cost uses the balance before contributions, `adc_pre_d`. The continuation state omits this balance. The value line is
 `V = (-𝑢_π(adc_pre_d), -𝑢_π(adc_pre_d), -𝑢_π(adc_pre_d), 0, -𝑢_π(adc_pre_d), -𝑢_π(adc_pre_d))[π] + V[>]`,
 the cost of equation (20) off the default, and the policy line maximizes the
 same expression over `π`. The cost is read at the balance before this
@@ -470,9 +465,7 @@ expectation (`model-brief.md`, "Timing map", difference 1).
 
 ### `payout`
 
-In the year of retirement alone. Its arrival fields are the survive-branch
-names `a_sv` to `π_sv`, and its continuation fields are those `tenure` arrives
-at, `w_a` to `plan_a`. Equation (14), the case t = T_R: liquid wealth receives
+In the year of retirement alone. Its arrival coordinates match those of the survive branch, `a_sv` to `π_sv`. Its continuation coordinates match the arrival coordinates of `tenure`, `w_a` to `plan_a`. Equation (14), the case t = T_R: liquid wealth receives
 the defined-benefit entitlement of a DB member and the balance of either plan,
 `w_a = a_sv + (a_db, 0)[plan_sv] + adc_sv`, and the balance is emptied,
 `adc_a = 0`; earnings in `shocks` are zero at this age, and the stage reads `y_sv`
@@ -483,8 +476,7 @@ the zero `Y` of the year of retirement, and the expectation of the two
 previous wages given the current wage state under the reversed chain
 (Appendix D.1, "Wages"); the code evaluates it at the age of retirement as
 `DB_benefit(t, t − tzero, y(t, E[i]), …)` with t = R (`solvers/retiree_solver.py`
-1624 to 1629; `tools/ls_model_functions.py` 301 to 331). The calculation reads the deterministic earnings profile at the age
-field t and at t − 1 and t − 2, the exp(y(t − j, τ − j)) of Appendix D.1.
+1624 to 1629; `tools/ls_model_functions.py` 301 to 331). The calculation reads the deterministic earnings profile at ages t, t − 1 and t − 2, the exp(y(t − j, τ − j)) of Appendix D.1.
 The retirement-year period gives t = 65. See "Remaining modelling gaps",
 item 3, for the conditioning in the wage average. No policy
 block; the value and the marginal values pass through, the marginal value of
@@ -492,7 +484,7 @@ liquid assets being that of cash on hand.
 
 ### `tenure`
 
-| Perch | Fields |
+| Perch | Variables |
 |---|---|
 | arrival | `w_a : ℝ₊` cash on hand, `adc_a : ℝ₊`, `π_a : [0,1]`, `h_a : ℝ₊` the depreciated stock, `m_a : ℝ₊` the mortgage due with interest, `P_a : ℝ₊₊`, `ξ_a : ℝ`, `α_a : (0,1)`, `β_a : (0,1)`, `plan_a : Plan` |
 | decision | the same, as `w_d` to `plan_d`; the control `d : !ctrl @ {rent, adjust, keep}` |
@@ -583,7 +575,7 @@ values, as the policy line does.
 
 ### `renter_cons`
 
-| Perch | Fields |
+| Perch | Variables |
 |---|---|
 | arrival | `w_rt`, `adc_rt`, `π_rt`, `P_rt`, `ξ_rt`, `α_rt`, `β_rt`, `plan_rt` |
 | decision | the same, as `w_d` to `plan_d`; the controls `c : ℝ₊₊ @ !ctrl` and `S : ℝ₊₊ @ !ctrl` |
@@ -647,7 +639,7 @@ marginal value of cash to `dV_w_rt[<]`.
 
 ### `keeper_cons`
 
-| Perch | Fields |
+| Perch | Variables |
 |---|---|
 | arrival | `w_kp`, `h_kp`, `m_kp`, `adc_kp`, `π_kp`, `P_kp`, `ξ_kp`, `α_kp`, `β_kp`, `plan_kp` |
 | decision | the same, as `w_d` to `plan_d`; the controls `m_nxt : ℝ₊ @ !ctrl` and `c : ℝ₊₊ @ !ctrl`, in that order, since the feasible consumption depends on the mortgage chosen |
@@ -731,7 +723,7 @@ cap is `m_d + ι`, and the lesser of the two caps has no shown spelling, so the
 binder and the chain carry the collateral cap alone and the redraw cap is
 prose. Appendix D's equation (85) writes the cap as m + ι with m the mortgage
 grid state after the interest realized at the start of the period (the
-footnote of Appendix D.1), the same quantity; the code caps the new balance at
+footnote of Appendix D.1), so m denotes the same post-interest balance as `m_d`. The code caps the new balance at
 the post-interest balance plus its parameter `Chi` (`solvers/keeperEgm.py` 391,
 418 and 673; 0.75 in the development settings), reads `iota` in no solver, and
 its retiree solver has no redraw cap (`solvers/retiree_solver.py` 562 to 563,
@@ -739,7 +731,7 @@ where the cap is the grid's maximum). The arrival block is the identity.
 
 ### `adjuster_cons`
 
-| Perch | Fields |
+| Perch | Variables |
 |---|---|
 | arrival | `w_adj`, `adc_adj`, `π_adj`, `P_adj`, `ξ_adj`, `α_adj`, `β_adj`, `plan_adj` |
 | decision | the same, as `w_d` to `plan_d`; the controls `c : ℝ₊₊ @ !ctrl`, `h_choice : ℝ₊₊ @ !ctrl` and `m_nxt : ℝ₊ @ !ctrl` |
@@ -803,12 +795,11 @@ constraint times φ^C, a term the stage cannot write because the multiplier of
 a bound that names a control cannot be declared
 ([Constraints](../../../docs/Bellman-Sym/10-constraints.md) §4.2). The bound of
 `euler_mortgage` names the control `h_choice`, which the Slack box of
-Constraints §3 admits, a bound being an expression in the stage's declared
-quantities. The arrival block and the arrival builder are identities.
+Constraints §3 admits, since a bound may be an expression in the stage’s declared variables. The arrival block and the arrival builder are identities.
 
 ### `bequest`
 
-| Perch | Fields |
+| Perch | Variables |
 |---|---|
 | arrival | `a_bq : ℝ₊`, `adc_bq : ℝ₊`, `h_bq : ℝ₊`, `m_bq : ℝ₊`, `P_bq : ℝ₊₊`, the decedent's assets after this period's returns |
 | decision | `B : ℝ₊` the bequest base, `P_d : ℝ₊₊` |
@@ -853,7 +844,7 @@ so b(B) is defined, B + k > 0, throughout.
 A **trellis** is the sequence of the model's periods, counted backward from
 the terminal one, with the mappings that join each period to the next in time
 ([Trellises](../../../docs/Bellman-Sym/07-trellis.md) §1); a **connector**
-identifies a continuation field of one stage with an arrival field of another,
+pairs continuation state coordinates of one stage with arrival coordinates of another,
 within a period or between adjacent periods, and performs no calculation
 ([Periods](../../../docs/Bellman-Sym/06-period.md) §2); the **recipe**, the file
 `spec.yml`, names the trellis file and, for each stage key, the stage's file
@@ -876,48 +867,41 @@ connectors. The recipe gives the stage sources for these periods.
 | Working years | 18–64 | The later retirement stages and `contribution` and `allocation` |
 | Enrollment | 17 | `shocks`, `plan_choice`, `contribution`, `allocation`, `tenure` and the three consumption stages |
 
-The joins within a period are by name wherever the fields allow it. The
-continuation fields of `shocks`, `a_s` to `π_s`, are the arrival fields of
-`survival` and, in the first period, of `plan_choice`; the survive branch of
-`survival` ends at `a_sv` to `π_sv`, the arrival fields of `contribution` in a
+Within the proposed period, stages join by name wherever the corresponding state coordinates have the same names. The continuation coordinates of `shocks`, `a_s` to `π_s`, match the arrival coordinates of `survival` and, in the first period, of `plan_choice`; the survive branch of
+`survival` ends at `a_sv` to `π_sv`, the arrival coordinates of `contribution` in a
 working period and of `payout` at 65, and `plan_choice` ends at the same
-names; `contribution` ends at `w_c` to `π_c`, the arrival fields of
+names; `contribution` ends at `w_c` to `π_c`, the arrival coordinates of
 `allocation`; `allocation` and `payout` end at `w_a` to `plan_a`, the arrival
-fields of `tenure`; the three branches of `tenure` end at the arrival fields of
+coordinates of `tenure`; the three branches of `tenure` end at the arrival coordinates of
 the three consumption stages, `w_rt`, `w_adj` and `w_kp` with their companions;
-and the die branch of `survival` ends at `a_bq` to `P_bq`, the arrival fields of
+and the die branch of `survival` ends at `a_bq` to `P_bq`, the arrival coordinates of
 `bequest`. Two periods need a connector. In a retirement period, where
 `contribution`, `allocation` and `payout` are absent, the survive branch is
 joined to `tenure` by the mapping
 
 `{a_sv: w_a, adc_sv: adc_a, π_sv: π_a, h_sv: h_a, m_sv: m_a, P_sv: P_a, ξ_sv: ξ_a, α_sv: α_a, β_sv: β_a, plan_sv: plan_a}`,
 
-written in the period file of those periods, `period.retirement.yml`; the
-field `y_sv`, the earnings of a retiree, which the income level `Y`
-makes zero, is read by no stage, and a continuation field no stage of the
-period takes is an output of the period, which the inter-period mapping may
-leave unjoined ([The Bellman factory](../../../docs/Bellman-Sym/08-bellman-factory.md)
+in the proposed file `period.retirement.yml`. Retiree earnings `y_sv` are zero because `Y` is zero. No subsequent stage of this period takes `y_sv`, so it is an output of the period that the inter-period mapping may leave unjoined ([The Bellman factory](../../../docs/Bellman-Sym/08-bellman-factory.md)
 §7). In the period after the last age, `shocks` is joined to `bequest` by
 
 `{a_s: a_bq, adc_s: adc_bq, h_s: h_bq, m_s: m_bq, P_s: P_bq}`,
 
-and its remaining continuation fields leave the period unjoined in the same
-way. A connection first selects its state route, then pairs its backward
-value-type fields. Equal base names after removing perch marks are the
-first candidates; differently named fields require an authored pairing.
+and its remaining continuation coordinates leave the period unjoined in the same
+way. A connection first selects its state route, then pairs the value-type declarations on that route for the backward calculation. Equal base names after removing perch marks are the
+first candidates; inputs and outputs with different names require an explicit pairing.
 Here `survival`'s death input `V[>]` pairs with the bequest stage's arrival
 `V[<]` by that exact base name. The surviving route also carries its
-authored age pairing. Matching states alone does not identify arbitrary
-value fields. [Periods](../../../docs/Bellman-Sym/06-period.md) gives the
+authored age pairing. Matching states alone does not pair arbitrary values.
+[Periods](../../../docs/Bellman-Sym/06-period.md) gives the
 complete connection rules.
 
-Each consumption stage ends the period at its own ten continuation fields,
+Each consumption stage ends the period with ten continuation state coordinates,
 and one inter-period mapping, standing for every adjacent pair, joins all
-three to the arrival fields of the next period's `shocks`:
+three routes to the arrival coordinates of the next period's `shocks`:
 
 `{a_nxt_rt: a, adc_nxt_rt: a_dc, π_nxt_rt: π_pre, h_nxt_rt: h, m_nxt_rt: m, P_nxt_rt: P_pre, ξ_nxt_rt: ξ_pre, α_nxt_rt: α_pre, β_nxt_rt: β_pre, plan_nxt_rt: plan, a_nxt_kp: a, adc_nxt_kp: a_dc, π_nxt_kp: π_pre, h_nxt_kp: h, m_nxt_kp: m, P_nxt_kp: P_pre, ξ_nxt_kp: ξ_pre, α_nxt_kp: α_pre, β_nxt_kp: β_pre, plan_nxt_kp: plan, a_nxt_adj: a, adc_nxt_adj: a_dc, π_nxt_adj: π_pre, h_nxt_adj: h, m_nxt_adj: m, P_nxt_adj: P_pre, ξ_nxt_adj: ξ_pre, α_nxt_adj: α_pre, β_nxt_adj: β_pre, plan_nxt_adj: plan}`.
 
-Each arrival field of `shocks` therefore has three sources, one per tenure
+Each arrival coordinate of `shocks` therefore has three sources, one per tenure
 branch; the three routes are exclusive, and the arrival measure, the
 distribution of the households who arrive there, is the sum of the three
 incoming measures ([Trellises](../../../docs/Bellman-Sym/07-trellis.md) §2). The
@@ -947,8 +931,7 @@ The recipe names each stage file and its calibration, settings and methods.
 The model carries the age from one period to the previous one. The earnings
 level, survival probability, participation costs and pension payout read
 functions or tables at that age. The payout reads earnings at three
-successive ages. Each age-dependent quantity uses the same calibration
-table or coefficients in every period in which the stage occurs.
+successive ages. Each age profile uses the same table or coefficients throughout the periods in which its stage occurs.
 
 ## Calibration
 
@@ -1106,11 +1089,11 @@ that `survival` and `tenure` construct as branching stages, the first on a
 shock in a stage that chooses nothing, the second on its control, and that
 their value and policy tuples are in the order of the labels; that the three
 consumption stages' policy builders print the Argmax operation with the
-properties under it and no `Declared` section; that the period's joins are
-derived from the fields without a cycle and that the retirement periods join
+properties under it and no `Declared` section; that the matching state coordinates give
+an acyclic order to the stages and that the retirement periods join
 the survive branch to `tenure` through their connector; that the trellis
-holds 85 periods and that the one inter-period mapping checks against the
-fields of every adjacent pair; that each period kind holds the stages shown
+holds 85 periods and that the one inter-period mapping pairs the declared coordinates
+of every adjacent pair of periods; that each period kind holds the stages shown
 above; that the calibration binds the same age profiles in every occurrence;
 that terminal age 101 supplies ages 100 through 17 by the backward transition; and
 that `places()` on each stage lists the targets the methods files name.

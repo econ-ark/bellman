@@ -29,7 +29,7 @@ is charged here: the two branches hand their states to the two consumption
 stages, whose decision states the period's connector joins them to,
 `{w_kp: w_d, h_kp: h_d, z_kp: keeper_cons.z_d, w_adj: m, z_adj: adjuster_cons.z_d, age_kp: keeper_cons.age, age_adj: adjuster_cons.age}`.
 
-| Perch | What the household knows | Fields |
+| Perch | What the household knows | State coordinates |
 |---|---|---|
 | Arrival | Assets, housing and the previous income state, before the innovation is drawn. | `a`, `h`, `z` |
 | Decision | The same, with the new income state observed; the tenure choice is made here. | `a_d`, `h_d`, `z_d` |
@@ -90,8 +90,7 @@ not say that the innovation is known at arrival. Written in logarithms, the
 equation is the autoregression $\log z_d = \rho_z \log z + \sigma_z \varepsilon$.
 
 The decision edge is the discrete choice. Its output side is empty and its body
-holds one labelled block per alternative, each defining that alternative's
-continuation fields. The control `d` is typed by the set of labels, and the
+holds one labelled block per alternative, each defining that alternative’s continuation state. The control `d` is typed by the set of labels, and the
 order of that set is the order of the branches everywhere else in the file.
 
 ```bl
@@ -108,10 +107,7 @@ order of that set is the order of the branches everywhere else in the file.
 }
 ```
 
-The two branches have different numbers of fields, which is the reason the
-continuation is a labelled union rather than one space: a keeper still holds a
-house, and an adjuster holds only wealth until it buys one. No field name is
-shared between the branches.
+The continuation state space is a labelled union, because the two branches carry different numbers of state coordinates. On both branches the continuation state records wealth and the income state. The keeper also carries the retained house. The adjuster has sold the house and chooses its replacement in the consumption stage. Each branch has its own coordinate names.
 
 ## Values
 
@@ -195,9 +191,9 @@ and elaborating the file prints:
 applications/durables/declaration/stages/tenure/tenure.bl: ElaboratedStage('tenure', symbolic)
 ```
 
-The stage parses, and its parsed tree is recorded in
-`packages/bellman/tests/snapshot/corpus/durables/tenure.bl.ast.json` and
-checked by the structural test.
+The stage parses. The digest of its parsed tree is recorded in
+`packages/bellman/tests/snapshot/parsed_term_digests.json`, and the structural
+test checks the tree.
 
 ## References
 

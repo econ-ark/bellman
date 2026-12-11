@@ -24,7 +24,7 @@ Sort('policy.foc:Aggregation:ς:result', 'function', perch='dcsn', role='control
 Sort('port:measure:arvl', 'measure', perch='arvl', role='measure', domain=None, coordinates=('port:arvl:k',), derivatives=())
 Sort('port:measure:dcsn', 'measure', perch='dcsn', role='measure', domain=None, coordinates=('port:dcsn:k_d',), derivatives=())
 Sort('port:measure:cntn', 'measure', perch='cntn', role='measure', domain=None, coordinates=('port:cntn:m_next',), derivatives=())
-Sort('port:measure:dcsn:with-distribution:Ψ_θ', 'measure', perch='dcsn', role='measure', domain=None, coordinates=('port:dcsn:k_d', 'port:shck:Ψ', 'port:shck:θ'), derivatives=())
+Sort('port:measure:dcsn:with-shock:Ψ_θ', 'measure', perch='dcsn', role='measure', domain=None, coordinates=('port:dcsn:k_d', 'port:shck:Ψ', 'port:shck:θ'), derivatives=())
 
 ==== conditions of the stage ====
 finite-real-arithmetic (required): cntn_to_dcsn.marginal; Mul; ¬(¬(D_{m_next}V[>] ∈ ℝ) ∧ ς*Ψ + (1 - ς)*R ∈ [0, 0])
@@ -37,7 +37,7 @@ joint-distribution-factorization (required): port:distribution:Ψ_θ; dcsn_to_cn
     The joint distribution for dcsn_to_cntn is assumed to be the product of the declared conditional distributions given their named parents and the source coordinates: (Ψ, θ) given (k_d, ς) by port:distribution:Ψ_θ.
 expectation-integrability (required): cntn_to_dcsn.value:Expectation:1; cntn_to_dcsn.value; V[>]; port:distribution:Ψ_θ
     The integrand V[>] at cntn_to_dcsn.value must be integrable for cntn_to_dcsn.value:Expectation:1 under port:distribution:Ψ_θ.
-aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V(k_d) ∈ ℝ
+aggregation-admissibility (required): cntn_to_dcsn:Aggregation; cntn_to_dcsn.value; cntn_to_dcsn:Aggregation:V:result; V∼(k_d) ∈ ℝ
     The equations at cntn_to_dcsn.value must define cntn_to_dcsn:Aggregation on its declared inputs with values in its declared output sets.
 marginal-reading (required): cntn_to_dcsn.marginal
     the right side of each derivative line equals the derivative, in the named coordinate, of the value the builder writes, under the envelope conditions: concavity of the continuation value, interiority of the maximizer or the multiplier's term at a binding constraint, differentiability of the reward in the control, a measurable selection of the policy, and differentiability of the value at the point read; listed and not checked
@@ -228,20 +228,20 @@ the same as conditions of the stage
 
 ==== builders backward builder: listing ====
 cntn_to_dcsn
-  Pullback of 𝑉≻ along 𝑔 at 𝜍
+  Pullback of 𝑉≻ along 𝑔≻ at 𝜍∼
   Expectation of the statement value under the distribution of Ψ_θ
   Value aggregation 𝐺
-  Evaluation of 𝑉
+  Evaluation of 𝑉∼
 dcsn_to_arvl
-  Pullback of 𝑉 along the law of motion 𝑔
+  Pullback of 𝑉∼ along the law of motion 𝑔≺
   Value aggregation 𝐺
   Evaluation of 𝑉≺
 policy
-  Pullback of 𝑉≻ along the law of motion 𝑔
+  Pullback of 𝑉≻ along the law of motion 𝑔≻
   Apply 𝐺 of the statement foc, occurrence 1
   Expectation of the statement foc under the distribution of Ψ_θ
   Apply 𝐺 of the statement foc
-  Evaluation of 𝜍
+  Evaluation of 𝜍∼
 
 ==== builders backward builder: wiring ====
 inputs: port:function:cntn:V
@@ -311,18 +311,18 @@ policy
             writes: policy:Evaluation:ς:result
 
 ==== builders backward sub-builder: listing ====
-Pullback of 𝑉≻ along 𝑔 at 𝜍
+Pullback of 𝑉≻ along 𝑔≻ at 𝜍∼
 Expectation of the statement value under the distribution of Ψ_θ
 Value aggregation 𝐺
-Evaluation of 𝑉
-Pullback of 𝑉 along the law of motion 𝑔
+Evaluation of 𝑉∼
+Pullback of 𝑉∼ along the law of motion 𝑔≺
 Value aggregation 𝐺
 Evaluation of 𝑉≺
-Pullback of 𝑉≻ along the law of motion 𝑔
+Pullback of 𝑉≻ along the law of motion 𝑔≻
 Apply 𝐺 of the statement foc, occurrence 1
 Expectation of the statement foc under the distribution of Ψ_θ
 Apply 𝐺 of the statement foc
-Evaluation of 𝜍
+Evaluation of 𝜍∼
 
 ==== builders backward sub-builder: wiring ====
 inputs: port:function:cntn:V
@@ -396,10 +396,10 @@ the same as initial forward: conditions
 
 ==== builders forward builder: listing ====
 arvl_to_dcsn
-  Push-forward through the law of motion 𝑔
+  Push-forward through the law of motion 𝑔≺
 dcsn_to_cntn
-  Extension of the measure by the distribution of Ψ_θ
-  Push-forward through 𝑔 at 𝜍
+  Draw of the shock Ψ_θ
+  Push-forward through 𝑔≻ at 𝜍∼
 
 ==== builders forward builder: wiring ====
 inputs: port:measure:arvl
@@ -420,19 +420,19 @@ dcsn_to_cntn
     inside:
         inputs: port:measure:dcsn
         outputs: port:measure:cntn
-        dcsn_to_cntn:DistributionExtension:Ψ_θ [DistributionExtension]
+        dcsn_to_cntn:ShockDraw:Ψ_θ [ShockDraw]
             reads: port:measure:dcsn
-            writes: port:measure:dcsn:with-distribution:Ψ_θ
+            writes: port:measure:dcsn:with-shock:Ψ_θ
             refers to: port:distribution:Ψ_θ, port:function:dcsn:ς
         dcsn_to_cntn:Pushforward [Pushforward]
-            reads: port:measure:dcsn:with-distribution:Ψ_θ
+            reads: port:measure:dcsn:with-shock:Ψ_θ
             writes: port:measure:cntn
             refers to: port:g:dcsn_to_cntn, port:function:dcsn:ς
 
 ==== builders forward sub-builder: listing ====
-Push-forward through the law of motion 𝑔
-Extension of the measure by the distribution of Ψ_θ
-Push-forward through 𝑔 at 𝜍
+Push-forward through the law of motion 𝑔≺
+Draw of the shock Ψ_θ
+Push-forward through 𝑔≻ at 𝜍∼
 
 ==== builders forward sub-builder: wiring ====
 inputs: port:measure:arvl
@@ -441,12 +441,12 @@ arvl_to_dcsn:Pushforward [Pushforward]
     reads: port:measure:arvl
     writes: port:measure:dcsn
     refers to: port:g:arvl_to_dcsn
-dcsn_to_cntn:DistributionExtension:Ψ_θ [DistributionExtension]
+dcsn_to_cntn:ShockDraw:Ψ_θ [ShockDraw]
     reads: port:measure:dcsn
-    writes: port:measure:dcsn:with-distribution:Ψ_θ
+    writes: port:measure:dcsn:with-shock:Ψ_θ
     refers to: port:distribution:Ψ_θ, port:function:dcsn:ς
 dcsn_to_cntn:Pushforward [Pushforward]
-    reads: port:measure:dcsn:with-distribution:Ψ_θ
+    reads: port:measure:dcsn:with-shock:Ψ_θ
     writes: port:measure:cntn
     refers to: port:g:dcsn_to_cntn, port:function:dcsn:ς
 

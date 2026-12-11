@@ -58,7 +58,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from bellman.stage import elaborate_stage
+from bellman.stage import MakeStage, elaborate_stage
 from bellman.stage.representations import supports_equal
 
 FOLDER = Path(__file__).resolve().parents[1]
@@ -72,8 +72,6 @@ CALIBRATION = DECLARATION / "calibration" / "perfect_foresight.yml"
 
 # the four declared parameters, in the order the stage file declares them
 DECLARED = ("β", "ρ", "R", "Γ")
-# the key in `stage.builder` of each builder of the stage, by its block id
-BUILDERS = {"policy": "policy", "cntn_to_dcsn": ("cntn", "dcsn"), "dcsn_to_arvl": ("dcsn", "arvl")}
 
 
 # --- the stages ---
@@ -87,38 +85,45 @@ def source(path):
     return {"text": path.read_text(encoding="utf-8"), "origin": path.relative_to(ROOT).as_posix()}
 
 
+def stage_record():
+    """The source record of the stage file alone, as `load_stage` returns it,
+    with the origin that `source` gives: the record that `MakeStage` and
+    `elaborate_stage` take."""
+    return {"stage": source(STAGE), "calibration": {}, "settings": {}, "methods": []}
+
+
 def elaborated():
-    """The symbolic stage of the stage file, the first step of each route:
-    `elaborate`, with no methods, calibration or settings bound."""
-    return elaborate_stage(
-        {"stage": source(STAGE), "calibration": {}, "settings": {}, "methods": {}}
-    )
+    """The symbolic stage of the stage file alone, with no calibration,
+    methods or settings bound, whose own blocks `value_kernels` reads."""
+    return elaborate_stage(stage_record())
 
 
 def closed_form_stage(calibration=CALIBRATION):
-    """The stage bound from the folder's files by `elaborate → methodize →
-    calibrate → configure`: the addition `methods.bl`, which types
-    `!explicit` on the policy builder and on the two value builders, the
-    calibration, and an empty settings source, since the closed form reads
-    no setting. `calibration` is the folder's calibration file unless another
-    source is given, a path or a mapping as `calibrate` reads them."""
-    stage = elaborated()
-    stage.methodize(source(METHODS))
-    stage.calibrate(calibration)
-    stage.configure({"settings": {}})
+    """The stage bound from the folder's files by `MakeStage` and its three
+    layering steps, parameterization, methodization and settingization: the
+    calibration, the addition `methods.bl`, which types `!explicit` on the
+    policy builder and on the two value builders, and an empty settings
+    source, since the closed form reads no setting. `calibration` is the
+    folder's calibration file unless another source is given, a path or a
+    mapping as `bind` reads them."""
+    stage = MakeStage(stage_record())
+    stage.bind(calibration)
+    stage.bind(source(METHODS))
+    stage.bind({"settings": {}})
     return stage
 
 
 def gridded_stage(n_a, a_min, a_max, calibration=CALIBRATION):
-    """The stage bound from the replacing selection `methods.egm.bl` by
-    `elaborate → methodize → calibrate → configure`, with the calibration of
-    `closed_form_stage` unless another source is given, and the three
-    settings of the grid of savings, which the folder holds in no settings
-    file and which are supplied here."""
-    stage = elaborated()
-    stage.methodize(source(GRIDDED_METHODS))
-    stage.calibrate(calibration)
-    stage.configure({"settings": {"n_a": n_a, "a_min": a_min, "a_max": a_max}})
+    """The stage bound by `MakeStage` and its three layering steps,
+    parameterization, methodization and settingization: the calibration of
+    `closed_form_stage` unless another source is given, the replacing
+    selection `methods.egm.bl`, and the three settings of the grid of
+    savings, which the folder holds in no settings file and which are
+    supplied here."""
+    stage = MakeStage(stage_record())
+    stage.bind(calibration)
+    stage.bind(source(GRIDDED_METHODS))
+    stage.bind({"settings": {"n_a": n_a, "a_min": a_min, "a_max": a_max}})
     return stage
 
 
@@ -131,75 +136,39 @@ def parameters(stage):
 # --- the compiled kernels ---
 
 
-def _piece(record, key):
-    """The piece `key` of a builder's `kernels()` record."""
-    (found,) = [held for held in record.pieces if held.key == key]
-    return found
-
-
-def _call(found, values, named):
-    """The function of the piece `found` called with the arguments `named`,
-    a mapping from each argument's printed name to its value, followed by the
-    parameter values `values` in the piece's order. An argument the mapping
-    does not give is passed as NaN, so that a kernel that read it would give
-    a value that is not finite, which `_finite` refuses."""
-    arguments = [named.get(name, math.nan) for name in found.arguments]
-    return found.function(*arguments, *values)
-
-
-def _output_piece(record, key, name):
-    """The compiled expression for one named output of a primitive."""
-    found, = [part for identity, part in record.output_kernels[key].items()
-              if identity.field == name]
-    return found
+def _at(kernel, values):
+    """The function `func` of the kernel `kernel`, which takes its arguments
+    by position or by name, with the parameters it reads at the values that
+    the mapping `values` gives by name where one is given, and otherwise at
+    the values of the calibration its record holds."""
+    if values is None:
+        return kernel.func
+    bound = {name: values[name] for name in kernel.parameters}
+    return lambda *arguments, **named: kernel.func(*arguments, **named, **bound)
 
 
 def output_function(record, key, name, parameters=None):
-    """One output, with the record’s calibration or explicitly supplied parameters."""
-    found = _output_piece(record, key, name)
-    values = (found.parameter_values if parameters is None else
-              tuple(parameters[key] for key in found.parameters))
-    return lambda **named: _call(found, values, named)
-
-
-def kernel_function(record, key):
-    """One piece of a builder's `kernels()` record as a function of its
-    named arguments alone, `function(m=..., c=...)`, the values of the
-    parameters it reads bound from the record; an argument left out is one
-    the kernel does not read."""
-    found = _piece(record, key)
-    values = tuple(found.parameter_values)
-    return lambda **named: _call(found, values, named)
-
-
-def _declared_function(stage, record, key):
-    """One piece of a kernels record of `stage.declared`, which binds no
-    calibration, as a function of its named arguments alone, the values of
-    the parameters it reads taken from the calibration of `stage`."""
-    found = _piece(record, key)
-    values = tuple(stage.par[name].value for name in found.parameters)
-    return lambda **named: _call(found, values, named)
+    """The kernel of the one output `name` of the kernel `key` of a builder's
+    `kernels()` record, `record[key][name]`, as a function of the arguments
+    that this output reads, given by name, with the parameters it reads at
+    the record's calibration or, where `parameters` is given, at the values
+    that this mapping gives by name."""
+    return _at(record[key][name], parameters)
 
 
 def piece(record, key, values=None):
-    """One piece of a builder's `kernels()` record as a function of its
-    positional arguments alone, in the order of the piece's `arguments`, the
-    values of the parameters it reads bound from the record, or, for the
-    record of a declared builder, which holds no calibration, from `values`
-    by name."""
-    found = _piece(record, key)
-    bound = (
-        tuple(found.parameter_values)
-        if values is None
-        else tuple(values[name] for name in found.parameters)
-    )
-    return lambda *arguments: found.function(*arguments, *bound)
+    """The kernel `key` of a builder's `kernels()` record as a function of
+    its positional arguments, in the order of its `arguments`, with the
+    parameters it reads at the record's calibration or, for the record of a
+    declared builder, which holds no calibration, at the values that the
+    mapping `values` gives by name."""
+    return _at(record[key], values)
 
 
 def kernel_text(record, key):
-    """The Python text of one piece of a builder's `kernels()` record, as
-    the package writes it."""
-    return _piece(record, key).python
+    """The Python text of the kernel `key` of a builder's `kernels()`
+    record, `record[key].python`, as the package writes it."""
+    return record[key].python
 
 
 def _shown(number):
@@ -250,6 +219,13 @@ def _continuation(p, taken):
     return continuation
 
 
+def _inputs(stage, value, human_wealth):
+    """The continuation inputs of `stage` as `check_inputs` takes them: the
+    continuation value `value` and the incoming human wealth
+    `human_wealth`, each under the function reading of its variable."""
+    return {stage.cntn["V"].func: value, stage.cntn["h"].func: human_wealth}
+
+
 def stationary_inputs(stage):
     """Finite stationary human wealth and an initial CRRA continuation value.
 
@@ -264,7 +240,7 @@ def stationary_inputs(stage):
     if not ratio < 1:
         raise ValueError("Stationary finite human wealth requires Γ < R; use gridded_step with supplied finite inputs.")
     taken = 1 / (1 - ratio) - 1
-    return {"V[>]": _continuation(p, taken), "h[>]": taken}
+    return _inputs(stage, _continuation(p, taken), taken)
 
 
 def gridded_step(stage, inputs, continuation_marginal):
@@ -276,29 +252,28 @@ def gridded_step(stage, inputs, continuation_marginal):
     """
     conditions = stage.check_inputs(inputs)
     grid, savings = _realized(stage, "policy", inputs=inputs)
-    limit = -float(inputs["h[>]"])
+    limit = -float(inputs[stage.cntn["h"].func])
     _above(savings, limit, "a", "continuation value")
     marginal = _finite("continuation marginal value", continuation_marginal(savings))
     if np.any(marginal <= 0):
         raise ValueError("The continuation marginal value must be positive for the inverse Euler equation.")
-    policy_record = stage.builder.policy.kernels(inputs=inputs)
-    candidate = kernel_function(policy_record, "g_cntn_to_dcsn:Aggregation")
-    consumption, resources = candidate(a=savings, **{"D_{a}(V≻)": marginal})
+    candidate = stage.builder["policy"].kernels(inputs=inputs)["g_cntn_to_dcsn:Aggregation"].func
+    consumption, resources = candidate(a=savings, **{"D_{a}V≻": marginal})
     _finite("candidate consumption", consumption)
     _finite("endogenous resources", resources)
     if not np.all((consumption > 0) & (consumption < resources - limit)):
         raise ValueError("The endogenous-grid pairs violate the authored strict feasible set.")
     policy = Linear(resources, consumption, "m")
-    decision = stage.builder["cntn", "dcsn"].kernels(inputs=inputs)
-    arrival = stage.builder["dcsn", "arvl"].kernels(inputs=inputs)
+    decision = stage.builder["cntn_to_dcsn"].kernels(inputs=inputs)
+    arrival = stage.builder["dcsn_to_arvl"].kernels(inputs=inputs)
     value = output_function(decision, "Aggregation", "V")
-    h = output_function(decision, "Aggregation", "h")(**{"h≻": inputs["h[>]"]})
-    sent = output_function(arrival, "Aggregation", "h")(h=h)
+    h = output_function(decision, "Aggregation", "h")(**{"h≻": inputs[stage.cntn["h"].func]})
+    sent = output_function(arrival, "Aggregation", "h")(**{"h∼": h})
     return SimpleNamespace(
         inputs=inputs, input_conditions=conditions, grid=grid,
         knots=resources, consumption=consumption, policy=policy,
-        value=_finite("decision value", value(m=resources, c=consumption,
-                    **{"V≻": inputs["V[>]"](savings)})),
+        value=_finite("decision value", value(c=consumption,
+                    **{"V≻": inputs[stage.cntn["V"].func](savings)})),
         h=float(h), sent_h=float(sent), limit=limit,
     )
 
@@ -317,15 +292,15 @@ def closed_form(stage):
     where total wealth is not positive, and a result that is not finite."""
     q, κ, h, L = (stage.par[name].value for name in ("q", "κ", "h_lim", "L_lim"))
     # The checker does not evaluate the callable. Its evaluator is constructed below.
-    inputs = {"V[>]": lambda a: form.arrival_value(a), "h[>]": h - 1}
+    inputs = _inputs(stage, lambda a: form.arrival_value(a), h - 1)
     conditions = stage.check_inputs(inputs)
-    consumption = kernel_function(stage.builder.policy.kernels(inputs=inputs), "consumption:Aggregation")
-    decision_record = stage.builder["cntn", "dcsn"].kernels(inputs=inputs)
-    arrival_record = stage.builder["dcsn", "arvl"].kernels(inputs=inputs)
+    consumption = stage.builder["policy"].kernels(inputs=inputs)["consumption:Aggregation"].func
+    decision_record = stage.builder["cntn_to_dcsn"].kernels(inputs=inputs)
+    arrival_record = stage.builder["dcsn_to_arvl"].kernels(inputs=inputs)
     decision = output_function(decision_record, "Aggregation", "V")
-    decision_marginal = kernel_function(decision_record, "marginal:Derivative:1")
+    decision_marginal = decision_record["marginal:Derivative:1"].func
     arrival = output_function(arrival_record, "Aggregation", "V")
-    arrival_marginal = kernel_function(arrival_record, "arrival_marginal:Derivative:1")
+    arrival_marginal = arrival_record["arrival_marginal:Derivative:1"].func
     form = SimpleNamespace(
         inputs=inputs,
         input_conditions=conditions,
@@ -357,30 +332,32 @@ def closed_form(stage):
 
 def value_kernels(stage):
     """The compiled kernels of the stage file's own blocks that the Bellman
-    equation reads, as `stage.declared` builds them, each called at the
-    values the calibration of `stage` binds to the parameters it reads: the
+    equation reads, as the stage file alone builds them (`elaborated`), each
+    called at the values the calibration of `stage` binds to the parameters
+    it reads: the
     law of motion of savings `savings(m, c) = m - c`, the decision value's
     aggregation `decision_value(V≻, m, c) = 𝑢(c) + βV≻`, the law of motion of
     resources `resources(k) = Rk/Γ + 1` and the arrival value's aggregation
-    `arrival_value(V, k) = Γ^(1-ρ)V`. Under `!explicit` the operative value
-    builders hold the closed form, so the stage file's equations are read
-    from the declared builders, which methods do not change."""
+    `arrival_value(V, k) = Γ^(1-ρ)V`. Under `!explicit` the value builders
+    of `stage` hold the closed form, so the stage file's equations are read
+    from the builders of the stage file alone."""
     inputs = stationary_inputs(stage)
     conditions = stage.check_inputs(inputs)
-    decision = stage.declared["cntn", "dcsn"].kernels(inputs=inputs)
-    arrival = stage.declared["dcsn", "arvl"].kernels(inputs=inputs)
-    savings = _declared_function(stage, decision, "Pullback")
+    declared = elaborated()
+    decision = declared.builder["cntn", "dcsn"].kernels(inputs=inputs)
+    arrival = declared.builder["dcsn", "arvl"].kernels(inputs=inputs)
+    savings = piece(decision, "Pullback", parameters(stage))
     aggregation = output_function(decision, "Aggregation", "V", parameters(stage))
-    resources = _declared_function(stage, arrival, "Pullback")
+    resources = piece(arrival, "Pullback", parameters(stage))
     normalization = output_function(arrival, "Aggregation", "V", parameters(stage))
+    # the value of each aggregation reads the continuation value and not the
+    # state: 𝑢(c) + βV≻ reads no m, and Γ^(1-ρ)V reads no k
     return SimpleNamespace(
         input_conditions=conditions,
         savings=lambda m, c: savings(m=m, c=c),
-        decision_value=lambda continuation, m, c: aggregation(
-            **{"V≻": continuation, "m": m, "c": c}
-        ),
+        decision_value=lambda continuation, m, c: aggregation(**{"V≻": continuation}, c=c),
         resources=lambda k: resources(k=k),
-        arrival_value=lambda value, k: normalization(V=value, k=k),
+        arrival_value=lambda value, k: normalization(**{"V∼": value}),
     )
 
 
@@ -900,7 +877,7 @@ def _exact_grid(stage, address, inputs=None):
     exact points, before any conversion."""
     inputs = stationary_inputs(stage) if inputs is None else inputs
     stage.check_inputs(inputs)
-    record = stage.builder[BUILDERS[address.split(".", 1)[0]]].kernels(inputs=inputs)
+    record = stage.builder[address.split(".", 1)[0]].kernels(inputs=inputs)
     grid = (record.grids or {}).get(address)
     if grid is None:
         raise ValueError(f"the place {address!r} has no realized grid at the bound settings")
@@ -1024,11 +1001,11 @@ def gridded_route(stage, tolerance=1e-12, iterations=10_000, initial=None):
     consumption function and the change of human wealth both fall below
     `tolerance` with every saving of the grid in use.
     The stage file declares the return impatience condition as the upper
-    bound of the discount factor and as the set (0, 1) of q, and `calibrate`
-    refuses a calibration that breaks either; the route checks q all the
-    same, since it reads q from the stage it is given, and under a
-    definition of q without that set a discount factor one rounding step
-    below the bound binds with q computed as one.
+    bound of the discount factor and as the set (0, 1) of q, and
+    parameterization refuses a calibration that breaks either; the route
+    checks q all the same, since it reads q from the stage it is given, and
+    under a definition of q without that set a discount factor one rounding
+    step below the bound binds with q computed as one.
 
     Returns the pairs of the fixed point, `knots` and `consumption`, their
     Linear evaluator `policy`, the number of iterations, the last change,
@@ -1042,7 +1019,7 @@ def gridded_route(stage, tolerance=1e-12, iterations=10_000, initial=None):
     feasible, and each use reported by a warning that counts the
     interpolated and the extended points."""
     limiting = stationary_inputs(stage)
-    q, limit = stage.par["q"].value, -limiting["h[>]"]
+    q, limit = stage.par["q"].value, -limiting[stage.cntn["h"].func]
     if not q < 1:
         raise ValueError(
             f"the return patience factor q = (βR)^(1/ρ)/R is {q!r} at the calibration, and the "
@@ -1061,15 +1038,15 @@ def gridded_route(stage, tolerance=1e-12, iterations=10_000, initial=None):
     # the last period takes in no human wealth; each step after the first
     # takes in what the step after it hands back
     p, taken = parameters(stage), 0.0
-    inputs = {"V[>]": _continuation(p, taken), "h[>]": taken}
+    inputs = _inputs(stage, _continuation(p, taken), taken)
     conditions = stage.check_inputs(inputs)
-    candidate = kernel_function(stage.builder.policy.kernels(inputs=inputs), "g_cntn_to_dcsn:Aggregation")
-    decision = stage.builder["cntn", "dcsn"].kernels(inputs=inputs)
-    envelope = kernel_function(decision, "marginal:Derivative:1")
+    candidate = stage.builder["policy"].kernels(inputs=inputs)["g_cntn_to_dcsn:Aggregation"].func
+    decision = stage.builder["cntn_to_dcsn"].kernels(inputs=inputs)
+    envelope = decision["marginal:Derivative:1"].func
     human = output_function(decision, "Aggregation", "h")
-    arrival = stage.builder["dcsn", "arvl"].kernels(inputs=inputs)
-    marginal = kernel_function(arrival, "marginal:Derivative:1")
-    resources = kernel_function(arrival, "Pullback")
+    arrival = stage.builder["dcsn_to_arvl"].kernels(inputs=inputs)
+    marginal = arrival["marginal:Derivative:1"].func
+    resources = arrival["Pullback"].func
     handing = output_function(arrival, "Aggregation", "h")
     L = -taken
     first = every_saving[every_saving > L]
@@ -1080,7 +1057,7 @@ def gridded_route(stage, tolerance=1e-12, iterations=10_000, initial=None):
         # the step after this one has h = 1 + h[>] and hands back
         # h[<] = h*Γ/R, by the stage's compiled lines; that is this step's
         # h[>], and its natural borrowing limit is L = -h[>]
-        handed = float(handing(h=float(human(**{"h≻": taken}))))
+        handed = float(handing(**{"h∼": float(human(**{"h≻": taken}))}))
         moved, taken = abs(handed - taken), handed
         before, L = L, -taken
         _finite(f"the natural borrowing limit L at iteration {count}", L)
@@ -1096,9 +1073,11 @@ def gridded_route(stage, tolerance=1e-12, iterations=10_000, initial=None):
         # not finite, so NumPy's warnings of overflow and of division by zero
         # are silenced here
         with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
-            decision_marginal = envelope(m=m_next, c=found.values)
-            continuation = marginal(k=savings, **{"D_{m}(V)": decision_marginal})
-            c_end, m_end = candidate(a=savings, **{"D_{a}(V≻)": continuation})
+            # the envelope line D_{m}V = 𝑑𝑢(c) reads c, and the arrival
+            # derivative line reads the decision marginal value alone
+            decision_marginal = envelope(c=found.values)
+            continuation = marginal(**{"D_{m}V∼": decision_marginal})
+            c_end, m_end = candidate(a=savings, **{"D_{a}V≻": continuation})
         _finite(f"the marginal value at iteration {count}", continuation)
         _finite(f"the candidate consumption at iteration {count}", c_end)
         _finite(f"the endogenous grid at iteration {count}", m_end)
@@ -1129,7 +1108,7 @@ def gridded_route(stage, tolerance=1e-12, iterations=10_000, initial=None):
             "pairs are not a fixed point"
         )
     extension = EndpointSecant(L)
-    inputs = {"V[>]": _continuation(p, taken), "h[>]": taken}
+    inputs = _inputs(stage, _continuation(p, taken), taken)
 
     def evaluate(m, extrapolate=False):
         m = np.asarray(m, dtype=float)

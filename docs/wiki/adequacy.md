@@ -37,7 +37,7 @@ Second compare the package computation with the reference approximation. Floatin
 
 ## Composition and iteration
 
-Exact agreement at compatible operation boundaries yields agreement of their composites. For approximate operations, composing individual approximations requires suitable stability or continuity estimates. Convergence of values need not imply convergence of selected policies, particularly at ties.
+Exact agreement of operations whose outputs and inputs match yields agreement of their composites. For approximate operations, composing individual approximations requires suitable stability or continuity estimates. Convergence of values need not imply convergence of selected policies, particularly at ties.
 
 To study repeated Bellman updates, use a theorem suited to the declared value space. A [[banach_contraction|contraction on a nonempty complete metric space]] has a unique fixed point and convergent exact iterates. Affine dependence on continuation value alone does not establish contraction, and nonlinear dependence does not preclude it. An order-preserving map on a complete lattice can have several fixed points. Existence, uniqueness and convergence therefore require separate hypotheses.
 

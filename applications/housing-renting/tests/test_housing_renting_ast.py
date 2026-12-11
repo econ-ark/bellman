@@ -7,8 +7,8 @@ addition that holds the stage's derivative line, the inverse Euler lines of
 the two consumption stages and the typing entries of their methods, of the
 owner's second addition `methods.vfi.bl`, and from the generated term constructors
 (`bellman.sym.terms`, generated from `dynspec_full.asdl`), not copied from
-their recorded encodings `*.ast.json` under
-`packages/bellman/tests/snapshot/corpus/housing-renting/`. Each file is parsed
+the JSON texts of their parsed terms that
+`packages/bellman/tests/snapshot/record.py` writes. Each file is parsed
 fresh through the Lark route (`stage.lark`, then the `ToAst` lowering) and the
 items under test are compared with their expectations. Runnable under pytest
 or directly:
@@ -221,7 +221,7 @@ def test_income_law_names_the_state_it_conditions_on():
 
 def test_tax_families_are_products_of_ten_sets():
     # The number of brackets is model content, so each family is declared with
-    # a product of that many sets and calibration accepts a list of ten values.
+    # a product of that many sets and parameterization accepts a list of ten values.
     check(TENURE.items[4],
           Declare(Declaration(Subject([Coordinate("a0_T", None, [])]),
                               [Domain(Product([Named("ℝ₊")] * 10))], None),

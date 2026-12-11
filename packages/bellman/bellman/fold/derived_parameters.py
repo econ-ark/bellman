@@ -1,51 +1,13 @@
-"""The derived parameters of a stage (AMD-MT-003, build contract §5).
+"""The derived parameters of a stage: the check of what a derived
+parameter's definition reads, and its evaluation.
 
 A derived parameter is a constant of the stage that a definition without
-arguments writes from the stage's parameters, `h := 1/(1 - Γ/R)`. Its
-definition reads declared parameters, finite numbers and other derived
-parameters, and it is formed by signs, sums, differences, products,
-quotients, powers, the two calls `log` and `exp` of one argument and the two
-calls `min` and `max` of one argument or more; its right side may be a
-conditional, `if test then a else b`, a definition by cases. The calibration
-supplies no value for it: its value is its definition evaluated at the values
-the calibration binds, after the derived parameters it reads. A definition may
-declare the set its value lies in, `q : (0,1) := (β*R)^(1/ρ)/R`, which the
-calibration judges at that value (`stage.calibration_requirements`;
-AMD-GRAM-005). A branch of a definition by cases written `inf` or `-inf`
-needs a declared set that holds that infinity, `h : ℝ_{+∞} := if Γ < R then
-1/(1 - Γ/R) else inf` (AMD-GRAM-006). Which definitions
-are derived parameters is decided by the outermost form of the right side
-(`typing.declarations.derived_parameter_body`), so that the typing walk and
-the fold read one rule; this module checks what a derived parameter's
-definition reads and evaluates it.
-
-- `derived_order` answers the derived parameters of a definitions table, each
-  after those it reads, and refuses at elaboration a definition that reads a
-  name other than a declared parameter or a derived parameter, that calls a
-  function other than `log`, `exp`, `min` or `max`, that calls one of the
-  four where the stage defines a function of that name, that writes any
-  other form, that writes an infinite branch its declared set cannot hold,
-  or that reaches itself through the derived parameters it reads.
-- `derived_value` evaluates one definition's term at numbers by the rules of
-  real arithmetic: a divisor is not zero; the argument of `log` is positive;
-  a power with an integer exponent is defined at every base but zero, where
-  the exponent is positive; a power with a noninteger exponent requires a
-  positive base; `min` and `max` are the least and the greatest of their
-  arguments, every one of which has a value; and every value is a finite
-  real number. A definition by cases, `if test then a else b`, takes the
-  value of the branch its test chooses, and the other branch is not
-  evaluated; a branch written `inf` or `-inf` gives that infinity, the one
-  value of a derived parameter that is no finite real number, as the float
-  `inf` or `-inf`. No arithmetic of infinities is defined: a term that
-  reads a name valued at an infinity has no value. A value that a
-  floating-point operation rounds to zero satisfies no requirement of a
-  positive number.
-- `derived_values` answers the value of every derived parameter of a stage at
-  the calibration values and refuses, at the definition whose arithmetic
-  fails, a calibration at which a definition has no value.
-
-The refusals are made under the rule `derived-parameter`.
-"""
+arguments writes from the stage's parameters, `h := 1/(1 - Γ/R)`. The
+calibration supplies no value for it: its value is its definition evaluated
+at the values the calibration binds, after the derived parameters it reads.
+Which definitions are derived parameters is decided by the outermost form of
+the right side (`typing.declarations.derived_parameter_body`), so that the
+typing walk and the fold read one rule."""
 
 from __future__ import annotations
 
@@ -55,6 +17,7 @@ import operator
 from collections.abc import Mapping
 from typing import NamedTuple
 
+from bellman.native.versions import stored
 from bellman.refusals import construction_error
 from bellman.syntax import terms as T
 from bellman.syntax.lower import span_at
@@ -149,8 +112,7 @@ def derived_order(definitions, spans=None):
 
 def _kinds(records):
     """The kind of each name of the definitions table that no derived
-    parameter's definition may read, as `derived_parameter_fault` names it: a
-    setting, a set, a function, a correspondence, a shock or a multiplier."""
+    parameter's definition may read, as `derived_parameter_fault` names it."""
     kinds = {
         "setting": "setting",
         "set": "set",
@@ -171,8 +133,7 @@ def _kinds(records):
 
 def _refusal(definition, message, write, spans):
     """The refusal under `derived-parameter` of one derived parameter's
-    definition, positioned at its text where `spans` holds it and named by
-    its file position."""
+    definition, positioned at its text where `spans` holds it."""
     return construction_error(
         message,
         stage=definition.identity.stage,
@@ -262,11 +223,8 @@ def _evaluated(term, values):
 
 
 def _conditional(term, values):
-    """The value of a definition by cases: the two sides of its test are
-    evaluated and compared, and the branch the test chooses is evaluated
-    alone. A branch written `inf` or `-inf` gives that infinity. A side that
-    floating point rounded to zero from a nonzero result decides no
-    comparison, and the definition then has no value."""
+    """The value of a definition by cases: the branch its test chooses,
+    evaluated alone, or the infinity of a branch written `inf` or `-inf`."""
     test = term.test
     left, right = _evaluated(test.left, values), _evaluated(test.right, values)
     for side, value in ((test.left, left), (test.right, right)):
@@ -307,9 +265,8 @@ def _arithmetic(term, left, right, values):
 
 
 def _power(term, base, exponent, values):
-    """The value of a power: with an integer exponent at every base but zero,
-    where the exponent is positive, and with a noninteger exponent at a
-    positive base."""
+    """The value of a power: at a positive base for a noninteger exponent,
+    and at every base for an integer one, zero only for a positive one."""
     b, e = base.number, exponent.number
     written = f"the power `{to_source(term)}` has the base {b!r}{_by_underflow(base)}"
     if not e.is_integer() and not b > 0:
@@ -357,9 +314,7 @@ def _elementary(term, argument, values):
 
 def _extremum(term, arguments):
     """The value of `min` or `max`: the least or the greatest of the
-    arguments' numbers. It is a zero by underflow where an argument that
-    equals it is one, since the result that floating point rounded to zero
-    may be the least or the greatest."""
+    arguments' numbers."""
     number = (min if term.fun == "min" else max)(argument.number for argument in arguments)
     return _Value(
         number,
@@ -447,13 +402,13 @@ def derived_values(stage, values):
     the operation that fails and the numbers it reads, so that the failure
     of a derived parameter another one reads is reported at its own
     definition."""
-    order = derived_order(stage.definitions)
+    order = derived_order(stored(stage, "definitions"))
     found = {}
     for definition in order:
         found[definition.identity.field] = derived_value_of(stage, definition, {**values, **found})
     return {
         d.identity.field: found[d.identity.field]
-        for d in stage.definitions.values()
+        for d in stored(stage, "definitions").values()
         if d.kind == "derived_parameter"
     }
 

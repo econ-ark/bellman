@@ -1,19 +1,6 @@
 """The forward record of one period: what each forward builder of the period
 needs and what it gives, as plain data that refers to no stage.
 
-`forward_record` reads a period of elaborated stages and answers a
-`ForwardRecord`. For each forward builder, in the order the builders are
-applied, a `ForwardStep` names the state fields the builder reads from the
-measure that reaches it, each shock it draws with the law the stage declares
-(`ForwardShock`), each control with the states its policy is read at
-(`ForwardControl`), the law of motion as the function `compile_kernel()`
-answers with its parameters and their values, and the state fields of the
-measure it gives. The record then holds the joins within the period, the
-state fields at which a measure enters and leaves the period, and, where an
-inter-period mapping is given, the joins it makes: to another period, or to
-the period itself, which is the reading under which one period's forward map
-has a fixed point.
-
 The record states the needs; it supplies none of them. A numerical forward
 step needs, besides the record, nodes and weights for the shocks of each
 builder and a function for each control, which the code that solved the
@@ -25,14 +12,14 @@ from __future__ import annotations
 
 from collections import namedtuple
 
-from bellman.distributions.families import numeric_value
+from bellman.distributions.families import law_tree, numeric_value
 from bellman.factory.joins import forward_order, inter_period_joins, period_joins
 from bellman.fold.stage_fold import stage_blocks_of
 from bellman.fold.wire_terms import term_nodes
+from bellman.stage.kernel_records import coordinate_name
 from bellman.stage.stage_answers import entry_perch, parameters_of
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import PERCH_MARK
 
 # the two forward builders of a stage, by the ordered pair of perches each joins
 _FORWARD_PAIRS = (("arvl", "dcsn"), ("dcsn", "cntn"))
@@ -41,7 +28,8 @@ _FORWARD_PAIRS = (("arvl", "dcsn"), ("dcsn", "cntn"))
 class ForwardShock(
     namedtuple(
         "ForwardShock",
-        "name set law family arguments argument_values parameters parameter_values jointly given",
+        "name set law family arguments argument_values parameters parameter_values jointly given "
+        "tree",
     )
 ):
     """One shock a forward builder draws, as the stage declares it.
@@ -59,7 +47,9 @@ class ForwardShock(
     stage with no calibration. `jointly` names the shocks the one declaration draws
     together, this shock among them, in the declaration's order. `given`
     names the states, controls and shocks the law reads, empty for a law that
-    reads none."""
+    reads none. `tree` is the tree of the law (`law_tree`), at the values of
+    the parameters at the calibration, or at no values on a stage with no
+    calibration; None for a right side that is no law expression."""
 
     __slots__ = ()
 
@@ -89,8 +79,8 @@ class ForwardStep(
     draws, in declared order; `controls` one `ForwardControl` for each
     control it reads.
 
-    `function` is the law of motion, the function the push-forward's
-    `compile_kernel()` answers: it takes the values of `arguments` in order,
+    `function` is the law of motion, the function `func.compiled` of the
+    push-forward's kernel: it takes the values of `arguments` in order,
     then the value of each parameter `parameters` names,
     `step.function(*values, *step.parameter_values)`. `roles` says of each
     argument, in the same order, whether it is a `"state"`, a `"shock"` or a
@@ -233,14 +223,15 @@ def forward_record(period, inter_connector=None, *, to=None, address=None, file=
     the stage and the builder."""
     named, address = _name_of(period, address), "periods[?]" if address is None else address
     joins = period_joins(period, address, file)
+    order = forward_order(period, address, file)
     steps = []
-    for key in forward_order(period, address, file):
+    for key in order:
         steps.extend(_stage_steps(key, period["stages"][key]))
     joined = {tuple(join["to"]) for join in joins["joins"]}
     arrival = tuple(
         (key, identity.field, _set_text(sort))
-        for key in forward_order(period, address, file)
-        for identity, sort in period["stages"][key].fields().items()
+        for key in order
+        for identity, sort in period["stages"][key].variables().items()
         if sort.role == "state"
         and identity.perch == entry_perch(period["stages"][key])
         and (key, identity.field) not in joined
@@ -276,9 +267,8 @@ def forward_record(period, inter_connector=None, *, to=None, address=None, file=
 
 
 def _name_of(period, address):
-    """The name by which a record names a period: its address in a trellis
-    where one is given, else the name the period carries, else the keys of
-    its stages."""
+    """The name by which a record names a period: `address` where given, else
+    the name the period carries, else the keys of its stages."""
     if address is not None:
         return address
     name = period.get("name")
@@ -297,7 +287,7 @@ def _continuation_set(stage, field):
     return next(
         (
             _set_text(sort)
-            for identity, sort in stage.fields().items()
+            for identity, sort in stage.variables().items()
             if sort.role == "state" and identity.perch == "cntn" and identity.field == field
         ),
         None,
@@ -307,16 +297,17 @@ def _continuation_set(stage, field):
 def _stage_steps(key, stage):
     """The `ForwardStep` of each forward builder the stage holds, the arrival
     builder first."""
-    fields = stage.fields()
+    fields = stage.variables()
     edges = stage_blocks_of(stage).edges
+    held = parameters_of(stage)
     # every parameter's value at the calibration, a derived parameter's among
     # them; None on a stage with no calibration
     values = (
         None
         if stage.bindings.calibration is None
-        else {name: record.value for name, record in parameters_of(stage).items()}
+        else {name: record.value for name, record in held.items()}
     )
-    declared = frozenset(parameters_of(stage))
+    declared = frozenset(held)
     decision_states = tuple(
         identity.field
         for identity, sort in fields.items()
@@ -339,15 +330,13 @@ def _stage_steps(key, stage):
         name = kernels.builder
         laws = [piece for piece in kernels.pieces if piece.kind == "Pushforward"]
         others = [
-            piece.relative_name
-            for piece in kernels.pieces
-            if piece.kind not in ("Pushforward", "DistributionExtension")
+            piece.key for piece in kernels.pieces if piece.kind not in ("Pushforward", "ShockDraw")
         ]
-        if len(laws) != 1 or laws[0].function is None or others:
+        if len(laws) != 1 or laws[0].python is None or others:
             raise ValueError(
                 f"stage {stage.name!r} at key {key!r}: the forward builder {name!r} is not one "
                 "push-forward with an explicit function after the extensions by its shocks; its "
-                f"pieces are {', '.join(piece.relative_name for piece in kernels.pieces)}. A "
+                f"pieces are {', '.join(map(str, (piece.key for piece in kernels.pieces)))}. A "
                 "forward record holds no builder with a sub-builder, a branch or a law of motion "
                 "that has no explicit function"
             )
@@ -355,7 +344,10 @@ def _stage_steps(key, stage):
         edge = edges.get(name)
         base = () if edge is None else edge.base
         drawn = () if edge is None else edge.shocks
-        roles_by_name = {identity.stem: fields[identity].role for identity in base}
+        # an argument is named as the law of motion names it (`_spellings`)
+        roles_by_name = {
+            name: fields[identity].role for identity in base for name in _spellings(identity)
+        }
         roles_by_name.update({shock: "shock" for shock in drawn})
         unknown = [argument for argument in law.arguments if argument not in roles_by_name]
         if unknown:
@@ -377,7 +369,7 @@ def _stage_steps(key, stage):
                     for i in base
                     if fields[i].role == "control"
                 ),
-                function=law.function,
+                function=law.func.compiled,
                 arguments=law.arguments,
                 roles=roles,
                 outputs=law.outputs,
@@ -397,8 +389,7 @@ def _stage_steps(key, stage):
 
 def _shocks(edge, fields, values, declared):
     """One `ForwardShock` for each shock the edge draws, in declared order;
-    `values` maps each parameter to its value at the calibration, or is
-    None, and `declared` holds the names of the stage's parameters."""
+    `values` maps each parameter to its value at the calibration or is None."""
     if edge is None:
         return ()
     sets = {
@@ -433,19 +424,29 @@ def _shocks(edge, fields, values, declared):
                 parameter_values=None if values is None else tuple(values[name] for name in read),
                 jointly=tuple(owner.subjects),
                 given=tuple(str(argument) for argument in owner.arguments),
+                tree=law_tree(owner.term, values),
             )
         )
     return tuple(shocks)
 
 
+def _spellings(identity):
+    """The names a coordinate carries in a law of motion: its bare name, `a`,
+    and its name with the mark of its perch, `m∼` beside `m≻`, which it
+    carries where another coordinate of the law has the same name
+    (`coordinate_name`). The second is the name that a kernel gives two
+    coordinates of one name, and no earlier spelling."""
+    return (coordinate_name(identity), coordinate_name(identity, {identity.field}))
+
+
 def _written_fields(stage, key, builder, target, outputs, fields):
-    """The state field of the target perch each output of a law of motion
-    is, in the outputs' order: an output is printed as its field with the
-    mark of its perch, `a≻`."""
+    """The state field of the target perch each of `outputs` is, in order;
+    an output is named as the law of motion names it (`_spellings`)."""
     printed = {
-        identity.field + PERCH_MARK.get(identity.perch, ""): identity.field
+        name: identity.field
         for identity, sort in fields.items()
         if sort.role == "state" and identity.perch == target
+        for name in _spellings(identity)
     }
     missing = [output for output in outputs if output not in printed]
     if missing:

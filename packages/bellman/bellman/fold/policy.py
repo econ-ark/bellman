@@ -1,34 +1,12 @@
-"""The fold of the policy block (AMD-SG-008 §7).
+"""The fold of the policy block.
 
 The rows of the policy builder carry the standard kinds of the constituent
 operations and no other: `Pullback`, `Aggregation`, `Expectation`,
 `Evaluation` and `Argmax`. A row's kind names the operator its rule applies,
 its outputs are the fields its line defines, and a row whose rule holds its
-outputs on both sides keeps them as its unknowns.
-
-An operative `argmax` line forms the rows of its objective, the pullbacks,
-the expectations and the `Aggregation` that write it, and one `Argmax` row
-whose rule is the maximization statement and whose output is the policy. A
-relational line forms one `Aggregation` whose rule is its relation: an
-inequality or a complementarity on a named field with its clause, the
-candidate line of `cons.bl`; a system of candidate statements, the relation of
-its members in their candidates; a `solve` line, its residual system with the
-line's outputs as the unknowns, the joint solve of `adjuster_cons.bl`. The
-candidate's row holds its clause among its equations and the explicit side as
-its map, and the rows are the same with or without the clause: the set of
-values the clause admits at each point, and the reading of a solve's residual
-against such a candidate, `c − c[>]`, as the membership `c ∈ 𝑐≻(…)`, are read
-from these rows by the queries of `stage/defining_expressions.py`, the wires
-that carry a set of values being `graphs/wire_sorts.correspondence_wires`.
-The line that identifies an output of the block with the fields its lines
-define at the continuation perch, `c = c[>]`, forms one `Pullback`, the
-output pulled back along the coordinate functions those lines define and
-equated to the line's right side. Adjacent explicit lines on the continuation
-grid are one `Aggregation` of the functions they read there. A line whose id
-is dotted, `optimality.euler`, states a property of the line `optimality`: it
-forms no row, and the row of that line holds it. `candidate_systems` groups
-the candidate statements of a block into the systems the header's order
-states (AMD-SG-035 §5).
+outputs on both sides keeps them as its unknowns. The rows are the same with
+or without a clause: the queries of `stage/defining_expressions.py` read
+from them the set of values the clause admits at each point.
 """
 
 from __future__ import annotations
@@ -73,7 +51,6 @@ from bellman.fold.wire_terms import (
     names_no_field,
     nodes_outside_expectations,
     right_side,
-    statement_core,
     substitute_wires,
     symbol_occurrences,
     term_nodes,
@@ -81,9 +58,7 @@ from bellman.fold.wire_terms import (
     wires_read,
 )
 from bellman.native.identity import Identity
-from bellman.refusals import ConstructionError
 from bellman.syntax import terms as T
-from bellman.syntax.source import to_source
 from bellman.syntax.vocabulary import ALIAS, DOC, NODE, OUTPUT_LINE, VALUE_ROLES
 from bellman.typing.line_unknowns import (
     candidates_of_statement,
@@ -94,7 +69,7 @@ from bellman.typing.line_unknowns import (
 
 
 def fold_policy_block(plan, name, records, dom, cod, obligations, transition=None) -> BlockRows:
-    """The rows of the policy builder (AMD-SG-008 §7) at the primitive and the
+    """The rows of the policy builder at the primitive and the
     sub-builder grain.
 
     Each objective or residual is constructed before the row that chooses
@@ -138,8 +113,7 @@ def fold_policy_block(plan, name, records, dom, cod, obligations, transition=Non
     properties = property_owners(r.address for r in records)
     operative = tuple(r for r in records if r.address not in properties)
     lines = tuple(
-        BlockLine(address=r.address, role=r.role, core=statement_core(plan.items[r.address]))
-        for r in operative
+        BlockLine(address=r.address, role=r.role, core=plan.items[r.address]) for r in operative
     )
     by_spelling = {defined_name(line.core): line for line in lines if line.role == ALIAS}
     block = backward_block(
@@ -161,7 +135,6 @@ def fold_policy_block(plan, name, records, dom, cod, obligations, transition=Non
         if names_no_field(entry.core):
             # an inequality whose left side is not a name states a relation and
             # no equation, and no operator of the builder realizes it
-            # (AMD-SG-017 §§1, 5.6)
             _flush(block, acc, pending)
             continue
         _check_system(block, record.address, system)
@@ -195,11 +168,8 @@ def fold_policy_block(plan, name, records, dom, cod, obligations, transition=Non
 
 
 def _policy_seeds(ctx, name, lines):
-    """The owner of the slice that folds each line of the policy builder that
-    seeds a slice: a choice, a solve or the identification is folded in the
-    slice of the edge, the builder's own; a perch-marked line or a relation in
-    a slice of its own, its address; a local name nowhere of its own, since it
-    is folded where it is read."""
+    """The owner of the slice that folds each seeding line: the builder `name`
+    for an output line, else its own address; a local name seeds none."""
     seeds = {}
     for address, role, core in lines:
         if role in (NODE, DOC):
@@ -214,15 +184,8 @@ def _policy_seeds(ctx, name, lines):
 
 
 def _forms_no_row(record, system, held) -> bool:
-    """Whether a policy line forms no row of its own: a line marked `!doc`,
-    which declares what the construction is to reach and which the builder
-    holds as the condition on its constructed output (AMD-SG-034 §3
-    `declared`, §11 item 1); a later statement of a system, whose row stands at
-    the address of the system's first statement and carries every member's
-    equation; and a candidate statement with no candidate, which determines
-    nothing the block must supply, so that no operator realizes it, it is
-    retained on the initial diagram and records retained-relation
-    (AMD-SG-017 §§1, 5.6)."""
+    """Whether a policy line forms no row of its own: a `!doc` line, a later
+    statement of a system, or a candidate statement with no candidate."""
     return (
         record.role == DOC
         or (system is None and record.address in held)
@@ -232,8 +195,7 @@ def _forms_no_row(record, system, held) -> bool:
 
 def _check_system(block, address, system):
     """The check that a system of implicit statements has exactly as many
-    statements as unknowns, the condition under which it is constructed; a
-    refusal otherwise."""
+    statements as unknowns; a refusal otherwise."""
     if system is not None and len(system.addresses) != len(system.unknowns):
         spelled = ", ".join(i.field for i in system.unknowns)
         listed = ", ".join(system.addresses)
@@ -257,9 +219,7 @@ def _check_system(block, address, system):
 
 def _solves(record, core, system, targets, cod) -> bool:
     """Whether a policy line chooses, solves or identifies an output, and so
-    forms its row by `_output_rows`: its right side is an `argmax` or a
-    `solve`, it states a system of candidate statements, it records a
-    `solve`, or it defines an output of the block."""
+    forms its row by `_output_rows`."""
     return (
         _choice(core) is not None
         or system is not None
@@ -270,16 +230,7 @@ def _solves(record, core, system, targets, cod) -> bool:
 
 def _explicit_output(block, core, targets) -> bool:
     """Whether a policy line defines an output of the block as an explicit
-    function of the states of the block's output perch, the parameters, the
-    derived parameters and the local names its other lines define: an
-    equation with one plain name on its left, that output, whose right side
-    applies no operator and reads no value and no field at another perch
-    (AMD-MT-003 build contract §5). A derived parameter is passed over with
-    the functions, among which `StageNames.function_names` holds it.
-    Such a line, the solution of the problem written as an expression,
-    `c = κ*(m - L)`, is one of the adjacent explicit lines whose G is its
-    expression (`_explicit_lines_aggregation`), and not the `Pullback` of
-    an identification, which reads a field at the continuation perch."""
+    function of the output perch's states, the parameters and local names."""
     ctx = block.ctx
     if not _explicit(core, targets) or targets[0] not in block.cod:
         return False
@@ -288,6 +239,8 @@ def _explicit_output(block, core, targets) -> bool:
     for name, side in symbol_occurrences(right_side(core)):
         if side is not None:
             return False
+        # a derived parameter is passed over with the functions, among which
+        # `StageNames.function_names` holds it
         if name in ctx.function_names or name in ("inf", "∞"):
             continue
         local = block.by_spelling.get((name, None))
@@ -320,26 +273,8 @@ def _flush(block, acc, pending):
 
 
 def _output_rows(block, acc, edge, record, system, targets, entries, transition, decision):
-    """The rows of a line that chooses, solves or identifies an output of the
-    block, constructed in the slice of the decision edge, or in a slice of its
-    own for a `!node` line, whose computed functions the node's evaluation
-    then names. Each row holds the fields it determines as its unknowns and
-    reads, beside what its rule reads, the coordinate functions the block's
-    lines define at the continuation perch.
-
-    An operative `argmax` forms the rows of its complete objective and one
-    `Argmax` row, whose rule is the maximization statement and whose map is
-    the objective. A `solve` line forms one `Aggregation`, whose map is its
-    residuals and whose rule is the residual system in the line's outputs, and
-    no row of its own for the residuals. A system of candidate statements forms
-    the pullbacks and expectations its members read and one `Aggregation`,
-    whose rule is the relation of its members in their candidates and which
-    has no map, since no member writes a candidate explicitly, and so
-    references its statements and no G. Every other line
-    that defines an output of the block, the identification `c = c[>]`, forms
-    one `Pullback`, the output pulled back along the coordinate functions and
-    equated to the line's right side, which references the block's G, since
-    the lines of that G define those functions."""
+    """The rows of a line that chooses, solves or identifies an output, in the
+    slice of the decision edge or, for a `!node` line, a slice of its own."""
     ctx, address = block.ctx, record.address
     choice = _choice(entries[address].core)
     env = Slice(address, address, block.domain) if record.role == NODE else edge
@@ -441,11 +376,8 @@ def _output_rows(block, acc, edge, record, system, targets, entries, transition,
 
 
 def _coordinate_wires(ctx, acc, mentioned):
-    """The coordinate functions the block's lines define at the continuation
-    perch that a row reads beside the wires `mentioned`: the wire of each
-    state a perch-marked line defines, `m_d[>](·)`, through which a policy on
-    the decision states is related to its candidate on the continuation
-    states (AMD-SG-035 §3)."""
+    """The coordinate functions, the wire of each state a perch-marked line
+    defines, that a row reads beside the wires `mentioned`."""
     return tuple(
         w for f, w in acc.wires.items() if ctx.role_by_name(f) == "state" and w not in mentioned
     )
@@ -472,19 +404,10 @@ def _relation_row(
     references=_BLOCK_G,
     definition=_BLOCK_G,
 ):
-    """One `Aggregation` row whose rule is a relation in its outputs, which
-    it holds as its unknowns, appended to `acc.rows`: the lines at
-    `statements`, whose terms (`cores`) give its parameters and conditions,
-    read over the wires `inputs`, with the map `maps`, the explicit side of the
-    relation where its line writes one or the residuals of a `solve`. A row
-    with a map references the block's G and has it as its definition, the
-    defaults of `references` and `definition`, since the map is an explicit
-    function the lines of that G write; a row with no map, the relation of a
-    system of candidate statements, references its statements and has no
-    definition, since it holds no explicit function. The row records no
-    obligation that its lines define its outputs on their declared sets,
-    since a relation states a set of candidates and need not define one
-    function."""
+    """One `Aggregation` row, appended to `acc.rows`, whose rule is a relation
+    of the lines at `statements` in its outputs, held as its unknowns."""
+    # the row records no obligation that its lines define its outputs on their
+    # declared sets, since a relation states a set of candidates
     ctx = block.ctx
     acc.rows.append(
         OperatorRow(
@@ -509,10 +432,8 @@ def _relation_row(
 
 
 def _chosen(block, env, acc, choice, targets, address):
-    """What an `argmax` maximizes or a `solve` sets to zero, read with the
-    line's outputs in place of its unknowns and folded in the slice: the term
-    as the line writes it and its fold. The unknowns are checked against the
-    line's outputs, in number and in order."""
+    """What an `argmax` maximizes or a `solve` sets to zero, with the line's
+    outputs in place of its unknowns: the term and its fold in the slice."""
     ctx = block.ctx
     unknowns = tuple(s.var if isinstance(s, T.In) else s.name for s in choice.subs)
     if len(unknowns) != len(targets):
@@ -541,7 +462,7 @@ def _chosen(block, env, acc, choice, targets, address):
     # what the argmax maximizes: its one argument, or the tuple of its
     # arguments indexed by its binder; what a solve sets to zero: its
     # residuals
-    expression = _substitute_arguments(maximand(choice), bindings, ctx.stage_name, address)
+    expression = _substitute_arguments(maximand(choice), bindings)
     order = {id(node): n for n, node in enumerate(expectation_nodes(expression), 1)}
     folded = reduced_term(block, env, acc, expression, address, order)
     check_value_roles(block, acc, address, folded.term)
@@ -550,9 +471,8 @@ def _chosen(block, env, acc, choice, targets, address):
 
 
 def _objective(block, env, acc, expression, folded, address):
-    """The result wire of the complete objective an `argmax` chooses over:
-    the folded term's one bare result, or the result of the `Aggregation`
-    made for it."""
+    """The result wire of the objective an `argmax` chooses over: the folded
+    term's one bare result, or that of an `Aggregation` made for it."""
     if is_wire_symbol(folded.term):
         return folded.term.symbol.name
     result = Identity("Aggregation", address=address, mark="result")
@@ -576,9 +496,7 @@ def _objective(block, env, acc, expression, folded, address):
 
 def _residual_inputs(block, env, acc, cores, address):
     """The wires a residual or a declarative statement reads: the function
-    wires read outside the line's expectations, then the results of those
-    expectations, each constructed once in the slice under the conditional
-    distribution it selects."""
+    wires outside the line's expectations, then those expectations' results."""
     results = ()
     for member in cores:
         order = {id(node): n for n, node in enumerate(expectation_nodes(member), 1)}
@@ -594,17 +512,15 @@ def _residual_inputs(block, env, acc, cores, address):
 
 
 def _value_wires(block, env, acc, core):
-    """The function wires a residual or a declarative statement reads: the
-    wire `acc.wires` holds for a function a policy line defines, and, for a
-    value input of the perch the law of motion g produces, its composition
-    with g (AMD-SG-017 §5.7). A residual on the decision control is a
-    function of the decision states and the control, so the marginal value
-    it reads is pulled back along g as the value of an objective is."""
+    """The function wires `core` reads: the wire `acc.wires` holds for it, else
+    a value input's wire, composed with g where g produces its perch."""
     ctx = block.ctx
     out = []
     for identity in ctx.mentioned(right_side(core), block.name, skip_expectations=True):
         wire = acc.wires.get(identity)
         if wire is None and ctx.role(identity) in VALUE_ROLES:
+            # a residual is a function of the decision states and the control,
+            # so the marginal value it reads is pulled back along g
             wire = (
                 pullback_wire(block, env, acc, identity)
                 if env.domain.g is not None and identity.perch == env.domain.target
@@ -616,16 +532,8 @@ def _value_wires(block, env, acc, core):
 
 
 def _policy_evaluation(block, rows, decision):
-    """The rows of the policy builder in their final order, its outputs named:
-    the pullbacks of one slice along one law of motion merged into one box on
-    the value bundle (`_bundled_pullbacks`); the edge's pullbacks of the
-    header's value inputs first, in the header's order, since they read block
-    inputs only, and a pullback of a function a policy line defines after the
-    row producing it; then each output of the block the rows produce renamed
-    as the result of its row, and one `Evaluation` on the decision states
-    naming the outputs. A row that reads no wire, the aggregation of a line
-    that defines an output as an explicit function of the states, stands
-    where the fold placed it."""
+    """The rows of the policy builder in their final order, its outputs renamed
+    as their rows' results and named by one `Evaluation`."""
     ctx = block.ctx
     rows = _bundled_pullbacks(rows)
     written = {wire for row in rows for wire in row.outputs}
@@ -697,15 +605,13 @@ def _identifies(row) -> bool:
 
 
 def _bundled_pullbacks(rows):
-    """The rows with the pullbacks along a law of motion merged into one box on
-    the value bundle (`bundled_pullbacks`), each identification kept as its own
-    box: it pulls an output back along coordinate functions the block's lines
-    define, which no value bundle shares. An identification stands after the
-    last row other than a pullback that stood before it, since the merge moves
-    a pullback to the place of the first of its group."""
+    """The rows with the pullbacks along a law of motion merged into one box
+    on the value bundle, each identification kept as its own box."""
     if not any(_identifies(row) for row in rows):
         return bundled_pullbacks(rows)
     placed = list(bundled_pullbacks([row for row in rows if not _identifies(row)]))
+    # an identification follows the last row before it that is no pullback,
+    # since the merge moves a pullback to the place of the first of its group
     anchor = None
     for row in rows:
         if _identifies(row):
@@ -718,11 +624,8 @@ def _bundled_pullbacks(rows):
 
 
 def _with_properties(block, rows, properties):
-    """The rows with the address of each property line held by the row of the
-    line it is attached to (`properties`, by the property's address): the last
-    row other than an `Evaluation` that realizes that line, the `Argmax` of an
-    operative maximization. A line that forms no row holds no property, and a
-    property attached to it is refused."""
+    """`rows` with each property line's address held by the last row other than
+    an `Evaluation` that realizes the line it is attached to (`properties`)."""
     rows = list(rows)
     for address, owner in properties.items():
         at = next(
@@ -751,7 +654,7 @@ def _with_properties(block, rows, properties):
 
 
 def candidate_systems(ctx, block, cod, lines):
-    """The systems of candidate statements of a block (AMD-SG-017 §1), by the
+    """The systems of candidate statements of a block, by the
     address of the first statement of each: its statements in file order and
     its unknowns, the candidates of its members in the order of the block's
     header with a marked field directly after the output it marks. The
@@ -759,7 +662,7 @@ def candidate_systems(ctx, block, cod, lines):
     shares none is a system of one; the grouping is
     `systems_by_shared_candidate`, the one the construction's records and
     the occurrences of a constructed stage read, so that the records, the
-    fold and `methodize` find the same systems (AMD-SG-035 §5). The rule of
+    fold and `methodize` find the same systems. The rule of
     the candidates is the one the construction reads on the left side of
     each statement (`line_unknowns.candidates_of_statement`), in identities
     in place of spellings. A property line, attached to another line by a
@@ -817,9 +720,8 @@ class CandidateSystem(NamedTuple):
 
 
 def _candidate_statement(core) -> bool:
-    """Whether a line is a candidate statement (AMD-SG-017 §1): an equation,
-    with or without a complementarity clause, whose left side is neither a
-    name nor a tuple of names."""
+    """Whether a line is a candidate statement: an equation, with or without a
+    clause, whose left side is neither a name nor a tuple of names."""
     equation = core.core if isinstance(core, T.Slack) else core
     return isinstance(equation, T.Equation) and not names_fields(equation.lhs)
 
@@ -831,16 +733,8 @@ def _explicit(core, targets):
 
 
 def _explicit_lines_aggregation(block, acc, entries):
-    """One retained G of adjacent explicit policy lines (AMD-SG-008 §7): the
-    perch-marked fields the lines define are its ordered outputs, each a
-    function of the states of its perch; a local name is pending arithmetic,
-    folded where it is read. The G reads exactly the functions its terms
-    read and no formal value input. Named by its last line. The G of a line
-    that defines an output of the block as an explicit function
-    (`_explicit_output`) is written on the states of the output perch alone
-    (`backward.perch_domain`), the coordinates of the Evaluation that names
-    the output, and not on the block's edge, whose coordinates hold the
-    control the line defines."""
+    """The retained G, one for each perch, of adjacent explicit policy lines,
+    whose ordered outputs are the perch-marked fields the lines define."""
     ctx = block.ctx
     by_perch = {}
     for entry in entries:
@@ -850,6 +744,8 @@ def _explicit_lines_aggregation(block, acc, entries):
     for perch, fields in by_perch.items():
         _, first_field = fields[0]
         last_line, _ = fields[-1]
+        # at the output perch the G is written on its states alone, and not on
+        # the block's edge, whose coordinates hold the control the line defines
         domain = (
             perch_domain(block, acc, perch)
             if perch == block.perch_out
@@ -886,15 +782,8 @@ def _explicit_lines_aggregation(block, acc, entries):
 
 
 def _relation(block, acc, entry, targets, node, edge):
-    """The row of a relational line of the policy builder: an inequality, a
-    complementarity or an equation without one plain name on its left side,
-    one `Aggregation` whose outputs are its unknowns and whose rule is the
-    line's relation, its clause included. Its map is the explicit right side,
-    a pointwise function of the functions it reads, written in the
-    coordinates of the line's perch. Nothing selects a solution: where the
-    line carries a clause, its output takes at each point every value the
-    clause admits, a segment where the bound binds, which the queries read
-    from the clause the row holds among its equations."""
+    """The `Aggregation` row of a relational line of the policy builder, whose
+    outputs are its unknowns and whose rule is the line's relation."""
     ctx = block.ctx
     address, _, core = entry
     for target in targets:
@@ -932,9 +821,8 @@ def _relation(block, acc, entry, targets, node, edge):
 
 
 def _evaluate_node(acc, address):
-    """The `Evaluation` of a `!node` line, appended after the row that
-    computes its functions: that row's outputs renamed as its results, which
-    the evaluation names as the node's outputs."""
+    """The `Evaluation` of a `!node` line, appended after the row that computes
+    its functions, with that row's outputs renamed as the row's results."""
     row = acc.rows[-1]
     results = tuple(
         Identity(row.kind, address=address, field=wire.field, mark="result")
@@ -956,10 +844,9 @@ def _evaluate_node(acc, address):
     )
 
 
-def _substitute_arguments(term, arguments, stage, owner):
-    """A term with a function's formal arguments replaced by the terms
-    `arguments` maps them to, a name bound inside the term left alone; a
-    selection key replaced by its argument."""
+def _substitute_arguments(term, arguments):
+    """`term` with each name `arguments` maps replaced by its term, a selection
+    key by its argument, and a name bound inside the term left alone."""
     if isinstance(term, T.Sym) and isinstance(term.symbol, T.Constant):
         return arguments.get(term.symbol.name, term)
     if isinstance(term, T.Key) and isinstance(term.at, str) and term.at in arguments:
@@ -971,7 +858,7 @@ def _substitute_arguments(term, arguments, stage, owner):
         bound = {s.var if isinstance(s, T.In) else s.name for s in term.subs}
         body_arguments = {name: value for name, value in arguments.items() if name not in bound}
         subs = tuple(
-            dataclasses.replace(s, set=_substitute_arguments(s.set, arguments, stage, owner))
+            dataclasses.replace(s, set=_substitute_arguments(s.set, arguments))
             if isinstance(s, T.In)
             else s
             for s in term.subs
@@ -979,17 +866,15 @@ def _substitute_arguments(term, arguments, stage, owner):
         return dataclasses.replace(
             term,
             subs=subs,
-            args=tuple(
-                _substitute_arguments(arg, body_arguments, stage, owner) for arg in term.args
-            ),
+            args=tuple(_substitute_arguments(arg, body_arguments) for arg in term.args),
         )
     if dataclasses.is_dataclass(term) and not isinstance(term, type):
         return type(term)(
             *(
-                _substitute_arguments(getattr(term, f.name), arguments, stage, owner)
+                _substitute_arguments(getattr(term, f.name), arguments)
                 for f in dataclasses.fields(term)
             )
         )
     if isinstance(term, tuple):
-        return tuple(_substitute_arguments(item, arguments, stage, owner) for item in term)
+        return tuple(_substitute_arguments(item, arguments) for item in term)
     return term

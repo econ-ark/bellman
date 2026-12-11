@@ -5,8 +5,8 @@
 # two candidate lines of the method with their marks !node, the
 # identification line c = c[>], and the envelope line of the decision value
 # builder. With !egm on the policy builder, the three lines of the block
-# policy stand in place of the declared line optimality at the operative
-# level, and the declared level keeps the maximization. Neither block carries
+# policy are lines of the block in the methodized stage, and the stage file's
+# line optimality stays in the block, marked !doc. Neither block carries
 # a signature, since neither adds a coordinate. The grid entry names the
 # coordinate it discretizes, a_nxt, and writes no factor for the other two
 # coordinates of the continuation perch, H_c in XH and y_c in Y, which take

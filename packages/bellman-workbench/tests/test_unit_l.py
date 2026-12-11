@@ -157,7 +157,7 @@ from bellman_workbench import app, creation, icons, model, recipe, trellis
 def test_task_1_a_decision_field_is_listed_in_both_blocks_that_carry_the_decision_perch(
     page, server, cons_file, original
 ):
-    """Task 1 (AAS, L-D1; AMD-MI-002 §5 rule 2): on the portfolio model's
+    """Task 1: on the portfolio model's
     cons.bl, `q`, `ℝ₊`, `state` in the box `add field` of the decision
     group writes both block headers in one edit: the outputs of
     arvl_to_dcsn, line 13, gain `q : ℝ₊`, and the inputs of dcsn_to_cntn,
@@ -2080,7 +2080,7 @@ def test_task_13_new_trellis_writes_beside_the_open_model_with_one_corpus_templa
     reads its templates from a copy of the corpus whose cons.bl the package
     refuses under `output-defined`. The form `new trellis` lists the eight
     entries in their order: the seven templates read, each a row of 24 px,
-    and in the place of `cons` its row with its key, `portfolio-choice` and
+    and in the place of `cons` its row with its key, `cons-port` and
     `refused · output-defined`, the package's sentence in its hover with no
     absolute path. Its field `parent folder` holds the folder that holds
     the open model, and the note reads `writes models/<name>/ beside
@@ -2126,10 +2126,11 @@ def test_task_13_new_trellis_writes_beside_the_open_model_with_one_corpus_templa
         assert (refused["id"], refused["key"], refused["model"], refused["refusal"]) == (
             CONS_ID,
             "cons",
-            "portfolio-choice",
+            "cons-port",
             "refused · output-defined",
         )
-        assert "declares output 'cons:dcsn:c'" in refused["hover"]
+        assert "lists c on its output side" in refused["hover"]
+        assert "rule output-defined" in refused["hover"]
         assert not ABSOLUTE_PATH.search(refused["hover"]), refused["hover"]
         assert drawn["parent"] == str(models.resolve())
         assert drawn["note"] == "writes models/<name>/ beside durables, with a new repository"
@@ -2744,8 +2745,7 @@ METHOD_ROWS_JS = r"""
 def test_task_18_the_methods_tab_offers_what_the_block_admits_and_empties_when_refused(
     browser, server_on, tmp_path
 ):
-    """Task 18 (defects 8 and 9 of the UX simulation; L-D13; AMD-MI-002 §5
-    rule 5; K-I150), with the tab read from the methods the stage binds
+    """Task 18, with the tab read from the methods the stage binds
     (decision S7-W1 of specification 0.7). On a copy of the pension model
     the UX simulation's post-doc built, at its first build of the working
     years, `renter_cons.bl` bound as `periods[1] / renter_cons` shows in its
@@ -5358,7 +5358,7 @@ def unjoined_names(graph: dict, occurrence: str) -> list[str]:
     reaches, with no perch's sign, in the order of its ports, the reading
     side first."""
     return [
-        name.split(": ")[-1].rstrip("≺≻")
+        name.split(": ")[-1].rstrip("≺∼≻")
         for key in ("inputsMetadata", "outputsMetadata")
         for node in graph["nodes"]
         if node.get("namespace") == occurrence
@@ -5732,7 +5732,7 @@ def test_task_31_the_backward_trellis_labels_its_wires_with_the_values_in_italic
         return {
             name
             for hover in tab.evaluate(CABLE_PORT_HOVERS_JS)
-            for name in re.findall(r"[^\s,()≺≻]+", hover)
+            for name in re.findall(r"[^\s,()≺∼≻]+", hover)
             if in_function_italic(name)
         }
 
@@ -5770,7 +5770,7 @@ def test_task_31_the_backward_trellis_labels_its_wires_with_the_values_in_italic
         titles = tab.evaluate(CABLE_TITLE_JS, [bequest, keeper])
         assert titles and all(
             set(BEQUEST_KEEPER_VALUES)
-            <= {re.split(r"[≺≻(]", line)[0].strip() for line in title.split("\n")}
+            <= {re.split(r"[≺∼≻(]", line)[0].strip() for line in title.split("\n")}
             for title in titles
         ), titles
 

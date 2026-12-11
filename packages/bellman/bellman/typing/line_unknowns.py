@@ -5,9 +5,8 @@ The operator occurrences a right side holds (`E`, `argmax`, `solve`, `D`,
 tuples indexed by a shock and the positions at which they read each name; the
 names an expression reads that no operator in it binds, with their marks; the
 fields a left side names and the type each is listed at; the candidate
-statements of a policy block and the systems they form; the expressions of a
-bound; and the small readers of a spelling, a coordinate, a classifier and a
-source position.
+statements of a policy block and the systems they form; and the expressions
+of a bound.
 """
 
 from __future__ import annotations
@@ -33,6 +32,7 @@ from bellman.syntax.vocabulary import (
     STATE,
     VALUE_ROLES,
     WRITTEN_MARK,
+    spelled_name,
 )
 from bellman.syntax.walk import children
 from bellman.typing import sets
@@ -242,13 +242,8 @@ def check_selections_and_calls(
 
 
 def _check_family_selection(select, local, *, address, declarations, local_values, law_fields) -> None:
-    """A selection by a position reads a coordinate the family has, and one
-    by a key reads a finite set of as many members as the family has
-    coordinates; any other selection is refused under `family-selection`.
-
-    A Key names a selector variable; members of its finite domain are labels.
-    Domain terms are retained from declarations, never recovered from text.
-    """
+    """Check that the selection `select` reads a coordinate, or an entry, that
+    its family has; otherwise refuse it under `family-selection`."""
 
     def refuse(reason, write=None):
         raise declarations.error(
@@ -376,12 +371,9 @@ def _check_family_selection(select, local, *, address, declarations, local_value
 
 
 def _selection_shape(e, local, *, address, declarations, local_values, resolving=frozenset()):
-    """The set of an expression's values, as a selection reads it. A tuple
-    has the tuple of its items' sets. A name has the set of the value an
-    earlier line of the block defines for it, and otherwise its own set. A
-    selection has the set of the coordinate it reads. Any other expression
-    has None. `resolving` holds the names whose values are being read, so
-    that a name defined through itself is read by its own set."""
+    """The set of an expression's values, as a selection reads it, or None."""
+    # `resolving` holds the names whose values are being read, so that a name
+    # defined through itself is read by its own set
 
     def shape(e, resolving=resolving):
         return _selection_shape(
@@ -430,8 +422,7 @@ def _selection_shape(e, local, *, address, declarations, local_values, resolving
 
 def _local_domain(name, local, declarations):
     """The set of a name under the local typed names: the set an operator
-    binds it over, or else its declared set, with a named set read through
-    the stage's spaces, down to the set that gives its coordinates."""
+    binds it over, or else its declared set, read through the spaces."""
     value = local[name] if name in local else declarations.declared_set_of(name)
     if isinstance(value, terms.Sym) and isinstance(value.symbol, terms.Constant):
         value = declarations.space_terms.get(value.symbol.name, value)
@@ -440,8 +431,7 @@ def _local_domain(name, local, declarations):
 
 def _indexed_collection(value, declarations):
     """The first index set and the remainder of a collection declared on a
-    set of functions, `(I, A)` for `I → A`, read through the stage's named
-    sets; None for a tuple of sets and for every other set."""
+    set of functions, `(I, A)` for `I → A`; None for every other set."""
     if value is None or isinstance(value, tuple):
         return None
     return sets.index_sets(coordinate_set_term(value, declarations), declarations.space_terms)
@@ -457,17 +447,8 @@ def _coordinate_sets(value, declarations):
 
 
 def _check_call(call, local, address, declarations, language_calls=()) -> None:
-    """A call names a function, not a declared value or a name its operator
-    binds, and gives a function defined with a body as many arguments as its
-    definition declares; otherwise it is refused under `definition-order`.
-
-    `language_calls` names the functions of the language that the expression
-    calls, `log`, `exp`, `min` and `max` in a derived parameter's
-    definition. A call of one of them is no call of the stage's function of
-    that name, so its arguments are not counted against that function's:
-    the check of the derived parameters refuses the call under
-    `derived-parameter`, whatever number of arguments the stage's function
-    takes (`declarations.derived_parameter_fault`)."""
+    """Refuse a call naming a declared value or a name its operator binds, or
+    giving a function with a body more or fewer arguments than it declares."""
     definition = declarations.callable_definition(call.fun)
     declared = declarations.declared_as(call.fun)
     # a set of functions on a finite index set is a table, whose entries are
@@ -491,6 +472,8 @@ def _check_call(call, local, address, declarations, language_calls=()) -> None:
             address,
             f"the call names {call.fun!r}, which is a declared value, not a function",
         )
+    # a call of a function of the language in `language_calls` is no call of
+    # the stage's function of that name, so its arguments are not counted
     if (
         definition is not None
         and definition.slot == "body"
@@ -783,8 +766,7 @@ def _references(
     expr, address, declarations, bound, *, aliases, contexts, choice_controls=frozenset()
 ):
     """The names an expression reads that no operator in it binds, in source
-    order, each with the shocks integrated at its occurrence; with
-    `contexts`, the aliases and the called functions are read in place."""
+    order, each with the shocks integrated at its occurrence."""
     aliases = {} if aliases is None else aliases
 
     def reference(ref, bound, integrated, env, active, local_aliases, controls):
@@ -973,11 +955,7 @@ def _references(
 
 def _joint_integration(law_dependencies, shocks, integrated, declarations, address) -> list:
     """The names the distributions of an expectation's shocks read, each with
-    the shocks it is integrated over: a conditioning shock the expectation
-    names is integrated with the others, and every other name keeps the
-    shocks of its own occurrence. The distributions must stand in an order in
-    which each is read after those of the shocks it is conditioned on; a
-    cycle among them is refused under `not-constructed`."""
+    the shocks it is integrated over."""
     pending = {
         law: {
             declarations.law_of[ref.stem]
@@ -1040,7 +1018,7 @@ def outputs_and_unknowns(expr, address, declarations, rhs, *, relation=False) ->
 def derivative_left_side(expr) -> bool:
     """Whether a left side is one derivative term of one field, `D_{m_d}V`: the
     line is then a derivative line, a statement about the value the builder
-    writes, which defines no field and names no unknown (AMD-MB-001 §4.3)."""
+    writes, which defines no field and names no unknown."""
     return (
         isinstance(expr, terms.Operator)
         and expr.head == "D"
@@ -1063,12 +1041,8 @@ INPUT, OUTPUT = "input", "output"
 
 
 def _candidate_names(expr, rhs, address, declarations) -> tuple:
-    """The candidate spellings of a candidate statement. A field's name
-    occurs when it stands on either side of the equation after the
-    substitution of the block's aliases: an argument of a call is an
-    occurrence, the body of a called function is not read, no law of motion
-    is followed, and the clause after the complementarity sign is not read,
-    since only the equation is given here."""
+    """The candidate spellings of a candidate statement, from the fields on
+    either side of the equation once the block's aliases are substituted."""
     block_id = Identity("line", address=address).block
     out_listings = declarations.side_entries(block_id, OUTPUT)
     aliases, defined = {}, []
@@ -1177,7 +1151,10 @@ def perch_of_spelling(spelling, block_id, declarations, elsewhere=False) -> str 
     drawn on an edge, reads it as the token `shck` (`elsewhere=True`).
     `elsewhere` also places a field the block does not list, at the perch the
     rest of the stage lists it, so that a refusal can say at which perch the
-    field is; a stem listed at two perches is not placed this way."""
+    field is. A stem listed at two perches is not placed this way, with one
+    exception: a backward line reads a state of the decision perch by its
+    bare name, also where the stage lists a state of the same name at another
+    perch, since the bare name is the spelling of the decision perch."""
     stem, mark = spelling
     if mark is not None:
         return mark
@@ -1204,6 +1181,8 @@ def perch_of_spelling(spelling, block_id, declarations, elsewhere=False) -> str 
                 for source, target in declarations.kept_sources.items()
             ):
                 return local
+            if DECISION in perches and declarations.field_roles.get(stem) == STATE:
+                return DECISION
     return None
 
 
@@ -1217,9 +1196,10 @@ def listed_identity(spelling, listings, declarations) -> Identity | None:
     field the side lists under the bare name, whose perch is the side's
     perch word. So `a[>]` on a left side and `a` on the `: !cntn` output
     side of the header are one field, and `dV[>]` on a right side reads the
-    input a `: !cntn` side lists as `dV`. (The decision mark `x[~]` lowers
-    to the bare name, so a spelling carries the arrival or the continuation
-    mark or none.)"""
+    input a `: !cntn` side lists as `dV`. (The construction reads the
+    decision mark `x[~]` of a line as the bare name, by
+    `without_decision_marks`, so a spelling carries the arrival or the
+    continuation mark or none.)"""
     stem, mark = spelling
     role = declarations.field_roles.get(stem)
     if mark is not None:
@@ -1500,7 +1480,7 @@ def names_read_in_set(term, bound=(), heads=None) -> list:
 
 def spelling_text(spelling) -> str:
     stem, mark = spelling
-    return stem + WRITTEN_MARK.get(mark, "")
+    return spelled_name(stem, mark)
 
 
 def role_word(kind) -> str | None:

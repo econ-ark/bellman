@@ -14,9 +14,6 @@ PACKAGE = Path(__file__).resolve().parents[2]
 
 
 def put_this_checkout_first():
-    """Put the folder `packages/bellman` of this checkout first on
-    `sys.path`. Each script of this folder calls it, when run as a script,
-    before it imports `bellman` or a support module of the tests, so that it
-    reads the package of its own checkout and not a copy that the
-    environment has installed."""
+    """Put the folder `packages/bellman` of this checkout first on `sys.path`,
+    so that `bellman` is read from this checkout and not an installed copy."""
     sys.path.insert(0, str(PACKAGE))

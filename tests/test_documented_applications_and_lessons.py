@@ -6,6 +6,7 @@ application, and lesson 04 of the tutorials."""
 import inspect
 import json
 import math
+import re
 
 import mpmath
 import numpy
@@ -26,14 +27,22 @@ from bellman.refusals import ConstructionError
 EPS = numpy.finfo(float).eps
 
 
+# the superscript digits and sign of an exponent, as mathematics prints them
+SUPERSCRIPTS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
+
+
 def declared_value(expression, values):
     """The value of `expression`, an expression as the stage prints it, at
     `values`, a mapping from names to numbers or functions: the printed text
-    read as a Python expression with the power `^` as `**`, and log and exp
-    those of mpmath, so that values given at fifty digits are evaluated at
-    fifty digits."""
+    read as a Python expression, with the power `^` or a superscript as `**`,
+    the signs `−` and `·` as `-` and `*`, and log and exp those of mpmath, so
+    that values given at fifty digits are evaluated at fifty digits."""
     names = {"log": mpmath.log, "exp": mpmath.exp, **values}
-    return eval(expression.replace("^", "**"), {"__builtins__": {}}, names)
+    text = re.sub(
+        "[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+", lambda power: f"**({power[0].translate(SUPERSCRIPTS)})", expression
+    )
+    text = text.replace("^", "**").replace("−", "-").replace("·", "*")
+    return eval(text, {"__builtins__": {}}, names)
 
 
 def transitory_law(stage, values=None):
@@ -45,7 +54,7 @@ def transitory_law(stage, values=None):
     LogNormal. A law of another form does not unpack into these pairs."""
     record = stage.builder["dcsn", "arvl"].kernels()
     (expectation,) = [piece for piece in record.pieces if piece.kind == "Expectation"]
-    law = expectation.kernel.split("\n", 1)[0].partition("ξ ~ ")[2]
+    law = expectation.math.split("\n", 1)[0].partition("ξ ~ ")[2]
     if values is None:
         values = {name: stage.par[name].value for name in stage.par}
     families = {
@@ -254,7 +263,7 @@ def test_the_printed_law_of_the_transitory_draw_names_the_derived_location_alone
     reads the value in `stage.par`."""
     record = specified_buffer_stock.builder["dcsn", "arvl"].kernels()
     (expectation,) = [piece for piece in record.pieces if piece.kind == "Expectation"]
-    assert "LogNormal(μ_ξ, σ_ξ)" in expectation.kernel and expectation.parameters == ()
+    assert "LogNormal(μ_ξ, σ_ξ)" in expectation.math and expectation.parameters == ()
     assert "μ_ξ" not in record.parameters and "log(1 - p_zero)" not in str(record)
 
 
@@ -267,7 +276,7 @@ def test_the_methods_file_of_the_buffer_stock_application_binds_its_four_methods
     assert [(str(place), str(method)) for place, method in stage.methods.items()] == [
         ("dcsn_to_arvl.E_ψ_ξ", "!gauss_hermite(n_ψ=n_ψ_nodes, n_ξ=n_ξ_nodes)"),
         ("dcsn_to_arvl.evaluate", "!Linear   !Cartesian(k=(k_min, k_max, n_k))"),
-        ("policy", "!egm   !Cartesian(a=(L + extra_grid, a_max, n_a))"),
+        ("policy", "!egm   !Cartesian(a=(extra_grid - h_min[>], a_max, n_a))"),
         ("policy.evaluate", "!Linear"),
     ]
 
@@ -486,15 +495,15 @@ def lesson_cells(text_of):
 
 
 def calibrating_cell(cells):
-    """The index of the first code cell of `cells` that hands `elaborate_stage`
-    a record with the calibration `portfolio.yml`; a later cell elaborates and
-    calibrates a stage of its own for the second methods file, since a binding
-    verb binds the stage it is called on."""
+    """The index of the first code cell of `cells` that hands `MakeStage` a
+    record with the calibration `portfolio.yml`; two later cells each make a
+    stage of their own by `MakeStage` and calibrate it, for the refused
+    addition and for the second methods file."""
     return next(
         index
         for index, cell in enumerate(cells)
         if cell["cell_type"] == "code"
-        and "elaborate_stage" in "".join(cell["source"])
+        and "MakeStage" in "".join(cell["source"])
         and "calibration/portfolio.yml" in "".join(cell["source"])
     )
 
@@ -502,8 +511,9 @@ def calibrating_cell(cells):
 def test_lesson_04_introduces_the_stage_calibrated_by_one_call_after_the_symbolic_stage(
     lesson_cells,
 ):
-    """In lesson 04 the cell that elaborates and calibrates a stage in one call
-    stands after the cell that constructs the symbolic `cons_described`, and
+    """In lesson 04 the cell that makes and calibrates a stage in one call, by
+    `MakeStage` on a record holding a calibration, stands after the cell that
+    constructs the symbolic `cons_described`, and
     after a sentence that names the symbolic stage."""
     constructed = [cell.get("id") for cell in lesson_cells].index("l4-c-describes-stage")
     index = calibrating_cell(lesson_cells)
@@ -514,8 +524,8 @@ def test_lesson_04_introduces_the_stage_calibrated_by_one_call_after_the_symboli
 def test_lesson_04_records_the_parameters_of_the_stage_that_one_call_calibrates(
     lesson_cells,
 ):
-    """The recorded output of the cell of lesson 04 that elaborates and
-    calibrates a stage in one call is the table of parameters, with ρ at 6.0
+    """The recorded output of the cell of lesson 04 that makes and calibrates
+    a stage in one call is the table of parameters, with ρ at 6.0
     beside its description."""
     (output,) = lesson_cells[calibrating_cell(lesson_cells)]["outputs"]
     # the consumption stage of the cons-port application declares ρ in (1, inf)

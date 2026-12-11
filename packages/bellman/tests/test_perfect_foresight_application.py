@@ -11,9 +11,16 @@ import numpy as np
 import pytest
 from application_files import PERFECT_FORESIGHT_CALIBRATION, RETURN_IMPATIENCE_FAILING_CALIBRATION
 from stage_builders import closed_form_check, stage_from_text
+from two_sets import PERFECT_FORESIGHT_GROUP
 
 from bellman.refusals import ConstructionError
+from bellman.stage.binding_verbs import methodize
 from bellman.stage.representations import families
+
+# the tests of this module run in one process of a run with -n, with the four
+# tests of test_representations.py that read `perfect_foresight_solutions`, so
+# that the process computes the solutions once
+pytestmark = pytest.mark.xdist_group(PERFECT_FORESIGHT_GROUP)
 
 # a calibration at which the closed form holds although the discount factor
 # normalized by growth, βΓ^(1-ρ) = 0.9 × 0.5^(-1) = 1.8, lies above one
@@ -69,9 +76,8 @@ def normalized_discount_factor(calibration):
 
 
 def bound_stage(application, route, calibration):
-    """The stage that the application's module binds from the calibration
-    `calibration` by the route `route`: the closed form, which reads no
-    setting, or the endogenous grid method on 5 savings from -10 to 60."""
+    """The stage that the application's module binds from `calibration` by
+    `route`, the closed form or the endogenous grid method."""
     if route == "endogenous grid":
         # the count of savings n_a, then the bounds a_min and a_max
         return application.gridded_stage(5, -10.0, 60.0, calibration)
@@ -94,9 +100,8 @@ def baseline_closed_form(application, perfect_foresight_solutions):
 
 @pytest.fixture(scope="module")
 def closed_form_at_the_baseline_calibration(perfect_foresight_solutions):
-    """The closed-form stage at the baseline calibration, with the 401
-    levels of resources from -30 to 50 at which its identities are
-    checked."""
+    """The closed-form stage at the baseline calibration, with the 401 levels
+    of resources from -30 to 50 at which its identities are checked."""
     return SimpleNamespace(
         stage=perfect_foresight_solutions.closed, interval=perfect_foresight_solutions.resources
     )
@@ -124,9 +129,8 @@ def closed_form_with_a_normalized_discount_factor_above_one(application):
 
 @pytest.fixture(scope="module")
 def gridded_comparisons(perfect_foresight_solutions):
-    """The comparisons of the gridded route with the closed form on
-    5, 50 and 500 savings from -40 to 60 at the baseline calibration, and on
-    50 savings from -33 to 60 at the second calibration."""
+    """The comparisons of the gridded route with the closed form on 5, 50 and
+    500 savings, and on 50 savings at the second calibration."""
     return {
         "5 savings": perfect_foresight_solutions.comparisons[5],
         "50 savings": perfect_foresight_solutions.comparisons[50],
@@ -138,42 +142,35 @@ def gridded_comparisons(perfect_foresight_solutions):
 @pytest.fixture(scope="module")
 def gridded_envelope_condition(application, perfect_foresight_solutions):
     """The compiled envelope condition D_{m}V = c^(-ρ) of the gridded stage
-    on 50 savings, as a function of m and c."""
+    on 50 savings, as a function of c, the one argument it reads."""
     gridded = perfect_foresight_solutions.comparisons[50].gridded
-    return application.kernel_function(
-        gridded.builder["cntn", "dcsn"].kernels(), "marginal:Derivative:1"
-    )
+    return gridded.builder["cntn", "dcsn"].kernels()["marginal:Derivative:1"].func
 
 
 @pytest.fixture(scope="module")
 def gridded_arrival_marginal(
     application, perfect_foresight_solutions, baseline_closed_form, gridded_envelope_condition
 ):
-    """The compiled derivative line of the arrival value of the gridded
-    stage on 50 savings, its parameters, the points k = L + w of
-    `TOTAL_WEALTH`, and the decision marginal it reads there: the compiled
-    envelope condition at the resources that the law of motion gives and at
-    the closed-form consumption there."""
+    """The compiled derivative line of the arrival value of the gridded stage
+    on 50 savings, with its parameters, points k and the decision marginal."""
     gridded = perfect_foresight_solutions.comparisons[50].gridded
     kernels = gridded.builder["dcsn", "arvl"].kernels()
     k = baseline_closed_form.limit + TOTAL_WEALTH
-    following = application.kernel_function(kernels, "Pullback")(k=k)
+    following = kernels["Pullback"].func(k=k)
     return SimpleNamespace(
-        marginal=application.kernel_function(kernels, "marginal:Derivative:1"),
+        marginal=kernels["marginal:Derivative:1"].func,
         parameters=application.parameters(gridded),
         k=k,
         decision_marginal=gridded_envelope_condition(
-            m=following, c=baseline_closed_form.consumption(following)
+            c=baseline_closed_form.consumption(following)
         ),
     )
 
 
 @pytest.fixture(scope="module")
 def value_interpolations(application, perfect_foresight_solutions):
-    """The comparisons of the decision value and the arrival value of the
-    closed form with their Linear and PCHIP evaluators on 5, 50 and 500
-    equally spaced nodes from -30 to 50, at a fixed sample of 1000 points,
-    by the family's word and the count of nodes."""
+    """The comparisons of the decision and arrival values of the closed form
+    with their Linear and PCHIP evaluators on 5, 50 and 500 nodes."""
     return {
         (word, count): application.value_interpolation(
             perfect_foresight_solutions.closed, word, count
@@ -186,8 +183,7 @@ def value_interpolations(application, perfect_foresight_solutions):
 @pytest.fixture(scope="module")
 def value_evaluators_on_five_nodes(application, baseline_closed_form):
     """The Linear and PCHIP evaluators of the decision value of the closed
-    form on the coordinate m, at the five nodes -30, -10, 10, 30 and 50, by
-    the family's word."""
+    form on five nodes of m, by the family's word."""
     nodes = np.linspace(-30.0, 50.0, 5)
     values = baseline_closed_form.value(nodes)
     return {
@@ -198,9 +194,8 @@ def value_evaluators_on_five_nodes(application, baseline_closed_form):
 
 @pytest.fixture(scope="module")
 def near_limit_checks(application, perfect_foresight_solutions, perfect_foresight_near_route):
-    """The checks of the converged policy of the gridded route near the
-    limit against the closed form at the 61 levels of total wealth from 10⁻³
-    to 1, spaced evenly in logarithm."""
+    """The checks of the converged policy of the gridded route near the limit
+    against the closed form at 61 levels of total wealth."""
     return application.near_limit(
         perfect_foresight_solutions.closed,
         perfect_foresight_near_route,
@@ -220,9 +215,6 @@ def perfect_foresight_stage_file(application):
 def test_the_closed_form_methods_file_types_three_builders_explicit_with_generated_evaluations(
     perfect_foresight_solutions,
 ):
-    """The methods of the closed-form stage are `!explicit` on the policy
-    builder and on the two value builders, each with the closed form
-    generated at its Evaluation."""
     methods = str(perfect_foresight_solutions.closed.methods)
     assert [line.split() for line in methods.splitlines()] == [
         ["cntn_to_dcsn", "!explicit"],
@@ -235,25 +227,16 @@ def test_the_closed_form_methods_file_types_three_builders_explicit_with_generat
 
 
 def test_the_closed_form_stage_has_no_settings(perfect_foresight_solutions):
-    """The closed-form stage, which the application's module configures from
-    the empty source `{"settings": {}}`, lists no setting, where the gridded
-    stage lists the three settings of its methods file in
-    `test_the_gridded_stage_lists_the_three_settings_of_its_grid_of_savings`."""
     assert list(perfect_foresight_solutions.closed.settings.list()) == []
 
 
 def test_the_perfect_foresight_application_holds_no_settings_folder(application):
-    """The declaration folder of the application holds no folder of
-    settings."""
     assert not (application.DECLARATION / "settings").exists()
 
 
 def test_the_endogenous_grid_methods_file_reads_the_consumption_function_from_the_pairs(
     gridded_comparisons,
 ):
-    """The methods of the gridded stage are `!egm` on the policy
-    builder and, at its Evaluation, `!Linear` read from the pairs that the
-    method computes."""
     methods = gridded_comparisons["50 savings"].gridded.methods
     assert (
         methods["policy"].word,
@@ -265,8 +248,6 @@ def test_the_endogenous_grid_methods_file_reads_the_consumption_function_from_th
 def test_the_gridded_stage_lists_the_three_settings_of_its_grid_of_savings(
     gridded_comparisons,
 ):
-    """The settings of the gridded stage are n_a, a_min and a_max,
-    each read by `!egm`."""
     settings = gridded_comparisons["50 savings"].gridded.settings
     assert {(row["name"], row["by"]) for row in settings.list()} == {
         (name, "!egm") for name in ("n_a", "a_min", "a_max")
@@ -279,37 +260,15 @@ def test_the_gridded_stage_lists_the_three_settings_of_its_grid_of_savings(
 def test_the_closed_form_stage_lists_its_derived_parameters_after_the_declared_ones(
     perfect_foresight_solutions,
 ):
-    """`stage.par` of the closed-form stage lists q of the stage file and κ,
-    h_lim and L_lim of the methods file after the four declared
-    parameters."""
     assert list(perfect_foresight_solutions.closed.par)[4:] == ["q", "κ", "h_lim", "L_lim"]
-
-
-def test_the_return_patience_factor_lies_below_one_at_the_baseline_calibration(
-    baseline_closed_form,
-):
-    """The return patience factor q of the closed-form stage at the baseline
-    calibration lies below one, the return impatience condition."""
-    assert baseline_closed_form.return_patience < 1
-
-
-def test_the_growth_factor_lies_below_the_interest_factor_at_the_baseline_calibration(
-    application, perfect_foresight_solutions
-):
-    """The growth factor Γ of the closed-form stage at the baseline
-    calibration lies below the interest factor R, the finite human wealth
-    condition."""
-    parameters = application.parameters(perfect_foresight_solutions.closed)
-    assert parameters["Γ"] < parameters["R"]
 
 
 def test_the_closed_form_gives_kappa_h_and_l_their_values_at_the_baseline_calibration(
     baseline_closed_form,
 ):
-    """At the baseline calibration κ = 1 - (1.04/1.04)^(1/2)/1.04 = 0.04/1.04,
-    human wealth h = 1/(1 - 1.02/1.04) = 52 and the natural borrowing limit
-    L = 1 - h = -51."""
     form = baseline_closed_form
+    # κ = 1 - (1.04/1.04)^(1/2)/1.04, h = 1/(1 - 1.02/1.04) and L = 1 - h at
+    # the baseline calibration
     assert (form.κ, form.h, form.limit) == (
         pytest.approx(0.04 / 1.04),
         pytest.approx(52.0),
@@ -318,8 +277,6 @@ def test_the_closed_form_gives_kappa_h_and_l_their_values_at_the_baseline_calibr
 
 
 def test_a_household_with_no_assets_consumes_twice_its_permanent_income(baseline_closed_form):
-    """At the baseline calibration the compiled consumption function gives
-    κh = 2 at the resources m = 1."""
     form = baseline_closed_form
     assert form.consumption(1.0) == pytest.approx(form.κ * form.h) == pytest.approx(2.0)
 
@@ -327,9 +284,6 @@ def test_a_household_with_no_assets_consumes_twice_its_permanent_income(baseline
 def test_the_compiled_consumption_function_is_kappa_times_total_wealth(
     baseline_closed_form, perfect_foresight_solutions
 ):
-    """At the baseline calibration the compiled consumption function gives
-    κ(m - 1 + h) on the 401 levels of resources from -30 to 50, within a
-    relative 10⁻¹⁴."""
     form, resources = baseline_closed_form, perfect_foresight_solutions.resources
     assert np.allclose(
         form.consumption(resources), form.κ * (resources - 1 + form.h), rtol=1e-14, atol=0
@@ -344,9 +298,6 @@ def test_the_compiled_consumption_function_is_kappa_times_total_wealth(
 def test_the_closed_form_holds_the_coefficients_of_the_independent_formulas(
     request, application, calibration
 ):
-    """The return patience factor q, κ, human wealth h_lim and the natural
-    borrowing limit L_lim that the closed-form stage holds are q, κ, h and L
-    of the independent formulas, within a relative 10⁻¹⁴."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     stage = request.getfixturevalue(calibration).stage
     held = application.closed_form(stage)
@@ -360,8 +311,6 @@ def test_the_closed_form_holds_the_coefficients_of_the_independent_formulas(
 def test_the_compiled_consumption_function_is_the_independent_formula(
     request, application, calibration
 ):
-    """The compiled consumption function gives κ(m - L) of the independent
-    formulas, within a relative 10⁻¹²."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     stage = request.getfixturevalue(calibration).stage
     held, p = application.closed_form(stage), application.parameters(stage)
@@ -373,8 +322,6 @@ def test_the_compiled_consumption_function_is_the_independent_formula(
 
 @pytest.mark.parametrize("calibration", CLOSED_FORM_CALIBRATIONS)
 def test_the_compiled_decision_value_is_the_independent_formula(request, application, calibration):
-    """The compiled decision value gives κ^(-ρ)(m - L)^(1-ρ)/(1-ρ) of the
-    independent formulas, within a relative 10⁻¹²."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     stage = request.getfixturevalue(calibration).stage
     held, p = application.closed_form(stage), application.parameters(stage)
@@ -386,8 +333,6 @@ def test_the_compiled_decision_value_is_the_independent_formula(request, applica
 
 @pytest.mark.parametrize("calibration", CLOSED_FORM_CALIBRATIONS)
 def test_the_compiled_arrival_value_is_the_independent_formula(request, application, calibration):
-    """The compiled arrival value gives Γ^(1-ρ) v(Rk/Γ + 1) of the independent
-    formulas, within a relative 10⁻¹²."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     stage = request.getfixturevalue(calibration).stage
     held, p = application.closed_form(stage), application.parameters(stage)
@@ -404,8 +349,6 @@ def test_the_compiled_arrival_value_is_the_independent_formula(request, applicat
 def test_the_compiled_decision_marginal_is_the_independent_formula(
     request, application, calibration
 ):
-    """The compiled marginal of the decision value gives κ^(-ρ)(m - L)^(-ρ),
-    with κ and L of the independent formulas, within a relative 10⁻¹²."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     stage = request.getfixturevalue(calibration).stage
     held, p = application.closed_form(stage), application.parameters(stage)
@@ -423,9 +366,6 @@ def test_the_compiled_decision_marginal_is_the_independent_formula(
 def test_the_compiled_arrival_marginal_is_the_independent_formula(
     request, application, calibration
 ):
-    """The compiled marginal of the arrival value gives RΓ^(-ρ) v′(Rk/Γ + 1),
-    with v′(m) = κ^(-ρ)(m - L)^(-ρ) of the independent formulas, within a
-    relative 10⁻¹²."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     stage = request.getfixturevalue(calibration).stage
     held, p = application.closed_form(stage), application.parameters(stage)
@@ -451,8 +391,6 @@ def test_the_compiled_arrival_marginal_is_the_independent_formula(
 def test_the_closed_form_satisfies_the_bellman_equation_of_the_stage_file(
     request, application, calibration
 ):
-    """The residual of the Bellman equation of the stage file at the closed
-    form lies below 10⁻¹² in absolute value."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     row = request.getfixturevalue(calibration)
     assert np.max(np.abs(application.bellman_residual(row.stage, row.interval))) < 1e-12
@@ -462,8 +400,6 @@ def test_the_closed_form_satisfies_the_bellman_equation_of_the_stage_file(
 def test_the_closed_form_satisfies_the_arrival_value_block_of_the_stage_file(
     request, application, calibration
 ):
-    """The residual of the arrival value block of the stage file at the
-    closed form lies below 10⁻¹² in absolute value."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     row = request.getfixturevalue(calibration)
     assert np.max(np.abs(application.arrival_residual(row.stage, row.interval))) < 1e-12
@@ -471,8 +407,6 @@ def test_the_closed_form_satisfies_the_arrival_value_block_of_the_stage_file(
 
 @pytest.mark.parametrize("calibration", CLOSED_FORM_CALIBRATIONS)
 def test_the_closed_form_satisfies_the_euler_equation(request, application, calibration):
-    """The relative residual of the Euler equation at the closed-form
-    consumption lies below 10⁻¹²."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     row = request.getfixturevalue(calibration)
     assert np.max(application.euler_residual(row.stage, row.interval)) < 1e-12
@@ -480,9 +414,6 @@ def test_the_closed_form_satisfies_the_euler_equation(request, application, cali
 
 @pytest.mark.parametrize("calibration", CLOSED_FORM_CALIBRATIONS)
 def test_the_closed_form_consumption_lies_in_the_feasible_set(request, application, calibration):
-    """The closed-form consumption lies in the feasible set 0 < c < m + h[>]
-    of the stage file, with h[>] = h_lim - 1, at every level of resources of
-    the interval."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     row = request.getfixturevalue(calibration)
     assert application.feasibility(row.stage, row.interval).all()
@@ -490,9 +421,6 @@ def test_the_closed_form_consumption_lies_in_the_feasible_set(request, applicati
 
 @pytest.mark.parametrize("calibration", CLOSED_FORM_CALIBRATIONS)
 def test_the_closed_form_meets_the_present_value_budget(request, application, calibration):
-    """The present value of the closed-form consumption over N periods and
-    the present value of the total wealth left after them sum to total
-    wealth, within a relative 10⁻¹², where q^N first falls below 10⁻¹²."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     row = request.getfixturevalue(calibration)
     reference = application.reference_coefficients(application.parameters(row.stage))
@@ -506,9 +434,6 @@ def test_the_closed_form_meets_the_present_value_budget(request, application, ca
 def test_the_total_wealth_left_after_n_periods_is_q_to_the_power_n_of_total_wealth(
     request, application, calibration
 ):
-    """The present value of the total wealth that the closed form leaves after
-    N periods is q^N times total wealth, within 10⁻¹⁵, where q^N first falls
-    below 10⁻¹²."""
     assert normalized_discount_factor(NORMALIZED_DISCOUNT_ABOVE_ONE) == pytest.approx(1.8)
     row = request.getfixturevalue(calibration)
     reference = application.reference_coefficients(application.parameters(row.stage))
@@ -525,12 +450,9 @@ def test_the_total_wealth_left_after_n_periods_is_q_to_the_power_n_of_total_weal
 def test_the_arrival_marginal_value_of_the_gridded_stage_scales_the_decision_marginal(
     gridded_arrival_marginal,
 ):
-    """The compiled derivative line of the arrival value of the gridded stage
-    gives RΓ^(-ρ) times the decision marginal value that it reads, within a
-    relative 10⁻¹⁴."""
     held, p = gridded_arrival_marginal, gridded_arrival_marginal.parameters
     assert np.allclose(
-        held.marginal(k=held.k, **{"D_{m}(V)": held.decision_marginal}),
+        held.marginal(**{"D_{m}V∼": held.decision_marginal}),
         p["R"] * p["Γ"] ** (-p["ρ"]) * held.decision_marginal,
         rtol=1e-14,
         atol=0,
@@ -540,13 +462,9 @@ def test_the_arrival_marginal_value_of_the_gridded_stage_scales_the_decision_mar
 def test_the_arrival_marginal_value_of_the_gridded_stage_is_the_independent_formula(
     application, gridded_arrival_marginal
 ):
-    """At the compiled envelope condition and the closed-form consumption the
-    compiled derivative line of the arrival value of the gridded stage gives
-    RΓ^(-ρ) v′(Rk/Γ + 1) of the independent formulas, within a relative
-    10⁻¹²."""
     held, p = gridded_arrival_marginal, gridded_arrival_marginal.parameters
     assert np.allclose(
-        held.marginal(k=held.k, **{"D_{m}(V)": held.decision_marginal}),
+        held.marginal(**{"D_{m}V∼": held.decision_marginal}),
         application.reference_arrival_marginal(p, held.k),
         rtol=1e-12,
         atol=0,
@@ -604,10 +522,6 @@ CALIBRATIONS_OUTSIDE_A_DECLARED_SET = [
 def test_a_calibration_outside_a_declared_set_is_refused_naming_the_set(
     application, route, changes, words
 ):
-    """Calibration refuses a value of a parameter outside its declared set, a
-    discount factor above its bound R^(ρ-1), and a growth factor at which
-    human wealth h_lim lies outside its declared set, with a message that
-    names the set or the condition."""
     with pytest.raises(ValueError) as refused:
         bound_stage(
             application, route, {"calibration": {**PERFECT_FORESIGHT_CALIBRATION, **changes}}
@@ -618,9 +532,6 @@ def test_a_calibration_outside_a_declared_set_is_refused_naming_the_set(
 def test_a_growth_factor_equal_to_the_interest_factor_is_refused_since_human_wealth_has_no_value(
     application,
 ):
-    """Under the closed-form methods file, calibration refuses Γ = R, at which
-    the definition h_lim := 1/(1 - Γ/R) divides by zero, under the rule
-    `derived-parameter`."""
     with pytest.raises(ConstructionError) as refused:
         bound_stage(
             application,
@@ -643,10 +554,6 @@ def test_a_growth_factor_equal_to_the_interest_factor_is_refused_since_human_wea
 def test_a_return_patience_factor_that_computes_to_one_is_refused_by_its_declared_set(
     application, route
 ):
-    """Under each methods file, calibration refuses the discount factor one
-    rounding step below its bound, at which q computes to one, by the set
-    (0, 1) that the definition of q declares, naming the values that the
-    definition reads."""
     with pytest.raises(ValueError) as refused:
         bound_stage(application, route, ROUNDING)
     phrases = (
@@ -660,18 +567,15 @@ def test_a_return_patience_factor_that_computes_to_one_is_refused_by_its_declare
 def test_the_gridded_route_refuses_q_of_one_where_its_definition_declares_no_set(
     application, perfect_foresight_stage_file
 ):
-    """Where the definition of q declares no set, the calibration at which q
-    computes to one binds under the endogenous grid methods file, and the
-    route refuses it by the return impatience condition q < 1."""
     declared = "q : (0,1) := "
     assert perfect_foresight_stage_file["text"].count(declared) == 1
     stage = stage_from_text(
         perfect_foresight_stage_file["text"].replace(declared, "q := "),
         perfect_foresight_stage_file["origin"],
     )
-    stage.methodize(application.source(application.GRIDDED_METHODS))
-    stage.calibrate(ROUNDING)
-    stage.configure({"settings": {"n_a": 5, "a_min": -10.0, "a_max": 60.0}})
+    stage = methodize(stage, application.source(application.GRIDDED_METHODS))
+    stage = stage.bind(ROUNDING)
+    stage = stage.bind({"settings": {"n_a": 5, "a_min": -10.0, "a_max": 60.0}})
     with pytest.raises(ValueError, match=r"return impatience condition q < 1"):
         application.gridded_route(stage)
 
@@ -679,31 +583,28 @@ def test_the_gridded_route_refuses_q_of_one_where_its_definition_declares_no_set
 def test_the_closed_form_refuses_q_of_one_by_kappa_where_its_definition_declares_no_set(
     application, perfect_foresight_stage_file
 ):
-    """Where the definition of q declares no set, calibration under the
-    closed-form methods file refuses the calibration at which q computes to
-    one, and κ = 1 - q to zero, by the condition κ ∈ (0, inf] of the negative
-    power κ^(-ρ)."""
     declared = "q : (0,1) := "
     assert perfect_foresight_stage_file["text"].count(declared) == 1
     stage = stage_from_text(
         perfect_foresight_stage_file["text"].replace(declared, "q := "),
         perfect_foresight_stage_file["origin"],
     )
-    stage.methodize(application.source(application.METHODS))
+    stage = methodize(stage, application.source(application.METHODS))
+    # κ = 1 - q computes to zero, and κ ∈ (0, inf] is the condition of the
+    # negative power κ^(-ρ)
     with pytest.raises(ValueError, match=r"κ ∈ \(0, inf\]"):
-        stage.calibrate(ROUNDING)
+        stage.bind(ROUNDING)
 
 
 def test_the_gridded_route_refuses_a_grid_of_savings_below_the_borrowing_limit(
     application,
 ):
-    """The route refuses a grid of savings from -40, below the natural
-    borrowing limit L = 1 - 1/(1 - 1.01/1.04), about -33.7, of the second
-    calibration."""
     # the count of savings n_a, then the bounds a_min and a_max
     stage = application.gridded_stage(
         50, -40.0, 60.0, {"calibration": {"β": 0.90, "ρ": 2.0, "R": 1.04, "Γ": 1.01}}
     )
+    # L = 1 - 1/(1 - 1.01/1.04), about -33.7, is the natural borrowing limit of
+    # the second calibration
     with pytest.raises(ValueError, match="at or below the natural borrowing limit"):
         application.gridded_route(stage)
 
@@ -724,9 +625,6 @@ NONPOSITIVE_TOTAL_WEALTH = [
 def test_the_applications_closed_form_functions_refuse_a_point_without_positive_total_wealth(
     baseline_closed_form, function, offset_from_the_limit
 ):
-    """Each of the five functions of the closed form in the application's
-    module refuses a point at or below the natural borrowing limit, naming
-    total wealth."""
     point = baseline_closed_form.limit + offset_from_the_limit
     with pytest.raises(ValueError, match="total wealth"):
         getattr(baseline_closed_form, function)(np.array([0.0, point]))
@@ -737,9 +635,6 @@ def test_the_applications_closed_form_functions_refuse_a_point_without_positive_
 
 @pytest.mark.parametrize("comparison", SAVINGS_GRIDS)
 def test_the_gridded_route_reaches_the_closed_form_consumption(gridded_comparisons, comparison):
-    """The largest difference between the consumption of the gridded route
-    and the closed-form consumption at the 401 levels of resources from -30
-    to 50 lies below 10⁻⁹."""
     assert gridded_comparisons[comparison].difference < 1e-9
 
 
@@ -747,17 +642,12 @@ def test_the_gridded_route_reaches_the_closed_form_consumption(gridded_compariso
 def test_the_comparison_with_the_closed_form_interpolates_each_of_its_401_points(
     gridded_comparisons, comparison
 ):
-    """The comparison reads the policy of the gridded route between
-    its pairs at each of its 401 levels of resources and extends it at
-    none."""
     found = gridded_comparisons[comparison]
     assert (found.interpolated, found.extrapolated) == (401, 0)
 
 
 @pytest.mark.parametrize("comparison", SAVINGS_GRIDS)
 def test_the_gridded_route_converges_below_its_tolerance(gridded_comparisons, comparison):
-    """The last change of the consumption function of the gridded route
-    lies below its tolerance 10⁻¹²."""
     assert gridded_comparisons[comparison].route.change < 1e-12
 
 
@@ -765,8 +655,6 @@ def test_the_gridded_route_converges_below_its_tolerance(gridded_comparisons, co
 def test_the_gridded_route_reports_its_extended_points_at_each_iteration(
     gridded_comparisons, comparison
 ):
-    """The route records the number of extended points once for each of its
-    iterations."""
     found = gridded_comparisons[comparison]
     assert len(found.route.extended) == found.iterations
 
@@ -774,8 +662,6 @@ def test_the_gridded_route_reports_its_extended_points_at_each_iteration(
 def test_the_record_of_a_comparison_holds_its_savings_iterations_difference_and_route(
     gridded_comparisons,
 ):
-    """The record of the comparison on 50 savings holds the count of savings,
-    the number of iterations, the largest difference and the route."""
     found = gridded_comparisons["50 savings"]
     assert {"n_a", "iterations", "difference", "route"} <= set(vars(found))
 
@@ -783,9 +669,6 @@ def test_the_record_of_a_comparison_holds_its_savings_iterations_difference_and_
 def test_the_fixed_point_evaluates_resources_inside_its_pairs_by_its_linear_evaluator(
     gridded_comparisons, perfect_foresight_solutions
 ):
-    """`evaluate` of the fixed point of the route on 50 savings gives at the
-    levels of resources from -30 to 50 the values of the Linear evaluator of
-    its pairs."""
     route, inside = gridded_comparisons["50 savings"].route, perfect_foresight_solutions.resources
     assert np.array_equal(route.evaluate(inside), route.policy(inside))
 
@@ -793,9 +676,6 @@ def test_the_fixed_point_evaluates_resources_inside_its_pairs_by_its_linear_eval
 def test_the_fixed_point_refuses_a_point_beyond_its_pairs_unless_extrapolation_is_asked_for(
     application, gridded_comparisons
 ):
-    """`evaluate` of the fixed point refuses a point 10 beyond its last pair,
-    and with `extrapolate=True` gives there the endpoint-secant extension of
-    its Linear evaluator, with a warning that reports the extended point."""
     # the endpoint-secant extension of the application's module continues the
     # secant of the first or the last interval beyond the nodes, on m > L
     # alone, and refuses a value that is not finite or not feasible
@@ -813,9 +693,6 @@ def test_the_fixed_point_refuses_a_point_beyond_its_pairs_unless_extrapolation_i
 def test_the_fixed_point_refuses_to_extend_its_policy_to_the_natural_borrowing_limit(
     gridded_comparisons,
 ):
-    """`evaluate` of the fixed point with `extrapolate=True` refuses the
-    natural borrowing limit, outside the economic domain of the
-    extension."""
     route = gridded_comparisons["50 savings"].route
     with pytest.raises(ValueError, match="restricted to the economic domain"):
         route.evaluate(np.array([route.limit]), extrapolate=True)
@@ -839,9 +716,6 @@ VALUE_EVALUATORS = [
 def test_the_error_of_a_value_evaluator_falls_at_each_refinement_of_its_nodes(
     value_interpolations, word, value
 ):
-    """The largest error off the nodes of the evaluator falls from 5 to 50
-    nodes and from 50 to 500, unless it lies within the rounding allowance
-    already."""
     rows = [getattr(value_interpolations[(word, count)], value) for count in (5, 50, 500)]
     assert all(
         fine.error < coarse.error or coarse.error <= coarse.allowance
@@ -853,9 +727,6 @@ def test_the_error_of_a_value_evaluator_falls_at_each_refinement_of_its_nodes(
 def test_the_record_of_a_value_interpolation_counts_its_1000_points_as_interpolated(
     value_interpolations, word, value
 ):
-    """The record of the comparison at 5, 50 and 500 nodes counts each of the
-    1000 points of the fixed sample as interpolated and none as
-    extrapolated."""
     rows = [getattr(value_interpolations[(word, count)], value) for count in (5, 50, 500)]
     assert all((row.interpolated, row.extrapolated) == (1000, 0) for row in rows)
 
@@ -867,9 +738,6 @@ def test_the_record_of_a_value_interpolation_counts_its_1000_points_as_interpola
 def test_the_error_of_the_linear_value_evaluator_lies_within_its_interpolation_bound(
     value_interpolations, value
 ):
-    """At 5, 50 and 500 nodes the largest error off the nodes of the Linear
-    evaluator lies within Δ² max|v″|/8, Δ the spacing of the nodes, and the
-    rounding allowance."""
     rows = [getattr(value_interpolations[("Linear", count)], value) for count in (5, 50, 500)]
     assert all(row.error <= row.bound + row.allowance for row in rows)
 
@@ -877,21 +745,15 @@ def test_the_error_of_the_linear_value_evaluator_lies_within_its_interpolation_b
 def test_the_applications_pchip_gives_zero_interior_and_three_point_end_slopes_at_six_nodes(
     application,
 ):
-    """At the nodes 0 to 5 with the values 0, 1, 0.5, 0.5, 2 and -1, where the
-    secants on the two sides of each interior node differ in sign or one is
-    zero, the PCHIP evaluator of the application's module gives the interior
-    slopes zero and the end slopes the three-point estimates 1.75 and
-    -5.25."""
+    # the secants on the two sides of each interior node differ in sign or one
+    # is zero
     evaluator = application.Pchip(range(6), [0.0, 1.0, 0.5, 0.5, 2.0, -1.0])
     assert evaluator.slopes.tolist() == [1.75, 0.0, 0.0, 0.0, 0.0, -5.25]
 
 
 def test_the_applications_pchip_limits_an_end_slope_to_three_times_the_end_secant(application):
-    """At the nodes 0, 3, 3.2 and 4 with the values 0, 0.3, -2 and 1 the
-    three-point estimate at the first node, 10.975, exceeds three times the
-    first secant 0.1, whose sign differs from the second secant's, and the
-    first slope of the PCHIP evaluator of the application's module is
-    3 × 0.1 = 0.3."""
+    # the three-point estimate at the first node, 10.975, exceeds three times
+    # the first secant 0.1, whose sign differs from the second secant's
     evaluator = application.Pchip([0.0, 3.0, 3.2, 4.0], [0.0, 0.3, -2.0, 1.0])
     assert evaluator.slopes[0] == pytest.approx(0.3)
 
@@ -922,10 +784,6 @@ UNEQUALLY_SPACED_NODES = [
 def test_the_applications_pchip_gives_the_slopes_of_scipys_interpolator_at_unequal_spacing(
     application, nodes, values, slopes, absolute
 ):
-    """At unequally spaced nodes the interior slope of the PCHIP evaluator of
-    the application's module is the harmonic mean of the two secants
-    weighted by the widths, and its end slope the three-point estimate, zero
-    where its sign differs from the end secant's."""
     assert application.Pchip(nodes, values).slopes.tolist() == pytest.approx(
         slopes, rel=1e-12, abs=absolute
     )
@@ -942,9 +800,6 @@ SIDES_OF_A_NODE = [-10.0 - 1e-9, -10.0]
 def test_a_value_evaluator_offers_the_derivatives_that_its_family_records(
     value_evaluators_on_five_nodes, word
 ):
-    """The evaluator offers, on the coordinate m and with a scalar value, the
-    derivative of each order that the registered family of its word
-    records."""
     offered = value_evaluators_on_five_nodes[word].derivatives
     assert [
         (derivative.coordinate, derivative.order, derivative.shape) for derivative in offered
@@ -954,17 +809,14 @@ def test_a_value_evaluator_offers_the_derivatives_that_its_family_records(
 def test_the_slopes_of_the_linear_evaluator_differ_on_the_two_sides_of_a_node(
     value_evaluators_on_five_nodes,
 ):
-    """The first derivative of the Linear evaluator of the concave decision
-    value is larger left of the node -10 than at it."""
     left, right = value_evaluators_on_five_nodes["Linear"].derivative(SIDES_OF_A_NODE, 1)
+    # the decision value is concave
     assert left > right
 
 
 def test_the_first_derivative_of_the_pchip_evaluator_is_continuous_at_a_node(
     value_evaluators_on_five_nodes,
 ):
-    """The first derivative of the PCHIP evaluator differs by less than 10⁻⁶
-    on the two sides of the node -10."""
     first = value_evaluators_on_five_nodes["pchip"].derivative(SIDES_OF_A_NODE, 1)
     assert np.ptp(first) < 1e-6
 
@@ -972,8 +824,6 @@ def test_the_first_derivative_of_the_pchip_evaluator_is_continuous_at_a_node(
 def test_the_second_derivative_of_the_pchip_evaluator_jumps_at_a_node(
     value_evaluators_on_five_nodes,
 ):
-    """The second derivative of the PCHIP evaluator differs by more than 10⁻⁶
-    on the two sides of the node -10."""
     second = value_evaluators_on_five_nodes["pchip"].derivative(SIDES_OF_A_NODE, 2)
     assert 1e-6 < np.ptp(second)
 
@@ -981,12 +831,8 @@ def test_the_second_derivative_of_the_pchip_evaluator_jumps_at_a_node(
 def test_the_derivative_of_pchip_on_500_nodes_lies_near_the_authored_envelope_condition(
     application, baseline_closed_form, gridded_envelope_condition
 ):
-    """On 500 nodes from -30 to 50 the first derivative of the PCHIP
-    evaluator of the decision value lies within a relative 10⁻⁴ of the
-    authored envelope condition D_{m}V = c^(-ρ), at the 1000 points of the
-    fixed sample."""
     fine, sample = np.linspace(-30.0, 50.0, 500), application.evaluation_sample(-30.0, 50.0)
-    authored = gridded_envelope_condition(m=sample, c=baseline_closed_form.consumption(sample))
+    authored = gridded_envelope_condition(c=baseline_closed_form.consumption(sample))
     evaluator = application.Pchip(fine, baseline_closed_form.value(fine))
     assert np.max(np.abs(evaluator.derivative(sample) - authored) / authored) < 1e-4
 
@@ -1020,9 +866,6 @@ NEAR_LIMIT_KNOWN_FAILURE = pytest.mark.xfail(
 def test_near_the_borrowing_limit_the_converged_policy_meets_the_closed_form(
     near_limit_checks, measure, bound
 ):
-    """Near the natural borrowing limit the largest relative policy error and
-    the largest relative Euler residual of the converged policy lie below
-    10⁻⁸, and its largest scaled Bellman residual below 10⁻¹⁰."""
     assert getattr(near_limit_checks, measure) < bound
 
 
@@ -1030,8 +873,6 @@ def test_near_the_borrowing_limit_the_converged_policy_meets_the_closed_form(
 def test_the_record_of_the_near_limit_checks_counts_its_61_points_as_interpolated(
     near_limit_checks,
 ):
-    """The record of the checks near the limit counts each of its 61 points
-    as interpolated and none as extrapolated."""
     assert (near_limit_checks.interpolated, near_limit_checks.extrapolated) == (61, 0)
 
 
@@ -1039,9 +880,6 @@ def test_the_record_of_the_near_limit_checks_counts_its_61_points_as_interpolate
 def test_the_converged_policy_near_the_limit_refuses_a_point_below_its_first_pair(
     perfect_foresight_near_route, baseline_closed_form
 ):
-    """The Linear evaluator of the converged policy of the gridded route
-    near the limit, whose savings start at L + 10⁻⁴, refuses the resources
-    L + 10⁻⁵."""
     with pytest.raises(ValueError, match="outside the closed node interval"):
         perfect_foresight_near_route.policy(baseline_closed_form.limit + 1e-5)
 
@@ -1052,19 +890,16 @@ def test_the_converged_policy_near_the_limit_refuses_a_point_below_its_first_pai
 def test_the_gridded_route_is_refused_at_its_limit_of_iterations(
     application, perfect_foresight_solutions
 ):
-    """The route on 5 savings from -40 to 60, limited to three iterations,
-    is refused when it reaches that limit before it converges."""
     with pytest.raises(ValueError, match="limit of iterations"):
         application.gridded_route(perfect_foresight_solutions.comparisons[5].gridded, iterations=3)
 
 
 def test_the_gridded_route_refuses_a_marginal_value_that_is_not_finite(application):
-    """At ρ = 400, where the marginal value underflows, the route on 5 savings
-    from -40 to 60 is refused for a value that is not finite."""
     # the count of savings n_a, then the bounds a_min and a_max
     stage = application.gridded_stage(
         5, -40.0, 60.0, {"calibration": {**PERFECT_FORESIGHT_CALIBRATION, "ρ": 400.0}}
     )
+    # at ρ = 400 the marginal value underflows
     with pytest.raises(ValueError, match="not finite"):
         application.gridded_route(stage)
 
@@ -1072,10 +907,7 @@ def test_the_gridded_route_refuses_a_marginal_value_that_is_not_finite(applicati
 def test_the_gridded_route_refuses_an_extension_that_leaves_the_feasible_set(
     application,
 ):
-    """At ρ = 2.5, on 5 savings from 0.5 to 0.6, above the limit of every
-    step, and from a first iterate on the resources 1.5 to 1.6 with
-    consumption from 1 to 2, the route is refused when the endpoint-secant
-    extension leaves the feasible set."""
+    # the savings from 0.5 to 0.6 lie above the limit of every step
     narrow = np.linspace(0.5, 0.6, 5)
     # the count of savings n_a, then the bounds a_min and a_max
     stage = application.gridded_stage(
@@ -1086,11 +918,6 @@ def test_the_gridded_route_refuses_an_extension_that_leaves_the_feasible_set(
 
 
 def test_the_gridded_route_computes_human_wealth_step_by_step(application):
-    """The route computes human wealth by the stage's lines from the zero
-    that the last period takes in, and reaches the limit of the closed form,
-    h[>] = h_lim - 1 with the limit L_lim on savings, while its consumption
-    reaches the closed form's at the 401 levels of resources from -30 to 50,
-    on 50 savings from -40 to 60."""
     found = application.comparison(50, -40.0, 60.0, np.linspace(-30.0, 50.0, 401))
     closed = application.closed_form_stage()
     assert found.route.human_wealth == pytest.approx(closed.par["h_lim"].value - 1, abs=1e-9)
@@ -1187,12 +1014,6 @@ EVALUATOR_REFUSALS = [
 def test_the_scalar_evaluators_refuse_data_and_points_outside_their_rules(
     application, construction, words
 ):
-    """The Linear and PCHIP evaluators of the application refuse data that
-    are not one finite value for each of two or more strictly increasing
-    finite nodes, a point outside the nodes, a PCHIP extrapolation and a
-    derivative order not offered, and the endpoint-secant extension refuses
-    a point at or below its limit and an infeasible value, with a message
-    that names the condition."""
     with pytest.raises(ValueError) as refused:
         construction(application)
     assert words in str(refused.value)

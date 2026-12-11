@@ -1,26 +1,13 @@
-"""The names of one stage as the fold and the queries read them.
+"""The names of one stage as the fold and the queries read them, and the
+lines of its blocks.
 
-`StageNames` holds the sort of every wire (the fields, the shocks, the local
-aliases), the fields with their roles and declared sets, the functions, the
-distributions and the parameters with their declared sets, and answers the
-identity a bare name resolves to in a block, the wires a term reads, the
-coordinates of a perch and the labels of a label shock. It is read from the
-`WorkingStage` during construction and from a `StageVersion` afterwards;
-the two readings are one rule. `family_term_arguments` reads the arguments
-a law of motion names and `_latent_shocks` the shocks a stage declares that
-no block header lists.
-
-The lines of a block are read here as well, since their reading and the names
-read each other: `StageNames.alias_body` reads the roles `lines_of` gives the
-lines, and `StageNames.labels` the branches `branches_of` and
-`label_coordinate` give a block, while each of those reads a line's names with
-a `StageNames`. `lines_of` gives each line of a block with the holder it
-stands in, its role, its ordinal and its operator occurrences: during
-construction from the block's own record, and afterwards from the `line`
-records of the definitions table, which hold a line's tags, its retained term
-and its ordinal (AMD-SG-005 §4). `occurrences_of` gives the operator
-occurrences of one line.
-"""
+Each is read from the `WorkingStage` during construction and from a
+`StageVersion` afterwards; the two readings are one rule. The lines of a
+block are read here as well, since their reading and the names read each
+other: `StageNames.alias_body` reads the roles `lines_of` gives the lines,
+and `StageNames.labels` the branches `branches_of` and `label_coordinate`
+give a block, while each of those reads a line's names with a
+`StageNames`."""
 
 from __future__ import annotations
 
@@ -28,6 +15,8 @@ from discopy.frobenius import Bubble
 
 from bellman.fold.block_lines import (
     SOLVE,
+    _declared_shock_sets,
+    _distribution_subjects,
     blocks_in_file_order,
     forward_chain_reads,
     header_of,
@@ -55,7 +44,7 @@ from bellman.fold.wire_terms import (
 from bellman.native.identity import Identity, box_identity
 from bellman.native.predicates import Member
 from bellman.native.records import BlockData, Definition, Line, NodeData, OperatorOccurrence, Sort
-from bellman.native.versions import StageVersion
+from bellman.native.versions import StageVersion, stored
 from bellman.syntax import terms as T
 from bellman.syntax.source import may_hold_infinity, to_source
 from bellman.syntax.vocabulary import (
@@ -89,7 +78,7 @@ class StageNames:
         self.stage_name = stage.name
         # the stage object itself and the fields each block's header names,
         # read once per block: `resolve` resolves a bare name by the header of
-        # its own block (AMD-SG-017 §5.5), which the line above, keeping the
+        # its own block, which the line above, keeping the
         # stage's name alone, does not reach
         self.stage_object, self.header_fields = stage, {}
         # the inputs that each block's header writes with a perch mark, `W[>]`,
@@ -97,13 +86,13 @@ class StageNames:
         # field that the header lists bare, and not the marked one
         self.marked_inputs = {}
         # the body of each alias line, by block and by the bare name the line
-        # writes: an alias has the set of its body (AMD-SG-017 §4), read once
+        # writes: an alias has the set of its body, read once
         # per block
         self.block_aliases = {}
         self.ports = header_wire_sorts(stage)
         self.ports.update(_latent_shocks(stage, self.ports))
-        # the multipliers the block bodies declare, fields no header lists
-        # (AMD-SG-035 §5), as `_latent_shocks` adds the shocks no header lists
+        # the multipliers the block bodies declare, fields no header lists,
+        # as `_latent_shocks` adds the shocks no header lists
         self.ports.update(multiplier_sorts(stage))
         self.by_name = {}
         for identity in self.ports:
@@ -119,7 +108,7 @@ class StageNames:
         definitions = (
             tuple(definitions)
             if definitions is not None
-            else tuple(stage.definitions.values())
+            else tuple(stored(stage, "definitions").values())
             if isinstance(stage, StageVersion)
             else ()
         )
@@ -131,7 +120,7 @@ class StageNames:
             for name in definition.equations[0].subjects
         }
         # the record of each declared multiplier by the identity of its field,
-        # empty on the working stage (AMD-SG-035 §5)
+        # empty on the working stage
         self.multipliers = {
             Identity("field", stage=self.stage_name, perch="cntn", field=d.identity.field): d
             for d in definitions
@@ -157,7 +146,6 @@ class StageNames:
         # wire: the functions, the function aliases and the correspondences,
         # and the derived parameters, constants the stage defines from its
         # parameters, which a kernel writes through their definitions
-        # (AMD-MT-003, build contract §5)
         self.functions = {
             d.identity.field: d
             for d in definitions
@@ -188,7 +176,7 @@ class StageNames:
             }
         )
         # the sets the stage defines by name, through which the set algebra
-        # resolves a name before it decides an inclusion (AMD-SG-016 §4)
+        # resolves a name before it decides an inclusion
         self.set_terms = {d.identity.field: d.equations[0] for d in definitions if d.kind == "set"}
         # the declared set of each derived parameter whose set may hold `inf`
         # or `-inf`, judged from the form of the set with each named set read
@@ -196,7 +184,7 @@ class StageNames:
         # `h : ℝ_{+∞} := if Γ < R then 1/(1 - Γ/R) else inf`. A line that
         # computes with such a derived parameter owns the conditions that a
         # parameter declared on that set gives it; every other derived
-        # parameter is read as a real number (AMD-GRAM-006)
+        # parameter is read as a real number
         self.extended_derived_sets = {
             name: d.coordinates[0][1]
             for name, d in self.derived.items()
@@ -247,7 +235,7 @@ class StageNames:
     def alias_body(self, name, block):
         """The right side of the alias or `!node` line of `block` whose left
         side writes the bare name `name`, or None where the block has no such
-        line. An alias has the set of its body (AMD-SG-017 §4), and so has
+        line. An alias has the set of its body, and so has
         the name a `!node` line defines; the body kept here is the term whose
         set `operand_set` reads. The roles are
         those `lines_of` computes, so that a `!doc` line is no alias here
@@ -303,7 +291,7 @@ class StageNames:
 
     def perch_coordinates(self, block, perch):
         """The coordinates of the functions the lines of a policy block define
-        at `perch` (AMD-SG-035 §5): the states of that perch, then the
+        at `perch`: the states of that perch, then the
         multipliers `block` declares there, in declaration order."""
         return self.coordinates(perch, roles=("state",)) + tuple(
             identity
@@ -311,35 +299,18 @@ class StageNames:
             if owner == block and identity.perch == perch
         )
 
-    def wires(self, term, block, wires, skip_expectations=False):
-        """The function wires a term reads: a value function of any perch, or
-        the wire `wires` maps it to (its composition with g, a function a
-        policy line defines); a state, a control, a shock or a parameter is a
-        bound argument, not a wire."""
-        out = []
-        for identity in self.mentioned(term, block, skip_expectations):
-            wire = wires.get(identity)
-            if wire is None and self.role(identity) in VALUE_ROLES:
-                wire = self.function_wire(identity)
-            if wire is not None and wire not in out:
-                out.append(wire)
-        return tuple(out)
-
     def symbol(self, identity):
         """The term of a field as a line writes it, under the perch mark of its
         perch, `m_d[>]`, or bare at the decision perch."""
-        perch = identity.perch
-        name = identity.field
-        side = {"arvl": T.Arrival(), "cntn": T.Continuation()}.get(perch)
-        return (
-            T.Sym(T.Variable(name, T.At(side), 0)) if side is not None else T.Sym(T.Constant(name))
+        return term_of_name(
+            identity.field, {"arvl": T.Arrival(), "cntn": T.Continuation()}.get(identity.perch)
         )
 
     def resolve(self, name, block, side=None):
         """The identity of an occurrence: a perch-marked field by its perch; a
         bare field by the header of the block the occurrence stands in, which
         names the field by its identity, its stem and its perch together and
-        not by its stem alone (AMD-SG-017 §5.5), so that on a stage where an
+        not by its stem alone, so that on a stage where an
         arrival state and a continuation state share a stem the bare name of a
         line of the arrival block is the arrival field; where the header
         names the stem at more than one perch, as `W[>]` among its inputs and
@@ -417,7 +388,7 @@ class StageNames:
     def parameters(self, cores):
         """The identities of the parameters the terms name, each once in order
         of first mention, a derived parameter a term names standing for the
-        parameters its definition reads (AMD-MT-003, build contract §5)."""
+        parameters its definition reads."""
         out, seen, pending = [], set(), list(cores)
         while pending:
             core = pending.pop(0)
@@ -444,7 +415,7 @@ class StageNames:
         recorded again where the function is applied: the application records
         `function-argument-domain-inclusion` for each argument the declarations
         do not place within its parameter's set, and that inclusion is what
-        carries the body's conditions to the argument (AMD-SG-017 §4)."""
+        carries the body's conditions to the argument."""
         out = []
         for core in cores:
             domains = binder_sets(core, local or {})
@@ -457,9 +428,7 @@ class StageNames:
                     setexpr = self.sets.get(self.resolve(name, block, side))
                 if setexpr is not None:
                     out.append(Member(term_of_name(name, side), setexpr))
-            for node, scope, guard in arithmetic_nodes_with_scopes(
-                core, self, block, local or {}, guards=True
-            ):
+            for node, scope, guard in arithmetic_nodes_with_scopes(core, self, block, local or {}):
                 held = []
                 out.extend(
                     definedness_obligation(
@@ -483,30 +452,17 @@ class StageNames:
 
 def _extended_reals(declared):
     """The set of extended reals of the sides that the set `declared` may
-    hold, judged from its form (`source.may_hold_infinity`): `ℝ̄` where it
-    may hold both infinities, `ℝ_{+∞}` where it may hold `inf` alone, and
-    `ℝ_{-∞}` where it may hold `-inf` alone. `declared` is a set that may
-    hold one of the two, with each named set replaced by its definition."""
+    hold, judged from its form (`source.may_hold_infinity`)."""
+    # `declared` may hold one of the two infinities, each named set replaced
+    # by its definition
     above, below = (may_hold_infinity(declared, negative) for negative in (False, True))
     return T.Named("ℝ̄" if above and below else "ℝ_{+∞}" if above else "ℝ_{-∞}")
 
 
 def _latent_shocks(stage, ports):
     """The sort of each shock with a declared distribution that no builder
-    signature lists, such as ν of `Ψ ~ LogNormal(ν, σ_Ψ)` (AMD-SG-009 §2): the
-    sort construction gave the wire of a node that reads it, else a shock
-    with the set its child declaration records. The subjects are the laws the
-    `WorkingStage` holds while the stage is constructed, and on a
-    `StageVersion` the declarations of its definitions table."""
-    if not isinstance(stage, StageVersion):
-        subjects = [s for group in stage.law_terms for s in group]
-    else:
-        subjects = [
-            s
-            for d in stage.definitions.values()
-            if d.kind == "distribution"
-            for s in d.equations[0].subjects
-        ]
+    signature lists."""
+    subjects = [s for group in _distribution_subjects(stage) for s in group]
     latent = [
         s
         for s in subjects
@@ -515,13 +471,7 @@ def _latent_shocks(stage, ports):
     if not latent:
         return {}
     known = wire_sorts(stage)
-    recorded = {}
-    if isinstance(stage, StageVersion):
-        for d in stage.definitions.values():
-            if d.kind == "distribution":
-                for name, declared in d.coordinates:
-                    if declared is not None:
-                        recorded.setdefault(name, declared)
+    recorded = _declared_shock_sets(stage) if isinstance(stage, StageVersion) else {}
     shocks = {
         name: Identity("field", stage=stage.name, perch="shck", field=name) for name in latent
     }
@@ -535,10 +485,10 @@ def _latent_shocks(stage, ports):
 def family_term_arguments(term, ctx, formals=()):
     """(name, identity) of every state, control and shock a distribution
     declaration's family term reads, in order of first occurrence; parameters
-    and functions are not arguments (AMD-SG-009 §1).
+    and functions are not arguments.
 
     A state is read wherever the family term names it, and no position is
-    privileged (AMD-SG-017 §5.2): the third argument of a chain family,
+    privileged: the third argument of a chain family,
     `DiscreteMarkov(Π, z_vals, z_pre)`, is the state the draw is conditioned
     on, and so is a state written inside the first argument of a two-argument
     call, as `bloom-2009/unit.bl` writes it."""
@@ -594,11 +544,13 @@ def lines_of(stage, box) -> tuple:
     ports = header_wire_sorts(stage)
     cod = tuple(ob.identity for ob in box.cod.inside)
     records = [
-        d for d in stage.definitions.values() if d.kind == "line" and d.identity.block == box.name
+        d
+        for d in stored(stage, "definitions").values()
+        if d.kind == "line" and d.identity.block == box.name
     ]
     roles = _line_roles(ctx, box.name, cod, records)
     # the systems of candidate statements, which record one `solve` each, at
-    # the first statement (AMD-SG-035 §5)
+    # the first statement
     systems = candidate_systems(
         ctx,
         box.name,
@@ -625,7 +577,7 @@ def lines_of(stage, box) -> tuple:
         )
         # a line's address stays the authored address it is written at; its
         # record of the definitions table is keyed by the identity of that
-        # address (AMD-SG-016 §3)
+        # address
         line = Line(
             address=record.address,
             ordinal=record.ordinal,
@@ -659,8 +611,7 @@ def _node_holders(box):
 
 def _line_roles(ctx, block, cod, records):
     """The role of each `line` record of a block, read from its tags and its
-    term: `!node`, `!doc`, a line that defines an output of the block, or an
-    alias."""
+    term."""
     roles = []
     for record in records:
         tags = tuple(record.tags)
@@ -675,16 +626,14 @@ def _line_roles(ctx, block, cod, records):
     return tuple(roles)
 
 
-def occurrences_of(stage, box, core, role, earlier, *, ctx=None, ports=None, system=None) -> tuple:
+def occurrences_of(stage, box, core, role, earlier, *, ctx, ports, system=None) -> tuple:
     """The operator occurrences of a line, in source order, each with the
     path of term fields from the statement's core to it; for an implicit
     statement, the one `solve` occurrence at the empty position. A candidate
-    statement records the `solve` of its system (AMD-SG-035 §5): `system` is
+    statement records the `solve` of its system: `system` is
     the `CandidateSystem` whose first statement the line is, and its one
     `solve` is `system_occurrence` of the unknowns; `()` for a later statement
     of a system, which records none; None for a line in no system."""
-    ctx = ctx or StageNames(stage)
-    ports = ports or header_wire_sorts(stage)
     slack = isinstance(core, T.Slack)
     equation = core.core if slack else core
     found = tuple(occurrence_paths(equation.rhs, ("rhs",), slack=slack))
@@ -692,7 +641,7 @@ def occurrences_of(stage, box, core, role, earlier, *, ctx=None, ports=None, sys
         if found or not system or not system.unknowns or role not in (OUTPUT_LINE, NODE):
             return found
         clause = any(
-            isinstance(stage.definitions[address].equations[0], T.Slack)
+            isinstance(stored(stage, "definitions")[address].equations[0], T.Slack)
             for address in system.addresses
         )
         return (system_occurrence((identity.field for identity in system.unknowns), clause),)
@@ -716,10 +665,7 @@ def occurrences_of(stage, box, core, role, earlier, *, ctx=None, ports=None, sys
 
 def _is_implicit_statement(stage, box, equation, earlier, ctx, ports):
     """Whether an operator-free line that defines an output of its block is
-    an implicit statement (spec 0.3c §3.2): its right side, with the block's
-    earlier aliases substituted, names no operator and mentions a field at a
-    perch later than the left side's, and the forward transition blocks from
-    the left side's perch to that perch read an output of this block."""
+    an implicit statement."""
     lhs = defined_field(ctx, box.name, equation)
     cod = tuple(ob.identity for ob in box.cod.inside)
     if lhs not in cod:

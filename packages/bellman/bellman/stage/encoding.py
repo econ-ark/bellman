@@ -16,15 +16,18 @@ from bellman.native.provenance import package_version
 from bellman.native.records import DEFINITION_KIND_WORDS, Provenance, Refusal
 from bellman.native.versions import stored
 from bellman.stage.boxes import methods_within, piece_word
-from bellman.stage.denotations import denotation_of_definition, denotation_of_graph, denote
-from bellman.stage.grains import bound_blocks, graph_of
+from bellman.stage.denotations import (
+    denotation_of_definition,
+    denotation_of_graph,
+    denotation_of_stage,
+)
 from bellman.stage.inventory import version_word
 from bellman.stage.places import components_by_place
 from bellman.stage.stage_answers import descriptions
 from bellman.syntax.lower import to_json
 from bellman.typing.typed_expressions import obligation_entry
 
-SCHEMA = "https://econ-ark.org/bellman-sym/stage-encoding/2.6"
+SCHEMA = "https://econ-ark.org/bellman-sym/stage-encoding/2.8"
 
 # each section of the encoding that holds the graphs of one level, with the
 # stored record it is written from: the schema's section names, the version's
@@ -40,7 +43,7 @@ def encoding(stage):
 
     See `docs/Bellman-Sym/API/stage/01-the-stage.md` §5."""
     definitions = []
-    for record in stage.definitions.values():
+    for record in stored(stage, "definitions").values():
         addresses = record.kind in ("g", "G")
         definitions.append(
             {
@@ -70,14 +73,14 @@ def encoding(stage):
     bound = stage.bindings
     graphs = {
         section: {
-            direction: _graph_json(stage, _held_graph(stage, held, direction))
+            direction: _graph_json(stage, getattr(stored(stage, held), direction))
             for direction in ("backward", "forward")
         }
         for section, held in _GRAPH_SECTIONS
     }
     table = stored(stage, "definitions")
     derived = {
-        "stage": encode_answer(denote(stage)),
+        "stage": encode_answer(denotation_of_stage(stage)),
         "initial_diagrams": {
             direction: encode_answer(
                 denotation_of_graph(stage, level="initial", direction=direction)
@@ -97,7 +100,7 @@ def encoding(stage):
         ],
         "structural_sources": {
             section: {
-                direction: _structural_sources(_held_graph(stage, held, direction))
+                direction: _structural_sources(getattr(stored(stage, held), direction))
                 for direction in ("backward", "forward")
             }
             for section, held in _GRAPH_SECTIONS
@@ -134,10 +137,8 @@ def encoding(stage):
 
 
 def _diagnostics_json(stage):
-    """The answers of `stage.diagnostics()` as a mapping, each `Diagnostic`
-    of `unread_inputs` and `derivative_missing` written as a mapping of its
-    fields, so that a reader of the record finds the rule, the address, the
-    message and the candidates by name."""
+    """The answers of `stage.diagnostics()` as a mapping, each `Diagnostic` of
+    `unread_inputs` and `derivative_missing` as a mapping of its fields."""
     answers = dict(stage.diagnostics())
     for name in ("unread_inputs", "derivative_missing"):
         if name in answers:
@@ -159,10 +160,8 @@ class StageEncoding(dict):
 
 
 def _graph_json(stage, graph):
-    """The encoding of one stored graph: the rule and the message of a
-    refused graph; otherwise its inputs, its outputs, every wire with its
-    kind, perch, role, domain and coordinates, the wires inside its bubbles
-    included, and its boxes other than the wiring."""
+    """The encoding of one stored graph: the rule and message of a refusal, or
+    its inputs, outputs, wires at every depth, and boxes other than wiring."""
     if isinstance(graph, Refusal):
         return {"rule": graph.diagnostic["rule"], "message": graph.reason}
     wires = {}
@@ -197,11 +196,8 @@ def _graph_json(stage, graph):
 
 
 def _box(stage, box, valued):
-    """The encoding of one box: its name, kind, label, inputs and outputs,
-    the address of the line a line box represents, the pieces inside a
-    bubble, and on a methodized version the methods bound within it;
-    `valued` holds the value aggregations of the graph, which the label
-    reads."""
+    """The encoding of one box, with the pieces of a bubble and its methods;
+    `valued` holds the graph's value aggregations, which the label reads."""
     identity = box_identity(box)
     composite = isinstance(box, Bubble)
     kind = (
@@ -216,7 +212,7 @@ def _box(stage, box, valued):
         "in": [str(sort.identity) for sort in box.dom.inside],
         "out": [str(sort.identity) for sort in box.cod.inside],
     }
-    definition = stage.definitions.get(identity.address)
+    definition = stored(stage, "definitions").get(identity.address)
     if definition is not None and definition.kind == "line":
         answer["address"] = definition.address
     if composite:
@@ -231,25 +227,13 @@ def _box(stage, box, valued):
 
 
 def _components(held):
-    """The encoding of the components typed at one place: the method word
-    and the grid as terms, each null where not typed, and the handler's
-    program."""
+    """The encoding of the components typed at one place: the method word, the
+    grid and the handler's program."""
     return {
         "method": None if held.method is None else to_json(held.method),
         "grid": None if held.grid is None else to_json(held.grid),
         "handler": held.handler,
     }
-
-
-def _held_graph(stage, held, direction):
-    """The graph a section of the encoding writes for one direction: the
-    stored record, or its refusal, and for the builders the operative graph
-    `graph_of` answers, which is the stored record where no method block
-    opens a builder of the direction (specification 0.6 §7)."""
-    record = getattr(stored(stage, held), direction)
-    if held == "_builders" and not isinstance(record, Refusal) and bound_blocks(stage):
-        return graph_of(stage, "builders", direction)
-    return record
 
 
 def _plain(value, without_text=False):
@@ -281,10 +265,10 @@ def _mapping(items):
 
 
 def _structural_sources(graph):
-    """The wiring boxes of one stored graph that read no wire, each `Spider`
-    or `Cap` by the path of the graph that holds it and the identities of its
-    outputs: the graph keys of the document hold no wiring box, and an input
-    such a box writes has a producer only here (AMD-SG-029)."""
+    """The wiring boxes that read no wire in one stored graph, each `Spider` or
+    `Cap` by the path of its graph, its kind and its outputs' identities."""
+    # the graph keys of the document hold no wiring box, and an input such a
+    # box writes has a producer only here
     if isinstance(graph, Refusal):
         return []
     sources = []

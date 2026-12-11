@@ -1,75 +1,13 @@
-"""The algebra of the declared sets of a stage, on retained set terms.
+"""The algebra of the declared sets of a stage, on retained set terms: the
+meet of the sets a field is declared with, whether one set lies in another,
+and the finite index sets. A form the rules do not decide is never refused.
 
-A field is declared with a set at each of its declaration sites, and a line
-writes a value of one set where another is required. Two questions follow: the
-meet of the sets a field is declared with, which is the set its sort records,
-and whether one declared set lies in another, which decides a range obligation,
-an argument obligation or the refusal `set-mismatch`. Both are answered here,
-on the retained set terms of `bellman.syntax.terms`. No printed set is read,
-since a display string determines no mathematical behavior.
-
-**The primitive sets.** The thirteen spellings of a primitive set stand in
-the one table `PRIMITIVE_SETS` of `bellman.syntax.vocabulary`, with the glyph,
-kind, order and endpoints of each. Every other name is a set the stage defines,
-or a set it does not define.
-
-**The decision table.** `meet` decides a pair of real sets, a real set against
-an interval and an interval against an interval, where an interval's endpoints
-are numbers or infinity; the meet is the intersection of the two endpoint
-pairs, written as the glyph of a real set where it is one. It decides no other
-pair, and sets that are one and the same term meet in themselves whatever their
-form. `within` decides those same pairs and, besides, the integers: ℕ lies in
-ℤ; ℤ lies in ℝ and in neither ℝ₊ nor ℝ₊₊; ℕ, whose members the construction
-reads as positive, lies in each of the three. An interval that closes on an
-infinite endpoint lies in no real set, since it holds a value no real set
-holds, so `[-inf, inf)` is not within ℝ, while ℝ is within `[-inf, inf)`. Two
-sets that are the same term, after each name is replaced by the set the stage
-defines it as, are one set.
-
-**A union and a difference.** `within` reads a union `A ∪ B` and a difference
-`A ∖ B` of sets of numbers by rules that are sound, and exact only where that
-is said. `A ∪ B` lies in D exactly when A and B both do, where no member is
-an empty interval: `within` answers for an empty interval, `(5, 5)`, by its
-endpoints, as lying in no set they lie outside, and a union with such a
-member has that answer. D lies in `A ∪ B` if it lies in A or in B; `(0, 2)`
-lies in `(0, 1] ∪ (1, 2)` and in neither member, so no other answer is given
-for a set of more than one number. `A ∖ B` lies in D if A does. D lies in
-`A ∖ B` only if it lies in A. One number is decided exactly: it lies in a
-union where one member holds it and outside where none does, and in a
-difference where the left side holds it and the right side does not. `meet`
-and `endpoints` read neither form. A union or a difference is no index set
-of a collection. As the set of a key, `index_within` reads it by the rules
-of `within` for a union and a difference that lie in another set, with one
-answer more: a set that is no index set, less the members of an index set,
-lies in no index set, as that set alone lies in none. `resolved` replaces
-the names inside the members and the sides, and keeps a union in its one
-form.
-
-**Undecided forms.** Every other form is undecided: a product, a finite
-set, a comprehension over a base with conditions, a set defined by a grid
-constructor such as `linspace`, an interval with a symbolic endpoint, an
-extended real, and a name the stage does not define. `meet` then answers None
-and the declaration sites stand as they are written; `within` answers None and
-the construction records the obligation the caller names. An undecided form is
-never refused. A distribution family is no set, and neither function reads one.
-
-**The finite index sets.** A finite set of labels, `{work, retire}`, an
-integer range with parameter-dependent bounds, `{0, …, J}`, and a listed set
-of numbers, `{0, θ} ⊂ ℝ`, each denote a finite ordered set once the
-parameters they read have values, and a collection declared on the functions
-from such a set to an entry set, `q : I_J → ℝ₊`, denotes a function on it.
-The operations of the last section read them: `number_at` is the one
-arithmetic interpretation of a retained term at parameter values, which the
-calibration, the connections and the selection checks share; `finite_members`
-answers the members in the set's order; `finite_count` their number;
-`key_position` the position of a key among them; `index_sets` the first index
-set of a collection and the set its entries lie in; `index_within` whether one
-index set lies in another where the terms alone decide it; and
-`finite_set_conditions` the conditions a range or a listed set owes before its
-parameters have values. Numerical members and keys are integer-valued and
-read as integers without rounding; `same_number` compares represented numbers
-exactly, and no tolerance is applied.
-"""
+`within` reads a union and a difference by these rules: `A ∪ B` lies in D
+exactly when A and B both do, where no member is an empty interval, and D
+lies in `A ∪ B` if it lies in A or in B; `A ∖ B` lies in D if A does, and D
+lies in `A ∖ B` only if it lies in A. One number is decided exactly: it lies
+in a union where one member holds it and outside where none does, and in a
+difference where the left side holds it and the right side does not."""
 
 from __future__ import annotations
 
@@ -297,12 +235,7 @@ def within(inner, outer, definitions) -> bool | None:
 
 
 def _within_operation(a, b, definitions):
-    """`within` where `b` is a union or a difference and `a` is neither.
-
-    A set lies in a union if it lies in one member, and in a difference only
-    if it lies in the left side; the membership of the one number of a
-    degenerate closed interval, `[0, 0]`, is decided in each part
-    (`_number_within`), which decides it in the whole."""
+    """`within` where `b` is a union or a difference and `a` is neither."""
     bounds = endpoints(a) if isinstance(a, T.Interval) else None
     number = (
         bounds is not None
@@ -328,10 +261,8 @@ def _within_operation(a, b, definitions):
 
 
 def _number_within(point, outer, definitions):
-    """`within` for the degenerate closed interval `point`, `[v, v]`, with
-    one decision more: where `outer` is a range of integers or a listed set
-    whose written members are integers, the number lies in it exactly when
-    it is one of them."""
+    """`within` for the degenerate closed interval `point`, `[v, v]`, also
+    decided where `outer` is a range or a listed set of written integers."""
     answer = within(point, outer, definitions)
     listed = defined(outer, definitions)
     if answer is None and isinstance(listed, (T.IntegerRange, T.Points)):
@@ -376,8 +307,7 @@ _REAL_GLYPH = {
 
 def _set_term(bounds, declared):
     """The term of a set given by its endpoints: the glyph of the real set it
-    is, else the term of the first site that declares that same set, else the
-    interval the endpoints give."""
+    is, else the term of the first site that declares it, else the interval."""
     if bounds not in _REAL_GLYPH:
         for setterm in declared:
             if endpoints(setterm) == bounds:
@@ -402,10 +332,8 @@ def set_of_bounds(bounds):
 
 
 def _endpoint_term(value):
-    """The term of an interval endpoint given as a number: the constant
-    `inf` or its negation for an infinite endpoint, else the number, a
-    negative one written as the negation of its magnitude, which is how the
-    grammar writes a sign."""
+    """The term of an interval endpoint given as a number, a negative one
+    written as the negation of its magnitude, as the grammar writes a sign."""
     if value == _INF:
         return T.Sym(T.Constant("inf"))
     if value == -_INF:
@@ -429,6 +357,12 @@ def defined(setterm, definitions):
         seen.add(setterm.name)
         setterm = definitions[setterm.name]
     return setterm
+
+
+def _defined_set(setterm, definitions):
+    """The set a term denotes as `defined` reads it, a space as its set."""
+    term = defined(setterm, definitions)
+    return defined(term.set, definitions) if isinstance(term, T.Space) else term
 
 
 def resolved(setterm, definitions, active=()):
@@ -475,10 +409,9 @@ def resolved(setterm, definitions, active=()):
 
 
 def _interval_in_real(bounds, order) -> bool:
-    """Whether an interval lies in the real set of that order. An interval
-    that closes on an infinite endpoint holds a value no real set holds, so
-    `[-inf, inf)` is not within ℝ and the construction records the
-    assumption that the value is finite."""
+    """Whether an interval lies in the real set of that order."""
+    # an interval that closes on an infinite endpoint holds a value no real
+    # set holds, so the construction records that the value is assumed finite
     if (bounds.lower_closed and bounds.lower == -_INF) or (
         bounds.upper_closed and bounds.upper == _INF
     ):
@@ -503,9 +436,7 @@ def _interval_in_interval(inner, outer) -> bool:
 
 
 def _real_in_interval(order, bounds) -> bool:
-    """Whether the real set of that order lies in an interval: ℝ needs
-    (-inf, inf); ℝ₊, which is [0, inf), needs a lower endpoint below 0 or 0
-    included; ℝ₊₊, which is (0, inf), needs a lower endpoint at or below 0."""
+    """Whether the real set of that order lies in an interval."""
     if bounds.upper != _INF:
         return False
     if order == 0:
@@ -531,7 +462,6 @@ class NumberValue(NamedTuple):
 # the kinds of identity a term refers to a parameter by, whose value the
 # parameter values hold under its name: a declared parameter, and a derived
 # parameter, whose value at a calibration is its definition evaluated there
-# (AMD-MT-003, build contract §5)
 _VALUED_KINDS = ("parameter", "derived")
 
 
@@ -541,13 +471,6 @@ _OPERATIONS = {
     T.Mul: operator.mul,
     T.Div: operator.truediv,
     T.Pow: operator.pow,
-}
-_COMPARISONS = {
-    "=": operator.eq,
-    "<": operator.lt,
-    "<=": operator.le,
-    ">": operator.gt,
-    ">=": operator.ge,
 }
 
 
@@ -669,13 +592,6 @@ def integer_valued(value) -> bool:
     return is_number(value) and value == int(value)
 
 
-def same_number(a, b) -> bool:
-    """Whether two represented numbers are equal, without rounding or
-    tolerance. Integral representations such as `3`, `3.0` and `6/2` agree;
-    distinct exact integers remain distinct beside floating-point values."""
-    return a == b
-
-
 def finite_members(setterm, values, definitions):
     """The members of a finite index set at parameter values, in the set's
     order: the labels of a set of labels; the integers of a range from its
@@ -684,9 +600,7 @@ def finite_members(setterm, values, definitions):
     a bound or a member is no finite integer at the values,
     or where the term is no finite index set. `definitions` are the sets the
     stage defines by name."""
-    term = defined(setterm, definitions)
-    if isinstance(term, T.Space):
-        term = defined(term.set, definitions)
+    term = _defined_set(setterm, definitions)
     if isinstance(term, T.FiniteSet):
         return tuple(term.members)
     if isinstance(term, T.IntegerRange):
@@ -750,9 +664,7 @@ def index_factors(setterm, definitions):
     """The ordered index sets of a collection, every factor of its domain,
     and the set its entries lie in: for `I × K → A` the pair `((I, K), A)`.
     None for a set that is no set of functions."""
-    term = defined(setterm, definitions)
-    if isinstance(term, T.Space):
-        term = defined(term.set, definitions)
+    term = _defined_set(setterm, definitions)
     if not isinstance(term, T.Functions) or not is_index_set(term.domain, definitions):
         return None
     domain = defined(term.domain, definitions)
@@ -762,9 +674,7 @@ def index_factors(setterm, definitions):
 
 def callable_set(setterm, definitions):
     """The set of functions if its domain is not a finite index set."""
-    term = defined(setterm, definitions)
-    if isinstance(term, T.Space):
-        term = defined(term.set, definitions)
+    term = _defined_set(setterm, definitions)
     if isinstance(term, T.Functions) and not is_index_set(term.domain, definitions):
         return term
     return None
@@ -774,9 +684,7 @@ def is_index_set(setterm, definitions) -> bool:
     """Whether a term denotes a finite index set a collection may be declared
     on: a set of labels, an integer range, a listed set of numbers, or a
     product of these."""
-    term = defined(setterm, definitions)
-    if isinstance(term, T.Space):
-        term = defined(term.set, definitions)
+    term = _defined_set(setterm, definitions)
     if isinstance(term, T.Product):
         return all(is_index_set(factor, definitions) for factor in term.factors)
     return isinstance(term, (T.FiniteSet, T.IntegerRange, T.Points))
@@ -789,18 +697,14 @@ def index_within(inner, outer, definitions):
     other; two ranges are compared bound by bound where each pair of bounds
     is two numbers or one term, `{1, …, J}` within `{0, …, J}` by 0 ≤ 1 and
     J = J; two listed sets or two sets of labels by their members, a member
-    that is a term by the same term and a number by `same_number`. A union
+    that is a term by the same term and a number by `==`. A union
     lies in an index set exactly when each member does. A difference lies in
     one its left side lies in. A difference whose left side is no index set,
     no union and no difference, and whose right side is an index set, lies in
     none, as its left side alone lies in none: `ℝ \\ {0}` holds infinitely
     many numbers. Every other difference is not decided: `{1, 2} \\/ {7}
     \\ {7}` is `{1, 2}`."""
-    a, b = defined(inner, definitions), defined(outer, definitions)
-    if isinstance(a, T.Space):
-        a = defined(a.set, definitions)
-    if isinstance(b, T.Space):
-        b = defined(b.set, definitions)
+    a, b = _defined_set(inner, definitions), _defined_set(outer, definitions)
     if a == b:
         return True
     if isinstance(a, T.SetUnion):
@@ -845,9 +749,8 @@ def index_within(inner, outer, definitions):
 
 
 def _term_le(left, right):
-    """Whether `left ≤ right` holds for two retained terms as they stand: True
-    where the terms are one term or two numbers in that order, False where
-    two numbers in the other order, None otherwise."""
+    """Whether `left ≤ right` holds for two retained terms as they stand:
+    True, False, or None where they are neither one term nor two numbers."""
     if left == right:
         return True
     a, b = number_at(left, {}).value, number_at(right, {}).value
@@ -857,13 +760,8 @@ def _term_le(left, right):
 
 
 def _finite_within(a, b, definitions):
-    """`within` for a pair in which a finite index set stands: the integers
-    of a range lie in ℤ, in ℕ where the lower bound is a number of at least
-    one, and in a real set or an interval where its numeric bounds do; the
-    numbers of a listed set lie in a set that holds each of them. An infinite
-    numeric set is never included in a finite set. A nonempty set of labels
-    does not lie in a numeric set. None where the form or bounds leave
-    membership undecided."""
+    """`within` for a pair in which a finite index set stands, None where the
+    form or the bounds leave membership undecided."""
     if isinstance(b, (T.IntegerRange, T.Points, T.FiniteSet)):
         if isinstance(a, (T.IntegerRange, T.Points, T.FiniteSet)):
             return index_within(a, b, definitions)
@@ -939,7 +837,7 @@ def finite_set_conditions(setterm):
         for i in range(len(members)):
             for j in range(i + 1, len(members)):
                 a, b = number_at(members[i], {}).value, number_at(members[j], {}).value
-                if a is not None and b is not None and not same_number(a, b):
+                if a is not None and b is not None and a != b:
                     continue
                 distinct.append(Not(Compare(members[i], "=", members[j])))
         if setterm.superset is not None:
@@ -1002,7 +900,7 @@ def literal_faults(setterm, printer, definitions) -> tuple:
         for i in range(len(members)):
             for j in range(i + 1, len(members)):
                 if numbers[i] is not None and numbers[j] is not None:
-                    if same_number(numbers[i], numbers[j]):
+                    if numbers[i] == numbers[j]:
                         faults.append(
                             f"lists {printer(members[i])} and {printer(members[j])}, which are "
                             "one number"
@@ -1037,9 +935,7 @@ def literal_faults(setterm, printer, definitions) -> tuple:
 
 def _in_double_precision(value):
     """A written endpoint in double precision, in which a decimal is held, so
-    that a decimal and a ratio of two integers that write one number, `0.1`
-    and `1/10`, compare equal. An integer too large for double precision is
-    kept as it is, and None stays None."""
+    that a decimal and a ratio that write one number compare equal."""
     try:
         return None if value is None else float(value)
     except OverflowError:
@@ -1048,9 +944,7 @@ def _in_double_precision(value):
 
 def _written_endpoint(expr):
     """The number an interval endpoint denotes where its written numbers
-    alone decide it: a number, arithmetic of numbers, infinity or the
-    negation of infinity. None for an endpoint that reads a name, and for
-    arithmetic of numbers that has no value, `1/0`."""
+    alone decide it, None for an endpoint that reads a name or has no value."""
     value = _endpoint_value(expr)
     return number_at(expr, {}).value if value is None else value
 

@@ -5,21 +5,21 @@ applications/portfolio-choice/declaration/stages/cons_obs/cons_obs.bl
 
 PERCHES ──────────────────────────────────────────────────────────────────────
   ≺ arrival        m≺ state, V≺ value
-  ∼ decision       m_d state, c control, V value
+  ∼ decision       m_d∼ state, c∼ control, V∼ value
   ≻ continuation   a≻ state, V≻ value, μ≻ multiplier
 
-FIELDS ───────────────────────────────────────────────────────────────────────
-  states           m≺ at arrival, m_d at decision, a≻ at continuation
-  controls         c at decision
+VARIABLES ────────────────────────────────────────────────────────────────────
+  states           m≺ at arrival, m_d∼ at decision, a≻ at continuation
+  controls         c∼ at decision
   values           V at every perch
   shocks           none
 
 BLOCKS ───────────────────────────────────────────────────────────────────────
-  → arvl_to_dcsn   (m≺) : !arvl -> (m_d) : !dcsn
-  → dcsn_to_cntn   (m_d) : !dcsn, at c -> (a≻) : !cntn
-  ← cntn_to_dcsn   (V≻) : !cntn, at c -> (V) : !dcsn
-  ← dcsn_to_arvl   (V) : !dcsn -> (V≺) : !arvl
-  ← policy         (V≻) : !cntn -> (c) : !dcsn
+  → arvl_to_dcsn   (m≺) : !arvl -> (m_d∼) : !dcsn
+  → dcsn_to_cntn   (m_d∼) : !dcsn, at c∼ -> (a≻) : !cntn
+  ← cntn_to_dcsn   (V≻) : !cntn, at c∼ -> (V∼) : !dcsn
+  ← dcsn_to_arvl   (V∼) : !dcsn -> (V≺) : !arvl
+  ← policy         (V≻) : !cntn -> (c∼) : !dcsn
 
 DEFINITIONS ──────────────────────────────────────────────────────────────────
   kind                 count   in file order
@@ -42,28 +42,28 @@ DEFINITIONS ──────────────────────�
 
 GRAPHS ───────────────────────────────────────────────────────────────────────
   initial diagrams  backward present, forward present
-  builders          backward   𝑉≻ ↦ 𝑉≺, 𝑐(m_d)
+  builders          backward   𝑉≻ ↦ 𝑉≺, 𝑐∼(m_d)
                     forward    μ≺ ↦ μ≻
 
 BINDINGS ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
-  calibration      none   calibrate(stage, source)
-  methods          none   methodize(stage, source)
-  settings         none   configure(stage, source)
+  calibration      none   stage = stage.bind(parameters)
+  methods          none   stage = stage.bind(methods)
+  settings         none   stage = stage.bind(settings)
 
 DIRECTIONS ───────────────────────────────────────────────────────────────────
-  forward    ≺ m≺  →  ∼ m_d  →  ≻ a≻
-  backward   ≺ V≺  ←  ∼ V  ←  ≻ V≻
-  policy     ∼ c  ←  ≻ V≻
+  forward    ≺ m≺  →  ∼ m_d∼  →  ≻ a≻
+  backward   ≺ V≺  ←  ∼ V∼  ←  ≻ V≻
+  policy     ∼ c∼  ←  ≻ V≻
 
 ==== stage ====
 STAGE cons_obs
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   backward
-    in   𝑉≻  : Xa → [−∞, ∞)
+    in   𝑉≻  : (a : Xa) → [−∞, ∞)
          ──────────────────────────────────────
-    out  𝑉≺  : Xm → ℝ
-         𝑐   : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+    out  𝑉≺  : (m : Xm) → ℝ
+         𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
   forward
     in   μ≺  : finite measure on Xm
          ──────────────────────────────────────
@@ -73,33 +73,33 @@ Where
   A≻,policy = {a, μ ∈ Xa × ℝ₊ | a ≥ 0 ∧ μ · a = 0}
 
 Declared
-  𝑐(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]
+  𝑐∼(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]
 
 Operations
   backward
     1  cntn_to_dcsn
-       in: 𝑉≻                           out: 𝑉
+       in: 𝑉≻                           out: 𝑉∼
 
     2  dcsn_to_arvl
-       in: 𝑉                            out: 𝑉≺
+       in: 𝑉∼                           out: 𝑉≺
 
     3  policy
-       in: 𝑉≻                           out: 𝑐
+       in: 𝑉≻                           out: 𝑐∼
 
   forward
     1  arvl_to_dcsn
-       in: μ≺                           out: μ
+       in: μ≺                           out: μ∼
 
     2  dcsn_to_cntn
-       in: μ                            out: μ≻
+       in: μ∼                           out: μ≻
 
 Conditions
-  cntn_to_dcsn:Aggregation      𝑉(m_d) ∈ [−∞, ∞)
+  cntn_to_dcsn:Aggregation      𝑉∼(m_d) ∈ [−∞, ∞)
   dcsn_to_arvl:Aggregation      𝑉≺(m) ∈ ℝ
   policy.endoggrid:Aggregation  𝑐≻(a, μ) ∈ ℝ₊₊
   policy.endoggrid:Aggregation  𝑚_d≻(a, μ) ∈ Xm
   𝑢                             ¬(1 − ρ = 0)
-  policy.optimality             ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[>] ∈ [−∞, −∞])
+  policy.optimality             ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
   cntn_to_dcsn.marginal         marginal-reading: the right side of each
                                   derivative line equals the derivative, in
                                   the named coordinate, of the value the
@@ -139,8 +139,8 @@ File
 
 Perches
   ≺  arrival, written [<]
+  ∼  decision, written bare or [~]
   ≻  continuation, written [>]
-     unmarked: decision
 
 Appendix
   Bellman-SYM, Appendix C
@@ -151,12 +151,12 @@ Appendix
 STAGE cons_obs / BACKWARD BLOCK cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
-       ──────────
-  out  V   : {V}
+  in   V≻  : [−∞, ∞) @ !vlu @ !cntn
+       ────────────────────────────
+  out  V∼  : [−∞, ∞) @ !vlu @ !dcsn
 
 Conditions
-  𝑉(m_d) ∈ [−∞, ∞)
+  𝑉∼(m_d) ∈ [−∞, ∞)
   marginal-reading: the right side of each derivative line equals the
     derivative, in the named coordinate, of the value the builder writes,
     under the envelope conditions: concavity of the continuation value,
@@ -174,9 +174,9 @@ Source  cons_obs.bl
 STAGE cons_obs / BACKWARD BLOCK dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V   : {V}
-       ──────────
-  out  V≺  : {V≺}
+  in   V∼  : [−∞, ∞) @ !vlu @ !dcsn
+       ────────────────────────────
+  out  V≺  : ℝ @ !vlu @ !arvl
 
 Conditions
   𝑉≺(m) ∈ ℝ
@@ -189,12 +189,12 @@ Source  cons_obs.bl
 STAGE cons_obs / POLICY BLOCK policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   V≻  : {V≻}
-       ──────────
-  out  c   : {c}
+  in   V≻  : [−∞, ∞) @ !vlu @ !cntn
+       ────────────────────────────
+  out  c∼  : ℝ₊₊ @ !ctrl @ !dcsn
 
 Conditions
-  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[>] ∈ [−∞, −∞])
+  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
   𝑐≻(a, μ) ∈ ℝ₊₊
   𝑚_d≻(a, μ) ∈ Xm
 ──────────────────────────────────────────────────────────────────────────────
@@ -213,56 +213,63 @@ Definitions referenced
 STAGE cons_obs / FORWARD BLOCK arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   m≺   : {m≺}
-       ────────────
-  out  m_d  : {m_d}
+  in   m≺    : Xm @ !state @ !arvl
+       ───────────────────────────
+  out  m_d∼  : Xm @ !state @ !dcsn
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   14  m_d = m
+
+Definitions referenced
+  Xm    cons_obs:set:Xm
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== initial forward dcsn_to_cntn ====
 STAGE cons_obs / FORWARD BLOCK dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   m_d  : {m_d}
-       ────────────
-  out  a≻   : {a≻}
+  in   m_d∼  : Xm @ !state @ !dcsn
+       ───────────────────────────
+  out  a≻    : Xa @ !state @ !cntn
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   18  a = m_d - c
+
+Definitions referenced
+  Xm    cons_obs:set:Xm
+  Xa    cons_obs:set:Xa
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== backward cntn_to_dcsn ====
 STAGE cons_obs / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : Xa → [−∞, ∞)
-       ───────────────────────────────────────────────────
-  out  𝑉   : Xm → [−∞, ∞)
+  in   𝑉≻  : (a : Xa) → [−∞, ∞)
+       ────────────────────────────────────────────────────
+  out  𝑉∼  : (m_d : Xm) → [−∞, ∞)
 
 At
-  𝑐  : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Operations
   1  Pullback
-     in: 𝑉≻                             out: 𝑉≻ ∘ 𝑔≻(·, 𝑐)
-     ─────────────────────────────────────────────────────
-     rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
+     in: 𝑉≻                             out: 𝑉≻ ∘ 𝑔≻(·, 𝑐∼)
+     ──────────────────────────────────────────────────────
+     rule: (𝑉≻ ∘ 𝑔≻(·, 𝑐∼))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
 
   2  Aggregation
-     in: (1)                            out: 𝑉
-     ─────────────────────────────────────────────────────
-     rule: 𝑉(m_d) = 𝑢(𝑐(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
+     in: (1)                            out: 𝑉∼
+     ──────────────────────────────────────────────────────
+     rule: 𝑉∼(m_d) = 𝑢(𝑐∼(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
 
   3  Evaluation
-     in: 𝑉                              out: 𝑉
-     ─────────────────────────────────────────────────────
-     rule: 𝑉 : Xm → [−∞, ∞)
-           D_{m_d}𝑉(m_d) = 𝑑𝑢(𝑐(m_d))
+     in: 𝑉∼                             out: 𝑉∼
+     ──────────────────────────────────────────────────────
+     rule: 𝑉∼ : (m_d : Xm) → [−∞, ∞)
+           D_{m_d}𝑉∼(m_d) = 𝑑𝑢(𝑐∼(m_d))
 
 Conditions
-  Aggregation  𝑉(m_d) ∈ [−∞, ∞)
+  Aggregation  𝑉∼(m_d) ∈ [−∞, ∞)
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   22  V        = 𝑢(c) + V[>]  :: [id=value]
@@ -281,13 +288,13 @@ Definitions referenced
 STAGE cons_obs / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : Xa → [−∞, ∞)
-       ──────────────────
-  out  𝑉≻ ∘ 𝑔≻(·, 𝑐)
-           : Xm → [−∞, ∞)
+  in   𝑉≻  : (a : Xa) → [−∞, ∞)
+       ──────────────────────────
+  out  𝑉≻ ∘ 𝑔≻(·, 𝑐∼)
+           : (m_d : Xm) → [−∞, ∞)
 
 Rule
-  (𝑉≻ ∘ 𝑔≻(·, 𝑐))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
+  (𝑉≻ ∘ 𝑔≻(·, 𝑐∼))(m_d) = 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   18  a = m_d - c
@@ -302,16 +309,16 @@ Definitions referenced
 STAGE cons_obs / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻ ∘ 𝑔≻(·, 𝑐)
-          : Xm → [−∞, ∞)
-       ─────────────────
-  out  𝑉  : Xm → [−∞, ∞)
+  in   𝑉≻ ∘ 𝑔≻(·, 𝑐∼)
+           : (m_d : Xm) → [−∞, ∞)
+       ──────────────────────────
+  out  𝑉∼  : (m_d : Xm) → [−∞, ∞)
 
 Rule
-  𝑉(m_d) = 𝑢(𝑐(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
+  𝑉∼(m_d) = 𝑢(𝑐∼(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
 
 Conditions
-  𝑉(m_d) ∈ [−∞, ∞)
+  𝑉∼(m_d) ∈ [−∞, ∞)
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   22  V        = 𝑢(c) + V[>]  :: [id=value]
@@ -326,14 +333,14 @@ Definitions referenced
 STAGE cons_obs / BACKWARD BUILDER cntn → dcsn (cntn_to_dcsn) / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉  : Xm → [−∞, ∞)
-       ─────────────────
-  out  𝑉  : Xm → [−∞, ∞)
+  in   𝑉∼  : (m_d : Xm) → [−∞, ∞)
+       ──────────────────────────
+  out  𝑉∼  : (m_d : Xm) → [−∞, ∞)
 
 Rule
-  𝑉(m_d) = 𝑢(𝑐(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐(m_d)))
-  𝑉 : Xm → [−∞, ∞)
-  D_{m_d}𝑉(m_d) = 𝑑𝑢(𝑐(m_d))
+  𝑉∼(m_d) = 𝑢(𝑐∼(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))
+  𝑉∼ : (m_d : Xm) → [−∞, ∞)
+  D_{m_d}𝑉∼(m_d) = 𝑑𝑢(𝑐∼(m_d))
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   23  D_{m_d}V = 𝑑𝑢(c)  :: [id=marginal]
@@ -349,25 +356,25 @@ Definitions referenced
 STAGE cons_obs / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉   : Xm → [−∞, ∞)
-       ────────────────────────────────────────────
-  out  𝑉≺  : Xm → ℝ
+  in   𝑉∼  : (m_d : Xm) → [−∞, ∞)
+       ─────────────────────────────────────────────
+  out  𝑉≺  : (m : Xm) → ℝ
 
 Operations
   1  Pullback
-     in: 𝑉                              out: 𝑉 ∘ 𝑔≺
-     ──────────────────────────────────────────────
-     rule: (𝑉 ∘ 𝑔≺)(m) = 𝑉(𝑔≺(m))
+     in: 𝑉∼                             out: 𝑉∼ ∘ 𝑔≺
+     ───────────────────────────────────────────────
+     rule: (𝑉∼ ∘ 𝑔≺)(m) = 𝑉∼(𝑔≺(m))
 
   2  Aggregation
      in: (1)                            out: 𝑉≺
-     ──────────────────────────────────────────────
-     rule: 𝑉≺(m) = 𝑉(𝑔≺(m))
+     ───────────────────────────────────────────────
+     rule: 𝑉≺(m) = 𝑉∼(𝑔≺(m))
 
   3  Evaluation
      in: 𝑉≺                             out: 𝑉≺
-     ──────────────────────────────────────────────
-     rule: 𝑉≺ : Xm → ℝ
+     ───────────────────────────────────────────────
+     rule: 𝑉≺ : (m : Xm) → ℝ
 
 Conditions
   Aggregation  𝑉≺(m) ∈ ℝ
@@ -384,13 +391,13 @@ Definitions referenced
 STAGE cons_obs / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Pullback
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉  : Xm → [−∞, ∞)
-       ─────────────────
-  out  𝑉 ∘ 𝑔≺
-          : Xm → [−∞, ∞)
+  in   𝑉∼  : (m_d : Xm) → [−∞, ∞)
+       ──────────────────────────
+  out  𝑉∼ ∘ 𝑔≺
+           : (m : Xm) → [−∞, ∞)
 
 Rule
-  (𝑉 ∘ 𝑔≺)(m) = 𝑉(𝑔≺(m))
+  (𝑉∼ ∘ 𝑔≺)(m) = 𝑉∼(𝑔≺(m))
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   14  m_d = m
@@ -404,13 +411,13 @@ Definitions referenced
 STAGE cons_obs / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉 ∘ 𝑔≺
-           : Xm → [−∞, ∞)
-       ──────────────────
-  out  𝑉≺  : Xm → ℝ
+  in   𝑉∼ ∘ 𝑔≺
+           : (m : Xm) → [−∞, ∞)
+       ────────────────────────
+  out  𝑉≺  : (m : Xm) → ℝ
 
 Rule
-  𝑉≺(m) = 𝑉(𝑔≺(m))
+  𝑉≺(m) = 𝑉∼(𝑔≺(m))
 
 Conditions
   𝑉≺(m) ∈ ℝ
@@ -427,13 +434,13 @@ Definitions referenced
 STAGE cons_obs / BACKWARD BUILDER dcsn → arvl (dcsn_to_arvl) / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≺  : Xm → ℝ
-       ────────────
-  out  𝑉≺  : Xm → ℝ
+  in   𝑉≺  : (m : Xm) → ℝ
+       ──────────────────
+  out  𝑉≺  : (m : Xm) → ℝ
 
 Rule
-  𝑉≺(m) = 𝑉(𝑔≺(m))
-  𝑉≺ : Xm → ℝ
+  𝑉≺(m) = 𝑉∼(𝑔≺(m))
+  𝑉≺ : (m : Xm) → ℝ
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   Xm    cons_obs:set:Xm
@@ -444,15 +451,15 @@ Definitions referenced
 STAGE cons_obs / POLICY BUILDER policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻  : Xa → [−∞, ∞)
+  in   𝑉≻  : (a : Xa) → [−∞, ∞)
        ──────────────────────────────────────────────
-  out  𝑐   : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  out  𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Where
   A≻,policy = {a, μ ∈ Xa × ℝ₊ | a ≥ 0 ∧ μ · a = 0}
 
 Declared
-  𝑐(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]
+  𝑐∼(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]
 
 Operations
   1  endoggrid:Aggregation
@@ -462,19 +469,19 @@ Operations
            𝑚_d≻ = a + 𝑐≻                                 on (a, μ) ∈ A≻,policy
 
   2  cons_choice:Pullback
-     in: 𝑐≻, 𝑚_d≻                       out: 𝑐
+     in: 𝑐≻, 𝑚_d≻                       out: 𝑐∼
      ────────────────────────────────────────────────
-     rule: 𝑐(𝑚_d≻(a, μ)) = 𝑐≻(a, μ)                         on 𝑚_d≻(A≻,policy)
+     rule: 𝑐∼(m_d) = 𝑐≻(a, μ)          at m_d = 𝑚_d≻(a, μ), (a, μ) ∈ A≻,policy
 
   3  Evaluation
-     in: 𝑐                              out: 𝑐
+     in: 𝑐∼                             out: 𝑐∼
      ────────────────────────────────────────────────
-     rule: 𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+     rule: 𝑐∼ : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Conditions
   endoggrid:Aggregation  𝑐≻(a, μ) ∈ ℝ₊₊
   endoggrid:Aggregation  𝑚_d≻(a, μ) ∈ Xm
-  policy.optimality      ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[>] ∈ [−∞, −∞])
+  policy.optimality      ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   31  c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[>])  :: [id=optimality, !doc]
@@ -497,7 +504,7 @@ Definitions referenced
 STAGE cons_obs / POLICY BUILDER policy / endoggrid:Aggregation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑉≻    : Xa → [−∞, ∞)
+  in   𝑉≻    : (a : Xa) → [−∞, ∞)
        ──────────────────────────────────────────────────
   out  𝑐≻    : {a, μ ∈ Xa × ℝ₊ | a ≥ 0 ∧ μ · a = 0} → ℝ₊₊
        𝑚_d≻  : {a, μ ∈ Xa × ℝ₊ | a ≥ 0 ∧ μ · a = 0} → Xm
@@ -530,13 +537,13 @@ Signature
   in   𝑐≻    : {a, μ ∈ Xa × ℝ₊ | a ≥ 0 ∧ μ · a = 0} → ℝ₊₊
        𝑚_d≻  : {a, μ ∈ Xa × ℝ₊ | a ≥ 0 ∧ μ · a = 0} → Xm
        ──────────────────────────────────────────────────
-  out  𝑐     : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  out  𝑐∼    : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Where
   A≻,policy = {a, μ ∈ Xa × ℝ₊ | a ≥ 0 ∧ μ · a = 0}
 
 Rule
-  𝑐(𝑚_d≻(a, μ)) = 𝑐≻(a, μ)                                  on 𝑚_d≻(A≻,policy)
+  𝑐∼(m_d) = 𝑐≻(a, μ)                   at m_d = 𝑚_d≻(a, μ), (a, μ) ∈ A≻,policy
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   35  c      = c[>]  :: [id=cons_choice]
@@ -551,13 +558,13 @@ Definitions referenced
 STAGE cons_obs / POLICY BUILDER policy / Evaluation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   𝑐  : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
-       ───────────────────────────────
-  out  𝑐  : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  in   𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
+       ─────────────────────────────────────────
+  out  𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Rule
-  𝑐(𝑚_d≻(a, μ)) = 𝑐≻(a, μ)                                  on 𝑚_d≻(𝐴≻,𝑝𝑜𝑙𝑖𝑐𝑦)
-  𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  𝑐∼(m_d) = 𝑐≻(a, μ)                   at m_d = 𝑚_d≻(a, μ), (a, μ) ∈ 𝐴≻,𝑝𝑜𝑙𝑖𝑐𝑦
+  𝑐∼ : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 ──────────────────────────────────────────────────────────────────────────────
 Definitions referenced
   Xm    cons_obs:set:Xm
@@ -569,14 +576,24 @@ STAGE cons_obs / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   μ≺  : finite measure on Xm
-       ───────────────────────────────────────
-  out  μ   : finite measure on Xm
+       ────────────────────────────────────────
+  out  μ∼  : finite measure on Xm
+
+Forward interpretations
+  !var → !var
+    map  Compose the individual updates.
+    in   m≺
+    out  m_d∼
+  !measure → !measure
+    map  Compose the measure operations.
+    in   μ≺ on m≺
+    out  μ∼ on m_d∼
 
 Operations
   1  Pushforward
-     in: μ≺                             out: μ
-     ─────────────────────────────────────────
-     rule: μ(B) = μ≺({m≺ ∈ Xm | 𝑔≺(m≺) ∈ B})
+     in: μ≺                             out: μ∼
+     ──────────────────────────────────────────
+     rule: μ∼(B) = μ≺({m ∈ Xm | 𝑔≺(m) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   14  m_d = m
@@ -592,10 +609,20 @@ STAGE cons_obs / FORWARD BUILDER arvl → dcsn (arvl_to_dcsn) / Pushforward
 Signature
   in   μ≺  : finite measure on Xm
        ──────────────────────────
-  out  μ   : finite measure on Xm
+  out  μ∼  : finite measure on Xm
+
+Forward interpretations
+  !var → !var
+    map  Apply the law of motion to each realized input.
+    in   m≺
+    out  m_d∼
+  !measure → !measure
+    map  Push the joint law forward.
+    in   μ≺ on m≺
+    out  μ∼ on m_d∼
 
 Rule
-  μ(B) = μ≺({m≺ ∈ Xm | 𝑔≺(m≺) ∈ B})
+  μ∼(B) = μ≺({m ∈ Xm | 𝑔≺(m) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   14  m_d = m
@@ -609,18 +636,28 @@ Definitions referenced
 STAGE cons_obs / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ   : finite measure on Xm
+  in   μ∼  : finite measure on Xm
        ────────────────────────────────────────
   out  μ≻  : finite measure on Xa
 
+Forward interpretations
+  !var → !var
+    map  Compose the individual updates.
+    in   m_d∼
+    out  a≻
+  !measure → !measure
+    map  Compose the measure operations.
+    in   μ∼ on m_d∼
+    out  μ≻ on a≻
+
 At
-  𝑐  : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)
+  𝑐∼  : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)
 
 Operations
   1  Pushforward
-     in: μ                              out: μ≻
+     in: μ∼                             out: μ≻
      ──────────────────────────────────────────
-     rule: μ≻(B) = μ({m_d ∈ Xm | 𝑔≻(m_d, 𝑐(m_d)) ∈ B})
+     rule: μ≻(B) = μ∼({m_d ∈ Xm | 𝑔≻(m_d, 𝑐∼(m_d)) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   18  a = m_d - c
@@ -636,12 +673,22 @@ Definitions referenced
 STAGE cons_obs / FORWARD BUILDER dcsn → cntn (dcsn_to_cntn) / Pushforward
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ   : finite measure on Xm
+  in   μ∼  : finite measure on Xm
        ──────────────────────────
   out  μ≻  : finite measure on Xa
 
+Forward interpretations
+  !var → !var
+    map  Apply the law of motion to each realized input.
+    in   m_d∼
+    out  a≻
+  !measure → !measure
+    map  Push the joint law forward.
+    in   μ∼ on m_d∼
+    out  μ≻ on a≻
+
 Rule
-  μ≻(B) = μ({m_d ∈ Xm | 𝑔≻(m_d, 𝑐(m_d)) ∈ B})
+  μ≻(B) = μ∼({m_d ∈ Xm | 𝑔≻(m_d, 𝑐∼(m_d)) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   18  a = m_d - c
@@ -686,7 +733,7 @@ Source  cons_obs.bl
 STAGE cons_obs / FUNCTION 𝑢
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑢  : ℝ₊₊ → ℝ,  c ↦ c^(1 − ρ)/(1 − ρ)
+  𝑢  : (c : ℝ₊₊) → ℝ,  c ↦ c^(1 − ρ)/(1 − ρ)
 
 Conditions
   ¬(1 − ρ = 0)
@@ -702,7 +749,7 @@ Definitions referenced
 STAGE cons_obs / FUNCTION 𝑑𝑢
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑑𝑢  : ℝ₊₊ → ℝ₊₊,  c ↦ c^(−ρ)
+  𝑑𝑢  : (c : ℝ₊₊) → ℝ₊₊,  c ↦ c^(−ρ)
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   9  𝑑𝑢(c : ℝ₊₊) := c^(-ρ)  :: [id=marg_util]
@@ -715,7 +762,7 @@ Definitions referenced
 STAGE cons_obs / FUNCTION 𝑑𝑢𝑖𝑛𝑣
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑑𝑢𝑖𝑛𝑣  : ℝ₊₊ → ℝ₊₊,  x ↦ x^(−1/ρ)
+  𝑑𝑢𝑖𝑛𝑣  : (x : ℝ₊₊) → ℝ₊₊,  x ↦ x^(−1/ρ)
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   10  𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/ρ)  :: [id=inv_marg_util]
@@ -762,7 +809,7 @@ Source  cons_obs.bl
 STAGE cons_obs / BACKWARD BLOCK cntn_to_dcsn / value
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  𝑉(m_d) ∈ [−∞, ∞)
+  𝑉∼(m_d) ∈ [−∞, ∞)
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   22  V        = 𝑢(c) + V[>]  :: [id=value]
@@ -798,7 +845,7 @@ Source  cons_obs.bl
 STAGE cons_obs / POLICY BLOCK policy / optimality
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Conditions
-  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[>] ∈ [−∞, −∞])
+  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   31  c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[>])  :: [id=optimality, !doc]
@@ -846,7 +893,8 @@ Source  cons_obs.bl
 STAGE cons_obs / LAW OF MOTION arvl_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≺  : Xm → Xm,  m ↦ m
+  𝑔≺ : (m : Xm) → Xm
+  m_d = 𝑔≺(m) = m
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   14  m_d = m
@@ -859,7 +907,8 @@ Definitions referenced
 STAGE cons_obs / LAW OF MOTION dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝑔≻  : {m_d, c ∈ Xm × ℝ₊₊ | c ∈ Γ(m_d)} → Xa,  (m_d, c) ↦ m_d − c
+  𝑔≻ : (m_d : Xm, c : ℝ₊₊) → Xa,  c ∈ Γ(m_d)
+  a = 𝑔≻(m_d, c) = m_d − c
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_obs.bl
   18  a = m_d - c
@@ -874,11 +923,11 @@ Definitions referenced
 STAGE cons_obs / VALUE AGGREGATOR cntn_to_dcsn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≻  : {V≻, m_d, c ∈ [−∞, ∞) × Xm × ℝ₊₊ | c ∈ Γ(m_d)} → [−∞, ∞),
-        (V≻, m_d, c) ↦ 𝑢(c) + V≻
+  𝐺≻ : (V≻ : [−∞, ∞), m_d : Xm, c : ℝ₊₊) → [−∞, ∞),  c ∈ Γ(m_d)
+  V∼ = 𝐺≻(V≻, m_d, c) = 𝑢(c) + V≻
 
 Conditions
-  𝑉(m_d) ∈ [−∞, ∞)
+  𝑉∼(m_d) ∈ [−∞, ∞)
   marginal-reading: the right side of each derivative line equals the
     derivative, in the named coordinate, of the value the builder writes,
     under the envelope conditions: concavity of the continuation value,
@@ -901,7 +950,8 @@ Definitions referenced
 STAGE cons_obs / VALUE AGGREGATOR dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≺  : [−∞, ∞) × Xm → ℝ,  (V, m) ↦ V
+  𝐺≺ : (V∼ : [−∞, ∞), m : Xm) → ℝ
+  V≺ = 𝐺≺(V∼, m) = V∼
 
 Conditions
   𝑉≺(m) ∈ ℝ
@@ -917,12 +967,12 @@ Definitions referenced
 STAGE cons_obs / VALUE AGGREGATOR policy
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Defines
-  𝐺≻  : [−∞, ∞) × Xa × ℝ₊ × UNRESOLVED[D_{a}(V≻)≻; argument set] → ℝ₊₊ × Xm,
-        (V≻, a, μ, D_{a}(V≻))
-          ↦ (𝑑𝑢𝑖𝑛𝑣(D_{a}(V≻) + μ), a + 𝑑𝑢𝑖𝑛𝑣(D_{a}(V≻) + μ))
+  𝐺_policy.endoggrid≻ : (V≻ : [−∞, ∞), a : Xa, μ : ℝ₊, D_{a}V≻) → ℝ₊₊ × Xm
+  (c≻, m_d≻) = 𝐺_policy.endoggrid≻(V≻, a, μ, D_{a}V≻) =
+    (𝑑𝑢𝑖𝑛𝑣(D_{a}V≻ + μ), a + 𝑑𝑢𝑖𝑛𝑣(D_{a}V≻ + μ))
 
 Conditions
-  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V[>] ∈ [−∞, −∞])
+  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
   𝑐≻(a, μ) ∈ ℝ₊₊
   𝑚_d≻(a, μ) ∈ Xm
 ──────────────────────────────────────────────────────────────────────────────

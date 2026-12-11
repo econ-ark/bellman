@@ -90,10 +90,8 @@ def rejected_pairs(selection):
 
 
 def connection_between(earlier, later, calibration=None):
-    """The connection report of two periods of one stage occurrence `bs`
-    each, joined by the inter-period mapping `{a: k}`: the stage text
-    `earlier` stands at `periods[1]` and `later` at `periods[0]`, each
-    calibrated with `calibration` where one is given."""
+    """The connection report of two periods, the stage texts `earlier` and
+    `later`, joined by `{a: k}`, each calibrated at `calibration` if given."""
 
     def occurrence(text):
         return {
@@ -143,19 +141,10 @@ ADDED_REGISTRY_FILES = {
 
 
 def declarations_copy(folder):
-    """Copy the declaration folders of the portfolio-choice and the cons-port
-    applications, `PORTFOLIO` and `CONS_PORT`, under `folder`, each at its
-    path in the repository, and return the copied portfolio-choice folder and
-    the copied trellis file `trellis.port-cons-vfi.yml`.
-
-    That trellis file is one of the six trellis files of the cons-port
-    application that write each stage as a record, which `load_trellis`
-    reads; the other five are the files `trellis.reference-*.yml`. The two
-    other trellis files of the application, `trellis.cons-port.yml` and
-    `trellis.port-cons.yml`, name their stages alone, and the recipes of the
-    application give the files of those stages. Every file that the trellis
-    file `trellis.port-cons-vfi.yml` names stands inside the copied
-    `declaration/`."""
+    """Copy the declaration folders `PORTFOLIO` and `CONS_PORT` under `folder`,
+    and return the first copy and the second's `trellis.port-cons-vfi.yml`."""
+    # that trellis file writes each stage as a record, which `load_trellis`
+    # reads, and every file that it names stands inside the copied declaration/
     registry = Path(folder) / "applications/portfolio-choice/declaration"
     shutil.copytree(PORTFOLIO, registry)
     declaration = Path(folder) / "applications/cons-port/declaration"
@@ -165,8 +154,7 @@ def declarations_copy(folder):
 
 def rewrite_once(path, old, new):
     """Write the file `path` with its one occurrence of `old` replaced by
-    `new`; a file that holds `old` other than once is refused, so that a
-    change of the file in the repository is seen where the copy is made."""
+    `new`; a file that holds `old` other than once is refused."""
     text = Path(path).read_text(encoding="utf-8")
     try:
         rewritten = changed(text, (old, new))
@@ -177,9 +165,7 @@ def rewrite_once(path, old, new):
 
 def port_cons_vfi_trellis_file_without_connectors(folder):
     """The copied trellis file of `declarations_copy` under `folder`, with its
-    connector `{w: m}` and its one inter-period mapping `{disc.a: k}` each
-    emptied to `{}`, so that no line joins `port`'s `w` to `cons`'s `m` or
-    `disc`'s `a` to the next period's `k`."""
+    connector `{w: m}` and its inter-period mapping `{disc.a: k}` emptied."""
     _, trellis = declarations_copy(folder)
     rewrite_once(trellis, "- {w: m}", "- {}")
     rewrite_once(trellis, "- {disc.a: k}", "- {}")

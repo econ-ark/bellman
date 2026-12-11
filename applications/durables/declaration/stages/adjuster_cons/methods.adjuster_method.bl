@@ -4,7 +4,7 @@
 # on the decision value builder realized by the routine make_adjuster_vfi of
 # the replication code, which maximizes over new housing by a sectioned
 # golden-section search given the keeper's consumption policy. A recipe that
-# wants it names it after methods.bl in the stage's methods list,
+# uses it selects this file in place of methods.interpolation.bl, after methods.bl,
 # `methods: {all: [stages/adjuster_cons/methods.bl,
 # stages/adjuster_cons/methods.adjuster_method.bl]}`, and the union then adds
 # its entry to the first file's selection and replaces none of it. The block

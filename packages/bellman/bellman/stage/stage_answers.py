@@ -1,24 +1,12 @@
-"""The questions a stage answers about itself (AMD-SG-006 §5; AMD-SG-007 §3;
-AMD-SG-020 §3.1).
+"""The questions a stage answers about itself.
 
-Four of them are methods of the stage under the same name: its fields, the
-conditions it leaves to be established, the answers of the construction table
-and its places; what it denotes is `denotations.denote`. Its parameters and
-its settings are the records `parameters_of` and `settings_of` answer, which
-the stage's tables `stage.par` and `stage.settings` read, with the tables
-they print, `parameter_rows` and `setting_rows`; its places are
-`places.places`. The rest are functions of this module and are bound as no
-method, because they name a piece the navigation already resolves or have no
-reader on the surface (AMD-SG-020 §2, clauses 2 and 4): `kind`, `branches`
-and `combination`, which answer from the line records whether a stage
-branches, the continuation fields of each branch and how the branches
-combine; and the helpers beneath the printed forms. The components within a
-graph or a piece are the piece's own `methods`, answered by
-`boxes.methods_within` alone. Every answer is derived from the definitions
-table, the stored graphs and the bindings; nothing is stored beside them.
-
-A question about one graph is `grains`, about one box `boxes`,
-about the kernel a box applies `kernels`.
+Four of them are methods of the stage under the same name: its variables, the
+conditions it leaves to be established, the answers of the construction
+table and its places. The rest are functions bound as no method, because
+they name a piece the navigation already resolves or have no reader on the
+surface. Every answer is derived from the definitions table, the stored
+graphs and the bindings; nothing is stored beside them. A question about one
+graph is `grains`, about one box `boxes`, about a box's kernel `kernels`.
 """
 
 from __future__ import annotations
@@ -29,12 +17,12 @@ from typing import NamedTuple
 
 from bellman.display.printed_records import (
     Diagnostics,
-    Fields,
     Obligations,
     Rows,
     SectionedListing,
+    Variables,
 )
-from bellman.distributions.families import FAMILY_ARGUMENTS
+from bellman.distributions.families import EXPONENTIAL, FAMILY_ARGUMENTS, is_law_expression
 from bellman.fold.block_lines import (
     block_direction,
     blocks_in_file_order,
@@ -71,14 +59,13 @@ from bellman.stage.defining_expressions import (
 )
 from bellman.stage.grains import (
     DIRECTIONS,
-    bound_blocks,
     construction_table,
     graph_of,
     stored_graph_name,
     wire_table,
 )
 from bellman.native.records import setting_names
-from bellman.stage.levels import is_declared_version, source_texts
+from bellman.stage.levels import source_texts
 from bellman.stage.input_requirements import input_conditions
 from bellman.stage.representation_checks import representation_conditions
 from bellman.stage.representations import bound_row
@@ -98,23 +85,23 @@ from bellman.syntax.vocabulary import (
     SHCK,
     STAGE_BUILDERS,
     VALUE_ROLES,
-    WRITTEN_MARK,
+    spelled_name,
 )
 from bellman.typing import typed_expressions as S
 from bellman.typing.line_unknowns import CALL_OPERATORS
 
-# --- the fields ---
+# --- the variables ---
 
 
-def fields(stage):
-    """The sort of every field wire by identity, in first-listing order,
+def variables(stage):
+    """The sort of each initial wire by identity, in first-listing order,
     followed by declared shocks not listed in a header, then the multipliers
     the block bodies declare, which no header lists either. The read-only
-    mapping prints each field's perch, role and declared set. A shock belongs
+    mapping prints each declaration's perch, role and set. A shock belongs
     to no perch; its `edges` entry names the edge on which it is drawn.
 
     See `docs/Bellman-Sym/API/stage/01-the-stage.md` §5."""
-    return Fields(*fields_of(stage))
+    return Variables(*fields_of(stage))
 
 
 # --- the conditions, in the order they are applied ---
@@ -239,7 +226,7 @@ def obligations(stage, level=None, direction=None):
         that entry is an identity, and no block otherwise. Every other kind of
         entry — a retained term, the head of an arithmetic operation, a
         predicate, the record of an undeclared set — names no block, and the
-        condition is then stage-wide (AMD-SG-017 §4)."""
+        condition is then stage-wide."""
         first = item.entries[0] if item.entries else None
         if isinstance(first, Identity):
             return first.block or first.stage or ""
@@ -254,17 +241,15 @@ def obligations(stage, level=None, direction=None):
 
 
 def _obligations(stage):
-    """The stage's conditions in first-appearance order: its symbolic
-    conditions, and on a calibrated version the memberships the calibration
-    leaves, the conditions made of numeric predicates then decided at the
-    values."""
+    """The stage's conditions in first-appearance order, with the memberships a
+    bound calibration leaves and the numeric ones decided at its values."""
     found = _symbolic_obligations(stage)
     if stage.bindings.calibration is not None:
         for item in calibration_requirements(stage, stage.bindings.calibration):
             found.setdefault((item.condition, item.entries), item)
     if stage.bindings.calibration is not None:
         # the conditions that read a derived parameter are decided at its
-        # value, as calibration decided them (AMD-MT-003, build contract §5)
+        # value, as calibration decided them
         calibration = {
             **stage.bindings.calibration,
             **derived_values(stage, stage.bindings.calibration),
@@ -276,16 +261,10 @@ def _obligations(stage):
 
 def _symbolic_obligations(stage):
     """The conditions of a stage before any calibration, by condition and
-    identities, each held once under one owner: the conditions the fold
-    records and the domain conditions; a range condition the analysis of
-    ranges decides, established with its evidence; each condition written as
-    a term where its entries hold one; a push-forward's conservation of mass,
-    established where the conditions it rests on are; and, where the stage's
-    field relations are incomplete, the condition that the stage supply them.
-    A line marked `!doc` declares what the construction is to reach and is
-    held on the builder, not among the conditions: no condition states that
-    the constructed policy attains it, and none states a hypothesis of
-    monotonicity, injectivity, coverage or concavity."""
+    identities, each held once under one owner."""
+    # a line marked `!doc` is held on the builder, not among the conditions: no
+    # condition states that the constructed policy attains it, and none states
+    # a hypothesis of monotonicity, injectivity, coverage or concavity
     found = {}
     guards_by_builder = {}
 
@@ -318,51 +297,36 @@ def _symbolic_obligations(stage):
             (condition, identities),
             Condition(condition, identities, status="required", explanation=explanation),
         )
-    # the condition each solution method whose rows open a builder requires,
-    # under the name its row of the catalogue gives it, required and checked
-    # by nothing (specification 0.6 §4.1 and decision 2); a derivative line's
-    # condition, `marginal-reading`, is listed by the fold once per line
-    # (AMD-MB-001 §4.3; decisions MB-B13)
-    for block in bound_blocks(stage):
-        if block.condition is not None:
-            entries = (piece_identity(block.builder),)
-            found.setdefault(
-                (block.condition, entries),
-                Condition(
-                    block.condition,
-                    entries,
-                    status="required",
-                    explanation=METHOD_CONDITIONS[block.condition],
-                ),
-            )
-    # the same condition where a builder's method component names the
-    # method and no row of the method is appended (specification 0.7 D8);
-    # not on the declared version, which holds the method's construction
-    # at no level and whose cards no binding changes (decision SC-13)
-    components = () if is_declared_version(stage) else components_by_place(stage).items()
-    for place, held in components:
+
+    def require(condition, owner):
+        """Hold the condition `condition` of a solution method at `owner`."""
+        entries = (piece_identity(owner),)
+        found.setdefault(
+            (condition, entries),
+            Condition(
+                condition,
+                entries,
+                status="required",
+                explanation=METHOD_CONDITIONS[condition],
+            ),
+        )
+
+    # the condition each solution method a builder's method component names
+    # requires, under the name its row of the catalogue gives it, required
+    # and checked by nothing; a derivative line's condition,
+    # `marginal-reading`, is listed by the fold once per line
+    for place, held in components_by_place(stage).items():
         row = bound_row(stage, held.method.name) if held.method is not None else None
         if row is None or row.condition is None or "." in place or "[" in place:
             continue
-        entries = (piece_identity(place),)
-        found.setdefault(
-            (row.condition, entries),
-            Condition(
-                row.condition,
-                entries,
-                status="required",
-                explanation=METHOD_CONDITIONS[row.condition],
-            ),
-        )
+        require(row.condition, place)
     # the conditions each function representation owes, by the data it
     # reads: that it is evaluated where its data support the represented
     # function, that a family reading its own nodes at an `!egm` builder's
     # closing Evaluation is sampled from the selected pairs, and that an
     # optional grid beside an authored table has the table's finite support
-    # (AMD-MT-003 build contract §§3, 4); not on the declared version
-    if not is_declared_version(stage):
-        for item in representation_conditions(stage):
-            found.setdefault((item.condition, item.entries), item)
+    for item in representation_conditions(stage):
+        found.setdefault((item.condition, item.entries), item)
     ranges = law_range_evidence(stage)
     for key, item in tuple(found.items()):
         if item.condition == "range-compatibility" and len(item.entries) == 3:
@@ -378,9 +342,9 @@ def _symbolic_obligations(stage):
                     explanation="The restricted law of motion "
                     "takes values in its declared output set.",
                 )
-    # every condition a term where its entries hold one (AMD-SG-034 §10 item
-    # 5): a range compatibility as the membership of the field the line
-    # writes, at the point, in its declared set; an
+    # every condition a term where its entries hold one: a range
+    # compatibility as the membership of the field the line writes, at the
+    # point, in its declared set; an
     # aggregation's admissibility as the membership of each output in its
     # declared set; a definedness condition owned by the piece whose
     # expression holds the power or the division and spelled there;
@@ -447,7 +411,7 @@ def _symbolic_obligations(stage):
     if not diagnostics(stage)["complete_signature"]:
         # the stage as a whole is what this condition is about; the identity
         # record names no stage of its own, so the stage's name is written as
-        # the piece it addresses (AMD-SG-017 §4)
+        # the piece it addresses
         whole = (piece_identity(stage.name),)
         found.setdefault(
             ("partial-field-stage", whole),
@@ -462,14 +426,8 @@ def _symbolic_obligations(stage):
 
 
 def _admissibility_terms(stage, item):
-    """An `aggregation-admissibility` condition as terms, one per output of
-    the aggregation: the membership, in the declared set of the output, of
-    the output's name at the point where it has one, `𝑉(m_d) ∈ [−∞, ∞)`,
-    `𝑚_d≻(a) ∈ Xm`, of the residuals an unnamed input of a solve is made of,
-    `(r₁, r₂) ∈ ℝ × ℝ`, and of the output's expression, the coordinates
-    free, otherwise, `𝑉≻(𝑔≻(m_d, 𝑐(m_d), Ψ))^(1 − γ) ∈ ℝ₊₊` (AMD-SG-034
-    §10 item 5). The item as recorded where the wire table holds no row of
-    the aggregation."""
+    """The terms of the admissibility `item`, each output of the aggregation in
+    its declared set, or `item` itself where the wire table holds no row."""
     rendering = wire_table(stage)
     ctx = StageNames(stage)
     identity = item.entries[0]
@@ -547,15 +505,12 @@ def _admissibility_terms(stage, item):
 
 
 def _range_terms(stage, item):
-    """A `range-compatibility` condition as the membership, at the point, of
-    the field the line writes in its declared set, `𝑑𝑉≺(m) ∈ (0, ∞]`, one
-    item per field the line defines; the inclusion the
-    fold recorded is the analysis's evidence and no condition. The item as
-    recorded where the line defines no field of the stage."""
+    """`item`, a range compatibility, as the membership at the point of each
+    field its line writes in its declared set, or as recorded where none is."""
     ctx = StageNames(stage)
     first = item.entries[0]
     address = getattr(first, "address", None)
-    definition = stage.definitions.get(address) if address is not None else None
+    definition = stored(stage, "definitions").get(address) if address is not None else None
     core = definition.equations[0] if definition is not None and definition.equations else None
     core = relation_of(core)
     if not isinstance(core, T.Equation):
@@ -571,7 +526,7 @@ def _range_terms(stage, item):
         # a forward field is a coordinate of the next perch, and its
         # membership is of the expression that defines it, the line's right
         # side at the source point, the controls at the policy where the
-        # forward row is at one, `m_f − 𝑐(m_f, m_p, w_d) − 𝑐_p(m_f, m_p, w_d)
+        # forward row is at one, `m_f − 𝑐∼(m_f, m_p, w_d) − 𝑐_p∼(m_f, m_p, w_d)
         # ∈ Xf`
         row = next(
             (
@@ -740,9 +695,8 @@ def _guarded_uses(stage, rows, place, node, aliases, guards):
 
 
 def _rebased(predicate, node, held):
-    """The predicate with each operand of `node`, the power or the division
-    of the line, replaced by the same operand of `held`, the row's own term
-    for it, which reads the row's inputs by their wires."""
+    """The predicate with each operand of `node`, the power or the division of
+    the line, replaced by the same operand of `held`, the row's own term."""
     operands = {
         field.name: (getattr(node, field.name), getattr(held, field.name))
         for field in dataclasses.fields(node)
@@ -773,12 +727,8 @@ def _rebased(predicate, node, held):
 
 
 def _each_condition_once(found):
-    """The conditions each held once: of two items whose
-    terms are one condition, the same term up to the names of its bound
-    variables, the one an operation owns is kept, else the first; a
-    condition without a term is kept as it is. A condition on a parameter
-    read by identity and one on a name a line binds are two conditions,
-    however alike they print."""
+    """The conditions `found`, each held once: of two items whose terms are one
+    condition, the one an operation owns, else the first."""
     kept, owners = {}, {}
     for key, item in found.items():
         if item.predicate is None:
@@ -799,10 +749,10 @@ def _each_condition_once(found):
 
 
 def _condition_key(predicate):
-    """What makes two terms one condition: their printed form, with each
-    name it refers to by what it is, a parameter, a function, a coordinate's
-    variable by its field, or a name a line binds; two coordinates' variables
-    of one field bound by two operations are one coordinate."""
+    """What makes two terms one condition: their printed form, with each name
+    it refers to by its kind and field, a name a line binds by its text."""
+    # two coordinates' variables of one field bound by two operations are
+    # one coordinate
     references = frozenset(
         (identity.kind, identity.field)
         if isinstance(identity, Identity)
@@ -819,15 +769,14 @@ def entry_perch(stage):
     """The perch at which the stage is entered, where a trellis joins the
     previous stage's continuation and the backward value the stage exports
     stands: the arrival perch where a header names it, else the decision
-    perch, for a stage that declares no arrival perch (AMD-MB-001 D8 and
-    the plan's P2)."""
+    perch, for a stage that declares no arrival perch."""
     perches = {sort.perch for sort in header_wire_sorts(stage).values()}
     return ARRIVAL if ARRIVAL in perches else DECISION
 
 
 class DerivativeRead(NamedTuple):
     """One derivative term of a value field that a line of the stage reads,
-    `D_{a}V[>]` (AMD-MB-001 §§3, 5.3): the `builder` whose row holds it; the
+    `D_{a}V[>]`: the `builder` whose row holds it; the
     `value`, the field identity of the value read, with its perch; the
     `coordinates`, the names the term's subscripts write, outermost first,
     one per order of the derivative; and the `term` as the row holds it.
@@ -841,14 +790,14 @@ class DerivativeRead(NamedTuple):
     @property
     def spelling(self):
         return "".join(f"D_{{{name}}}" for name in self.coordinates) + (
-            f"{self.value.field}{WRITTEN_MARK[self.value.perch]}"
+            spelled_name(self.value.field, self.value.perch)
         )
 
 
 def derivative_reads(stage):
     """Every derivative term of a value field that a row of the stage's
-    operative builders reads, one `DerivativeRead` per distinct term in the
-    order of the blocks and their rows (AMD-MB-001 §5.3): the reading a
+    builders reads, one `DerivativeRead` per distinct term in the
+    order of the blocks and their rows: the reading a
     block declares, read from the rows and stored nowhere else, from which
     the requirement on the stage that supplies the value is derived
     (`bellman.trellis.derivative_missing`). A derivative of a declared
@@ -880,9 +829,8 @@ def _derivative_terms(node):
 
 
 def _derivative_read(stage, builder, term, ports):
-    """The `DerivativeRead` of a derivative operator whose operand, under
-    its nested derivatives, is a value field of the stage; None for any
-    other operand."""
+    """The `DerivativeRead` of a derivative operator whose operand, under its
+    nested derivatives, is a value field of the stage; None for any other."""
     coordinates, inner = [], term
     while isinstance(inner, T.Operator) and inner.head == "D":
         if len(inner.args) != 1 or len(inner.subs) != 1 or not isinstance(inner.subs[0], T.Var):
@@ -908,14 +856,14 @@ def _derivative_read(stage, builder, term, ports):
 def value_carries_derivative(stage, value, coordinates):
     """Whether the value wire `value`, the identity of a function wire the
     stage writes, carries the derivative in `coordinates`, the coordinate
-    names of the perch the value stands at, one per order (AMD-MB-001 §3,
-    D1 and D6): by a stated line, the Sort's `derivatives` naming the one
+    names of the perch the value stands at, one per order: by a stated line,
+    the Sort's `derivatives` naming the one
     coordinate of a first derivative; or by a representation typed at the
     Evaluation of the builder that writes it, for every object it stores or
     for the value itself, whose row of the catalogue evaluates a derivative
     of that order; or, for an arrival value, by
     the pass-through of a stated derivative of the decision value
-    (`_passed_through`; D3 and the plan's P1). The builder that reads the
+    (`_passed_through`). The builder that reads the
     derivative knows none of this; the answer is information for the stage
     that writes the value and for the trellis."""
     sort = wire_table(stage).sort_of(value)
@@ -923,7 +871,7 @@ def value_carries_derivative(stage, value, coordinates):
     if len(coordinates) == 1 and coordinates[0] in stated:
         return True
     table = construction_table(stage)
-    written = value.field + WRITTEN_MARK.get(value.perch, "")
+    written = spelled_name(value.field, value.perch)
     for box in blocks_in_file_order(stage):
         for row in table.by_builder(box.name):
             if row.kind != "Evaluation" or value not in row.outputs:
@@ -942,18 +890,24 @@ def value_builder(stage, value):
     """The id of the builder whose Evaluation writes the value wire `value`,
     the identity of a function wire of the stage, or None where no builder of
     the stage writes it."""
-    table = construction_table(stage)
+    box = _writer_block(stage, construction_table(stage), value)
+    return None if box is None else box.name
+
+
+def _writer_block(stage, table, value):
+    """The first block of the stage in file order whose Evaluation in the
+    construction table `table` writes the value wire `value`, or None."""
     for box in blocks_in_file_order(stage):
         for row in table.by_builder(box.name):
             if row.kind == "Evaluation" and value in row.outputs:
-                return box.name
+                return box
     return None
 
 
 def evaluation_value_address(stage, value):
     """The written address of the Evaluation of the builder that writes the
     value wire `value`, `<block-id>.evaluate`, at which a representation of
-    what the builder stores is typed (AMD-MB-002 §3; specification 0.7 D4);
+    what the builder stores is typed;
     the placeholder `<block-id>` stands where no builder of the stage writes
     the value."""
     builder = value_builder(stage, value) if value is not None else None
@@ -962,14 +916,14 @@ def evaluation_value_address(stage, value):
 
 # the perch a value is passed through from, and the two perches of the forward
 # block whose lines carry the coordinates between them, by the perch of the
-# value passed to (D3, the plan's P1)
+# value passed to
 _PASSED_FROM = {ARRIVAL: (DECISION, (ARRIVAL, DECISION)), DECISION: (CONTINUATION, (DECISION, CONTINUATION))}
 
 
 def passed_through(stage, value, coordinates):
     """The value and the coordinates one step upstream within the stage from
-    which `value` carries its derivative in `coordinates` by the pass-through
-    of AMD-MB-001 D3, as the plan's P1 bounds it, or None where it carries
+    which `value` carries its derivative in `coordinates` by the pass-through,
+    or None where it carries
     none that way: the builder that writes `value` reads one value of the
     perch before, and each of its lines, the Pullback and the Evaluation
     apart, is an identity, an expectation or a scaling by parameters of that
@@ -989,20 +943,11 @@ def passed_through(stage, value, coordinates):
     earlier, law_perches = _PASSED_FROM[value.perch]
     ports = header_wire_sorts(stage)
     table = construction_table(stage)
-    writer = next(
-        (
-            box
-            for box in blocks_in_file_order(stage)
-            if any(
-                row.kind == "Evaluation" and value in row.outputs for row in table.by_builder(box.name)
-            )
-        ),
-        None,
-    )
+    writer = _writer_block(stage, table, value)
     if writer is None:
         return None
     values = {
-        f"{sort.identity.field}{WRITTEN_MARK[earlier]}": sort.identity.field
+        spelled_name(sort.identity.field, earlier): sort.identity.field
         for sort in header_of(writer).inputs
         if sort.role in VALUE_ROLES and sort.identity.perch == earlier
     }
@@ -1019,7 +964,7 @@ def passed_through(stage, value, coordinates):
         equation = equations[0]
         read = _passed_value(equation.rhs, values, parameters) if isinstance(equation, T.Equation) else None
     else:
-        read = values.get(value.field + WRITTEN_MARK[earlier])
+        read = values.get(spelled_name(value.field, earlier))
     if read is None:
         return None
     law = _identity_law(stage, ports, table, law_perches)
@@ -1030,10 +975,8 @@ def passed_through(stage, value, coordinates):
 
 
 def _passed_value(term, values, parameters):
-    """The value a pass-through right side reads, by the field name of the
-    spelling in `values`: for `V`, `E_{y}V`, `β*V`, `V*β` or `V/β`, and for
-    `V[>]` under the same forms, with the scalings by parameters or numbers
-    alone; None for any other term (D3)."""
+    """The value in `values` a pass-through right side reads, by its spelling
+    under expectations and scalings by parameters or numbers, else None."""
     if isinstance(term, T.Sym) and isinstance(term.symbol, (T.Constant, T.Variable)):
         return values.get(to_source(term))
     if isinstance(term, T.Operator) and term.head == "E" and len(term.args) == 1:
@@ -1058,11 +1001,8 @@ def _is_scalar(term, parameters):
 
 
 def _identity_law(stage, ports, table, perches):
-    """The state of the later of the two `perches` that each coordinate of
-    the earlier is carried to by an identity line of the forward block
-    between them, `a_d = a` from the arrival to the decision perch or
-    `a[>] = a_d` from the decision to the continuation perch, by field name;
-    a coordinate the law sends elsewhere has no entry (the plan's P1)."""
+    """The state of the later of `perches` to which an identity line of the
+    forward block between them carries each state of the earlier, by name."""
     earlier, later = perches
     states = {
         perch: {identity.field for identity, sort in ports.items() if sort.perch == perch and sort.role == "state"}
@@ -1136,9 +1076,8 @@ def diagnostics(stage):
 
 
 def _diagnostics(stage):
-    """The nine answers of `diagnostics`, as a mapping from each answer's
-    name to its value, each read by its step from the block headers, the
-    lines and the stored graphs."""
+    """The answers of `diagnostics`, as a mapping from each answer's name to
+    its value, read from the block headers, the lines and the stored graphs."""
     ports = header_wire_sorts(stage)
     blocks = tuple(blocks_in_file_order(stage))
     entry = entry_perch(stage)
@@ -1173,13 +1112,8 @@ def _diagnostics(stage):
 
 
 def _derivative_missing(stage, reads):
-    """One `Diagnostic` under `derivative-missing` for each derivative a
-    line of the stage reads of a value the stage itself writes, at its
-    decision or its arrival perch, that the value does not carry
-    (`value_carries_derivative`): the reading builder as its address, the
-    value's function identity and the coordinates as its candidates, and a
-    sentence naming the stage, the term and the value. Information and no
-    refusal (AMD-MB-001 §5.3, D6)."""
+    """One `Diagnostic` under `derivative-missing` for each of `reads` whose
+    derivative the value read does not carry."""
     found = []
     for read in reads:
         value = Identity(
@@ -1192,7 +1126,7 @@ def _derivative_missing(stage, reads):
                 "derivative-missing",
                 read.builder,
                 f"stage {stage.name!r}: the block {read.builder!r} reads `{read.spelling}`, and "
-                f"the value `{read.value.field}{WRITTEN_MARK[read.value.perch]}` carries no "
+                f"the value `{spelled_name(read.value.field, read.value.perch)}` carries no "
                 f"derivative in {', '.join(read.coordinates)}; state it with a derivative line "
                 "of the builder that writes the value, in the stage file or in an addition, or "
                 f"type at that builder's Evaluation, `{evaluation_value_address(stage, value)}"
@@ -1205,16 +1139,11 @@ def _derivative_missing(stage, reads):
 
 def _unread_inputs(blocks):
     """One `Diagnostic` under `unread-input` for each value input a backward
-    block's header lists and no line of the block reads, in file and header
-    order: the block as its address, the input's identity as its one
-    candidate, and the sentence naming the input as the file spells it, with
-    its perch mark (AAS, 17 October 2026). The inputs are read from the
-    retained header of each block (`unread_inputs_of`), since the block's own
-    inputs leave them out."""
+    block's header lists and no line of the block reads, in file order."""
     found = []
     for box in blocks:
         for sort in unread_inputs_of(box):
-            written = f"{sort.identity.field}{WRITTEN_MARK.get(sort.identity.perch, '')}"
+            written = spelled_name(sort.identity.field, sort.identity.perch)
             found.append(
                 Diagnostic(
                     "unread-input",
@@ -1228,19 +1157,16 @@ def _unread_inputs(blocks):
 
 
 def _unmatched_fields(ports, blocks, entry=ARRIVAL):
-    """The fields a block reads that no block writes and the stage does not
-    receive, and the fields a block writes that no block reads and the stage
-    does not deliver, each in port order, shocks apart. A state of a perch at
-    which a backward block writes a value field is read by that block as a
-    coordinate of the value function, since a backward header lists no state
-    (AAS, 12 October 2026), so it is never an unused output. The stage
-    receives its fields and delivers its values at `entry`, its entry perch
-    (`entry_perch`)."""
+    """The fields a block reads that no block writes nor the stage receives,
+    and those a block writes that none reads nor the stage delivers."""
     # the inputs and outputs are a question about the authored blocks, so the
     # fields a block reads are its header's, the control it is read at among
-    # them (AMD-SG-013 §3)
+    # them
     inputs = {ob.identity for box in blocks for ob in header_of(box).inputs}
     outputs = {ob.identity for box in blocks for ob in header_of(box).outputs}
+    # a state of a perch at which a backward block writes a value field is
+    # read by that block as a coordinate of the value function, since a
+    # backward header lists no state
     coordinate_perches = {
         ports[i].perch for i in outputs if i in ports and ports[i].role in VALUE_ROLES
     }
@@ -1272,11 +1198,8 @@ def _unmatched_fields(ports, blocks, entry=ARRIVAL):
 
 
 def _builder_candidates(ports, blocks, entry=ARRIVAL):
-    """The blocks that can build each of the four builders of a stage, by
-    their pair of perches: the blocks between the two perches that write a
-    state forward or a value backward. A stage entered at its decision perch
-    has the two builders between its decision and its continuation perch
-    alone (AMD-MB-001 D8, P2)."""
+    """The blocks that can build each builder of a stage, by its two perches:
+    those between the two that write a state forward or a value backward."""
     candidates = {}
     for pair in STAGE_BUILDERS:
         if entry != ARRIVAL and ARRIVAL in pair:
@@ -1294,15 +1217,15 @@ def _builder_candidates(ports, blocks, entry=ARRIVAL):
 
 
 def _external_calls(stage):
-    """The calls of a function the stage does not declare, each as its
-    address, name and number of arguments, in the order of the definitions
-    table."""
+    """The calls of a function the stage does not declare, each as its address,
+    name and number of arguments, in the order of the definitions table."""
     ctx = StageNames(stage)
     external = []
-    for definition in stage.definitions.values():
-        if definition.kind == "distribution":
+    for definition in stored(stage, "definitions").values():
+        in_law = definition.kind == "distribution"
+        if in_law:
             law = definition.equations[0].law
-            if not isinstance(law, T.Call) or law.fun not in FAMILY_ARGUMENTS:
+            if not is_law_expression(law):
                 continue
             terms = law.args
         elif definition.kind in ("function", "function_alias", "correspondence", "line"):
@@ -1310,15 +1233,24 @@ def _external_calls(stage):
         else:
             continue
         for node in term_nodes(terms):
-            # a family nested inside an admitted family — the LogNormal
-            # component of a Mixture — is the declared distribution algebra,
-            # not an external provider (AMD-SG-010 §3)
+            # within a distribution line, a family nested inside an admitted
+            # family — the LogNormal component of a Mixture — is the declared
+            # distribution algebra, not an external provider, and so is `exp`
+            # applied to a law; in any other line a call of a family's name
+            # that no definition declares is an external call, as the fold
+            # records it (`fold.wire_terms.external_calls`)
             if (
                 isinstance(node, T.Call)
+                and not (
+                    in_law
+                    and (
+                        node.fun in FAMILY_ARGUMENTS
+                        or (node.fun == EXPONENTIAL and is_law_expression(node))
+                    )
+                )
                 and node.fun not in ctx.function_names
                 and node.fun not in CALL_OPERATORS
                 and node.fun != "Inv"
-                and node.fun not in FAMILY_ARGUMENTS
                 and node.fun not in ctx.by_name
                 and node.fun not in ctx.parameter_names
             ):
@@ -1329,9 +1261,8 @@ def _external_calls(stage):
 
 
 def _forward_map(stage, ports, blocks):
-    """The lines whose right side reads a field at a later perch than the
-    field they define with no chain of forward builders between the two
-    perches, each as its address, the rule and the two perches."""
+    """The lines whose right side reads a field at a later perch than the field
+    they define, with no chain of forward builders between the two perches."""
     ctx = StageNames(stage)
     forward_map = []
     for box in blocks:
@@ -1379,9 +1310,7 @@ def _chained(stage, perch_from, perch_to, ports):
 
 def _rendered(stage, ports, blocks):
     """Whether both builders graphs are constructed: both directions have a
-    block, every block has a direction and neither builders graph was
-    refused; a `WorkingStage` holds no stored graph yet, a `StageVersion` holds
-    the four."""
+    block, each block has a direction and no builders graph was refused."""
     directions, refused = set(), False
     for box in blocks:
         try:
@@ -1414,10 +1343,10 @@ class Parameter(NamedTuple):
     is `derived`: its `definition` holds the right side of its definition,
     None on a declared parameter, its `value` the definition's value at the
     calibration, and it prints `h = 52.0 := 1/(1 - Γ/R)`, or `h := 1/(1 -
-    Γ/R), unbound` (AMD-MT-003, build contract §5). Its `domain` is the set
+    Γ/R), unbound`. Its `domain` is the set
     its definition declares, `q : (0,1) := (β*R)^(1/ρ)/R`, printed before the
     definition, `q = 0.96 : (0, 1) := (β*R)^(1/ρ)/R`, and None where the
-    definition declares none (AMD-GRAM-005).
+    definition declares none.
 
     See `docs/Bellman-Sym/API/stage/06-par-and-settings.md` §1."""
 
@@ -1442,16 +1371,15 @@ class Parameter(NamedTuple):
 class Setting(NamedTuple):
     """One setting of a version, `stage.settings["n_a"]`: its `name`; its
     `domain`, the set its declaration in the methods file names, None for a
-    setting no file declares; its configured `value`, or `unbound` where no
-    configuration has valued it; and `readers`, the triples of the place
+    setting no file declares; its bound `value`, or `unbound` where no
+    settings source has valued it; and `readers`, the triples of the place
     that reads it, the method word there and the outer word of the grid
     typed at that place where the grid reads the setting, as a bound or a
     count of one of its factors or as its declared points,
     `("policy", "!egm", "!Cartesian")`, the word empty otherwise,
     `("dcsn_to_arvl.E_ψ_ξ", "!gauss_hermite", "")`; `readers` is empty for
     a setting no component names. It prints as one line,
-    `n_a = 960 : ℕ, read at policy by !egm for its grid !Cartesian`
-    (AMD-MB-003 §3; specification 0.7 D5).
+    `n_a = 960 : ℕ, read at policy by !egm for its grid !Cartesian`.
 
     See `docs/Bellman-Sym/API/stage/06-par-and-settings.md` §2."""
 
@@ -1481,14 +1409,14 @@ def parameters_of(stage):
     follow the declared ones in file order, each with its definition, the
     set its definition declares, the one coordinate of its record, where it
     declares one, and, on a calibrated version, the value its definition
-    takes at the calibration (`derived_values`), which no binding holds
-    (AMD-MT-003, build contract §5). Computed at each call and kept nowhere.
+    takes at the calibration (`derived_values`), which no binding holds.
+    Computed at each call and kept nowhere.
 
     See `docs/Bellman-Sym/API/stage/06-par-and-settings.md` §1."""
     require_stage(stage)
     values = stage.bindings.calibration
     found = {}
-    for definition in stage.definitions.values():
+    for definition in stored(stage, "definitions").values():
         if definition.kind != "parameter":
             continue
         name = definition.identity.field
@@ -1499,7 +1427,7 @@ def parameters_of(stage):
             describes="; ".join(descriptions(definition)),
         )
     derived = derived_values(stage, values) if values is not None else {}
-    for definition in stage.definitions.values():
+    for definition in stored(stage, "definitions").values():
         if definition.kind != "derived_parameter":
             continue
         name = definition.identity.field
@@ -1523,10 +1451,10 @@ def parameter_rows(stage):
     `unbound`. The description is the author's text. A derived parameter's
     row follows the declared parameters' rows and holds its value at the
     calibration and, under `definition`, the right side of its definition,
-    None on a declared parameter's row (AMD-MT-003, build contract §5). The
+    None on a declared parameter's row. The
     table prints the definition under `set`: after the set the definition
     declares and ` := `, `(0, 1) := (β*R)^(1/ρ)/R`, and alone where the
-    definition declares no set (AMD-GRAM-005).
+    definition declares no set.
 
     See `docs/Bellman-Sym/API/stage/06-par-and-settings.md` §1."""
     return Rows(
@@ -1544,9 +1472,9 @@ def parameter_rows(stage):
 def descriptions(definition):
     """The descriptions an author wrote on a record, without their quotation
     marks: the quoted entries of its tags, which a card prints under
-    `describes` (AMD-SG-014 §§1, 3). A parameter, a shock and a line each
+    `describes`. A parameter, a shock and a line each
     carry theirs the same way, and so do a set, a function alias, a function
-    and a correspondence (AMD-SG-017 §3); the `tags` line of a card that
+    and a correspondence; the `tags` line of a card that
     prints one carries the marks alone."""
     return tuple(tag[1:-1] for tag in definition.tags if tag.startswith('"') and tag.endswith('"'))
 
@@ -1554,11 +1482,11 @@ def descriptions(definition):
 def settings_of(stage):
     """Every setting of the version, each its `Setting` record: first the
     settings the methods file declares, in declaration order, each with its
-    declared set and the value configured in `stage.bindings.settings` or
-    `unbound`; then the names a configuration bound that no file declares,
+    declared set and the value bound in `stage.bindings.settings` or
+    `unbound`; then the names the settings step bound that no file declares,
     in binding order. Each record lists the places whose components name
     the setting (`settings_readers`). A setting is listed here and never
-    among the parameters (specification 0.7, S1). Computed at each call and
+    among the parameters. Computed at each call and
     kept nowhere.
 
     See `docs/Bellman-Sym/API/stage/06-par-and-settings.md` §2."""
@@ -1600,10 +1528,8 @@ def settings_readers(stage):
 
 
 def _grid_of_setting(held, name):
-    """The outer word of the grid typed at a place, `!Cartesian`, `!Points`
-    or `!Fibred`, where the setting `name` is read by the grid, a bound or a
-    count of one of its factors or its declared points; the empty text
-    otherwise (specification 0.7 D5)."""
+    """The outer word, `!Cartesian`, `!Points` or `!Fibred`, of the grid of
+    `held` where it reads the setting `name`; the empty text otherwise."""
     if held.grid is None or name not in set(setting_names(held.grid, declared=(name,))):
         return ""
     return grid_word(held.grid)
@@ -1654,7 +1580,7 @@ def stage_listing(stage):
 
 
 def kind(stage):
-    """The kind of the stage, read from its blocks (AMD-SG-006 §5):
+    """The kind of the stage, read from its blocks:
     `branching` when a builder's outputs are split by branch labels,
     `standard` otherwise. The word the step that orders the stages of a
     period reads."""
@@ -1663,7 +1589,7 @@ def kind(stage):
 
 def branches(stage):
     """The branches of a branching stage, each label to the continuation
-    fields its nested block writes; empty for a stage without branches."""
+    variables its nested block writes; empty for a stage without branches."""
     require_stage(stage)
     found = {}
     for box in blocks_of(stage):
@@ -1680,7 +1606,7 @@ def combination(stage):
     if not labels:
         return None
     ctx = StageNames(stage)
-    for definition in stage.definitions.values():
+    for definition in stored(stage, "definitions").values():
         if definition.kind != "line":
             continue
         for node in term_nodes(definition.equations[0]):
@@ -1696,28 +1622,37 @@ def combination(stage):
     return None
 
 
+def parsed_source(stage):
+    """The parsed text of the version, a term with its span table: the stage
+    file's text with its additions unioned (`bellman.syntax.union`), as the
+    provenance retains them. None for a stage built from a term whose text
+    the provenance does not hold. Each call parses the text, and its callers
+    keep what they read from it: `source_spans` the span table, and
+    `bellman.stage.objects.variable_names` the names."""
+    text, origin, additions = source_texts(stage)
+    if not text:
+        return None
+    parsed = parse_with_spans(text, filename=origin)
+    if additions:
+        parsed = union(
+            parsed, [parse_with_spans(held, filename=where) for held, where in additions]
+        )
+    return parsed
+
+
 def source_spans(stage):
     """The source span of every authored item of the version, by address: the
     file, line and column it was written at, in the stage file or in an
     addition. After the authored items, the mapping holds the place of each
     side of a block header, each field the side lists, each component of
-    that field's typing and each typing entry of the header (unit T of the
-    model interface specification 0.3, the classification table). Parsed
-    once per version from the texts its provenance retains, the stage file's
-    with its additions unioned (`bellman.syntax.union`), and empty for a stage
-    built from a term whose text the provenance does not hold. Nothing is
-    stored on the stage."""
+    that field's typing and each typing entry of the header. Parsed once
+    per version from the texts its provenance retains (`parsed_source`) and
+    kept for it (`kept_answer`), and empty for a stage built from a term
+    whose text the provenance does not hold. The stage gains no stored
+    attribute."""
 
     def compute():
-        text, origin, additions = source_texts(stage)
-        if not text:
-            return {}
-        if additions:
-            unioned = union(
-                parse_with_spans(text, filename=origin),
-                [parse_with_spans(held, filename=where) for held, where in additions],
-            )
-            return dict(unioned.spans)
-        return dict(parse_with_spans(text, origin).spans)
+        parsed = parsed_source(stage)
+        return {} if parsed is None else dict(parsed.spans)
 
     return kept_answer(stage, "spans", compute)

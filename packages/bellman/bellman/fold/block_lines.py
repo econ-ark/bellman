@@ -2,15 +2,11 @@
 `WorkingStage` during construction and from the stage version, a
 `StageVersion`, afterwards.
 
-A block is the authored group of lines that denotes one builder. This module
-reads the blocks in file order, the direction of each, the inputs and outputs
-its header declares (`DeclaredSides`) and the coordinate it is read at; the
-sort of every wire, the fields with the edge that draws each shock and the
-pairings of the marginal values; the declared set of every parameter and the
-symbol groups; the forward chain between two perches; the holder a line
-stands in; the lines a dotted id attaches to another line; and the lines
-marked `!doc`. The lines themselves, whose roles and operator occurrences are
-read with the names of the stage, are read in `fold/stage_names.py`.
+A block is the authored group of lines that denotes one builder. The module
+reads the blocks in file order and their headers; the wires and fields; the
+parameters and symbol groups; the forward chain between two perches; and the
+holder a line stands in, the lines a dotted id attaches, and `!doc` lines.
+The lines themselves are read in `fold/stage_names.py`.
 """
 
 from __future__ import annotations
@@ -27,6 +23,8 @@ from bellman.native.records import BlockData, BlockHeader, NodeData, Refusal, So
 from bellman.native.versions import StageVersion, WorkingStage, stored
 from bellman.refusals import ConstructionError, NotConstructed, location
 from bellman.syntax.vocabulary import (
+    ARRIVAL,
+    CONTINUATION,
     CONTROL,
     PERCHES,
     SHCK,
@@ -37,8 +35,9 @@ from bellman.syntax.vocabulary import (
     WRITTEN_MARK,
 )
 
-# the perch marks a header writes after a name, `[<]` and `[>]`
-_WRITTEN_MARKS = tuple(mark for mark in WRITTEN_MARK.values() if mark)
+# the marks of the arrival and the continuation perch that a header writes
+# after a name, `[<]` and `[>]`
+_WRITTEN_MARKS = (WRITTEN_MARK[ARRIVAL], WRITTEN_MARK[CONTINUATION])
 
 # --- the stage and its blocks ---
 
@@ -49,7 +48,7 @@ def require_stage(stage) -> None:
     reads a stage from; a `TypeError` otherwise."""
     if not isinstance(stage, (StageVersion, WorkingStage)):
         raise TypeError(
-            f"expected an ElaboratedStage, the stage make_stage returns; got "
+            f"expected an ElaboratedStage, the stage make_sem_ontology returns; got "
             f"{type(stage).__name__}"
         )
 
@@ -109,7 +108,9 @@ def blocks_of(stage):
             found.setdefault(box.name, box)
     for box in record.refused_blocks:
         found.setdefault(box.name, box)
-    named = dict.fromkeys(d.identity.block for d in stage.definitions.values() if d.kind == "line")
+    named = dict.fromkeys(
+        d.identity.block for d in stored(stage, "definitions").values() if d.kind == "line"
+    )
     ordered = [found[name] for name in named if name in found]
     return tuple(ordered + [box for name, box in found.items() if name not in named])
 
@@ -125,7 +126,7 @@ def working_hypergraph(stage):
     construction only: the `WorkingStage`'s own hypergraph, every block a
     bubble around its statement graph, from which the two initial diagrams
     are cut. It is not an attribute of the constructed stage and is never
-    drawn or printed (AMD-SG-010 §1); a `StageVersion` answers `blocks_of`."""
+    drawn or printed; a `StageVersion` answers `blocks_of`."""
     if isinstance(stage, StageVersion):
         raise TypeError(
             "the undirected stage graph is a working object of the "
@@ -189,9 +190,9 @@ def header_of(box):
     sorts: the retained `BlockHeader` where the box carries one, and the box's
     own wires otherwise. A block of an initial diagram has no input wire for a
     control its header names, so its declared inputs are read from the retained
-    record (AMD-SG-013 §3). The declared outputs are the box's own wires on
+    record. The declared outputs are the box's own wires on
     every block — the cut reduces the domain alone — so they are read from the
-    box and the record does not hold them (AMD-SG-014 §2)."""
+    box and the record does not hold them."""
     data = getattr(box, "data", None)
     if isinstance(data, BlockHeader):
         return DeclaredSides(inputs=data.inputs, outputs=tuple(box.cod.inside))
@@ -234,7 +235,10 @@ def unread_inputs_of(box):
 class DeclaredSides(NamedTuple):
     """The two sides a block's header declares, its inputs and its outputs,
     as sorts (`header_of`) or as their identities
-    (`wire_terms.header_identities`)."""
+    (`wire_terms.header_identities`); and the two sides of a kernel, its
+    arguments and its outputs, each the pair of its name and the term of its
+    declared set, None where none is declared, which the read `sort` of a
+    `Kernel` answers."""
 
     inputs: tuple
     outputs: tuple
@@ -243,7 +247,7 @@ class DeclaredSides(NamedTuple):
 def block_coordinates(box, ports):
     """The identities of the controls a block's header names among its inputs:
     the coordinates at which the block's lines are read, and wires of no
-    initial diagram at any grain (AMD-SG-013 §3). The rule is written here and
+    initial diagram at any grain. The rule is written here and
     nowhere else: the cut, the line boxes, the block's interior and the
     printed card all call this function."""
     inputs, _ = header_of(box)
@@ -297,14 +301,14 @@ def side_perch(identities, ports):
 
 
 def header_wire_sorts(stage):
-    """The sort of every field wire by identity (AMD-SG-006 §3): the fields
+    """The sort of every field wire by identity: the fields
     and the shocks the block headers list, in first-listing order, that is
     the builders in file order and each builder's inputs then its outputs.
     The `WorkingStage`'s own table while the stage is constructed; on a
     `StageVersion`, the wires of the blocks of the two initial diagrams.
 
-    These are the wires. `fields()` answers these and, besides them, a shock
-    the file declares and no header lists (AMD-SG-021 §4.1), which is no wire
+    These are the wires. `variables()` answers these and, besides them, a shock
+    the file declares and no header lists, which is no wire
     of any block and belongs in no table of wires."""
     if not isinstance(stage, StageVersion):
         return dict(stage.field_sorts)
@@ -312,9 +316,8 @@ def header_wire_sorts(stage):
 
 
 def _wire_sorts_of_headers(stage):
-    """The sort of every field wire the block headers list, by identity, in
-    first-listing order: the builders in file order and each builder's inputs
-    then its outputs."""
+    """The sort of every field wire that the block headers list, by identity,
+    in the order of first listing."""
     found = {}
     for box in blocks_in_file_order(stage):
         declared_in, declared_out = header_of(box)
@@ -343,7 +346,7 @@ def wire_sorts(stage):
 
 
 def fields_of(stage):
-    """What `fields()` answers, as two mappings: the sort of every field
+    """What `variables()` answers, as two mappings: the sort of every field
     wire by identity, in first-listing order, followed by the declared shocks
     no header lists, then the multipliers the block bodies declare, which no
     header lists either; and the edge that draws each shock, as the pair of
@@ -370,57 +373,50 @@ def field_role(stage, identity):
 
 
 def shock_edges(stage, ports):
-    """The edge that draws each shock the file declares, as the pair of
-    perches of the forward builder it is drawn on: `('arvl', 'dcsn')` for a
-    shock the arrival block lists among its inputs, `('dcsn', 'cntn')` for one
-    the decision block lists. A shock is a random variable supplied on an edge
-    between two perches, available at the later perch and not assumed known
-    earlier (Appendix C §1.1; `docs/overview/03-language.md` §2.2), so the
-    edge and not a perch is what the stage knows about it.
+    """The edge that draws each shock the file declares, by identity, as the
+    pair of perches of the forward block that draws it: the block of the
+    forward initial diagram whose header lists the shock, with the pair of
+    perches that `perches_of` reads from its header, `('arvl', 'dcsn')` for
+    a shock that the arrival block lists among its inputs. A shock is a
+    random variable drawn on an edge between two perches and known at the
+    later perch, so the edge and not a perch is what the stage knows about
+    it. Every read of the edge of a shock reads this function:
+    `stage.variables()`, the shocks of a forward builder, the listing of a
+    perch, the refusal of a shock at a perch and the perch that `.var.math`
+    of a shock names.
 
-    A shock no block lists is drawn where the shocks its declaration is
-    connected with are drawn: `ν` of `sa_savings.bl`, which the law of `Ψ`
-    reads and `E_{ν}` integrates, and `z` of `(y, z) ~ N(…)` where a forward
-    builder lists `y` alone. The assignment is the one composition
-    `distributions.edges.drawn_edges`, which the fold reads for the edges of
-    its plan (AMD-SG-009 §2), so `fields()` prints the edge the construction
-    drew on. The answer is in declaration order, the subjects of the
-    distribution declarations in file order first. The `Sort` record holds
-    none of this (AMD-SG-021 §4.1, §12 item 2)."""
+    A shock that no header lists is drawn where the shocks of its declaration
+    are drawn: `ν` of `sa_savings.bl`, which the law of `Ψ` reads and `E_{ν}`
+    integrates, and `z` of `(y, z) ~ N(…)` where a forward block lists `y`
+    alone. The assignment is `distributions.edges.drawn_edges`, which the
+    fold also reads for the edges of its plan. The answer is in declaration
+    order, the subjects of the distribution declarations in file order
+    first."""
     perches, forward = {}, []
     for box in blocks_in_file_order(stage):
-        declared_in, declared_out = header_of(box)
-        before = side_perch(tuple(ob.identity for ob in declared_in), ports)
-        after = side_perch(tuple(ob.identity for ob in declared_out), ports)
-        if before is None or after is None:
+        try:
+            direction = block_direction(stage, box, ports)
+        except NotConstructed:
+            # a block that no rule assigns to an initial diagram draws no shock
             continue
-        perches[box.name] = (before, after)
-        if PERCHES.index(before) < PERCHES.index(after):
-            forward.append(
-                (
-                    box.name,
-                    tuple(
-                        ob.identity.field
-                        for ob in declared_in
-                        if ob.identity in ports and ports[ob.identity].role == SHOCK
-                    ),
-                )
+        if direction != "forward":
+            continue
+        perches[box.name] = perches_of(box, ports)
+        forward.append(
+            (
+                box.name,
+                tuple(
+                    ob.identity.field
+                    for ob in header_of(box).inputs
+                    if ob.identity in ports and ports[ob.identity].role == SHOCK
+                ),
             )
-    definitions = tuple(stage.definitions.values())
+        )
+    definitions = tuple(stored(stage, "definitions").values())
     subjects = {
         name for d in definitions if d.kind == "distribution" for name in d.equations[0].subjects
     }
-
-    def refuse(rule, address, message, related=(), write=None):
-        # `related` pairs each second item's role with its address
-        raise ConstructionError(
-            message,
-            stage=stage.name,
-            address=address,
-            rule=rule,
-            related=tuple(location(role, address=at) for role, at in related),
-            write=write,
-        )
+    refuse = edge_refusal(stage.name)
 
     def is_shock(name):
         sort = ports.get(_shock_identity(stage, name))
@@ -435,6 +431,25 @@ def shock_edges(stage, ports):
     return found
 
 
+def edge_refusal(stage_name):
+    """The `refuse` callback the checks of `bellman.distributions` take, for
+    the stage named `stage_name`: it raises a `ConstructionError` under
+    `rule` at `address`, with the action `write` and the second items
+    `related`, each a pair of a role and an address."""
+
+    def refuse(rule, address, message, related=(), write=None):
+        raise ConstructionError(
+            message,
+            stage=stage_name,
+            address=address,
+            rule=rule,
+            related=tuple(location(role, address=at) for role, at in related),
+            write=write,
+        )
+
+    return refuse
+
+
 def _shock_identity(stage, name):
     """The identity of a declared shock, `sa_savings:shck:ν`."""
     return Identity("field", stage=stage.name, perch=SHCK, field=name)
@@ -442,10 +457,9 @@ def _shock_identity(stage, name):
 
 def _declared_shock_sets(stage):
     """The set each shock is declared in, by name, read from the coordinates
-    of the distribution declarations that name it: `ν : ℝ` of `sa_savings.bl`,
-    which stands in the declaration of `Ψ` and on no header."""
+    of the distribution declarations that name it."""
     found = {}
-    for definition in stage.definitions.values():
+    for definition in stored(stage, "definitions").values():
         if definition.kind != "distribution":
             continue
         for name, term in definition.coordinates:
@@ -455,7 +469,7 @@ def _declared_shock_sets(stage):
 
 
 def multiplier_sorts(stage):
-    """The sort of each multiplier a block body declares (AMD-SG-035 §5): a
+    """The sort of each multiplier a block body declares: a
     field of the continuation perch with role `multiplier` and its declared
     set, listed on no header and so absent from `header_wire_sorts`, read from
     a `StageVersion`'s definitions table; `{}` for a `WorkingStage`, whose own
@@ -470,7 +484,7 @@ def multiplier_sorts(stage):
             role="multiplier",
             domain=d.coordinates[0][1],
         )
-        for d in stage.definitions.values()
+        for d in stored(stage, "definitions").values()
         if d.kind == "multiplier"
     }
 
@@ -478,16 +492,8 @@ def multiplier_sorts(stage):
 # --- the symbol groups and the parameters ---
 
 
-def symbol_groups(stage):
-    """The symbol groups of a stage: the `WorkingStage`'s own table while the
-    stage is constructed, and on a `StageVersion` the query `symbols`."""
-    if not isinstance(stage, StageVersion):
-        return stage.symbols
-    return symbols(stage)
-
-
 def symbols(stage):
-    """The symbol groups of the stage (spec 0.3c §3.3), a query on its blocks
+    """The symbol groups of the stage, a query on its blocks
     and the definitions table: the named sets; the fields listed on
     the arrival input sides (`arvl_states`), the decision states, the fields
     listed on the continuation output sides (`cntn_states`), the controls,
@@ -527,7 +533,7 @@ def symbols(stage):
             [name for subjects in declared for name in subjects] + list(with_role(SHOCK))
         )
     )
-    definitions = tuple(stage.definitions.values())
+    definitions = tuple(stored(stage, "definitions").values())
     functions = tuple(
         d.identity.field
         for d in definitions
@@ -536,7 +542,6 @@ def symbols(stage):
     # the settings the stage declares, then the names the components of the
     # signatures reference, read from the typing records of the table: the
     # names among a method word's keyword arguments and a grid's factors
-    # (specification 0.7 D1, D5)
     settings = list(setting_sets(stage))
     for d in definitions:
         if d.kind == "typing":
@@ -562,15 +567,13 @@ def symbols(stage):
 
 
 def _distribution_subjects(stage):
-    """The subjects of every distribution declaration in file order, each in
-    the authored order: the laws the `WorkingStage` holds while the stage is
-    constructed, and on a `StageVersion` the declarations of its definitions
-    table."""
+    """The subjects of every distribution declaration in file order, from the
+    laws of a `WorkingStage` or the definitions of a `StageVersion`."""
     if not isinstance(stage, StageVersion):
         return tuple(stage.law_terms)
     return tuple(
         tuple(d.equations[0].subjects)
-        for d in stage.definitions.values()
+        for d in stored(stage, "definitions").values()
         if d.kind == "distribution"
     )
 
@@ -580,28 +583,27 @@ def parameter_sets(stage):
     by name, in file order: from the `parameter` records of a `StageVersion`'s
     definitions table, or from the `WorkingStage`'s own table while the stage
     is constructed."""
-    if not isinstance(stage, StageVersion):
-        return dict(stage.parameter_sets)
-    return {
-        d.identity.field: (d.equations[0] if d.equations else None)
-        for d in stage.definitions.values()
-        if d.kind == "parameter"
-    }
+    return _declared_sets_of(stage, "parameter")
 
 
 def setting_sets(stage):
     """The declared set of every setting of the stage as a retained term, by
     name, in file order: a setting is a top-level declaration of a methods
-    file, an addition to the stage file, which `configure` values
-    (specification 0.7, S1). From the `setting` records of a `StageVersion`'s
-    definitions table, or from the `WorkingStage`'s own table while the stage
-    is constructed."""
+    file, an addition to the stage file, which `configure` values. From the
+    `setting` records of a `StageVersion`'s definitions table, or from the
+    `WorkingStage`'s own table while the stage is constructed."""
+    return _declared_sets_of(stage, "setting")
+
+
+def _declared_sets_of(stage, kind):
+    """The declared set of every record of `kind`, `parameter` or `setting`,
+    of the stage as a retained term, by name, in file order."""
     if not isinstance(stage, StageVersion):
-        return dict(stage.setting_sets)
+        return dict(stage.parameter_sets if kind == "parameter" else stage.setting_sets)
     return {
         d.identity.field: (d.equations[0] if d.equations else None)
-        for d in stage.definitions.values()
-        if d.kind == "setting"
+        for d in stored(stage, "definitions").values()
+        if d.kind == kind
     }
 
 
@@ -669,13 +671,6 @@ def node_address(holder) -> str:
 SOLVE = "solve"
 
 
-def is_implicit_solve(occurrence) -> bool:
-    """Whether an occurrence is the `solve` an implicit statement records:
-    head `solve` at the empty position, the statement itself and no
-    sub-expression."""
-    return occurrence.head == SOLVE and occurrence.position == ()
-
-
 # --- the lines a dotted id attaches to another line ---
 
 
@@ -698,11 +693,11 @@ def property_owners(addresses) -> dict:
 
 def doc_lines(stage, block=None):
     """The lines marked `!doc` of a stage, or of one block: the declarations
-    of what a policy builder's construction is to reach, which form no piece
-    (AMD-SG-034 §3 `declared`, §11 item 1)."""
+    of what a policy builder's construction is to reach, which form no
+    piece."""
     return tuple(
         definition
-        for definition in stage.definitions.values()
+        for definition in stored(stage, "definitions").values()
         if definition.kind == "line"
         and "!doc" in (definition.tags or ())
         and (block is None or definition.identity.block == block)

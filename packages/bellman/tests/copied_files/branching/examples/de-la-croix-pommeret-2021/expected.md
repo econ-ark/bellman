@@ -63,7 +63,7 @@ Signature
        𝑑𝑉        : Xa × Xt → ℝ₊₊
 
 At
-  𝑛  : Xa × Xt → {try, wait}
+  𝑛∼  : Xa × Xt → {try, wait}
 
 Where
   𝑔_try≻   : Xa × Xt → Xa × Xt,
@@ -128,31 +128,32 @@ The signature lists each branch's values on that branch's set (E6). The two sets
 STAGE attempt / FORWARD BUILDER dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ        : finite measure on Xa × Xt
+  in   μ∼       : finite measure on Xa × Xt
        ─────────────────────────────────────────────────────
   out  μ_try≻   : finite measure on Xa × Xt
        μ_wait≻  : finite measure on Xa × Xt
 
 At
-  𝑛  : Xa × Xt → {try, wait}
+  𝑛∼  : (a_attd : Xa, age_attd : Xt) → {try, wait}
 
 Where
-  𝑔_try≻   : Xa × Xt → Xa × Xt,
+  𝑔_try≻   : (a_attd : Xa, age_attd : Xt) → Xa × Xt,
              𝑔_try≻(a_attd, age_attd) = 𝑔≻(a_attd, age_attd, try)
-  𝑔_wait≻  : Xa × Xt → Xa × Xt,
+  𝑔_wait≻  : (a_attd : Xa, age_attd : Xt) → Xa × Xt,
              𝑔_wait≻(a_attd, age_attd) = 𝑔≻(a_attd, age_attd, wait)
 
 Operations
   1  Pushforward
-     in: μ                              out: μ_try≻, μ_wait≻
+     in: μ∼                             out: μ_try≻, μ_wait≻
      ───────────────────────────────────────────────────────
      rule: μ_try≻(B)
-             = μ({a_attd, age_attd ∈ Xa × Xt |
-                   𝑛(a_attd, age_attd) = try ∧ 𝑔_try≻(a_attd, age_attd) ∈ B})
+             = μ∼({a_attd, age_attd ∈ Xa × Xt |
+                    𝑛∼(a_attd, age_attd) = try
+                      ∧ 𝑔_try≻(a_attd, age_attd) ∈ B})
            μ_wait≻(B)
-             = μ({a_attd, age_attd ∈ Xa × Xt |
-                   𝑛(a_attd, age_attd) = wait
-                     ∧ 𝑔_wait≻(a_attd, age_attd) ∈ B})
+             = μ∼({a_attd, age_attd ∈ Xa × Xt |
+                    𝑛∼(a_attd, age_attd) = wait
+                      ∧ 𝑔_wait≻(a_attd, age_attd) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  attempt.bl
   21  a_try   = a_attd         :: [id=wealth]
@@ -176,12 +177,12 @@ Signature
   in   𝑉_try≻   : Xa × Xt → [−∞, ∞)
        𝑉_wait≻  : Xa × Xt → [−∞, ∞)
        ───────────────────────────────────────────────────────
-  out  𝑛        : Xa × Xt → {try, wait}
+  out  𝑛∼       : Xa × Xt → {try, wait}
 
 Where
-  𝑔_try≻   : Xa × Xt → Xa × Xt,
+  𝑔_try≻   : (a_attd : Xa, age_attd : Xt) → Xa × Xt,
              𝑔_try≻(a_attd, age_attd) = 𝑔≻(a_attd, age_attd, try)
-  𝑔_wait≻  : Xa × Xt → Xa × Xt,
+  𝑔_wait≻  : (a_attd : Xa, age_attd : Xt) → Xa × Xt,
              𝑔_wait≻(a_attd, age_attd) = 𝑔≻(a_attd, age_attd, wait)
 
 Operations
@@ -208,17 +209,17 @@ Operations
                 𝑉_wait≻(𝑔_wait≻(a_attd, age_attd)))[n]
 
   4  choice:Argmax
-     in: (3)                            out: 𝑛
+     in: (3)                            out: 𝑛∼
      ─────────────────────────────────────────────────────────
-     rule: 𝑛(a_attd, age_attd)
+     rule: 𝑛∼(a_attd, age_attd)
              ∈ argmax_{n ∈ {try, wait}}
                  [(𝑉_try≻(𝑔_try≻(a_attd, age_attd)),
                    𝑉_wait≻(𝑔_wait≻(a_attd, age_attd)))[n]]
 
   5  Evaluation
-     in: 𝑛                              out: 𝑛
+     in: 𝑛∼                             out: 𝑛∼
      ─────────────────────────────────────────────────────────
-     rule: 𝑛 : Xa × Xt → {try, wait}
+     rule: 𝑛∼ : Xa × Xt → {try, wait}
 ──────────────────────────────────────────────────────────────────────────────
 Source  attempt.bl
   41  n = argmax_{n}(V_try[>], V_wait[>])  :: [id=choice]
@@ -255,7 +256,7 @@ The block `dcsn_to_cntn` (`fecundity.bl:28-35`) reads `(a_fecd, age_fecd)` and t
 
 **Definitions.** One law, `fecundity:g:dcsn_to_cntn`: 𝑔≻ : Xa × Xt × {mother, childless} → Xa ⊔ Xa, holding the two nested lines with the drawn label as their condition, s = mother or s = childless (E4). The label argument is a shock, as `R2` is an argument of `cons_mother`'s 𝑔≻ (probe 1). Its sections are 𝑔_mother≻ and 𝑔_childless≻. There are two line records, `dcsn_to_cntn.mother.wealth` and `dcsn_to_cntn.childless.wealth` (probe 5, part 4): one statement id in both branches, as in `attempt`. The law of the label is `fecundity:distribution:s`, P_{s|age_fecd}, read under the family convention of the Categorical: "the label in position i of the declared set of s is drawn with probability fᵢ" (probe 4). The aggregator `fecundity:G:cntn_to_dcsn` is the pairing of the two kernels of `:38-39`. `branch_labels = ("mother", "childless")`. `branches(fecundity)` answers `{mother: (a_mth,), childless: (a_chl,)}` (E12). E27's classifier answers the expectation, `s` being a declared shock under `E_{s}`.
 
-**Operations.** Backward `cntn_to_dcsn`: `Pullback:mother`, `Pullback:childless`, E13's weighted case operation, and `Evaluation`. Backward `dcsn_to_arvl`: `Pullback` along 𝑔≺, `Aggregation` and `Evaluation`. Forward `arvl_to_dcsn`: `Pushforward`. Forward `dcsn_to_cntn`: `DistributionExtension:s`, as the package prints it today (probe 3), then one `Pushforward` with two outputs. E13 names neither the kind of the case operation nor the forward split; §3.4 marks both. On the stand-in, today's fold writes `E_{s}((…)[s])` as an Aggregation per line followed by an Expectation over s (probe 3). That is the form E13 rejects, "an Expectation over one base".
+**Operations.** Backward `cntn_to_dcsn`: `Pullback:mother`, `Pullback:childless`, E13's weighted case operation, and `Evaluation`. Backward `dcsn_to_arvl`: `Pullback` along 𝑔≺, `Aggregation` and `Evaluation`. Forward `arvl_to_dcsn`: `Pushforward`. Forward `dcsn_to_cntn`: `ShockDraw:s`, as the package prints it today (probe 3), then one `Pushforward` with two outputs. E13 names neither the kind of the case operation nor the forward split; §3.4 marks both. On the stand-in, today's fold writes `E_{s}((…)[s])` as an Aggregation per line followed by an Expectation over s (probe 3). That is the form E13 rejects, "an Expectation over one base".
 
 **Conditions, as terms.** The memberships of K49 on the operation that writes V and dV. On the Pushforward, both line ranges are established (a_fecd ∈ Xa). On `obligations()` (probes 4, 8 and 9) stand three conditions. The first is the Categorical's weight condition, `distribution-weights-are-a-probability-vector`: "the weights (𝜋(age_fecd), 1 - 𝜋(age_fecd)) … each lie in [0, 1] and sum to one". It stays `required` after calibration, the weight reading `age_fecd`, although π_a ∈ (0, 1] and π_d ∈ ℝ₊₊ place 𝜋 in (0, π_a). The second is the definedness of 𝜋, ¬(π_d + exp(π_b − π_c · t) = 0). The third is the conservation identity μ_mother≻(Xa) + μ_childless≻(Xa) = μ(Xa × Xt). It rests on the weight condition, not on an exhaustive label set, a ground E3 states for the choice alone `[open: E13]`.
 
@@ -288,9 +289,9 @@ Signature
        𝑑𝑉       : Xa × Xt → ℝ₊₊
 
 Where
-  𝑔_mother≻     : Xa × Xt → Xa,
+  𝑔_mother≻     : (a_fecd : Xa, age_fecd : Xt) → Xa,
                   𝑔_mother≻(a_fecd, age_fecd) = 𝑔≻(a_fecd, age_fecd, mother)
-  𝑔_childless≻  : Xa × Xt → Xa,
+  𝑔_childless≻  : (a_fecd : Xa, age_fecd : Xt) → Xa,
                   𝑔_childless≻(a_fecd, age_fecd)
                     = 𝑔≻(a_fecd, age_fecd, childless)
 
@@ -354,37 +355,37 @@ There is no `at` section, since there is no policy. Row 3 is `[open: E13]` in th
 STAGE fecundity / FORWARD BUILDER dcsn_to_cntn
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
-  in   μ             : finite measure on Xa × Xt
+  in   μ∼            : finite measure on Xa × Xt
        ─────────────────────────────────────────────────────────────
   out  μ_mother≻     : finite measure on Xa
        μ_childless≻  : finite measure on Xa
 
 Where
-  𝑔_mother≻     : Xa × Xt → Xa,
+  𝑔_mother≻     : (a_fecd : Xa, age_fecd : Xt) → Xa,
                   𝑔_mother≻(a_fecd, age_fecd) = 𝑔≻(a_fecd, age_fecd, mother)
-  𝑔_childless≻  : Xa × Xt → Xa,
+  𝑔_childless≻  : (a_fecd : Xa, age_fecd : Xt) → Xa,
                   𝑔_childless≻(a_fecd, age_fecd)
                     = 𝑔≻(a_fecd, age_fecd, childless)
 
 Operations
-  1  DistributionExtension:s
-     in: μ                              out: μ⊗P_{s|age_fecd}
+  1  ShockDraw:s
+     in: μ∼                             out: μ∼⊗P_{s|age_fecd}
      ───────────────────────────────────────────────────────────────
-     rule: μ⊗P_{s|age_fecd}(B)
+     rule: μ∼⊗P_{s|age_fecd}(B)
              = ∫_{(a_fecd, age_fecd) ∈ Xa × Xt}
                  [P_{s|age_fecd}(age_fecd)({s ∈ {mother, childless} |
                                (a_fecd, age_fecd, s) ∈ B})]
-               μ(d(a_fecd, age_fecd))
+               μ∼(d(a_fecd, age_fecd))
 
   2  Pushforward
      in: (1)                            out: μ_mother≻, μ_childless≻
      ───────────────────────────────────────────────────────────────
      rule: μ_mother≻(B)
-             = μ⊗P_{s|age_fecd}({a_fecd, age_fecd, s ∈
+             = μ∼⊗P_{s|age_fecd}({a_fecd, age_fecd, s ∈
                                Xa × Xt × {mother, childless} |
                                s = mother ∧ 𝑔_mother≻(a_fecd, age_fecd) ∈ B})
            μ_childless≻(B)
-             = μ⊗P_{s|age_fecd}({a_fecd, age_fecd, s ∈
+             = μ∼⊗P_{s|age_fecd}({a_fecd, age_fecd, s ∈
                                Xa × Xt × {mother, childless} |
                                s = childless
                                ∧ 𝑔_childless≻(a_fecd, age_fecd) ∈ B})
@@ -414,7 +415,7 @@ Row 1 is the extension the package writes today on the stand-in, word for word (
 
 **`fecundity`, initial diagrams.** Forward: inputs `a_fec≺`, `age_fec≺` and the shock `s`. Block `arvl_to_dcsn`: `wealth` and `age`. Block `dcsn_to_cntn`: two bubbles, `dcsn_to_cntn.mother` holding `wealth` (`a_fecd` → `a_mth≻`) and `dcsn_to_cntn.childless` holding `wealth` (`a_fecd` → `a_chl≻`). Whether `s` stands as the coordinate at which the block's lines are read, as a control does (AMD-SG-013 §2), or as the shock wire the block lists (the typing rule of shocks, `build.py:44-51`), is `[open: E13]`. Backward: block `cntn_to_dcsn` holds `value` (`V_mth≻`, `V_chl≻` → `V`) and `marginal` (`dV_mth≻`, `dV_chl≻` → `dV`), each reading the label under `E_{s}`. Block `dcsn_to_arvl` holds `value` and `marginal`. There is no policy block.
 
-**`fecundity`, builders graphs.** Backward: `cntn_to_dcsn` holds `Pullback:mother`, `Pullback:childless`, E13's operation `[open: E13]` and `Evaluation`, with the inputs two bundles on the two bases. `dcsn_to_arvl` holds `Pullback`, `Aggregation` and `Evaluation`. Forward: `arvl_to_dcsn` holds `Pushforward`; `dcsn_to_cntn` holds `DistributionExtension:s`, then `Pushforward` with two output wires, μ_mother≻ and μ_childless≻, never bundled.
+**`fecundity`, builders graphs.** Backward: `cntn_to_dcsn` holds `Pullback:mother`, `Pullback:childless`, E13's operation `[open: E13]` and `Evaluation`, with the inputs two bundles on the two bases. `dcsn_to_arvl` holds `Pullback`, `Aggregation` and `Evaluation`. Forward: `arvl_to_dcsn` holds `Pushforward`; `dcsn_to_cntn` holds `ShockDraw:s`, then `Pushforward` with two output wires, μ_mother≻ and μ_childless≻, never bundled.
 
 ## 5 The terminal stages
 
@@ -587,10 +588,10 @@ At h = 0 the names `a_wait`, `age`, `a_mother` and `a_childless` belong to the t
 ## 7 What the package prints today
 
 ```text
-attempt.bl:20:5-23:6: make_stage cannot construct this nested block: task B02
+attempt.bl:20:5-23:6: make_sem_ontology cannot construct this nested block: task B02
 (branching construction) adds its construction rule (address 'dcsn_to_cntn.try';
 rule not-constructed)
-fecundity.bl:29:5-31:6: make_stage cannot construct this nested block: task B02
+fecundity.bl:29:5-31:6: make_sem_ontology cannot construct this nested block: task B02
 (branching construction) adds its construction rule (address
 'dcsn_to_cntn.mother'; rule not-constructed)
 ```

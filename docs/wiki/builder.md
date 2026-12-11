@@ -37,10 +37,11 @@ to those at the preceding perch
 ([Operators and builders](../bellman-calculus/05-Operators%20and%20builders.md) §6).
 In the [[semgraph]] a builder is one box at the builder [[semgraph|grain]], a `Builder` bubble
 whose name is the block's identifier, and opening the bubble shows the operators
-it composes. A builder is reached from the stage by the ordered pair of
-perches it joins, the key the package resolves whatever the block's
-identifier, or from the [[perch]] its edge leaves; the policy builder is read
-by its own key, `policy`.
+it composes. A builder is reached from the stage by its written block name,
+`stage.builder["cntn_to_dcsn"]`, by the ordered pair of perches it joins,
+`stage.builder["cntn", "dcsn"]`, which the package also accepts, or from the
+[[perch]] its edge leaves; the policy builder is read by its own key,
+`policy`.
 
 ## One builder per block
 
@@ -52,9 +53,8 @@ forward builders `arvl_to_dcsn` and `dcsn_to_cntn`, at
 `stage.arvl.builder.fwd` and `stage.dcsn.builder.fwd`; the backward builders
 `cntn_to_dcsn` and `dcsn_to_arvl`, at `stage.dcsn.builder.bwd` and
 `stage.arvl.builder.bwd`; and the policy builder, at
-`stage.dcsn.builder.policy`. Each path reads one key of `stage.builder`, the
-pair of perches its builder joins or, for the policy builder, the key
-`"policy"`: `stage.dcsn.builder.bwd` is `stage.builder["cntn", "dcsn"]`.
+`stage.dcsn.builder.policy`. Each builder is also accessible by its written block name. For example,
+`stage.dcsn.builder.bwd` is `stage.builder["cntn_to_dcsn"]`.
 
 The two directions act on different objects. A [[backward_builder|backward builder]] carries
 value functions backward: $\mathbb T_{\succ,\pi}$, the **builder at a policy**,
@@ -79,7 +79,7 @@ line, and the Evaluation at its output
 
 A **builder signature** is the builder's actual input and output [[semgraph|wires]], its
 `dom` and `cod`. It is derived from the operator constructed from the block;
-it is not a copy of the [[field|fields]] listed in the block header.
+it is not a copy of the [[field|variables]] listed in the block header.
 `stage.dcsn.builder.bwd.signature()` answers one record with two parts,
 `inputs` and `outputs`, each wire with its type. On a controlled backward edge, a continuation
 value function is an input and the **decision value function** is an output. The
@@ -94,11 +94,13 @@ every admissible assignment of the free inputs, the conditions under which
 the formulas are defined, local scope, conditional distributions and shared
 dependencies ([[semgraph]]).
 
-## What a builder composes
+<a id="what-a-builder-composes"></a>
+
+## Composed operations
 
 The [[statement|statements]] of a [backward block](../Bellman-Sym/01-stage.md#3-builder-blocks) fold into [[operator|primitive operator]] boxes of three kinds, `Pullback`, `Expectation` and `Aggregation`,
-emitted in the order the terms nest them, with an `Evaluation` at each
-**evaluated field**, a field whose function stands on a wire under the field's
+constructed in the order the terms nest them, with an `Evaluation` at each
+**evaluated output**, a variable whose function stands on a wire under the variable's
 name ([operations](../Bellman-Sym/reference/operations.md)).
 
 A **pullback** composes a continuation function with the block's
@@ -114,23 +116,25 @@ that occurrence's expectation, and the arithmetic outside every occurrence
 is one box per maximal pointwise segment. For a builder at a policy, the
 policy indexes the pullback, aggregation or conditional distribution in
 which it occurs. Evaluation then returns the resulting function under the
-evaluated field's name and reads no policy.
+evaluated output's name and reads no policy.
 
 Whether a statement writes its arithmetic inside or outside the occurrence
 decides which mathematical order it denotes,
 $B_\succ = \mathbb E_\mu \circ \operatorname{lift}(G) \circ K_g$ or
 $B_\succ = \operatorname{lift}(G) \circ \mathbb E_\mu \circ K_g$, and the
 fold never moves arithmetic across an expectation. A sub-term carrying no
-[[sub_builder|value input]] is never a box: a named function applied to fields, a
-[[parameters|parameter]], an expression in fields and shocks are addends,
-factors and formal arguments of the aggregation's map. Evaluation at an evaluated field is the identity
-on a function or on a set of feasible policies into that field's declared
+[[sub_builder|value input]] is never a box: a named function applied to variables, a
+[[parameters|parameter]], an expression in variables and shocks are addends,
+factors and formal arguments of the aggregation's map. Evaluation at an evaluated output is the identity
+on a function or on a set of feasible policies into that output's declared
 carrier, subject to range compatibility; it makes no selection, reads no
 policy and inserts none. A numerical method may store an interpolant as its
 representation of a function without changing exact Evaluation. A statement
 marked `!node` cuts a factor out of the composition, a [[sub_builder|sub-builder]].
 
-## What a builder owns
+<a id="what-a-builder-owns"></a>
+
+## Aggregators and laws of motion
 
 Each backward builder defines the aggregator $G$ of its block. Each forward
 builder owns one complete law of motion $g$, referenced by identity both by
@@ -160,11 +164,13 @@ A builder is primitive in one signature and composite in another, which is what
 [[operator]] means by the two words; [[semgraph]] owns the graphs and the
 grains.
 
-## What a builder is not
+<a id="what-a-builder-is-not"></a>
+
+## Block, stage and routine
 
 A builder is not its block, which is text; not a stage, which composes
 the builders of its edges; and not a numerical routine. A method attaches to
-a place, and a place may be a declared function, an evaluated field, a builder or an operator
+a place, and a place may be a declared function, an evaluated output, a builder or an operator
 occurrence, but attaching one neither supplies a routine nor runs it
 ([[methodization]]). The [[bellman_operator|Bellman operator]] of a stage is
 the composite $\mathbb T$, not any one of its builders.
@@ -178,7 +184,7 @@ function, the names of the function's arguments and outputs, the
 parameters with the values the [[calibration]] binds, and, once the [[settings]]
 are bound, the [[grid]] of each place within the builder that types one,
 constructed at their values. A numerical operator is
-constructed from such records without the stage in hand
+constructed from such records without access to the stage
 ([A builder](../Bellman-Sym/API/stage/04-builder.md) §5).
 
 ## Related concepts

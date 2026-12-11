@@ -1,44 +1,12 @@
-"""The function representations of a stage (AMD-MT-003 build contract §§3,
-4): the registry of the representation families, the data a representation
-reads at its place, and the exact comparison of two finite supports.
+"""The function representations of a stage: the registry of the
+representation families, the data a representation reads at its place, and
+the exact comparison of two finite supports.
 
 A representation family states the numerical form of a function, such as
-piecewise linear interpolation. Its record, `RepresentationFamily`, holds the
-word a methods file writes, its typed standardized arguments, the data
-sources it accepts among `DATA_SOURCES`, the derivatives it offers, what it
-stores, the places it admits and the rule of its independent grid. The
-method table (`stage/method_table.py`) reads the registry each time it is
-read, so a family registered after this module is imported has its row;
-`register` refuses a word that another family or another method already
-names, and `unregister` removes a family. A record describes data and
-arguments and makes no evaluator: a numerical procedure is a handler's or an
-application's.
-
-A version keeps the record of each family its entries name as the record
-stood when the version was bound (`records.Bindings.families`), so that a
-later registration or unregistration changes later bindings and the answers
-of the catalogue and leaves the meaning of a version already made as it was;
-`bound_row` answers the row a version reads.
-
-The data source of a representation is decided from the combined declarations
-of the version, in the order of build contract §3 (`selected_source`): an
-authored `evaluate(knots, values, x)` supplies its table, at its occurrence
-and at a `!node` line that defines its name by the table alone; the closing
-Evaluation of a builder whose method is `!egm`, and each object it stores,
-supplies the policy pairs the method selects; the Evaluation of a builder
-whose method is `!explicit`, or a line or a declared function with a complete
-authored expression, supplies that expression to a family that accepts one;
-and otherwise a family samples the function on its own grid. Data that is
-missing, or that fails its check, never selects another case: the checks of
-the selected data, at binding and at configuration, stand in
-`stage/representation_checks.py`, which compares an authored table's
-optional grid with the table by `supports_equal`.
-
-This module stands below the places (`stage/places.py`), which read the
-selection, and below the method table (`stage/method_table.py`), which reads
-the registry; it reads the rows of the methods that name no family from
-`stage/method_rows.py`, which stands below it, and the typing record of a
-builder's method from the definitions table (`explicit.method_entry`).
+piecewise linear interpolation; its record describes data and arguments and
+makes no evaluator. This module stands below `stage/places.py`, which reads
+the selection, and `stage/method_table.py`, which reads the registry, and
+above `stage/method_rows.py`.
 """
 
 from __future__ import annotations
@@ -54,6 +22,7 @@ from types import MappingProxyType
 from bellman.fold.wire_terms import term_nodes
 from bellman.native.identity import Identity
 from bellman.native.records import EntryText, MethodOption, TypeParameter
+from bellman.native.versions import stored
 from bellman.stage.explicit import CHOICES, method_entry
 from bellman.stage.method_rows import (
     KEYWORD_DOMAINS,
@@ -99,14 +68,15 @@ __all__ = (
 # own grid, on which the represented function is sampled.
 DATA_SOURCES = ("table", "pairs", "expression", "own nodes")
 
-# The places a function representation is typed at: a `!node` line, a line
-# with an id, a declared function, and the operator `evaluate`, which is an
-# authored `evaluate(...)` occurrence, the Evaluation of a `!node` line or the
-# Evaluation that closes a builder with each object it stores; not a builder
-# (AMD-MB-002).
+# The places a function representation is typed at: a `!node` line, a
+# declared function, and the operator `evaluate`, which is an authored
+# `evaluate(...)` occurrence, the Evaluation of a `!node` line or the
+# Evaluation that closes a builder with each object it stores. A
+# representation stores a function where the function is evaluated, so a
+# builder, a line not marked `!node` and a correspondence, a definition whose
+# body is a set, take none, and `places._check_admission` refuses each.
 REPRESENTATION_ADMITS = (
     "node",
-    "statement",
     "definition",
     ("operator", "evaluate"),
 )
@@ -253,8 +223,7 @@ def families():
 
 def _family_named(held, word):
     """The family of the mapping `held` that the method word `word` names, as
-    written or with each underscore read as a hyphen; None for no such
-    family."""
+    written or with each underscore read as a hyphen; None for no such one."""
     if not isinstance(word, str):
         return None
     return held.get(word) or held.get(word.replace("_", "-"))
@@ -325,22 +294,16 @@ def evaluation_of_builder(place):
 
 
 def _holds_authored_table(place):
-    """Whether `place` holds occurrences of an authored `evaluate(knots,
-    values, x)`: an `evaluate` place whose boxes are lines, not the
-    Evaluation of a builder or of a node."""
+    """Whether `place` holds an authored `evaluate(knots, values, x)`: an
+    `evaluate` place with a box that is no Evaluation."""
     return place.head == _EVALUATE and any(
         not (isinstance(box, Identity) and box.kind == "Evaluation") for box in place.boxes
     )
 
 
 def _node_table(stage, place):
-    """The authored table that is the function of a `!node` line, read at
-    the line's head `place` or at its Evaluation: the call `evaluate(knots,
-    values, x)` by which alone the line defines its one name, `V =
-    evaluate(K, Y, m)`. None at any other place, and where the table is one
-    term of the node's expression, `W = β*V[>] + evaluate(K, Y, m)`, since
-    the table then gives the values of that term and not of the node's
-    function."""
+    """The authored table by which alone a `!node` line, read at its head
+    `place` or its Evaluation, defines its one name; None otherwise."""
     if place.kind != "node" and not evaluation_of_node(place):
         return None
     address = place.address if place.kind == "node" else place.boxes[0].address
@@ -444,18 +407,13 @@ def selected_source(stage, place, held):
 
 def line_record(stage, address):
     """The definition record of the line at `address`, or None."""
-    record = stage.definitions.get(address)
+    record = stored(stage, "definitions").get(address)
     return record if record is not None and record.kind == "line" else None
 
 
 def _complete_expression(stage, place):
-    """The complete authored expression the place `place` holds, or None: for
-    a line with an id and for the Evaluation of a `!node` line, the line's
-    equation where it defines one name by an expression that applies no
-    `argmax`, `solve`, `upper_env` or `evaluate`; for a declared function,
-    its authored body (`function_body`). `representation_checks.check_sources`
-    then requires the explicit kernel of the expression. A relation, a
-    choice and an alias of a derivative or of an inverse hold none."""
+    """The complete authored expression `place` holds: a line's right side that
+    applies no choice or `evaluate`, or a declared function's body; or None."""
     if place.kind in ("statement", "node") or evaluation_of_node(place):
         address = place.address if place.kind in ("statement", "node") else place.boxes[0].address
         record = line_record(stage, address)
@@ -472,7 +430,7 @@ def _complete_expression(stage, place):
             return None
         return core.rhs
     if place.kind == "definition":
-        definition = stage.definitions.get(place.boxes[0])
+        definition = stored(stage, "definitions").get(place.boxes[0])
         if definition is None:
             return None
         return function_body(declared_functions(stage), definition.identity.field)
@@ -485,7 +443,7 @@ def declared_functions(stage):
     `fold/stage_names.StageNames.functions` holds them."""
     return {
         d.identity.field: d
-        for d in stage.definitions.values()
+        for d in stored(stage, "definitions").values()
         if d.kind in ("function", "function_alias", "correspondence")
     }
 
@@ -529,21 +487,15 @@ def function_body(functions, name):
 # --- the authored table and its optional grid ---
 
 
-def _named_value(term, values):
-    """The bound value of the name `term`, a setting among `values` or a
-    parameter of the calibration they hold, or None for no bound value."""
-    if not (isinstance(term, T.Sym) and isinstance(term.symbol, T.Constant)):
-        return None
-    name = term.symbol.name
-    return values.get(name)
-
-
-def table_support(stage, call, values):
+def table_support(call, values):
     """The knots of the authored table `call` as a tuple of points, where its
     first argument names a setting or a parameter whose value is bound among
     `values`, and None otherwise: a runtime argument of the table is an
     explicit input and has no value before preparation."""
-    held = _named_value(call.args[0], values) if call.args else None
+    term = call.args[0] if call.args else None
+    if not (isinstance(term, T.Sym) and isinstance(term.symbol, T.Constant)):
+        return None
+    held = values.get(term.symbol.name)
     return None if held is None else tuple(held)
 
 
@@ -664,7 +616,7 @@ register(
                 "function's coordinates where no grid is written. An optional grid beside a "
                 "table discretizes the coordinates at which the table is evaluated, written as a "
                 "name or as a tuple of names in the order of the grid's coordinates, and has "
-                "exactly the table's finite support, compared at configuration "
+                "exactly the table's finite support, compared at settingization "
                 "where both are given exactly and otherwise before numerical preparation. "
                 "Numerical use needs at least two finite strictly increasing nodes with aligned "
                 "finite values, and an identified extension outside the node interval."
@@ -762,7 +714,7 @@ register(
                 "The family reads a complete authored expression with an explicit kernel: the "
                 "lines of an `!explicit` builder at its closing Evaluation, where it stands by "
                 "default, or "
-                "the expression of a line, a `!node` line or a declared function. It refuses a "
+                "the expression of a `!node` line or a declared function. It refuses a "
                 "representation grid, a table and the pairs of `!egm`. The expression owes its "
                 "stated conditions on the domain where the function is evaluated."
             ),
@@ -772,8 +724,8 @@ register(
                 "`!explicit` policy builder write, with no grid and no fitted data."
             ),
             implementation=(
-                "The compiled kernel of the authored expression, `compile_kernel()` of the row "
-                "that holds it, evaluates the function; no other procedure is needed."
+                "The function of the kernel of the authored expression, `kernel.func` of the "
+                "operation that holds it, evaluates the function; no other procedure is needed."
             ),
             definition="bellman-calculus/06-Methods.md#5-the-grid-as-the-discretized-domain",
             type_parameters=(_DOMAIN, _CODOMAIN),

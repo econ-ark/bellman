@@ -5,20 +5,24 @@ topic: [applications]
 ---
 # port_stage
 #no-port-cons
-**Portfolio allocation stage with post-decision correlated shocks.**
+> Source: an earlier form of the stage file `port-with-shocks/library/port_stage.yaml` of the [earlier dolo-plus YAML design](../index.md), with the file's word `mover` written as `builder`; the file is no longer in the repository. The last form of that file, and the recorded YAML of the fixed reference, `applications/cons-port/reference/legacy/syntax/stages/port/port_stage.yaml`, declare the two shocks through a joint normal vector `ζ` whose covariance contains the correlation `ρ_ζ`. The current stage file, `applications/cons-port/declaration/stages/port/port.bl`, begins at the decision perch with capital `k` and draws `(Ψ, θ)` from a joint lognormal law with that correlation.
 
-This stage implements portfolio choice where the agent allocates wealth between risky and risk-free assets *before* shocks are realized.
+**Portfolio allocation stage with shocks drawn after the decision.**
+
+This stage states a portfolio choice in which the agent allocates wealth between a risky and a risk-free asset *before* the shocks are realized.
 
 ## Stage Overview
 
 | Feature | Description |
 |---------|-------------|
-| **Prestate** | `k` (investable assets) |
+| **Arrival state** | `k` (investable assets) |
 | **Control** | `ς` (risky share ∈ [0,1]) |
-| **Shocks** | Joint post-decision `(Ψ, θ)` |
-| **Poststate** | `m` (cash-on-hand) |
+| **Shocks** | `(Ψ, θ)`, drawn after the decision |
+| **Continuation state** | `m` (cash on hand) |
 
-## ADC Structure
+<a id="adc-structure"></a>
+
+## Stage Structure
 
 ```
 [ARRIVAL] ───g_ad───▶ [DECISION] ───g_de───▶ [CONTINUATION]
@@ -33,10 +37,10 @@ This stage implements portfolio choice where the agent allocates wealth between 
 
 The portfolio stage solves:
 $$
-V(k) = \max_{\varsigma} \mathbb{E}_{\Psi,\theta} \left[ V^{e}(m) \right]
+V(k) = \max_{\varsigma} \mathbb{E}_{\Psi,\theta} \left[ V_{\succ}(m) \right]
 $$
 
-where cash-on-hand after portfolio choice and shock realization is:
+where $V_{\succ}$ is the continuation value function and cash on hand after the portfolio choice and the realization of the shocks is:
 $$
 m = k \cdot (\varsigma \Psi + (1-\varsigma) R) + \theta
 $$
@@ -118,7 +122,7 @@ equations:
 
 ### Post-Decision Shock Timing
 
-Unlike the noport stage, the portfolio decision `ς` is made *before* shocks are realized. The shocks appear in the `dcsn_to_cntn_transition`, meaning:
+Unlike the noport stage, which has no decision, this stage has a decision, the portfolio share `ς`, made *before* the shocks are realized. The shocks appear in the `dcsn_to_cntn_transition`, meaning:
 
 1. Agent observes `k` at arrival
 2. Agent chooses portfolio allocation `ς`
@@ -134,9 +138,11 @@ V = max_{ς}(E_{Ψ,θ}(V[>]))
 
 This is a max-over-expectation (rather than expectation-over-max), which is characteristic of portfolio problems where the decision must be made before uncertainty resolves.
 
-### Joint Correlated Shocks
+<a id="joint-correlated-shocks"></a>
 
-The shocks `Ψ` (risky return) and `θ` (income) can be correlated via the `ρ_ζ` parameter, allowing for realistic modeling of return-income correlations.
+### Shock Correlation
+
+The YAML above declares the correlation parameter `ρ_ζ` but draws `Ψ` (risky return) and `θ` (income) from two separate lognormal laws, so `ρ_ζ` enters no equation and the two shocks are independent. In the forms named at the head of this page, `ρ_ζ` is the correlation of the logarithms of the two shocks; the calibration of the fixed reference sets it to zero.
 
 ## Period Usage
 

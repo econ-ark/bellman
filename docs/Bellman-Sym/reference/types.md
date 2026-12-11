@@ -13,19 +13,19 @@ type: reference
 
 > [!info]- Relationship with other documents
 > **Builds on** — [Stages](../01-stage.md) §2: declarations and types, with a complete file; [Symbol conventions](symbols-conventions.md) §9: the punctuation of a declaration, the domains and the type words.
-> **Formal account** — [Appendix D](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) of the Bellman calculus: the classification of a field by its perch, its role and its value domain.
+> **Formal account** — [Appendix D](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) of the Bellman calculus: the classification of a variable by its perch, its role and its value domain.
 > **See also** — [Refusals](refusals.md): every refusal rule, with the smallest example that breaks it; [Rules and their code](rules.md): the rules of the language beside the functions that check them.
 
-## 1 What a type is
+## 1 Definition of a type
 
 A **declaration** is a name, a colon and a type. In `c : ℝ₊₊ @ !ctrl` the name is `c` and the type is `ℝ₊₊ @ !ctrl`. A type has up to four kinds of component, written in any order with `@` between them.
 
 - A **set** states the values that the name may take. Several sets in one type declare their intersection: `β : (0,1) @ (0, R^(ρ-1))` declares a discount factor that lies in both intervals.
-- A **role word** states what the name is in the decision problem: a state, a control, a value or a shock.
-- A **perch word** states the [perch](../../wiki/perch.md) at which the name stands, one of the three information sets of a stage.
-- The word `!cnst` states that a value-type field is a constant: its value and its declared set depend on no state, shock or control. It is written with the role word `!vlu`, as in `L : (-inf, 0] @ !vlu @ !cnst` ([Stages](../01-stage.md#31-fields-sent-backward) §3.1).
+- A **role word** states what the name is in the decision problem: a state, a control, a value or a shock. A multiplier and an auxiliary variable take no role word (§2.2).
+- A **perch word** states the [perch](../../wiki/perch.md) at which the name stands. Arrival, decision and continuation each have an associated information set.
+- The word `!cnst` states that a value is a constant: its value and its declared set depend on no state, shock or control. It is written with the role word `!vlu`, as in `h_min[>] : ℝ₊ @ !vlu @ !cnst`, the minimum human wealth that the buffer-stock stage takes in at its continuation perch ([Stages](../01-stage.md#31-values-sent-backward) §3.1).
 
-A type holds at most one role word and at most one perch word. The components that a declaration writes depend on the object that it declares: a parameter is declared with sets alone, while a [field](../../wiki/field.md) has a set, a role and a perch.
+A type holds at most one role word and at most one perch word. The components that a declaration writes depend on the object that it declares: a parameter is declared with sets alone, while a [variable](../API/stage/01a-variables-and-functions.md) that a block header lists has a set, a role and a perch.
 
 ## 2 The tables
 
@@ -42,25 +42,25 @@ A type holds at most one role word and at most one perch word. The components th
 
 ### 2.1 Objects of a stage
 
-Each line stands in a file of the repository and is quoted without its annotation, the part of a line after `::`. The files are `applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl`, `applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl` and `applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/methods.egm.bl`. A record is named by its module, as a path under `packages/bellman/bellman/`, and its class. The expression in the last column is written for the stage that the file states; where the line stands in a methods file, the stage has that methods file read.
+Each line stands in a file of the repository and is quoted without its annotation, the part of a line after `::`. The files are `applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl`, `applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl` and `applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/methods.egm.bl`. A record is named by its module, as a path under `packages/bellman/bellman/`, and its class. The expression in the last column is written for the stage that the file states; where the line stands in a methods file, the expression is written for the methodized stage, the stage with that file bound as its methods.
 
 | object | what it is | declared by | type written | record | read by |
 |---|---|---|---|---|---|
-| <a id="field"></a>field | A named quantity at a perch, with a declared set: a state, a control or a value. | `[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {`<br>in `perfect_foresight.bl` | `ℝ₊₊ @ !ctrl` for `c`: a set and a role word. The word `!dcsn` after the side gives the perch. A field listed with a set and no role word, `a : Xa`, is a state. For a value-type field, `!vlu @ !cnst` specifies independence from states, shocks and choices. | `native/records.py`: `Sort` | `stage.fields()["perfect_foresight:dcsn:c"]` |
-| <a id="shock"></a>shock | A random quantity whose law the file states on a line of its own, `ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)`; it belongs to no perch. | `ψ : ℝ₊₊`<br>in `buffer_stock.bl` | `ℝ₊₊`: a set. The law is no part of the type. | `native/records.py`: `Sort` | `stage.fields()["buffer_stock:shck:ψ"]` |
+| <a id="variable"></a><a id="field"></a>variable | A state, a control, a value, a multiplier or an auxiliary variable at a perch. A shock is a variable with a law. | `[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {`<br>in `perfect_foresight.bl` | `ℝ₊₊ @ !ctrl` for `c`: a set and a role word. The word `!dcsn` after the side gives the perch. A variable listed with a set and no role word, `a : Xa`, is a state. For a value, `!vlu @ !cnst` specifies independence from states, shocks and choices. | `native/records.py`: `Sort` | `stage.dcsn["c"].sort` |
+| <a id="shock"></a>shock | A random variable whose law the file states on a line of its own, `ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)`; it belongs to no perch. | `ψ : ℝ₊₊`<br>in `buffer_stock.bl` | `ℝ₊₊`: a set. The law is no part of the type. | `native/records.py`: `Sort` | `stage.variables()["buffer_stock:shck:ψ"]` |
 | <a id="parameter"></a>parameter | A constant of the model, whose value the calibration supplies. | `β : ℝ₊₊ @ (0, R^(ρ-1))`<br>in `perfect_foresight.bl` | `ℝ₊₊ @ (0, R^(ρ-1))`: two sets, which declare their intersection. A parameter takes no role word and no perch word. | `native/records.py`: `Definition` | `stage.par["β"]` |
-| <a id="derived-parameter"></a>derived parameter | A constant that the file defines from parameters, numbers and other derived parameters; the calibration supplies no value for it. | `q : (0,1) := (β*R)^(1/ρ)/R`<br>in `perfect_foresight.bl` | A declared set goes before `:=`. Calibration checks the computed value in that set. With no declared set it checks membership in `ℝ`. A definition by cases that writes `inf` or `-inf` declares a set that can hold that infinity. | `native/records.py`: `Definition` | `stage.par["q"]` |
-| <a id="setting"></a>setting | A value that a numerical method reads, such as the number of points of a grid; a methods file declares it, and `configure` binds its value. | `n_a : ℕ`<br>in `methods.egm.bl` | `ℕ`: a set. | `native/records.py`: `Definition` | `stage.settings["n_a"]` |
+| <a id="derived-parameter"></a>derived parameter | A constant that the file defines from parameters, numbers and other derived parameters; the calibration supplies no value for it. | `q : (0,1) := (β*R)^(1/ρ)/R`<br>in `perfect_foresight.bl` | A declared set goes before `:=`. Parameterization checks the computed value in that set. With no declared set it checks membership in `ℝ`. A definition by cases that writes `inf` or `-inf` declares a set that can hold that infinity. | `native/records.py`: `Definition` | `stage.par["q"]` |
+| <a id="setting"></a>setting | A value that a numerical method reads, such as the number of points of a grid; a methods file declares it, and the settings bound to the stage give its value. | `n_a : ℕ`<br>in `methods.egm.bl` | `ℕ`: a set. | `native/records.py`: `Definition` | `stage.settings["n_a"]` |
 | <a id="function"></a>function | A function that the file defines by an expression in its arguments. | `𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)`<br>in `perfect_foresight.bl` | `ℝ₊₊` for the argument `c`: one set for each argument. No set is written for the values of the function. | `native/records.py`: `Definition` | `stage.definitions["perfect_foresight:function:𝑢"]` |
-| <a id="operator"></a>operator | The operator that a block denotes, called a builder: it takes the functions, or the measures, at one perch to those at another. | `[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, h : ℝ₊ @ !vlu @ !cnst) : !dcsn] {`<br>in `perfect_foresight.bl` | The header lists the continuation fields `V[>]` and `h[>]` and the decision control `c` as inputs. Its outputs are the decision fields `V` and `h`. | `native/hypergraphs.py`: `Builder` | `stage.builder["cntn", "dcsn"]` |
+| <a id="operator"></a>operator | The operator that a block denotes, called a builder: it takes the functions, or the measures, at one perch to those at another. | `[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, h : ℝ₊ @ !vlu @ !cnst) : !dcsn] {`<br>in `perfect_foresight.bl` | The header lists the continuation variables `V[>]` and `h[>]` and the decision control `c` as inputs. Its outputs are the decision variables `V` and `h`. | `native/hypergraphs.py`: `Builder` | `stage.builder["cntn", "dcsn"]` |
 | <a id="measure"></a>measure | A finite measure on the states of one perch, which the builder of a block that writes a state reads or writes. | `[id=arvl_to_dcsn, (k : Xa) : !arvl -> (m : Xm) : !dcsn] {`<br>in `perfect_foresight.bl` | No type: no line declares a measure. The package makes one on the states of each side of such a block, here on `Xa` at arrival and on `Xm` at decision. | `native/records.py`: `Sort` | `stage.builder["arvl", "dcsn"].signature()` |
 | <a id="grid"></a>grid | The finite set of points at which a numerical method computes and stores a function. | `[id=policy, policy.method : !egm | policy.grid : !Cartesian(a=(a_min, a_max, n_a))`<br>in `methods.egm.bl` | `!Cartesian(a=(a_min, a_max, n_a))`: a grid constructor, whose arguments name settings. | `native/records.py`: `Definition` | `stage.methods["policy"].grid` |
 | <a id="method"></a>method | The numerical procedure chosen for one operator. | `[id=policy, policy.method : !egm | policy.grid : !Cartesian(a=(a_min, a_max, n_a))`<br>in `methods.egm.bl` | `!egm`: a method word, followed by its keyword arguments where it takes any. | `native/records.py`: `Definition` | `stage.methods["policy"]` |
-| <a id="perch"></a>perch | One of the three information sets of a stage: arrival, decision and continuation. | `[id=arvl_to_dcsn, (k : Xa) : !arvl -> (m : Xm) : !dcsn] {`<br>in `perfect_foresight.bl` | `!arvl` and `!dcsn`: the perch word after each side of the header. A mark on a name states the perch of one field, as `V[>]` does. | `stage/pieces.py`: `PerchHandle` | `stage.dcsn` |
+| <a id="perch"></a>perch | A named node of a stage. Arrival, decision and continuation each have an associated information set. | `[id=arvl_to_dcsn, (k : Xa) : !arvl -> (m : Xm) : !dcsn] {`<br>in `perfect_foresight.bl` | `!arvl` and `!dcsn`: the perch word after each side of the header. A mark on a name, as in `V[>]`, is a convention of spelling from which the language reads the perch type of one variable. | `stage/pieces.py`: `PerchHandle` | `stage.dcsn` |
 
 ### 2.2 Role words
 
-A role word follows `!` among the components of a type, as in `c : ℝ₊₊ @ !ctrl`. A field that carries no role word is a state, and the subject of a line that states a law with `~` is a shock. A multiplier takes no role word: a line inside a block declares it together with its clause, as `μ[>] : ℝ₊ ⟂ a >= 0` does ([Constraints](../10-constraints.md) §4.2).
+A role word follows `!` among the components of a type, as in `c : ℝ₊₊ @ !ctrl`. In a block header the default role is state. A name with a law declared by `~` is a shock. A multiplier takes no role word: a line inside a block declares it together with its clause, as `μ[>] : ℝ₊ ⟂ a >= 0` does ([Constraints](../10-constraints.md) §4.2). An auxiliary variable takes no role word either: a line of a block defines its name, as `c[>]` in the lines of a method, no header lists the name and no declaration introduces it. The package prints the two roles as `!multiplier` and `!aux`.
 
 | role | word |
 |---|---|
@@ -69,10 +69,11 @@ A role word follows `!` among the components of a type, as in `c : ℝ₊₊ @ !
 | value | `!vlu` |
 | shock | `!shck` |
 | multiplier | — |
+| aux | — |
 
 ### 2.3 Perch words and marks
 
-A perch word follows `!` after a side of a block header, as in `(k : Xa) : !arvl`. A mark is written directly after a name and states the perch of that one field. A name at the decision perch is written without a mark, and `V[~]` is read as `V`.
+A perch word follows `!` after a side of a block header, as in `(k : Xa) : !arvl`. A mark is written directly after a name. It is a convention of spelling: the language reads from it the perch type of that variable, and the perch type carries the meaning. A name at the decision perch is written without a mark, and `V[~]` names the same variable as `V`.
 
 | perch | word | mark on a name |
 |---|---|---|
@@ -98,18 +99,18 @@ The grammar reserves these names, and a file writes one without defining it. [Sy
 
 ### 2.5 Forms of a set expression
 
-The last column names the objects of §2.1 in whose type the package reads the form. A field is taken there as a block header lists it, and §2.6 states what a declaration on a line of its own reads.
+The last column names the objects of §2.1 in whose type the package reads the form. Each variable is read as its block header lists it, and §2.6 states what a declaration on a line of its own reads.
 
 | constructor | written | what it holds | read in the type of |
 |---|---|---|---|
 | <a id="named"></a>`Named` | `R : ℝ₊₊` | The set of that name: a reserved set of the language, here the strictly positive real numbers, or a set that the file defines after `:=`, `Xa := ℝ₊`. | every object that is declared with a set |
 | <a id="interval"></a>`Interval` | `ρ : (1, inf)` | The real numbers between two endpoints, where a round bracket leaves its endpoint out and a square bracket includes it; an endpoint may read parameters, and `-inf` or `inf` leaves a side unbounded; an endpoint that is the bare name of a parameter or of a derived parameter which the calibration values at an infinity is read as that infinity. | every object that is declared with a set |
-| <a id="finite-set"></a>`FiniteSet` | `d : {work, retire}` | The labels listed, which carry no arithmetic. | [field](#field), [shock](#shock), [parameter](#parameter), [setting](#setting) and [function](#function) |
-| <a id="product"></a>`Product` | `x : ℝ × ℝ` | The ordered tuples that take one component from each factor. | [field](#field), [shock](#shock), [parameter](#parameter), [setting](#setting) and [function](#function) |
+| <a id="finite-set"></a>`FiniteSet` | `d : {work, retire}` | The labels listed, which carry no arithmetic. | [variable](#variable), [shock](#shock), [parameter](#parameter), [setting](#setting) and [function](#function) |
+| <a id="product"></a>`Product` | `x : ℝ × ℝ` | The ordered tuples that take one component from each factor. | [variable](#variable), [shock](#shock), [parameter](#parameter), [setting](#setting) and [function](#function) |
 | <a id="comprehension"></a>`Comprehension` | `θ : ℤ @ [1, inf)` | The members of one set that satisfy every condition stated, here the integers of at least one; several sets in one type are kept in this form, and a named set writes it with braces after `:=`, `H := {i : ℤ | i >= 0, i <= 1}`. | [shock](#shock), [parameter](#parameter), [derived parameter](#derived-parameter) and [setting](#setting) |
 | <a id="integer-range"></a>`IntegerRange` | `j : {1, …, 5}` | Every integer from the first bound to the second, both included; a bound may read parameters, and `...` is a second spelling of `…`. | every object that is declared with a set |
 | <a id="points"></a>`Points` | `s : {0, 1}` | The integers listed, in the order written; a list in which a member reads a parameter names the set its members lie in, `{0, θ} ⊂ ℤ`. | every object that is declared with a set |
-| <a id="functions"></a>`Functions` | `δ : {1, …, 5} → ℝ` | The collections that hold one entry of the second set for each member of the finite index set. A function-valued constant may also have a continuous domain. | [field](#field), [shock](#shock), [parameter](#parameter), [setting](#setting) and [function](#function) |
+| <a id="functions"></a>`Functions` | `δ : {1, …, 5} → ℝ` | The collections that hold one entry of the second set for each member of the finite index set. A function-valued constant may also have a continuous domain. | [variable](#variable), [shock](#shock), [parameter](#parameter), [setting](#setting) and [function](#function) |
 | <a id="set-union"></a>`SetUnion` | `ρ : (0,1) \/ (1, inf)` | The numbers that lie in at least one of the sets; `∪` is a second spelling of `\/`. | [parameter](#parameter), [derived parameter](#derived-parameter) and [setting](#setting) |
 | <a id="set-difference"></a>`SetDifference` | `ρ : ℝ₊₊ \ {1}` | The numbers of the first set that the second does not hold; `∖` is a second spelling of `\`. | [parameter](#parameter), [derived parameter](#derived-parameter) and [setting](#setting) |
 
@@ -122,9 +123,9 @@ The package refuses each line below, in a stage file that holds no other declara
 | Several sets in one type are one set of numbers and the intervals that bound it, so at most one of them is written otherwise than as an interval; a named set counts as such a set. | `θ : ℤ @ ℝ₊₊` | [`syntax`](refusals.md#syntax) |
 | The several sets of one type have a number in common, which the package decides from the endpoints that are numbers or ratios of two integers, `1/3`. | `β : (0,1) @ (2,3)` | [`syntax`](refusals.md#syntax) |
 | Several sets in one type restrict one declared name, and no declaration of several names carries them. | `(w, c) : ℝ @ (0, 1)` | [`syntax`](refusals.md#syntax) |
-| Several sets are read on a declaration that stands on a line of its own; a field listed on a block header and an argument of a function carry one set each. | `𝑓(x : ℝ₊ @ (0, 1)) := x^2` | [`readable-form`](refusals.md#readable-form) |
+| Several sets are read on a declaration that stands on a line of its own; a variable listed on a block header and an argument of a function carry one set each. | `𝑓(x : ℝ₊ @ (0, 1)) := x^2` | [`readable-form`](refusals.md#readable-form) |
 | A union and a difference are formed among sets of numbers; a set of labels, a product and a set of functions are no members of one. | `β : {a, b} \/ (0, 1)` | [`syntax`](refusals.md#syntax) |
-| A union and a difference are read in the set of a parameter, of a derived parameter and of a setting; the set of a field, of a shock and of an argument of a function holds neither. | `c : ℝ₊₊ \ {1} @ !ctrl` | [`readable-form`](refusals.md#readable-form) |
+| A union and a difference are read in the set of a parameter, of a derived parameter and of a setting; the set of a variable, of a shock and of an argument of a function holds neither. | `c : ℝ₊₊ \ {1} @ !ctrl` | [`readable-form`](refusals.md#readable-form) |
 | The value of a named set, written after `:=`, is no union and no difference. | `Xρ := (0,1) \/ (1, inf)` | [`syntax`](refusals.md#syntax) |
 | The value of a named set holds no union and no difference inside it either, such as the set of the entries of a collection. | `Xq := {1, …, 2} → ℝ \ {0}` | [`readable-form`](refusals.md#readable-form) |
 | A definition that declares a set reads at least one name; a value that reads none is a number, which the calibration supplies. | `ρ : ℝ := 2` | [`readable-form`](refusals.md#readable-form) |

@@ -1,5 +1,5 @@
 """The declared sets of a field at the sites that produce and consume it, and
-the definedness of a node (AMD-SG-017 §4): the set a term takes its values in,
+the definedness of a node: the set a term takes its values in,
 read from the sets its names declare and enclosed for arithmetic through the
 interval algebra of `typing.ranges`; the check that a field produced by one
 block and consumed by another is declared on one set; the range an `argmax`
@@ -35,7 +35,7 @@ def check_declared_sets(stage, obligations, selected=frozenset()):
     recorded as the inclusion to establish, or the stage is refused (rule
     set-mismatch). The sets are the retained terms the sites carry, and an
     obligation records each of them as it is written, with the inclusion as
-    a term (AMD-SG-034 §10 item 5)."""
+    a term."""
     spaces = dict(stage.data.get("spaces", {}))
     for identity, (perch, role, meet, sites) in dict(stage.data.get("fields", {})).items():
         producers = [
@@ -73,9 +73,9 @@ def check_declared_sets(stage, obligations, selected=frozenset()):
                     )
                     continue
                 raise ConstructionError(
-                    f"the field {identity.field} is produced by {pblock!r} on {produced} and "
+                    f"{identity.field} is produced by {pblock!r} on {produced} and "
                     f"consumed by {cblock!r} on {consumed}, and {produced} does not lie in "
-                    f"{consumed}; declare the field with one set in both blocks, or state the "
+                    f"{consumed}; declare {identity.field} with one set in both blocks, or state the "
                     f"control's feasible set in the maximization line",
                     stage=stage.name,
                     address=pblock,
@@ -96,15 +96,15 @@ _UNNAMED = object()
 
 def right_side_set(term, ctx, block, local, active=()):
     """The set the values a term writes lie in, as a line's range obligation
-    reads it (AMD-SG-006 §5): a number's sign class, a field's or a parameter's
+    reads it: a number's sign class, a field's or a parameter's
     declared set, the set a coordinate is bound in, a sound enclosure for an
     arithmetic node, the body's set for a call to an authored function, and
     the unknown's set for a `solve`; None where no rule applies.
 
     This is the reading of a whole right side. The set of an *operand* of an
-    arithmetic node is `operand_set`'s, which AMD-SG-017 §4 fixes by its own
-    clauses; a line whose right side is an `argmax` has the obligation of §5.4
-    and reaches neither."""
+    arithmetic node is `operand_set`'s, which states its own clauses; a line
+    whose right side is an `argmax` has its own range obligation and reaches
+    neither."""
     declared = _declared_set(term, ctx, block, local)
     if declared is not _UNNAMED:
         return declared
@@ -148,21 +148,8 @@ NONNEGATIVE_REAL = T.Named("ℝ₊")
 
 
 def _declared_set(term, ctx, block, local, active=()):
-    """The set a number or a named value lies in: a number's sign class; the
-    declared set of a parameter, a field, a shock, the bound variable of a
-    binder or a parameter of a function inside that function's body, which for
-    a field is the meet its sort holds and for a bound variable the binder's
-    set; for a derived parameter, the reals, since its value at a calibration
-    is a finite real number (AMD-MT-003, build contract §5), whatever set its
-    definition declares, unless that set may hold an infinity, and then that
-    set, as for a parameter declared on it (AMD-GRAM-006); and, for the bare
-    name an alias line of the block writes, the set of that line's body
-    (AMD-SG-017 §4). A field under a perch mark, `c[>]`, has
-    the declared set of its own listing and borrows none, since whether a
-    candidate lies in the control's set is what `range-compatibility` records.
-    `_UNNAMED` for a term that is neither, which the two readings below answer
-    for themselves. `active` holds the aliases whose bodies are being read, so
-    that an alias written in terms of itself is read once and has no set."""
+    """The set a number or a named value lies in, and `_UNNAMED` for a term
+    that is neither."""
     if isinstance(term, T.Number):
         return POSITIVE_REAL if term.value > 0 else NONNEGATIVE_REAL if term.value == 0 else REAL
     if isinstance(term, T.Sym):
@@ -173,8 +160,8 @@ def _declared_set(term, ctx, block, local, active=()):
             return POSITIVE_INFINITY
         if isinstance(symbol, T.Constant) and symbol.name in ctx.derived:
             # a derived parameter's value is a finite real number, which the
-            # calibration establishes or refuses (AMD-MT-003, build contract
-            # §5); the set its definition declares is judged there as well
+            # calibration establishes or refuses; the set its definition
+            # declares is judged there as well
             # and settles no condition of a line here. Where that set may
             # hold an infinity, the value may be one, and the line is read
             # as it is for a parameter declared on that set
@@ -183,6 +170,9 @@ def _declared_set(term, ctx, block, local, active=()):
             body = ctx.alias_body(symbol.name, block)
             if body is not None:
                 return operand_set(body, ctx, block, local, active + (symbol.name,))
+        # a field under a perch mark, `c[>]`, has the declared set of its own
+        # listing and borrows none: whether a candidate lies in the control's
+        # set is what `range-compatibility` records
         side = (
             symbol.when.side
             if isinstance(symbol, T.Variable) and isinstance(symbol.when, T.At)
@@ -193,8 +183,8 @@ def _declared_set(term, ctx, block, local, active=()):
 
 
 def operand_set(term, ctx, block, local, active=()):
-    """The set of an operand of an arithmetic node, by the clauses of
-    AMD-SG-017 §4 and no other; None where those clauses give it none.
+    """The set of an operand of an arithmetic node, by the clauses below
+    and no other; None where those clauses give it none.
 
     A number, a parameter, a field, a shock, a bound variable and a function's
     parameter have the declared set `_declared_set` answers. An authored
@@ -241,11 +231,8 @@ def operand_set(term, ctx, block, local, active=()):
 
 
 def _call_set(term, ctx, block, local, active, reading):
-    """The set of a call, read by `reading` (`right_side_set` or
-    `operand_set`): the reals for an operator of `CALL_OPERATORS`, else the
-    set of the called function's body with each argument's set bound to its
-    coordinate; None for an unknown or recursive call and for a
-    correspondence."""
+    """The set of a call, read by `reading`: the reals for `CALL_OPERATORS`,
+    else the set of the function's body or its declared codomain, or None."""
     if term.fun in CALL_OPERATORS:
         return REAL
     definition = ctx.functions.get(term.fun)
@@ -281,12 +268,11 @@ def _arithmetic_enclosure(term, ctx, block, local, active=()):
 
 def _arithmetic_node_range(node, set_of, ctx):
     """A sound enclosure of one arithmetic node from the sets of its immediate
-    operands; a number written in the node stands as itself, the point it is,
-    so that `1 − γ` with `γ ∈ (1, ∞)` is enclosed in `(−∞, 0)`."""
+    operands, a number written in the node standing as the point it is."""
     parts = tuple(getattr(node, field.name) for field in dataclasses.fields(node))
     names = tuple(f"operand_{position}" for position in range(len(parts)))
     values = {
-        name: _range_set(set_of(part), ctx)
+        name: sets.defined(set_of(part), ctx.set_terms)
         for name, part in zip(names, parts)
         if not isinstance(part, T.Number)
     }
@@ -299,26 +285,11 @@ def _arithmetic_node_range(node, set_of, ctx):
     return arithmetic_range(operation, values)
 
 
-def _range_set(setterm, ctx):
-    """A set term with the named sets it is defined by expanded, as the
-    arithmetic enclosures read it."""
-    seen = set()
-    while (
-        isinstance(setterm, T.Named) and setterm.name in ctx.set_terms and setterm.name not in seen
-    ):
-        seen.add(setterm.name)
-        setterm = ctx.set_terms[setterm.name]
-    return setterm
-
-
 def _expectation_set(term, ctx, block, local, active=()):
     """The set an expectation's values lie in: the closure under convex
-    combination of the set the integrand's values lie in, the integrand read
-    as a whole right side (`right_side_set`), `ℝ₊₊` for `E_{Ψ}[V[>]^(1 − γ)]`
-    with `V[>] : ℝ₊₊`; None where the integrand's set is not read. Its
-    integrability is the separate obligation `expectation-integrability`."""
+    combination of the integrand's set, and None where that set is not read."""
     integrand = right_side_set(term.args[0], ctx, block, local, active)
-    return convex_hull(_range_set(integrand, ctx)) if integrand is not None else None
+    return convex_hull(sets.defined(integrand, ctx.set_terms)) if integrand is not None else None
 
 
 def binder_sets(term, local):
@@ -347,13 +318,13 @@ def binder_value_set(setterm, ctx):
                     return body
                 lower = _constant(body.bounds.lower)
                 upper_domains = {
-                    name: _range_set(declared, ctx)
+                    name: sets.defined(declared, ctx.set_terms)
                     for name, declared in ctx.parameter_sets.items()
                     if declared is not None
                 }
                 upper_domains.update(
                     {
-                        name: _range_set(declared, ctx)
+                        name: sets.defined(declared, ctx.set_terms)
                         for name, declared in definition.coordinates
                         if declared is not None
                     }
@@ -370,14 +341,13 @@ def binder_value_set(setterm, ctx):
 
 def argmax_of(term):
     """The `argmax` a term is, and None where it is not one. A line whose right
-    side is one has the range obligation of AMD-SG-017 §5.4 and no other."""
+    side is one has its own range obligation and no other."""
     return term if isinstance(term, T.Operator) and term.head == "argmax" else None
 
 
 def inverted_function(node, functions):
     """The function an `Inv` inverts: the identity of its definition where the
-    stage declares one, and the retained term otherwise (AMD-SG-017 §5.1;
-    AMD-SG-014 §3)."""
+    stage declares one, and the retained term otherwise."""
     argument = node.args[0] if node.args else node
     if isinstance(argument, T.Sym) and isinstance(argument.symbol, T.Constant):
         definition = functions.get(argument.symbol.name)
@@ -386,7 +356,7 @@ def inverted_function(node, functions):
     return argument
 
 
-# --- the definedness of a node (AMD-SG-017 §4) ---
+# --- the definedness of a node ---
 
 
 def definedness_condition(node):
@@ -396,9 +366,7 @@ def definedness_condition(node):
     exponent, or negative under an integer exponent. None for a node defined
     wherever its operands are real, and for a division by a written constant.
 
-    It is the part of `definedness_obligation` that restricts the arguments,
-    and a printed view asks for it where a map's domain is at issue
-    (AMD-SG-019 §2.4)."""
+    It is the part of `definedness_obligation` that restricts the arguments."""
     kind = type(node).__name__
     if kind == "Div":
         return Not(Compare(node.right, "=", T.Number(0)))
@@ -499,9 +467,8 @@ def _extended_operands(node, obligations, place, ctx, set_of):
 
 
 def _finite_operands(node, obligations, place, ctx, set_of):
-    """The definedness of a sum, a difference or a product: nothing where a
-    sound enclosure of the node exists or both operands are known real, and
-    `finite-real-arithmetic` otherwise."""
+    """The definedness of a sum, difference or product: nothing where the node
+    has a sound enclosure or real operands, else `finite-real-arithmetic`."""
     kind = type(node).__name__
     if _arithmetic_node_range(node, set_of, ctx) is not None:
         return ()
@@ -518,9 +485,8 @@ def _finite_operands(node, obligations, place, ctx, set_of):
 
 
 def _finite_operand(node, obligations, place, ctx, set_of):
-    """The definedness of a negation: nothing for a written infinity, where a
-    sound enclosure exists, or where the operand is known real, and
-    `finite-real-arithmetic` otherwise."""
+    """The definedness of a negation: nothing for a written infinity, a sound
+    enclosure or a known real operand, else `finite-real-arithmetic`."""
     kind = type(node).__name__
     value = _constant(node.operand)
     if value is not None and not math.isfinite(value):
@@ -540,10 +506,8 @@ def _finite_operand(node, obligations, place, ctx, set_of):
 
 
 def _nonzero_divisor(node, obligations, place, ctx, set_of, *, guarded=False):
-    """The definedness of a division: a written zero divisor refused, nothing
-    where the set algebra decides that 0 is no member of the divisor's set, and
-    `arithmetic-definedness` with the one clause that the divisor is not zero
-    otherwise."""
+    """A division's definedness: an unguarded written zero divisor refused,
+    nothing where its set excludes 0, else `arithmetic-definedness`."""
     if _constant(node.right) == 0 and not guarded:
         raise ConstructionError(
             f"`{to_source(node)}` divides by zero, which is defined at no point; a divisor "
@@ -568,9 +532,8 @@ def _nonzero_divisor(node, obligations, place, ctx, set_of, *, guarded=False):
 
 
 def _power_domain(node, obligations, place, ctx, set_of, *, extended=False):
-    """The definedness of a power: nothing where the base's set lies in ℝ₊₊ and
-    the exponent's in ℝ, and otherwise `arithmetic-definedness` with the
-    clauses the sets leave open."""
+    """The definedness of a power: `arithmetic-definedness` with the clauses
+    its operands' sets leave open, and nothing where they leave none."""
     base, exponent = set_of(node.base), set_of(node.exponent)
     if extended:
         power = sets.number_at(node.exponent, {}).value
@@ -627,9 +590,8 @@ def _power_domain(node, obligations, place, ctx, set_of, *, extended=False):
 
 
 def _authored_address(place, ctx):
-    """The address of the authored item the place of a condition names, which
-    the construction positions: a line's or a block's own address, or, for a
-    function or a correspondence, the address of its definition record."""
+    """The address of the authored item the place of a condition names: a
+    line's or a block's own address, or a function's definition record's."""
     if place.address is not None:
         return place.address
     record = ctx.functions.get(place.field)
@@ -637,11 +599,10 @@ def _authored_address(place, ctx):
 
 
 def _one_membership(clauses):
-    """One membership per subject: the clauses that bound one expression,
-    `e > 0` and `e ∈ ℝ`, are one membership in the intersection of their
-    sets, `e ∈ ℝ₊₊`. The finiteness is kept inside the interval: `e > 0`
-    alone admits +∞ in the extended reals, so neither clause implies the
-    other and the intersection is the reduction."""
+    """One membership per subject: the clauses `e > 0` and `e ∈ ℝ` that bound
+    one expression become one membership in their intersection, `e ∈ ℝ₊₊`."""
+    # `e > 0` alone admits +∞ in the extended reals, so neither clause implies
+    # the other and the intersection is the reduction
     reduced = list(clauses)
     for clause in clauses:
         if not (
@@ -663,9 +624,8 @@ def _one_membership(clauses):
 
 
 def _integer_exponent(exponent, setterm, ctx):
-    """Whether an exponent is an integer: True for a written integer or a set
-    within ℤ, False for a set of reals that holds a non-integer, None where
-    the exponent's range is not read."""
+    """Whether an exponent is an integer, from its written value or its set
+    `setterm`, and None where the exponent's range is not read."""
     value = _constant(exponent)
     if value is not None and math.isfinite(value):
         return float(value).is_integer()
@@ -673,7 +633,7 @@ def _integer_exponent(exponent, setterm, ctx):
         return None
     if set_lies_within(setterm, T.Named("ℤ"), ctx):
         return True
-    bounds = sets.endpoints(_range_set(setterm, ctx))
+    bounds = sets.endpoints(sets.defined(setterm, ctx.set_terms))
     if bounds is None:
         return None
     lower, lower_closed, upper, upper_closed = bounds
@@ -694,7 +654,7 @@ def set_lies_within(setterm, outer, ctx) -> bool:
 
 
 # the point 0 as a set, so that whether a denominator can vanish is asked of
-# the set algebra and of nothing else (AMD-SG-017 §4)
+# the set algebra and of nothing else
 ZERO = T.Interval(T.Range(left=T.Closed(), lower=T.Number(0), upper=T.Number(0), right=T.Closed()))
 
 

@@ -2,9 +2,9 @@
 # by their paths from this folder, and for each stage and each kind the
 # ordered sources; `$fill` is bound by keyword of `load_recipe`. A stage's
 # methods list names its addition, the file `methods.bl` beside its stage
-# file, which the union reads with the stage text; a second selection is
-# another addition named after it in the list, as
-# `stages/adjuster_cons/methods.adjuster_method.bl` may be. The bequest's
+# file. The adjuster also names methods.interpolation.bl for the value and its
+# derivative. The alternative methods.adjuster_method.bl selects value function
+# iteration at the whole decision value builder. The bequest's
 # addition writes the derivative lines of its two value builders, and it is
 # active in the terminal period alone, `periods: [0, 0]`. Tenure reads the income tables at
 # the age each continuation supplies.
@@ -12,5 +12,5 @@ trellis: trellis.yml
 stages:
   tenure:        {stage: stages/tenure/tenure.bl,               calibration: {all: [calibration/durables, calibration/wage_schedule, $fill]}, settings: {all: [settings/durables, $fill]}, methods: {all: [stages/tenure/methods.bl]}}
   keeper_cons:   {stage: stages/keeper_cons/keeper_cons.bl,     calibration: {all: [calibration/durables, $fill]}, settings: {all: [settings/durables, $fill]}, methods: {all: [stages/keeper_cons/methods.bl]}}
-  adjuster_cons: {stage: stages/adjuster_cons/adjuster_cons.bl, calibration: {all: [calibration/durables, $fill]}, settings: {all: [settings/durables, $fill]}, methods: {all: [stages/adjuster_cons/methods.bl]}}
+  adjuster_cons: {stage: stages/adjuster_cons/adjuster_cons.bl, calibration: {all: [calibration/durables, $fill]}, settings: {all: [settings/durables, $fill]}, methods: {all: [stages/adjuster_cons/methods.bl, stages/adjuster_cons/methods.interpolation.bl]}}
   bequest:       {stage: stages/bequest/bequest.bl,             calibration: {all: [calibration/durables, $fill]}, methods: {all: [stages/bequest/methods.bl]}, periods: [0, 0]}

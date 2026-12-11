@@ -2,9 +2,8 @@
 
 {% block extrahead %}
   {{ super() }}
-  <link rel="stylesheet" href="{{ '_stylesheets/home.css' | url }}?v=20261116a">
-  <link rel="stylesheet" href="{{ '_stylesheets/home-modules.css' | url }}">
-  <script defer src="{{ '_javascripts/home-scenes.js' | url }}" data-bellman-home-script></script>
+  <link rel="stylesheet" href="{{ '_stylesheets/home.css' | url }}?v=20261127b">
+  <script defer src="{{ '_javascripts/home-scenes.js' | url }}?v=20261127b" data-bellman-home-script></script>
 {% endblock %}
 
 {% block header %}
@@ -19,7 +18,7 @@
     <a href="{{ 'overview/' | url }}">Overview</a>
     <a href="{{ 'Bellman-Sym/' | url }}">Language</a>
     <a href="{{ 'bellman-calculus/' | url }}">Foundations</a>
-    <a href="{{ 'asva/' | url }}">Inter-operability</a>
+    <a href="{{ 'asva/' | url }}">Interoperability</a>
     <a href="{{ 'wiki/declarative_language/' | url }}">AI</a>
   </nav>
   <a class="bellman-home__github bellman-home-header__repo" href="{{ config.repo_url }}" target="_blank" rel="noopener noreferrer">{% include "partials/github-icon.html" %}GitHub<span class="bellman-home__sr-only"> (opens in a new tab)</span></a>
@@ -31,7 +30,6 @@
 {% block scripts %}{% endblock %}
 
 {% block container %}
-{% from "partials/home-modules.html" import home_modules %}
 <div class="bellman-home" data-md-component="content">
   <section class="bellman-home__hero" aria-labelledby="build-modular-economics">
     <div class="bellman-home__art">

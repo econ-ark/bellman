@@ -1,15 +1,12 @@
-"""The drawings over a trellis dictionary: `diagram_period` draws one period,
-its stages as boxes joined by their joins; `diagram_trellis` draws the periods
-of an elaborated trellis with their inter-period connectors,
-`inter_connectors[h]` joining `periods[h + 1]` to `periods[h]`. Each drawing
-is built for the call and stored nowhere, from one selection of the
-trellis's connections (`connections.trellis_selection`), which the joins
-and the orders it draws are projected from; a trellis whose authored
-connector resolves to no pair is drawn as the draft it is, the diagnostic
-standing in its connection report. A stage of a period is drawn as the
-node its key names, and in a drawing of several periods as the node
-`periods[h] <key>`, the address of its period and its key (`_node_in`), so
-that no node name is written in the spelling of an identity.
+"""The drawings over a trellis dictionary: of one period, its stages as boxes
+joined by their joins, and of the periods of an elaborated trellis with their
+inter-period connectors, `inter_connectors[h]` joining `periods[h + 1]` to
+`periods[h]`. Each drawing is built for the call and stored nowhere, from one
+selection of the trellis's connections (`connections.trellis_selection`); a
+trellis whose authored connector resolves to no pair is drawn as the draft
+it is, the diagnostic standing in its connection report. In a drawing of
+several periods a stage is the node `periods[h] <key>`, the address of its
+period and its key, so that no node name is spelled as an identity.
 """
 
 from __future__ import annotations
@@ -125,16 +122,14 @@ def _period_cluster(h, statements):
 
 
 def _node_in(h):
-    """The name of the node of a stage of `periods[h]` in a drawing of
-    several periods, from the stage's key: `periods[h] <key>`, the address of
-    the period, a space and the key, which no identity is spelled as."""
+    """The function from the key of a stage of `periods[h]` to the name of its
+    node in a drawing of several periods, `periods[h] <key>`."""
     return lambda key: f"periods[{h}] {key}"
 
 
 def _inter_period_edges(wires):
-    """One DOT edge per inter-period wire, from the continuation field of
-    the later period to the arrival field of the earlier one, labeled with
-    the mapping's index and its field pair."""
+    """One DOT edge per inter-period wire, from the later period to the earlier
+    one, labeled with the mapping's index and its field pair."""
     lines = []
     for h, joins in wires.items():
         for join in joins:
@@ -167,8 +162,8 @@ def diagram_period(trellis, h, selection=None):
     `diagram()` (`drawing.dot_head`): one box per stage, labeled by its key,
     with its stage name in parentheses beneath where the two differ, standing
     in the forward order, left to right; one arrow per join, labeled by the
-    field it carries, `field → arrival` where a connector renames it; one
-    unlabeled arrow to a plain label per continuation field that no stage of
+    variable it carries, `continuation → arrival` where a connector renames it; one
+    unlabeled arrow to a plain label per continuation variable that no stage of
     the period takes. `h` counts the periods from the terminal period, 0; an
     index the trellis does not hold is refused under `trellis-file-shape`.
     The joins drawn are those of `selection`, the trellis's selection where
@@ -188,9 +183,8 @@ def diagram_period(trellis, h, selection=None):
 
 
 def _no_period(held, h, written, write):
-    """The refusal of `h` where it is no index of the periods `held`, under
-    `trellis-file-shape`, or None where it is one: an index is an integer
-    from 0 to one less than the number of periods."""
+    """The refusal of `h` under `trellis-file-shape` where it is no index of
+    the periods `held`, or None where it is one."""
     if isinstance(h, bool) or not isinstance(h, int) or not 0 <= h < len(held):
         return FactoryError(
             f"the trellis holds {len(held)} periods, and periods[{h!r}] is none of them",
@@ -203,13 +197,8 @@ def _no_period(held, h, written, write):
 
 
 def _period_drawing(period, address, node, wired=frozenset(), selection=None):
-    """The `_PeriodDrawing` of one period: one box per stage, labeled by its
-    key, with its stage name in parentheses beneath where the two differ,
-    standing in the forward order, its node named by `node(key)`; one arrow per
-    join, labeled by the field it carries, `field → arrival` where a connector
-    renames it; one unlabeled arrow to a plain label per continuation field
-    that no stage of the period takes and no inter-period wire in `wired`
-    reads. The joins and the order are read from `selection`."""
+    """The `_PeriodDrawing` of one period as `diagram_period` describes it, its
+    nodes named by `node(key)`, less the arrows of the fields `wired` reads."""
     order = forward_order(period, address, selection=selection)
     found = period_joins(period, address, selection=selection)
     lines, labels, left = [], [], set()

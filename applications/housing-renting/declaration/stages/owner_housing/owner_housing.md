@@ -18,7 +18,7 @@ carries a written note, the quote shortens it to `...`.
 
 ## Perches
 
-| Perch | What the household knows | Fields |
+| Perch | What the household knows | State coordinates |
 |---|---|---|
 | Decision | Assets, the stock held, this period's income; the housing size is chosen here. | `a_d`, `H_d`, `y_d` |
 | Continuation | The size chosen and the cash it leaves. | `w_own`, `H_own`, `y_own` |
@@ -51,7 +51,7 @@ when the stock is kept. This is the function the paper writes `Φ` in equation
 
 The stage has no arrival perch: it is entered at its decision perch, which
 holds what the stage before it leaves, the period's connector joining that
-stage's continuation fields `a_o`, `H_o` and `y_o`, the tenure choice's branch `own`, to the decision states named here.
+stage’s continuation coordinates `a_o`, `H_o` and `y_o`, the tenure choice's branch `own`, to the decision states named here.
 The decision-to-continuation transition is the owner's budget, and its
 header types the decision states:
 
@@ -115,6 +115,8 @@ cash is positive at a given state.
 
 ## Elaboration
 
+The [run of 14 September 2026](../../../economics.md#elaboration) recorded this output.
+
 ```text
 applications/housing-renting/declaration/stages/owner_housing/owner_housing.bl: REFUSED NotConstructed: not-constructed applications/housing-renting/declaration/stages/owner_housing/owner_housing.bl:3:1: no construction rule for the definition 'XH': its right side linspace(H_min, H_max, n_H) is not a function of the stage, and a set defined by a grid constructor is not yet constructed (term address '2'; rule not-constructed)
 ```
@@ -122,9 +124,7 @@ applications/housing-renting/declaration/stages/owner_housing/owner_housing.bl: 
 Decision D21 rules that `linspace(lo, hi, n)` in set position is a primitive
 set constructor of the language and that its count is a parameter, because no
 continuous space is being discretised: the household really does have `n_H`
-sizes to choose from. Its admission is pending, and until it lands this stage
-stops at line 3. With `XH := ℝ₊` in its place, the stage constructs its field
-view and its backward and forward operator views, the tax function, the
+sizes to choose from. At the time of the run the package refused that constructor on line 3. The package still refuses the constructor, whose admission is pending. With `XH := ℝ₊` in its place, the recorded run constructed the view printed as `('field', None)` and both operator views, the tax function, the
 expense function and the discrete maximisation included.
 
 ## Numerical methods

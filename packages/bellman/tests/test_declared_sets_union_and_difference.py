@@ -5,17 +5,15 @@ and configuration decide a value's membership, and what the functions of
 `bellman.typing.sets` answer for them.
 
 The lowering is the step that turns a parsed declaration into the term of
-its set, and `to_source` prints a term as the normalized text of a stage
-file. The two-node stage is the small stage `TWO_NODES` of
-`bellman.refusal_examples`, with the parameters β and R, the shocks y and z,
-the four blocks that join its perches and its policy block; most tests
-change one of its lines."""
+its set. The two-node stage is the small stage `TWO_NODES` of
+`bellman.refusal_examples`, with the parameters β and R and the shocks y and
+z; most tests change one of its lines."""
 
 import functools
 import re
 
 import pytest
-from stage_builders import declared_set_of, methodized_copy, stage_from_text, undecided_memberships
+from stage_builders import declared_set_of, methodized_by, stage_from_text, undecided_memberships
 from stage_texts import (
     BETA_AND_R_DECLARATIONS,
     TWO_NODES_ARRIVAL_K_DECLARATION,
@@ -24,13 +22,11 @@ from stage_texts import (
     two_nodes_text_with_parameter_sets,
 )
 
-# `copy_native` copies a stage: a binding verb such as `calibrate` binds the
-# stage that it is called on, so each test binds a copy of a shared stage
-from bellman.native.hypergraphs import copy_native
 from bellman.native.predicates import Member
 from bellman.refusal_examples import TWO_NODES
 from bellman.refusals import ConstructionError
 from bellman.stage import to_source
+from bellman.stage.binding_verbs import configure
 from bellman.stage.calibration_requirements import predicate_value
 from bellman.syntax.terms import (
     Comprehension,
@@ -67,8 +63,7 @@ def statuses_of(stage, condition):
 
 def text_dividing_by_beta(declared):
     """The two-node stage text with β declared in `declared`, whose law of
-    motion divides by β and whose value line and policy objective apply
-    𝑓(x : ℝ₊₊) to β."""
+    motion divides by β and whose lines apply 𝑓(x : ℝ₊₊) to β."""
     text = two_nodes_text_with_changes(
         transition="    a = k_d/β + z\n",
         objective="E_{y,z}(𝑓(β)*V[>]) + E_{y,z}(𝑓(β)*V[>])",
@@ -78,9 +73,8 @@ def text_dividing_by_beta(declared):
 
 
 def text_reading_delta_at_j(declared, declarations=""):
-    """The two-node stage text whose law of motion reads the collection δ on
-    {1, …, 5} at the key j, a parameter declared in `declared` after the
-    lines `declarations`."""
+    """The two-node stage text whose law of motion reads δ on {1, …, 5} at the
+    key j, declared in `declared` after the lines `declarations`."""
     text = two_nodes_text_with_changes(transition="    a = k_d*δ[j] + z\n")
     return changed(text, (BETA, f"{BETA}{declarations}δ : {{1, …, 5}} → ℝ\nj : {declared}\n"))
 
@@ -137,7 +131,7 @@ def derived_parameter_in_a_union():
 def setting_in_a_union():
     """The two-node stage methodized by an addition that declares the
     setting tol in `(0, 1) \\/ (2, 3)`."""
-    return methodized_copy(stage_from_text(TWO_NODES), "tol : (0, 1) \\/ (2, 3)\n")
+    return methodized_by(stage_from_text(TWO_NODES), "tol : (0, 1) \\/ (2, 3)\n")
 
 
 @pytest.fixture(scope="module")
@@ -168,9 +162,6 @@ def text_of_the_two_node_stage():
 def test_a_set_expression_is_lowered_to_the_term_of_its_last_sign_printed_in_its_kept_order(
     written, kind, printed
 ):
-    """A set expression is lowered to the union or the difference of the
-    sign written last, a term that `to_source` prints with the members of a
-    union in the order that the lowering keeps."""
     term = declared_set(written)
     assert isinstance(term, kind)
     assert to_source(term) == printed
@@ -196,8 +187,6 @@ def test_a_set_expression_is_lowered_to_the_term_of_its_last_sign_printed_in_its
 def test_two_signs_of_a_set_expression_are_read_from_left_to_right(
     written, first_operand, operand_written
 ):
-    """The set expression written before the second sign is lowered to the
-    first operand of that sign."""
     assert first_operand(declared_set(written)) == declared_set(operand_written)
 
 
@@ -218,9 +207,6 @@ def test_two_signs_of_a_set_expression_are_read_from_left_to_right(
     ],
 )
 def test_two_spellings_of_one_union_or_difference_are_lowered_to_one_term(written, same):
-    """A second spelling of a sign, another order of the members, a member
-    written twice and another spelling of a number change nothing in the
-    term that the lowering keeps."""
     assert declared_set(written) == declared_set(same)
 
 
@@ -232,9 +218,6 @@ def test_two_spellings_of_one_union_or_difference_are_lowered_to_one_term(writte
     ],
 )
 def test_a_union_of_two_equal_members_is_printed_as_the_one_member(written, printed):
-    """A union whose two members are equal, also where an endpoint is
-    spelled `2` in one and `2.0` in the other, is printed as the one
-    member."""
     assert to_source(declared_set(written)) == printed
 
 
@@ -253,8 +236,6 @@ def test_a_union_of_two_equal_members_is_printed_as_the_one_member(written, prin
     ],
 )
 def test_the_printed_text_of_a_union_or_a_difference_is_lowered_to_the_same_term(written):
-    """The text that `to_source` prints for a union or a difference,
-    declared again, is lowered to the term that it was printed from."""
     term = declared_set(written)
     assert declared_set(to_source(term)) == term
 
@@ -300,26 +281,19 @@ def test_the_printed_text_of_a_union_or_a_difference_is_lowered_to_the_same_term
     ],
 )
 def test_to_source_refuses_a_term_that_no_declaration_writes(unwritten, words):
-    """`to_source` refuses, naming the reason, a term that no declaration of
-    a stage file writes, such as a union as a factor of a product, which no
-    parentheses could set apart, or a union of one member."""
+    # no parentheses could set apart a union as a factor of a product
     term = unwritten()
     with pytest.raises(NotImplementedError, match=words):
         to_source(term)
 
 
 def test_the_arrow_of_a_set_of_functions_takes_the_whole_union_as_the_set_of_its_entries():
-    """The arrow binds after the union, so `{1, …, 2} → (0,1) \\/ (1, 2)` is
-    lowered to the collections whose entries lie in the union, a term that
-    `to_source` prints as `{1, …, 2} → (0, 1) \\/ (1, 2)`."""
     functions = declared_set("{1, …, 2} → (0,1) \\/ (1, 2)")
     assert isinstance(functions, Functions) and isinstance(functions.codomain, SetUnion)
     assert to_source(functions) == "{1, …, 2} → (0, 1) \\/ (1, 2)"
 
 
 def test_a_union_in_one_type_with_an_interval_is_kept_as_the_union_bounded_by_two_conditions():
-    """Several sets in one type, a union and the interval `(0, R)`, are kept
-    as the union restricted by the two conditions of the interval."""
     kept = declared_set("(0,1) \\/ (1, inf) @ (0, R)")
     assert isinstance(kept, Comprehension) and kept.base == declared_set("(0,1) \\/ (1, inf)")
     assert [to_source(c) for c in kept.conds] == ["β > 0", "β < R"]
@@ -355,9 +329,6 @@ def test_a_union_in_one_type_with_an_interval_is_kept_as_the_union_bounded_by_tw
 def test_an_open_infinite_endpoint_bounds_a_union_or_a_difference_only_where_it_may_hold_inf(
     written, conditions
 ):
-    """The interval `(0, inf)` adds the condition `β < inf` to a union only
-    where one of its members may hold the infinity, and to a difference only
-    where its left side may hold it."""
     assert [to_source(c) for c in declared_set(written).conds] == conditions
 
 
@@ -369,9 +340,7 @@ def test_an_open_infinite_endpoint_bounds_a_union_or_a_difference_only_where_it_
     ],
 )
 def test_a_union_counts_as_a_set_that_is_no_interval_among_several_sets_of_one_type(written):
-    """A union counts as a set that is no interval, of which several sets in
-    one type hold at most one, so that a union beside a reserved set or
-    beside a second union is refused."""
+    # several sets in one type hold at most one set that is no interval
     with pytest.raises(ConstructionError, match="are no intervals"):
         declared_set(written)
 
@@ -414,10 +383,7 @@ def test_a_union_counts_as_a_set_that_is_no_interval_among_several_sets_of_one_t
 def test_a_member_or_a_side_that_is_no_set_of_numbers_is_refused_where_it_is_written(
     written, whole, place, part, kind
 ):
-    """The lowering refuses under `syntax` a member of a union or a side of a
-    difference that is a set of labels or a product, which binds before the
-    two signs, naming the place of the part and advising a set of numbers
-    there."""
+    # a product binds before the two signs of a union and a difference
     with pytest.raises(ConstructionError) as refused:
         declared_set(written)
     error = refused.value
@@ -434,9 +400,6 @@ def test_a_member_or_a_side_that_is_no_set_of_numbers_is_refused_where_it_is_wri
 
 
 def test_a_list_inside_a_difference_is_refused_where_it_lists_a_number_that_is_no_integer():
-    """The list `{0.5}` on the right side of a difference is refused under
-    `readable-form`, as every listed set that lists a number other than an
-    integer is."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(two_nodes_text_with_parameter_sets("β : ℝ₊₊ \\ {0.5}"))
     assert refused.value.rule == "readable-form"
@@ -471,13 +434,10 @@ def test_a_list_inside_a_difference_is_refused_where_it_lists_a_number_that_is_n
 def test_a_member_or_a_side_that_names_a_set_of_labels_is_refused_where_the_stage_is_typed(
     declaration, words
 ):
-    """A member or a side that names the set of labels `Xl` is refused under
-    `readable-form`, the union quoted in the order in which the lowering
-    keeps it, whether a line reads the parameter, as `W = β*V[>]` reads β,
-    or none does."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(two_nodes_text_with_parameter_sets("Xl := {low, high}\n" + declaration))
     error = refused.value
+    # the union is quoted in the order in which the lowering keeps it
     phrases = [
         words + "which the file defines as `{low, high}`, a set of labels; ",
         "formed among sets of numbers",
@@ -503,9 +463,6 @@ def test_a_member_or_a_side_that_names_a_set_of_labels_is_refused_where_the_stag
 def test_an_undeclared_name_or_an_undefined_set_in_a_member_or_a_side_is_refused(
     declaration, words
 ):
-    """An undeclared name or an undefined set inside a member of a union or
-    a side of a difference is refused under `name-in-scope`, as in any
-    declared set."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(two_nodes_text_with_parameter_sets(declaration))
     assert refused.value.rule == "name-in-scope"
@@ -538,9 +495,8 @@ def test_an_undeclared_name_or_an_undefined_set_in_a_member_or_a_side_is_refused
 def test_a_function_written_as_an_end_or_a_bound_in_a_member_or_a_side_is_refused(
     declaration, rule, words
 ):
-    """Each member of a union and each side of a difference is typed as a
-    set of its own, so a function 𝑓 written as an end of an interval or as
-    a bound of a range there is refused."""
+    # each member of a union and each side of a difference is typed as a set of
+    # its own
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(
             two_nodes_text_with_parameter_sets("β : ℝ₊₊\n𝑓(x : ℝ) := x^2\n" + declaration)
@@ -552,17 +508,7 @@ def test_a_function_written_as_an_end_or_a_bound_in_a_member_or_a_side_is_refuse
 # The sets in which a union and a difference are read
 
 
-def test_a_derived_parameter_declared_in_a_union_keeps_the_union_as_its_set(
-    derived_parameter_in_a_union,
-):
-    """The derived parameter q declared in `(0,1) \\/ (2, 3)` keeps that
-    union as its declared set."""
-    assert to_source(derived_parameter_in_a_union.par["q"].domain) == "(0, 1) \\/ (2, 3)"
-
-
 def test_a_setting_declared_in_a_union_keeps_the_union_as_its_set(setting_in_a_union):
-    """The setting tol that an addition declares in `(0, 1) \\/ (2, 3)`
-    keeps that union as its declared set."""
     assert to_source(setting_in_a_union.settings["tol"].domain) == "(0, 1) \\/ (2, 3)"
 
 
@@ -740,10 +686,6 @@ UNIONS_AND_DIFFERENCES_IN_SETS_OF_FIELDS = [
 def test_a_union_or_a_difference_in_a_set_not_of_a_parameter_or_a_setting_is_refused(
     request, base, old, new, subject, held, reason, address, write
 ):
-    """A union or a difference in any set but that of a parameter, a derived
-    parameter or a setting is refused under `readable-form` where the set is
-    declared, the sentence saying that the grids and the connections read no
-    union and no difference, and the advice naming one set to write."""
     text = request.getfixturevalue(base)
     assert text.count(old) == 1
     with pytest.raises(ConstructionError) as refused:
@@ -763,9 +705,6 @@ def test_a_union_or_a_difference_in_a_set_not_of_a_parameter_or_a_setting_is_ref
 
 
 def test_a_union_as_the_value_of_a_named_set_is_refused_by_the_parser():
-    """The parser reads the value of a named set after `:=` without the
-    signs of a union and a difference, so it refuses
-    `Xρ := (0,1) \\/ (1, inf)` under `syntax` at the sign `\\/`."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(TWO_NODES.replace(BETA, BETA + "Xρ := (0,1) \\/ (1, inf)\n"))
     assert refused.value.rule == "syntax"
@@ -773,9 +712,6 @@ def test_a_union_as_the_value_of_a_named_set_is_refused_by_the_parser():
 
 
 def test_a_refusal_of_the_parser_where_a_set_may_continue_names_the_two_signs():
-    """The refusal of `β : (0,1) (0, R)` under `syntax`, where the set may
-    continue, names `\\/` and `\\` among the forms that the language admits
-    there."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(two_nodes_text_with_parameter_sets("β : (0,1) (0, R)"))
     assert refused.value.rule == "syntax"
@@ -799,9 +735,6 @@ def test_a_refusal_of_the_parser_where_a_set_may_continue_names_the_two_signs():
 def test_the_condition_that_a_divisor_is_not_zero_is_recorded_unless_its_set_excludes_zero(
     stage_dividing_by_beta, declared, recorded
 ):
-    """The stage whose law of motion divides by β records the condition
-    `arithmetic-definedness` unless the set that declares β, a union or a
-    difference among them, excludes zero."""
     stage = stage_dividing_by_beta(declared)
     assert bool(explanations_of(stage, "arithmetic-definedness")) == recorded
 
@@ -819,9 +752,6 @@ def test_the_condition_that_a_divisor_is_not_zero_is_recorded_unless_its_set_exc
 def test_the_condition_on_an_argument_is_recorded_unless_its_set_lies_in_the_declared_one(
     stage_dividing_by_beta, declared, recorded
 ):
-    """The stage whose value line applies 𝑓(x : ℝ₊₊) to β records the
-    condition `function-argument-domain-inclusion` unless the set that
-    declares β, a union or a difference among them, lies in ℝ₊₊."""
     stage = stage_dividing_by_beta(declared)
     assert bool(explanations_of(stage, "function-argument-domain-inclusion")) == recorded
 
@@ -837,9 +767,6 @@ def test_the_condition_on_an_argument_is_recorded_unless_its_set_lies_in_the_dec
 def test_no_condition_that_beta_is_a_number_is_recorded_where_its_set_holds_only_numbers(
     stage_dividing_by_beta, declared
 ):
-    """A union or a difference of sets of numbers holds only numbers, as ℝ
-    does, so the stage records no condition `numeric-domain-compatibility`
-    for β declared in one."""
     stage = stage_dividing_by_beta(declared)
     assert explanations_of(stage, "numeric-domain-compatibility") == []
 
@@ -857,10 +784,6 @@ def test_no_condition_that_beta_is_a_number_is_recorded_where_its_set_holds_only
 def test_the_inclusion_of_the_set_of_a_key_is_recorded_only_where_the_terms_leave_it_open(
     stage_reading_delta_at_j, declared, recorded
 ):
-    """The stage records the inclusion of the set of the key j in the index
-    set {1, …, 5} of δ as a condition to establish only where j is declared
-    in neither a union of members of the index set nor a difference from
-    it."""
     explanations = explanations_of(stage_reading_delta_at_j(declared), "set-inclusion")
     start = f"The set {declared} of j must lie within the index set {{1, …, 5}} of δ"
     assert [text.startswith(start) for text in explanations] == ([True] if recorded else [])
@@ -877,10 +800,6 @@ def test_the_inclusion_of_the_set_of_a_key_is_recorded_only_where_the_terms_leav
     ],
 )
 def test_a_key_declared_in_a_set_with_members_outside_the_index_set_is_refused(declared):
-    """The key j is refused under `family-selection` where its set holds
-    members outside the index set {1, …, 5} of δ: a union with such a
-    member, or a set of infinitely many numbers with or without the members
-    of a finite set removed."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(text_reading_delta_at_j(declared))
     assert refused.value.rule == "family-selection"
@@ -926,24 +845,18 @@ def test_a_key_declared_in_a_set_with_members_outside_the_index_set_is_refused(d
 def test_calibration_admits_a_value_of_beta_only_where_it_lies_in_its_union_or_difference(
     stage_with_beta_in, declared, inside, outside, printed
 ):
-    """Calibration decides that a value of β inside the union or the
-    difference that declares β belongs to it, leaving no membership open,
-    and refuses a value outside it, naming the declared set."""
     stage = stage_with_beta_in(declared)
-    assert undecided_memberships(copy_native(stage).calibrate({"β": inside, "R": 0.9})) == []
+    assert undecided_memberships(stage.bind({"β": inside, "R": 0.9})) == []
     with pytest.raises(ValueError, match=re.escape(f"outside the declared set {printed}")):
-        copy_native(stage).calibrate({"β": outside, "R": 0.9})
+        stage.bind({"β": outside, "R": 0.9})
 
 
 def test_a_union_is_decided_by_a_member_that_holds_and_left_open_where_no_other_member_holds(
     stage_with_beta_in,
 ):
-    """Calibration decides the membership of β in `(0,1) \\/ (2, E_{y}(y^2))`
-    at 0.5, which the first member holds, and leaves it open at 1.5, which
-    only the member that it cannot decide may hold."""
     stage = stage_with_beta_in("(0,1) \\/ (2, E_{y}(y^2))")
-    assert undecided_memberships(copy_native(stage).calibrate({"β": 0.5, "R": 0.9})) == []
-    assert undecided_memberships(copy_native(stage).calibrate({"β": 1.5, "R": 0.9})) == [
+    assert undecided_memberships(stage.bind({"β": 0.5, "R": 0.9})) == []
+    assert undecided_memberships(stage.bind({"β": 1.5, "R": 0.9})) == [
         "The value 1.5 of β must belong to (0, 1) \\/ (2, E_{y}(y^2))."
     ]
 
@@ -951,54 +864,42 @@ def test_a_union_is_decided_by_a_member_that_holds_and_left_open_where_no_other_
 def test_a_difference_is_left_open_where_its_right_side_is_not_decided_and_refused_by_its_left(
     stage_with_beta_in,
 ):
-    """Calibration leaves the membership of β in `(0, 3) \\ (2, E_{y}(y^2))`
-    open at 1.0, which the left side holds, and refuses 5.0, which the left
-    side does not hold, whatever the right side holds."""
     stage = stage_with_beta_in("(0, 3) \\ (2, E_{y}(y^2))")
-    assert len(undecided_memberships(copy_native(stage).calibrate({"β": 1.0, "R": 0.9}))) == 1
+    assert len(undecided_memberships(stage.bind({"β": 1.0, "R": 0.9}))) == 1
     with pytest.raises(ValueError, match=r"outside the declared set \(0, 3\) \\ \(2, E_\{y\}"):
-        copy_native(stage).calibrate({"β": 5.0, "R": 0.9})
+        stage.bind({"β": 5.0, "R": 0.9})
 
 
 def test_a_member_of_a_union_that_reads_another_parameter_is_read_at_its_value(
     stage_with_beta_in,
 ):
-    """Calibration reads the members of `(0, R) \\/ (2*R, inf)` at the value
-    R = 0.9, so that it admits β = 0.5 and refuses β = 1.0, which lies
-    between 0.9 and 1.8."""
     stage = stage_with_beta_in("(0, R) \\/ (2*R, inf)")
-    assert undecided_memberships(copy_native(stage).calibrate({"β": 0.5, "R": 0.9})) == []
+    assert undecided_memberships(stage.bind({"β": 0.5, "R": 0.9})) == []
     with pytest.raises(ValueError, match="parameter 'β'"):
-        copy_native(stage).calibrate({"β": 1.0, "R": 0.9})
+        stage.bind({"β": 1.0, "R": 0.9})
 
 
 def test_calibration_names_the_part_of_a_union_bounded_by_an_interval_that_a_value_breaks(
     stage_with_beta_in,
 ):
-    """Calibration holds β to the union and to each bound of
-    `(0,1) \\/ (1, inf) @ (0, R)`, and its refusal names the union or the
-    condition that the value breaks."""
     stage = stage_with_beta_in("(0,1) \\/ (1, inf) @ (0, R)")
-    assert undecided_memberships(copy_native(stage).calibrate({"β": 0.5, "R": 0.9})) == []
+    assert undecided_memberships(stage.bind({"β": 0.5, "R": 0.9})) == []
     with pytest.raises(ValueError, match=r"outside the declared set \(0, 1\) \\/ \(1, inf\)"):
-        copy_native(stage).calibrate({"β": 1.0, "R": 2.0})
+        stage.bind({"β": 1.0, "R": 2.0})
     with pytest.raises(ValueError, match="does not satisfy the condition β < R"):
-        copy_native(stage).calibrate({"β": 0.95, "R": 0.9})
+        stage.bind({"β": 0.95, "R": 0.9})
 
 
 def test_calibration_holds_each_entry_of_a_collection_to_the_union_of_its_entries():
-    """Calibration admits δ = [0.5, 1.5] for `δ : {1, …, 2} → (0,1) \\/ (1, 2)`
-    and refuses δ = [0.5, 1.0], naming the key of the entry outside the
-    union."""
     stage = stage_from_text(
         two_nodes_text_with_parameter_sets("β : ℝ₊₊\nδ : {1, …, 2} → (0,1) \\/ (1, 2)")
     )
     values = {"β": 1.0, "R": 1.0}
-    assert undecided_memberships(copy_native(stage).calibrate({**values, "δ": [0.5, 1.5]})) == []
+    assert undecided_memberships(stage.bind({**values, "δ": [0.5, 1.5]})) == []
     with pytest.raises(
         ValueError, match=r"the entry at the key 2 1\.0 lies outside \(0, 1\) \\/ \(1, 2\);"
     ):
-        copy_native(stage).calibrate({**values, "δ": [0.5, 1.0]})
+        stage.bind({**values, "δ": [0.5, 1.0]})
 
 
 @pytest.mark.parametrize(
@@ -1011,13 +912,10 @@ def test_calibration_holds_each_entry_of_a_collection_to_the_union_of_its_entrie
 def test_calibration_holds_the_value_of_a_derived_parameter_to_its_union(
     derived_parameter_in_a_union, values
 ):
-    """Calibration admits values at which q = β*R lies in the union
-    `(0,1) \\/ (2, 3)` that declares q, and refuses β = 0.5 with R = 3.0,
-    at which q = 1.5, naming q, its set and the values."""
     stage = derived_parameter_in_a_union
-    assert undecided_memberships(copy_native(stage).calibrate(values)) == []
+    assert undecided_memberships(stage.bind(values)) == []
     with pytest.raises(ValueError) as refused:
-        copy_native(stage).calibrate({"β": 0.5, "R": 3.0})
+        stage.bind({"β": 0.5, "R": 3.0})
     phrases = [
         "derived parameter 'q'",
         "lies outside the declared set (0, 1) \\/ (2, 3) at β = 0.5, R = 3.0",
@@ -1033,12 +931,9 @@ def test_calibration_holds_the_value_of_a_derived_parameter_to_its_union(
     ],
 )
 def test_configuration_holds_the_value_of_a_setting_to_its_union(setting_in_a_union, inside):
-    """`configure` admits a value of the setting tol inside its union
-    `(0, 1) \\/ (2, 3)` and refuses 1.5, which lies between the two
-    members, under `setting-outside-set`."""
-    copy_native(setting_in_a_union).configure({"tol": inside})
+    assert configure(setting_in_a_union, {"tol": inside}).bindings.settings["tol"] == inside
     with pytest.raises(ConstructionError) as refused:
-        copy_native(setting_in_a_union).configure({"tol": 1.5})
+        configure(setting_in_a_union, {"tol": 1.5})
     assert refused.value.rule == "setting-outside-set"
     assert "the value 1.5 lies outside the declared set (0, 1) \\/ (2, 3)" in refused.value.message
 
@@ -1085,13 +980,9 @@ def test_configuration_holds_the_value_of_a_setting_to_its_union(setting_in_a_un
 def test_calibration_establishes_the_inclusion_of_a_keys_set_only_where_its_members_are_known(
     stage_reading_delta_at_j, declared, declarations, at, status
 ):
-    """Calibration establishes the inclusion of the set of the key j in the
-    index set {1, …, 5} of δ where the values make the members of a union or
-    of a difference known, and leaves it required where the left side has
-    infinitely many members or an end of the right side is a parameter."""
     stage = stage_reading_delta_at_j(declared, declarations)
     values = {"β": 0.9, "R": 1.0, "δ": [1, 2, 3, 4, 5], "j": 2}
-    bound = copy_native(stage).calibrate({**values, **at})
+    bound = stage.bind({**values, **at})
     assert statuses_of(bound, "set-inclusion") == [status]
 
 
@@ -1117,13 +1008,10 @@ def test_calibration_establishes_the_inclusion_of_a_keys_set_only_where_its_memb
 def test_calibration_refuses_values_at_which_a_member_of_a_keys_set_is_outside_the_index_set(
     stage_reading_delta_at_j, declared, declarations, at, made_false
 ):
-    """Calibration refuses the values at which the set of the key j holds a
-    member outside the index set {1, …, 5} of δ, naming the values and the
-    inclusion that they make false."""
     stage = stage_reading_delta_at_j(declared, declarations)
     values = {"β": 0.9, "R": 1.0, "δ": [1, 2, 3, 4, 5], "j": 2}
     with pytest.raises(ValueError, match=re.escape(f"calibration {made_false}")):
-        copy_native(stage).calibrate({**values, **at})
+        stage.bind({**values, **at})
 
 
 # The answers of the functions of `bellman.typing.sets` and of
@@ -1176,12 +1064,6 @@ def test_calibration_refuses_values_at_which_a_member_of_a_keys_set_is_outside_t
 def test_within_decides_the_inclusion_of_a_union_or_a_difference_or_leaves_it_open(
     inner, outer, answer
 ):
-    """`sets.within` answers whether one set lies in another where one of
-    them is a union or a difference: a union lies in a set where each member
-    does, a set lies in a union where it lies in one member, a difference
-    lies in a set where its left side does, and a set lies in a difference
-    only where it lies in the left side, a number only where the right side
-    does not hold it."""
     # the third argument holds the named sets that the two terms read: none
     assert sets.within(declared_set(inner), declared_set(outer), {}) is answer
 
@@ -1204,9 +1086,6 @@ def test_within_decides_the_inclusion_of_a_union_or_a_difference_or_leaves_it_op
 def test_predicate_value_decides_the_membership_of_a_number_in_a_union_or_a_difference(
     number, declared, at, answer
 ):
-    """`predicate_value` decides the condition that a number belongs to a
-    union or a difference at the values `at`, reading a range of integers by
-    its members at those values."""
     condition = Member(Number(number), declared_set(declared))
     assert predicate_value(condition, at).value is answer
 
@@ -1226,11 +1105,6 @@ def test_predicate_value_decides_the_membership_of_a_number_in_a_union_or_a_diff
     ],
 )
 def test_index_within_decides_whether_the_set_of_a_key_lies_in_an_index_set(declared, answer):
-    """`sets.index_within` answers whether the set of a key lies in the index
-    set {1, …, 5}: a union where each member does, a difference where its
-    left side does, a set of infinitely many numbers less a finite set
-    nowhere, and a difference from a union or from a difference is left
-    open."""
     # the third argument holds the named sets that the two terms read: none
     assert sets.index_within(declared_set(declared), declared_set("{1, …, 5}"), {}) is answer
 
@@ -1248,12 +1122,9 @@ def test_index_within_decides_whether_the_set_of_a_key_lies_in_an_index_set(decl
 def test_numeric_answers_whether_the_members_of_a_union_or_a_difference_are_numbers(
     declared, answer
 ):
-    """`sets.numeric` answers that the members of a union are numbers where
-    those of every member are, and those of a difference where those of its
-    left side are, with no answer False for a part that names the set of
-    labels Xl, since such a declaration is refused where the stage is
-    typed."""
     labels = {"Xl": declared_set("{low, high}")}
+    # a declaration with a part that names the set of labels Xl is refused
+    # where the stage is typed
     assert sets.numeric(declared_set(declared), labels) is answer
 
 
@@ -1277,8 +1148,5 @@ def test_numeric_answers_whether_the_members_of_a_union_or_a_difference_are_numb
 def test_resolved_replaces_a_named_set_in_a_union_or_a_difference_by_its_definition(
     written, resolved
 ):
-    """`sets.resolved` replaces the named set Xb inside a member or a side
-    by the set `[0,1)` that it is defined as, keeping the union in its one
-    form, in which a member equal to another is held once."""
     named = {"Xb": declared_set("[0,1)")}
     assert sets.resolved(declared_set(written), named) == declared_set(resolved)

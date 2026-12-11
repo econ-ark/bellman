@@ -4,34 +4,10 @@ definition declares.
 
 The membership of a value in a declared set is decided from the one table of
 the primitive sets, `vocabulary.PRIMITIVE_SETS`, and the endpoints `sets.py`
-reads, so that a set has one table and one reading (AMD-SG-017 §5.11). A set
-the module keeps no entry for is a set the file defines, or a set the file
-does not define; in the second case the membership is not decided, by the
-fall-through rule of AMD-SG-016 §4. A bare `R` is therefore the named set
-`R`, and no spelling of ℝ.
-
-A value of a parameter declared on a product, `ℝ₊ × ℝ₊ × ℝ₊`, is a sequence
-of one entry per factor, each in its factor's set. A value of a collection,
-`q : I → A`, is a function on the index set `I` at the values: a sequence of
-one entry per member in the set's order, or a mapping keyed by the members,
-each entry in `A`, level by level for a product domain; a wrong count, a
-missing or surplus key and an entry outside its set are refused, naming the
-parameter and the key or ordered pair. A value of a parameter declared on an
-integer range or a listed set of numbers is one member of the set at the
-values. The members, the counts and the key positions are those of
-`typing.sets`, which the connections and the compiled selections read too.
-
-An infinite value has one reading (AMD-GRAM-006; AAS, 12 November 2026). An
-endpoint of an interval, or a side of a condition, that is the bare name of
-a parameter or of a derived parameter valued at `inf` or `-inf` is read as
-that infinity, whatever supplies the value (`_endpoint_at`). No arithmetic
-of infinities is defined, so a bound that computes with such a name, or
-with the written infinity, `2*inf`, has no value, and its set is refused as
-a set with a bound that divides by zero is (`_bound_at`). A finite number
-lies in every set of extended reals, and an infinity lies in a set exactly
-where the set holds it; `membership` and `predicate_value`, the two
-procedures that judge a membership, give that one answer (`_infinity_in`).
-"""
+reads, so that a set has one table and one reading. A value of a collection,
+`q : I → A`, is a sequence of one entry per member of `I` in the set's order,
+or a mapping keyed by the members. An endpoint, or a side of a condition,
+that is a bare name valued at `inf` or `-inf` is read as that infinity."""
 
 import math
 import operator
@@ -43,6 +19,7 @@ from bellman.fold.stage_names import StageNames
 from bellman.native.identity import Identity
 from bellman.native.predicates import And, Compare, IsInteger, Member, Not, Or
 from bellman.native.records import UNDECLARED_SET, Condition
+from bellman.native.versions import StageVersion, stored
 from bellman.refusals import ConstructionError
 from bellman.syntax import terms as T
 from bellman.syntax.source import condition_text, is_infinity, may_hold_infinity, to_source
@@ -68,13 +45,12 @@ def calibration_requirements(stage, values):
     conditions compare terms of numbers and valued parameters). It does not
     interpret equations, functions or source strings. Every declared
     parameter needs a value. A value for a derived parameter, which its
-    definition gives, is refused under `derived-parameter` at the definition
-    (AMD-MT-003, build contract §5).
+    definition gives, is refused under `derived-parameter` at the definition.
 
     Where a set reads another parameter, as a bound or as an endpoint, a
     faulty value is refused at its own parameter and not at the parameter
     whose set reads it, in whatever order the file declares the two
-    (`judged`; AMD-GRAM-004 §4).
+    (`judged`).
 
     The values are judged in three steps. The declared values are judged
     first, so that a fault they decide alone is refused at its own
@@ -89,7 +65,7 @@ def calibration_requirements(stage, values):
     earlier steps left undecided, such as a bound that reads a derived
     parameter whose own definition reads the bounded parameter; a derived
     value outside its set is refused as a parameter's is, naming the
-    definition and the values it reads (AMD-GRAM-005).
+    definition and the values it reads.
 
     In each step a set of which a bound has no value at the values, `β : (0,
     1/(R - 2))` at R = 2, is refused at its own name, with the bound, the
@@ -100,7 +76,7 @@ def calibration_requirements(stage, values):
     name without a value yet, or an expectation, leaves the membership
     undecided.
     """
-    definitions = dict(stage.definitions)
+    definitions = dict(stored(stage, "definitions"))
     _refuse_derived_values(stage, definitions, values)
     # a parameter declared without a set lies in the reals
     declared = {name: setexpr or T.Named("ℝ") for name, setexpr in parameter_sets(stage).items()}
@@ -128,10 +104,7 @@ def calibration_requirements(stage, values):
 
 def _sets_to_judge(definitions, declared, undecided):
     """The sets that the declared values do not decide, by name and in the
-    order of the file: the set a derived parameter's definition declares,
-    its record's one coordinate, and the set of each parameter whose
-    membership the declared values left undecided, the names of
-    `undecided`."""
+    order of the file."""
     return {
         d.identity.field: d.coordinates[0][1]
         if d.kind == "derived_parameter"
@@ -143,52 +116,12 @@ def _sets_to_judge(definitions, declared, undecided):
 
 
 def _derived_values(stage, definitions, declared, undecided, values):
-    """The value of each derived parameter of the stage at the calibration
-    values `values`, by name and in file order, as `derived_values` answers
-    them, with each value judged against its own declared set before a
-    definition that reads it is evaluated (CDC, 12 November 2026).
-
-    A definition may compute with a value only where the value lies in its
-    set: `μ := log(s)` has a value where `s` is positive, which the set of
-    `s`, or of a parameter `s` is defined from, states. So before a
-    definition is evaluated, each name it reads is judged: a declared
-    parameter whose membership the declared values left undecided, the
-    names of `undecided`, since its set reads a derived parameter, and a
-    derived parameter whose definition declares a set. Where the set of
-    such a name reads a derived parameter, that one is valued first. A
-    value outside its set is refused there, at its own name, as `_undecided`
-    refuses it, and the definition that reads it is not evaluated.
-
-    The names that the set of such a name reads are judged with it, and
-    those that their sets read, a set written by name being read through
-    its definition (AAS's review, 13 November 2026). `judged` refuses a
-    faulty value at its own name, and not at a name whose set reads it,
-    among the names it is given (AMD-GRAM-004 §4). So with `x : (0, b)`,
-    `y : (x, c)` and a definition that reads `y` alone, a value of `x`
-    outside `(0, b)` is refused at `x`, and not at `y`, which lies outside
-    `(x, c)` only at the faulty `x`; and a derived value outside the set
-    its definition declares is refused at that definition, and not at a
-    parameter whose set reads it.
-
-    Before a definition a value is refused only where it lies outside its
-    set by itself, and of several such values judged together the first of
-    the file is named. Values that lie outside their sets only at the value
-    of each other, or of a name whose own membership is not yet decided,
-    are left for the judgment that follows the last definition, which has
-    every value before it and names a value faulty by itself where there is
-    one (`judged`, `by_itself`).
-
-    A membership that cannot be decided yet is left for the judgment that
-    follows the last definition: that of a name whose set reads the derived
-    parameter being valued, or a derived parameter whose value needs it, so
-    that the two read each other, and one that `membership` does not
-    decide. The definitions are evaluated in the order `derived_order`
-    answers, except that a derived parameter a set reads is valued before
-    the definition that waits for that set, where its value needs no
-    derived parameter that is being valued: no definition is evaluated
-    before a derived parameter it reads has its value. Every order gives
-    each definition the same value."""
-    order = derived_order(stage.definitions)
+    """The value of each derived parameter at `values`, by name and in file
+    order, a value judged against its set before a definition reads it."""
+    # a definition may compute with a value only where the value lies in its
+    # set, as `μ := log(s)` has a value where `s` is positive; every order of
+    # evaluation gives each definition the same value
+    order = derived_order(stored(stage, "definitions"))
     by_name = {definition.identity.field: definition for definition in order}
     # the sets still to be judged, by name and in the order of the file
     open_sets = _sets_to_judge(definitions, declared, undecided)
@@ -241,7 +174,7 @@ def _derived_values(stage, definitions, declared, undecided, values):
         # the names the definition reads and, with each whose set is still
         # to be judged, the names that set reads, and so on: `judged`
         # refuses a faulty value at its own name, and not at a name whose
-        # set reads it, among the names it is given (AMD-GRAM-004 §4)
+        # set reads it, among the names it is given
         read = list(derived_parameters_read(by_name[name].equations[0], names))
         for other in read:  # the list grows while it is read
             if other in open_sets:
@@ -263,23 +196,14 @@ def _derived_values(stage, definitions, declared, undecided, values):
         value(definition.identity.field)
     return {
         d.identity.field: found[d.identity.field]
-        for d in stage.definitions.values()
+        for d in stored(stage, "definitions").values()
         if d.kind == "derived_parameter"
     }
 
 
 def _undecided(stage, definitions, declared, values, by_itself=False):
     """The names of `declared`, each a parameter or a derived parameter with
-    its set, whose membership is not decided at `values`. A name that has no
-    value, a value outside its set and a set with a bound that has no value
-    at `values` are refused, a faulty value at its own name (`judged`).
-
-    With `by_itself`, a value that lies outside its set only where another
-    faulty value of `declared` is read is not refused: its name is answered
-    among the undecided. A caller that judges some of the values before the
-    others are present refuses in this way only a value that is faulty by
-    itself, and leaves the others for a judgment of all the values
-    (`_derived_values`)."""
+    its set, whose membership is not decided at `values`."""
     undecided = set()
     for name, status, reason in judged(stage, definitions, declared, values, by_itself=by_itself):
         if status is True:
@@ -287,7 +211,6 @@ def _undecided(stage, definitions, declared, values, by_itself=False):
         identity = _judged_identity(stage, definitions, name)
         kind = "derived parameter" if identity.kind == "derived" else "parameter"
         # a refusal says where, what happened, why and what to write
-        # (AMD-SG-006 §6a)
         where = (
             f"stage {stage.name!r}, {kind} {name!r} "
             f"(address {_parameter_address(stage, identity)!r})"
@@ -295,8 +218,8 @@ def _undecided(stage, definitions, declared, values, by_itself=False):
         if status is UNVALUED:
             raise ValueError(
                 f"{where}: the calibration source supplies no value for it; every declared "
-                "parameter is valued when values are bound (AMD-SG-006 §4, "
-                f"rule 8); write `{name}: <value>` in the calibration source"
+                "parameter is valued when values are bound; "
+                f"write `{name}: <value>` in the calibration source"
             )
         if status is UNVALUED_BOUND:
             raise ValueError(f"{where}: {reason}")
@@ -333,7 +256,7 @@ def judged(stage, definitions, declared, values, settled=None, by_itself=False):
     without a value and those whose value lies outside its set also when the
     other faulty values are left out, in the order of the file: a faulty
     value is refused at its own name, and not at a name whose set reads it,
-    in whatever order the file declares the two (AMD-GRAM-004 §4). The other
+    in whatever order the file declares the two. The other
     names follow in the order of the file, so that where every faulty value
     reads another, the first of the file is named. With `by_itself`, a
     faulty value is judged again with the values of the names that are not
@@ -407,29 +330,22 @@ def _outside(where, setexpr, value, reason):
     declared = "ℝ" if setexpr is None else to_source(setexpr)
     reason = reason or f"the value {value!r} lies outside the declared set {declared}"
     return (
-        f"{where}: {reason}; a parameter's value lies in the set its declaration names "
-        f"(AMD-SG-006 §2, the parameter record); write a value in {declared}"
+        f"{where}: {reason}; a parameter's value lies in the set its declaration names; "
+        f"write a value in {declared}"
     )
 
 
 def _derived_outside(stage, where, definitions, identity, values, reason):
     """The sentence that refuses a derived parameter's value outside the set
-    its definition declares: where, the value its definition takes, why and
-    what to write. It names the declared parameters that the definition and
-    the set read, directly or through other derived parameters, in the order
-    of the file, since the calibration supplies their values alone. Where
-    `reason`, the answer of `membership`, names a part of the set that the
-    value breaks, a condition, the base or the members, the reason follows.
-    Otherwise each derived parameter the set reads follows with its value,
-    at which a bound of the set is read, where `values` holds it: a value
-    refused before every definition is evaluated is refused at the values
-    present (`_derived_values`)."""
+    its definition declares: where, its value, why and what to write."""
     definition = definitions[identity]
     name, term = identity.field, definition.equations[0]
     setexpr = definition.coordinates[0][1]
     declared = to_source(setexpr)
     names = StageNames(stage)
-    named = {held.field for held in names.parameters((term, setexpr))}
+    # the sentence names the declared parameters the definition and the set
+    # read, since the calibration supplies their values alone
+    named ={held.field for held in names.parameters((term, setexpr))}
     read = [parameter for parameter in parameter_sets(stage) if parameter in named]
     at = ", ".join(f"{parameter} = {values[parameter]!r}" for parameter in read)
     listed = " and ".join(", ".join(read).rsplit(", ", 1))
@@ -457,9 +373,8 @@ def _derived_outside(stage, where, definitions, identity, values, reason):
 
 
 def _valued(stage, definitions, name, value):
-    """A name with the value a refusal reads it at, `R = 1.04`. A derived
-    parameter is followed by its definition, `q = 0.96 (the derived
-    parameter q := β*R)`, since no calibration source supplies its value."""
+    """A name with the value a refusal reads it at, a derived parameter
+    followed by its definition."""
     derived = definitions.get(Identity("derived", stage=stage.name, field=name))
     if derived is None:
         return f"{name} = {value!r}"
@@ -469,10 +384,8 @@ def _valued(stage, definitions, name, value):
 
 
 def _refuse_derived_values(stage, definitions, values):
-    """The refusal of a calibration source that supplies a value for a
-    derived parameter, `h := 1/(1 - Γ/R)`, whose value is its definition
-    evaluated at the calibration: under `derived-parameter`, at the
-    definition, naming the definition."""
+    """The refusal, under `derived-parameter` at the definition, of a
+    calibration source that supplies a value for a derived parameter."""
     for definition in definitions.values():
         name = definition.identity.field
         if definition.kind != "derived_parameter" or name not in values:
@@ -496,7 +409,7 @@ def collection_values(stage, values):
     one representation and a compiled kernel reads an array; a value that
     is no collection, or that the checks have not admitted, is left as it
     is."""
-    definitions = dict(stage.definitions)
+    definitions = dict(stored(stage, "definitions"))
     set_terms = _set_terms(definitions)
     bound = dict(values)
     for name, setexpr in parameter_sets(stage).items():
@@ -507,8 +420,7 @@ def collection_values(stage, values):
 
 def _sequenced(setexpr, value, values, set_terms):
     """A collection's value as nested sequences in member order, where the
-    declared set is a set of functions and the members are decided; the value
-    unchanged otherwise."""
+    set is a set of functions whose members are decided, else the value."""
     indexed = sets.index_sets(setexpr, set_terms)
     if indexed is None:
         return value
@@ -569,12 +481,7 @@ class _BoundReason(str):
 
 def _bound_reason(stage, definitions, setexpr, fault, values):
     """The reason that refuses the declared set `setexpr`, of which the
-    bound of `fault` has no value at `values`: the bound as the file writes
-    it, the value of each name it reads, the operation that fails
-    (`fault.reason`), why and what to write. A derived parameter is followed
-    by its definition (`_valued`). A bound that reads no name, `1/0`, and a
-    bound that computes with the written infinity, `2*inf*R`, have no value
-    at any values: no value is named, and the advice is another bound."""
+    bound of `fault` has no value at `values`."""
     written = to_source(fault.bound)
     read = () if fault.at_no_values else derived_parameters_read(fault.bound, values)
     at = ", ".join(_valued(stage, definitions, name, values[name]) for name in read)
@@ -593,7 +500,7 @@ def _bound_reason(stage, definitions, setexpr, fault, values):
 def declared_set_terms(stage):
     """The sets a stage defines by name, through which the predicates decided
     at calibration read a named set."""
-    return _set_terms(stage.definitions)
+    return _set_terms(stored(stage, "definitions"))
 
 
 def _set_terms(definitions):
@@ -680,10 +587,7 @@ def membership(stage, definitions, setexpr, value, values, active=frozenset(), p
             bounds = _valued_endpoints(setexpr, values)
         if bounds is None:
             return _UNDECIDED, ""
-        lower, lower_closed, upper, upper_closed = bounds
-        left_ok = value >= lower if lower_closed else value > lower
-        right_ok = value <= upper if upper_closed else value < upper
-        return (True, "") if left_ok and right_ok else outside(to_source(setexpr))
+        return (True, "") if _inside_bounds(value, bounds) else outside(to_source(setexpr))
     if isinstance(setexpr, T.FiniteSet):
         if isinstance(value, bool):
             member = "true" if value else "false"
@@ -776,67 +680,49 @@ def membership(stage, definitions, setexpr, value, values, active=frozenset(), p
             membership(stage, definitions, part, value, values, active, path)[0]
             for part in parts
         ]
-        if union:
-            held = True in answers
-            excluded = all(answer is False for answer in answers)
-        else:
-            held = answers[0] is True and answers[1] is False
-            excluded = answers[0] is False or answers[1] is True
-        if excluded:
+        combined = _combined(union, answers)
+        if combined is False:
             return outside(to_source(setexpr))
-        return (True, "") if held else (_UNDECIDED, "")
+        return (True, "") if combined else (_UNDECIDED, "")
     return _UNDECIDED, ""
 
 
+def _combined(union, answers):
+    """The answer of a union, where `union` is true, or else of a difference,
+    from the `answers` of its parts: True, False, or None where they leave it
+    undecided."""
+    if union:
+        held = True in answers
+        excluded = all(answer is False for answer in answers)
+    else:
+        held = answers[0] is True and answers[1] is False
+        excluded = answers[0] is False or answers[1] is True
+    return False if excluded else True if held else None
+
+
 # the comparison of two numbers that each relation of a condition of a set
-# states; two numbers are equal as `sets.same_number` compares two keys
+# states
 _COMPARISON_OF_RELATION = {
     T.Lt: operator.lt,
     T.Le: operator.le,
-    T.Eq: sets.same_number,
+    T.Eq: operator.eq,
     T.Ge: operator.ge,
     T.Gt: operator.gt,
 }
 
 
 def _conditioned(stage, definitions, setexpr, value, values, active, path):
-    """The membership of a value in a set with conditions, `{x ∈ B | x < b}`:
-    the set that a declaration's several sets are kept as, and the set a
-    definition writes with a bar (AMD-GRAM-004 §4).
-
-    The value lies outside the set where it lies outside the base, or at the
-    first condition that compares two numbers and is false; the reason names
-    the condition and the values it read. It lies in the set where the base
-    and every condition are decided so. The membership is not decided where
-    the base is not, where a condition is not, or where the set binds more
-    than one name.
-
-    The name the set binds is read at the value, also where a parameter has
-    that spelling. A side of a condition is read as an interval's endpoint
-    is: `inf`, `-inf` and a bare name valued at an infinity are the two
-    infinities, and a side that is no finite number otherwise, one that
-    reads a field, an expectation or a name `values` does not hold, leaves
-    the condition undecided. A derived parameter is read at its value where
-    `values` holds it, which it does once the derived values are computed
-    (`calibration_requirements`). The value itself is read where it is
-    infinite, so that an open infinite endpoint excludes the infinity.
-
-    A side that does not read the name the set binds is a bound of the set.
-    Where its arithmetic has no value at the values, although every name it
-    reads has a value there, `_UnvaluedBound` is raised (`_side_at`). The
-    sentence of a condition that is false gives the value of each name its
-    two sides read, a name inside a call of `min` or `max` among them."""
-    coordinates = setexpr.bound.coordinates if isinstance(setexpr.bound, T.Subject) else ()
-    if (
-        len(coordinates) != 1
-        or not isinstance(coordinates[0], T.Coordinate)
-        or setexpr.base is None
-    ):
+    """The membership of a value in a set with conditions, from its base and
+    its conditions at the values."""
+    coordinate = _bound_coordinate(setexpr)
+    if coordinate is None:
         return _UNDECIDED, ""
     status, reason = membership(stage, definitions, setexpr.base, value, values, active, path)
     if status is False:
         return False, reason
-    bound = coordinates[0].stem
+    bound = coordinate.stem
+    # the name the set binds is read at the value, also where a parameter has
+    # that spelling
     at_value = {**values, bound: value}
     failed, undecided = _conditions_at(setexpr, bound, at_value)
     if failed is not None:
@@ -856,13 +742,22 @@ def _conditioned(stage, definitions, setexpr, value, values, active, path):
     return (_UNDECIDED, "") if undecided or status is _UNDECIDED else (True, "")
 
 
+def _bound_coordinate(setexpr):
+    """The coordinate a set with conditions binds, where it binds one
+    coordinate and has a base; None otherwise."""
+    coordinates = setexpr.bound.coordinates if isinstance(setexpr.bound, T.Subject) else ()
+    if (
+        len(coordinates) != 1
+        or not isinstance(coordinates[0], T.Coordinate)
+        or setexpr.base is None
+    ):
+        return None
+    return coordinates[0]
+
+
 def _conditions_at(setexpr, bound, at_value):
-    """The conditions of a set with conditions read at `at_value`, which
-    holds the value judged under the name the set binds, `bound`: as a pair,
-    the first condition that compares two numbers and is false, or None
-    where none is, and whether a condition before it is not decided.
-    `membership` and `predicate_value` both read the conditions through
-    this function."""
+    """The first condition of `setexpr` that compares two numbers and is false
+    at `at_value`, or None, and whether one before it is not decided."""
     undecided = False
     for condition in setexpr.conds:
         compare = _COMPARISON_OF_RELATION.get(type(getattr(condition, "op", None)))
@@ -881,12 +776,7 @@ def _conditions_at(setexpr, bound, at_value):
 
 def _side_at(term, bound, values):
     """The number a side of a condition denotes at the values, None where it
-    is not decided. A side that reads `bound`, the name the set binds, is
-    read as an interval's endpoint is (`_endpoint_at`), which reads the bare
-    name also at an infinite value; a side that reads it inside arithmetic or
-    a call, `log(x)`, has no number there and is not decided. A side that
-    does not read `bound` is a bound of the set, and is read as one
-    (`_bound_at`)."""
+    is not decided."""
     if derived_parameters_read(term, (bound,)):
         return _endpoint_at(term, values, math.inf)
     return _bound_at(term, values, math.inf)
@@ -898,13 +788,8 @@ def _is_infinity(value):
 
 
 def _infinite_value(term, values):
-    """The infinity that a bare name is valued at, `inf` or `-inf`: `term`
-    is the name of a parameter or of a derived parameter, written bare or
-    referred to by its identity, and `values` holds an infinite float for
-    it. None for any other term and any other value. The value is read so
-    whatever supplies it, a calibration for a parameter declared on a set
-    that holds the infinity or a branch of a definition by cases
-    (AMD-GRAM-006; AAS, 12 November 2026)."""
+    """The infinity that a bare name `term` is valued at, `inf` or `-inf`,
+    where `values` holds an infinite float for it; None otherwise."""
     if not (isinstance(term, T.Sym) and isinstance(term.symbol, T.Constant)):
         return None
     for name in sets.parameters_read(term) or ():
@@ -914,12 +799,10 @@ def _infinite_value(term, values):
 
 
 def _endpoint_at(term, values, infinity):
-    """The number an interval endpoint denotes at the values: `infinity` for
-    the constant `inf` and its negation for `-inf`, the infinity a bare name
-    is valued at (`_infinite_value`), else the term's number, None where it
-    is not decided. The negation of a name valued at an infinity is no
-    endpoint read here: it computes with the infinity, and `_bound_at`
-    answers that it has no value."""
+    """The number an interval endpoint denotes at the values, an infinity
+    included, None where it is not decided."""
+    # the negation of a name valued at an infinity is no endpoint read here;
+    # `_bound_at` answers that it has no value
     named = _infinite_value(term, values)
     if named is not None:
         return named
@@ -931,27 +814,8 @@ def _endpoint_at(term, values, infinity):
 
 
 def _bound_at(term, values, infinity):
-    """The number a bound of a declared set denotes at the values. It is
-    read as an interval endpoint is (`_endpoint_at`). A bound that this
-    reading does not value is valued as a derived parameter's definition is
-    (`derived_value`), so that a bound may call `log`, `exp`, `min` and
-    `max`, `(0, exp((ρ - 1)*μ))`.
-
-    The answer is None where the bound is not decided: a name it reads has
-    no value yet, or it holds an expectation or another form that no
-    derived parameter's definition admits (`derived_parameter_fault`). A
-    bound that has no value at the values raises `_UnvaluedBound` with the
-    evaluator's reason: a division by zero, a negative base under a
-    fractional power, `log` of a number that is not positive, a result
-    beyond the floating-point numbers, or arithmetic, a call or a sign that
-    reads a name valued at an infinity, since no arithmetic of infinities
-    is defined (AMD-GRAM-006).
-
-    A bound that computes with the written infinity, `2*inf` or `max(inf,
-    1)`, has one answer with the same bound written with a name valued at an
-    infinity: it has no value, at any values, and raises `_UnvaluedBound`
-    where every name it reads has a value and its other forms are those that
-    a derived parameter's definition admits."""
+    """The number a bound of a declared set denotes at the values, read as an
+    interval endpoint is or else as a derived parameter's definition is."""
     value = _endpoint_at(term, values, infinity)
     if value is not None:
         return value
@@ -980,10 +844,8 @@ _COMPUTES_WITH_THE_INFINITY = "it computes with `inf`, and no arithmetic of infi
 def _entries(
     stage, definitions, sets_of, entries, values, active, path, positional=False, keys=()
 ):
-    """The membership of each entry of a product or a collection in its set:
-    the first entry outside its set decides the answer, with the reason naming
-    its key or its position; undecided where no entry is outside and one is
-    undecided."""
+    """The membership of each entry of a product or a collection in its set,
+    decided by the first entry outside its set."""
     undecided = False
     for index, (setexpr, entry) in enumerate(zip(sets_of, entries)):
         key = _Position(index + 1) if positional else keys[index]
@@ -1026,9 +888,7 @@ def _listed(members):
 
 def _valued_endpoints(setexpr, values):
     """The bounds of an interval whose endpoints name parameters, read at the
-    values through the one arithmetic interpretation; None where an endpoint
-    is not decided. An endpoint whose arithmetic has no value at the values
-    raises `_UnvaluedBound` (`_bound_at`)."""
+    values; None where an endpoint is not decided."""
     bounds = setexpr.bounds
     if not isinstance(bounds, T.Range) or bounds.left is None or bounds.right is None:
         return None
@@ -1046,10 +906,17 @@ def _valued_endpoints(setexpr, values):
     )
 
 
+def _inside_bounds(point, bounds):
+    """Whether a number lies inside `bounds`, a `sets.Bounds`, each end
+    compared with its closure."""
+    lower = point >= bounds.lower if bounds.lower_closed else point > bounds.lower
+    upper = point <= bounds.upper if bounds.upper_closed else point < bounds.upper
+    return lower and upper
+
+
 def _in_primitive_domain(domain, value):
     """Whether a value lies in the domain of a primitive set: True, False, or
-    `_UNDECIDED` for zero among the naturals and for a domain the module
-    keeps no rule for."""
+    `_UNDECIDED`."""
     if domain == "primitive:boolean":
         return type(value) is bool
     if domain == "primitive:extended-real":
@@ -1079,10 +946,11 @@ def _is_finite(value):
 
 
 def _parameter_address(stage, identity):
-    """The authored address of a parameter's declaration, from its record in
-    the definitions table of a `StageVersion`; None on a `WorkingStage`, while
-    the stage is constructed."""
-    return getattr((getattr(stage, "definitions", None) or {}).get(identity), "address", None)
+    """The authored address of a parameter's declaration in the definitions
+    table of a `StageVersion`; None on a `WorkingStage`."""
+    if not isinstance(stage, StageVersion):
+        return None
+    return getattr(stored(stage, "definitions").get(identity), "address", None)
 
 
 # --- the declared set an obligation names ---
@@ -1092,7 +960,7 @@ def declared_set_reference(stage, setexpr):
     """The declared set an obligation names: the identity of a named set the
     stage defines, the retained set term for a primitive set and for every
     other form, and the record of an undeclared set where the declaration names
-    none (AMD-SG-017 §4)."""
+    none."""
     if setexpr is None:
         return UNDECLARED_SET
     if isinstance(setexpr, T.Named) and setexpr.name not in PRIMITIVE_SETS:
@@ -1103,20 +971,15 @@ def declared_set_reference(stage, setexpr):
 # --- a retained predicate read at parameter values ---
 
 
-# the reading of a term at parameter values is `typing.sets.number_at`; a
-# predicate's reading carries the same two parts
-PredicateValue = sets.NumberValue
-
-
 def predicate_value(predicate, values, set_terms=None):
-    """The `PredicateValue` of a retained numeric predicate, its value None
+    """The `sets.NumberValue` of a retained numeric predicate, its value None
     for unsupported terms. `set_terms` are the sets the stage defines by
     name, through which a named index set is read.
 
     Both branches are read before deciding a conjunction or disjunction, so a
     true parameter comparison cannot establish a condition on an unbound field.
-    Two numbers are compared through doubles where either is one, as
-    `typing.sets.same_number` compares two keys. The inclusion `A ⊆ B` of two
+    Two numbers are compared through doubles where either is one, as `==`
+    compares two keys. The inclusion `A ⊆ B` of two
     finite index sets and the membership of a number in one are decided from
     their members at the values, and the membership of a number in a union
     or a difference from its membership in each part (`_number_in`). The
@@ -1129,14 +992,14 @@ def predicate_value(predicate, values, set_terms=None):
     set_terms = set_terms or {}
     if isinstance(predicate, Not):
         operand = predicate_value(predicate.operand, values, set_terms)
-        return PredicateValue(None if operand.value is None else not operand.value, operand.read)
+        return sets.NumberValue(None if operand.value is None else not operand.value, operand.read)
     if isinstance(predicate, (And, Or)):
         left = predicate_value(predicate.left, values, set_terms)
         right = predicate_value(predicate.right, values, set_terms)
         read = left.read | right.read
         if left.value is None or right.value is None:
-            return PredicateValue(None, read)
-        return PredicateValue(
+            return sets.NumberValue(None, read)
+        return sets.NumberValue(
             left.value and right.value
             if isinstance(predicate, And)
             else left.value or right.value,
@@ -1148,7 +1011,7 @@ def predicate_value(predicate, values, set_terms=None):
         left = sets.number_at(predicate.left, values)
         right = sets.number_at(predicate.right, values)
         compare = {
-            "=": sets.same_number,
+            "=": operator.eq,
             "<": operator.lt,
             "<=": operator.le,
             ">": operator.gt,
@@ -1159,14 +1022,14 @@ def predicate_value(predicate, values, set_terms=None):
             invalid = compare is not None and any(
                 sets.invalid_number(term, values) for term in (predicate.left, predicate.right)
             )
-            return PredicateValue(False if invalid else None, left.read | right.read)
-        return PredicateValue(compare(left.value, right.value), left.read | right.read)
+            return sets.NumberValue(False if invalid else None, left.read | right.read)
+        return sets.NumberValue(compare(left.value, right.value), left.read | right.read)
     if isinstance(predicate, IsInteger):
         operand = sets.number_at(predicate.operand, values)
         if operand.value is None:
             invalid = sets.invalid_number(predicate.operand, values)
-            return PredicateValue(False if invalid else None, operand.read)
-        return PredicateValue(sets.integer_valued(operand.value), operand.read)
+            return sets.NumberValue(False if invalid else None, operand.read)
+        return sets.NumberValue(sets.integer_valued(operand.value), operand.read)
     if isinstance(predicate, Member):
         infinite = _infinite_value(predicate.subject, values)
         if infinite is not None:
@@ -1177,32 +1040,21 @@ def predicate_value(predicate, values, set_terms=None):
                 held = _infinity_in(infinite, predicate.set, values, set_terms)
             except _UnvaluedBound:
                 held = None
-            return PredicateValue(held, sets.parameters_read(predicate.subject))
+            return sets.NumberValue(held, sets.parameters_read(predicate.subject))
         subject = sets.number_at(predicate.subject, values)
         if subject.value is None:
             invalid = sets.invalid_number(predicate.subject, values)
-            return PredicateValue(False if invalid else None, subject.read)
-        return PredicateValue(
+            return sets.NumberValue(False if invalid else None, subject.read)
+        return sets.NumberValue(
             _number_in(subject.value, predicate.set, values, set_terms), subject.read
         )
-    return PredicateValue(None, frozenset())
+    return sets.NumberValue(None, frozenset())
 
 
 def _infinity_in(infinite, setterm, values, set_terms, active=frozenset()):
     """Whether a set holds the infinity `infinite`, `inf` or `-inf`, at the
-    values: True, False, or None where it is not decided. The answer is the
-    one `membership` gives for that value, form by form (AMD-GRAM-006). A
-    set of extended reals holds the infinity of each side it reaches, and a
-    real set and an integer set none. A set the stage defines is read
-    through its definition, and a name it does not define is not decided.
-    An interval is read from its endpoints at the values, where an endpoint
-    that is a bare name valued at an infinity is that infinity
-    (`_valued_endpoints`). A union holds it where one member does, and a
-    difference where the left side does and the right side does not. A set
-    with conditions holds it where its base does and every condition holds
-    at it (`_conditions_at`). A set of labels, a product and a list or a
-    range of finite numbers hold no infinity. `set_terms` are the sets the
-    stage defines by name, and `active` the names being read."""
+    values: True, False, or None where it is not decided."""
+    # the answer is the one `membership` gives for that value, form by form
     if isinstance(setterm, T.Space):
         return _infinity_in(infinite, setterm.set, values, set_terms, active)
     if isinstance(setterm, T.Named):
@@ -1216,33 +1068,20 @@ def _infinity_in(infinite, setterm, values, set_terms, active=frozenset()):
         bounds = sets.endpoints(setterm) or _valued_endpoints(setterm, values)
         if bounds is None:
             return None
-        lower, lower_closed, upper, upper_closed = bounds
-        above = infinite >= lower if lower_closed else infinite > lower
-        below = infinite <= upper if upper_closed else infinite < upper
-        return above and below
+        return _inside_bounds(infinite, bounds)
     if isinstance(setterm, (T.SetUnion, T.SetDifference)):
         union = isinstance(setterm, T.SetUnion)
         parts = setterm.members if union else (setterm.left, setterm.right)
         answers = [_infinity_in(infinite, part, values, set_terms, active) for part in parts]
-        if union:
-            held = True in answers
-            excluded = all(answer is False for answer in answers)
-        else:
-            held = answers[0] is True and answers[1] is False
-            excluded = answers[0] is False or answers[1] is True
-        return False if excluded else True if held else None
+        return _combined(union, answers)
     if isinstance(setterm, T.Comprehension):
-        coordinates = setterm.bound.coordinates if isinstance(setterm.bound, T.Subject) else ()
-        if (
-            len(coordinates) != 1
-            or not isinstance(coordinates[0], T.Coordinate)
-            or setterm.base is None
-        ):
+        coordinate = _bound_coordinate(setterm)
+        if coordinate is None:
             return None
         held = _infinity_in(infinite, setterm.base, values, set_terms, active)
         if held is False:
             return False
-        bound = coordinates[0].stem
+        bound = coordinate.stem
         failed, undecided = _conditions_at(setterm, bound, {**values, bound: infinite})
         if failed is not None:
             return False
@@ -1262,27 +1101,14 @@ def _infinity_in(infinite, setterm, values, set_terms, active=frozenset()):
 
 def _number_in(value, setterm, values, set_terms):
     """Whether a number lies in a retained set at the values: True, False, or
-    None where it is not decided. A finite index set is read from its members
-    at the values, an integer set from the number itself, and every other set
-    by the set algebra, the number written as the interval of one point. A
-    number lies in a union where one member holds it and outside it where no
-    member does; it lies in a difference where the left side holds it and the
-    right side does not, and outside it where the left side does not hold it
-    or the right side does."""
+    None where it is not decided."""
     declared = sets.defined(setterm, set_terms)
     if isinstance(declared, T.Space):
         declared = sets.defined(declared.set, set_terms)
-    if isinstance(declared, T.SetUnion):
-        answers = [_number_in(value, member, values, set_terms) for member in declared.members]
-        if True in answers:
-            return True
-        return False if all(answer is False for answer in answers) else None
-    if isinstance(declared, T.SetDifference):
-        left = _number_in(value, declared.left, values, set_terms)
-        right = _number_in(value, declared.right, values, set_terms)
-        if left is False or right is True:
-            return False
-        return True if left is True and right is False else None
+    if isinstance(declared, (T.SetUnion, T.SetDifference)):
+        union = isinstance(declared, T.SetUnion)
+        parts = declared.members if union else (declared.left, declared.right)
+        return _combined(union, [_number_in(value, part, values, set_terms) for part in parts])
     if isinstance(declared, (T.IntegerRange, T.Points, T.FiniteSet)):
         members = sets.finite_members(declared, values, set_terms)
         return None if members is None else sets.key_position(members, value) is not None
@@ -1307,10 +1133,7 @@ def _number_in(value, setterm, values, set_terms):
 
 def _inclusion_value(predicate, values, set_terms):
     """The reading of `A ⊆ B` at the values, for B a finite index set and A
-    the set of a key, a finite index set or a union or a difference of
-    finite sets (`_key_members`): True where every member of A is a member
-    of B, False where one is not, None where the members of either are not
-    decided."""
+    the set of a key (`_key_members`)."""
     inner = _key_members(predicate.left, values, set_terms)
     outer = sets.finite_members(predicate.right, values, set_terms)
     read = frozenset()
@@ -1318,19 +1141,15 @@ def _inclusion_value(predicate, values, set_terms):
         for bound in _bound_terms(term):
             read = read | sets.number_at(bound, values).read
     if inner is None or outer is None:
-        return PredicateValue(None, read)
-    return PredicateValue(
+        return sets.NumberValue(None, read)
+    return sets.NumberValue(
         all(sets.key_position(outer, member) is not None for member in inner), read
     )
 
 
 def _key_members(setterm, values, set_terms):
     """The members of the set of a key at the values, where they are
-    finitely many and decided: those of a finite index set
-    (`sets.finite_members`); of a union, the members of each member; and of
-    a difference, the members of its left side that its right side does not
-    hold (`_number_in`). None where the members of a part are not decided,
-    or the membership of one of them in a right side."""
+    finitely many and decided; None otherwise."""
     declared = sets.defined(setterm, set_terms)
     if isinstance(declared, T.Space):
         declared = sets.defined(declared.set, set_terms)
@@ -1351,9 +1170,8 @@ def _key_members(setterm, values, set_terms):
 
 
 def _bound_terms(setterm):
-    """The retained terms a set reads numbers from: the bounds of a range,
-    the members of a listed set, the ends of an interval, and the terms of
-    each member of a union and of each side of a difference."""
+    """The retained terms a set reads numbers from, through the members of a
+    union and the sides of a difference."""
     if isinstance(setterm, T.IntegerRange):
         return (setterm.lower, setterm.upper)
     if isinstance(setterm, T.Points):

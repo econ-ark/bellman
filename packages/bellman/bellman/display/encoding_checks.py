@@ -1,5 +1,5 @@
 """The check of a Bellman-SYM stage encoding, read as plain JSON, against the
-one schema, `stage-encoding-2.6.schema.json` beside this module
+one schema, `stage-encoding-2.8.schema.json` beside this module
 (`validate_encoding`), and the operator rows an encoding holds (`operators`).
 The kinds it names, `terms.Operator`, `records.Condition`, are the
 schema's kinds and name no module of the package; the module imports nothing
@@ -63,7 +63,7 @@ def validate_encoding(document):
     return document
 
 
-_SCHEMA_PATH = Path(__file__).with_name("stage-encoding-2.6.schema.json")
+_SCHEMA_PATH = Path(__file__).with_name("stage-encoding-2.8.schema.json")
 
 
 @lru_cache(maxsize=1)
@@ -78,9 +78,7 @@ def _schema():
 
 def _bundles(document):
     """Each bundle of the encoding's derived answers, a value and the
-    identities it refers to, with its place in the document: the stage's, the
-    two initial diagrams', each definition's, and the primitives' of the two
-    directions."""
+    identities it refers to, with its place in the document."""
     derived = document["derived"]
     yield ("derived", "stage"), derived["stage"]
     for direction in ("backward", "forward"):
@@ -101,10 +99,9 @@ _TreeTables = namedtuple("_TreeTables", "identities constructors")
 
 def _check_tree(tree, frames, tables, path=()):
     """The check of one value tree and of every tree inside it, by the form of
-    each node: a node with fields, a scoped node, a reference, a mapping or a
-    set. `frames` holds the number of variables each enclosing scope binds,
-    the innermost last; `path` is the place of `tree` in the document, which a
-    refusal names."""
+    each node."""
+    # `frames` holds the number of variables each enclosing scope binds, the
+    # innermost last
     if tree is None or isinstance(tree, (bool, int, str)):
         return
     if isinstance(tree, float):
@@ -130,9 +127,8 @@ def _check_tree(tree, frames, tables, path=()):
 
 
 def _check_fields(tree, frames, tables, path):
-    """A node with fields: the fields its kind lists in the schema, the
-    record checks of its kind, an unscoped operator's head and subscripts, and
-    each field's tree."""
+    """A node with fields: the fields its kind lists in the schema, the record
+    checks of its kind, and each field's tree."""
     node = tree["node"]
     expected = set(tables.constructors[node])
     actual = set(tree["fields"])
@@ -147,10 +143,8 @@ def _check_fields(tree, frames, tables, path):
 
 
 def _check_record_fields(node, fields, path):
-    """The evidence of a condition, which is textual records; the
-    declarations of a typed answer, which are pairs of a document or
-    unresolved reference and a carrier; and a category map
-    (`_check_category_map`)."""
+    """The evidence of a condition, which is textual records; the declarations
+    of a typed answer, which are pairs; and a category map."""
     if node == "records.Condition":
         evidence = fields["evidence"]
         if not isinstance(evidence, list) or any(
@@ -178,10 +172,9 @@ def _check_record_fields(node, fields, path):
 
 def _check_category_map(identifier, codes, path):
     """A category map as `records.CategoryCodes` admits one: the identifier a
-    nonempty string or null, and at least one pair of an integer code and a
-    nonempty name, the codes increasing strictly and the names distinct. The
-    schema's JSON types admit `1.0` as an integer and say nothing of order or
-    repetition, so the record's checks are made here."""
+    nonempty string or null, and pairs of an integer code and a name."""
+    # the schema's JSON types admit `1.0` as an integer and say nothing of
+    # order or repetition, so the record's checks are made here
     if identifier is not None and (not isinstance(identifier, str) or not identifier):
         _fail(
             "a category map's identifier must be a nonempty string or null", (*path, "identifier")
@@ -208,9 +201,7 @@ def _check_category_map(identifier, codes, path):
 
 def _check_scope(tree, frames, tables, path):
     """A scoped node: its arity and shape, a scoped operator's head, and its
-    trees, the bindings and domains of an operator each in the scope of the
-    variables bound before it, the bodies and the shape in the scope of all
-    its variables."""
+    trees, the bodies and the shape in the scope of all its variables."""
     _scope_arity(tree, path)
     _validate_shape(tree, path)
     if tree["node"] == "terms.Operator":
@@ -246,10 +237,7 @@ def _check_reference(tree, frames, tables, path):
 
 def _check_unscoped_operator(fields, path):
     """The head and subscripts of an operator whose subscripts select declared
-    names: a primitive head, and each subscript a `Var` or an `In` whose
-    selected name is a document, primitive or unresolved reference. `forall`,
-    `exists`, and an `argmax` or a `solve` over explicit domains are written as
-    scopes instead."""
+    names: a primitive head, and each subscript a `Var` or an `In`."""
     head = _primitive_head(fields["head"], (*path, "fields", "head"))
     subs = fields["subs"]
     if not isinstance(subs, list) or not isinstance(fields["args"], list):
@@ -327,10 +315,8 @@ def _scope_arity(tree, path):
 
 
 def _validate_shape(tree, path):
-    """The shape of a scoped node: none for a function, an integral, a
-    supremum, a measure, a product of measures or a definition; one
-    subscript form per binding for an operator; and for a comprehension a
-    pattern that refers to each of its variables once, in order."""
+    """The shape of a scoped node, by its kind; for a comprehension, a pattern
+    that refers to each of its variables once, in order."""
     node, shape = tree["node"], tree["shape"]
     if node in (
         "semantic.Lambda",
@@ -362,8 +348,7 @@ def _validate_shape(tree, path):
 
 def _shape_positions(value, nesting=0):
     """The positions of the variables of the scope at `nesting` that a shape
-    refers to, in the order it names them; a scope inside the shape counts one
-    deeper."""
+    refers to, in the order it names them."""
     positions = []
     if isinstance(value, list):
         for item in value:
@@ -456,12 +441,8 @@ def _validate_source_paths(boxes, sources, wires, path):
 
 
 def _validate_wiring(boxes, *, inputs, outputs, wires, sources, path, source_path=()):
-    """The wiring of the boxes of one level of a graph: the level's inputs and
-    outputs, the wires its boxes produce and every box's ports stand in the
-    graph's wire table; every box input is an input of the level, a structural
-    source's output or another box's output; every output of the level is
-    produced; and each composite box's pieces are checked as a level of their
-    own."""
+    """The wiring of the boxes of one level of a graph, and of each composite
+    box's pieces as a level of their own."""
     producer_boxes = {}
     for index, box in enumerate(boxes):
         for wire in box["out"]:

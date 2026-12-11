@@ -26,6 +26,7 @@ import contextlib
 import errno
 import hashlib
 import importlib
+import importlib.util
 import json
 import os
 import shlex
@@ -67,6 +68,13 @@ sys.path.insert(0, str(SERVICE_TESTS))
 # the client's command, installed beside the interpreter; the package it
 # imports is the one the import path names first, this checkout's
 REAL_CLIENT = Path(sys.executable).with_name("bellman-matsya")
+# the tests that start the service of the service package's test
+# configuration (`local_service`) are skipped where that package is not
+# installed; each of them also runs the client's command (`real_client`)
+NEEDS_SERVICE = pytest.mark.skipif(
+    importlib.util.find_spec("matsya_service") is None,
+    reason="the Matsya service's package matsya_service is not installed",
+)
 OBSERVED_VARIABLE = "BELLMAN_WORKBENCH_G5_OBSERVED"
 
 # the service's libraries warn of their own deprecations under Python 3.14
@@ -152,7 +160,11 @@ def real_client(monkeypatch, tmp_path):
     Matsya token `token`: the client's command, a home folder of the test's
     own with no configuration file, the address and the token in the
     client's two variables, and no proxy; `use(None, None)` returns the
-    Workbench to the stand-in."""
+    Workbench to the stand-in. The test is skipped where the command is not
+    installed beside the interpreter."""
+    if not REAL_CLIENT.is_file():
+        pytest.skip(f"the Matsya client's command {REAL_CLIENT.name} is not installed beside "
+                    f"the interpreter, in {REAL_CLIENT.parent}")
     home = tmp_path / "home"
     home.mkdir()
 
@@ -449,7 +461,7 @@ def test_case_1_the_bytes_reviewed_are_the_bytes_sent_and_each_missing_input_is_
     session = session_of(pensions)
     disk = (pensions.root / SHOCKS).read_text(encoding="utf-8")
     edited = disk + "# the edit under review, not yet saved\n"
-    buffers = {SHOCKS: matsya_work.Buffer(edited, sha256(disk))}
+    buffers = {SHOCKS: model.FileText(edited, sha256(disk))}
 
     unchosen = matsya_work.prepare(pensions, PENSIONS, "recipe", session, 1, buffers=buffers)
     assert unchosen.path is None and unchosen.refusals == (
@@ -540,8 +552,9 @@ def test_case_1_the_bytes_reviewed_are_the_bytes_sent_and_each_missing_input_is_
 # --- case 2 ---
 
 
+@NEEDS_SERVICE
 def test_case_2_the_reviewed_history_is_read_one_reply_continues_once_and_results_stand_apart(
-    tmp_path, matsya_durables, monkeypatch, real_client, kept, matsya_state
+    tmp_path, matsya_durables, monkeypatch, real_client, kept
 ):
     """Amendment 06 §5 case 2 (§2 items 13, 16 and 25), end to end through
     the Workbench's adapter, the client's command line and the local
@@ -715,8 +728,9 @@ def test_case_2_the_reviewed_history_is_read_one_reply_continues_once_and_result
 # --- case 3 ---
 
 
+@NEEDS_SERVICE
 def test_case_3_accepted_work_is_recovered_after_the_page_closes_and_following_changes_nothing(
-    tmp_path, matsya_durables, monkeypatch, real_client, kept, matsya_state
+    tmp_path, matsya_durables, monkeypatch, real_client, kept
 ):
     """Amendment 06 §5 case 3 (§2 items 17 and 18). On the stand-in: a job
     whose client exits with the warning that the service used its own key
@@ -877,6 +891,7 @@ def test_case_3_accepted_work_is_recovered_after_the_page_closes_and_following_c
 # --- case 4 ---
 
 
+@NEEDS_SERVICE
 def test_case_4_a_second_account_is_refused_the_author_s_session_and_keeps_local_inspection(
     tmp_path, matsya_durables, real_client, kept
 ):
@@ -968,8 +983,9 @@ def test_case_4_a_second_account_is_refused_the_author_s_session_and_keeps_local
 # --- case 5 ---
 
 
+@pytest.mark.complete_set
 def test_case_5_a_saved_copy_is_its_own_model_and_only_the_reviewed_files_are_adopted(
-    tmp_path, matsya_durables, kept, matsya_state
+    tmp_path, matsya_durables, kept
 ):
     """Amendment 06 §5 case 5 (§2 items 20 to 24; §2 item 6, the citations).
     On the stand-in: a saved copy whose calibration lowers τ to 0.08 is
@@ -1020,7 +1036,7 @@ def test_case_5_a_saved_copy_is_its_own_model_and_only_the_reviewed_files_are_ad
     assert invented.kind == matsya_window.UNAVAILABLE
 
     disk = (folder.root / CALIBRATION).read_text(encoding="utf-8")
-    buffers = {CALIBRATION: matsya_work.Buffer(disk + "# typed, not saved\n", sha256(disk))}
+    buffers = {CALIBRATION: model.FileText(disk + "# typed, not saved\n", sha256(disk))}
     unsaved = (
         f"{CALIBRATION} holds unsaved changes in the editor; save or discard them before the "
         "adoption"
@@ -1128,8 +1144,9 @@ def _chips(rendered) -> dict:
     }
 
 
+@NEEDS_SERVICE
 def test_case_6_each_request_shows_what_it_sends_and_where_before_it_is_sent(
-    tmp_path, matsya_durables, monkeypatch, real_client, kept, matsya_state
+    tmp_path, matsya_durables, monkeypatch, real_client, kept
 ):
     """Amendment 06 §5 case 6 (§2 items 6, 9 and 10). The column drawn in
     this process with the stand-in. The connection shows the folder's name,
@@ -1193,10 +1210,12 @@ def test_case_6_each_request_shows_what_it_sends_and_where_before_it_is_sent(
         observed["connection"] = {"shown": connection, "sent": calls_of(log)[0], "chips": chips}
 
         log.unlink()
-        matsya_state.set_kind(matsya_window.SEARCH)
-        matsya_state.set_collection("literature")
-        matsya_state.send("Euler equation with a borrowing constraint")
-        wait_until(lambda: matsya_state.exchanges.value[-1].answer is not None, 20.0, "the search")
+        matsya_window.set_kind(matsya_window.SEARCH)
+        matsya_window.set_collection("literature")
+        matsya_window.send("Euler equation with a borrowing constraint")
+        wait_until(
+            lambda: matsya_window.exchanges.value[-1].answer is not None, 20.0, "the search"
+        )
         search_calls = [call for call in calls_of(log) if call[:2] != ["session", "show"]]
         assert search_calls == [
             [
@@ -1215,8 +1234,8 @@ def test_case_6_each_request_shows_what_it_sends_and_where_before_it_is_sent(
         }
 
         log.unlink()
-        matsya_state.set_kind(matsya_window.ASK)
-        matsya_state.send("What does the tenure stage choose?")
+        matsya_window.set_kind(matsya_window.ASK)
+        matsya_window.send("What does the tenure stage choose?")
         wait_until(lambda: requests.is_dir() and any(requests.glob("*.json")), 20.0, "the record")
         (path,) = [
             found
@@ -1243,7 +1262,9 @@ def test_case_6_each_request_shows_what_it_sends_and_where_before_it_is_sent(
                 },
             }
         )
-        wait_until(lambda: matsya_state.exchanges.value[-1].answer is not None, 20.0, "the answer")
+        wait_until(
+            lambda: matsya_window.exchanges.value[-1].answer is not None, 20.0, "the answer"
+        )
         asked = next(call for call in calls_of(log) if call[0] == "ask")
         assert asked == [
             "ask",
@@ -1262,19 +1283,19 @@ def test_case_6_each_request_shows_what_it_sends_and_where_before_it_is_sent(
         observed["question"] = {"chips": _chips(rendered), "sent": asked, "record": turn_record}
 
         log.unlink()
-        matsya_state.set_kind(matsya_window.BUILD)
-        matsya_state.set_target("Recipe")
-        matsya_state.send("Lower the housing cost τ to 0.08")
+        matsya_window.set_kind(matsya_window.BUILD)
+        matsya_window.set_target("Recipe")
+        matsya_window.send("Lower the housing cost τ to 0.08")
         wait_until(
             lambda: (
-                matsya_state.builds.value.get(1, matsya_window.BuildView()).prepared
-                or matsya_state.builds.value.get(2, matsya_window.BuildView()).prepared
+                matsya_window.builds.value.get(1, matsya_window.BuildView()).prepared
+                or matsya_window.builds.value.get(2, matsya_window.BuildView()).prepared
             ),
             20.0,
             "the build prepared",
         )
-        number = max(matsya_state.builds.value)
-        record = matsya_state.builds.value[number].prepared.record
+        number = max(matsya_window.builds.value)
+        record = matsya_window.builds.value[number].prepared.record
         rendered.find(
             ipyvue.Html, tag="button", class_="bl-text-button bl-matsya-files-sent"
         ).wait_for(timeout=10)
@@ -1296,7 +1317,7 @@ def test_case_6_each_request_shows_what_it_sends_and_where_before_it_is_sent(
         ]
         _click(rendered, "bl-text-button bl-matsya-submit")
         wait_until(
-            lambda: any(view.job for view in matsya_state.builds.value.values()),
+            lambda: any(view.job for view in matsya_window.builds.value.values()),
             20.0, "the submitted job",
         )
         (sent,) = [entry["submitted"] for entry in stub_calls(log) if "submitted" in entry]
@@ -1338,7 +1359,7 @@ def test_case_6_each_request_shows_what_it_sends_and_where_before_it_is_sent(
 
 
 def test_the_words_the_no_slop_review_changed_stand_on_the_page(
-    scratch_durables, monkeypatch, matsya_state
+    scratch_durables, monkeypatch
 ):
     """The page texts that the no-slop review of unit G5 changed. A client's
     sentence is shown as its first line without the word `Error:` the
@@ -1455,6 +1476,7 @@ def test_the_client_refuses_a_delivery_identifier_over_64_characters_before_any_
     assert "Traceback" not in refused.warning
 
 
+@NEEDS_SERVICE
 def test_a_reply_to_a_question_a_later_entry_overtook_is_historical_and_is_not_sent(
     tmp_path, matsya_durables, real_client
 ):

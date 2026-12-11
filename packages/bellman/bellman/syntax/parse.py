@@ -1,24 +1,8 @@
 """The parser of the language: a `.bl` text becomes a Lark parse tree.
 
-The grammar is `grammars/stage.lark`. The parser is LALR and keeps the
-position of every node; its postlex, `NewlinesInsideBrackets`, drops the
-newline tokens inside round and square brackets, so that the declaration of
-a joint distribution written over several lines parses as one declaration.
-`parse_text` reads a text. A text the language does not hold is read once
-more with the rules of `grammars/retired.lark`, the one retired spelling the
-lowering refuses with the text to write; every other such text is refused
-as the language's own parser refuses it.
-
-Beside the parser the module holds what a refusal of a text the parser cannot
-read says in the language's words: `FORMS`, one entry per terminal of the
-grammar; `expected_forms`, the forms admitted at a position; `place_at` and
-`grammar_sentence`, the place a position falls inside and the sentence of the
-grammar's own comment for it; and `marked_line`, the line of the text with a
-mark under the column. `syntax_refusal` writes the refusal's sentence, its
-marked line and its advice from these, and `factory/elaboration.py` and
-`stage/binding_verbs.py` raise it for a stage file and for a methods file; no
-token name and no rule name of Lark leaves this module. `CASE_WORDS` holds
-the three words of a definition by cases, which are no names.
+The grammar is `grammars/stage.lark`. Beside the parser the module holds what
+a refusal of a text the parser cannot read says in the language's words: no
+token name and no rule name of Lark leaves this module.
 """
 
 import functools
@@ -51,7 +35,8 @@ def build_parser(strict=False, retired=False):
     With `retired`, the grammar is the language's with the rules of
     `retired.lark` added, which `parse_text` reads a refused text with."""
     return Lark(
-        _GRAMMAR.read_text() + (_RETIRED.read_text() if retired else ""),
+        _GRAMMAR.read_text(encoding="utf-8")
+        + (_RETIRED.read_text(encoding="utf-8") if retired else ""),
         parser="lalr",
         lexer="contextual",
         strict=strict,
@@ -126,6 +111,7 @@ FORMS = {
     "LBRACE": "{",
     "COMMA": ",",
     "_COLON": ":",
+    "_COLONCOLON": "::",
     "_AT": "@",
     "VBAR": "|",
     "DOT": ".",
@@ -248,10 +234,8 @@ def place_at(text, line, column):
 
 
 def _brackets_after(source, stop, open_brackets):
-    """The brackets open after the characters of one line `source` that stand
-    before column `stop`, where `open_brackets` were open before the line: an
-    opener opens one, a closer of either kind closes the innermost, and the
-    characters of a quoted string or of a comment open and close none."""
+    """The brackets open after the characters of the line `source` before
+    column `stop`, given `open_brackets` open before the line."""
     open_brackets = list(open_brackets)
     indent = len(source) - len(source.lstrip())
     quote = None
@@ -294,7 +278,7 @@ def grammar_sentence(place):
     if rule is None:
         return ""
     comment = []
-    for source in _GRAMMAR.read_text().split("\n"):
+    for source in _GRAMMAR.read_text(encoding="utf-8").split("\n"):
         stripped = source.strip()
         if stripped.startswith("//"):
             comment.append(stripped[2:].strip())
@@ -310,8 +294,8 @@ def grammar_sentence(place):
 # --- the refusal of a text the parser or the lowering cannot read ---
 
 # The three words of a definition by cases, `x := if a < b then 1 else 2`.
-# Each is a word of the language and no name (AMD-GRAM-006; AAS, 12 November
-# 2026): the lowering refuses one that the parser read as a name
+# Each is a word of the language and no name (AAS, 12 November 2026): the
+# lowering refuses one that the parser read as a name
 # (`lower.ToAst.name`), and a refusal of the parser at a line that writes
 # `if` gives the same sentence in its advice (`syntax_refusal`).
 CASE_WORDS = ("if", "then", "else")
@@ -425,19 +409,12 @@ _CONDITIONAL_PLACE = (
 
 def _writes_the_word_if(text, line, column):
     """Whether the line the parser stopped in writes the word `if` before the
-    column it stopped at, outside a comment, a quoted text and an
-    annotation. The parser read that word as the first word of a
-    conditional, which then did not continue as one, or as a name, at a
-    place where no conditional stands. The word inside a comment, `# if
-    any`, inside a quoted text, `"if any"`, or inside an annotation, `::
-    [id=if]` or `:: used if positive`, is no word of the line's formula. The
-    text is searched with these removed: each annotation, as the grammar's
-    `STMT_META` reads it, in brackets with unquoted or quoted content, as
-    one quoted text, or as a text up to `#` or `{`; each other quoted text,
-    as the grammar's `STAGE_STRING` reads it; and the comment."""
+    column it stopped at, outside a comment, quoted text and an annotation."""
     lines = text.split("\n")
     if not 1 <= line <= len(lines):
         return False
+    # removed: each annotation, as the grammar's `STMT_META` reads it, each
+    # other quoted text, as its `STAGE_STRING` reads it, and the comment
     written = re.sub(
         r'[ \t]*::[ \t]*(?:\[(?:[^\]"\r\n]|"[^"\r\n]*")*\]|"[^"\r\n]*"|[^\r\n#{]+)'
         r"|\"[^\"\r\n]*\"|'[^'\r\n]*'|#.*",
@@ -448,9 +425,8 @@ def _writes_the_word_if(text, line, column):
 
 
 def _written(error):
-    """What the file writes where the parser stopped, in one short piece: the
-    first line of the text the parser read there, shortened where it is long,
-    or the end of the line or of the file where it read none."""
+    """What the file writes where the parser stopped, in one short piece, or
+    the end of the line or of the file where it read none."""
     token = getattr(error, "token", None)
     written = str(token) if token is not None else (getattr(error, "char", None) or "")
     if getattr(token, "type", None) == "$END":

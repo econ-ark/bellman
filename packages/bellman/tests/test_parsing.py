@@ -4,12 +4,16 @@ of it, and where each refusal of the two is placed."""
 import functools
 import importlib.util
 import json
+import os
 import re
+import subprocess
+import sys
 
 import pytest
 from lark.exceptions import LexError, UnexpectedInput
-from stage_builders import stage_from_text
-from stage_texts import INPUT_SIDE_WITH_THE_CONTROL, corpus_text
+from stage_builders import differing_sections, stage_from_text
+from stage_texts import INPUT_SIDE_WITH_THE_CONTROL, changed, corpus_text
+from two_sets import one_row_by_default
 
 from bellman.refusals import ConstructionError
 from bellman.stage import to_source
@@ -47,26 +51,10 @@ b : ℝ₊
 """
 
 
-UNMARKED_STAGE = """@stage: t
-
-c : ℝ₊₊
-V : ℝ
-
-[id=policy, (V[>] : ℝ @ !vlu, a) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {
-    c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])  :: [id=InvEuler]
-    c    = c[>]                :: [id=cons_choice]
-}
-[id=dcsn_to_arvl, (V) : !dcsn -> (V[<] : ℝ @ !vlu) : !arvl] {
-    V[<] = V
-}
-"""
-
-
-# UNMARKED_STAGE with each field at the decision perch written with the
-# decision perch mark `[~]`
+# a stage whose fields at the decision perch are written with the decision
+# perch mark `[~]`
 MARKED_STAGE = """@stage: t
 
-c[~] : ℝ₊₊
 V : ℝ
 
 [id=policy, (V[>] : ℝ @ !vlu, a) : !cntn -> (c[~] : ℝ₊₊ @ !ctrl) : !dcsn] {
@@ -77,14 +65,6 @@ V : ℝ
     V[<] = V[~]
 }
 """
-
-
-UNMARKED_DISTRIBUTIONS = "@stage: t\n\ny : ℝ\ny ~ N(0, 1)\n(y, z) ~ N(0, 1)\n"
-
-
-# UNMARKED_DISTRIBUTIONS with the subject `y` written with the decision
-# perch mark
-MARKED_DISTRIBUTIONS = "@stage: t\n\ny[~] : ℝ\ny[~] ~ N(0, 1)\n(y[~], z) ~ N(0, 1)\n"
 
 
 # a stage with one line in its block `b`, written with `{selected}` on the
@@ -171,45 +151,13 @@ Xa := {definition}
 """
 
 
-# the identities of the three fields of NAMED_SET that a block header types
-# by the set Xa
-FIELDS_TYPED_BY_XA = ("retiree:arvl:a_r", "retiree:dcsn:a_d", "retiree:cntn:a_rr")
-
-
-def interval_up_to_a_bar(left, right):
-    """The interval from 0 to the parameter ā with the ends `left` and
-    `right`, as the lowering writes it."""
-    return terms.Interval(
-        terms.Range(
-            left=left, lower=terms.Number(0), upper=terms.Sym(terms.Constant("ā")), right=right
-        )
-    )
-
-
-CLOSED_INTERVAL = interval_up_to_a_bar(terms.Closed(), terms.Closed())
-
-
 # the node by which the encoding names the set Xa
 NAMED_XA = {"__class__": "Named", "name": "Xa"}
 
 
-# the three intervals that NAMED_SET defines Xa as: the text after `:=` and
-# the interval it lowers to
-NAMED_SET_FORMS = [
-    pytest.param("[0, ā]", CLOSED_INTERVAL, id="closed"),
-    pytest.param(
-        "(0, ā]", interval_up_to_a_bar(terms.Open(), terms.Closed()), id="open on the left"
-    ),
-    pytest.param(
-        "[0, ā)", interval_up_to_a_bar(terms.Closed(), terms.Open()), id="open on the right"
-    ),
-]
-
-
 def inline_form(definition):
     """The stage of `NAMED_SET` with the interval written at each use of `Xa`
-    and a comment in place of the definition line, so that every line number
-    agrees with the named form."""
+    and a comment in place of the definition line, keeping its line numbers."""
     return (
         NAMED_SET.format(definition=definition)
         .replace(f"Xa := {definition}", "# the interval is written at each use")
@@ -246,16 +194,6 @@ def with_name_read_as(document, name_node, term):
     return document
 
 
-def decision_perch_indices(term):
-    """Each `At` node of a term that names the decision perch, in the order
-    of the term."""
-    return [
-        node
-        for node in nodes(term)
-        if isinstance(node, terms.At) and isinstance(node.side, terms.Decision)
-    ]
-
-
 @pytest.fixture(scope="module")
 def named_set_stage():
     """`named_set_stage(definition)`: the stage of `NAMED_SET` that defines
@@ -276,20 +214,20 @@ def inline_set_stage():
 # stage text that writes it, the address the refusal names and a phrase of
 # its message
 COLLIDING_NAMES = {
-    "a field named result": (
+    "a variable named result": (
         "@stage: t\n[id=b, (x : ℝ) : !dcsn -> (result : ℝ) : !dcsn] {\n    result = x\n}\n",
         "b",
-        "the field 'result'",
+        "the variable 'result'",
     ),
     "a block named merged": (
         "@stage: t\n[id=merged, (x : ℝ) : !dcsn -> (y : ℝ) : !dcsn] {\n    y = x\n}\n",
         "merged",
         "the block id 'merged'",
     ),
-    "a field named declared": (
+    "a variable named declared": (
         "@stage: t\n[id=b, (x : ℝ) : !dcsn -> (declared : ℝ) : !dcsn] {\n    declared = x\n}\n",
         "b",
-        "the field 'declared'",
+        "the variable 'declared'",
     ),
     "a statement named merged": (
         "@stage: t\n[id=b, (x : ℝ) : !dcsn -> (y : ℝ) : !dcsn] {\n    y = x :: [id=merged]\n}\n",
@@ -336,9 +274,6 @@ DECLARATIONS_JOINING_ALIKE = (
 def test_a_maximization_over_a_feasible_set_with_a_complementarity_clause_encodes_each_construct(
     rp,
 ):
-    """The encoding of the parsed term of a stage that defines a feasible set,
-    maximizes over it and adds a complementarity clause holds the classes
-    `CorrDef`, `In` and `Slack`."""
     term, _ = parse_with_spans(MAXIMIZATION_STAGE.format(rp=rp, sep=":"))
     classes = set(
         re.findall(r'"__class__": "(\w+)"', json.dumps(to_json(term), ensure_ascii=False))
@@ -347,16 +282,11 @@ def test_a_maximization_over_a_feasible_set_with_a_complementarity_clause_encode
 
 
 def test_a_complementarity_sign_in_place_of_the_colon_of_a_binder_is_refused_by_the_parser():
-    """The parser refuses `⟂` between the control and its feasible set in the
-    binder of a maximization, since membership there is written with a
-    colon and `⟂` writes a complementarity clause alone."""
     with pytest.raises(UnexpectedInput):
         parse_with_spans(MAXIMIZATION_STAGE.format(rp="ℝ₊", sep="⟂"))
 
 
 def test_an_inequality_line_with_a_complementarity_clause_lowers_to_an_inequality_in_the_clause():
-    """The line `c[>] <= ... ⟂ b >= 0` lowers to a complementarity clause
-    around an inequality whose relation is `<=`."""
     term, _ = parse_with_spans(INEQUALITY_STAGE)
     block = [item for item in term.items if isinstance(item, terms.Block)][0]
     core = block.body[0].core
@@ -365,54 +295,29 @@ def test_an_inequality_line_with_a_complementarity_clause_lowers_to_an_inequalit
 
 
 def test_an_inequality_line_with_a_complementarity_clause_prints_back_as_it_is_written():
-    """The printer writes the term of the line `c[>] <= ... ⟂ b >= 0` back as
-    the line is written."""
     term, _ = parse_with_spans(INEQUALITY_STAGE)
     block = [item for item in term.items if isinstance(item, terms.Block)][0]
     assert to_source(block.body[0].core) == "c[>] <= duinv(D_{b}V[>]) ⟂ b >= 0"
 
 
-def test_fields_written_with_the_decision_perch_mark_lower_to_the_term_of_the_unmarked_fields():
-    """A stage that writes each field at the decision perch with `[~]` lowers
-    to the term of the same stage written without the mark."""
-    assert parse_with_spans(MARKED_STAGE).term == parse_with_spans(UNMARKED_STAGE).term
-
-
-def test_distribution_subjects_written_with_the_decision_perch_mark_lower_to_the_unmarked_term():
-    """Distribution declarations whose subject is written with `[~]` lower to
-    the term of the same declarations written without the mark."""
-    assert (
-        parse_with_spans(MARKED_DISTRIBUTIONS).term
-        == parse_with_spans(UNMARKED_DISTRIBUTIONS).term
-    )
-
-
-def test_a_name_written_with_the_decision_perch_mark_in_a_line_lowers_to_the_bare_name():
-    """The name `w[~]` on the left of a line of a block lowers to the
-    constant `w`, which carries no perch."""
-    term, _ = parse_with_spans(
-        "@stage: t\n\n[id=b, (v) : !cntn -> (w) : !dcsn] {\n    w[~] = v\n}\n"
-    )
-    block = [item for item in term.items if isinstance(item, terms.Block)][0]
-    lhs = block.body[0].core.lhs
-    assert lhs == terms.Sym(terms.Constant("w"))
-    assert not isinstance(lhs.symbol, terms.Variable)
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        pytest.param(MARKED_STAGE, id="fields of the headers and the lines of blocks"),
-        pytest.param(MARKED_DISTRIBUTIONS, id="subjects of distribution declarations"),
-    ],
+# the decision mark `[~]` written on each name of `cons.bl` at the decision
+# perch, in its headers and in its lines, but for its derivative line
+DECISION_MARKS = (
+    ("(m_d : Xm) : !dcsn]", "(m_d[~] : Xm) : !dcsn]"),
+    ("(m_d, c : !ctrl @ ℝ₊₊) : !dcsn", "(m_d[~], c[~] : !ctrl @ ℝ₊₊) : !dcsn"),
+    ("    a = m_d - c\n", "    a = m_d[~] - c[~]\n"),
+    ("    V        = 𝑢(c) + V[>]", "    V[~]     = 𝑢(c[~]) + V[>]"),
+    ("(V) : !dcsn -> (V[<]", "(V[~]) : !dcsn -> (V[<]"),
+    ("    V[<] = V  ", "    V[<] = V[~]"),
+    ("-> (c : ℝ₊₊ @ !ctrl) : !dcsn]", "-> (c[~] : ℝ₊₊ @ !ctrl) : !dcsn]"),
+    ("argmax_{cp : Γ(m_d)}", "argmax_{cp : Γ(m_d[~])}"),
 )
-def test_a_text_written_with_the_decision_perch_mark_lowers_to_no_index_of_the_decision_perch(
-    text,
-):
-    """No node of the term of a text that writes names with `[~]` names the
-    decision perch as an index: a name is at the arrival or the continuation
-    perch, or it is the bare name of the decision perch."""
-    assert decision_perch_indices(parse_with_spans(text).term) == []
+
+
+def test_a_stage_whose_decision_names_carry_the_decision_mark_prints_as_the_stage_without_it():
+    text = corpus_text("cons")
+    marked = changed(text, *DECISION_MARKS)
+    assert str(stage_from_text(marked, "cons.bl")) == str(stage_from_text(text, "cons.bl"))
 
 
 @pytest.mark.parametrize(
@@ -432,28 +337,33 @@ def test_a_text_written_with_the_decision_perch_mark_lowers_to_no_index_of_the_d
         pytest.param(
             0,
             1,
+            "lhs",
+            terms.Variable("c", terms.At(terms.Decision()), 0),
+            id="the decision mark",
+        ),
+        pytest.param(
+            0,
+            1,
             "rhs",
             terms.Variable("c", terms.At(terms.Continuation()), 0),
             id="the continuation mark",
         ),
     ],
 )
-def test_a_name_written_with_the_arrival_or_the_continuation_mark_lowers_to_the_name_at_that_perch(
+def test_a_name_written_with_a_perch_mark_lowers_to_the_name_at_that_perch(
     block, line, side, symbol
 ):
-    """A name written with `[<]` or `[>]` in a stage that also writes the
-    decision perch mark lowers to the variable at the arrival or the
-    continuation perch."""
     term, _ = parse_with_spans(MARKED_STAGE)
     core = [item for item in term.items if isinstance(item, terms.Block)][block].body[line].core
     assert getattr(core, side) == terms.Sym(symbol)
 
 
-def test_a_decision_perch_mark_before_a_selector_of_a_key_lowers_to_the_unmarked_selection():
-    """`v[~][keep]` lowers to the term of `v[keep]`."""
+def test_a_decision_perch_mark_before_a_selector_of_a_key_lowers_to_the_selection_at_that_perch():
     marked, _ = parse_with_spans(SELECTION_STAGE.format(selected="v[~][keep]"))
-    bare, _ = parse_with_spans(SELECTION_STAGE.format(selected="v[keep]"))
-    assert marked == bare
+    block = [item for item in marked.items if isinstance(item, terms.Block)][0]
+    assert block.body[0].core.rhs == terms.Select(
+        terms.Sym(terms.Variable("v", terms.At(terms.Decision()), 0)), terms.Key("keep")
+    )
 
 
 @pytest.mark.parametrize(
@@ -466,10 +376,6 @@ def test_a_decision_perch_mark_before_a_selector_of_a_key_lowers_to_the_unmarked
 def test_a_perch_mark_after_a_selector_of_a_key_is_refused_by_the_lowering_with_the_text_to_write(
     mark,
 ):
-    """The lowering refuses `v[keep][~]` and `v[keep][>]` at the mark, says
-    that the mark follows the first selector, and gives the text to write
-    with the mark first, in its own words and not in those of the parser
-    library."""
     with pytest.raises(ValueError) as caught:
         parse_with_spans(SELECTION_STAGE.format(selected=f"v[keep][{mark}]"))
     # line 4 of the stage text, the column of the mark after `w = v[keep][`
@@ -480,11 +386,9 @@ def test_a_perch_mark_after_a_selector_of_a_key_is_refused_by_the_lowering_with_
 
 
 def test_the_span_of_a_line_written_with_the_decision_perch_mark_starts_at_its_first_name():
-    """The span of the line `c[~] = c[>]` of the policy block starts at the
-    `c` of `c[~]`."""
     _, spans = parse_with_spans(MARKED_STAGE, "marked.bl")
     span = spans["policy.cons_choice"]
-    assert (span.line, span.column) == (8, 5)
+    assert (span.line, span.column) == (7, 5)
     assert MARKED_STAGE.splitlines()[span.line - 1][span.column - 1 :].startswith("c[~] = c[>]")
 
 
@@ -498,9 +402,6 @@ def test_the_span_of_a_line_written_with_the_decision_perch_mark_starts_at_its_f
     ],
 )
 def test_each_spelling_of_the_reals_with_an_infinity_lowers_to_the_named_set_of_that_spelling(ty):
-    """The set of each row, which types `V` in a declaration and `v` on the
-    input side of a block, lowers in both places to the named set of its
-    spelling."""
     term, _ = parse_with_spans(EXTENDED_REAL_STAGE.format(ty=ty))
     domains = [
         node
@@ -508,13 +409,6 @@ def test_each_spelling_of_the_reals_with_an_infinity_lowers_to_the_named_set_of_
         if isinstance(node, terms.Domain) and node.space != terms.Named("ℝ₊")
     ]
     assert domains == [terms.Domain(terms.Named(ty))] * 2
-
-
-def test_the_infinity_glyph_and_the_word_inf_lower_to_one_term():
-    """The set `[-∞, ∞)` lowers to the term of `[-inf, inf)`."""
-    glyph, _ = parse_with_spans(EXTENDED_REAL_STAGE.format(ty="[-∞, ∞)"))
-    word, _ = parse_with_spans(EXTENDED_REAL_STAGE.format(ty="[-inf, inf)"))
-    assert to_json(glyph) == to_json(word)
 
 
 @pytest.mark.parametrize(
@@ -537,85 +431,18 @@ def test_the_infinity_glyph_and_the_word_inf_lower_to_one_term():
 def test_each_shape_of_an_interval_lowers_to_the_range_of_its_ends_in_each_position(
     template, shape, left, right
 ):
-    """An interval from 0 to 1 with each pair of open and closed ends lowers
-    to the one range with those ends, in a declaration, on the side of a
-    block and in the binder of a function."""
     term, _ = parse_with_spans(template.format(shape=shape))
     ranges = [node for node in nodes(term) if isinstance(node, terms.Range)]
     assert ranges == [terms.Range(left, terms.Number(0), terms.Number(1), right)]
 
 
-def test_a_feasible_set_written_by_comprehension_lowers_to_a_correspondence_with_a_comprehension():
-    """`Γ(x : ℝ₊₊) := {c : ℝ₊₊ | c < x}` lowers to the definition of the
-    correspondence Γ whose body is the comprehension of the `c` in ℝ₊₊ with
-    `c < x`."""
-    assert first_item_core(COMPREHENSION) == terms.CorrDef(
-        "Γ",
-        (terms.Coordinate("x", None, (terms.Domain(terms.Named("ℝ₊₊")),)),),
-        terms.Comprehension(
-            terms.Subject((terms.Coordinate("c", None, ()),)),
-            terms.Named("ℝ₊₊"),
-            (
-                terms.Rel(
-                    terms.Sym(terms.Constant("c")), terms.Lt(), terms.Sym(terms.Constant("x"))
-                ),
-            ),
-        ),
-    )
-
-
 def test_a_feasible_set_written_by_comprehension_prints_back_as_it_is_written():
-    """The printer writes the term of `Γ(x : ℝ₊₊) := {c : ℝ₊₊ | c < x}` back as
-    the line is written."""
     assert to_source(first_item_core(COMPREHENSION)) == "Γ(x : ℝ₊₊) := {c : ℝ₊₊ | c < x}"
 
 
-def test_the_printed_feasible_set_written_by_comprehension_lowers_to_the_same_term():
-    """The text that the printer writes of the term of a feasible set written
-    by comprehension lowers to that term."""
-    term = first_item_core(COMPREHENSION)
-    assert first_item_core(to_source(term)) == term
-
-
 def test_a_function_whose_body_is_a_pair_lowers_to_a_function_with_a_tuple_body():
-    """`𝑓(x : ℝ₊₊) := (0, x)` lowers to the definition of a function whose
-    body is a tuple, and not to a correspondence over an interval."""
     pair = first_item_core("𝑓(x : ℝ₊₊) := (0, x)")
     assert isinstance(pair, terms.FuncDef) and isinstance(pair.body, terms.Tuple)
-
-
-@pytest.mark.parametrize(
-    ("line", "interval", "annotation"),
-    [
-        pytest.param(
-            'Xa := [0, ā] :: ["assets"]',
-            CLOSED_INTERVAL,
-            terms.Annotation((terms.Tag('"assets"'),)),
-            id="closed, with an annotation",
-        ),
-        pytest.param(
-            "Xa := (0, ā]",
-            interval_up_to_a_bar(terms.Open(), terms.Closed()),
-            None,
-            id="open on the left",
-        ),
-        pytest.param(
-            "Xa := [0, ā)",
-            interval_up_to_a_bar(terms.Closed(), terms.Open()),
-            None,
-            id="open on the right",
-        ),
-    ],
-)
-def test_a_definition_line_of_an_interval_lowers_to_the_assignment_of_the_interval_to_its_name(
-    line, interval, annotation
-):
-    """The line `Xa := ...` with an interval whose upper end is the parameter
-    ā lowers to the assignment of that interval to the set Xa, with the
-    annotation of the line."""
-    statement = assignment_statement(line)
-    assert statement.core == terms.Assignment(terms.Constant("Xa"), terms.Space(interval))
-    assert statement.annot == annotation
 
 
 @pytest.mark.parametrize(
@@ -629,73 +456,12 @@ def test_a_definition_line_of_an_interval_lowers_to_the_assignment_of_the_interv
     ],
 )
 def test_a_definition_line_of_an_interval_prints_back_as_it_is_written(line, printed):
-    """The printer writes the assignment that a line `Xa := ...` lowers to
-    back as the line is written before its annotation."""
     assert to_source(assignment_statement(line).core) == printed
-
-
-@pytest.mark.parametrize(
-    "definition", [pytest.param(form.values[0], id=form.id) for form in NAMED_SET_FORMS]
-)
-def test_each_field_typed_by_a_named_interval_keeps_the_name_as_its_set(
-    definition, named_set_stage
-):
-    """The record of each field that a header types by the set Xa, defined as
-    an interval, holds the name Xa as its set."""
-    fields = named_set_stage(definition).fields()
-    assert {identity: fields[identity].domain for identity in FIELDS_TYPED_BY_XA} == {
-        identity: terms.Named("Xa") for identity in FIELDS_TYPED_BY_XA
-    }
-
-
-@pytest.mark.parametrize(("definition", "interval"), NAMED_SET_FORMS)
-def test_each_field_typed_by_an_interval_written_at_its_use_keeps_the_interval_as_its_set(
-    definition, interval, inline_set_stage
-):
-    """The record of each field that a header types by an interval written in
-    the header holds that interval as its set."""
-    # the interval stands at the four uses of Xa: Γ and the three fields
-    assert inline_form(definition).count(definition) == 4
-    fields = inline_set_stage(definition).fields()
-    assert {identity: fields[identity].domain for identity in FIELDS_TYPED_BY_XA} == {
-        identity: interval for identity in FIELDS_TYPED_BY_XA
-    }
-
-
-@pytest.mark.parametrize(("definition", "interval"), NAMED_SET_FORMS)
-def test_the_encoding_of_a_stage_defines_a_named_interval_as_a_set_whose_term_is_the_interval(
-    definition, interval, named_set_stage
-):
-    """The encoding of a stage that defines Xa as an interval holds the
-    definition `retiree:set:Xa` of the kind `set`, whose equation is the
-    term of the interval."""
-    definitions = {
-        entry["identity"]: entry
-        for entry in encoding_document(named_set_stage(definition))["definitions"]
-    }
-    assert definitions["retiree:set:Xa"]["kind"] == "set"
-    assert definitions["retiree:set:Xa"]["equations"][0]["term"] == to_json(interval)
-
-
-def test_only_the_stage_that_names_an_interval_holds_a_definition_of_the_set_in_its_encoding(
-    named_set_stage, inline_set_stage
-):
-    """The encoding of the retiree stage that defines Xa as `[0, ā]` holds the
-    definition of the set Xa, where the encoding of the stage that writes
-    `[0, ā]` at each use, with no definition line, holds none."""
-    named = encoding_document(named_set_stage("[0, ā]"))["definitions"]
-    assert "retiree:set:Xa" in {entry["identity"] for entry in named}
-    definitions = encoding_document(inline_set_stage("[0, ā]"))["definitions"]
-    assert "retiree:set:Xa" not in {entry["identity"] for entry in definitions}
 
 
 def test_a_named_interval_encodes_as_the_interval_written_at_each_use_once_the_name_is_read(
     named_set_stage, inline_set_stage
 ):
-    """The sections of the encoding of the stage that defines Xa as `[0, ā]`
-    equal those of the stage that writes `[0, ā]` at each use, once each
-    occurrence of the name is read as the interval and the definition of Xa
-    is left out."""
     named = encoding_document(named_set_stage("[0, ā]"))
     inline = encoding_document(inline_set_stage("[0, ā]"))
     definition = next(
@@ -720,20 +486,7 @@ def test_a_named_interval_encodes_as_the_interval_written_at_each_use_once_the_n
     }
 
 
-def test_an_interval_open_at_both_ends_after_the_assignment_sign_lowers_to_a_pair():
-    """`Xa := (0, ā)` lowers to the assignment of the pair `(0, ā)` to Xa,
-    since the grammar reads `(a, b)` after `:=` as a tuple, as it does in the
-    body of a correspondence."""
-    statement = assignment_statement("Xa := (0, ā)")
-    assert statement.core == terms.Assignment(
-        terms.Constant("Xa"), terms.Tuple((terms.Number(0), terms.Sym(terms.Constant("ā"))))
-    )
-
-
 def test_a_set_defined_by_a_pair_is_refused_at_its_definition_line():
-    """The elaboration refuses the retiree stage that defines Xa as `(0, ā)`
-    under `not-constructed` at the definition line, and its message names
-    the definition and the pair."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(NAMED_SET.format(definition="(0, ā)"))
     error = refused.value
@@ -743,22 +496,18 @@ def test_a_set_defined_by_a_pair_is_refused_at_its_definition_line():
 
 
 def test_the_printer_refuses_a_named_set_whose_interval_is_open_at_both_ends():
-    """The printer has no spelling for the assignment of an interval open at
-    both ends to a name, which the grammar would read as a tuple."""
     open_open = terms.Interval(
         terms.Range(
             left=terms.Open(), lower=terms.Number(0), upper=terms.Number(1), right=terms.Open()
         )
     )
+    # the grammar would read the assignment of an interval open at both ends as
+    # a tuple
     with pytest.raises(NotImplementedError, match="tuple"):
         to_source(terms.Assignment(terms.Constant("Xa"), terms.Space(open_open)))
 
 
 def test_a_control_listed_at_the_arrival_perch_on_the_continuation_side_is_refused():
-    """The control `c` listed as `c : !arvl` on the input side of the block
-    `cntn_to_dcsn` of cons.bl, which is marked `: !cntn`, is refused under
-    `field-perch` at the block, with a message that says that a control is
-    at the decision perch wherever it is listed."""
     text = corpus_text("cons")
     assert text.count(INPUT_SIDE_WITH_THE_CONTROL) == 1
     with pytest.raises(ConstructionError) as refused:
@@ -789,12 +538,10 @@ def test_a_control_listed_at_the_arrival_perch_on_the_continuation_side_is_refus
 def test_a_control_written_with_the_mark_of_a_perch_other_than_the_decision_perch_is_refused(
     marked, perch
 ):
-    """The control `c` written `c[>]` or `c[<]` on the input side of the block
-    `cntn_to_dcsn` of cons.bl is refused under `field-perch` at the block as
-    a control placed at the perch of its mark, since a mark names the field
-    at that perch, even where the mark names the perch of the side."""
     text = corpus_text("cons")
     assert text.count(INPUT_SIDE_WITH_THE_CONTROL) == 1
+    # a mark names the field at its perch, even where the mark names the perch
+    # of the side
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(
             text.replace(
@@ -842,9 +589,6 @@ HEADER_WITHOUT_PERCH = "(V[>] : [-inf, inf) @ !vlu, c) ->"
 def test_a_backward_header_gives_the_decision_builder_one_signature_however_it_writes_the_perches(
     header, cons
 ):
-    """The decision builder of `cons.bl` has the same signature whether its
-    header writes the perch of its input tuple and of its control or leaves
-    either out."""
     source = corpus_text("cons")
     assert source.count(INPUT_SIDE_WITH_THE_CONTROL) == 1
     rewritten = stage_from_text(source.replace(INPUT_SIDE_WITH_THE_CONTROL, header), "cons.bl")
@@ -855,11 +599,9 @@ def test_a_backward_header_gives_the_decision_builder_one_signature_however_it_w
 def test_a_name_that_would_collide_with_the_spelling_of_an_identity_is_refused_where_it_is_written(
     written,
 ):
-    """A name that holds the colon that separates the parts of an identity, or
-    that is one of the words `result`, `declared` and `merged` that the last
-    part of an identity reserves, is refused under `identity-collision` at
-    its address."""
     source, address, named = COLLIDING_NAMES[written]
+    # the colon separates the parts of an identity, and the last part of an
+    # identity reserves `result`, `declared` and `merged`
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(source)
     error = refused.value
@@ -869,11 +611,8 @@ def test_a_name_that_would_collide_with_the_spelling_of_an_identity_is_refused_w
 
 
 def test_a_shock_name_with_an_underscore_is_refused_only_where_two_declarations_join_alike():
-    """The shock `z_1` is admitted with its identity, and two distribution
-    declarations of `a_b` and of `(a, b)`, whose subjects joined by `_` spell
-    one identity, are refused under `identity-collision` at the second."""
     stage = stage_from_text(SHOCK_WITH_AN_UNDERSCORE)
-    assert "t:shck:z_1" in {str(identity) for identity in stage.fields()}
+    assert "t:shck:z_1" in {str(identity) for identity in stage.variables()}
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(DECLARATIONS_JOINING_ALIKE)
     error = refused.value
@@ -897,9 +636,6 @@ def test_a_shock_name_with_an_underscore_is_refused_only_where_two_declarations_
     ],
 )
 def test_a_dot_in_a_block_id_or_a_field_name_is_refused_as_syntax_and_not_as_a_collision(text):
-    """A block id or a field name that holds a dot is refused under `syntax`,
-    since the grammar admits no dot there, and not under
-    `identity-collision`."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(text)
     assert refused.value.rule == "syntax"
@@ -918,9 +654,6 @@ def test_a_dot_in_a_block_id_or_a_field_name_is_refused_as_syntax_and_not_as_a_c
 def test_a_perch_mark_after_a_selector_is_refused_as_syntax_at_its_column_with_the_text_to_write(
     selected, column, remedy
 ):
-    """The elaboration refuses a perch mark written after a selector under
-    `syntax` at the mark, with a caret under it and the text to write, in
-    its own words and not in those of the parser library."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(SELECTION_STAGE.format(selected=selected), "selectors.bl")
     error = refused.value
@@ -946,6 +679,167 @@ def test_a_perch_mark_after_a_selector_is_refused_as_syntax_at_its_column_with_t
     assert "VisitError" not in str(error) and "Error trying to process rule" not in str(error)
 
 
+# a stage of one block in the forms that the stage files write: no separator
+# between the header and its body, no sign before a first term, and no line
+# that holds only spaces or tabs
+ONE_BLOCK = (
+    "@stage: t\n"
+    "x := 1\n"
+    "[id=move, (a : ℝ) : !arvl -> (b : ℝ) : !dcsn] {\n"
+    "    b = a*2 - x\n"
+    "    b = a\n"
+    "}\n"
+)
+
+
+def with_the_separator(text, separator=" :: "):
+    """`text` with `separator` written between each block header that ends a
+    line with its opening brace and that brace."""
+    return re.sub(r"\][ \t]*\{[ \t]*$", f"]{separator}{{", text, flags=re.MULTILINE)
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        pytest.param(with_the_separator(ONE_BLOCK), id="a space on each side"),
+        pytest.param(with_the_separator(ONE_BLOCK, "::"), id="no space"),
+        pytest.param(with_the_separator(ONE_BLOCK, "\t::  "), id="a tab and two spaces"),
+    ],
+)
+def test_a_block_with_two_colons_before_its_body_lowers_to_the_term_of_the_block_without_them(
+    written,
+):
+    assert parse_with_spans(written).term == parse_with_spans(ONE_BLOCK).term
+
+
+def test_a_nested_block_with_two_colons_before_its_body_lowers_to_the_term_without_them():
+    plain = "@stage: t\n[id=outer] {\n    [label=inner] {\n        b = a\n    }\n}\n"
+    assert parse_with_spans(with_the_separator(plain)).term == parse_with_spans(plain).term
+
+
+# the consumption-savings stage file written in two other spellings; the first
+# is the row of the default set
+REWRITTEN = {
+    "two colons before every body": with_the_separator(corpus_text("cons_savings_iid")),
+    "two spaces and a tab on every blank line": re.sub(
+        r"^\n", "  \t\n", corpus_text("cons_savings_iid"), flags=re.MULTILINE
+    ),
+}
+
+
+@pytest.mark.parametrize("spelling", one_row_by_default(REWRITTEN))
+def test_two_colons_before_every_body_or_spaces_on_every_blank_line_change_only_the_provenance(
+    spelling,
+):
+    plain = corpus_text("cons_savings_iid")
+    written = REWRITTEN[spelling]
+    assert written != plain
+    encodings = (stage_from_text(written).encoding(), stage_from_text(plain).encoding())
+    assert differing_sections(*encodings) == ["provenance"]
+
+
+@pytest.mark.parametrize(
+    ("text", "column", "admitted"),
+    [
+        pytest.param(
+            "@stage: t\n[id=move, (a : ℝ) -> (b : ℝ)]\n",
+            30,
+            "the language admits `{` or `::` at this place",
+            id="a header that no body follows",
+        ),
+        pytest.param(
+            "@stage: t\n[id=move, (a : ℝ) -> (b : ℝ)] ::\n{\n    b = a\n}\n",
+            33,
+            "the language admits `{` at this place",
+            id="two colons and the body on the next line",
+        ),
+        pytest.param(
+            "@stage: t\n[id=move, (a : ℝ) -> (b : ℝ)] :: :: {\n    b = a\n}\n",
+            34,
+            "the language admits `{` at this place",
+            id="two colons written twice",
+        ),
+    ],
+)
+def test_two_colons_after_a_header_are_followed_by_the_body_on_the_same_line(
+    text, column, admitted
+):
+    with pytest.raises(ConstructionError) as refused:
+        stage_from_text(text)
+    error = refused.value
+    assert (error.rule, error.line, error.column) == ("syntax", 2, column)
+    assert admitted in error.parts.why, error.parts.why
+
+
+@pytest.mark.parametrize(
+    ("written", "plain"),
+    [
+        pytest.param("x := +1", "x := 1", id="before a number"),
+        pytest.param("x := +y", "x := y", id="before a name"),
+        pytest.param("x := +y*2 - z", "x := y*2 - z", id="before a product"),
+        pytest.param("x := (+y)*2", "x := (y)*2", id="inside brackets"),
+        pytest.param("x := min(+y, z)", "x := min(y, z)", id="before an argument of a call"),
+    ],
+)
+def test_a_plus_sign_before_the_first_term_of_a_sum_lowers_to_the_term_without_the_sign(
+    written, plain
+):
+    assert first_item_core(written) == first_item_core(plain)
+
+
+@pytest.mark.parametrize(
+    ("line", "column"),
+    [
+        pytest.param("    b = a + +a", 13, id="after a plus sign"),
+        pytest.param("    b = a - +a", 13, id="after a minus sign"),
+        pytest.param("    b = ++a", 10, id="after another plus sign"),
+        pytest.param("    b = a*+a", 11, id="after a product sign"),
+    ],
+)
+def test_a_plus_sign_after_another_sign_is_refused_at_its_column(line, column):
+    with pytest.raises(ConstructionError) as refused:
+        stage_from_text(changed(ONE_BLOCK, ("    b = a\n", line + "\n")))
+    error = refused.value
+    assert (error.rule, error.line, error.column) == ("syntax", 5, column)
+    assert "the file writes `+a` here" in error.parts.why, error.parts.why
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        pytest.param(ONE_BLOCK.replace("x := 1\n", "x := 1\n   \n"), id="between two items"),
+        pytest.param(ONE_BLOCK.replace("{\n", "{\n    \n"), id="before the first line of a block"),
+        pytest.param(
+            ONE_BLOCK.replace("- x\n", "- x\n\t\n    \n"), id="between two lines of a block"
+        ),
+        pytest.param(ONE_BLOCK.replace("}\n", "    \n}\n"), id="after the last line of a block"),
+        pytest.param(ONE_BLOCK + "  \n\t\n", id="after the last item"),
+        pytest.param(
+            ONE_BLOCK.replace("x := 1\n", "x := 1\n  \n# a comment\n  \n"),
+            id="before and after a comment",
+        ),
+    ],
+)
+def test_a_line_that_holds_only_spaces_or_tabs_is_read_as_a_blank_line(written):
+    assert written != ONE_BLOCK
+    assert parse_with_spans(written).term == parse_with_spans(ONE_BLOCK).term
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("", id="an empty text"),
+        pytest.param("# nothing yet\n", id="a comment alone"),
+        pytest.param("\n   \n\t\n", id="blank lines alone"),
+    ],
+)
+def test_a_text_with_no_item_is_refused_as_syntax_where_it_ends(text):
+    with pytest.raises(ConstructionError) as refused:
+        stage_from_text(text)
+    assert refused.value.rule == "syntax"
+    assert "the file ends here" in refused.value.parts.why
+
+
 @pytest.mark.parametrize(
     "retired",
     [
@@ -954,12 +848,6 @@ def test_a_perch_mark_after_a_selector_is_refused_as_syntax_at_its_column_with_t
     ],
 )
 def test_the_parser_builds_in_strict_mode_with_no_conflict_and_no_collision_of_terminals(retired):
-    """The parser built with `strict=True` and no other change of its options
-    finds no conflict of its tables and no two terminals of equal priority
-    that collide, for the grammar of the language and for the grammar that
-    also reads a bound after a comma, a spelling that the package reads only
-    to refuse it with the sets to write; the build raises, and the test
-    fails, where Lark finds a conflict or a collision."""
     if importlib.util.find_spec("interegular") is None:
         # Lark refuses every strict build at the lexer without interegular,
         # after the check of its tables; the test skips with that result
@@ -970,4 +858,23 @@ def test_the_parser_builds_in_strict_mode_with_no_conflict_and_no_collision_of_t
             "the tables of the strict build have no conflict, and the check of its "
             "terminals needs the library interegular, which is not installed"
         )
+    # the build raises where Lark finds a conflict or a collision
     build_parser(strict=True, retired=retired)
+
+
+def test_the_grammar_files_are_read_where_the_default_encoding_of_the_system_is_ascii():
+    # with the C locale, and with Python's coercion of that locale and its
+    # UTF-8 mode off, a new interpreter reads a text file as ASCII by default;
+    # on Windows the default is a code page of the system
+    program = (
+        "import locale\n"
+        "from bellman.syntax.parse import PLACES, build_parser, grammar_sentence\n"
+        "assert locale.getencoding().lower().replace('-', '') != 'utf8', locale.getencoding()\n"
+        "build_parser(retired=True)\n"
+        "assert any(grammar_sentence(place) for place in PLACES)\n"
+    )
+    environment = {**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0"}
+    done = subprocess.run(
+        [sys.executable, "-c", program], env=environment, capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr

@@ -2,8 +2,9 @@
 (model interface specification 0.3, §5; unit C): the changes git reports
 under a folder, the commit of named paths, the push with the credentials
 git holds, the place of a folder and a repository made with its
-destination; the tab's folder, git's line and the commit form, rendered by
-Solara's test renderer; and the export record.
+destination, and a model created where git is absent; the tab's folder,
+git's line and the commit form, rendered by Solara's test renderer; and
+the export record.
 
 The tests named `test_item_<n>_*` close the claims of C's acceptance items
 3 and 4 that hold without a browser; `test_page_creation.py` closes them
@@ -15,12 +16,15 @@ helpers are those of `workbench_support.py`.
 from __future__ import annotations
 
 import ast
+import functools
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
 
 import ipyvuetify as v
+import pytest
 import solara
 from workbench_support import (
     CONS,
@@ -249,13 +253,15 @@ def test_every_reader_of_the_model_folder_reads_the_tabs_folder():
     assert readers == {"tab_folder"}
 
 
-def test_git_line_shows_commit_and_push_inside_a_repository_alone(repository, tmp_path, app_state):
+def test_git_line_shows_commit_and_push_inside_a_repository_alone(
+    repository, tmp_path, open_in_app
+):
     """Git's line holds `commit` and `push`, text buttons (design pass 8
     §§5.3 and 6; unit M, Task 7), where a repository holds the tab's
     folder, and neither where none does, since neither would act (spec 0.3
     §10)."""
     work, _ = repository
-    app_state(work)
+    open_in_app(work)
     _, rendered = solara.render(app.GitLine(), handle_error=False)
     try:
         buttons = rendered.find(v.Html, tag="button").widgets
@@ -264,7 +270,7 @@ def test_git_line_shows_commit_and_push_inside_a_repository_alone(repository, tm
     finally:
         rendered.close()
     (tmp_path / "plain").mkdir()
-    app_state(tmp_path / "plain")
+    open_in_app(tmp_path / "plain")
     _, rendered = solara.render(app.GitLine(), handle_error=False)
     try:
         assert rendered.find(v.Html, tag="button").widgets == []
@@ -272,7 +278,7 @@ def test_git_line_shows_commit_and_push_inside_a_repository_alone(repository, tm
         rendered.close()
 
 
-def test_the_commit_form_names_each_change_and_a_rename_by_both_paths(repository, app_state):
+def test_the_commit_form_names_each_change_and_a_rename_by_both_paths(repository, open_in_app):
     """The commit form lists the changes git reports under the tab's
     folder, each named; a rename is named by its new path and then its
     original, and a change left out is no longer named (spec 0.3 §5)."""
@@ -284,7 +290,7 @@ def test_the_commit_form_names_each_change_and_a_rename_by_both_paths(repository
     git(work, "commit", "-q", "-m", "the model")
     git(work, "mv", "model/c.yml", "model/r.yml")
     (folder_path / "e.yml").write_text("e: 1\n", encoding="utf-8")
-    app_state(folder_path)
+    open_in_app(folder_path)
     app.open_commit("the model changed")
     assert app.form_open.value == "commit"
     paths = app.commit_paths()
@@ -307,17 +313,16 @@ def test_the_commit_form_names_each_change_and_a_rename_by_both_paths(repository
         rendered.close()
 
 
-def test_a_refused_commit_keeps_the_form_with_gits_sentence(repository, app_state):
+def test_a_refused_commit_keeps_the_form_with_gits_sentence(repository, open_in_app):
     """A commit that git refuses, here through a pre-commit hook that exits
     with 1, leaves the commit form open with git's sentence as its refusal,
     its message and its names kept, and the repository holds no new commit;
     where the hook prints nothing, git's sentence is empty and the form
-    says that git wrote no reason, as the list under the error mark does;
+    says that git wrote no reason, as the list under the error mark does
+    after the name of the operation that failed, with the action to take;
     and where the form is closed when that hook refuses the commit, the
     form stays closed, the list under the error mark says that git wrote
-    no reason and the repository holds no new commit (spec 0.3 §5: git's
-    sentence shown; AMD-MI-002 §6a rule 1: git's refusal of a commit
-    stands in the list)."""
+    no reason and the repository holds no new commit."""
     work, _ = repository
     hook = work / ".git" / "hooks" / "pre-commit"
     hook.parent.mkdir(exist_ok=True)
@@ -327,7 +332,7 @@ def test_a_refused_commit_keeps_the_form_with_gits_sentence(repository, app_stat
     hook.chmod(0o755)
     (work / "notes.md").write_text("notes\n", encoding="utf-8")
     head = git(work, "rev-parse", "HEAD")
-    app_state(work)
+    open_in_app(work)
     app.open_commit("notes")
     assert app.commit_paths() == ["notes.md"]
     app.submit_commit()
@@ -345,7 +350,12 @@ def test_a_refused_commit_keeps_the_form_with_gits_sentence(repository, app_stat
     assert app.form_error.value.startswith("git refused the commit and wrote no reason")
     assert git(work, "rev-parse", "HEAD") == head
     assert app.git_answer.value["refused"]
-    assert app.form_error.value in [refusal.sentence for refusal in app.standing_refusals()]
+    # the list prints the operation that failed, git's sentence and the action
+    listed = (
+        f"Git commit failed: {app.form_error.value}\nReview Git's message and correct the "
+        "reported problem before trying again."
+    )
+    assert listed in [refusal.sentence for refusal in app.standing_refusals()]
     app.close_form()
     # the answer is emptied, so that the sentence asserted below is this run's
     app.git_answer.value = None
@@ -355,13 +365,15 @@ def test_a_refused_commit_keeps_the_form_with_gits_sentence(repository, app_stat
     assert app.form_open.value is None
     assert app.git_answer.value["refused"]
     assert any(
-        refusal.sentence.startswith("git refused the commit and wrote no reason")
+        refusal.sentence.startswith(
+            "Git commit failed: git refused the commit and wrote no reason"
+        )
         for refusal in app.standing_refusals()
     )
     assert git(work, "rev-parse", "HEAD") == head
 
 
-def test_new_trellis_waits_while_git_runs_and_its_hover_names_the_wait(repository, app_state):
+def test_new_trellis_waits_while_git_runs_and_its_hover_names_the_wait(repository, open_in_app):
     """While a git command runs, the folder's icon button `New trellis`
     does not act, `aria-disabled`, and its hover names what it waits for,
     `git is running`; once the command has ended, it acts again with the
@@ -374,7 +386,7 @@ def test_new_trellis_waits_while_git_runs_and_its_hover_names_the_wait(repositor
     hook.write_text("#!/bin/sh\nsleep 2\nexit 1\n", encoding="utf-8")
     hook.chmod(0o755)
     (work / "notes.md").write_text("notes\n", encoding="utf-8")
-    app_state(work)
+    open_in_app(work)
 
     def new_trellis() -> tuple:
         # the button's mark of a control that does not act, and its hover
@@ -427,7 +439,7 @@ def test_item_4_each_export_is_ignored_and_has_its_record(repository):
     records = []
     for buffer, unsaved in ((text, False), (text + "# one more line\n", True)):
         stage = model.elaborate_buffer(buffer, str(created.folder / relpath)).stage
-        bound = stage.calibrate(str(calibration)).methodize(str(methods)).configure(str(settings))
+        bound = stage.bind(str(calibration)).bind(str(methods)).bind(str(settings))
         path = model.export_view(
             folder,
             bound,
@@ -486,3 +498,75 @@ def test_an_export_outside_a_repository_is_marked_uncommitted(tmp_path):
     assert record["uncommitted"] is True
     assert record["inputs"]["text"]["uncommitted"] is True
     assert [entry["uncommitted"] for entry in record["source_files"]] == [True]
+
+
+def a_search_path_without_git(tmp_path, monkeypatch) -> list:
+    """Sets the search path to an empty folder and records, in the answered
+    list, each program that a call of `subprocess.Popen` would start."""
+    (tmp_path / "programs").mkdir()
+    monkeypatch.setenv("PATH", str(tmp_path / "programs"))
+    started = []
+
+    def record(arguments, *rest, **options):
+        started.append(arguments)
+        raise FileNotFoundError(arguments[0])
+
+    monkeypatch.setattr(subprocess, "Popen", record)
+    return started
+
+
+def test_a_model_is_created_without_a_repository_where_git_is_absent(tmp_path, monkeypatch):
+    started = a_search_path_without_git(tmp_path, monkeypatch)
+    created = creation.create_trellis(tmp_path, "model", [], "period", 1)
+    assert created.folder == tmp_path / "model"
+    assert "declaration/spec.yml" in created.files
+    assert created.repository is False
+    assert not (created.folder / ".git").exists()
+    assert started == []
+
+
+def test_a_push_destination_without_git_refuses_creation(tmp_path, monkeypatch):
+    a_search_path_without_git(tmp_path, monkeypatch)
+    with pytest.raises(ValueError, match="git is not installed"):
+        creation.create_trellis(
+            tmp_path, "model", [], "period", 1, "git@example.org:owner/model.git"
+        )
+    assert not (tmp_path / "model").exists()
+
+
+def test_git_at_usr_bin_is_not_started_where_the_developer_tools_are_absent(tmp_path, monkeypatch):
+    started = []
+
+    def record(arguments, *rest, **options):
+        started.append(list(arguments))
+        return subprocess.CompletedProcess(arguments, 2, b"", b"")
+
+    monkeypatch.setattr(model.sys, "platform", "darwin")
+    monkeypatch.setattr(model.shutil, "which", lambda name: "/usr/bin/git")
+    # /usr/bin/git read as itself, whatever this machine's file system holds
+    monkeypatch.setattr(os.path, "realpath", lambda path, strict=False: os.fspath(path))
+    monkeypatch.setattr(subprocess, "run", record)
+    # a new cache of `xcode-select -p`; later tests keep the old one
+    monkeypatch.setattr(
+        model,
+        "_developer_tools_installed",
+        functools.cache(model._developer_tools_installed.__wrapped__),
+    )
+    result = model.git_push(model.Folder(root=tmp_path, git_root=None))
+    assert result == model.GitResult(ok=False, sentence=model.GIT_ABSENT)
+    assert started == [["/usr/bin/xcode-select", "-p"]]
+
+
+@pytest.mark.parametrize(
+    ("absent", "note"),
+    [
+        pytest.param(False, "writes parent/<name>/, with a new repository", id="git present"),
+        pytest.param(True, "writes parent/<name>/", id="git absent"),
+    ],
+)
+def test_the_note_of_the_new_trellis_form_promises_a_repository_only_where_git_is_present(
+    tmp_path, monkeypatch, absent, note
+):
+    monkeypatch.setattr(model, "git_absent", lambda: absent)
+    (tmp_path / "parent").mkdir()
+    assert app.new_trellis_note(tmp_path / "parent", tmp_path / "model", False) == note

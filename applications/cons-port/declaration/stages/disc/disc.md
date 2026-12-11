@@ -6,7 +6,7 @@ topic: [applications]
 ---
 # The discount stage (disc.bl)
 
-The discount stage of the portfolio–consumption model, the last stage of every period and the sole bearer of the discount factor β: every economic stage has β = 1, and this stage multiplies the continuation value by β, `V = β*V[>]`, and passes it to its arrival perch unchanged, `V[<] = V`.
+The discount stage follows the consumption stage in both recipes. When consumption comes first, the portfolio choice follows discounting in the same period. When the portfolio choice comes first, discounting ends the period. Only the discount stage applies the discount factor β. The decision value is `V = β*V[>]`, and the arrival value is `V[<] = V`.
 
 ## Notes
 

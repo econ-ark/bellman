@@ -1,24 +1,40 @@
-<section class="home-features" id="features" aria-label="Model features" data-home-media>
-  <div class="home-media__stage" aria-hidden="true">
-    <video class="home-media__image" data-scene="market" data-src="{{ '_assets/home/market-duo.mp4' | url }}" poster="{{ '_assets/home/market-duo-0.jpg' | url }}" preload="none" muted loop playsinline></video>
-    <video class="home-media__image" data-scene="rowing" data-src="{{ '_assets/home/sculls-duo.mp4' | url }}" poster="{{ '_assets/home/sculls-duo-0.jpg' | url }}" preload="none" muted loop playsinline hidden></video>
-    <div class="home-media__night" data-scene="night" hidden>
-      <img class="home-media__image" data-home-night src="{{ '_assets/home/night-years/2012.jpg' | url }}" alt="" loading="lazy" decoding="async">
-    </div>
-  </div>
+<section class="home-features" id="features" aria-labelledby="home-language-heading" data-home-media>
   <div class="home-features__layout">
     <div class="home-feature-list">
-      <a class="home-feature" href="{{ 'wiki/elaborated_stage/#1-the-complete-typed-statement-of-the-problem' | url }}"><h2>Bellman language</h2><p>A syntax that builds complex models from modular, reusable stages. Economists focus on economic relations, not numerical implementation.</p><span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span></a>
-      <a class="home-feature" href="{{ 'wiki/semgraph/' | url }}"><h2>Semantic ontology</h2><p>A categorical type system turns the written model into a typed graph that humans and AI can both read, inspect and verify.</p><span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span></a>
-      <a class="home-feature" href="{{ 'wiki/rho/' | url }}"><h2>AI interface</h2><p>The model and its numerical methods are declared, not coded. AI can then write the numerical code to an exact specification.</p><span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span></a>
+      <a class="home-feature home-feature--language" href="{{ 'Bellman-Sym/' | url }}">
+        <h2 id="home-language-heading">Bellman language</h2>
+        <p>Write the equations of a dynamic model in reusable stages. Choose the numerical methods separately.</p>
+        <span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span>
+      </a>
+      <a class="home-feature" href="{{ 'wiki/semgraph/' | url }}">
+        <h3>Semantic ontology</h3>
+        <p>A categorical type system turns the written model into a typed graph that humans and AI can both read, inspect and verify.</p>
+        <span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span>
+      </a>
+      <a class="home-feature" href="{{ 'wiki/rho/' | url }}">
+        <h3>AI interface</h3>
+        <p>The model and its numerical methods are declared, not coded. AI can then write the numerical code to an exact specification.</p>
+        <span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span>
+      </a>
     </div>
   </div>
-  <div class="home-media__caption">
-    <div class="home-media__date"><span data-home-year hidden>NASA · Asia · <time datetime="2012">2012</time></span></div>
-    <button class="home-media__pause" type="button" aria-label="Pause background animation" hidden>Pause</button>
-    <a class="home-media__credit" href="{{ 'about/#fn:media' | url }}">Media credits</a>
+  <div class="home-media__stage">
+    <canvas class="home-globe" data-src="{{ '_assets/home/globe.json' | url }}?v=20261126c" role="application" aria-label="Air routes, 2014, on a globe. Drag or use the arrow keys to turn it." tabindex="0" hidden></canvas>
   </div>
-  <div class="home-architecture pm-dis" aria-hidden="true"><div class="pm-dis__stage">{{ home_modules("properties") }}</div></div>
+  <div class="home-media__caption" hidden>
+    <details class="home-map-details">
+      <summary>Map details</summary>
+      <div class="home-map-details__panel">
+        <div class="home-globe__views" role="group" aria-label="Globe view">
+          <button type="button" data-globe-view="air" aria-pressed="true">Air routes <span>2014</span></button>
+          <button type="button" data-globe-view="trade" aria-pressed="false">Trade <span>2024</span></button>
+          <button type="button" data-globe-view="energy" aria-pressed="false">Energy trade <span>2024</span></button>
+        </div>
+        <a class="home-media__credit" href="{{ 'about/#fn:media' | url }}">Sources</a>
+      </div>
+    </details>
+    <button class="home-media__pause" type="button" aria-label="Pause the globe" title="Pause the globe"></button>
+  </div>
 </section>
 
 <section class="home-applications" id="examples" aria-labelledby="applications-heading">
@@ -38,7 +54,7 @@
 <section class="home-project" id="project" aria-labelledby="project-heading">
   <div class="home-section-heading"><h2 id="project-heading">The project</h2><p>Tools for writing and inspecting economic models.</p></div>
   <div class="home-project__rows">
-    <a href="{{ 'Bellman-Sym/' | url }}"><h3>Bellman-SYM<span>Language</span></h3><p>State quantities, equations and the order of decisions.</p><span class="home-arrow home-project__arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span></a>
+    <a href="{{ 'Bellman-Sym/' | url }}"><h3>Bellman-SYM<span>Language</span></h3><p>Variables, equations and the order of decisions.</p><span class="home-arrow home-project__arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span></a>
     <a href="{{ 'overview/07-workbench/' | url }}"><h3>Workbench</h3><p>Edit model files beside diagrams constructed from their equations.</p><span class="home-arrow home-project__arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span></a>
     <a href="{{ 'matsya/' | url }}"><h3>Matsya</h3><p>Draft model declarations from prose and equations, then review the result.</p><span class="home-arrow home-project__arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span></a>
     <a href="{{ 'bellman-calculus/' | url }}"><h3>Bellman calculus</h3><p>Read the mathematics of staged decision problems and their operators.</p><span class="home-arrow home-project__arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span></a>

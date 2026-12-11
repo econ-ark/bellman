@@ -10,7 +10,7 @@ from pathlib import Path
 
 from workbench_support import PENSIONS_RECIPE, RECIPE_FILE, lifecycle_registry, pensions_life_cycle
 
-from bellman.stage import admitted_methods, elaborate_text
+from bellman.stage import admitted_methods
 from bellman.trellis import entry_value, load_recipe
 from bellman_workbench import creation, model, recipe
 
@@ -30,7 +30,7 @@ def bound(folder: model.Folder, root: Path, source: recipe.Source, path: str, po
     of `source`, or as its first occurrence."""
     found = recipe.find_occurrence(folder, source, path, position)
     text = (root / path).read_text(encoding="utf-8")
-    return recipe.bind_occurrence(elaborate_text(text, found.origin), found)
+    return recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
 
 
 def test_item_1_the_settings_tab_prints_the_declared_set_beside_each_value(tmp_path):
@@ -150,16 +150,15 @@ def test_item_3_an_addition_that_types_nothing_leaves_the_tab_without_a_sentence
 
 def test_item_4_the_workbench_reads_the_methods_off_the_signatures(tmp_path):
     """The readers of the retired binding record are replaced by the
-    package's answers off the signatures: the two levels are told apart by
-    the rows a solution method's lines open (`stage.bindings.blocks`), the
-    lifecycle registry's consumption stage having two and its discount
-    stage one; and the digests of a bound stage's inputs name the additions
-    under `methods`."""
+    package's answers off the signatures: the binding of a record that names
+    a methods source holds the stage as declared beside the methodized
+    stage, which the lifecycle registry's consumption stage shows; and the
+    digests of a bound stage's inputs name the additions under `methods`."""
     root = lifecycle_registry(tmp_path / "lifecycle")
     folder = model.open_folder(root)
     cons = bound(folder, root, RECIPE, CONS)
-    disc = bound(folder, root, RECIPE, "declaration/stages/disc/disc.bl")
-    assert model.two_levels(cons.stage) and not model.two_levels(disc.stage)
+    assert "additions" in cons.stage.provenance
+    assert "additions" not in cons.declared.provenance
     text = (root / CONS).read_text(encoding="utf-8")
     assert set(model.input_digests(cons.stage, text)) == {"text", "calibration", "methods", "settings"}
 
@@ -172,9 +171,11 @@ def test_item_5_the_recipe_editor_names_additions_per_occurrence(tmp_path):
     rows the forms write name the stage's own addition in the form
     `{all: [stages/<key>/methods.bl]}` with no slot, a replacing selection
     the template brings copied beside the stage file and named by no row
-    (decision S7-W17), so that the stage bound carries the one selection, a
-    stage of the author's own an empty list, and `New file` writes the empty
-    addition at its place."""
+    (decision S7-W17), so that the occurrence's record carries the one
+    selection and the stage, whose parameters have no values, is shown at
+    its declared level, its Methods tab saying when its methods are bound;
+    a stage of the author's own an empty list, and `New file` writes the
+    empty addition at its place."""
     root = lifecycle_registry(tmp_path / "lifecycle")
     folder = model.open_folder(root)
     assert [choice.path for choice in recipe.choices(folder, "methods")] == [
@@ -207,16 +208,21 @@ def test_item_5_the_recipe_editor_names_additions_per_occurrence(tmp_path):
     assert new["declaration/stages/saver/methods.bl"].startswith("@methods: saver\n")
     row = creation.recipe_row("saver", ("stages/saver/methods.bl",))
     assert added.edits[str((root / RECIPE_FILE).resolve())].endswith(f"  saver: {row}\n")
-    # written, the stage bound through the recipe carries the selection of
-    # methods.bl alone: !egm on the policy builder, no !vfi on cntn_to_dcsn
+    # written, the record of the stage carries the selection of methods.bl
+    # alone, and the stage, whose calibration is an empty slot, waits for its
+    # values with no method bound
     for path, text in added.new_files:
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(text, encoding="utf-8")
     for path, text in added.edits.items():
         Path(path).write_text(text, encoding="utf-8")
-    saver = bound(model.open_folder(root), root, RECIPE, "declaration/stages/saver/saver.bl")
-    words = {str(place): held.word for place, held in saver.stage.methods.items()}
-    assert words["policy"] == "!egm" and "cntn_to_dcsn" not in words
+    opened = model.open_folder(root)
+    saver = bound(opened, root, RECIPE, "declaration/stages/saver/saver.bl")
+    assert [Path(held["origin"]).name for held in saver.record["methods"]] == ["methods.bl"]
+    assert not saver.stage.methods and saver.failures == ()
+    assert recipe.methods_tab(opened, saver.stage, saver.record, "saver").sentence == (
+        "the methods of saver are bound once its parameters have values"
+    )
     own = creation.new_stage(root, "payer")
     assert own.edits[str((root / RECIPE_FILE).resolve())].endswith(
         f"  payer: {creation.recipe_row('payer')}\n"

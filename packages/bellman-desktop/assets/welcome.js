@@ -18,7 +18,10 @@ window.bellmanWelcome = {
       previousAction = undefined;
     }
   },
-  setNativeState({ recentProjects, shortcutModifier }) {
+  setNativeState({ recentProjects, shortcutModifier, externalWorkbench }) {
+    const external = document.getElementById("external-workbench");
+    external.textContent = externalWorkbench ? `External Workbench: ${externalWorkbench}` : "";
+    external.hidden = !externalWorkbench;
     const mac = shortcutModifier === "⌘";
     document.querySelector('[data-shortcut="project"]').textContent = mac ? "⌘O" : "Ctrl+O";
     document.querySelector('[data-shortcut="file"]').textContent = mac ? "⇧⌘O" : "Ctrl+Shift+O";

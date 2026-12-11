@@ -38,8 +38,7 @@ when the size changes, and consumes out of what is left of
 
     (1 + r)·a − T(a) + y,
 
-where `T` is the tax on assets. A renter sells the house, rents a quantity
-`S` of housing services from a finite set at the price `P_r`, and consumes
+where `T` is the tax on assets. A renter sells the house, chooses rented services `S` from a finite set at the price `P_r`, and consumes
 out of
 
     (1 + r)·a − T(a) + H + y − P_r·S.
@@ -66,13 +65,13 @@ Each of the five stages is one `.bl` file with its own page.
 | Tenure choice | `tenure_choice.bl` | Draws income and chooses between owning and renting. |
 | Owner housing | `owner_housing.bl` | Chooses the housing size an owner holds at the end of the period. |
 | Owner consumption | `owner_cons.bl` | Chooses an owner's consumption and savings. |
-| Renter housing | `renter_housing.bl` | Chooses the quantity of housing services a renter rents. |
+| Renter housing | `renter_housing.bl` | Chooses how much housing to rent. |
 | Renter consumption | `renter_cons.bl` | Chooses a renter's consumption and savings. |
 
 In forward time the tenure choice comes first; its own branch leads to the
 owner's two stages and its rent branch to the renter's two. Value runs the
 other way, from the two consumption stages back to the tenure choice. The
-stage-dependency graph the period factory derives from the fields has the
+stage-dependency graph the period factory derives from these state connections has the
 edges tenure choice to owner housing, tenure choice to renter housing, owner
 housing to owner consumption, and renter housing to renter consumption.
 
@@ -95,11 +94,11 @@ period `h` with one inter-period connector,
 which carries both routes into the one arrival perch of the next tenure
 choice: savings become assets, the housing size chosen (zero on the renter's
 route, written as an equation in `renter_cons.bl`) becomes the stock held,
-and this period's income becomes next period's `y_pre`. Each arrival field
+and this period's income becomes next period's `y_pre`. Each arrival coordinate
 therefore has two sources, one on each branch of the discrete choice, and a
 household is on exactly one of them. The trellis pages state that a connector
 for one adjacent period pair contains every route that is needed; they do not
-yet say how a connector that merges two branch routes into one arrival field
+yet say how a connector that merges two branch routes into one arrival coordinate
 is read, and this is the place where that question arises.
 
 ## The Bellman equations
@@ -121,7 +120,7 @@ These are equations (32) to (36) of the paper with the expectation over
 income moved from the consumption stages to the arrival edge of the next
 tenure stage, which is where the FUES solver takes it. The two readings give
 the same model: the paper's `V_t(a, y, H)`, whose state includes the income
-just drawn, is the quantity inside the sum above.
+just drawn, is the value inside the sum above.
 
 The first-order condition of the consumption stages is equation (37),
 `α/c = β(1 + r − τ_k)·E[α/c']`, with inequality at zero savings and the
@@ -137,7 +136,7 @@ configuration the tax runs name, and the grid sizes and numbers of housing
 sizes of its experiment set are the design of Table 4; Table 3 is the same
 model with the tax switched off. Its values are `β = 0.93`, `r = 0.06`,
 `α = 0.77`, `κ = 0.075`, `ι = 0.01`, `φ = 0.07`, `P_r = 0.1`, `ϑ = 0.5`,
-seven housing sizes and seven rental quantities equally spaced on the interval
+seven house sizes and seven rental service levels equally spaced on the interval
 from zero to five, and the ten tax brackets of the schedule whose picture is
 the paper's Appendix Figure 9. The same values appear in the notes to Table 3,
 which write the transaction cost as `τ = 0.07`; the services scale `ϑ = 0.5`
@@ -189,10 +188,10 @@ and `z`, for the reason in the next section.
 
 ## Elaboration
 
-Elaborating each stage on its own, with `elaborate_stage`, gives:
+The run of 14 September 2026, made with `bellman.elaborate(…, upto="symbolic")`, which AMD-FAC-002 replaced by `elaborate_stage`, recorded the following output for the five stages.
 
 ```text
-applications/housing-renting/declaration/stages/tenure_choice/tenure_choice.bl: REFUSED NotConstructed: not-constructed applications/housing-renting/declaration/stages/tenure_choice/tenure_choice.bl:32:5: make_stage cannot construct this nested block: task B02 (branching construction) adds its construction rule (term address 'dcsn_to_cntn.own'; rule not-constructed)
+applications/housing-renting/declaration/stages/tenure_choice/tenure_choice.bl: REFUSED NotConstructed: not-constructed applications/housing-renting/declaration/stages/tenure_choice/tenure_choice.bl:32:5: make_sem_ontology cannot construct this nested block: task B02 (branching construction) adds its construction rule (term address 'dcsn_to_cntn.own'; rule not-constructed)
 applications/housing-renting/declaration/stages/owner_housing/owner_housing.bl: REFUSED NotConstructed: not-constructed applications/housing-renting/declaration/stages/owner_housing/owner_housing.bl:3:1: no construction rule for the definition 'XH': its right side linspace(H_min, H_max, n_H) is not a function of the stage, and a set defined by a grid constructor is not yet constructed (term address '2'; rule not-constructed)
 applications/housing-renting/declaration/stages/owner_cons/owner_cons.bl: ElaboratedStage('owner_cons', symbolic)
   view ('field', None): constructed
@@ -205,20 +204,14 @@ applications/housing-renting/declaration/stages/renter_cons/renter_cons.bl: Elab
   view ('operator', 'forward'): constructed
 ```
 
-Both refusals are constructions the language does not have yet: the branches
-of a discrete choice, which task B02 adds, and a set defined by a grid
-constructor, which decision D21 rules to be a primitive of the language and
-whose admission is pending. Nothing else in the five files is refused: with
-the tenure branches written as one product output and the two discrete sets
-written as `ℝ₊`, each stage constructs its field view and its backward and
-forward operator views.
+At that revision the package refused the branches of a discrete choice and the grid constructor used to define a finite choice set. Branch construction was scheduled for B02. The package still refuses the grid constructor; decision D21 rules it a primitive set constructor whose admission is pending. With the tenure branches written as one product output and the two discrete sets written as `ℝ₊`, the run constructed the view printed as `('field', None)` and both operator views for each stage.
 
 `period_factory.make` and `trellis_factory.make` raised `KeyError: 'yaml_text'`
 on `.bl` records, so the trellis was assembled as a dictionary from
 `declaration/period.yml`, `declaration/trellis.yml`, the five methods files, `declaration/settings/housing-renting.yml` and
 `declaration/calibration/housing-renting.yml`, twenty periods with nineteen copies of the inter-period
 connector, and passed on 14 September 2026 to `bellman.elaborate`, which AMD-FAC-002
-removed for `elaborate_trellis` and the three trellis verbs. It refuses at
+removed for `elaborate_trellis` and the three trellis verbs. It refused at
 the tenure branch, in every one of the twenty occurrences. With the two
 refused constructions replaced as above, the whole trellis elaborates to
 `symbolic`, its every methods entry resolves under `strict=True` and its
@@ -230,16 +223,16 @@ value.
 `applications/housing-owner/` writes the same housing model without the
 renting alternative and without the tax: two stages, a housing choice and a
 consumption choice, for a household that owns throughout. Read beside this
-folder, the two differ in five ways.
+folder, the two differ in four ways.
 
 1. **Tenure.** There is no tenure stage and no branch there, so that example
-   needs no branch construction, while here the tenure stage is refused until
-   task B02 lands. Its housing stage draws income; here income is drawn in
+   needs no branch construction, while here the package constructs the
+   branches of the tenure stage. Its housing stage draws income; here income is drawn in
    the tenure stage, one stage earlier.
 2. **Income.** That example keeps the income state as an index and reads the
    level from a declared family, `z_vals[y]`, which the family-selection rule
    refuses because the number of states comes from a discretisation. Here the
-   field `y` is the income level itself, as the paper writes it, the chain's
+   state coordinate `y` is the income level itself, as the paper writes it, the chain's
    levels are an argument of the law rather than a family indexed by a state,
    and no selection is written. The two laws also differ in their arguments:
    that example's law names no state, and a law that names none is constant
@@ -253,9 +246,6 @@ folder, the two differ in five ways.
    marginal value carries no tax term; here the return is `1 + r` less the
    marginal tax rate, and the derivative of the tax appears in the two stages
    whose law of motion turns assets into cash.
-5. **Policy blocks.** Its consumption policy block lists decision-perch and
-   continuation-perch fields together, a question its own page records; the
-   consumption policy blocks here read continuation objects only.
 
 Both examples stop at the same grid constructor, and the pages of both record
 it.

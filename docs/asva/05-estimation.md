@@ -20,7 +20,7 @@ The parts compose as follows, the loss being minimized over θ by `estimate`:
 
 ## 1 The trial function
 
-The trial function is the reader's. It takes a dictionary of parameter values, such as `{"β": 0.95, "ρ": 2.0}`, solves and simulates the model at those values with the reader's own code, and returns the **panels**: a dictionary from variable names to arrays of shape (T, N), with the T periods in rows and the N simulated agents in columns. A missing observation is NaN, and a discrete choice is a number, such as 0 or 1, and not a string. The trial function draws its shocks from one fixed seed at every call, so that every candidate θ is evaluated on the same shocks and the loss is a deterministic function of θ; `estimate` passes it no seed.
+The trial function is the reader's. It takes a dictionary of parameter values, such as `{"β": 0.95, "ρ": 2.0}`, solves and simulates the model at those values with the reader's own code, and returns the **panels**: a dictionary from variable names to arrays of shape (T, N), with the T periods in rows and the N simulated agents in columns. The panels are a finite sample of simulated individuals, not the model's joint distribution of the variables, so the simulated moments are sample moments. A missing observation is NaN, and a discrete choice is a number, such as 0 or 1, and not a string. The trial function draws its shocks from one fixed seed at every call, so that every candidate θ is evaluated on the same shocks and the loss is a deterministic function of θ; `estimate` passes it no seed.
 
 ## 2 The moment specification
 

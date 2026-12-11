@@ -3,7 +3,7 @@
 import math
 
 import pytest
-from test_detached_distribution_laws import detached
+from stage_builders import detached
 
 from bellman.distributions.families import numeric_value, specialize_distribution
 from bellman.refusals import ConstructionError
@@ -11,6 +11,8 @@ from bellman.syntax.source import to_source
 
 
 def law_with(body, *, declarations="", domain="ℝ"):
+    """The detached law N(0, g(z)) with g(x : domain) := body, after the
+    declarations `declarations`."""
     return detached(
         f"F := ℝ\n{declarations}g(x : {domain}) := {body}\n"
         "z : ℝ\nz ~ N(0, 1)\ny : ℝ\ny(_tab) ~ N(0, g(z))",
@@ -42,6 +44,7 @@ def test_detached_logarithm_is_evaluated_when_its_argument_is_supplied():
         ("max(x, 2)", 1.0, 2.0),
         ("min((x, 2))", 4.0, 2.0),
     ),
+    ids=("exponential", "minimum of two", "maximum of two", "minimum of a pair"),
 )
 def test_detached_concrete_elementary_functions_and_extrema(body, coordinate, expected):
     owner = law_with(body)
@@ -55,8 +58,9 @@ def test_detached_authored_function_can_use_an_intrinsic_name():
     assert numeric_value(concrete.term.args[1], {}) == 1.0
 
 
-
-@pytest.mark.parametrize("body", ("exp(x)", "unprovided(x)"))
+@pytest.mark.parametrize(
+    "body", ("exp(x)", "unprovided(x)"), ids=("an overflow", "an undeclared function")
+)
 def test_detached_concrete_call_without_a_value_is_refused(body):
     owner = law_with(body)
     with pytest.raises(ConstructionError) as refusal:

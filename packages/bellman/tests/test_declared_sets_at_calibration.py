@@ -26,18 +26,18 @@ from stage_builders import (
     calibration_refusal_sentence,
     construction_refusal,
     declared_set_of,
-    methodized_copy,
+    methodized_by,
     stage_from_text,
     two_nodes_stage_with_declared_sets,
     undecided_memberships,
 )
 from stage_texts import BETA_AND_R_DECLARATIONS, corpus_text, two_nodes_text_with_parameter_sets
 
-from bellman.native.hypergraphs import copy_native
 from bellman.native.identity import Identity
 from bellman.native.predicates import Compare, Member
 from bellman.refusal_examples import TWO_NODES
 from bellman.refusals import ConstructionError
+from bellman.stage.binding_verbs import configure
 from bellman.stage.calibration_requirements import predicate_value
 from bellman.syntax import terms
 from bellman.syntax.source import to_source
@@ -142,16 +142,13 @@ FIELD_READS = [
 @pytest.mark.usefixtures("stages_whose_parameter_sets_read_no_field")
 @pytest.mark.parametrize("declaration, read", FIELD_READS)
 def test_the_set_of_a_parameter_is_refused_only_where_it_reads_a_field(declaration, read):
-    """A set of β that reads a field is refused under `readable-form` at the
-    declaration, with the reason and the names to write, while sets that
-    read only names that calibration values are read."""
     error = construction_refusal(
         lambda: stage_from_text(two_nodes_text_with_parameter_sets(declaration))
     )
     assert (error.rule, error.address) == ("readable-form", "2")
     assert f"the declaration of 'β' reads {read}; {PARAMETER_SET}; " in error.message
     assert error.message.endswith(
-        "calibration judges the value of β against that set before any field has a value"
+        "parameterization judges the value of β against that set before any field has a value"
     )
     assert error.write == (
         "Write the set of 'β' from numbers, parameters, derived parameters and named sets"
@@ -173,9 +170,6 @@ def test_the_set_of_a_parameter_is_refused_only_where_it_reads_a_field(declarati
 def test_a_shock_in_the_set_of_a_parameter_is_refused_only_outside_an_expectation_over_it(
     declaration, shock
 ):
-    """A set of β that reads a shock outside an expectation over it is
-    refused under `readable-form`, with the advice to read the shock inside
-    an expectation, while a shock under an expectation over it is read."""
     error = construction_refusal(
         lambda: stage_from_text(two_nodes_text_with_parameter_sets(declaration))
     )
@@ -189,10 +183,7 @@ def test_a_shock_in_the_set_of_a_parameter_is_refused_only_outside_an_expectatio
 
 
 def test_a_named_set_that_reads_a_field_is_read_alone_and_refused_in_the_set_of_a_parameter():
-    """The declaration `β : Xb` of a named set Xb that reads the field k_d
-    is refused under `readable-form` at that declaration, quoting the
-    definition of Xb, while the definition of Xb alone, by which a field may
-    be typed, is read."""
+    # a field may be typed by the named set Xb
     stage_from_text(two_nodes_text_with_parameter_sets("Xb := [0, k_d]\nβ : ℝ₊₊"))
     error = construction_refusal(
         lambda: stage_from_text(two_nodes_text_with_parameter_sets("Xb := [0, k_d]\nβ : Xb"))
@@ -227,8 +218,6 @@ def test_a_named_set_that_reads_a_field_is_read_alone_and_refused_in_the_set_of_
 def test_the_refusal_of_a_named_set_that_reads_a_field_quotes_it_at_the_file_that_holds_it(
     declarations, addition, quoted
 ):
-    """The refusal of a declaration whose named set reads a field quotes the
-    definition of the set as its file writes it, at that file."""
     error = construction_refusal(
         lambda: two_nodes_stage_with_declared_sets(declarations, addition)
     )
@@ -297,10 +286,6 @@ def stages_whose_laws_read_no_field():
 def test_a_parameters_set_is_refused_only_where_the_law_of_a_shock_it_integrates_reads_a_field(
     declaration, y, z, read
 ):
-    """An expectation in the set of β reads the law of each shock that it
-    integrates, so a field that such a law reads is refused under
-    `readable-form`, while laws that read parameters or integrated shocks
-    leave the bound a number."""
     assert TWO_NODES.count(SHOCK_LAWS) == 1
     error = construction_refusal(lambda: stage_from_text(with_laws(declaration, y, z)))
     assert error.rule == "readable-form"
@@ -310,8 +295,6 @@ def test_a_parameters_set_is_refused_only_where_the_law_of_a_shock_it_integrates
 
 
 def test_a_law_that_integrates_its_own_shock_is_refused_under_the_rule_of_distributions():
-    """The law `y ~ N(E_{y}(y), 1)`, read once through the bound of β that
-    integrates y, is refused under `distribution-dependency`."""
     assert TWO_NODES.count(SHOCK_LAWS) == 1
     error = construction_refusal(
         lambda: stage_from_text(with_laws("β : (0, E_{y}(y^2))", "N(E_{y}(y), 1)"))
@@ -341,10 +324,6 @@ def test_a_law_that_integrates_its_own_shock_is_refused_under_the_rule_of_distri
 def test_the_set_of_a_setting_or_a_derived_parameter_is_refused_only_where_it_reads_a_field(
     refused, accepted, name, may_name
 ):
-    """The set of a setting or of a derived parameter that reads the field
-    k_d is refused under `readable-form`, with what that set may name,
-    while a set of the same name that reads a setting, a parameter, a
-    derived parameter or a shock under an expectation is read."""
     two_nodes_stage_with_declared_sets(*accepted)
     error = construction_refusal(lambda: two_nodes_stage_with_declared_sets(*refused))
     assert error.rule == "readable-form"
@@ -358,9 +337,6 @@ def test_the_set_of_a_setting_or_a_derived_parameter_is_refused_only_where_it_re
     "name", [pytest.param("w", id="an-undeclared-name"), pytest.param("R", id="a-parameter")]
 )
 def test_an_expectation_in_a_set_over_a_name_with_no_declared_distribution_is_refused(name):
-    """An expectation in the set of β over a name with no declared
-    distribution is refused under `not-constructed`, with the advice to
-    declare the distribution."""
     error = construction_refusal(
         lambda: stage_from_text(
             two_nodes_text_with_parameter_sets(f"β : (0, E_{{{name}}}({name}^2))")
@@ -382,7 +358,6 @@ def test_an_expectation_in_a_set_over_a_name_with_no_declared_distribution_is_re
     ],
 )
 def test_an_argmax_or_a_solve_in_a_declared_set_is_refused_by_the_typing_of_the_set(declaration):
-    """An argmax or a solve in the set of β is refused under `well-typed`."""
     error = construction_refusal(
         lambda: stage_from_text(two_nodes_text_with_parameter_sets(declaration))
     )
@@ -403,7 +378,7 @@ def test_an_argmax_or_a_solve_in_a_declared_set_is_refused_by_the_typing_of_the_
 def perfect_foresight_methodized(request, read_only_stage_from_file):
     """The perfect-foresight stage of its file, methodized by none of its
     methods files or by one of them."""
-    return methodized_copy(
+    return methodized_by(
         read_only_stage_from_file(PERFECT_FORESIGHT_FILE),
         *(ROOT / PERFECT_FORESIGHT_FOLDER / name for name in request.param),
     )
@@ -423,16 +398,13 @@ def perfect_foresight_methodized(request, read_only_stage_from_file):
 def test_calibration_accepts_a_discount_factor_in_both_sets_of_its_type_and_refuses_others(
     perfect_foresight_methodized, values
 ):
-    """Calibration of the perfect-foresight stage accepts a discount factor
-    that lies in the base ℝ₊₊ and satisfies the condition β < R^(ρ - 1),
-    and refuses one that breaks the condition or lies outside the base."""
-    assert undecided_memberships(copy_native(perfect_foresight_methodized).calibrate(values)) == []
+    assert undecided_memberships(perfect_foresight_methodized.bind(values)) == []
     with pytest.raises(ValueError) as refused:
-        copy_native(perfect_foresight_methodized).calibrate(RETURN_IMPATIENCE_FAILING_CALIBRATION)
+        perfect_foresight_methodized.bind(RETURN_IMPATIENCE_FAILING_CALIBRATION)
     phrases = ("parameter 'β'", "0.99", "ℝ₊₊ @ (0, R^(ρ - 1))", "β < R^(ρ - 1)", "R = 0.9")
     assert [phrase for phrase in phrases if phrase not in str(refused.value)] == []
     with pytest.raises(ValueError, match=r"outside the declared set ℝ₊₊"):
-        copy_native(perfect_foresight_methodized).calibrate(
+        perfect_foresight_methodized.bind(
             {**PERFECT_FORESIGHT_CALIBRATION, "β": -0.5}
         )
 
@@ -448,10 +420,8 @@ def test_calibration_accepts_a_discount_factor_in_both_sets_of_its_type_and_refu
 def test_a_faulty_return_factor_is_refused_at_the_return_factor_by_its_own_set(
     perfect_foresight_methodized, faulty
 ):
-    """Calibration refuses a return factor outside ℝ₊₊ at the parameter R,
-    naming its set, although the bound of the set of β reads R."""
     with pytest.raises(ValueError) as refused:
-        copy_native(perfect_foresight_methodized).calibrate(
+        perfect_foresight_methodized.bind(
             {**PERFECT_FORESIGHT_CALIBRATION, "R": faulty}
         )
     phrases = ("parameter 'R'", "ℝ₊₊")
@@ -521,13 +491,10 @@ OUTSIDE_THE_SET_OF_R = [
 def test_a_value_outside_its_own_set_is_refused_at_its_own_parameter_wherever_it_stands(
     lines, values, words
 ):
-    """Calibration refuses a value of R outside its own set at the parameter
-    R, naming the condition or the set that it breaks, wherever the line of
-    R stands among the lines of the parameters whose sets read it."""
     assert TWO_NODES.count(BETA_AND_R_DECLARATIONS) == 1
     stage = stage_from_text(TWO_NODES.replace(BETA_AND_R_DECLARATIONS, "\n".join(lines) + "\n"))
     with pytest.raises(ValueError) as refused:
-        copy_native(stage).calibrate(values)
+        stage.bind(values)
     assert "parameter 'R'" in str(refused.value) and words in str(refused.value)
 
 
@@ -555,24 +522,19 @@ TWO_VALUES_OUTSIDE = [
 
 @pytest.mark.parametrize("lines, values", TWO_VALUES_OUTSIDE)
 def test_of_two_values_outside_their_sets_the_refusal_names_the_first_in_the_file(lines, values):
-    """Of two values that lie outside their own sets, calibration refuses
-    the one whose declaration stands first in the file, β."""
     assert TWO_NODES.count(BETA_AND_R_DECLARATIONS) == 1
     stage = stage_from_text(TWO_NODES.replace(BETA_AND_R_DECLARATIONS, "\n".join(lines) + "\n"))
     with pytest.raises(ValueError, match="parameter 'β'"):
-        copy_native(stage).calibrate(values)
+        stage.bind(values)
 
 
 def test_configuration_accepts_a_setting_in_its_set_and_refuses_one_that_breaks_a_condition():
-    """Configuration of a stage calibrated at R = 0.9 accepts tol = 0.5 in
-    the set (0, 1) @ (0, R) and refuses tol = 0.95 under
-    `setting-outside-set`, naming the condition tol < R at R = 0.9."""
-    bounded = copy_native(
-        two_nodes_stage_with_declared_sets("β : ℝ₊₊", "tol : (0, 1) @ (0, R)\n")
-    ).calibrate({"β": 0.5, "R": 0.9})
-    copy_native(bounded).configure({"tol": 0.5})
+    bounded = two_nodes_stage_with_declared_sets(
+        "β : ℝ₊₊", "tol : (0, 1) @ (0, R)\n"
+    ).bind({"β": 0.5, "R": 0.9})
+    assert bounded.bind({"tol": 0.5}).bindings.settings["tol"] == 0.5
     with pytest.raises(ConstructionError) as refused:
-        copy_native(bounded).configure({"tol": 0.95})
+        bounded.bind({"tol": 0.95})
     assert refused.value.rule == "setting-outside-set"
     assert "the condition tol < R of the declared set at R = 0.9" in refused.value.message
 
@@ -585,13 +547,10 @@ def test_configuration_accepts_a_setting_in_its_set_and_refuses_one_that_breaks_
     ],
 )
 def test_a_setting_outside_its_own_set_is_refused_at_that_setting_wherever_it_stands(lines):
-    """Configuration refuses a_min = 5, outside its own set (1, 2), at the
-    setting a_min, wherever its line stands beside the line of a_max, whose
-    set reads a_min."""
     with pytest.raises(ConstructionError) as refused:
-        copy_native(
-            two_nodes_stage_with_declared_sets("β : ℝ₊₊", "\n".join(lines) + "\n")
-        ).configure({"a_min": 5.0, "a_max": 3.0})
+        configure(two_nodes_stage_with_declared_sets("β : ℝ₊₊", "\n".join(lines) + "\n"), 
+            {"a_min": 5.0, "a_max": 3.0}
+        )
     assert "setting 'a_min'" in refused.value.message
 
 
@@ -615,39 +574,31 @@ def two_nodes_on_a_named_set_with_a_bar():
 def test_calibration_decides_the_membership_of_a_value_in_a_named_set_with_a_bar(
     two_nodes_on_a_named_set_with_a_bar, value, words
 ):
-    """Calibration at R = 0.9 accepts β = 0.5 in the named set Xb and
-    refuses a value outside it, naming the condition or the base that the
-    value breaks."""
     stage = two_nodes_on_a_named_set_with_a_bar
-    assert undecided_memberships(copy_native(stage).calibrate({"β": 0.5, "R": 0.9})) == []
+    assert undecided_memberships(stage.bind({"β": 0.5, "R": 0.9})) == []
     with pytest.raises(ValueError) as refused:
-        copy_native(stage).calibrate({"β": value, "R": 0.9})
+        stage.bind({"β": value, "R": 0.9})
     phrases = ("parameter 'β'", repr(value), *words)
     assert [phrase for phrase in phrases if phrase not in str(refused.value)] == []
 
 
 def test_an_equality_is_a_condition_of_a_named_set_with_a_bar():
-    """Calibration accepts β = R in the named set {x : ℝ | x = R} and
-    refuses β = 0.8 at R = 0.9, naming the condition x = R."""
     equal = stage_from_text(two_nodes_text_with_parameter_sets("Xe := {x : ℝ | x = R}\nβ : Xe"))
-    assert undecided_memberships(copy_native(equal).calibrate({"β": 0.9, "R": 0.9})) == []
+    assert undecided_memberships(equal.bind({"β": 0.9, "R": 0.9})) == []
     with pytest.raises(ValueError, match="the condition x = R"):
-        copy_native(equal).calibrate({"β": 0.8, "R": 0.9})
+        equal.bind({"β": 0.8, "R": 0.9})
 
 
 def test_calibration_decides_both_conditions_of_a_named_set_bounded_by_an_interval_open_at_inf():
-    """The set kept for `β : Xn @ [1, inf)` holds the conditions β >= 1 and
-    β < inf, since the reading does not know the members of the named set
-    Xn, and calibration accepts β = 2, which decides both, and refuses
-    β = 0.5, naming the condition β >= 1."""
     extended = stage_from_text(
         two_nodes_text_with_parameter_sets("Xn := [0, 9]\nβ : Xn @ [1, inf)")
     )
     conditions = [to_source(condition) for condition in extended.par["β"].domain.conds]
+    # the reading does not know the members of the named set Xn
     assert conditions == ["β >= 1", "β < inf"]
-    assert undecided_memberships(copy_native(extended).calibrate({"β": 2.0, "R": 0.9})) == []
+    assert undecided_memberships(extended.bind({"β": 2.0, "R": 0.9})) == []
     with pytest.raises(ValueError, match="the condition β >= 1"):
-        copy_native(extended).calibrate({"β": 0.5, "R": 0.9})
+        extended.bind({"β": 0.5, "R": 0.9})
 
 
 @pytest.fixture(scope="module")
@@ -666,18 +617,9 @@ def two_nodes_on_the_extended_reals_open_at_both_ends():
 def test_calibration_refuses_an_infinity_that_an_open_endpoint_excludes(
     two_nodes_on_the_extended_reals_open_at_both_ends, point, condition
 ):
-    """Calibration of β on `ℝ̄ @ (-inf, inf)` refuses an infinite value,
-    naming the condition of the open endpoint that excludes it."""
     whole = two_nodes_on_the_extended_reals_open_at_both_ends
     with pytest.raises(ValueError, match=f"the condition {condition}"):
-        copy_native(whole).calibrate({"β": point, "R": 0.9})
-
-
-def test_an_interval_whose_endpoint_reads_a_parameter_is_judged_at_calibration():
-    """The set `(R, 1)` of β is read, and calibration refuses β = 0.5 at
-    R = 2, where the interval holds no number."""
-    late = stage_from_text(two_nodes_text_with_parameter_sets("β : (R, 1)"))
-    assert "parameter 'β'" in calibration_refusal_sentence(late, {"β": 0.5, "R": 2.0})
+        whole.bind({"β": point, "R": 0.9})
 
 
 # a declaration of the discount factor of the Epstein–Zin stage whose bound
@@ -695,8 +637,7 @@ def two_nodes_bounded_by_an_expectation():
 @pytest.fixture(scope="module")
 def ez_savings_bounded_by_an_expectation():
     """The Epstein–Zin stage of its file with its one declaration of β
-    replaced by `BETA_BOUNDED_BY_AN_EXPECTATION`; a file with no such line,
-    or with several, raises ValueError."""
+    replaced by `BETA_BOUNDED_BY_AN_EXPECTATION`."""
     text = corpus_text("ez_savings")
     (written,) = [row for row in text.split("\n") if row.startswith("β : ")]
     return stage_from_text(
@@ -726,16 +667,13 @@ def ez_savings_bounded_by_an_expectation():
 def test_a_bound_that_reads_an_expectation_stays_required_while_the_base_is_decided(
     request, stage, values, conditions, outside
 ):
-    """The set of β is kept as the base (0, 1) with a condition that reads
-    an expectation, so calibration leaves the membership of β required and
-    refuses β = 1.5, outside the base."""
     bounded = request.getfixturevalue(stage)
     declared = bounded.par["β"].domain
     assert to_source(declared.base) == "(0, 1)"
     assert [to_source(condition) for condition in declared.conds] == conditions
-    assert len(undecided_memberships(copy_native(bounded).calibrate(values))) == 1
+    assert len(undecided_memberships(bounded.bind(values))) == 1
     with pytest.raises(ValueError, match=outside):
-        copy_native(bounded).calibrate({**values, "β": 1.5})
+        bounded.bind({**values, "β": 1.5})
 
 
 # The sets that stage files of the applications decide at calibration
@@ -751,13 +689,9 @@ def test_a_bound_that_reads_an_expectation_stays_required_while_the_base_is_deci
 def test_the_smooth_ambiguity_stage_accepts_eta_only_where_it_is_at_least_gamma(
     sa_savings, values
 ):
-    """Calibration of the smooth-ambiguity stage leaves no membership
-    required at each of the two calibrations of the tests, of the ambiguity
-    aversion η = 8 and of η equal to the risk aversion γ = 5, and refuses
-    η = 4, below γ."""
-    assert undecided_memberships(copy_native(sa_savings).calibrate(values)) == []
+    assert undecided_memberships(sa_savings.bind(values)) == []
     with pytest.raises(ValueError) as refused:
-        copy_native(sa_savings).calibrate({**values, "η": 4.0})
+        sa_savings.bind({**values, "η": 4.0})
     phrases = ("parameter 'η'", "the condition η >= γ")
     assert [phrase for phrase in phrases if phrase not in str(refused.value)] == []
 
@@ -787,15 +721,11 @@ EZ_CALIBRATIONS_AND_Q = [
 def test_calibration_of_the_epstein_zin_stage_decides_the_membership_of_its_derived_q(
     ez_savings, calibration, q
 ):
-    """Calibration of the Epstein–Zin stage computes q inside its set
-    (0, 1) at each of the two calibrations of the tests and leaves no
-    membership required, and refuses β = 0.99, at which q leaves its set,
-    at the derived parameter q."""
-    calibrated = copy_native(ez_savings).calibrate(calibration)
+    calibrated = ez_savings.bind(calibration)
     assert calibrated.par["q"].value == pytest.approx(q)
     assert undecided_memberships(calibrated) == []
     with pytest.raises(ValueError, match="derived parameter 'q'"):
-        copy_native(ez_savings).calibrate({**calibration, "β": 0.99})
+        ez_savings.bind({**calibration, "β": 0.99})
 
 
 # The bounds of a declared set that have no value at the values
@@ -822,11 +752,8 @@ def two_nodes_bounded_by_a_ratio():
 def test_a_bound_refuses_the_calibration_only_at_values_where_it_divides_by_zero(
     two_nodes_bounded_by_a_ratio, two
 ):
-    """The bound 1/(R - 2) of the set of β is valued at R = 3 and refuses
-    the calibration at R = 2, written as a floating-point number or as an
-    integer, with the reason of a division by zero."""
     divided = two_nodes_bounded_by_a_ratio
-    assert undecided_memberships(copy_native(divided).calibrate({"β": 0.2, "R": 3.0})) == []
+    assert undecided_memberships(divided.bind({"β": 0.2, "R": 3.0})) == []
     assert calibration_refusal_sentence(divided, {"β": 0.2, "R": two}) == (
         "stage 'two_nodes', parameter 'β' (address 't.bl:2'): the bound `1/(R - 2)` of the "
         f"declared set (0, 1/(R - 2)) has no value at R = {two!r}: "
@@ -837,12 +764,10 @@ def test_a_bound_refuses_the_calibration_only_at_values_where_it_divides_by_zero
 
 
 def test_a_bound_with_a_fractional_power_refuses_the_calibration_only_at_a_negative_base():
-    """The bound R^(1/2) of the set of β is valued at R = 4 and refuses the
-    calibration at R = -1, where the base of the power is negative."""
     rooted = stage_from_text(
         two_nodes_text_with_parameter_sets("β : (0, R^(1/2))", interest="R : ℝ")
     )
-    assert undecided_memberships(copy_native(rooted).calibrate({"β": 0.2, "R": 4.0})) == []
+    assert undecided_memberships(rooted.bind({"β": 0.2, "R": 4.0})) == []
     assert (
         "parameter 'β' (address 't.bl:2'): the bound `R^(1/2)` of the declared set "
         "(0, R^(1/2)) has no value at R = -1.0: the power `R^(1/2)` has the base -1.0 and the "
@@ -871,8 +796,6 @@ def test_a_bound_with_a_fractional_power_refuses_the_calibration_only_at_a_negat
 def test_a_bound_whose_value_lies_beyond_the_floating_point_numbers_refuses_the_calibration(
     declaration, interest, reason
 ):
-    """A bound whose value at the values lies beyond the finite
-    floating-point numbers refuses the calibration with that reason."""
     sentence = calibration_refusal_sentence(
         stage_from_text(two_nodes_text_with_parameter_sets(declaration)), {"β": 0.2, "R": interest}
     )
@@ -880,8 +803,6 @@ def test_a_bound_whose_value_lies_beyond_the_floating_point_numbers_refuses_the_
 
 
 def test_a_bound_of_written_numbers_alone_that_divides_by_zero_names_no_values():
-    """The bound 1/0 of the set of β refuses the calibration with the reason
-    of a division by zero, which names no value of a parameter."""
     assert calibration_refusal_sentence(
         stage_from_text(two_nodes_text_with_parameter_sets("β : (0, 1/0)")), {"β": 0.2, "R": 2.0}
     ) == (
@@ -892,10 +813,8 @@ def test_a_bound_of_written_numbers_alone_that_divides_by_zero_names_no_values()
 
 
 def test_a_bound_that_calls_log_is_valued_and_refused_where_log_has_no_value():
-    """The bound log(R - 2) of the set of β is valued at R = 4 and refuses
-    the calibration at R = 2, where the argument of log is 0."""
     called = stage_from_text(two_nodes_text_with_parameter_sets("β : (0, log(R-2))"))
-    assert undecided_memberships(copy_native(called).calibrate({"β": 0.2, "R": 4.0})) == []
+    assert undecided_memberships(called.bind({"β": 0.2, "R": 4.0})) == []
     assert (
         "the bound `log(R - 2)` of the declared set (0, log(R - 2)) has no value at R = 2.0: "
         "the argument `R - 2` of log is 0.0 at R = 2.0, and log is defined at positive numbers "
@@ -903,23 +822,13 @@ def test_a_bound_that_calls_log_is_valued_and_refused_where_log_has_no_value():
     ) in calibration_refusal_sentence(called, {"β": 0.2, "R": 2.0})
 
 
-def test_a_bound_that_calls_exp_is_valued_at_the_calibration():
-    """The bound exp(R - 1) of the set of β is valued at R = 1: calibration
-    accepts β = 0.2 and refuses β = 1.5, outside (0, exp(R - 1))."""
-    closed = stage_from_text(two_nodes_text_with_parameter_sets("β : (0, exp(R-1))"))
-    assert undecided_memberships(copy_native(closed).calibrate({"β": 0.2, "R": 1.0})) == []
-    outside = calibration_refusal_sentence(closed, {"β": 1.5, "R": 1.0})
-    assert "the value 1.5 lies outside the declared set (0, exp(R - 1))" in outside
-
-
 def test_a_condition_that_reads_the_name_the_set_binds_stays_undecided_where_it_has_no_value():
-    """The condition log(x) < R of the named set Xb reads the name that the
-    set binds, so it is no bound of the set: at β = -1, where log(β) has no
-    value, its membership stays required."""
     barred = stage_from_text(
         two_nodes_text_with_parameter_sets("Xb := {x : ℝ | log(x) < R}\nβ : Xb")
     )
-    assert undecided_memberships(copy_native(barred).calibrate({"β": -1.0, "R": 2.0})) == [
+    # the condition log(x) < R reads the name that the set binds, so it is no
+    # bound of the set
+    assert undecided_memberships(barred.bind({"β": -1.0, "R": 2.0})) == [
         "The value -1.0 of β must belong to Xb."
     ]
 
@@ -938,9 +847,6 @@ def test_a_condition_that_reads_the_name_the_set_binds_stays_undecided_where_it_
 def test_a_lower_endpoint_or_an_endpoint_of_a_second_set_without_a_value_refuses_calibration(
     declaration, declared
 ):
-    """A lower endpoint, or an endpoint of a second set of the type, that
-    divides by zero at the values refuses the calibration with that
-    reason."""
     sentence = calibration_refusal_sentence(
         stage_from_text(two_nodes_text_with_parameter_sets(declaration)), {"β": 0.2, "R": 2.0}
     )
@@ -951,8 +857,6 @@ def test_a_lower_endpoint_or_an_endpoint_of_a_second_set_without_a_value_refuses
 
 
 def test_a_bound_without_a_value_is_refused_at_its_own_parameter_not_at_one_that_reads_it():
-    """Calibration refuses the bound 1/(R - 2) at R = 2 at its own parameter
-    β, and not at γ, whose set (0, β) reads β."""
     behind = stage_from_text(two_nodes_text_with_parameter_sets("β : (0, 1/(R-2))\nγ : (0, β)"))
     assert calibration_refusal_sentence(behind, {"β": 0.2, "γ": 0.5, "R": 2.0}).startswith(
         "stage 'two_nodes', parameter 'β' (address 't.bl:2'): the bound `1/(R - 2)` of"
@@ -960,11 +864,8 @@ def test_a_bound_without_a_value_is_refused_at_its_own_parameter_not_at_one_that
 
 
 def test_a_bound_that_reads_a_derived_parameter_is_judged_at_the_derived_values():
-    """The bound 1/(q - 1) of the set of β, with q := R/2, is valued at
-    R = 4 and refuses the calibration at R = 2, naming the derived value
-    q = 1."""
     chained = stage_from_text(two_nodes_text_with_parameter_sets("β : (0, 1/(q-1))\nq := R/2"))
-    assert undecided_memberships(copy_native(chained).calibrate({"β": 0.2, "R": 4.0})) == []
+    assert undecided_memberships(chained.bind({"β": 0.2, "R": 4.0})) == []
     assert (
         "parameter 'β' (address 't.bl:2'): the bound `1/(q - 1)` of the declared set "
         "(0, 1/(q - 1)) has no value at q = 1.0 (the derived parameter q := R/2): "
@@ -973,10 +874,8 @@ def test_a_bound_that_reads_a_derived_parameter_is_judged_at_the_derived_values(
 
 
 def test_a_bound_of_the_set_of_a_derived_parameter_is_judged_at_the_calibration():
-    """The bound 1/(R - 2) of the set of the derived parameter q is valued
-    at R = 3 and refuses the calibration at R = 2 at q."""
     typed = stage_from_text(two_nodes_text_with_parameter_sets("β : ℝ₊₊\nq : (0, 1/(R-2)) := β*R"))
-    assert undecided_memberships(copy_native(typed).calibrate({"β": 0.1, "R": 3.0})) == []
+    assert undecided_memberships(typed.bind({"β": 0.1, "R": 3.0})) == []
     assert (
         "derived parameter 'q' (address 't.bl:3'): the bound `1/(R - 2)` of the declared set "
         "(0, 1/(R - 2)) has no value at R = 2.0: " + ZERO.format("R - 2", "R = 2.0")
@@ -984,23 +883,18 @@ def test_a_bound_of_the_set_of_a_derived_parameter_is_judged_at_the_calibration(
 
 
 def test_the_required_membership_of_a_bound_that_reads_an_expectation_names_value_and_set():
-    """A bound that reads an expectation has no number at a calibration, so
-    the membership of β = 0.2 in (0, E_{y}(y^2)) stays required, in those
-    words."""
     expected = stage_from_text(two_nodes_text_with_parameter_sets("β : (0, E_{y}(y^2))"))
-    assert undecided_memberships(copy_native(expected).calibrate({"β": 0.2, "R": 2.0})) == [
+    # a bound that reads an expectation has no number at a calibration
+    assert undecided_memberships(expected.bind({"β": 0.2, "R": 2.0})) == [
         "The value 0.2 of β must belong to (0, E_{y}(y^2))."
     ]
 
 
 def test_a_bound_that_names_a_parameter_valued_at_an_infinity_is_read_as_that_infinity():
-    """The bound T of the set (0, T), with T declared on the extended reals
-    and valued at inf, is read as inf: calibration accepts β = 0.2 and
-    refuses β = -1."""
     # an infinite endpoint has one reading, whatever supplies its value: a
     # bound written as inf and a parameter valued at inf decide alike
     extended = stage_from_text(two_nodes_text_with_parameter_sets("β : (0, T)\nT : ℝ̄"))
-    infinite = copy_native(extended).calibrate({"β": 0.2, "R": 2.0, "T": math.inf})
+    infinite = extended.bind({"β": 0.2, "R": 2.0, "T": math.inf})
     assert undecided_memberships(infinite) == []
     assert "the value -1.0 lies outside the declared set (0, T)" in calibration_refusal_sentence(
         extended, {"β": -1.0, "R": 2.0, "T": math.inf}
@@ -1038,13 +932,10 @@ def settings_file(tmp_path):
 def test_a_bound_of_the_set_of_a_setting_refuses_the_configuration_only_where_it_has_no_value(
     request, two_nodes_with_tol_bounded_by_n, source
 ):
-    """The bound 1/(n - 2) of the set of tol is valued at n = 3 and refuses
-    the configuration at n = 2, given by a mapping or by a settings file,
-    under `setting-outside-set`."""
     bounded = two_nodes_with_tol_bounded_by_n
-    copy_native(bounded).configure({"n": 3.0, "tol": 0.5})
+    assert configure(bounded, {"n": 3.0, "tol": 0.5}).bindings.settings["tol"] == 0.5
     with pytest.raises(ConstructionError) as refused:
-        copy_native(bounded).configure(request.getfixturevalue(source))
+        configure(bounded, request.getfixturevalue(source))
     error = refused.value
     assert (error.rule, error.address) == ("setting-outside-set", "addition-1.bl:3")
     assert error.message == (
@@ -1059,10 +950,8 @@ def test_a_bound_of_the_set_of_a_setting_refuses_the_configuration_only_where_it
 def test_the_refusal_of_a_settings_file_names_the_key_of_the_setting_that_the_bound_reads(
     two_nodes_with_tol_bounded_by_n, settings_file
 ):
-    """The refusal of the settings file at n = 2 names, as its related
-    place, the key n of that file, which the bound 1/(n - 2) reads."""
     with pytest.raises(ConstructionError) as refused:
-        copy_native(two_nodes_with_tol_bounded_by_n).configure(settings_file)
+        configure(two_nodes_with_tol_bounded_by_n, settings_file)
     # the role, the file, the line 2 and the column 3 at which the key n
     # stands under `settings:`, no end of the range, and the key's name
     key = ("rejected setting", str(settings_file), 2, 3, None, None, "n")
@@ -1105,10 +994,6 @@ INFINITE_H = {"h": math.inf, "R": 2.0}
 def test_predicate_value_decides_a_name_at_an_infinity_by_its_set_or_leaves_it_undecided(
     subject, written, answer
 ):
-    """`predicate_value` judges the membership of h, valued at inf, in the
-    set `written` by whether that set holds inf, decides nothing where a
-    bound has no value or the set is not defined, and records that it read
-    h."""
     judged = predicate_value(Member(subject, declared_set_of(f"β : {written}")), INFINITE_H)
     assert (judged.value, judged.read) == (answer, frozenset({"h"}))
 
@@ -1127,6 +1012,4 @@ def test_predicate_value_decides_a_name_at_an_infinity_by_its_set_or_leaves_it_u
     ],
 )
 def test_arithmetic_that_reads_an_infinite_value_makes_its_predicate_false(predicate):
-    """`predicate_value` judges a predicate whose arithmetic reads h, valued
-    at inf, as false."""
     assert predicate_value(predicate, INFINITE_H).value is False

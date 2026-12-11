@@ -4,33 +4,9 @@ definition, set from those records alone.
 A card is a printing of what its record holds. Every printed expression is
 `format_expression` of a term the record holds, under the names the record
 gives its identities; no term is rewritten by matching its shape, nothing is
-inferred at printing time, and nothing branches on a stage's name. The stage
-composes its sheets in :mod:`bellman.stage.inventory`. This module reads no
-module of `bellman.stage`: its only input is the answer it prints. Every line
-of a card is set by :mod:`bellman.syntax.layout` at the width of 78.
-
-The records stand here, from a wire (`Wire`) to the stage's own answer
-(`StageDenotation`): each prints itself as its card, or as its lines where it
-holds no title block, and a `Piece` unpacks as its key and the mapping line
-`mapping_line` writes. The queries of `bellman.stage` build these records.
-`card_sections` answers a card's sections, each with its heading and its rows
-as the card prints them, from the sections the card forms before it joins
-them, so that a reader of one section reads no printed card back.
-`rule_rows` answers the rules of a primitive's `Rule` section each on one
-line, and `source_lines` the file and the line number of each line the
-`Source` section quotes, from the same records.
-
-A card is a title over sections: a heavy line under the title and one
-closing the card; each section opened by its heading at column zero, its
-content two columns in, a blank line between two sections; a light line
-across the card before the footer where the card has a body, the footer's
-first section `Source`, the file's name once and the lines by number; every
-entry of `Operations` its number and key, one `in:` and `out:` line with
-`out:` at column 40, a short line and its rule lines, a blank line between
-two entries, except on the stage card, whose entries are builders and print
-no short line and no rule line; the short lines of a card, under every
-entry's row and above the `out` rows of `Signature`, ending at one column;
-and every column of a section sized to its longest entry plus two.
+inferred at printing time, and nothing branches on a stage's name. This
+module reads no module of `bellman.stage`: its only input is the answer it
+prints. Every line of a card is set by :mod:`bellman.syntax.layout`.
 """
 
 from __future__ import annotations
@@ -40,20 +16,26 @@ import re
 from collections import namedtuple
 from pathlib import PurePosixPath
 
+from bellman.display.math_latex import KNOWN_AT, math_latex
 from bellman.display.printed_records import (
+    CONSTANT,
     SIDE_WORDS,
     bundle_name,
+    declared_typing,
+    named_type_text,
+    signature_arguments,
     tuple_text,
     wires_by_value_bundle,
 )
 from bellman.display.sheets import Sheet
 from bellman.native.identity import OPERATOR_KINDS, Identity
-from bellman.native.labels import function_name
+from bellman.native.labels import function_name, wire_spelling
 from bellman.native.predicates import And, Compare, Complementarity, IsInteger, Member, Not
-from bellman.native.records import CategoryCodes, Record
+from bellman.native.records import CategoryCodes, Condition, Record
 from bellman.refusals import METHOD_CONDITIONS
 from bellman.syntax import layout
-from bellman.syntax.vocabulary import PERCH_MARK, PERCH_WORD, WRITTEN_MARK
+from bellman.syntax import terms as T
+from bellman.syntax.vocabulary import PERCH_MARK, PERCH_WORD, PERCHES, WRITTEN_MARK, spelled_name
 from bellman.typing import typed_expressions as S
 from bellman.typing.category_codes import describe
 from bellman.typing.typed_expressions import WireType
@@ -84,6 +66,7 @@ WORDS = {
     "forward": "forward",
     # the headings of the sections of a card, in the order they stand on it
     "signature": "Signature",
+    "forward-readings": "Forward interpretations",
     "defines": "Defines",
     "at": "At",
     "where": "Where",
@@ -110,10 +93,20 @@ WORDS = {
     "rule-label": "rule:",
     # the word before the conditions of a row of the definitions listing
     "conditions-word": "conditions",
+    # the word after the signature of the function of a constant, and the
+    # words before the region of a rule: a set, `on (a, μ) ∈ Xa × ℝ₊`, and the
+    # statements locating its point, `at m = 𝑚≻(a), a ∈ Xa`
+    "constant": CONSTANT,
+    "region-on": "on",
+    "region-at": "at",
+    # the perch whose information a population variable is measurable in,
+    # after the map from the population space
+    "known-at": KNOWN_AT,
     # the stage card's footer
     "appendix-name": "Bellman-SYM, Appendix C",
     "appendix-path": "docs/Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md",
-    "unmarked": "unmarked: decision",
+    # the spelling of the decision perch in a file, bare or with its mark
+    "bare-or": "bare or",
 }
 
 # --- the records a denotation answers with ---
@@ -176,9 +169,10 @@ class Wire(_Displayed):
     """One typed wire: its displayed `name`, the carrier the query that built
     it derived (`mathematical_type`, a `WireType`, printed as `type`),
     its retained `identity` and originating `sort`. It unpacks as `(identity,
-    type)` and displays the same wire line as its containing card. The record
-    holds its carrier and no reference to its stage, so a card or an encoding
-    is written from the record alone.
+    type)`. It displays the wire line of its containing card, and under that
+    line each of its retained rules, one to a line. The record holds its
+    carrier and no reference to its stage, so a card or an encoding is written
+    from the record alone.
 
     Equality and hashing retain that two-entry signature contract. They do
     not compare the additional defining expressions; compare `expression`
@@ -187,7 +181,11 @@ class Wire(_Displayed):
     `rules` holds the relations the operation that writes the wire declares
     on it, each a `Rule` at the point; `residuals` holds, on the unnamed input
     of a solve, the residual equations of the lines that write it, each a
-    `Rule` naming its residual.
+    `Rule` naming its residual. `perch_states` holds, on a function of no
+    coordinates at a perch with states, those states and their domain,
+    `(states, domain)`, on which its signature names its arguments, the
+    function of a constant composed with the projection on the states of its
+    perch; None on every other wire.
 
     See `docs/Bellman-Sym/API/stage/05-piece.md` §6."""
 
@@ -204,6 +202,7 @@ class Wire(_Displayed):
         controls=(),
         rules=(),
         residuals=(),
+        perch_states=None,
     ):
         if not isinstance(mathematical_type, WireType):
             raise TypeError(
@@ -220,6 +219,7 @@ class Wire(_Displayed):
             ("controls", tuple(controls)),
             ("rules", tuple(rules)),
             ("residuals", tuple(residuals)),
+            ("perch_states", perch_states),
         ):
             object.__setattr__(self, key, value)
 
@@ -231,7 +231,29 @@ class Wire(_Displayed):
 
     @property
     def type(self):
-        return str(self.mathematical_type)
+        """The display of the wire's carrier, the carrier of a function with
+        its arguments named, `(a : Xa) → ℝ`, as the wire's line of a
+        signature prints it.
+
+        See `docs/Bellman-Sym/API/stage/05-piece.md` §6."""
+        return named_type_text(self) or str(self.mathematical_type)
+
+    @property
+    def latex(self):
+        """The wire's typed entry, the first line its print shows, in LaTeX
+        notation.
+
+        See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md` §4."""
+        return math_latex(layout.flat(_typed_entry(_Names(self), self)))
+
+    @property
+    def sympy(self):
+        """The symbol or function application named by this wire.
+
+        See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md` §4."""
+        from bellman.typing.symbolic import applied_name
+
+        return applied_name(self)
 
     def component(self, name):
         """The projected set-valued type of one component of a joint policy,
@@ -274,6 +296,29 @@ class Wire(_Displayed):
         return hash(tuple(self))
 
 
+class PolicyFunction(Wire):
+    """One control's function on the policy builder's output."""
+
+    def __init__(self, wire, control):
+        projected = wire.component(control)
+        carrier = projected.carrier
+        if isinstance(carrier, S.PowerSet):
+            carrier = carrier.domain
+        super().__init__(
+            function_name(control.field, control.perch),
+            wire.identity,
+            wire.sort,
+            mathematical_type=WireType(projected.sort, carrier, projected.declarations),
+            controls=(control,),
+            expression=wire.expression,
+            definition=wire.definition,
+            rules=wire.rules,
+            residuals=wire.residuals,
+            note=wire.note,
+            perch_states=wire.perch_states,
+        )
+
+
 @dataclasses.dataclass(frozen=True, repr=False)
 class Statement(_Displayed):
     """An authored line with its address, text and retained file position.
@@ -299,6 +344,9 @@ class Denoted(_Displayed):
     expression at a supplied policy; that expression has no new stored
     identity. The category map of a set marked `!categories` is the set's
     second object, whose expression is the `CategoryCodes` of its record.
+    `outputs` names the outputs of a kernel of a law of motion or a value
+    aggregator, which its rule writes on its left (`kernel_documents`), and
+    is empty for every other object.
 
     See `docs/Bellman-Sym/API/stage/05-piece.md` §6."""
 
@@ -310,6 +358,7 @@ class Denoted(_Displayed):
     identity: object = ""
     bare: bool = dataclasses.field(default=False, compare=False)
     specializes: object = None
+    outputs: tuple = ()
 
     @property
     def type(self):
@@ -341,20 +390,45 @@ class Denoted(_Displayed):
 class Rule(_Displayed):
     """A relation an operation declares on its output, held at the point:
     `statement` the relation as a term with the coordinates free, `where` the
-    clauses it is read under, each a term, `on` the set it holds on, the
-    image `𝑚_d≻(Xa)` of a grid relation, or, for a relation read at a point
-    of several coordinates, the membership of the point in its domain,
-    `(m_f, m_p, w_d) ∈ ℝ₊₊ × Xp × ℝ₊₊`, or None where it holds at every
+    clauses it is read under, each a term, `on` the set it holds on, or, for
+    a relation read at a point of several coordinates, the membership of the
+    point in its domain, `(m_f, m_p, w_d) ∈ ℝ₊₊ × Xp × ℝ₊₊`, or the
+    statements locating the point at which it
+    holds, a conjunction printed after `at`, `m = 𝑚≻(a), a ∈ Xa` for the
+    grid relation of an endogenous grid, or None where it holds at every
     point, and `label` the id of the line the relation is, where that line
     is a property attached to the row's line by a dotted id,
     `optimality.euler`, or None. A residual line of a solve is a `Rule`
     whose statement names the residual, `r₁ = c − 𝑐≻(…)`, and the outputs of a
-    law of motion are one, `(a, h, z) = 𝑔≻(m, z_d, c, h_choice)`."""
+    law of motion are one, `(a, h, z) = 𝑔≻(m, z_d, c, h_choice)`. `laws`
+    holds the printed name of each law of motion of the stage, `(identity,
+    𝑔≻)`, by which the relation prints a law it applies, since the record
+    holds no reference to its stage; it is no part of the relation, and
+    equality does not compare it."""
 
     statement: object
     where: tuple = ()
     on: object = None
     label: object = None
+    laws: tuple = dataclasses.field(default=(), compare=False)
+
+    @property
+    def latex(self):
+        """The whole relation, including its conditions, in LaTeX notation.
+
+        See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md` §4."""
+        return math_latex(str(self))
+
+    @property
+    def sympy(self):
+        """The retained relation as a SymPy expression on its stated domain.
+
+        See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md` §4."""
+        from bellman.typing.symbolic import expression
+
+        if self.on is not None or self.where:
+            raise NotImplementedError(f"SymPy rule with a restricted domain: {self}")
+        return expression(self.statement)
 
 
 @dataclasses.dataclass(frozen=True, repr=False)
@@ -363,7 +437,7 @@ class Declared(_Displayed):
     builder, printed in the `Declared` section: `source` the line as the file
     writes it, a `Statement` with its position, and
     `statement` the line read by identity with the constructed output
-    substituted, `𝑐(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]`,
+    substituted, `𝑐∼(m_d) ∈ argmax_{cp ∈ Γ(m_d)} [𝑢(cp) + 𝑉≻(𝑔≻(m_d, cp))]`,
     a term. The line forms no operation and no piece."""
 
     source: object
@@ -402,11 +476,17 @@ class Hypothesis(_Displayed):
         )
 
 
+class PrintedCondition(_Displayed, Condition):
+    """A `Condition` that prints as the `Conditions` section of a card prints
+    it: its term, or its name, its sentence and its status. It is the record
+    of a derivative that a line reads and no line states."""
+
+
 @dataclasses.dataclass(frozen=True, repr=False)
 class KernelClause(_Displayed):
     """The kernel clause on an operator's card: kind, symbol, owner, identity,
     authored statements, denoted objects and hypotheses. `Kernel` is the
-    separate text record returned by `kernel()`.
+    separate record that the read `kernel` of an operation answers.
 
     See `docs/Bellman-Sym/API/stage/05-piece.md` §6."""
 
@@ -445,7 +525,7 @@ class MethodClause(_Displayed, Record):
 
 @dataclasses.dataclass(frozen=True, repr=False)
 class BlockDenoted(Denoted):
-    """An object a block file defines (specification 0.6 §4): the `Denoted`
+    """An object a block file defines: the `Denoted`
     with `written_at`, the block file's name and the line of the
     definition, `cons_egm.bl:3`, which the card's `Definitions referenced`
     prints after the identity."""
@@ -462,55 +542,26 @@ class ImageByName(_Displayed):
 
     expression: object
 
-    @property
-    def name(self):
-        return S.format_expression(self.expression)
-
 
 @dataclasses.dataclass(frozen=True, repr=False)
 class ImageAtPoint(_Displayed):
-    """An image written as a function of its point: `point` gives the
-    coordinate identities and `term` the rule evaluated there.
+    """An image written as a function of its point: the coordinates of the
+    point and the rule evaluated there.
 
     See `docs/Bellman-Sym/API/stage/05-piece.md` §1."""
 
     expression: object
-
-    @property
-    def point(self):
-        return tuple(variable.identity for variable, _ in self.expression.bindings)
-
-    @property
-    def term(self):
-        return S.format_expression(self.expression.body)
 
 
 @dataclasses.dataclass(frozen=True, repr=False)
 class ImageSet(_Displayed):
     """The set of admissible outputs, with bound variable, type and condition.
-    It makes no selection and may be empty. `names` retains the coordinates
-    whose declared sets the card must state; where no point is bound, the
+    It makes no selection and may be empty. Where no point is bound, the
     condition is the authored relation.
 
     See `docs/Bellman-Sym/API/stage/05-piece.md` §1."""
 
     expression: object
-
-    @property
-    def variable(self):
-        return S.format_expression(self.expression.bound)
-
-    @property
-    def type(self):
-        return S.format_expression(self.expression.base)
-
-    @property
-    def condition(self):
-        return " ∧ ".join(S.format_expression(term) for term in self.expression.conds)
-
-    @property
-    def names(self):
-        return tuple(sorted(S.free_identities(self.expression), key=str))
 
 
 @dataclasses.dataclass(frozen=True, repr=False)
@@ -524,7 +575,7 @@ class OperatorCard(_Displayed):
     law of motion at a label as a `Denoted` with its identity, `𝑔_keep≻`,
     and the outputs of a law of motion as a `Rule`, `(a, h, z) = 𝑔≻(m, z_d,
     c, h_choice)`; the law of motion at the policy is written out where a
-    term reads it and has no entry (RL14).
+    term reads it and has no entry.
 
     See `docs/Bellman-Sym/API/stage/05-piece.md` §1."""
 
@@ -567,7 +618,7 @@ class Piece(_Displayed, tuple):
 def mapping_line(record):
     """The input and output names used when a denotation Piece unpacks, and
     the mapping the stage sheet's GRAPHS section prints for a builders graph
-    from its `Signature`, `(𝑉≻, 𝑑𝑉≻) ↦ (𝑉≺, 𝑑𝑉≺), 𝑐(m_d)`: each wire under the
+    from its `Signature`, `(𝑉≻, 𝑑𝑉≻) ↦ (𝑉≺, 𝑑𝑉≺), 𝑐∼(m_d)`: each wire under the
     name its card gives it."""
     inputs = tuple_text(_side_names(record, record.inputs))
     outputs = _side_names(record, record.outputs)
@@ -577,9 +628,8 @@ def mapping_line(record):
 
 
 def _side_names(record, wires):
-    """The names of the wires of one side of a piece, as the record holds
-    them: a primitive operator's wires by name, a composite's by the bundles
-    they form."""
+    """The names of the wires of one side of a piece: a primitive operator's
+    wires by name, a composite's by the bundles they form."""
     if isinstance(record, OperatorCard):
         return tuple(wire.name for wire in wires)
     return tuple(bundle_name(group) for group in wires_by_value_bundle(wires))
@@ -728,9 +778,8 @@ def card_sections(record):
 
 
 def _card_parts(record):
-    """The parts of the card of a titled denotation answer (`_CardParts`):
-    the stage card's for the stage's own answer, and an ordinary card's for
-    any other record that holds a title block."""
+    """The parts of the card of a titled denotation answer (`_CardParts`): the
+    stage card's for a `StageDenotation`, else an ordinary card's."""
     if isinstance(record, StageDenotation):
         return _stage_card(record)
     if getattr(record, "title", None) is None:
@@ -739,9 +788,8 @@ def _card_parts(record):
 
 
 def _printed_rows(lines):
-    """The rows of a section from the lines it prints under its heading: a
-    line at the section's least indentation begins a row, and the deeper
-    lines after it continue that row. A blank line belongs to no row."""
+    """The rows of a section from the lines it prints under its heading: a line
+    at the least indentation begins a row, and deeper lines continue it."""
     content = [line for line in lines if line.strip()]
     if not content:
         return ()
@@ -760,7 +808,7 @@ def rule_rows(record, omitted=()):
     one line: each document the section prints (`_piece_rules`) as
     `layout.flat` writes it, so that a rule the width breaks stands on one
     line and the region it holds on follows it after two spaces,
-    `𝑉 = (…)[𝑑]  on (m_f, m_h) ∈ ℝ₊₊ × ℝ₊₊`, whether the card sets that
+    `𝑉∼ = (…)[𝑑∼]  on (m_f, m_h) ∈ ℝ₊₊ × ℝ₊₊`, whether the card sets that
     region at the margin of the rule's line or on a line of its own. The
     rules `omitted` holds, `Rule` records, are left out, as an evaluation
     leaves out the rules it repeats from the operation before it; a record
@@ -784,7 +832,7 @@ def source_lines(record):
     quotes, in the order it quotes them (`_quoted`), each a `SourceLine`:
     the file and the line number the section prints for it."""
     return tuple(
-        SourceLine(_file_name(item), _line_number(item))
+        SourceLine(_file_name(item.position), _line_number(item.position))
         if item.position
         else SourceLine(None, None)
         for item in _quoted(record)
@@ -799,21 +847,16 @@ def header_line(record):
     header = getattr(record, "header", None)
     if not header or len(header) < 2 or not header[1]:
         return None
-    positioned = _Positioned(header[1])
-    return SourceLine(_file_name(positioned), _line_number(positioned))
-
-
-# A block's header as the two readers of a source position take an authored
-# line: by its attribute `position`, `applications/…/cons.bl:21`.
-_Positioned = namedtuple("_Positioned", "position")
+    return SourceLine(_file_name(header[1]), _line_number(header[1]))
 
 
 def card_body_lines(record, column=0):
     """The record's printed lines without its title, each indented by
     `column`: a titled record's card body, between its two heavy lines; any
-    other record's own lines, a wire or a denoted object as its typed entry,
-    a statement as the file writes it, a rule with its clauses, a
-    hypothesis by its proposition."""
+    other record's own lines, a wire or a denoted object as its typed entry
+    and a wire's retained rules under it, a condition as the `Conditions`
+    section prints it, a statement as the file writes it, a rule with its
+    clauses, a hypothesis by its proposition."""
     if getattr(record, "title", None) is not None or isinstance(record, StageDenotation):
         lines = str(card_of(record)).splitlines()
         heavy = layout.horizontal_line(layout.HEAVY)
@@ -823,11 +866,18 @@ def card_body_lines(record, column=0):
         return tuple(" " * column + line if line else "" for line in body)
     names = _Names(record)
     if isinstance(record, (Wire, Denoted)):
-        name, document = _name_and_carrier(names, record)
-        name = name if isinstance(name, layout.Document) else layout.text(name)
-        return _lines(
-            layout.concat(name, " : ", document) if document is not None else name, column
-        )
+        entry = _typed_entry(names, record)
+        lines = _lines(entry, column)
+        # a wire's retained rules stand under its typed entry, one to a line,
+        # each once and none that repeats the entry
+        printed = {layout.flat(entry)}
+        for document in _rule_lines(names, getattr(record, "rules", ()), record):
+            if layout.flat(document) not in printed:
+                printed.add(layout.flat(document))
+                lines += _lines(document, column)
+        return lines
+    if isinstance(record, Condition):
+        return _lines(_condition_document(names, record), column)
     if isinstance(record, Statement):
         return _lines(layout.text(record.text), column)
     if isinstance(record, Rule):
@@ -874,7 +924,9 @@ def method_card(answer):
     grid = _CardBlock("grid")
     grid.row(layout.text(grid_sentence(getattr(answer, "grid", None))))
     return _assemble(
-        [f"{WORDS['method-address']} !{tag}"], _blocks((admitted, keywords, grid)), ()
+        [f"{WORDS['method-address']} !{tag}"],
+        [laid.lines for laid in _laid((admitted, keywords, grid))],
+        (),
     )
 
 
@@ -894,7 +946,7 @@ def definition_listing(record, key, key_width):
     key, then the record's lines (`_listing_lines`) from the column after the
     key; where a line would then pass the width, the key on a line of its
     own and the record's lines under it, two columns in. The key remains the
-    exact value accepted by ``definitions.denote``; no type is reconstructed
+    exact key of ``definitions[key].math``; no type is reconstructed
     from the retained definition table."""
     names = _Names(record)
     column = INDENT + key_width + 3
@@ -910,12 +962,8 @@ def definition_listing(record, key, key_width):
 
 
 def _listing_lines(names, record, column):
-    """The lines of one record of the definitions listing from column
-    `column`: the object as the entry of its card's `Defines` section, laid
-    out in the same columns, and its conditions on the lines below, the word
-    `conditions` at that column; an authored line as the file writes it where
-    it fits, and otherwise broken as the `Source` section of a card breaks
-    it."""
+    """The lines of one record of the definitions listing from column `column`:
+    its card's `Defines` entry or its authored lines, then its conditions."""
     lines = []
     if isinstance(record, DefinitionCard):
         entries = _defines_block(names, record).entries
@@ -952,13 +1000,7 @@ def _listing_lines(names, record, column):
 
 def _stage_card(record):
     """The parts of the stage card (`_CardParts`): the signature of the two
-    builders graphs, the declared conditions, the builders in order of
-    application and the conditions, with the source, the file, the perch
-    marks and the appendix in its footer. `Operations` numbers the builders
-    of each graph and prints each with its `in:` and `out:` line and no rule
-    line, a builder's rules standing on its own card; the sections built
-    after it name an unnamed wire by its entry's number
-    (`_Names.producers`)."""
+    builders graphs, the declared conditions, the builders, the conditions."""
     names = _Names(record)
     directions = [
         (direction, held) for direction, held in record.directions if not isinstance(held, str)
@@ -996,12 +1038,8 @@ def _stage_card(record):
 
 
 def _ordinary_card(record):
-    """The parts of the card of a piece or a definition (`_CardParts`): the
-    signature, the object a definition defines and the policy a builder is
-    at before the `Where` section; the declared conditions, the rule, the
-    operations, the conditions and the methods after it; the source in the
-    footer. `Operations` numbers its entries, so the sections built after it
-    name an unnamed wire by its entry's number (`_Names.producers`)."""
+    """The parts of the card of a piece or a definition (`_CardParts`), with
+    the source in the footer."""
     names = _Names(record)
     before = []
     if getattr(record, "inputs", None) or getattr(record, "outputs", None):
@@ -1011,6 +1049,11 @@ def _ordinary_card(record):
                 (_SignatureSide(heading=None, inputs=record.inputs, outputs=record.outputs),),
             )
         )
+    if (
+        isinstance(record, (Composite, OperatorCard))
+        and getattr(record.title, "direction", "") == "forward"
+    ):
+        before.append(_forward_readings(record))
     if isinstance(record, DefinitionCard):
         before.append(_defines_block(names, record))
     before.append(_at_block(names, record))
@@ -1041,15 +1084,14 @@ _Laid = namedtuple("_Laid", "block lines")
 
 
 def _card(names, record, *, title, before, after, footer_head, footer_tail):
-    """The parts of a card from its sections, built and not yet laid out
-    (`_CardParts`): the column at which its short lines end fixed from them
-    first (`_end_column`); the `Where` section between the sections before
-    it and after it, holding the abbreviations those sections write; the
-    footer's `Definitions referenced` from the lines of the title and the
-    whole body."""
+    """The parts of a card (`_CardParts`) from its sections, built and not yet
+    laid out, with the `Where` section between `before` and `after`."""
     end = _end_column(before + after)
     before, after = _laid(before, end), _laid(after, end)
-    where = _laid([_where_block(names, record, _written((), before + after))], end)
+    where = _laid(
+        [_where_block(names, record, _without_argument_names(_written((), before + after)))],
+        end,
+    )
     body = before + where + after
     footer = (
         _laid(footer_head, end)
@@ -1060,9 +1102,8 @@ def _card(names, record, *, title, before, after, footer_head, footer_tail):
 
 
 def _end_column(sections):
-    """The one column at which every short line of a card ends: the end of
-    the longest `in:` and `out:` line of `Operations` where the card has that
-    section, and the end of the longest row of `Signature` otherwise."""
+    """The column at which every short line of a card ends, from the widest
+    entry of `Operations` where the card has one, else of `Signature`."""
     entries = [section for section in sections if isinstance(section, _OperationRows) and section]
     if entries:
         return max(section.widest() for section in entries)
@@ -1073,16 +1114,15 @@ def _end_column(sections):
 
 
 def _written(title, sections):
-    """The text a card writes above its footer: its title and the lines of
-    its body, which the footer's `Definitions referenced` reads; `sections`
-    are the sections of the body with their lines (`_Laid`)."""
+    """The text of the lines of `title` and of the sections `sections`, each
+    a section with its lines (`_Laid`)."""
     return "\n".join(list(title) + [line for section in sections for line in section.lines])
 
 
 def _title(record):
     """The title's lines: the address on one line where it fits, and
-    otherwise broken before a `/`, the continuation two columns in; the
-    grammar reads every line above the heavy line as the title."""
+    otherwise broken before a `/`, the continuation two columns in."""
+    # the grammar reads every line above the heavy line as the title
     head, *rest = _address(record.title).split(" / ")
     document = layout.concat(
         head, *(layout.group(layout.nest(2, layout.line(), "/ " + part)) for part in rest)
@@ -1091,13 +1131,8 @@ def _title(record):
 
 
 def _address(title):
-    """The address of a card from its title block: the stage; a definition by
-    its kind and name; an initial diagram or a block; a builders graph at its
-    grain; a builder, the policy builder among them, and the keys of the
-    piece within it; a backward or a forward builder names the pair of
-    perches it joins before the block identifier, which then stands in
-    parentheses, whatever grain the card stands at, since the pair names
-    the builder and not only its own card."""
+    """The address of a card from its title block: the stage; a definition; an
+    initial diagram or a block; a builders graph; a builder and its keys."""
     head = f"{WORDS['stage']} {title.stage}"
     identity = title.identity
     keys = [str(key) for key in title.keys]
@@ -1115,14 +1150,10 @@ def _address(title):
     elif not keys:
         segment = f"{direction} {WORDS['builders']}"
     else:
-        word = (
-            WORDS["builder"]
-            if title.direction != "policy"
-            else f"{WORDS['policy-address']} {WORDS['builder']}"
-        )
-        segment = f"{direction} {word}" if title.direction != "policy" else word
+        segment = f"{direction} {WORDS['builder']}"
     if keys:
         block = keys.pop(0)
+        # the pair of perches names the builder and not only its own card
         segment += f" {title.pair} ({block})" if title.pair else f" {block}"
     elif title.grain != "builder":
         segment += " / " + WORDS.get(title.grain, title.grain.upper())
@@ -1139,11 +1170,7 @@ _SignatureSide = namedtuple("_SignatureSide", "heading inputs outputs")
 
 def _signature_block(names, sides):
     """The `Signature` section: the rows sub-labeled `in` and `out`, each a
-    wire's name and its carrier with the colons aligned, the carrier
-    continued under its own first character, and the short line above the
-    `out` rows; a bundle of wires that carry one object prints once. `sides`
-    is a sequence of `_SignatureSide`, one per direction on the stage card,
-    each under the word of its direction."""
+    wire's name and its carrier, with the short line above the `out` rows."""
     block = _CardBlock("signature", fixed=(max(len(WORDS["in"]), len(WORDS["out"])) + GAP,))
     for side in sides:
         if side.heading:
@@ -1171,31 +1198,78 @@ def _signature_block(names, sides):
     return block
 
 
+def _forward_readings(record):
+    """The `Forward interpretations` section of a forward piece: its reading on
+    population variables, `!var → !var`, and on measures, `!measure →
+    !measure`, each with its inputs and outputs. A builder reads the
+    variables `_variables_read` names; an operation, and a builder that
+    applies no law of motion, reads the coordinates of its measure wires."""
+    block = _CardBlock("forward-readings")
+    read = _variables_read(record) if isinstance(record, Composite) else ()
+    kind_of_map = getattr(record, "kind", None)
+    if kind_of_map == "ShockDraw":
+        shocks = ", ".join(record.title.identity.subjects)
+        maps = (f"Adjoin the realized draw of {shocks}.", "Extend by the declared shock law.")
+    elif kind_of_map == "PolicyInsertion":
+        maps = ("Evaluate the policy at each state.", "Take the joint law of state and control.")
+    elif kind_of_map == "Pushforward":
+        maps = ("Apply the law of motion to each realized input.", "Push the joint law forward.")
+    else:
+        maps = ("Compose the individual updates.", "Compose the measure operations.")
+    for kind, operation in zip(("!var", "!measure"), maps):
+        block.subheading(f"{kind} → {kind}")
+        block.row("map", operation)
+        for side, wires in (("in", record.inputs), ("out", record.outputs)):
+            if kind == "!var" and side == "in" and read:
+                block.row(side, tuple_text(tuple(wire_spelling(i) for i in read)))
+                continue
+            for wire in wires:
+                coordinates = tuple_text(tuple(wire_spelling(i) for i in wire.sort.coordinates))
+                if kind == "!measure":
+                    reading = f"{wire.name} on {coordinates}"
+                elif wire.identity.field:
+                    reading = f"{coordinates} on branch {wire.identity.field}"
+                else:
+                    reading = coordinates
+                block.row(side, reading)
+    return block
+
+
+def _variables_read(record):
+    """The variables a forward builder or a forward builders graph reads, in
+    order and each once: the arguments of the law of motion that each of its
+    pushforwards applies, its states, its shocks and the fixed inputs the law
+    reads, less the controls each builder is read at, which its policy gives,
+    and less the states an earlier pushforward of the record writes."""
+    parts = tuple(_records(record))
+    controls = {
+        item.identity
+        for part in parts
+        if isinstance(part, (Composite, OperatorCard))
+        for item in part.coordinate
+    }
+    found, written = [], set()
+    for part in parts:
+        if not (isinstance(part, OperatorCard) and part.kind == "Pushforward" and part.kernel):
+            continue
+        for law in part.kernel.denoted:
+            # the third component of a law's sort is its arguments in order
+            for identity in law.mathematical_type.sort[2]:
+                if identity not in controls | written and identity not in found:
+                    found.append(identity)
+        written.update(point for wire in part.outputs for point in wire.sort.coordinates)
+    return tuple(found)
+
+
 def _after(sign, document):
     """`document` after the sign that joins it to a name, `: ` or `= `, its
     continuation lines under its own first character."""
     return layout.concat(sign, " ", layout.nest(len(sign) + 1, document))
 
 
-def _typed_block(label, names, items):
-    """An `At` or `Where` section: one typed entry per line, the colons
-    aligned."""
-    block = _CardBlock(label)
-    for item in items:
-        name, document = _name_and_carrier(names, item)
-        block.row(name, _after(":", document) if document is not None else "")
-    return block
-
-
 def _defines_block(names, record):
-    """A definition card's object, typed, with its rule: `𝑢 : ℝ₊₊ → ℝ,  c ↦
-    c^(1 − ρ)/(1 − ρ)`; a set `Xm = ℝ₊₊`, and under a set marked
-    `!categories` its category map, `0 ↦ newborn, 1 ↦ old (categories
-    household_status)`; a distribution `ψ ~ LogNormal(…)` and, on the line
-    under it, its measure at the written parameters, `P_ψ = measure on ℝ
-    given by B ↦ …`; a derived parameter `h := 1/(1 − Γ/R)` and, on the line
-    under it, its value at the calibration, `= 52.0`; a parameter or a field
-    `ρ ∈ [1, ∞)`."""
+    """A definition card's object, typed, with its rule, as the rows of the
+    `Defines` section."""
     block = _CardBlock("defines")
     laws, defined = set(), set()
     for denoted in record.denoted:
@@ -1221,8 +1295,8 @@ def _defines_block(names, record):
             laws.add(identity)
         elif kind == "derived":
             # a derived parameter's definition is its first object, and its
-            # value at the calibration, on the line under it, its second
-            # (AMD-MT-003, build contract §5); the set its definition
+            # value at the calibration, on the line under it, its second;
+            # the set its definition
             # declares stands before the definition, as a parameter's set
             # stands before its value, and the reals, the set of a derived
             # parameter whose definition declares none, are not printed
@@ -1241,6 +1315,11 @@ def _defines_block(names, record):
             if held is not None and kind in ("parameter", "setting"):
                 head = layout.concat(head, ",  = ", names.rule(held))
             block.row(symbol, head)
+        elif kind in ("g", "G") and isinstance(held, S.Lambda):
+            # a kernel prints the lines its record's `math` prints: its
+            # signature and its rule, or its rule and where its arguments range
+            for document in kernel_documents(names, denoted):
+                block.row(document)
         else:
             carrier = _carrier_document(names, denoted)
             rule = names.rule(held)
@@ -1259,24 +1338,138 @@ def _defines_block(names, record):
     return block
 
 
+def kernel_documents(names, denoted):
+    """The printed lines of a kernel of a law of motion, a value aggregator
+    or a stated derivative, `denoted` its object, as documents under the
+    names `names`. Where every output has a declared set, two lines: its
+    signature, each argument named in its declared set and the feasibility
+    of its controls after a comma, `𝑔≻ : (m : Xm, c : ℝ₊₊) → Xa,  c ∈ Γ_c(m)`,
+    and its rule with its outputs on the left, `a = 𝑔≻(m, c) = m − c`; an
+    argument whose set no declaration gives stands without a set. Where an
+    output has no declared set, one line: the rule followed by the sets of
+    the arguments that have one and the feasibility of the controls,
+    `D_{m}V∼ = 𝐺_marginal≻(c) = 𝑑𝑢(c),  c ∈ ℝ₊₊`. An output without a name
+    of its own, whose name is the printed expression of the rule, stands on
+    no left side: `𝐺_value:1≺(V∼, k, ψ, ξ) = (Γ · ψ)^(1 − ρ) · V∼`."""
+    carrier, rule = denoted.mathematical_type.carrier, denoted.expression
+    body = rule.body
+    arguments = tuple(variable.identity.field for variable, _ in rule.bindings)
+    domain, conditions, bound = carrier.domain, (), ()
+    if isinstance(domain, T.Comprehension):
+        held = domain.bound.items if isinstance(domain.bound, T.Tuple) else (domain.bound,)
+        bound = tuple(item.symbol.name for item in held)
+        domain, conditions = domain.base, tuple(domain.conds)
+    several = len(arguments) != 1 and isinstance(domain, T.Product)
+    factors = domain.factors if several else (domain,)
+    # the conditions and the result set read the arguments by the names the
+    # kernel gives them, `(…)[d]` of a law whose label is the argument d
+    coordinates = denoted.mathematical_type.sort[2]
+    extra = tuple(zip(bound, arguments)) + tuple(
+        (key, name) for key, name in zip(coordinates, arguments) if isinstance(key, Identity)
+    )
+    declared = tuple(
+        (argument, names.document(factor, extra))
+        for argument, factor in zip(arguments, factors)
+        if not _leaves_a_set_undeclared(factor)
+    )
+    sets = dict(declared)
+    held_conditions = tuple(names.document(condition, extra) for condition in conditions)
+    value = names.document(body)
+    # the rule breaks before the call where its outputs leave no room, within
+    # the call where it does not fit, and before the body where the call
+    # leaves no room; a kernel of no argument is its value, written by its
+    # name alone, `𝐺_marginal≻ = 0`
+    called = (
+        (
+            f"{denoted.symbol}(",
+            layout.align(_joined_by_commas(tuple(layout.text(name) for name in arguments))),
+            ") =",
+        )
+        if arguments
+        else (f"{denoted.symbol} =",)
+    )
+    if len(denoted.outputs) == 1 and denoted.outputs[0] == layout.flat(value):
+        rule_parts = [layout.concat(*called)]
+    else:
+        rule_parts = [
+            tuple_text(denoted.outputs),
+            layout.group(layout.nest(2, layout.line(), layout.concat("= ", *called))),
+        ]
+    rule_parts.append(layout.group(layout.nest(2, layout.line(), value)))
+    if _leaves_a_set_undeclared(carrier.codomain):
+        # the classical form, the rule and then where its arguments range
+        ranges = tuple(
+            layout.concat(argument, " ∈ ", sets[argument])
+            for argument in arguments
+            if argument in sets
+        ) + held_conditions
+        if ranges:
+            rule_parts.extend(
+                (",", layout.group(layout.nest(2, layout.line("  "), _joined_by_commas(ranges))))
+            )
+        return (layout.concat(*rule_parts),)
+    named = tuple(
+        layout.concat(argument, " : ", sets[argument])
+        if argument in sets
+        else layout.text(argument)
+        for argument in arguments
+    )
+    parts = [denoted.symbol, " : (", layout.align(_joined_by_commas(named)), ")"]
+    codomain = names.document(carrier.codomain, extra)
+    parts.append(layout.group(layout.nest(2, layout.line(), "→ ", codomain)))
+    for held in held_conditions:
+        parts.extend((",", layout.group(layout.nest(2, layout.line("  "), held))))
+    return (layout.concat(*parts), layout.concat(*rule_parts))
+
+
+def kernel_text(denoted):
+    """The lines of `kernel_documents` as text, each on one line, the
+    identities named as a card that cites no other object names them: the
+    `math` of a `Kernel`."""
+    lines = kernel_documents(_Names(None), denoted)
+    return "\n".join(layout.flat(document) for document in lines)
+
+
+def _joined_by_commas(documents):
+    """`documents` after one another, a comma and a possible break between
+    two of them."""
+    parts = []
+    for place, document in enumerate(documents):
+        if place:
+            parts.extend((",", layout.line()))
+        parts.append(document)
+    return layout.group(*parts)
+
+
+def _leaves_a_set_undeclared(term):
+    """Whether `term`, a type or a part of one, holds a set that no
+    declaration gives, which the package holds as `Unresolved`."""
+    if isinstance(term, S.Unresolved):
+        return True
+    if isinstance(term, (tuple, list)):
+        return any(_leaves_a_set_undeclared(item) for item in term)
+    if dataclasses.is_dataclass(term) and not isinstance(term, type):
+        return any(
+            _leaves_a_set_undeclared(getattr(term, field.name))
+            for field in dataclasses.fields(term)
+        )
+    return False
+
+
 def _at_block(names, record):
     """The `At` section, the policy a decision builder is at: the `Denoted`
-    records under a builder's `at`, typed as the policy builder types it; a
-    piece's card and the stage card print none."""
-    return _typed_block("at", names, record.at if isinstance(record, Composite) else ())
+    records under a builder's `at`, typed as the policy builder types it."""
+    items = record.at if isinstance(record, Composite) else ()
+    block = _CardBlock("at")
+    for item in items:
+        name, document = _name_and_carrier(names, item, policy=True)
+        block.row(name, _after(":", document) if document is not None else "")
+    return block
 
 
 def _where_block(names, record, written):
-    """The `Where` section, the local abbreviations a card introduces: the
-    records under `where`, one line each. A `Denoted` alias is typed with its
-    defining relation at the point, `𝑔_keep≻ : ℝ₊₊ × ℝ₊₊ → ℝ₊₊ × ℝ₊₊,
-    𝑔_keep≻(m_f, m_h) = 𝑔≻(m_f, m_h, keep)`, and printed only where a line
-    of the card writes it, that is where its name stands in `written`, the
-    lines of the card's other sections, so that an alias the record holds
-    and no line reads is not printed. A `Rule` is printed by its
-    statement, the outputs of a law of motion `(a, h, z) = 𝑔≻(m, z_d, c,
-    h_choice)`, wherever a rule of the card reads a name it defines; on the
-    stage card those of every builder, each once."""
+    """The `Where` section, the local abbreviations a card introduces: each
+    record under `where` whose name stands in `written`, one line each."""
     block = _CardBlock("where")
     parts = _records(record) if isinstance(record, StageDenotation) else (record,)
     seen = set()
@@ -1323,10 +1516,8 @@ def _declared(record):
 
 
 def _declared_block(names, record):
-    """The `Declared` section, the line marked `!doc` as a condition on the
-    constructed output: the statement of each `Declared` the builder holds
-    under `doc`, one per row, no status word; its source line stands in the
-    footer's `Source` section."""
+    """The `Declared` section: the statement of each `Declared` the builder
+    holds under `doc`, one per row, no status word."""
     block = _CardBlock("declared")
     for declared in _declared(record):
         block.row(names.document(declared.statement))
@@ -1343,13 +1534,8 @@ def _rule_block(names, record):
 
 
 def _piece_rules(names, record, omitted=()):
-    """The rules of a piece, each once: the rules held on its outputs; an
-    output made of authored residual lines as those lines, `r₁ = …`; the
-    mapping of an output that carries no name; and a solve's unnamed input as
-    the residual lines it is made from, after the head the output's rule
-    gives. A piece's card prints them under `Rule`, and a builder's card
-    under the piece's entry of `Operations`. The rules `omitted` holds,
-    `Rule` records, are left out (`rule_rows`)."""
+    """The rules of a piece less those `omitted` holds, each once: the rules,
+    residual lines or mapping of each output, then each input's residuals."""
     made, seen = [], set()
 
     def put(document):
@@ -1359,22 +1545,22 @@ def _piece_rules(names, record, omitted=()):
             made.append(document)
 
     for wire in getattr(record, "outputs", ()):
-        for document in _rule_documents(names, wire, omitted):
+        for document in _rule_lines(names, tuple(r for r in wire.rules if r not in omitted), wire):
             put(document)
         if wire.residuals:
-            for document in _residual_documents(names, wire):
+            for document in _rule_lines(names, wire.residuals):
                 put(document)
         elif not wire.rules and not _named(wire) and wire.expression is not None:
             put(names.document(wire.expression))
     for wire in getattr(record, "inputs", ()):
-        for document in _residual_documents(names, wire):
+        for document in _rule_lines(names, wire.residuals):
             put(document)
     return made
 
 
 def _typed_outputs(names, record):
     """The outputs of a piece as its signature types them, a bundle of wires
-    that carry one object once: `𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)`."""
+    that carry one object once: `𝑐∼ : (m_d : Xm) → ℝ₊₊,  𝑐∼(m_d) ∈ Γ(m_d)`."""
     made, seen = [], set()
     for wire in getattr(record, "outputs", ()):
         name, carrier = _name_and_carrier(names, wire, together=True)
@@ -1386,18 +1572,15 @@ def _typed_outputs(names, record):
     return made
 
 
-def _rule_lines(names, rules):
-    """The lines of a sequence of `Rule` records: each rule's statement, a
-    membership in a set of maps as `_typed_membership` prints it, a
-    conjunction of relations as `_conjunction_document` prints it, a
-    property after its label, `optimality.euler: 𝑑𝑢(𝑐(m_d)) = …`, the
-    statement continued under its own first character; with the image it
-    holds on as a region note, `on 𝑚_d≻(Xa)`, at the right margin where the
-    rule's last line leaves room for it and under the rule otherwise, and
-    each clause it is read under on a line of its own after `where`."""
+def _rule_lines(names, rules, wire=None):
+    """The lines of the `Rule` records `rules`: each statement after its label,
+    with the region it holds on, and each clause after `where`. A typing of
+    the function that `wire` carries, the rule of its Evaluation, names the
+    arguments the wire's own signature names."""
+    arguments = _signature_arguments(wire) if wire is not None else None
     made = []
     for rule in rules:
-        document = _typed_membership(names, rule.statement)
+        document = _typed_membership(names, rule.statement, arguments)
         if document is None:
             document = _conjunction_document(names, rule.statement)
         if document is None:
@@ -1405,7 +1588,7 @@ def _rule_lines(names, rules):
         if rule.label is not None:
             document = layout.concat(f"{rule.label}: ", layout.align(document))
         if rule.on is not None:
-            document = layout.concat(document, layout.margin("on " + names.text(rule.on)))
+            document = layout.concat(document, layout.margin(_region_text(names, rule.on)))
         made.append(document)
         for clause in rule.where:
             made.append(layout.concat("where ", names.document(clause)))
@@ -1418,16 +1601,8 @@ _RELATION_FORMS = (Compare, Complementarity, Member, IsInteger, Not)
 
 
 def _conjunction_document(names, statement):
-    """A rule's statement that is a conjunction of relations, nested on the
-    left, printed on one line where it fits and otherwise with each later
-    member on a line of its own at the rule's column, after `∧ `, as
-    `card-redesign.md` §3 draws the two clauses of the pension worker's
-    rule: `𝑑𝑢(𝑐) = β · 𝑑𝑉_f≻(y_f, y_p) ⟂ y_f ≥ 0` over `∧ 𝑑𝑢(𝑐) = …`. A
-    member broken over lines continues two columns past the rule's column,
-    so that a later member continues under its own first character. None
-    for a statement of any other form, or with a member that is no
-    relation, whose conjunction `format_document` prints with the
-    parentheses it needs."""
+    """A rule's statement that is a conjunction of relations, on one line where
+    it fits and otherwise each later member on a line after `∧ `; else None."""
     members, held = [], statement
     while isinstance(held, And):
         members.insert(0, held.right)
@@ -1441,48 +1616,34 @@ def _conjunction_document(names, statement):
     return layout.group(*parts)
 
 
-def _typed_membership(names, statement):
-    """A statement that functions lie in a set of maps with their
-    feasibility, `𝑐 ∈ (Xm → ℝ₊₊) ∧ 𝑐(m_d) ∈ Γ(m_d)` (the rule of an
-    Evaluation, the identity into the declared carrier), printed as the card
-    prints a declared carrier: the membership as the functions' type, on one
-    line with the feasibility after a comma, `𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈
-    Γ(m_d)`, and where that does not fit, the feasibility conditions together
-    on the next line where they fit (`_carrier_document`); None for a
-    statement of any other form (`typed_expressions.membership_parts`)."""
+def _region_text(names, region):
+    """The region of a rule after its word: a set or the membership of a point
+    after `on`, and the statements of a conjunction locating the point after
+    `at`, separated by commas, `at m = 𝑚≻(a), a ∈ Xa`."""
+    if not isinstance(region, And):
+        return WORDS["region-on"] + " " + names.text(region)
+    members = []
+    while isinstance(region, And):
+        members.insert(0, region.right)
+        region = region.left
+    members.insert(0, region)
+    return WORDS["region-at"] + " " + ", ".join(names.text(member) for member in members)
+
+
+def _typed_membership(names, statement, arguments=None):
+    """A statement that functions lie in a set of maps with their feasibility,
+    printed as the functions' type and conditions after a comma, the
+    arguments `arguments` names named in the domain; else None."""
     parts = S.membership_parts(statement)
     if parts is None:
         return None
     typed = layout.concat(names.document(parts.subject), " : ")
-    if not parts.conditions:
-        return layout.concat(typed, layout.group(names.document(parts.base)))
-    conditions = []
-    for condition in parts.conditions:
-        if conditions:
-            conditions.extend((",", layout.line("  ")))
-        conditions.append(names.document(condition))
     return layout.concat(
         typed,
-        layout.group(
-            names.document(parts.base), ",", layout.line("  "), layout.group(*conditions)
+        _set_with_conditions(
+            names, parts.base, parts.conditions, together=True, arguments=arguments
         ),
     )
-
-
-def _rule_documents(names, wire, omitted=()):
-    """The rules the operation that writes `wire` declares on it, as the
-    record holds them under `Wire.rules`, which a piece's `Rule` section and
-    its entry of `Operations` print, less the `Rule` records `omitted`
-    holds."""
-    return _rule_lines(names, tuple(rule for rule in wire.rules if rule not in omitted))
-
-
-def _residual_documents(names, wire):
-    """The residual lines of an unnamed wire made from authored lines, as the
-    record holds them under `Wire.residuals`, `r₁ = …`: on the output of the
-    Aggregation that forms them and on the input of the solve that reads
-    them."""
-    return _rule_lines(names, wire.residuals)
 
 
 def _output_documents(names, wire):
@@ -1544,9 +1705,8 @@ class _OperationRows:
             )
 
     def _add(self, record, column, depth, inputs):
-        """The entries of the pieces of `record` in order, their keys two
-        columns in at each `depth`: a primitive's entry numbered, a
-        sub-builder's entries beneath its own where the card opens it."""
+        """The entries of the pieces of `record` in order: a primitive's entry
+        numbered, a sub-builder's entries beneath its own where opened."""
         for piece in getattr(record, "pieces", ()):
             child = piece.record
             composite = bool(getattr(child, "pieces", ())) and self.opened
@@ -1568,8 +1728,7 @@ class _OperationRows:
 
     def _reads(self, child, inputs):
         """What an entry reads: a builder input or an earlier output by its
-        name, an unnamed one by the number of the entry that wrote it,
-        `(1)`."""
+        name, an unnamed one by the number of the entry that wrote it."""
         found = []
         for wire in getattr(child, "inputs", ()):
             if _named(wire) or wire.identity in inputs:
@@ -1594,17 +1753,8 @@ class _OperationRows:
         return made
 
     def _rules(self, child, composite=False):
-        """The rule lines of an entry: what its piece's own card prints under
-        `Rule` (`_piece_rules`), each rule once on the card, at the operation
-        that forms it, so that an Evaluation, whose outputs carry the rules of
-        the operation it names, repeats none, and a builder or a sub-builder
-        opened on the card prints only the rules none of its pieces holds; an
-        operation or a builder left with no line prints its outputs as its
-        signature types them, an Evaluation the declared carrier with its
-        feasibility, `𝑐 : Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)`. An authored piece of an
-        initial diagram holds no rule and prints none, and nor does a builder
-        on the stage card, where the section is not opened: its rules stand
-        on its own card."""
+        """The rule lines of an entry in an opened section: its piece's rules,
+        each once, else an operation's or a builder's typed outputs."""
         if not self.opened:
             return []
         inner = set()
@@ -1614,6 +1764,8 @@ class _OperationRows:
         made = []
         for document in _piece_rules(self.names, child):
             text = layout.flat(document)
+            # each rule once on the card, so that an Evaluation, whose outputs
+            # carry the rules of the operation it names, repeats none
             if text not in self.printed and text not in inner:
                 self.printed.add(text)
                 made.append(document)
@@ -1660,15 +1812,13 @@ class _OperationRows:
 
 def _entry_column(entry, width):
     """The column at which an entry's key, its `in:`, its short line and its
-    `rule:` stand: after its number, right-aligned in a column `width` wide,
-    and two spaces, and two columns in at each depth."""
+    `rule:` stand, after its number column and two columns in at each depth."""
     return entry.column + (width + GAP if width else 0) + GAP * entry.depth
 
 
 def _entry_lines(entry, width, end):
-    """The lines of one entry of `Operations`: its number and its key; then,
-    at the key's column, its `in:` and `out:` line, and, where it has rule
-    lines, its short line, ending at column `end`, and its rule lines."""
+    """The lines of one entry of `Operations`: its number and key, its `in:`
+    and `out:` line, then its short line and rule lines where it has rules."""
     at = _entry_column(entry, width)
     number = f"{entry.number:>{width}}" + " " * GAP if width else ""
     lines = [(" " * entry.column + number + " " * (GAP * entry.depth) + entry.key).rstrip()]
@@ -1680,14 +1830,8 @@ def _entry_lines(entry, width, end):
 
 
 def _in_out_lines(at, reads, writes):
-    """The `in:` and `out:` line of an entry whose key stands at column `at`:
-    what it reads after `in:`, and `out:` at column 40, on the same line where
-    the inputs end by column 38 and on a line of its own otherwise, so that
-    the outputs of a card stand in one column. Each list stands on one line
-    where it fits and breaks after every comma otherwise, its items under the
-    first. An output wider than the room after `out:` at column 40, a mapping
-    written in full, stands on the line after the inputs with `out:` at the
-    key's column, so that it has the width of the card."""
+    """The `in:` and `out:` line of an entry whose key stands at column `at`;
+    `out:` stands at `OUT_COLUMN` where the outputs fit after it."""
     inputs = _labeled_list(at, WORDS["in-label"], reads)
     outputs = _labeled_list(OUT_COLUMN, WORDS["out-label"], writes)
     room = layout.WIDTH - OUT_COLUMN - len(WORDS["out-label"]) - 1
@@ -1701,9 +1845,8 @@ def _in_out_lines(at, reads, writes):
 
 
 def _labeled_list(at, label, items):
-    """`label` at column `at`, then the items after one space, `𝑐≻, 𝑚_d≻`,
-    on one line where they fit and one to a line otherwise, each under the
-    first."""
+    """`label` at column `at`, then the items after one space, on one line
+    where they fit and one to a line otherwise, each under the first."""
     parts = []
     for place, item in enumerate(items):
         if place:
@@ -1715,9 +1858,7 @@ def _labeled_list(at, label, items):
 
 def _labeled_rules(at, documents):
     """The rule lines of an entry whose key stands at column `at`: `rule:` and
-    the first rule, each further rule on a line of its own under the first
-    rule's first character, every rule continued under its own first
-    character, and no deeper than `DEPTH` columns past it."""
+    the first rule, each further rule on a line of its own under the first."""
     label = WORDS["rule-label"] + " "
     column = at + len(label)
     lines = []
@@ -1732,10 +1873,8 @@ def _labeled_rules(at, documents):
 
 
 def _conditions_block(names, record):
-    """The `Conditions` section: one line per condition, its term, the owning
-    piece named on a builder's or the stage's card; the declared statement,
-    which stands under `Declared`, is no condition of the section, so that no
-    condition is printed twice."""
+    """The `Conditions` section: one line per condition not under `Declared`,
+    its term, the owning piece named on a builder's or the stage's card."""
     block = _CardBlock("conditions")
     declared = {names.text(item.statement) for item in _declared(record)}
     if isinstance(record, (Composite, StageDenotation)):
@@ -1765,10 +1904,10 @@ def _condition_key(names, condition):
 
 def _condition_document(names, condition):
     """The printed condition: its term, or, for a condition a bound method
-    requires, its name, its sentence and its status, broken at the spaces
-    where it does not fit (specification 0.6 §4.1)."""
+    requires, its name, its sentence and its status."""
     if condition.predicate is not None:
         return names.document(condition.predicate)
+    # broken at the spaces where it does not fit
     words = f"{condition.condition}: {condition.explanation}   [{condition.status}]".split(" ")
     parts = [words[0]]
     for word in words[1:]:
@@ -1778,8 +1917,7 @@ def _condition_document(names, condition):
 
 def _own_conditions(record):
     """The conditions a record holds as terms, and those a bound method
-    requires, which print by their names; any other condition without a term
-    is no condition of the card."""
+    requires, which print by their names."""
     return tuple(
         condition
         for condition in getattr(record, "conditions", ())
@@ -1789,10 +1927,7 @@ def _own_conditions(record):
 
 def _conditions_with_owners(names, record, *, whole_names=False):
     """Every condition of a composite once, with the piece that owns it: the
-    deepest piece holding it, named by its key where it stands directly in the
-    card's record, and by its whole name, the spelling of its identity, where
-    it stands deeper or on the stage card; a condition no piece holds by its
-    first subject."""
+    deepest piece holding it, else the owner `_owner_of` names."""
     found, seen = [], set()
 
     def walk(part, nested):
@@ -1823,9 +1958,7 @@ def _conditions_with_owners(names, record, *, whole_names=False):
 
 def _owner_of(names, condition):
     """The owner of a condition no piece of the card holds, from its first
-    subject: a definition by its symbol, `𝑢`; a function, a choice or a field
-    of the file by its name; anything else, a line or the result of an
-    operation, by the spelling of its identity."""
+    subject: a definition by its symbol, else by its name or its identity."""
     subject = condition.entries[0] if condition.entries else ""
     if not isinstance(subject, Identity):
         return str(subject)
@@ -1852,10 +1985,8 @@ _MethodDocuments = namedtuple("_MethodDocuments", "method options")
 
 
 def _method_documents(method):
-    """The `Method` row, the components as the clause writes them on one
-    line, with the place at the margin, and the `Options` rows,
-    `name = value`, one per pair the clause's `options` holds, as a
-    `_MethodDocuments`."""
+    """The `Method` row, the clause as written with the place at the margin,
+    and the `Options` rows, `name = value`, one per pair of `options`."""
     document = layout.text(method.written or "none")
     if method.address:
         document = layout.concat(document, layout.margin(str(method.address)))
@@ -1867,23 +1998,12 @@ def _method_documents(method):
 
 
 def _source_blocks(record):
-    """The `Source` sections, excerpts of the files the card rests on: the
-    file named once in a section's heading, `Source  cons.bl`, then each
-    authored line the card quotes from it, its line number and the line as
-    the file writes it. Where the lines stand in several files, each file has
-    a section of its own, the stage file's first (`_quoted`), and the lines
-    of every section stand in one column. The annotation `:: [id=…]` stands
-    in one column two spaces after the longest statement where every
-    annotation then ends within the width, and otherwise every annotation
-    stands on the line after its statement, two columns in, as the
-    continuation of a statement wider than the width does. A line with no
-    position is labeled by its address, and where such a line stands among
-    the lines of several files, one section labels each line by its file's
-    name with the number, `cons.bl:32`."""
+    """The `Source` sections, excerpts of the files the card rests on: each
+    line the card quotes, as the file writes it, after its position."""
     statements = _quoted(record)
-    files = list(dict.fromkeys(_file_name(item) for item in statements if item.position))
+    files = list(dict.fromkeys(_file_name(item.position) for item in statements if item.position))
     by_file = len(files) > 1 and all(
-        item.position and _line_number(item) is not None for item in statements
+        item.position and _line_number(item.position) is not None for item in statements
     )
     if by_file:
         blocks = {
@@ -1908,29 +2028,27 @@ def _source_blocks(record):
     for item, position, (head, tail) in zip(statements, positions, split):
         lines = _authored_lines(head, tail, statement_at, annotation_at)
         lines[0] = " " * INDENT + position + lines[0][INDENT + len(position) :]
-        block = blocks[_file_name(item) if by_file else None]
+        block = blocks[_file_name(item.position) if by_file else None]
         for line in lines:
             block.row(layout.text(line[INDENT:]))
     return list(blocks.values())
 
 
 def _quoted(record):
-    """The authored lines the `Source` section quotes, in its order: the
-    lines the record rests on (`_statements`), by line number where every
-    one of them holds one, and as held otherwise. Where they stand in more
-    than one file, the lines of the stage file the record names come first,
-    then those of each other file in the order the record holds them, each
-    file's lines by number."""
+    """The authored lines the `Source` section quotes: as held where any lacks
+    a line number, else by file, the stage file's first, then by number."""
     statements = list(_statements(record))
-    numbered = [(_line_number(item), place, item) for place, item in enumerate(statements)]
+    numbered = [
+        (_line_number(item.position), place, item) for place, item in enumerate(statements)
+    ]
     if all(number is not None for number, _, _ in numbered):
         own = PurePosixPath(str(getattr(record, "source", "") or "")).name
-        files = list(dict.fromkeys(_file_name(item) for item in statements))
+        files = list(dict.fromkeys(_file_name(item.position) for item in statements))
         rank = {name: (name != own, place) for place, name in enumerate(files)}
         statements = [
             item
             for _, _, item in sorted(
-                numbered, key=lambda entry: (rank[_file_name(entry[2])], *entry[:2])
+                numbered, key=lambda entry: (rank[_file_name(entry[2].position)], *entry[:2])
             )
         ]
     return statements
@@ -1946,12 +2064,8 @@ def _split_annotation(text):
 
 
 def _authored_lines(head, tail, at, annotation_at=None):
-    """The lines of one authored statement standing at column `at`: the
-    statement, broken at a run of spaces where it is wider than the width,
-    each continuation two columns in; its annotation `tail` at column
-    `annotation_at` on the statement's line where one is given and the
-    statement fits on that line, and otherwise on the lines after the
-    statement, two columns in."""
+    """The lines of one authored statement `head` standing at column `at` and
+    of its annotation `tail`, each continuation two columns in."""
     first, *rest = _segments(head, layout.WIDTH - at, layout.WIDTH - at - GAP)
     lines = [" " * at + first] + [" " * (at + GAP) + segment for segment in rest]
     if not tail:
@@ -1965,9 +2079,8 @@ def _authored_lines(head, tail, at, annotation_at=None):
 
 
 def _statements(record):
-    """The authored lines a record rests on, as held: a piece's own line where
-    it has one, the lines its kernel cites otherwise; a builder's block's
-    lines from its pieces; a stage's from its builders; a definition's own."""
+    """The authored lines a record rests on, as held: a definition's own, a
+    piece's from its kernel, a builder's or a stage's from its parts."""
     identity = getattr(getattr(record, "title", None), "identity", None)
     found = []
 
@@ -2012,22 +2125,20 @@ def _statements(record):
     return tuple(found)
 
 
-def _line_number(statement):
-    _, separator, location = statement.position.rpartition(":")
+def _line_number(position):
+    _, separator, location = position.rpartition(":")
     return int(location) if separator and location.isdigit() else None
 
 
-def _file_name(statement):
-    """The name of the file a positioned statement stands in, `cons.bl`."""
-    path, separator, _ = statement.position.rpartition(":")
-    return PurePosixPath(path if separator else statement.position).name
+def _file_name(position):
+    """The name of the file a statement's position names, `cons.bl`."""
+    path, separator, _ = position.rpartition(":")
+    return PurePosixPath(path if separator else position).name
 
 
 def _position_text(statement, one_file=True):
-    """The label of an authored line in the `Source` section: its line
-    number, `32`, where the card's lines stand in one file, and the file's
-    name with it, `cons.bl:32`, where they stand in several; the address word
-    of a line that has no position."""
+    """The label of an authored line in the `Source` section: its line number,
+    with its file's name unless `one_file`."""
     if not statement.position:
         return str(statement.address)
     path, separator, location = statement.position.rpartition(":")
@@ -2038,12 +2149,7 @@ def _position_text(statement, one_file=True):
 
 def _segments(text, first, rest):
     """An authored line in pieces no wider than `first` and then `rest`
-    columns, broken at a run of spaces (`_space_cut`), the run dropped at the
-    break as the `Source` section drops it before `::`; a line that fits is
-    one piece. A run of characters with no space in it is broken before an
-    operator sign or after a comma, and at the width where it has neither, so
-    that no quoted line stands over the width and no character is dropped:
-    nothing is abbreviated."""
+    columns, broken at a run of spaces (`_space_cut`), else by `_run_cut`."""
     lines = text.split("\n")
     if len(lines) > 1:
         # an authored line that holds a newline is laid out line by line
@@ -2070,10 +2176,7 @@ def _segments(text, first, rest):
 
 def _space_cut(text, width):
     """The place of the last space among the first `width + 1` characters of
-    an authored line that stands inside no argument list of an application,
-    `𝑢(c, h_choice)`, so that a broken line keeps each application whole where
-    it can, and of the last space among them otherwise; 0 where there is
-    none."""
+    `text` outside an argument list, else of the last space, else 0."""
     last = outside = 0
     # for each bracket open at the place, whether it opens an argument list
     opened = []
@@ -2090,8 +2193,7 @@ def _space_cut(text, width):
 
 def _run_cut(run, width):
     """The column at which a run of characters wider than `width` is broken:
-    before the last sign `+`, `*`, `^` or `/` within the width, after the
-    last comma within it otherwise, and at the width where it has neither."""
+    before its last sign, else after its last comma, else at the width."""
     signs = [place for place in range(1, width + 1) if run[place] in "+*^/"]
     if signs:
         return signs[-1]
@@ -2102,15 +2204,8 @@ def _run_cut(run, width):
 
 
 def _definitions_block(names, record, written):
-    """The `Definitions referenced` section: every name the card writes
-    above its footer (`written`, the lines of its title and body) that the
-    definitions hold, with the key that answers it, and no other, in the
-    order the record holds them, which is the order of the stage's
-    definitions table, the file's order of declaration, an object a block
-    file defines followed by that file's name and the line of its definition,
-    `cons_egm.bl:3`; a definition's card does not list the object it
-    defines. The names stand in a column at least `NAME_WIDTH` wide, so that
-    the keys of short names stand at one column on every card."""
+    """The `Definitions referenced` section: every name in `written` that the
+    definitions hold and the card does not define, with its key."""
     block = _CardBlock("definitions", least=(NAME_WIDTH,))
     own = {denoted.identity for denoted in getattr(record, "denoted", ())}
     for name, denoted in names.written_in(written, own):
@@ -2122,9 +2217,7 @@ def _definitions_block(names, record, written):
 
 def _file_block(record):
     """The `File` section of the stage card: the stage file the record was
-    elaborated from, where it holds one. A path wider than the card breaks
-    after a `/`, as `sheets.PathLine` breaks the same path in the subtitle of
-    the stage's description."""
+    elaborated from, where it holds one."""
     block = _CardBlock("file")
     if getattr(record, "source", ""):
         parts = record.source.split("/")
@@ -2137,35 +2230,30 @@ def _file_block(record):
 
 
 def _perches_block(record):
-    """The perch marks a stage card writes: `≺  arrival, written [<]`."""
+    """The perch marks a stage card writes, one row for each perch of its
+    wires: `≺  arrival, written [<]` and `∼  decision, written bare or
+    [~]`."""
     perches = []
     for part in _records(record):
         for wire in tuple(getattr(part, "inputs", ())) + tuple(getattr(part, "outputs", ())):
             perch = getattr(wire.identity, "perch", None)
-            if WRITTEN_MARK.get(perch) and perch not in perches:
+            if perch in PERCH_MARK and perch not in perches:
                 perches.append(perch)
     block = _CardBlock("perches")
-    for perch in sorted(perches, key=("arvl", "cntn").index):
-        block.row(PERCH_MARK[perch], f"{PERCH_WORD[perch]}, written {WRITTEN_MARK[perch]}")
-    block.row("", WORDS["unmarked"])
+    for perch in sorted(perches, key=PERCHES.index):
+        written = spelled_name("", perch) or f"{WORDS['bare-or']} {WRITTEN_MARK[perch]}"
+        block.row(PERCH_MARK[perch], f"{PERCH_WORD[perch]}, written {written}")
     return block
 
 
 def _appendix_block():
-    """The `Appendix` section of the stage card: the appendix of the
-    language's specification that gives the meaning of a stage, by name and
-    path."""
+    """The `Appendix` section of the stage card: the appendix of the language's
+    specification that gives the meaning of a stage, by name and path."""
     return (
         _CardBlock("appendix")
         .row(layout.text(WORDS["appendix-name"]))
         .row(layout.text(WORDS["appendix-path"]))
     )
-
-
-def _blocks(blocks, end=0):
-    """The lines of each section that has content, in order, its short lines
-    ending at column `end`."""
-    return [block.lines(end) for block in blocks if block]
 
 
 def _laid(blocks, end=0):
@@ -2195,9 +2283,8 @@ DEPTH = 20
 
 
 def _column_starts(columns, *, at=INDENT, least=(), fixed=()):
-    """The start column of each column of a table, the last column open:
-    every other column is sized to its longest entry plus two, not narrower
-    than its least width, or to its fixed width where one is given."""
+    """The start column of each column of a table: every column but the last
+    sized to its longest entry plus two, at least `least`, or to `fixed`."""
     starts, column = [], at
     for place, entries in enumerate(columns):
         starts.append(column)
@@ -2214,9 +2301,7 @@ def _column_starts(columns, *, at=INDENT, least=(), fixed=()):
 
 def _columns(rows):
     """The cells of each column of a table that a further cell follows on
-    their row: a row's last cell is open and sizes no column, so that a rule
-    standing alone on a `Where` row leaves the column of names to the
-    names."""
+    their row: a row's last cell is open and sizes no column."""
     width = max((len(row) for row in rows), default=0)
     return [[row[place] for row in rows if place + 1 < len(row)] for place in range(width)]
 
@@ -2283,9 +2368,8 @@ class _CardBlock:
         return any(isinstance(row, _Row) for row in self.rows)
 
     def _starts(self):
-        """The start column of each column: the rows two columns in, and four
-        where a sub-heading stands among them; the expression a wide row holds
-        in place of a name sizes no column."""
+        """The start column of each column, the rows two columns in, or four
+        where a sub-heading stands among them."""
         at = INDENT + (GAP if any(isinstance(row, _Heading) for row in self.rows) else 0)
         sized = [
             row.cells[:-2] + ("", row.cells[-1]) if row.wide else row.cells
@@ -2295,9 +2379,8 @@ class _CardBlock:
         return _column_starts(_columns(sized), at=at, least=self.least, fixed=self.fixed)
 
     def _row_lines(self, row, starts):
-        """The lines of one row within the width (`_fitted_row`); a wide
-        row's last cell on the line after its name, at the last column where
-        it fits there."""
+        """The lines of one row within the width; a wide row's last cell on the
+        line after its name, at the last column where it fits there."""
         cells = row.cells
         if not row.wide:
             return _fitted_row(cells, starts)
@@ -2339,12 +2422,8 @@ class _CardBlock:
 
 
 def _fitted_row(cells, starts):
-    """The lines of one row within the width: the row as `_rendered_row` lays
-    it out, and its last cell on the lines after the others (`_below`) where
-    a line of the row would pass the width, or where the row would break the
-    argument list of an application that stays whole under the row; the
-    others print no line where they hold no text, as on the row of a set's
-    category map (`_defines_block`)."""
+    """The lines of one row within the width: its last cell `_below` where a
+    line passes the width or breaks an application `_below` keeps whole."""
     lines = _rendered_row(cells, starts)
     if len(cells) < 2:
         return lines
@@ -2375,22 +2454,19 @@ def _breaks_an_application(lines):
 
 def _opens_arguments(text, place):
     """Whether the bracket at `place` of a printed or authored line opens the
-    argument list of an application: a `(` directly after a name,
-    `𝑢(c)`."""
+    argument list of an application: a `(` directly after a name."""
     return text[place] == "(" and place > 0 and bool(re.match(_NAME_CHARACTER, text[place - 1]))
 
 
 def _below(cells, starts):
     """The lines of a row's last cell standing under the row, two columns in
-    from the cell before it, so that a row wider than the card keeps the
-    width."""
+    from the cell before it."""
     return _rendered_row((cells[-1],), [starts[len(cells) - 2] + GAP])
 
 
 def _rendered_row(cells, starts):
     """The lines of one row: every cell but the last as text at its column,
-    the last as a document nested at its column, so that a break continues
-    under it, and no deeper than `DEPTH` columns past it."""
+    the last as a document nested at its column."""
     parts, column = [], 0
     for cell, start in zip(cells[:-1], starts):
         text = _cell_text(cell)
@@ -2406,13 +2482,8 @@ def _rendered_row(cells, starts):
 
 
 def _assemble(title, body, footer):
-    """The card: the title and the heavy line under it; the sections of the
-    body, a blank line between two; the light line across the card before
-    the sections of the footer where the card has a body, and the sections of
-    the footer, a blank line between two; and the heavy line closing it. A
-    card with no body prints no light line: the heavy line under its title
-    already stands above its footer, and two lines across the card would
-    stand one under the other."""
+    """The card: the title over a heavy line, the sections of the body, a light
+    line where a footer follows a body, the footer, a closing heavy line."""
     lines = list(title) + [layout.horizontal_line(layout.HEAVY)]
     for place, section in enumerate(body):
         if place:
@@ -2433,22 +2504,17 @@ def _assemble(title, body, footer):
 
 
 def _named(wire):
-    """Whether a wire prints by a name: a policy by its controls; an unnamed
-    input of a solve by the names of its residual lines; a function, a
-    choice, a measure, an alias or a field of the file by its name; a result
-    an Evaluation reads by the name that Evaluation gives it; any other
-    occurrence's result, and a function composed with the law of motion, by
-    its expression, as the `out:` line of an entry of `Operations` prints
-    them."""
-    if wire.controls or wire.residuals:
+    """Whether a wire prints by a name and not by its expression: a policy, a
+    solve's unnamed input, a result an Evaluation reads, or a file's object."""
+    if wire.controls or wire.residuals or _is_policy(wire):
         return True
     identity = wire.identity
     if not isinstance(identity, Identity):
         return False
     if identity.is_result:
         # a result an Evaluation reads carries the name that Evaluation gives
-        # it, and its rules state that name at the point, `𝑉` with
-        # `𝑉(m_d) = …`; any other result prints by its expression, an
+        # it, and its rules state that name at the point, `𝑉∼` with
+        # `𝑉∼(m_d) = …`; any other result prints by its expression, an
         # Expectation's whose rule states its own reference at the point,
         # `(2)(k_d) = E_{Ψ, θ}[…]`, among them
         return any(
@@ -2456,28 +2522,34 @@ def _named(wire):
         )
     if identity.mark is not None:
         return False
-    return identity.kind in ("function", "choice", "measure", "alias", "field")
+    return identity.kind in ("function", "choice", "measure", "alias", "field", "var")
 
 
-def _residual_names(names, wire):
-    """An unnamed input of a solve by the names of the residual lines it is
-    made from, `(r₁, r₂)`: each line under `Wire.residuals` is
-    the equation `rᵢ = …` whose left side names the residual."""
-    return tuple_text(tuple(names.text(rule.statement.left) for rule in wire.residuals))
+def _is_policy(wire):
+    """Whether a wire is the output of the policy builder's Evaluation, the
+    policy of its control, which a set of the control's policies names
+    (`controls`) or, where the row the Evaluation reads answers one function,
+    the name the record gives it, `𝑐∼`."""
+    sort = getattr(wire, "sort", None)
+    identity = getattr(wire, "identity", None)
+    return (
+        isinstance(identity, Identity)
+        and identity.kind == "Evaluation"
+        and identity.is_result
+        and getattr(sort, "role", None) == "control"
+    )
 
 
 def _wire_name(names, wire):
     """The name a wire prints by, or, for a wire that carries none, its
-    expression as held (the long form; `Operations` refers to it by the
-    number of the entry that writes it instead)."""
+    expression as held."""
     if wire.controls:
-        return _control_name(wire.controls)
+        return tuple_text(tuple(function_name(c.field, c.perch) for c in wire.controls))
     if wire.residuals:
-        return _residual_names(names, wire)
+        return tuple_text(tuple(names.text(rule.statement.left) for rule in wire.residuals))
     if _named(wire):
-        if wire.identity.kind == "measure" and wire.identity.mark == "with-distribution":
-            # an extension's output by the name its record holds, its input's
-            # name and its law, `μ⊗P_ν⊗P_{Ψ|ν}`
+        if wire.identity.kind == "measure" and wire.identity.mark in (None, "with-shock"):
+            # The record names the state coordinates or the extension by a law.
             return wire.name
         return _field_name(wire.identity, wire.name)
     if wire.expression is not None:
@@ -2485,35 +2557,89 @@ def _wire_name(names, wire):
     return wire.name
 
 
-def _carrier_document(names, item, bound_names=(), *, together=False):
+def _carrier_document(names, item, bound_names=(), *, together=False, policy=False):
     """The carrier of a wire or a denoted object as a document: a set of
-    policies as its type and its feasibility, `Xm → ℝ₊₊,  𝑐(m_d) ∈ Γ(m_d)`,
-    every other set as held. Where it does not fit on one line, each part
-    stands on a line of its own, or, with `together`, the type on the first
-    line and the feasibility conditions together on the next where they fit,
-    as the rule line of an entry of `Operations` prints a declared carrier."""
+    policies as its type and its feasibility, a declared name as its typing
+    (`printed_records.declared_typing`), a population variable as its map
+    from the population space and the perch it is known at, every other set
+    as held."""
     carrier = getattr(getattr(item, "mathematical_type", None), "carrier", None)
     if carrier is None:
         return None
+    kind = getattr(getattr(item, "identity", None), "kind", None)
+    if isinstance(item, Wire) and kind == "field" and item.sort is not None:
+        return layout.text(declared_typing(item))
+    if isinstance(item, Wire) and kind == "var" and item.sort.perch in PERCH_WORD:
+        known = WORDS["known-at"].format(perch=PERCH_WORD[item.sort.perch])
+        return layout.group(names.document(carrier), ",", layout.line("  "), known)
     variables, base, conditions = S.policy_set_parts(carrier)
     extra = tuple(zip(variables, bound_names)) if len(variables) == len(bound_names) else ()
+    return _set_with_conditions(
+        names,
+        base,
+        conditions,
+        extra,
+        together=together,
+        arguments=_signature_arguments(item, policy=policy),
+    )
+
+
+def _signature_arguments(item, *, policy=False):
+    """The arguments the signature of a wire names
+    (`printed_records.signature_arguments`), and with `policy` those of the
+    policy a decision builder is at, a `Denoted` of its `At` section. Of any
+    other `Denoted`, a definition: the arguments an authored function's
+    definition binds, `𝑢 : (c : ℝ₊₊) → ℝ`; the coordinates a law of motion
+    at a branch reads, a row of a `Where` section,
+    `𝑔_keep≻ : (m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ₊₊ × ℝ₊₊`; and None for every other
+    definition, whose card types it as the file declares it."""
+    if not isinstance(item, Denoted) or policy:
+        return signature_arguments(item)
+    identity = getattr(item, "identity", None)
+    if not isinstance(identity, Identity):
+        return None
+    if identity.kind == "function" and isinstance(item.expression, S.Lambda):
+        return tuple(variable.identity.field for variable, _ in item.expression.bindings), None
+    sort = getattr(item.mathematical_type, "sort", None)
+    if identity.kind == "alias" and isinstance(item.expression, Compare) and sort:
+        if sort[0] == "measurable" and sort[2]:
+            # the names of the variables its defining relation binds, a kept
+            # constant with the mark of its perch, `age_kp≻`
+            point = getattr(item.expression.left, "args", ())
+            point = point[0].items if len(point) == 1 and isinstance(point[0], T.Tuple) else point
+            bound = tuple(getattr(S.variable_identity(part), "field", None) for part in point)
+            if len(bound) == len(sort[2]) and all(bound):
+                return bound, None
+            return tuple(point.field or point.stem for point in sort[2]), None
+    return None
+
+
+def _set_with_conditions(names, base, conditions, extra=(), together=False, arguments=None):
+    """A set as a document, its feasibility conditions after a comma. A set
+    of maps names in its domain the arguments `arguments` gives, and the
+    function of a constant is followed by the word `constant` first."""
+    head = names.named(base, arguments, extra) if arguments is not None else None
     parts = []
+    if head is None:
+        head = names.document(base, extra)
+    elif arguments[1] is not None:
+        parts.append(WORDS["constant"])
     for condition in conditions:
         if parts:
             parts.extend((",", layout.line("  ")))
         parts.append(names.document(condition, extra))
     if not parts:
-        return layout.group(names.document(base, extra))
+        return layout.group(head)
+    # with `together`, the feasibility conditions stand together on the line
+    # after the type where they fit
     if together:
         parts = [layout.group(*parts)]
-    return layout.group(names.document(base, extra), ",", layout.line("  "), *parts)
+    return layout.group(head, ",", layout.line("  "), *parts)
 
 
-def _name_and_carrier(names, item, *, together=False):
+def _name_and_carrier(names, item, *, together=False, policy=False):
     """`(name, carrier document)` of a wire or a denoted object: the entry of
-    a `Signature`, `At` or `Where` section; the name of a wire that carries
-    none is the document of its expression. `together` is
-    `_carrier_document`'s."""
+    a `Signature`, `At` or `Where` section."""
     if isinstance(item, Wire):
         bound = (
             tuple(function_name(c.field, c.perch) for c in item.controls) if item.controls else ()
@@ -2524,11 +2650,11 @@ def _name_and_carrier(names, item, *, together=False):
         return _wire_name(names, item), carrier
     symbol = getattr(item, "symbol", "") or _field_name(getattr(item, "identity", None), "")
     # a policy's set of functions binds the policy itself, named as the card
-    # names it, `𝑐(m_d) ∈ Γ(m_d)` (the `At` section of a decision builder); a
-    # joint policy's components by the functions they are, `𝑐(m, z_d) ∈
+    # names it, `𝑐∼(m_d) ∈ Γ(m_d)` (the `At` section of a decision builder); a
+    # joint policy's components by the functions they are, `𝑐∼(m, z_d) ∈
     # Γ_c(m)`, as the head names them
     bound = _subject_names(getattr(item, "identity", None)) or _bound_function_names(item)
-    document = _carrier_document(names, item, bound)
+    document = _carrier_document(names, item, bound, policy=policy)
     expression = getattr(item, "expression", None)
     rule = _category_map(item) if isinstance(expression, CategoryCodes) else names.rule(expression)
     if rule is not None:
@@ -2538,13 +2664,21 @@ def _name_and_carrier(names, item, *, together=False):
     return symbol, document
 
 
+def _typed_entry(names, item):
+    """The typed entry of a wire or a denoted object, its name and its carrier
+    after a colon, `𝑉≻ : (a : Xa) → ℝ`: the line a wire prints first and its
+    `Signature` row."""
+    name, document = _name_and_carrier(names, item)
+    name = name if isinstance(name, layout.Document) else layout.text(name)
+    return layout.concat(name, " : ", document) if document is not None else name
+
+
 # --- names ---
 
 
 def _field_name(identity, fallback):
     """A function, a choice, an alias or a measure of the file by its name and
-    perch mark: `𝑉≻`, `𝑚_d≻`, `𝑐`, `μ≺`; a field of the file in
-    roman with its mark, `a≻`; anything else by `fallback`."""
+    perch mark, a field in roman with its mark; anything else by `fallback`."""
     if not isinstance(identity, Identity):
         return fallback
     if identity.kind == "measure":
@@ -2559,8 +2693,7 @@ def _field_name(identity, fallback):
 
 def _subject_names(identity):
     """The printed names of the functions an identity stands for: a joint
-    policy's components by their subjects, `(𝑐, ℎ_choice)`, a function by its
-    field, `𝑐`; nothing for anything else."""
+    policy's components by their subjects, a function by its field."""
     if not isinstance(identity, Identity):
         return ()
     subjects = identity.subjects or ((identity.field,) if identity.field else ())
@@ -2569,23 +2702,14 @@ def _subject_names(identity):
 
 def _bound_function_names(item):
     """The printed names of the functions a denoted set of policies binds,
-    read from its carrier's bound variables, `(𝑐, ℎ_choice)`: each by its
-    field and perch, as a function of the file is spelled."""
+    read from its carrier's bound variables."""
     carrier = getattr(getattr(item, "mathematical_type", None), "carrier", None)
     return tuple(function_name(field, perch) for field, perch in S.policy_fields(carrier))
 
 
-def _control_name(controls):
-    """A policy by the names of its controls, `𝑐` or `(𝑐, ℎ)`."""
-    return tuple_text(
-        tuple(function_name(identity.field, identity.perch) for identity in controls)
-    )
-
-
 def _records(record):
     """The record, the records held under its directions and the records of
-    its pieces, depth first; a refused direction, held as a sentence, is no
-    record."""
+    its pieces, depth first."""
     yield record
     for _, held in getattr(record, "directions", ()):
         if not isinstance(held, str):
@@ -2599,13 +2723,17 @@ class _Names:
     the definitions the card may list in its footer.
 
     A definition prints by the symbol its record holds (`𝑔≻`, `𝑢`, `Γ`); a
-    function, a choice, an alias or a measure of the file by its field and
-    perch mark, an alias that a `Rule` under `where` defines by the sort of
-    the rule's right side; every other identity as `format_expression` names
-    it."""
+    law of motion that no definition of the record names by the name its
+    rules hold, `𝑔≻`; a function, a choice, an alias or a measure of the
+    file by its field and perch mark, an alias that a `Rule` under `where`
+    defines by the sort of the rule's right side; every other identity as
+    `format_expression` names it."""
 
     def __init__(self, record):
         self.symbols = {}
+        # the name of each law of motion a rule of the record holds, `𝑔≻`,
+        # by which the card prints a law that no definition of it names
+        self.laws = {}
         self.denoted = []
         # the numbers of the entries of `Operations`, by the wire each entry
         # writes, filled as the section is built: a reference to an unnamed
@@ -2613,6 +2741,22 @@ class _Names:
         # `(2)`, as the `in:` line does
         self.producers = {}
         for part in _records(record):
+            # a policy that no set of its control's policies names prints by
+            # the name the record gives its wire, wherever a term reads it
+            for wire in (part, *getattr(part, "inputs", ()), *getattr(part, "outputs", ())):
+                if isinstance(wire, Wire) and _is_policy(wire) and not wire.controls:
+                    self.symbols.setdefault(wire.identity, wire.name)
+                # a law of motion prints by the name of its kernel, `𝑔≻`,
+                # which each rule holds
+                rules = (
+                    (wire,)
+                    if isinstance(wire, Rule)
+                    else (*wire.rules, *wire.residuals)
+                    if isinstance(wire, Wire)
+                    else ()
+                )
+                for rule in rules:
+                    self.laws.update(rule.laws)
             for denoted in getattr(part, "definitions", ()):
                 identity = denoted.identity
                 if isinstance(identity, Identity) and identity not in self.symbols:
@@ -2647,7 +2791,9 @@ class _Names:
         for identity in sorted(S.free_identities(expression), key=str):
             if not isinstance(identity, Identity):
                 continue
-            if identity.is_result and identity.kind in OPERATOR_KINDS:
+            if identity.is_result and identity in self.symbols:
+                pairs.append((identity, self.symbols[identity]))
+            elif identity.is_result and identity.kind in OPERATOR_KINDS:
                 # an unnamed wire by its producer's row where the card numbers
                 # it, and by the producer's key on a card that does not
                 number = self.producers.get(identity)
@@ -2672,7 +2818,7 @@ class _Names:
                 # `P_{Ψ|ν}`, as a law in a formula is
                 held = identity
                 while isinstance(held, Identity) and held.kind == "measure":
-                    if held.mark == "with-distribution" and held.subjects:
+                    if held.mark == "with-shock" and held.subjects:
                         law = Identity("distribution", stage=held.stage, subjects=held.subjects)
                         symbol = self.symbols.get(law, "")
                         pairs.append(
@@ -2681,6 +2827,8 @@ class _Names:
                     held = held.owner
             elif identity in self.symbols:
                 pairs.append((identity, self.symbols[identity]))
+            elif identity in self.laws:
+                pairs.append((identity, self.laws[identity]))
             elif identity.kind in ("function", "choice", "field") and identity.perch is not None:
                 pairs.append((identity, _field_name(identity, identity.stem)))
             elif identity.kind == "alias" and identity.field:
@@ -2691,6 +2839,15 @@ class _Names:
         """`expression` as a document, under the names the card gives its
         identities."""
         return S.format_document(expression, names=self.pairs_for(expression, extra))
+
+    def named(self, expression, arguments, extra=()):
+        """The set of maps `expression` as a document with the arguments
+        `arguments` gives named in its domain, under the card's names; None
+        where its domain is not one set for each argument."""
+        held, domain = arguments
+        return S.named_carrier_document(
+            expression, held, names=self.pairs_for(expression, extra), domain=domain
+        )
 
     def text(self, expression, extra=()):
         """`expression` as the text of one line, under the card's names."""
@@ -2751,9 +2908,7 @@ def _filled(text):
 
 def _category_map(denoted):
     """A set's category map as `Denoted.rule` writes it, filling the lines: a
-    break may follow the comma after a category, each decided on its own, so
-    that a code stands on the line of its category, the continuation two
-    columns in."""
+    break may follow the comma after a category, each decided on its own."""
     first, *rest = denoted.rule.split(", ")
     return layout.concat(
         layout.text(first),
@@ -2765,17 +2920,27 @@ def _category_map(denoted):
 # superscript digits, the perch marks and a prime; a superscript digit ends a
 # name, since `format_expression` writes an integer exponent as superscript
 # digits directly after its base, `σ_ξ²`, `c⁻²`
-_NAME_CHARACTER = r"(?:[^\W⁰¹²³⁴⁵⁶⁷⁸⁹]|[≺≻′])"
+_NAME_CHARACTER = r"(?:[^\W⁰¹²³⁴⁵⁶⁷⁸⁹]|[≺∼≻′])"
+
+
+# the name of an argument in a named domain, `(k : Xa, ψ : ℝ₊₊) → ℝ`, after
+# the opening bracket, after a comma, or at the start of a continuation line
+_ARGUMENT_NAME = re.compile(r"(\(|, |,\n *)[^\s():,]+ : ")
+
+
+def _without_argument_names(text):
+    """`text` with the names of the arguments of its named domains left out:
+    an argument is bound by its domain and is no use of the name it shares
+    with an output of a law, which a `Where` section would state."""
+    return _ARGUMENT_NAME.sub(r"\1", text)
 
 
 def _stands_in(symbol, text):
-    """Whether `symbol` is written in `text`: as a whole run of name
-    characters where the symbol is one, `𝑑𝑢` in `Inv(𝑑𝑢)` and not in
-    `𝑑𝑢𝑖𝑛𝑣`, nor `A≻` in the abbreviation `A≻,policy`, whose comma and
-    block name continue the run, while `σ_ξ` stands in `σ_ξ²/2`, whose
-    superscript digit is the exponent of a power; and as a substring
-    otherwise, `(Ψ, θ)`."""
+    """Whether `symbol` is written in `text`: as a whole run of name characters
+    where the symbol is one, and as a substring otherwise."""
     if re.fullmatch(f"{_NAME_CHARACTER}+", symbol):
+        # `A≻` does not stand in the abbreviation `A≻,policy`, whose comma and
+        # block name continue the run
         return (
             re.search(
                 f"(?<!{_NAME_CHARACTER}){re.escape(symbol)}(?!{_NAME_CHARACTER}|,[\\w′])", text

@@ -64,14 +64,8 @@ READ_BY_EVERY_FOLDER = "refusals"
 
 
 def folder_order(readme=README):
-    """The folders of the package in their order: the first column of the
-    rows of the table under the README's heading of the folders, each a
-    folder's name in backticks, up to the first row that names none.
-
-    Refuses a README without that heading, a table that names no folder,
-    and a table that leaves out a folder of the package (`package_folders`),
-    since the imports of a folder the order does not hold would escape the
-    check."""
+    """The folders of the package in their order: the names in backticks of the
+    first column of the table under the README's heading of the folders."""
     lines = Path(readme).read_text(encoding="utf-8").splitlines()
     start = next(
         (
@@ -122,11 +116,8 @@ def package_folders():
 
 
 def export_tables(package=DEFAULT_PACKAGE):
-    """The export table of each package beneath the root that holds one: for
-    every `__init__.py` under `package`, other than `bellman/__init__.py`
-    itself, that assigns `_EXPORTS` a dictionary of string constants, (the
-    package's dotted name, {name: the dotted module name}), in the order of
-    the files."""
+    """The export table `_EXPORTS` of each package under `package`, the root
+    excepted: (the package's dotted name, {name: the dotted module name})."""
     found = []
     for path in python_files(package):
         if not is_package_init(path):
@@ -154,8 +145,7 @@ def export_tables(package=DEFAULT_PACKAGE):
 
 def defined_names(path):
     """The names a module defines at its top level: its functions, its
-    classes and the targets of its assignments; a name an import binds is
-    not a definition."""
+    classes and the targets of its assignments."""
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     names = set()
     for statement in tree.body:
@@ -175,10 +165,8 @@ def defined_names(path):
 
 
 def table_defects(tables):
-    """Each entry of the export tables that names no module of the package or
-    a module that does not define the name, and each name that two tables
-    map to different modules: (namespace, name, what is wrong), in the order
-    of the tables and their entries."""
+    """Each entry of the export tables that names no module, a module without
+    the name, or a module other than an earlier table's for the same name."""
     found = []
     first_module = {}
     for namespace, entries in tables:
@@ -346,8 +334,7 @@ def cycles_of(graph):
 
 def build_graph(rows):
     """The import graph among the measured package's own modules, excluding
-    `bellman/__init__.py`, which exports nothing; the three namespaces import
-    the modules of their names when a name is first used."""
+    `bellman/__init__.py`, which exports nothing."""
     own = {row["module"] for row in rows if row["module"] != PACKAGE_PREFIX}
     graph = {name: set() for name in own}
     for row in rows:
@@ -362,9 +349,8 @@ def build_graph(rows):
 
 
 def read_targets(mod, init, node):
-    """What an import statement reads, each as the folder or the root module
-    it stands in: a folder's name, `refusals`, or `root` for the package root
-    and every other module at the root."""
+    """What an import statement reads: the folder or the root module that each
+    named module of the package stands in, or `root` for the package root."""
     if isinstance(node, ast.Import):
         dotted = [alias.name for alias in node.names]
     else:
@@ -385,9 +371,8 @@ def read_targets(mod, init, node):
 
 
 def order_violations(rows, order):
-    """Each import of a module in a folder that reads a later folder, the
-    package root or a module at the root other than `refusals`: (path, line,
-    what it reads)."""
+    """Each import of a module in a folder that reads a later folder, the root
+    or a root module other than `refusals`: (path, line, what it reads)."""
     found = []
     for row in rows:
         parts = row["module"].split(".")

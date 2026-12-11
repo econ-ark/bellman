@@ -1,75 +1,12 @@
 """The construction of a stage from a generated Bellman-SYM file term.
 
-`make_stage(term, spans)` takes the `FILE` term of one stage — the result of
-parsing its `.bl` source (`bellman.syntax.lower.parse_with_spans`) or of
-decoding a saved AST (`bellman.syntax.decode.from_json`) — and returns the
-`ElaboratedStage` of one occurrence of that stage: its definitions, its four
-graphs and its bindings, and nothing of the term. `spans` is the source-span
-table of a fresh parse, so that a refusal can cite `file:line:column`, or
-None for a decoded term, in which case a refusal cites the item's term
-address (`bellman.syntax.lower.item_addresses`). Neither the term nor the
-table is kept on the stage.
-
-The pipeline, in the order `make_stage` calls it:
-
-1. the arguments are checked, and the stage's name is read from its one
-   `@stage` line;
-2. the declaration pass, `Declarations` of `typing/declarations.py`, reads
-   and checks every top-level item and every block header in nine calls;
-3. `_field_sorts` gives the sort of every field wire: its perch, its role and
-   the meet of the sets declared for it;
-4. `_builder_boxes` makes one box per block, in the order the file writes the
-   blocks, each holding its statement records and its authored nodes;
-5. `_stage_hypergraph` wires the boxes into one hypergraph, one spider per
-   field, its inputs the continuation values and the arrival state and its
-   outputs the arrival values and the post-decision state, and checks that
-   every field is produced and consumed and that every output is defined;
-6. `_latent_shock_sorts` adds the sorts of the shocks a law draws and no
-   block lists; the typing, `type_stage` of `typing/context.py`, types every
-   line and answers the sort of every wire; `_typed_boxes` puts the typed
-   records on the boxes of the working value, `WorkingStage` of
-   `native/versions.py`;
-7. the fold, `fold_stage_file` of `fold/stage_fold.py`, reads each block's
-   lines into its builder's operator rows, the construction table;
-8. `construct_graphs` of `graphs/builders_graphs.py` builds the two initial
-   diagrams and the two builders graphs from the table;
-9. the stage is constructed from its name, its metadata, the definitions
-   table, the four graphs, empty bindings and an empty provenance, and its
-   `__post_init__` freezes each stored graph.
-
-Refusals and their order. A file that breaks a construction rule is refused
-with a `ConstructionError` (`bellman.refusals`) naming the position of the
-authored item responsible, that item's term address, and the rule it does not
-satisfy; a form outside the standard-stage construction is refused with a
-`NotConstructed`, which is both a `ConstructionError` and a
-`NotImplementedError`. The checks run in this order, and each one runs over the
-whole file before the next begins, so that a later check may assume what the
-earlier ones establish. (1) The arguments: `term` is a `FILE` and `spans` is a
-span table or None — a `TypeError`, since these are the caller's arguments and
-not the modeler's file. (2) The stage's name, from the one `@stage` line, so
-that every wire type and every later refusal can name the stage. (3) The
-top-level items and the block headers, in textual order: each item's form, the
-sets and role and perch words of every declaration, and the two sides of every
-block header; the body lines of each block are collected and not yet read. (4)
-One name, one meaning: no name is two of a field, a function, a named space, a
-shock, and a parameter, none is the name of a numerical operator, and only a
-shock is both declared at the top level and listed on the side of a block. (5)
-The perch and wire type of every listed field, and the perch of every side;
-from here a field's identity, its role, and its domain are known. (6) The
-definitions: their dependency order, the functions they apply, and the names
-their bodies mention. (7) The forms this module does not construct, the
-textually first refused. (8) The lines of every block, in textual order: the
-statement ids of a block are distinct, the selections take coordinates of
-declared families, every name a line mentions is in scope where it stands, and
-a line that names no operator mentions fields its left side's perch can read.
-(9) The boxes, the statement records, and the wiring: every dotted id names
-an operative line of its policy block, at most one implicit statement per
-output field, every field produced and consumed, every output defined by
-a line of its block, and every grid line in agreement with the law of motion
-solved for its decision state. (10) The typing, the fold, the graphs and the
-returned stage.
-The stage object is constructed last and from finished parts, so a refusal at
-any step returns nothing and changes nothing.
+`stage_fields`, which `elaborated.make_sem_ontology` calls, reads the `FILE`
+term of one stage and returns the fields of its `ElaboratedStage`: its
+definitions, its four graphs and its bindings, and nothing of the term. The
+checks run in a fixed order, and each runs over the whole file before the
+next begins, so that a later check may assume what the earlier ones
+establish. The stage is constructed last and from finished parts, so a
+refusal at any step returns nothing and changes nothing.
 """
 
 from __future__ import annotations
@@ -117,8 +54,14 @@ from bellman.syntax.vocabulary import (
     VALUE_ROLES,
 )
 from bellman.typing import ranges, sets
+from bellman.typing.category_codes import _listing
 from bellman.typing.context import type_stage
-from bellman.typing.declarations import STANDARD, Declarations
+from bellman.typing.declarations import (
+    STANDARD,
+    Declarations,
+    decision_marks,
+    without_decision_marks,
+)
 from bellman.typing.line_unknowns import (
     CONSTRAINED_OPTIMUM,
     INPUT,
@@ -148,22 +91,24 @@ from bellman.typing.line_unknowns import (
 
 def stage_fields(term, spans, replaced=()):
     """The fields of the `ElaboratedStage` of the stage that `term`
-    describes, by their names, which `elaborated.make_stage` constructs the
-    stage from; this module does not import the stage's class, so that the
-    construction at two levels (`levels.construct`) builds the stage of a
-    tree with its additions by this function without a cycle of imports.
+    describes, by their names, which `elaborated.make_sem_ontology` constructs
+    the stage from; this module does not import the stage's class, so that
+    `levels.construct` builds the stage of a tree with its additions by this
+    function without a cycle of imports.
 
     `term` is a `bellman.syntax.terms.FILE`; `spans` is its source-span table
     (a Mapping from term address to `SourceSpan`) for a fresh parse, or None
     for a decoded saved term. `replaced` holds the blocks of `term` in which
-    the lines of an addition stand in place of the stage file's lines, each
-    with the word of its solution method (`levels.construct`); the refusal
+    the lines of an addition are the rows and the stage file's lines are
+    marked `!doc`, each with the word of its solution method
+    (`levels.construct`); the refusal
     of an output that no line of such a block defines names the addition's
     block. An argument of another kind — `.bl` text, a JSON
     mapping not yet decoded, a Lark tree, a YAML node — raises `TypeError`
     before anything is built. A declaration or statement that breaks a
     construction rule — a file with no `@stage` line or with two, a field
-    listed with two roles, a mark disagreeing with its side, a shock placed at
+    listed with two roles, a mark disagreeing with its side or naming no
+    variable at its perch, a shock placed at
     a perch, a name that is both a field and a function or space, a function
     named like an operator, a name that is both a parameter and a field, a
     cycle among definitions, an unknown selection, a name nothing declares, a
@@ -194,7 +139,7 @@ def stage_fields(term, spans, replaced=()):
     attribute of a value another call returned."""
     if not isinstance(term, terms.FILE):
         raise TypeError(
-            f"make_stage expects a generated Bellman-SYM file term, "
+            f"make_sem_ontology expects a generated Bellman-SYM file term, "
             f"bellman.syntax.terms.FILE, as returned by "
             f"bellman.syntax.lower.parse_with_spans or bellman.syntax.decode.from_json; got "
             f"{type(term).__name__}{_hint(term)}"
@@ -205,7 +150,12 @@ def stage_fields(term, spans, replaced=()):
             f"from term address to SourceSpan, or None for a decoded saved "
             f"term; got {type(spans).__name__}"
         )
+    # a name that a line writes with the decision mark `[~]` is read as the
+    # bare name, once the declaration pass has checked it against the perches
+    marked = decision_marks(term)
+    term = without_decision_marks(term)
     declarations, fields, signatures = placed_declarations(term, spans)
+    declarations.check_decision_marks(marked)
     name = declarations.stage
     declarations.check_one_builder_per_output()
     declarations.classify_kept_fields(fields)
@@ -233,7 +183,6 @@ def stage_fields(term, spans, replaced=()):
         name=name,
         kind=STANDARD,
         hypergraph=_typed_boxes(hypergraph, typed.builders),
-        symbols=annotation["symbols"],
         data=annotation,
         field_sorts=sorts,
         sorts=typed.sorts,
@@ -264,7 +213,7 @@ def stage_fields(term, spans, replaced=()):
         definitions=_definitions_table(table),
         initial=initial,
         _builders=builders,
-        bindings=Bindings(None, None, None),
+        bindings=Bindings(None, None),
         provenance=freeze({}),
     )
 
@@ -367,12 +316,9 @@ def _field_sorts(declarations, fields) -> dict:
 
 def _read_signatures(signatures, unread) -> dict:
     """The block signatures with the listings of `unread` left out of their
-    input sides: a value input a backward block's header lists and no line of
-    the block reads is no input of the block's box, so that the block, its
-    builder and the kernels' formal arguments are the same whether or not the
-    header lists it (`Declarations.unread_value_inputs`; AAS, 17 October
-    2026). The header stays as the file writes it, and the stage records the
-    listing as a diagnostic."""
+    input sides."""
+    # so that the block, its builder and the kernels' formal arguments are the
+    # same whether or not the header lists a value input no line reads
     left_out = {block_id: {l.wire_type for l in listings} for block_id, listings in unread.items()}
     return {
         block_id: (tuple(i for i in inputs if i not in left_out.get(block_id, ())), outputs)
@@ -381,11 +327,10 @@ def _read_signatures(signatures, unread) -> dict:
 
 
 def _builder_boxes(declarations, signatures, sorts, unread) -> tuple:
-    """One `Box` per block, in the order the file writes the blocks. The
-    four builders are told apart by the perches of their signatures
-    (`STAGE_BUILDERS`), not by this order. `unread` is the answer of
-    `Declarations.unread_value_inputs`, whose listings `signatures` leaves
-    out and each box records."""
+    """One `Box` per block, in the order the file writes the blocks, each
+    recording the listings of `unread` for its block."""
+    # the four builders are told apart by the perches of their signatures
+    # (`STAGE_BUILDERS`), not by this order
     return tuple(
         _builder_box(block_id, declarations, signatures, sorts, unread.get(block_id, ()))
         for block_id, _ in declarations.blocks
@@ -394,11 +339,7 @@ def _builder_boxes(declarations, signatures, sorts, unread) -> tuple:
 
 def _builder_box(block_id, declarations, signatures, sorts, unread) -> Box:
     """The box of one block: dom and cod the tensors of the sorts of its two
-    sides, data the block's record with its statements, its authored nodes,
-    each holding the records folded into it, and the sorts of the value inputs
-    its header lists and no line reads (`unread`), which its dom leaves out.
-    The typing call gives every record its types and every node the identities
-    it reads and writes."""
+    sides, and data the block's record with its statements and its nodes."""
     inputs, outputs = signatures[block_id]
     dom, cod = Ty(*(sorts[i] for i in inputs)), Ty(*(sorts[o] for o in outputs))
     records, nodes = _statement_records(block_id, declarations)
@@ -420,22 +361,10 @@ def _builder_box(block_id, declarations, signatures, sorts, unread) -> Box:
 
 def _statement_records(block_id, declarations):
     """The records a block keeps at its own level, in textual order, and its
-    nodes, each a `NodeData` holding the aliases folded into it and its own
-    record, from the block's body
-    lines: a line is a node when it carries `!node`; else documentation when
-    it carries `!doc`; else an output statement when its left side names an
-    output field of the block by wire type (`listed_identity`); else an alias,
-    folded into the next node, or kept at the block level when no node
-    follows. A line a dotted id attaches to another line as its property
-    (`_property_lines`) stays at the block level, records no operator
-    occurrence and names no alias, since it forms no operation. Every other
-    line but a `!doc` line records its operator occurrences; an output or node
-    line that is implicit records the one `solve` occurrence of the implicit
-    statement, and a system of candidate statements records one `solve`
-    occurrence, at its first statement (`_system_solves`)."""
+    nodes, each a `NodeData` with the aliases folded into it and its record."""
     out_listings = declarations.side_entries(block_id, OUTPUT)
     properties = _property_lines(block_id, declarations)
-    solves = _system_solves(block_id, declarations, properties)
+    solves = _system_solves(block_id, declarations)
     block_level, nodes, pending = [], [], []  # pending: the alias records a node folds
     aliases = {}  # lhs spelling -> right side of every earlier alias line
     implicit_seen = {}  # output wire type -> address of its implicit statement
@@ -454,7 +383,7 @@ def _statement_records(block_id, declarations):
         left_types = tuple(listed_identity(lhs, out_listings, declarations) for lhs in left_fields)
         # an inequality whose left side is not a name states a relation and
         # names no field, so the block keeps the line and no operator
-        # represents it (AMD-SG-017 §§1, 5.6)
+        # represents it
         lhs, lhs_type = (left_fields[0], left_types[0]) if left_fields else (None, None)
         marks, tags = annotation_entries(item.annot, address, declarations)
         role = _line_role(marks, tags, left_types, declarations, address, core)
@@ -526,11 +455,8 @@ def _statement_records(block_id, declarations):
 
 
 def _line_role(marks, tags, left_types, declarations, address, core):
-    """The role of one line of a block: a node when it carries `!node`, which
-    requires a nonempty explicit id; documentation when it carries `!doc`; a
-    output statement when its left side names an output field; an alias
-    otherwise. `core` is the line's term, which the refusal of a node without
-    an id prints as the file writes it."""
+    """The role of one line of a block: a node, documentation, an output
+    statement or an alias; a `!node` line without an id is refused."""
     if NODE in marks:
         if not any(tag.startswith("id=") and tag[3:].strip() for tag in tags):
             raise declarations.error(
@@ -549,15 +475,8 @@ def _line_role(marks, tags, left_types, declarations, address, core):
 
 
 def _property_lines(block_id, declarations) -> dict:
-    """The lines of a block a dotted id attaches to another line as its
-    property, by address, each with the address of the line it is attached to
-    (`property_owners`), after the check of every dotted id the block writes.
-    A line whose id is `x.y` states a property of the line `x`: it forms no
-    operation of its own, and the row of `x` holds it. So `x` is a line of the
-    same block, neither marked `!doc` nor itself a property, and the block is
-    a policy block, whose rows alone hold properties; a dotted id that
-    attaches its line to nothing is refused under `readable-form`, as is one
-    in a block that writes no control."""
+    """The property lines of a block by address, each with the address of the
+    line its dotted id names, after the check of every dotted id."""
     body = declarations.bodies[block_id]
     properties = property_owners(address for _, address, _ in body)
     marked = {
@@ -631,9 +550,8 @@ def _refuse_second_implicit(declarations, block_id, address, lhs, equation, firs
 
 
 def _implicit_occurrence(equation, slack):
-    """The one `solve` occurrence an implicit statement records, in its left
-    side's spelling: a constrained optimum where the line carries a clause,
-    an interior root otherwise."""
+    """The one `solve` occurrence an implicit statement records: a constrained
+    optimum where the line carries a clause, an interior root otherwise."""
     unknown = to_source(equation.lhs)
     return OperatorOccurrence(
         head="solve",
@@ -644,30 +562,18 @@ def _implicit_occurrence(equation, slack):
     )
 
 
-def _system_solves(block_id, declarations, properties) -> dict:
+def _system_solves(block_id, declarations) -> dict:
     """The one `solve` occurrence of each system of candidate statements of a
-    block, by the address of the system's first statement (AMD-SG-035 §5):
-    the systems are `systems_by_shared_candidate` of the candidate statements
-    that are neither marked `!doc` nor among `properties`, the lines a dotted
-    id attaches to another line, each with its candidates; the occurrence
-    names the system's candidates in the order of the header
-    (`candidates_of_statement`) and is `system_occurrence` of them. A system
-    with no candidate records none."""
+    block with a candidate, by the address of the system's first statement."""
     members, clauses = [], set()
-    for _, address, item in declarations.bodies[block_id]:
-        marks, _ = annotation_entries(item.annot, address, declarations)
-        equation = relation_of(item.core)
-        if (
-            DOC in marks
-            or address in properties
-            or not isinstance(equation, terms.Equation)
-            or names_fields(equation.lhs)
-        ):
+    for address, core in _operative_lines(declarations, block_id):
+        equation = relation_of(core)
+        if not isinstance(equation, terms.Equation) or names_fields(equation.lhs):
             continue
         members.append(
             (address, outputs_and_unknowns(equation.lhs, address, declarations, equation.rhs))
         )
-        if isinstance(item.core, terms.Slack):
+        if isinstance(core, terms.Slack):
             clauses.add(address)
     outputs = tuple(listing.wire_type for listing in declarations.side_entries(block_id, OUTPUT))
     solves = {}
@@ -693,11 +599,8 @@ def _system_solves(block_id, declarations, properties) -> dict:
 
 
 def _is_implicit(rhs, lhs_type, aliases, block_id, declarations, address) -> bool:
-    """Whether an operator-free line that defines an output of its block is
-    an implicit statement (spec 0.3c §3.2): its right side — with the
-    block's earlier aliases substituted — names no operator and mentions a
-    field at a perch later than the left side's, and the forward blocks from
-    the left side's perch to that perch read an output of this block."""
+    """Whether a line that defines an output of its block is an implicit
+    statement, its right side read with the block's earlier aliases."""
     if lhs_type is None:
         return False
     mentions, has_operator = mentions_after_aliases(rhs, aliases, address, declarations)
@@ -714,9 +617,8 @@ def _is_implicit(rhs, lhs_type, aliases, block_id, declarations, address) -> boo
 
 
 def _forward_chain_reads(perch_from, perch_to, outputs, declarations) -> bool:
-    """Whether the forward blocks from one perch to a later one
-    list on an input side a wire type among `outputs`. False when there is no
-    forward chain between the two perches."""
+    """Whether the forward blocks from `perch_from` to `perch_to` list a wire
+    type among `outputs` on an input side."""
     chain = forward_blocks_between(perch_from, perch_to, declarations)
     if chain is None:
         return False
@@ -731,29 +633,13 @@ def _forward_chain_reads(perch_from, perch_to, outputs, declarations) -> bool:
 def _stage_hypergraph(
     declarations, fields, boxes, sorts, unread, replaced=()
 ) -> BellmanHypergraph:
-    """The stage as one hypergraph: the builder boxes in the order the file
-    writes the blocks, each box's ports wired from its own dom and cod, one
-    spider per wire type joining every port of that type, with dom the
-    continuation values then the arrival state and cod the arrival values
-    then the post-decision state, each group in first-listing order. Every
-    spider carries the sort of its wire. A shock's spider joins the ports of
-    the boxes that list it and no input or output of the stage: a shock is at
-    no perch, so it is among neither, and the draw it stands for is an input
-    of the forward builder that no box produces. A stage without a block is
-    the identity on the empty type. `unread` is the answer of
-    `Declarations.unread_value_inputs`, the value inputs a backward header
-    lists and no line of the block reads: no box's dom holds one, and for the
-    check that every field is consumed the author's listing counts as its
-    consumption, since the listing is admitted and not refused (AAS, 17
-    October 2026); the stage records it as a diagnostic, and a field it
-    produces that the listing alone consumed stands among `unused_outputs`.
-    `replaced` holds the blocks in which the lines of an addition stand in
-    place of the stage file's lines, which `_check_block_outputs` reads."""
+    """The stage as one hypergraph: the builder boxes in file order, joined by
+    one spider per wire type, which carries the sort of its wire."""
     if not boxes:
         return BellmanHypergraph.id(Ty())
     roles = declarations.field_roles
     # a wire is a field some box's side holds: a multiplier a block body
-    # declares stands in the fields table and on no side (AMD-SG-035 §5), and
+    # declares stands in the fields table and on no side, and
     # a value input a backward header lists and no line of the block reads is
     # left out of its box's dom (`_read_signatures`; AAS, 17 October 2026),
     # so neither is a wire
@@ -785,6 +671,8 @@ def _stage_hypergraph(
     # by construction for inputs and outputs drawn from the side listings
     # and are checked on the wiring itself.
     consumed = {s for dom_wires, _ in box_wires for s in dom_wires}
+    # the listing of an unread value input counts as the consumption of its
+    # field, since the listing is admitted and not refused
     consumed |= {
         index[listing.wire_type]
         for listings in unread.values()
@@ -830,34 +718,10 @@ def _stage_hypergraph(
 def _check_fields_produced_and_consumed(
     declarations, fields, dom_types, cod_types, index, consumed, produced
 ) -> None:
-    """Every field of the stage is produced and consumed (spec 0.3c §2.2).
-
-    A field is produced by the block that writes it or, among the stage's
-    inputs, by what the stage receives: the continuation values a later
-    stage supplies and the arrival state the connector supplies. It is
-    consumed by the block that reads it or, among the stage's outputs, by
-    what the stage delivers: the arrival values and the post-decision state.
-    A state of a perch at which a backward block's output stands is consumed
-    by that block: it is a coordinate of the value function the block
-    defines, which a backward header lists no state for (AAS, 12 October
-    2026), so a decision state that no forward block reads, the wealth of a
-    terminal bequest stage, is consumed by the value block that stands at
-    the decision perch. A shock is neither: it is drawn on the edge between two perches, so no
-    block writes it and the stage does not receive it. A field that is
-    neither produced nor received is a field the stage asks for and nothing
-    supplies; a field that is neither consumed nor delivered is one the stage
-    computes and nothing uses. Both are refused under `stage-boundary`, and
-    the message names the field's perch, since the perch decides whether a
-    field can be an input or an output of the stage.
-
-    The two questions are asked of a file that writes the four builders of a
-    stage — arrival to decision, decision to continuation, continuation to
-    decision, and decision to arrival (spec 0.3c §4.3, "two chains of
-    builders"), which cons.bl, disc.bl, port.bl, noport.bl and
-    cons_savings_iid.bl all do. A file that writes fewer is a fragment: the
-    field that the missing builder would write or read is missing with it, so
-    a field left dangling says nothing about the file, and construction
-    admits it."""
+    """The check that every field of a stage whose file writes the four
+    builders is produced and consumed; a refusal otherwise."""
+    # a file that writes fewer builders is a fragment, whose dangling field
+    # says nothing about the file, so construction admits it
     if not all(declarations.blocks_between(*pair) for pair in STAGE_BUILDERS):
         return
     for pair in STAGE_BUILDERS:
@@ -868,6 +732,8 @@ def _check_fields_produced_and_consumed(
         if declarations.block_is_backward(block_id)
     }
     for wire_type, field in fields.items():
+        # a shock is drawn on the edge between two perches, so no block writes
+        # it and the stage does not receive it
         if field.perch == SHCK:
             continue
         if (
@@ -886,10 +752,10 @@ def _check_fields_produced_and_consumed(
                 "stage-boundary",
                 address,
                 (
-                    f"no block writes the field {field.stem!r} at the "
+                    f"no block writes {field.stem!r} at the "
                     f"{field.perch} perch, and the stage does not receive it: the "
                     f"stage receives the continuation values and the arrival "
-                    f"state, and a field at the {field.perch} perch in this "
+                    f"state, and a variable at the {field.perch} perch in this "
                     f"position is neither. Write it as the output of a block, or "
                     f"list it where the stage receives it"
                 ),
@@ -899,10 +765,10 @@ def _check_fields_produced_and_consumed(
                 "stage-boundary",
                 address,
                 (
-                    f"no block reads the field {field.stem!r} at the "
+                    f"no block reads {field.stem!r} at the "
                     f"{field.perch} perch, and the stage does not deliver it: the "
                     f"stage delivers the arrival values and the post-decision "
-                    f"state, and a field at the {field.perch} perch in this "
+                    f"state, and a variable at the {field.perch} perch in this "
                     f"position is neither. Read it in a block, or drop it from "
                     f"the header that lists it"
                 ),
@@ -911,10 +777,7 @@ def _check_fields_produced_and_consumed(
 
 def _placed_by_a_forward_block(declarations, wire_type) -> bool:
     """Whether a side of a forward block, one whose output perch is later
-    than its input perch, lists the field: the arrival state the connector
-    supplies and the decision and continuation states the laws of motion
-    write are placed this way, and a state a backward block alone writes is
-    not."""
+    than its input perch, lists the field `wire_type`."""
     for listing in declarations.listings:
         if listing.wire_type != wire_type:
             continue
@@ -927,25 +790,8 @@ def _placed_by_a_forward_block(declarations, wire_type) -> bool:
 
 
 def _check_block_outputs(declarations, replaced=()):
-    """The check that every block defines each output its header declares,
-    its equations read apart from the connectivity of its header.
-
-    A field that has no listing must be defined by an earlier local equation.
-    An implicit relation can use its declared unknown and supplied fields;
-    a declared output alone never supplies its own value. A multiplier the
-    block declares is a coordinate of the block's continuation grid: no input
-    and no equation supplies it, and it is no output (AMD-SG-035 §5). A cycle
-    among the ordinary output assignments of a block is refused, and so is an
-    output no line of its block defines, under `output-defined`: every row of
-    a builder is formed from a line the file writes, so a policy block that
-    writes its candidate and the cash on hand at the continuation perch and
-    omits the line identifying the policy with the candidate, `c = c[>]`, is
-    refused, and no relation is inferred for the line it does not write.
-
-    `replaced` holds the blocks in which the lines of an addition stand in
-    place of the stage file's lines, each with the word of its solution
-    method. The refusal of an output that no line of such a block defines
-    names the addition's block (`_output_unwritten_by_addition`)."""
+    """The check that every block defines each output its header declares, its
+    equations read apart from the connectivity of its header."""
     for block_id, block_address in declarations.blocks:
         read = _output_equations(declarations, block_id)
         _refuse_circular_outputs(declarations, read.dependencies)
@@ -993,14 +839,8 @@ def _check_block_outputs(declarations, replaced=()):
 
 
 def _output_unwritten_by_addition(declarations, block_id, block_address, output, word):
-    """The refusal under `output-defined` of the output `output` of a block
-    whose lines are those of an addition, which stand in place of the stage
-    file's lines under the solution method `word`, where none of them
-    defines the output. The sentence names the addition's block and its
-    file. The refusal stands at the entry that types the method where the
-    addition writes that entry, and at the first line of the addition's
-    block otherwise; the listing of the output in the stage file's header is
-    its related location."""
+    """The refusal under `output-defined` of `output`, which no line defines,
+    of a block whose lines are those of an addition under the method `word`."""
     spans = declarations.spans
     appended = [
         spans[address]
@@ -1049,10 +889,8 @@ class _OutputDependency(NamedTuple):
 
 
 def _output_equations(declarations, block_id):
-    """The `_OutputEquations` of one block, its lines read in order, the
-    lines marked `!doc` and the lines a dotted id attaches to another line
-    passed over; an equation that depends on a field no input and no earlier
-    equation supplies is refused."""
+    """The `_OutputEquations` of one block, its lines read in order, the lines
+    marked `!doc` and the property lines passed over."""
     inputs = declarations.side_entries(block_id, INPUT)
     outputs = declarations.side_entries(block_id, OUTPUT)
     coordinates = {
@@ -1062,16 +900,11 @@ def _output_equations(declarations, block_id):
     }
     aliases, supplied = {}, set()
     output_dependencies = {}
-    body = declarations.bodies[block_id]
-    properties = property_owners(address for _, address, _ in body)
-    for _, address, item in body:
-        marks, _ = annotation_entries(item.annot, address, declarations)
-        if DOC in marks or address in properties:
-            continue
-        core = relation_of(item.core)
+    for address, line in _operative_lines(declarations, block_id):
+        core = relation_of(line)
         # a candidate statement states a relation in its unknowns and defines
         # none of them, so it supplies its outputs as an implicit statement
-        # does and is no step of the dependency order (AMD-SG-017 §1)
+        # does and is no step of the dependency order
         candidate = isinstance(core, terms.Equation) and not names_fields(core.lhs)
         left_fields = outputs_and_unknowns(
             core.lhs,
@@ -1140,9 +973,7 @@ def _output_equations(declarations, block_id):
 
 def _refuse_circular_outputs(declarations, dependencies):
     """The refusal of ordinary output assignments of one block that depend
-    circularly on one another, naming the addresses around the cycle: a
-    search in depth from each assignment, in the order the block writes
-    them, each output's dependencies in sorted order."""
+    circularly on one another, naming the addresses around the cycle."""
     complete, active = set(), []
 
     def check_dependency(identity):
@@ -1177,24 +1008,9 @@ def _refuse_circular_outputs(declarations, dependencies):
 
 def _check_grid_lines(declarations):
     """The check that every grid line agrees with the law of motion, under
-    the rule `grid-line-consistency`.
-
-    A grid line is an operative line of a block from the continuation perch
-    to the decision perch whose left side is a decision state under the
-    continuation mark, `m_d[>] = a + c[>]` in `cons.bl`: it gives the
-    decision state at each continuation state, which the law of motion, the
-    one block from the decision perch to the continuation perch, gives in the
-    other direction. The law of motion is solved for the decision state at
-    the candidate of each control the block writes a candidate line for,
-    `c[>]`, a control without one being solved for from the other lines of
-    the law of motion (`ranges.law_solved_for`); the grid line's right side
-    and the law of motion so solved are compared by algebraic simplification
-    with every function read as an opaque symbol (`ranges.compare_terms`),
-    and a grid line that does not reduce to the law of motion so solved is
-    refused, its message naming both. Where the law of motion is not solved
-    so, one written in branches, one with a line that is not an equation
-    defining one field, or one in which a name occurs other than once and
-    affinely, no check is made and nothing is recorded."""
+    the rule `grid-line-consistency`."""
+    # a grid line, `m_d[>] = a + c[>]`, gives the decision state at each
+    # continuation state, which the law of motion gives in the other direction
     laws = declarations.blocks_between(DECISION, CONTINUATION)
     if len(laws) != 1 or declarations.branch_labels.get(laws[0]):
         return
@@ -1247,19 +1063,16 @@ def _check_grid_lines(declarations):
 
 
 def _grid_line_refusal(relation, coordinate, law_block, law, solved, comparison):
-    """The message refusing a grid line, and the action: the line as written,
-    the lines of the law of motion that were solved and for which names, the
-    law of motion solved for the decision state at the candidates, and why
-    the two disagree; the action writes the grid line as the law of motion
-    solved."""
+    """The message refusing a grid line and the action: the message names the
+    line, the law of motion solved and why the two disagree."""
     rights = dict(law)
-    lines = _listed([f"{output} = {to_source(rights[output])}" for output, _ in solved.lines])
-    names = _listed([name for _, name in solved.lines])
+    lines = _listing([f"{output} = {to_source(rights[output])}" for output, _ in solved.lines])
+    names = _listing([name for _, name in solved.lines])
     steps = f"its line{'s' if len(solved.lines) > 1 else ''} {lines} solved for {names}"
     at = ""
     if solved.candidates:
         noun = "candidates" if len(solved.candidates) > 1 else "candidate"
-        at = f" at the {noun} " + _listed([f"{name}[>]" for name in solved.candidates])
+        at = f" at the {noun} " + _listing([f"{name}[>]" for name in solved.candidates])
     written, law_side = to_source(relation.rhs), to_source(solved.term)
     if comparison.functions:
         reason = (
@@ -1279,17 +1092,9 @@ def _grid_line_refusal(relation, coordinate, law_block, law, solved, comparison)
     return message, f"Write the grid line as the law of motion solved for {coordinate}, `{solution}`"
 
 
-def _listed(items):
-    """Items joined as a sentence lists them: `a`, `a and b`, `a, b and c`."""
-    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
-
-
 def _law_lines(declarations, block_id):
-    """The lines of the law of motion, the block `block_id`, as pairs of an
-    output's name and the right side of its line, each local name of the
-    block written out; None where an output has no line of its own or
-    several, or where a line is not an equation whose left side is one
-    field."""
+    """The lines of the law of motion, block `block_id`, as pairs of an output
+    and its right side, each local name written out; or None."""
     outputs = [listing.stem for listing in declarations.side_entries(block_id, OUTPUT)]
     local, found = {}, {}
     for _, core in _operative_lines(declarations, block_id):
@@ -1309,9 +1114,8 @@ def _law_lines(declarations, block_id):
 
 
 def _operative_lines(declarations, block_id):
-    """The operative lines of a block, each as its address and its statement
-    as written, a clause included; a line marked `!doc` and a property are
-    not operative."""
+    """The operative lines of a block, those neither marked `!doc` nor a
+    property, each as its address and its statement as written."""
     body = declarations.bodies[block_id]
     properties = property_owners(address for _, address, _ in body)
     found = []
@@ -1351,8 +1155,7 @@ def _marked(stem):
 
 def _declared_sets(declarations):
     """The set each parameter and field name is declared with, a named space
-    written out as the set it names, from which the solution of a law of
-    motion reads whether a coefficient is nonzero."""
+    written out as the set it names."""
     names = set(declarations.scalars) | {listing.stem for listing in declarations.listings}
     found = {}
     for name in names:
@@ -1367,11 +1170,8 @@ def _declared_sets(declarations):
 
 
 def _latent_shock_sorts(declarations, sorts) -> dict:
-    """The sort of every shock with a declared distribution that no block
-    header lists, such as the parent ν of `Ψ ~ LogNormal(ν, σ_Ψ)`
-    (AMD-SG-009 §2): a shock at no perch, with the set its top-level
-    declaration writes. It types the wire of a node that reads the shock and
-    is no wire of a builder signature."""
+    """The sort, at no perch and with its declared set, of every shock with a
+    declared distribution that no block header lists."""
     found = {}
     for name in declarations.law_of:
         identity = Identity("field", stage=declarations.stage, perch=SHCK, field=name)
@@ -1387,9 +1187,8 @@ def _latent_shock_sorts(declarations, sorts) -> dict:
 
 
 def _typed_boxes(hypergraph, builders):
-    """The working hypergraph with the typed rows on every builder box: each
-    box is made again with the record the typing call returned for it, and the
-    wiring of the stage hypergraph is unchanged."""
+    """The working hypergraph with the typed rows on every builder box, its
+    wiring unchanged."""
     boxes = []
     for box in hypergraph.boxes:
         typed = builders[box.name]
@@ -1410,13 +1209,8 @@ def _typed_boxes(hypergraph, builders):
 
 
 def _fold_stage(*, working, term, spans):
-    """The construction table of a `WorkingStage`: the fold of the statements
-    of `term` with the typing context the `WorkingStage` carries.
-
-    A refusal of the fold is positioned at the line it names, or at the
-    top-level item whose file position a definition record gave it as its
-    address (AMD-SG-017 §4), and keeps its related locations and its
-    action."""
+    """The construction table of the `WorkingStage` `working`: the fold of the
+    statements of `term` with the typing context that `working` carries."""
     try:
         return fold_stage_file(term, working, spans)
     except ConstructionError as error:

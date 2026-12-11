@@ -1,6 +1,6 @@
-"""The trellis of a model folder, for Bellman Workbench (model interface
-specification 0.3, §3.1): the part of the backend that §7 names "trellis",
-beside `model.py` and `recipe.py`, and like them free of Solara.
+"""The trellis of a model folder, for Bellman Workbench: the part of the
+backend named "trellis", beside `model.py` and `recipe.py`, and like them
+free of Solara.
 
 The trellis of a source is read by the package's reader of that source. It
 is elaborated and bound in one call of `specify_trellis`, with the trellis
@@ -9,9 +9,9 @@ constructed again and each occurrence is copied once. Where only stage
 files and binding source files changed since the trellis shown before was
 read, the occurrences whose record changed are bound again alone, by
 `respecify_trellis`, and the others are kept as that trellis holds them
-(`bind_changed_stages`; unit L, Task 20). The kinds bound are
+(`bind_changed_stages`). The kinds bound are
 those some record binds; a kind the package refuses is reported and left
-out of the next call, so that the other kinds still bind (decision B-D3).
+out of the next call, so that the other kinds still bind.
 The bound trellis is drawn by `to_model_explorer`, restricted to the
 occurrences the view's bar selects, or, where the package refuses that
 selection, to those of the restriction it accepted last for the source.
@@ -49,7 +49,7 @@ from typing import NamedTuple
 
 from bellman.factory.model_explorer import BOUNDARY_KINDS, ROUTE_KEY
 from bellman.factory.trellis_drawings import join_label
-from bellman.refusals import ConstructionError, FactoryError
+from bellman.refusals import FactoryError
 from bellman.stage import (
     INITIAL_IDS,
     arvl,
@@ -63,7 +63,7 @@ from bellman.stage import (
 from bellman.stage.boxes import piece_named
 from bellman.stage.stage_answers import entry_perch
 from bellman.stage.builder_pairs import BACKWARD_PAIRS, FORWARD_PAIRS, builder_pairs
-from bellman.syntax.vocabulary import PERCH_SIGN, PERCH_WORD
+from bellman.syntax.vocabulary import PERCH_MARK, PERCH_WORD
 from bellman.trellis import (
     BOUNDARY_IDS,
     LAYER_ID_ENDING,
@@ -90,6 +90,13 @@ from bellman.trellis import (
     written_spans,
 )
 from bellman_workbench import creation, model, recipe
+from bellman_workbench.model import (
+    _REFUSALS,
+    OPEN_OCCURRENCES_UP_TO,
+    OPEN_PERIODS_WHOLE,
+    _read_text,
+    _runs,
+)
 
 __all__ = [
     "TRELLIS_DEPTH",
@@ -170,25 +177,18 @@ __all__ = [
 ]
 
 # the depth of the namespaces the trellis view opens: the periods and their
-# occurrences (specification §2.3)
+# occurrences
 TRELLIS_DEPTH = 2
-# A trellis of more than this many periods opens the occurrence layers of
-# its last three periods alone, periods 0 to 2, and the other periods as
-# closed layers, so that the page draws a long trellis in seconds; a click
-# opens any other period (AAS, 3 October 2026: the trellis's load time
-# first).
-OPEN_PERIODS_WHOLE = 6
-OPEN_OCCURRENCES_UP_TO = 2
 
 
 def opening_restriction(syntactic: dict) -> str | None:
     """The text the view's bar opens with for the syntactic trellis
-    `syntactic` (specification §3.1): for a trellis of more than
+    `syntactic`: for a trellis of more than
     `OPEN_PERIODS_WHOLE` periods, the restriction to periods 0 to
     `OPEN_OCCURRENCES_UP_TO`, `periods 0–2`, the terminal period and the
-    two before it, so that a long trellis is first drawn in part (AAS, 3
-    October 2026: the trellis's load time first); None for a shorter
-    trellis, which opens whole."""
+    two before it, so that a long trellis is first drawn in part (the
+    trellis's load time first); None for a shorter trellis, which opens
+    whole."""
     if len(syntactic["periods"]) <= OPEN_PERIODS_WHOLE:
         return None
     return f"periods 0–{OPEN_OCCURRENCES_UP_TO}"
@@ -207,11 +207,6 @@ _TRELLIS_VERBS = (
     ("configure", "settings"),
 )
 
-# the refusals the factory raises, which a reading reports and does not
-# raise; a target a methods file names and the stage lacks is a
-# `TargetError`, a LookupError, which `bind_stage` catches too
-_REFUSALS = (ConstructionError, FactoryError, ValueError, LookupError, TypeError)
-
 # the keys of a port's row in the panel of a node of a trellis view: the
 # stage view's, and the three a join adds
 PORT_KEYS = model._PORT_KEYS + ("join", "paired by", "outside")
@@ -221,7 +216,7 @@ PORT_KEYS = model._PORT_KEYS + ("join", "paired by", "outside")
 
 
 class Restriction(NamedTuple):
-    """What the view's bar selects (specification §3.1): `periods`, the
+    """What the view's bar selects: `periods`, the
     indices of the periods, None for every period; `stages`, the stage keys,
     None for every key; and `text`, the selection as the status line names
     it, `periods 0–1, stages cons`."""
@@ -292,12 +287,12 @@ def _restriction_text(periods: tuple[int, ...] | None, stages: tuple[str, ...] |
 
 
 # the last period of each range the restriction's menu offers, every range
-# running from the terminal period, periods[0] (unit K, K-D17)
+# running from the terminal period, periods[0]
 MENU_RANGE_ENDS = (2, 5, 10, 20)
 
 
 class RestrictionChoice(NamedTuple):
-    """One item of the restriction's menu (unit K, K-D17; design pass 2 §3):
+    """One item of the restriction's menu:
     `label`, the words it prints, a range `0–2`, `all 51` or a stage key;
     `text`, the restriction its choice writes, as `parse_restriction` reads
     it, None for the one stage key ticked, which cannot be unticked; and
@@ -312,7 +307,7 @@ class RestrictionChoice(NamedTuple):
 def restriction_menu(
     restriction: Restriction | None, syntactic: dict | None
 ) -> tuple[list[RestrictionChoice], list[RestrictionChoice]]:
-    """The items of the restriction's menu (unit K, K-D17; design pass 2 §3)
+    """The items of the restriction's menu
     for the restriction that stands, `restriction`, None for the whole
     trellis, and the syntactic trellis `syntactic`, None where none is
     read: the ranges, then the checks. The ranges run from the terminal
@@ -322,8 +317,8 @@ def restriction_menu(
     are the trellis's stage keys in the order in which the periods from the
     terminal one first list them, each ticked where the restriction holds
     it; a key ticked or unticked keeps the periods that stand, every key
-    ticked writing no stage clause. Every text is one of spec 0.4 §2.6's
-    grammar, which `parse_restriction` reads."""
+    ticked writing no stage clause. Every text is one of the grammar that
+    `parse_restriction` reads."""
     periods = None if restriction is None else restriction.periods
     stages = None if restriction is None else restriction.stages
     if syntactic is None:
@@ -399,8 +394,7 @@ def _binds_something(kind: str, record: dict) -> bool:
 
 
 def bind_trellis(elaborated: dict | None, syntactic: dict) -> TrellisBinding:
-    """The `TrellisBinding` of the syntactic trellis `syntactic`
-    (specification §3.1; decision B-D3), answered by
+    """The `TrellisBinding` of the syntactic trellis `syntactic`, answered by
     `specify_trellis(syntactic, elaborated, kinds)`. `elaborated`, a trellis
     elaborated or bound before, or None, is the `previous` of
     `specify_trellis`: its occurrences of an unchanged stage text are taken
@@ -413,8 +407,8 @@ def bind_trellis(elaborated: dict | None, syntactic: dict) -> TrellisBinding:
     kind's verb as failed, with the `model.Diagnostic` of the refusal under
     the verb as its operation, at the occurrence the package's note `Stage
     occurrence: <address>` names, matched against the addresses of the
-    trellis's own positions (`_positions_by_address`; AMD-MI-002 §6a;
-    ruling R51), an exception of no class of the package's refusals being
+    trellis's own positions (`_positions_by_address`), an exception of no class
+    of the package's refusals being
     the internal failure the conversion logs (`model.diagnostic_of`), in
     the file of the source read, the recipe or the trellis file the
     syntactic trellis's provenance names (`_source_file`), which the record
@@ -505,7 +499,7 @@ def bind_changed_stages(
     answered for the syntactic trellis `before`, or that this function
     answered for it, by binding again the stage occurrences whose record
     changed alone, each other occurrence kept as `binding` holds it
-    (`respecify_trellis`; unit L, Task 20; defect 14 of the UX simulation):
+    (`respecify_trellis`):
     a change of one stage's sources, its text, a value, a method or a
     setting, binds that stage's occurrences and no other. The verbs bound,
     skipped and failed are those of `binding`, each failed verb with its
@@ -550,12 +544,12 @@ _FRAME_RULES = ("trellis-file-shape", "record-shape")
 
 def binding_notes(binding: TrellisBinding) -> list[str]:
     """The sentence of each verb the package refused in the trellis's
-    binding, read from its record (`model.sentence`), in the verbs' order
-    (AMD-MI-002 §6a rule 2). A verb skipped, to whose kind no record gives
+    binding, read from its record (`model.sentence`), in the verbs' order. A
+    verb skipped, to whose kind no record gives
     a mapping that binds something, as while every source of that kind is a
     slot or an empty file, is no refusal and has no note: a slot is a
-    parameter of the load (K-D29), and the list under the error mark holds
-    refusals alone (unit L, Task 21; defect 17 of the UX simulation)."""
+    parameter of the load, and the list under the error mark holds refusals
+    alone."""
     return [
         model.sentence(binding.failed[verb]) for verb, _ in _TRELLIS_VERBS
         if verb in binding.failed
@@ -564,7 +558,7 @@ def binding_notes(binding: TrellisBinding) -> list[str]:
 
 # --- the paths a sentence writes ---
 
-# An absolute path that a sentence writes (unit K's decision K-D11): a slash
+# An absolute path that a sentence writes: a slash
 # at the start of the sentence or after a space, a quotation mark, an opening
 # bracket or `=`, and two names or more, each after a slash, each ending
 # before a space, a quotation mark, a comma, a semicolon or a bracket. A
@@ -576,12 +570,11 @@ _ABSOLUTE_PATH = re.compile(r"(?<![^\s'\"`(\[{=])(?:/[^\s'\"`,;()\[\]{}<>/]+){2,
 def relative_sentence(folder: model.Folder, sentence: str) -> str:
     """`sentence`, as the page prints it, with each absolute path it writes
     (`_ABSOLUTE_PATH`) printed relative to the model folder `folder` and
-    every other character kept (usability walkthrough §4 item 6; unit K's
-    decision K-D11): a path inside the folder from the folder,
+    every other character kept: a path inside the folder from the folder,
     `declaration/trellis.yml`, the characters after the file's name, as the
     line of `tenure.bl:3`, kept; the folder itself by its name; and a path
     outside it by `..` steps, as `recipe.relative` names a file the model
-    reads there (decision B-D6). A path whose parent folder this machine does
+    reads there. A path whose parent folder this machine does
     not hold is left as written, since it names no file of the model."""
     root = folder.root
 
@@ -606,9 +599,9 @@ def relative_sentence(folder: model.Folder, sentence: str) -> str:
 # The binding that `bind_trellis(None, syntactic)` answers is kept on disk,
 # one file, its entry, for each syntactic trellis, so that a later start of
 # the Workbench on unchanged files reads it in place of binding the trellis
-# again (AAS, 5 October 2026: an exception to the rule that no step of the
-# pipeline is skipped, for a cache that can be deleted at any time; ruling
-# G-R81). The entries stand in `bellman-workbench/bindings/<code version>/`
+# again (an exception to the rule that no step of the pipeline is skipped, for
+# a cache that can be deleted at any time). The entries stand in
+# `bellman-workbench/bindings/<code version>/`
 # under the user's cache folder, beside the stage views that the package
 # keeps in `bellman-workbench/views/`.
 _BINDINGS_FOLDER = ("bellman-workbench", "bindings")
@@ -857,8 +850,8 @@ def _prune(entry: Path) -> None:
 
 
 class Unsaved(NamedTuple):
-    """The unsaved buffer of a file, as the trellis's reading is given it
-    (spec 0.4 §3.1, §3.3): `text`, the buffer's text, and `revision`, the
+    """The unsaved buffer of a file, as the trellis's reading is given it:
+    `text`, the buffer's text, and `revision`, the
     number of texts the buffer has held, which changes whenever its text
     changes."""
 
@@ -867,7 +860,7 @@ class Unsaved(NamedTuple):
 
 
 def texts_of(unsaved: dict | None) -> dict[str, str]:
-    """The mapping the package's readers take (spec 0.4 §3.1): the text of
+    """The mapping the package's readers take: the text of
     each `Unsaved` of `unsaved`, by the same key, a file's resolved path as
     a string; empty where `unsaved` is None."""
     return {path: held.text for path, held in (unsaved or {}).items()}
@@ -880,7 +873,7 @@ def _within(texts: dict, paths) -> dict[str, str]:
 
 
 # The number of the next reading that binds a trellis, one counter for the
-# process (spec 0.4 §3.2; J-D22).
+# process.
 _readings = itertools.count(1)
 
 
@@ -898,19 +891,19 @@ class TrellisShown:
     shown before; `counts`, `periods`, `occurrences` and `shown`, the
     occurrences the view holds; `seconds`, the time of the whole reading;
     `number`, the number of the reading that bound the trellis, which a
-    trellis drawn again under another restriction keeps (spec 0.4 §3.2;
-    J-D22); `buffered`, the revision of each unsaved buffer the reading
+    trellis drawn again under another restriction keeps; `buffered`, the
+    revision of each unsaved buffer the reading
     took in its file's place, by the file's resolved path, as the syntactic
-    trellis's provenance names the paths taken (spec 0.4 §3.3); `texts`,
+    trellis's provenance names the paths taken; `texts`,
     the text of each of those buffers by the same key, which the recipe
     region under the tree reads in the file's place, so that it reads the
-    recipe as this reading read it (`recipe.table`; AAS, M-D7); `made`,
+    recipe as this reading read it (`recipe.table`); `made`,
     the moment the reading made it (`time.monotonic`), the moment of its
     binding's notes and of its refused graphs in the page's list of
-    refusals (AMD-MI-002 §6a rule 1); and `alone`, the keys of the stages
+    refusals; and `alone`, the keys of the stages
     whose occurrences the reading bound again alone, the other occurrences
-    kept from the trellis shown before (`bind_changed_stages`; unit L, Task
-    20), in the order of their first positions, empty where the reading
+    kept from the trellis shown before (`bind_changed_stages`), in the order of
+    their first positions, empty where the reading
     bound the whole trellis, read its binding from disk or bound
     nothing. `selection` is the package connection result for this exact
     reading, reused by drawings, source links and occurrence details.
@@ -949,16 +942,16 @@ class TrellisOutcome(NamedTuple):
     by its path, taken as the reading read the file, which the page's
     watcher compares (`show_trellis`); `made`, the moment the page
     recorded the outcome (`time.monotonic`), the moment of its refusals in
-    the page's list of refusals (AMD-MI-002 §6a rule 1), 0.0 for an
+    the page's list of refusals, 0.0 for an
     outcome no page recorded; and `takeable`, the resolved paths, as
     strings, of the files whose unsaved text the package's readers take in
     place of the file, the source, the trellis file and the period files,
     with whose buffers the watcher compares them, every other file being
-    compared on disk (spec 0.4 §3.3; ruling J-P2); and `read_under`, the
+    compared on disk; and `read_under`, the
     values the page's task read the trellis under, the watcher's count and
     the unsaved inputs, so that a reading asked under newer values marks
-    the outcome's diagnostics stale until it answers (Model Interface 0.9
-    §4), None for an outcome no task of the page read."""
+    the outcome's diagnostics stale until it answers, None for an outcome no
+    task of the page read."""
 
     shown: TrellisShown | None
     refusal: model.Diagnostic | None
@@ -974,11 +967,11 @@ def _takeable_files(
     folder: model.Folder, source: recipe.Source, trellis_path, texts=None
 ) -> list[Path]:
     """The files of the trellis of `source` whose unsaved text the package's
-    readers take in place of the file (spec 0.4 §3.1; ruling J-P2), each
+    readers take in place of the file, each
     once and resolved: the source; the trellis file `trellis_path`; and each
     period file an entry of that file names under `template`, the entries
     read from the text the mapping `texts` holds for the trellis file, else
-    from the file (the brief's review, finding 3). A trellis file that
+    from the file. A trellis file that
     cannot be read, or whose `periods` is no list, names no period file."""
     trellis_path = Path(trellis_path)
     paths = [folder.root / source.path, trellis_path]
@@ -998,7 +991,7 @@ def files_read(
     folder: model.Folder, source: recipe.Source, syntactic: dict, texts=None
 ) -> list[Path]:
     """The files the trellis of `source` reads, each once and resolved, which
-    the page's watcher compares (specification §3.1: the trellis
+    the page's watcher compares (the trellis
     re-elaborates when any file the model reads is saved): the source; the
     trellis file the package's reader read, which the syntactic trellis
     records under `provenance["trellis"]["path"]`, and each period file an
@@ -1023,7 +1016,7 @@ def files_of_refusal(
     texts=None,
 ) -> list[Path]:
     """The files whose change on disk reads a refused trellis again
-    (specification §3.1: the trellis re-elaborates when any file the model
+    (the trellis re-elaborates when any file the model
     reads is saved), each once and resolved: the source; the trellis file it
     reads, where it names one (`recipe.trellis_file`, given the mapping of
     unsaved texts `texts`); the file the refusal names, where it names one;
@@ -1051,9 +1044,9 @@ def files_before_reading(folder: model.Folder, source: recipe.Source, previous=N
 def file_digests(paths, texts=None) -> dict[str, str]:
     """The SHA-256 of each file of `paths`, by its path as a string: of the
     UTF-8 bytes of the text the mapping `texts` holds for the file's
-    resolved path, where it holds one, and else of the file's bytes (spec
-    0.4 §3.3: the effective text); a file that cannot be read is left out,
-    so that its removal is a change."""
+    resolved path, where it holds one, and else of the file's bytes (the
+    effective text); a file that cannot be read is left out, so that its
+    removal is a change."""
     found = {}
     for path in paths:
         held = texts.get(str(Path(path).resolve())) if texts else None
@@ -1091,8 +1084,8 @@ def digest_as_read(folder: model.Folder, source: recipe.Source, file, texts=None
 
 
 def inputs_current(shown: TrellisShown, texts) -> bool:
-    """Whether every file the reading `shown` read holds the text it read
-    (spec 0.4 §3.3): `file_digests(shown.files, texts)` equals
+    """Whether every file the reading `shown` read holds the text it read:
+    `file_digests(shown.files, texts)` equals
     `shown.files`, `texts` being the mapping of every unsaved buffer, so
     that the unsaved buffer of a file the reading did not take from a
     buffer, a stage or binding file's among them, makes the inputs not
@@ -1118,14 +1111,14 @@ def _as_read(before: dict, paths, texts=None) -> dict[str, str]:
 def _opened_layers(collection, graph_id: str, periods: int) -> list:
     """The layers the view opens at first: every layer to `TRELLIS_DEPTH`,
     the periods and their occurrences, and in an initial diagram of the
-    trellis the occurrences' perches as well (design pass 14 §7), for a
+    trellis the occurrences' perches as well, for a
     trellis of at most
     `OPEN_PERIODS_WHOLE` periods; for a longer one, every period's layer and
     the occurrence layers of periods 0 to `OPEN_OCCURRENCES_UP_TO` alone, the
     terminal period and the two before it, the other periods closed until
     a click opens them."""
     # the trellis's initial diagram opens its occurrences' perch layers as
-    # well, the fields being its authored surface (design pass 14 §7)
+    # well, the fields being its authored surface
     depth = TRELLIS_DEPTH + 1 if graph_id in INITIAL_IDS.values() else TRELLIS_DEPTH
     opened = list(layers_to_open(collection, graph_id, depth))
     if periods <= OPEN_PERIODS_WHOLE:
@@ -1141,8 +1134,7 @@ def _opened_layers(collection, graph_id: str, periods: int) -> list:
 
 
 def holds_initial_diagrams(shown: TrellisShown) -> bool:
-    """Whether the view `shown` holds the trellis's two initial diagrams
-    (design pass 14 §7; S-D30)."""
+    """Whether the view `shown` holds the trellis's two initial diagrams."""
     held = {graph["id"] for graph in shown.collection["graphs"]}
     return all(name in held for name in INITIAL_IDS.values())
 
@@ -1153,8 +1145,8 @@ def with_initial_diagrams(shown: TrellisShown) -> TrellisShown:
     (`to_model_explorer` with `initial`), and the layers each opens
     (`_opened_layers`): computed once the Initial view is chosen in the
     trellis, since the diagrams of a long trellis are large, 22,000 nodes
-    for the eighty-five periods of the life-cycle model (design pass 14 §7;
-    S-D30). `shown` itself where it holds them already and where its
+    for the eighty-five periods of the life-cycle model. `shown` itself where
+    it holds them already and where its
     drawing was refused."""
     if shown.view_refusal is not None or holds_initial_diagrams(shown):
         return shown
@@ -1260,11 +1252,11 @@ def show_trellis(
     unsaved=None,
     initial: bool = False,
 ) -> TrellisOutcome:
-    """One reading of the trellis of `source` (specification §3.1): the
+    """One reading of the trellis of `source`: the
     syntactic trellis read by the package, its view drawn with the trellis's
     two initial diagrams where `initial` asks for them, as the page asks
-    while its Initial view is shown (design pass 14 §7; S-D30;
-    `with_initial_diagrams`); `bind_trellis` with the trellis
+    while its Initial view is shown (`with_initial_diagrams`); `bind_trellis`
+    with the trellis
     `previous` shows where it is of the same source, so that a changed
     stage text alone is constructed again, once in each call of
     `specify_trellis`, and every occurrence of it replaced; the view of the
@@ -1282,8 +1274,8 @@ def show_trellis(
     files whose buffers the reading of `previous` could take (the source,
     the trellis file and the period files), the occurrences whose record
     changed are bound again alone and the others kept as `previous` holds
-    them (`bind_changed_stages`; unit L, Task 20; defect 14 of the UX
-    simulation): a change of one stage's text, values, methods or settings
+    them (`bind_changed_stages`): a change of one stage's text, values, methods
+    or settings
     binds that stage's occurrences alone, and the trellis shown records
     their keys under `alone`. Where `bind_changed_stages` answers None, and
     where the source, the trellis file or a period file changed, the
@@ -1318,7 +1310,7 @@ def show_trellis(
     package accepted last for the source, or else whole.
 
     `unsaved` maps the resolved path of each unsaved buffer of the tab to
-    its `Unsaved`, the text and the revision (spec 0.4 §3.1, §3.3). The
+    its `Unsaved`, the text and the revision. The
     package's readers take the text of the source, of the trellis file and
     of a period file in place of the file; a stage file or a binding source
     file is read from disk. Each digest is that of the text used: of a
@@ -1329,9 +1321,9 @@ def show_trellis(
     trellis shown records the revision of each buffer taken, `buffered`, its
     text, `texts`, and the number of the reading that bound it, `number`,
     which a trellis drawn
-    again under another restriction keeps (J-D22). Every view is made with
+    again under another restriction keeps. Every view is made with
     the keyword `unjoined`, which marks the state fields no join reaches in
-    the forward graph (spec 0.4 §3.4)."""
+    the forward graph."""
     started = time.perf_counter()
     texts = texts_of(unsaved)
     same = previous if previous is not None and previous.source == source else None
@@ -1476,11 +1468,11 @@ def address_place(
 ) -> tuple[str, int] | None:
     """The file, relative to the folder, and the line at which a structural
     address of a model's file stands, so that the editor opens the file
-    there (specification §2.2 rule 2; D11): an address of the expanded
+    there: an address of the expanded
     trellis, `expanded`, moved to the file that writes it (`written_at`),
     then the line of its entry (`entry_span`). Both read the text the
     mapping of unsaved texts `texts` holds for a file, where it holds one,
-    so that the line is counted in the buffer's text (spec 0.4 §3.1). A
+    so that the line is counted in the buffer's text. A
     refusal under `SHAPE_RULE` names the trellis file's own entries and is
     given with `expanded` false. None where no file or no address is given,
     where the file writes no such entry, and where it is of a shape the
@@ -1501,8 +1493,8 @@ def address_place(
 
 
 class Subject(NamedTuple):
-    """What the panel of the trellis view shows for a node (specification
-    §2.4 and §3.1): `kind`, `period`, `occurrence`, `piece` for a box or a
+    """What the panel of the trellis view shows for a node: `kind`, `period`,
+    `occurrence`, `piece` for a box or a
     builder of an occurrence, `inputs` or `outputs` for a boundary node of
     the trellis or an occurrence's own node, or `refusal`; `node_id` and
     `graph`; `occurrence`, the occurrence's address, `periods[1]/cons`, or
@@ -1559,7 +1551,7 @@ def listed_periods(shown: TrellisShown) -> dict:
     holds whatever its view draws, by key, read from the positions of its
     occurrences (`occurrence_positions`) and written as ranges (`_runs`):
     `0–50`, `0` for a stage of the terminal period alone, `17, 36` for one
-    that stands in two periods apart (AAS, L-D10). A key no period lists is
+    that stands in two periods apart. A key no period lists is
     not held."""
     held = {}
     for h, key in occurrence_positions(shown).values():
@@ -1570,8 +1562,7 @@ def listed_periods(shown: TrellisShown) -> dict:
 def view_periods(shown: TrellisShown) -> list[int]:
     """The periods the view of `shown` draws, from the terminal one: each
     period of the trellis that holds an occurrence the view's restriction
-    selects (`selects`), every period where the view is not restricted
-    (AAS, L-D11)."""
+    selects (`selects`), every period where the view is not restricted."""
     return [
         h
         for h, period in enumerate(shown.trellis["periods"])
@@ -1580,7 +1571,7 @@ def view_periods(shown: TrellisShown) -> list[int]:
 
 
 # The words of the policy builder's box in the trellis view, its pair and
-# its hover (AAS, L-D7).
+# its hover.
 POLICY_WORD = "policy"
 # The layer of a builder of a stage occurrence in a graph of the trellis
 # view, `periods[1]/cons/dcsn_to_cntn`: its period's index, its key and the
@@ -1596,8 +1587,7 @@ def stage_order(shown: TrellisShown) -> list[str]:
     for the durables model is `tenure`, `keeper_cons`, `adjuster_cons`,
     `bequest`, the Recipe tab's rows. The graph region stands every period's
     occurrences in rows by this order in both graphs, and a card's plugs in
-    the order of the cards they reach (the fix wave Q3a of unit Q, item 2,
-    which amends K-D12)."""
+    the order of the cards they reach."""
     order = []
     for period in shown.trellis["periods"]:
         for key in period["stages"]:
@@ -1610,8 +1600,8 @@ def builder_records(shown: TrellisShown) -> dict:
     """The record of each builder of each stage occurrence the view `shown`
     draws, in either graph, by the namespace of its layer,
     `periods[1]/cons/dcsn_to_cntn`, which the graph region draws as a box
-    coded by the pair of perches its signature joins (spec 0.4 §5.3, as
-    AAS's ruling L-D7 amends it): `pair`, the pair as `dcsn,cntn`, or
+    coded by the pair of perches its signature joins: `pair`, the pair as
+    `dcsn,cntn`, or
     `policy` for the policy builder; `place`, the pair's place in the order
     of its direction, 0 for `arvl,dcsn` and `cntn,dcsn`, 1 for `dcsn,cntn`
     and `dcsn,arvl`, None for the policy builder; `signs`, the pair's perch
@@ -1654,7 +1644,7 @@ def builder_records(shown: TrellisShown) -> dict:
             found[namespace] = {
                 "pair": ",".join(map(str, pair)),
                 "place": order.index(pair) if pair in order else None,
-                "signs": "".join(PERCH_SIGN.get(perch, "") for perch in pair),
+                "signs": "".join(PERCH_MARK.get(perch, "") for perch in pair),
                 "words": " to ".join(PERCH_WORD.get(perch, str(perch)) for perch in pair),
             }
     return found
@@ -1663,9 +1653,8 @@ def builder_records(shown: TrellisShown) -> dict:
 def _boundary_of(collection: dict, graph: str, node_id: str) -> dict | None:
     """The node `node_id` of the graph `graph` of a trellis view where it is
     one of the trellis's boundary nodes, which stand at the graph's root
-    with an attribute `kind` among the package's `BOUNDARY_KINDS` (design
-    pass 10 §6; unit N, Task 6); None for any other node, and for a graph
-    or a node the view does not hold."""
+    with an attribute `kind` among the package's `BOUNDARY_KINDS`; None for any
+    other node, and for a graph or a node the view does not hold."""
     for entry in collection["graphs"]:
         if entry["id"] != graph:
             continue
@@ -1683,9 +1672,9 @@ def _boundary_of(collection: dict, graph: str, node_id: str) -> dict | None:
 def describe_node(shown: TrellisShown, graph: str, node_id: str, stage_views: dict) -> Subject:
     """The `Subject` of the node `node_id` of the graph `graph` of the
     trellis view: the refusing node with its rows; a boundary node of the
-    trellis (`_boundary_of`; design pass 10 §6), with its attributes and
+    trellis (`_boundary_of`), with its attributes and
     its ports, the one wire of a `start` or an `end` node and every wire of
-    an `outside` node (design pass 12 §2), as `inputs` where its wires
+    an `outside` node, as `inputs` where its wires
     enter the graph and as `outputs` where they leave; a period's layer
     with its rows and the occurrences of it the view holds, in the order the view's
     layers list them, the forward order the exporter computes from the
@@ -1810,12 +1799,12 @@ class Link(NamedTuple):
     line: int
 
 
-# --- Details for a selected stage occurrence (design pass §2; unit K) ---
+# --- Details for a selected stage occurrence ---
 
 
 class Use(NamedTuple):
-    """One recipe of the rows `periods` and `also` of Details (design pass
-    §2; K-D2): `text`, the periods at which the recipe holds the stage file,
+    """One recipe of the rows `periods` and `also` of Details: `text`, the
+    periods at which the recipe holds the stage file,
     as ranges, `0–4, 7–50`, after the recipe's path in `also`; `source`, the
     recipe; and `position`, `(h, key)`, the occurrence at which its link
     shows the recipe's trellis (`show_occurrence` of the page)."""
@@ -1826,7 +1815,7 @@ class Use(NamedTuple):
 
 
 class Line(NamedTuple):
-    """One line of a row of Details (design pass §2): `head`, the words
+    """One line of a row of Details: `head`, the words
     printed before its parts, a stage occurrence's name or a perch's sign,
     the empty text where none; and `parts`, each a text, a `Link` or a
     `Use`, printed in order with ` · ` between two of them (`line_text`)."""
@@ -1836,18 +1825,16 @@ class Line(NamedTuple):
 
 
 class Cells(NamedTuple):
-    """One line of a table in a row of Details (design pass §2, "A join
-    wire"): `cells`, the texts of its cells, in order."""
+    """One line of a table in a row of Details: `cells`, the texts of its
+    cells, in order."""
 
     cells: tuple
 
 
 class OccurrenceRows(NamedTuple):
-    """Details of a selected stage occurrence (design pass §2, "A stage
-    occurrence"; K-D2): `key`, the stage's key; `place`, its period's
-    position, `periods[1]`; and
-    `rows`, each `(label, lines)`, a label of §2's vocabulary and a tuple
-    of `Line`."""
+    """Details of a selected stage occurrence: `key`, the stage's key; `place`,
+    its period's position, `periods[1]`; and `rows`, each `(label, lines)`,
+    a label and a tuple of `Line`."""
 
     key: str
     place: str
@@ -1855,12 +1842,12 @@ class OccurrenceRows(NamedTuple):
 
 
 class JoinRows(NamedTuple):
-    """Details of a selected join wire (design pass §2, "A join wire";
-    K-D2): `place`, its writing and its reading stage occurrence by their
+    """Details of a selected join wire: `place`, its writing and its reading
+    stage occurrence by their
     addresses, `periods[1]/adjuster_cons → periods[0]/tenure`; `rows`,
     each `(label, lines)` as in `OccurrenceRows`, the lines of `fields`
     each a `Cells`; `names`, the arrival fields of its joins by equal
-    names, which `rename` offers (unit L, Task 15); and `removable`,
+    names, which `rename` offers; and `removable`,
     whether an entry of a file writes a join of it, which `remove` takes
     out."""
 
@@ -1881,7 +1868,7 @@ def line_text(line: Line | Cells) -> str:
 
 
 def use_rows(uses, own, position) -> list:
-    """The rows `periods` and `also` of Details (design pass §2; K-D2), for
+    """The rows `periods` and `also` of Details, for
     the stage file whose positions in each recipe `uses` lists, `[(source,
     positions)]` as `recipe.uses_of` answers them: `periods`, the periods
     at which the recipe `own`, the tab's, holds the file, as ranges
@@ -1934,7 +1921,7 @@ def _join_lines(shown: TrellisShown, position, joins: list, side: int) -> tuple:
         name = key if other == h else f"periods[{other}]/{key}"
         (hw, kw) = held[0][0]
         writer = shown.trellis["periods"][hw]["stages"][kw]
-        identities = {i.field: str(i) for i in writer.fields() if i.perch == cntn}
+        identities = {i.field: str(i) for i in writer.variables() if i.perch == cntn}
         labels = {str(i): label for label, found in branches(writer).items() for i in found}
         held_labels = {labels.get(identities.get(field)) for _, field, _, _ in held}
         if len(held_labels) == 1 and None not in held_labels:
@@ -1949,11 +1936,11 @@ def _join_lines(shown: TrellisShown, position, joins: list, side: int) -> tuple:
 def _field_lines(stage) -> tuple:
     """The lines of the row `fields`: one for each perch that holds a field
     the BellmanType panel's Fields tab lists (`model.TABLE_PERCHES`,
-    `model.ROLE_CLASS`), headed by the perch's sign (`PERCH_SIGN`), each
-    field in the order `stage.fields()` lists them, with its declared set
+    `model.ROLE_CLASS`), headed by the perch's sign (`PERCH_MARK`), each
+    field in the order `stage.variables()` lists them, with its declared set
     and, unless it is a state, its role's mark (`model.role_word`)."""
     by_perch = {perch: [] for perch in model.TABLE_PERCHES}
-    for identity, sort in stage.fields().items():
+    for identity, sort in stage.variables().items():
         if sort.perch not in by_perch or sort.role not in model.ROLE_CLASS:
             continue
         words = [identity.field]
@@ -1963,13 +1950,13 @@ def _field_lines(stage) -> tuple:
             words.append(model.role_word(sort.role))
         by_perch[sort.perch].append(" ".join(words))
     return tuple(
-        Line(PERCH_SIGN[perch], tuple(fields)) for perch, fields in by_perch.items() if fields
+        Line(PERCH_MARK[perch], tuple(fields)) for perch, fields in by_perch.items() if fields
     )
 
 
 def _tuple_lines(stage) -> list[tuple]:
     """The rows `inputs`, `outputs` and `policies` of Details of a stage
-    occurrence (design pass 10 §8): `inputs`, one line of the arrival state
+    occurrence: `inputs`, one line of the arrival state
     fields, each with its declared set, `a ℝ₊`; `outputs`, one line per
     branch of the continuation state fields, headed by the branch's label
     where the stage branches (`branches`); and `policies`, one line of the
@@ -1984,7 +1971,7 @@ def _tuple_lines(stage) -> list[tuple]:
         return " ".join([identity.field] + ([to_source(sort.domain)] if sort.domain is not None else []))
 
     arrivals, controls, outputs = [], [], {}
-    for identity, sort in stage.fields().items():
+    for identity, sort in stage.variables().items():
         if sort.role not in model.ROLE_CLASS:
             continue
         if model.ROLE_CLASS[sort.role] == "control":
@@ -2022,8 +2009,8 @@ def occurrence_rows(
     texts=None,
 ) -> OccurrenceRows:
     """Details of the stage occurrence at `position`, `(h, key)`, selected
-    in the graph `graph` of the trellis view `shown` (design pass §2, "A
-    stage occurrence"; K-D2), each row read from a record of the package:
+    in the graph `graph` of the trellis view `shown`, each row read from a
+    record of the package:
     `file`, its stage file (`occurrence_file`), a link to its first line;
     `refused`, while `refusal`, the refusal of the trellis's last reading,
     names that file, its line, its column and its rule, a link to its line;
@@ -2037,7 +2024,7 @@ def occurrence_rows(
     with their sets, `outputs`, the continuation state fields by branch,
     each branch's label the head of its line, and `policies`, the
     controls, what the occurrence's own `Inputs` and `Outputs` held
-    (`_tuple_lines`; design pass 10 §8); `methods`, each place of the version
+    (`_tuple_lines`); `methods`, each place of the version
     at which a component is typed, its method word, or its handler in
     quotes where it has none, or else its grid, and the place
     (`stage.methods`); and `sources`, the binding source files its record
@@ -2092,7 +2079,7 @@ def occurrence_rows(
     return OccurrenceRows(key, place, tuple(rows))
 
 
-# --- Details for a selected join wire (design pass §2; unit K, Task 4) ---
+# --- Details for a selected join wire ---
 
 
 def _set_texts(stage, perch: str) -> dict:
@@ -2101,7 +2088,7 @@ def _set_texts(stage, perch: str) -> dict:
     text for a field declared with none."""
     return {
         identity.field: to_source(sort.domain) if sort.domain is not None else ""
-        for identity, sort in stage.fields().items()
+        for identity, sort in stage.variables().items()
         if identity.perch == perch
     }
 
@@ -2121,18 +2108,17 @@ def _pair_runs(pairs: list) -> str:
 
 
 # the words of the row `written` of Details for the joins of a wire that
-# equal names make and no entry writes (unit L, Task 15)
+# equal names make and no entry writes
 BY_THE_NAMES = "joined by the names"
 
 
 def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None) -> JoinRows:
     """Details of the join wire `wire` of the forward graph the view `shown`
-    holds, as `join_wires` answers it (design pass §2, "A join wire"; K-D2;
-    unit J's decisions J-D33 and J-D42), each row read from a record of the
+    holds, as `join_wires` answers it, each row read from a record of the
     package or of the file that writes the join, through the mapping of
     unsaved texts `texts`:
 
-    - `route`, the cable's route in the words of design pass 10 §8: its
+    - `route`, the cable's route: its
       branch, `branch keep`, where it has one, and its two occurrences with
       the perches' signs, `periods[2]/tenure ≻ → periods[2]/keeper_cons ≺`,
       one line per route for the piece of a pair of periods;
@@ -2149,7 +2135,7 @@ def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None)
       link to its line (`address_place`); then, where joins of the wire are
       made by equal names (`_name_joins`), the line `joined by the names`,
       followed by those joins' arrival fields where an entry writes the
-      wire's other joins (unit L, Task 15);
+      wire's other joins;
     - for a wire between two periods, `pairs`, the adjacent pairs of periods
       whose inter-period mapping stands where that of the wire's pair
       stands, `every adjacent pair (50)` where every pair of the trellis is
@@ -2158,14 +2144,13 @@ def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None)
       list stands where that of the wire's period stands, as ranges;
     - `measure`, the label of the writing port and, after `→`, that of the
       reading port (`_port_label`), the continuation and the arrival
-      measure as the exporter writes them, `μ≻` and `μ≺`, with no fields
-      (AAS, M-D1);
+      measure as the exporter writes them, `μ≻` and `μ≺`, with no fields;
     - `fields`, a table of the joins from the writing to the reading
       occurrence the package answers (`_occurrence_joins`), one line each:
       the join, `field → arrival`, or the field alone where both ends have
       one name; the declared set, the continuation field's, followed by `→`
       and the arrival field's where the two differ; and, where more than
-      one join reaches the arrival field, the number of its sources (J-D42);
+      one join reaches the arrival field, the number of its sources;
     - `also`, the other occurrences whose joins to the same reading
       occurrence an entry of the wire writes, each with those joins
       (`_join_lines`).
@@ -2176,7 +2161,7 @@ def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None)
     and its `removable` whether an entry writes a join of the wire.
 
     For the record of a pair of periods (`join_wires`, its writing key
-    None; unit K's decision K-D5), the rows are those of the pair's wires
+    None), the rows are those of the pair's wires
     together (`_pair_joins`): the place is the writers' period and the
     reading occurrence, `periods[1] → periods[0]/tenure`; `measure` prints
     each writer's measure before the reading one; `fields` and `written`
@@ -2226,7 +2211,7 @@ def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None)
         entry for each in writers for entry in _pair_entries(shown, each, reader, places, texts, selected)
     ]
     names = tuple(pair.reading.field for pair in selected if pair.origin == "inferred") if wire["writing"]["key"] is not None else ()
-    # the route, its status and its wires (design pass 10 §8)
+    # the route, its status and its wires
     routes = [
         route for route in shown.selection.routes
         if any(pair in selected for pair in route.pairs)
@@ -2238,8 +2223,7 @@ def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None)
     ]
     if names:
         # the joins by equal names, which no entry writes, named after the
-        # entries' links where an entry writes the wire's other joins (unit
-        # L, Task 15)
+        # entries' links where an entry writes the wire's other joins
         links.append(Line("", (BY_THE_NAMES, *(names if entries else ()))))
     if links:
         rows.append(("written", tuple(links)))
@@ -2319,8 +2303,7 @@ def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None)
 
 def _backward_join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts) -> JoinRows:
     """Details of the cable `wire` of the backward graph, as `join_wires`
-    answers it with that graph (design pass 10 §8; the brief, § Wires,
-    cables and connections): the rows `route`, `status` and `wires` of the
+    answers it with that graph: the rows `route`, `status` and `wires` of the
     route the record names (`_route_rows`), then `written`, the entries that
     write its authored pairs, each a link to its line; nothing is renamed or
     removed from the backward graph. A route the trellis no longer holds is
@@ -2349,8 +2332,8 @@ def _backward_join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, t
 
 
 def _route_rows(folder: model.Folder, shown: TrellisShown, routes: list, selected: tuple, reader: tuple, texts) -> list:
-    """The rows `route`, `status` and `wires` of Details of a cable (design
-    pass 10 §8), as `join_rows` describes them, for the routes `routes` of
+    """The rows `route`, `status` and `wires` of Details of a cable, as
+    `join_rows` describes them, for the routes `routes` of
     the selection into the occurrence `reader`, each wire one of the
     selected pairs `selected`; an empty list where no route is given."""
     periods = shown.trellis["periods"]
@@ -2360,8 +2343,8 @@ def _route_rows(folder: model.Folder, shown: TrellisShown, routes: list, selecte
         lines = []
         for route in routes:
             where = (
-                f"periods[{route.source[0]}]/{route.source[1]} {PERCH_SIGN[cntn]} → "
-                f"periods[{route.destination[0]}]/{route.destination[1]} {PERCH_SIGN[arvl]}"
+                f"periods[{route.source[0]}]/{route.source[1]} {PERCH_MARK[cntn]} → "
+                f"periods[{route.destination[0]}]/{route.destination[1]} {PERCH_MARK[arvl]}"
             )
             lines.append(Line(f"branch {route.branch}" if route.branch else "", (where,)))
         rows.append(("route", tuple(lines)))
@@ -2411,7 +2394,7 @@ def refusal_links(
     folder: model.Folder, shown: TrellisShown, graph: str = "backward", texts=None
 ) -> list[JoinLinks]:
     """The links of the refusing node of the trellis view's graph `graph`
-    (specification §3.1: a refusing trellis node links to the unpaired
+    (a refusing trellis node links to the unpaired
     wire's header declaration and to the connector): for each join the
     package's `unpaired_joins` answers for the view, restricted as the view
     is, a link to the header line of each wire it leaves unpaired, in the
@@ -2419,7 +2402,7 @@ def refusal_links(
     the file that writes it at the line of its address (`address_place`),
     where the source names a trellis file (`recipe.trellis_file`); a join by
     equal names has no connector to link. Both read the mapping of unsaved
-    texts `texts` (spec 0.4 §3.1)."""
+    texts `texts`."""
     written = recipe.trellis_file(folder, shown.source, texts)
     found = []
     for join in unpaired_joins(shown.trellis, graph, selection=shown.selection, **_selection(shown.restriction)):
@@ -2440,7 +2423,7 @@ def refusal_links(
     return found
 
 
-# --- the gestures of the trellis graph (unit J) ---
+# --- the gestures of the trellis graph ---
 
 
 def _position(text: str, offset: int) -> tuple[int, int]:
@@ -2452,7 +2435,7 @@ def _position(text: str, offset: int) -> tuple[int, int]:
 
 def restoring_edit(before: str, after: str) -> dict:
     """The one replacement that turns the text `after` into the text
-    `before` (spec 0.4 §3.3; brief rule 8, J-D19): the span of `after`
+    `before`: the span of `after`
     between the longest common prefix and the longest common suffix of the
     two texts, the suffix taken from what the prefix leaves, replaced by the
     text of `before` between them; `{line, column, end_line, end_column,
@@ -2477,7 +2460,7 @@ def restoring_edit(before: str, after: str) -> dict:
 
 def typed_line(before: str, after: str) -> int:
     """The line, counted from one, that a gesture typed when it turned the
-    text `before` into the text `after` (spec 0.4 §3.1, the typed line): the
+    text `before` into the text `after`: the
     first line of `after` that differs from the line of `before` at the
     same position, each text divided into lines at its line ends; the last
     line of `after` where no line before it differs. Unlike the first line
@@ -2491,27 +2474,25 @@ def typed_line(before: str, after: str) -> int:
 
 
 # the one graph in which a drag between two unjoined ports is admitted
-# (spec 0.4 §3.1)
 _FORWARD = "forward"
 
 
 def _drawn(shown: TrellisShown) -> dict:
     """The source, the graph and the elaboration number of the reading
-    `shown`, as the record of a reading names them (spec 0.4 §3.2)."""
+    `shown`, as the record of a reading names them."""
     return {"source": shown.source.path, "graph": _FORWARD, "number": shown.number}
 
 
 def reading_record(folder: model.Folder, shown: TrellisShown) -> dict:
     """The record of the reading `shown` that the graph region is given with
-    the unjoined ports and returns unchanged with the event of a drag (spec
-    0.4 §3.2, §3.3; J-D18): `source`, the source's path relative to the
+    the unjoined ports and returns unchanged with the event of a drag:
+    `source`, the source's path relative to the
     folder `folder`; `graph`, `forward`; `number`, the number of the
     elaboration drawn; and `inputs`, each file the reading read, in the
     order of `shown.files`, by the path the editor names it by,
     `recipe.relative`, relative to the folder in posix form and by `..`
-    steps for a file outside it (decision B-D6), so that the region can
-    tell an edit of one of them from the editor's notice (unit J's plan,
-    Task 9)."""
+    steps for a file outside it, so that the region can tell an edit of one of
+    them from the editor's notice."""
     inputs = [recipe.relative(folder, name) for name in shown.files]
     return {**_drawn(shown), "inputs": inputs}
 
@@ -2520,8 +2501,8 @@ def _field_ports(shown: TrellisShown) -> list[dict]:
     """`{"id", "node", "side", "h", "key", "field", "label", "unjoined",
     "sources"}` of each port of the forward graph of the view `shown` holds
     that stands for one state field, the ports the exporter adds with its
-    keyword `unjoined` (spec 0.4 §3.4; J-D16; unit J's decisions J-D41 to
-    J-D43): an output of a node is a writing port and an input a reading
+    keyword `unjoined`: an output of a node is a writing port and an input a
+    reading
     port; `(h, key)` is the position of the occurrence `node_place` answers
     for the port's node; `field` is the field's name as its stage file
     writes it and `label` the port's label in the graph; `unjoined` is
@@ -2529,8 +2510,7 @@ def _field_ports(shown: TrellisShown) -> list[dict]:
     is the number of joins that reach a reading port, none for a writing
     port or an unjoined one; and `branch` is the branch a continuation
     field leaves by, the word before `: ` in its label, `keep: w_kp≻`, the
-    empty text for a field of no branch and for an arrival field (design
-    pass 10 §6)."""
+    empty text for a field of no branch and for an arrival field."""
     positions = occurrence_positions(shown)
     found = []
     for graph in shown.collection["graphs"]:
@@ -2590,7 +2570,7 @@ def _pairs_reached(places: list, pair: int) -> list[int]:
 def unjoined_ports(shown: TrellisShown, texts=None) -> list[dict]:
     """The unjoined ports of the forward graph that the view of `shown`
     draws, each `{"id", "node", "side", "h", "key", "field", "periods",
-    "periods_between"}` (spec 0.4 §3.2; ruling J-P7): the port's id and its
+    "periods_between"}`: the port's id and its
     node in the graph JSON; `side`, `writing` for a continuation field and
     `reading` for an arrival field; the position `(h, key)` of its stage
     occurrence and the field's name. `periods` holds the periods whose
@@ -2603,7 +2583,7 @@ def unjoined_ports(shown: TrellisShown, texts=None) -> list[dict]:
     `periods[h + 1]` and `periods[h]` for a reading port, each place the
     one `written_at` answers for `inter_connectors[…]`; it is empty where
     the trellis file writes no such mapping. Both read the trellis file
-    through `texts`, the mapping of unsaved texts (spec 0.4 §3.1)."""
+    through `texts`, the mapping of unsaved texts."""
     unjoined = [port for port in _field_ports(shown) if port["unjoined"]]
     return _drag_records(shown, unjoined, texts)
 
@@ -2637,19 +2617,19 @@ def _drag_records(shown: TrellisShown, ports: list, texts) -> list[dict]:
 
 def _sources_title(label: str, sources: int) -> str:
     """The hover of a reading port that joins reach, its label and the
-    number of its sources, `a_bq≺ · 2 sources` (unit J's decision J-D42)."""
+    number of its sources, `a_bq≺ · 2 sources`."""
     return f"{label} · {sources} {'source' if sources == 1 else 'sources'}"
 
 
 # The suffixes that a continuation field's name may carry beyond the name of
-# the arrival field it pairs with (unit K's decision K-D8).
+# the arrival field it pairs with.
 PAIRING_SUFFIXES = ("next", "nxt", "kp", "adj")
 
 
 def pairing_names(field: str, labels=()) -> tuple[str, ...]:
     """The names of the arrival fields with which the continuation field
-    `field` pairs, in the order in which a pairing prefers them (unit K's
-    decision K-D8): the name itself; then the name with a suffix `_next`,
+    `field` pairs, in the order in which a pairing prefers them: the name
+    itself; then the name with a suffix `_next`,
     `_nxt`, `_kp`, `_adj` or `_<label>`, for a label of `labels`, the branch
     labels of the field's stage, dropped from its end; then that name with
     another such suffix dropped, until no such suffix ends the name, the
@@ -2681,12 +2661,12 @@ def _stage_labels(shown: TrellisShown, h: int, key: str) -> tuple[str, ...]:
 
 def _field_sets(shown: TrellisShown):
     """The declared sets of the fields of the stage occurrences of the
-    trellis `shown` holds, which the pairing lists print beside each field
-    (unit K's decision K-D25): a function of an occurrence's position `(h,
+    trellis `shown` holds, which the pairing lists print beside each field: a
+    function of an occurrence's position `(h,
     key)` and a port's side, `writing` for the continuation fields and
     `reading` for the fields of the entry perch, the arrival perch where the
-    stage declares one and the decision perch otherwise (`entry_perch`;
-    decision MB-U31), that answers the set of each field of that side by its
+    stage declares one and the decision perch otherwise (`entry_perch`), that
+    answers the set of each field of that side by its
     name, as the stage file writes it and the Fields tab prints it
     (`_set_texts`), the empty text for a field declared with none; each
     occurrence and side read once, and none for an occurrence the package
@@ -2708,7 +2688,7 @@ def _field_sets(shown: TrellisShown):
 
 def _paired(shown: TrellisShown, records: list[dict]) -> list[dict]:
     """The records `records` of `connectable_ports`, each writing record
-    given `pairs` (unit K's decision K-D8): for each stage occurrence that
+    given `pairs`: for each stage occurrence that
     a drag from the writing port can reach, another of its period or one of
     the period after it in time, `periods[h - 1]`, and that holds an
     unjoined arrival field whose name pairs with the continuation field's
@@ -2716,12 +2696,12 @@ def _paired(shown: TrellisShown, records: list[dict]) -> list[dict]:
     stage), the id of that field's port, by the occurrence's namespace in
     the graph JSON, `periods[2]/cons`; where several of its arrival fields
     pair, the one whose name `pairing_names` gives first. A reading port
-    that joins reach is offered as a further source (J-D41) and never paired
+    that joins reach is offered as a further source and never paired
     here, so that the pairing proposes only a first join.
 
     Each writing record is given also `equal`, the pair the package would
-    select on its own, which a cable's list pre-fills (design pass 10 §7;
-    AMD-COMP-001 §§3.2–3.3): by the occurrence's namespace, the id of the
+    select on its own, which a cable's list pre-fills: by the occurrence's
+    namespace, the id of the
     arrival field's port where the selection's candidate groups name this
     continuation use as the one candidate of that arrival field, an equal
     name no other admissible source offers, and no rejection names the
@@ -2770,7 +2750,6 @@ def _paired(shown: TrellisShown, records: list[dict]) -> list[dict]:
             # the pair the package would select on its own: the arrival field
             # of the continuation field's name whose one candidate, in the
             # package's groups, is this use, and which no rejection names
-            # (design pass 10 §7; AMD-COMP-001 §3.2)
             for key2, fields in every.get(h2, {}).items():
                 if (h2 == h and key2 == key) or record["field"] not in fields:
                     continue
@@ -2783,28 +2762,26 @@ def _paired(shown: TrellisShown, records: list[dict]) -> list[dict]:
 
 def connectable_ports(shown: TrellisShown, texts=None) -> list[dict]:
     """The ports of the forward graph that the view of `shown` draws and a
-    drag can take, which the graph region is given (spec 0.4 §3.2, as unit
-    J's decision J-D41 amends §3.1): every unjoined port, as
+    drag can take, which the graph region is given: every unjoined port, as
     `unjoined_ports` answers it, a drag starting at an unjoined writing
     port, since a continuation field joins one arrival field; and every
     reading port that joins reach, at which a drag ends as a further
     source, its record holding also `sources`, the number of those joins,
-    and `title`, its hover, `a_bq≺ · 2 sources` (J-D42); and every joined
+    and `title`, its hover, `a_bq≺ · 2 sources`; and every joined
     continuation field, `joined`, which a cable's list offers among its
-    branch's fields (design pass 10 §7). Every record holds `branch`, the
+    branch's fields. Every record holds `branch`, the
     branch a continuation field leaves by, the empty text for none. Each
     writing record holds also `pairs`, the arrival fields its name pairs
     with, which the list a drag between two frames opens proposes
-    (`_paired`; unit K's decision K-D8), and `equal`, the arrival field
+    (`_paired`), and `equal`, the arrival field
     the package's selection names as the one candidate of this use in each
     occurrence a drag can reach, the pair the package would select on its
-    own, which a cable's list pre-fills (design pass 10 §7; `_paired`).
+    own, which a cable's list pre-fills (`_paired`).
     Every record holds also `set`, the declared
     set of its field as the Fields tab prints it, the empty text where none
     is declared, which the lists of a drag between two frames and of a move
-    print beside the field (`_field_sets`; unit K's decision K-D25). The
-    trellis file is read through `texts`, the mapping of unsaved texts
-    (spec 0.4 §3.1)."""
+    print beside the field (`_field_sets`). The trellis file is read through
+    `texts`, the mapping of unsaved texts."""
     fields = _field_ports(shown)
     reached = [port for port in fields if port["side"] == "reading" and not port["unjoined"]]
     found = _drag_records(shown, [port for port in fields if port["unjoined"]], texts)
@@ -2813,7 +2790,7 @@ def connectable_ports(shown: TrellisShown, texts=None) -> list[dict]:
         found.append({**record, "sources": port["sources"], "title": title})
     # every joined continuation field too, `joined`, which a cable's list
     # offers among its branch's fields and a move of a writing end may land
-    # on, the write releasing its pair (design pass 10 §7)
+    # on, the write releasing its pair
     joined = [port for port in fields if port["side"] == "writing" and not port["unjoined"]]
     found.extend(_drag_records(shown, joined, texts))
     sets = _field_sets(shown)
@@ -2827,25 +2804,25 @@ def connectable_ports(shown: TrellisShown, texts=None) -> list[dict]:
 
 
 class Gesture(NamedTuple):
-    """What a gesture of the trellis graph answers (spec 0.4 §3.3; brief
-    rule 6): `edits`, the new text of each existing file the gesture edits,
-    by the file's resolved path, the key of the mapping of unsaved texts
-    (ruling J-P6); `read`, the text each edit was made from, by the same
+    """What a gesture of the trellis graph answers: `edits`, the new text of
+    each existing file the gesture edits, by the file's resolved path, the key
+    of the mapping of unsaved texts; `read`, the text each edit was made from,
+    by the same
     paths; `new_files`, the files the gesture writes to disk, each as a pair
     (its path relative to the model folder, its text), none for a connector;
     `note`, the status line of what was written and where; `sentence`, the
-    Workbench's sentence of a gesture that types nothing (brief §5); `file`
+    Workbench's sentence of a gesture that types nothing; `file`
     and `address`, the resolved path of the file and the address the
     gesture names, those of the line it types or of its sentence, the
     address None where the sentence names the file alone; and
     `restriction`, the text for the restriction's input after a period is
     added between two periods, `periods 2–4` or the empty text, None where
-    no index moved (spec 0.4 §3.6); and `deleted`, the files and folders a
+    no index moved; and `deleted`, the files and folders a
     removal deletes from disk once the files that named them are saved, by
-    their paths from the model folder, none for every other gesture (unit
-    L, Task 25; AAS, L-D18). At most one of `edits` and `sentence` is
+    their paths from the model folder, none for every other gesture. At most
+    one of `edits` and `sentence` is
     given, the other None, and a gesture with neither writes nothing and
-    prints nothing (ruling J-P16)."""
+    prints nothing."""
 
     edits: dict | None
     read: dict | None
@@ -2875,7 +2852,7 @@ def gesture_sentence(
     reason: str, entry, writing, reading, removal: str | None = None, rename: bool = False
 ) -> str:
     """The Workbench's sentence of a drag that types nothing, in the error
-    mark's list (spec 0.4 §3.1; brief rule 8 and §5; J-D4): the file and
+    mark's list: the file and
     the address, what was not written, why, and what to do, in the file's
     words, a field as the file writes it, a stage occurrence by its key and
     its period, and no rule or decision code. `entry` is the drag's
@@ -2883,12 +2860,12 @@ def gesture_sentence(
     read only its `file` and `address`, any record with those two, a
     `Gesture` among them. `writing` and `reading` are the two ports, each
     `(h, key, field)`. `removal` names what a removal removes, `join` for a
-    join (J-D33) and `stage` for a stage occurrence taken out of its period
-    (unit K's decision K-D14), None for a drag: a removal is no drag, so
+    join and `stage` for a stage occurrence taken out of its period, None for a
+    drag: a removal is no drag, so
     the last sentence of "An edit not applied" and "An old graph" then asks
-    for the join, or the stage, to be removed again (unit J's plan, Task
-    17). `rename` marks the rename of the reading field of a join by equal
-    names (unit L, Task 15), which is no drag either: those two sentences
+    for the join, or the stage, to be removed again. `rename` marks the rename
+    of the reading field of a join by equal names, which is no drag either:
+    those two sentences
     then ask for the field to be renamed again. The sentences, by
     `reason`:
 
@@ -2897,9 +2874,8 @@ def gesture_sentence(
       that hold the shared name, `entry.shared`'s among them, the name, and
       the verb of its perch, `continue to` or `arrive at`.
     - `no-mapping` between two periods, "No mapping".
-    - `no-mapping` within one period, the sentence of the plan's decision
-      J-D25, which brief §5 does not hold: the period writes no
-      `connectors` list.
+    - `no-mapping` within one period, the sentence that the period writes
+      no `connectors` list.
     - `not-applied`, "An edit not applied".
     - any other reason, `old-graph`, or `port-joined` and `not-adjacent`,
       which no current graph answers: "An old graph", whose first word is
@@ -2959,10 +2935,10 @@ def gesture_sentence(
 
 def _old_graph(shown: TrellisShown, removal: str | None = None, rename: bool = False) -> Gesture:
     """The `Gesture` of an event that the reading `shown` does not admit:
-    the sentence "An old graph" of brief §5 at the trellis file, for the
+    the sentence "An old graph" at the trellis file, for the
     removal of what `removal` names, `join` or `stage`, where it is given,
-    or, with `rename`, for the rename of a reading field (unit L, Task 15;
-    `gesture_sentence`)."""
+    or, with `rename`, for the rename of a reading field
+    (`gesture_sentence`)."""
     file = str(Path(shown.trellis["provenance"]["trellis"]["path"]).resolve())
     place = Gesture(None, None, (), None, None, file, None)
     sentence = gesture_sentence("old-graph", place, None, None, removal, rename)
@@ -2971,8 +2947,7 @@ def _old_graph(shown: TrellisShown, removal: str | None = None, rename: bool = F
 
 def _of_reading(shown: TrellisShown, event) -> bool:
     """Whether `event` is a record whose `reading` names the source, the
-    graph and the elaboration number of the reading `shown` (spec 0.4
-    §3.3)."""
+    graph and the elaboration number of the reading `shown`."""
     drawn = event.get("reading") if isinstance(event, dict) else None
     return isinstance(drawn, dict) and all(
         drawn.get(name) == value for name, value in _drawn(shown).items()
@@ -2981,7 +2956,7 @@ def _of_reading(shown: TrellisShown, event) -> bool:
 
 def _event_ports(shown: TrellisShown, event) -> tuple | None:
     """The writing port and the reading port, each its record of
-    `_field_ports`, that the event `connected` names (spec 0.4 §3.3): where
+    `_field_ports`, that the event `connected` names: where
     the event's `reading` names the source, the graph and the number of
     `shown`, and its `sourceHandle` and `targetHandle` are the ids of a
     writing port and a reading port of the view `shown` holds that each
@@ -3007,15 +2982,14 @@ def _field_of(port: dict) -> tuple:
 
 def _joined_writing(shown: TrellisShown, port: dict, texts) -> Gesture:
     """The `Gesture` of a drag from the writing port `port` that a join
-    already reads (unit J's decision J-D41): nothing typed, since a
+    already reads: nothing typed, since a
     continuation field joins one arrival field, and the sentence `The port
     <label> is joined. A continuation field joins one arrival field.` after
     the file and the address of the entry that writes that join, as
     `_pair_entries` finds it, read through the mapping of unsaved texts
     `texts`, or after the trellis file's name alone for a join by equal
     names, which no entry writes. The port is named by its field as the
-    file writes it, `a_nxt_kp`, not by its label in the graph, `a_nxt_kp≻`
-    (spec 0.4 §3.1; unit J's plan, Task 17)."""
+    file writes it, `a_nxt_kp`, not by its label in the graph, `a_nxt_kp≻`."""
     trellis, (h, key, field) = shown.trellis, _field_of(port)
     periods = trellis["periods"]
     path = str(Path(trellis["provenance"]["trellis"]["path"]).resolve())
@@ -3033,7 +3007,7 @@ def _joined_writing(shown: TrellisShown, port: dict, texts) -> Gesture:
 
 def _continuation_joined(path: str, address: str | None, field: str) -> Gesture:
     """The `Gesture` of a line that would start at the continuation field
-    `field`, which a join already reads (unit J's decision J-D41): nothing
+    `field`, which a join already reads: nothing
     typed, and the sentence `The port <field> is joined. A continuation
     field joins one arrival field.` after the name of the file `path` and
     the address `address`, or after the file's name alone where `address`
@@ -3056,8 +3030,8 @@ def _value_text(line: str, key: str) -> str:
 
 def _typed(text: str, entry) -> str:
     """`text` with the line of the `ConnectorEntry` `entry` typed at its
-    address by the package's text writers, every other character kept (spec
-    0.4 §3.1; ruling J-P1): appended as one item through
+    address by the package's text writers, every other character kept: appended
+    as one item through
     `append_to_sequence` where a list stands at the address; otherwise each
     entry of the line, a mapping, appended in order through
     `append_to_mapping` to the mapping that stands there, the first empty
@@ -3071,25 +3045,6 @@ def _typed(text: str, entry) -> str:
     return text
 
 
-def _read_text(path: str) -> str:
-    """The text of the file at `path`, read as UTF-8 with its line ends as
-    written, as `model.read_file` reads a buffer's file."""
-    with open(path, encoding="utf-8", newline="") as stream:
-        return stream.read()
-
-
-def _runs(periods) -> str:
-    """The periods `periods`, in order, each run of consecutive periods
-    written as a range, `0–5`, and a period alone by its number, `0–2, 4`."""
-    runs = []
-    for h in periods:
-        if runs and h == runs[-1][1] + 1:
-            runs[-1][1] = h
-        else:
-            runs.append([h, h])
-    return ", ".join(f"{first}–{last}" if last > first else f"{first}" for first, last in runs)
-
-
 def _checked_edit(shown: TrellisShown, gesture: Gesture, texts, expected=(), released=(), end="reading") -> Gesture:
     """Validate the complete proposed source with the package, preserving
     existing draft diagnostics and permitting incremental incomplete routes.
@@ -3097,12 +3052,11 @@ def _checked_edit(shown: TrellisShown, gesture: Gesture, texts, expected=(), rel
     pairs the proposed source must select, each `(writing, reading)` of
     field positions `(h, key, field)`; `released` are the pairs it must no
     longer select, those of a whole cable's route that stand on another
-    occurrence than the one its moved end, `end`, now stands on (design
-    pass 10 §7): where the package would select one of them again, by an
+    occurrence than the one its moved end, `end`, now stands on: where the
+    package would select one of them again, by an
     equal name the ticked rows left unpaired, a moved reading end would
     leave the branch on two destinations and a moved writing end would
-    leave the arrival tuple reading two sources, which the brief forbids,
-    and nothing is written (AMD-COMP-001 §3.2)."""
+    leave the arrival tuple reading two sources, and nothing is written."""
     if not gesture.edits:
         return gesture
     try:
@@ -3126,8 +3080,7 @@ def _checked_edit(shown: TrellisShown, gesture: Gesture, texts, expected=(), rel
                     if d.rule != "route-incomplete"
                     and (d.rule, d.address, d.message) not in prior), None)
     # the draft the edit leaves, an incomplete route the package reports
-    # under Problems, named in the note in the package's sentence (design
-    # pass 10 §7)
+    # under Problems, named in the note in the package's sentence
     drafts = [d.message for d in selected.diagnostics
               if d.rule == "route-incomplete" and (d.rule, d.address, d.message) not in prior]
     present = {((p.writing.h, p.writing.key, p.writing.field),
@@ -3183,8 +3136,7 @@ def connector_edit(shown: TrellisShown, event, texts) -> Gesture:
     """The `Gesture` of the event `connected`, a drag from a writing port
     to a reading port of the forward trellis graph drawn from the reading
     `shown`, a function of its arguments that reads no state of the page
-    and raises nothing (spec 0.4 §3.1, §3.3; brief rules 1, 6 and 8; unit
-    J's decisions J-D41 and J-D42). `texts` is the mapping of every unsaved
+    and raises nothing. `texts` is the mapping of every unsaved
     buffer of the tab, by resolved path. In order:
 
     1. Where the event's `reading` names another source, graph or
@@ -3205,7 +3157,7 @@ def connector_edit(shown: TrellisShown, event, texts) -> Gesture:
        graph", and its other reasons the sentence `gesture_sentence` writes.
        Where the two stage occurrences stand in one period and a connector
        of its list already joins them, the line is a key of that connector
-       (`connector_entry`; unit L, Task 19).
+       (`connector_entry`).
     4. Otherwise the text of that file is taken from `texts`, else from
        disk, and the line typed by the package's text writers (`_typed`): a
        writer's refusal answers the sentence "An edit not applied".
@@ -3216,12 +3168,12 @@ def connector_edit(shown: TrellisShown, event, texts) -> Gesture:
        Where joins already reach the reading port and the line is a further
        key of a mapping that holds keys, the note names no form:
        `trellis.yml, periods[0].connectors[0]: {a_nxt_adj: a_bq} written,
-       periods 0` (J-D42).
+       periods 0`.
 
     An event that holds `pairs` in place of the two handles, the button
     `join` of the list that a drag between the frames of two stage
     occurrences opens, is answered by `_frame_edit`, which types the pairs
-    as one mapping (unit K's decision K-D8). Nothing is written: the edit
+    as one mapping. Nothing is written: the edit
     is answered for the buffer of its file."""
     texts = texts or {}
     if isinstance(event, dict) and "pairs" in event:
@@ -3231,7 +3183,7 @@ def connector_edit(shown: TrellisShown, event, texts) -> Gesture:
         return _old_graph(shown)
     if not ports[0]["unjoined"]:
         # a drag from a joined continuation port is the move of its cable's
-        # reading end (design pass 10 §7; `_cable_move`)
+        # reading end (`_cable_move`)
         return _cable_move(shown, event, [ports], texts)
     writing, reading = (_field_of(port) for port in ports)
     try:
@@ -3255,7 +3207,7 @@ def connector_edit(shown: TrellisShown, event, texts) -> Gesture:
         return Gesture(None, None, (), None, sentence, path, entry.address)
     if not ports[1]["unjoined"] and isinstance(held, dict) and held:
         # a further source, a key added to the mapping of a join that
-        # reaches the arrival (J-D42)
+        # reaches the arrival
         form = ""
     else:
         within = "keyed, " if _keyed(entry) else "flat, "
@@ -3266,8 +3218,7 @@ def connector_edit(shown: TrellisShown, event, texts) -> Gesture:
 
 def _cable_move(shown: TrellisShown, event, pairs: list, texts) -> Gesture:
     """The `Gesture` of a drag that starts at a joined continuation port,
-    the move of the reading end of the cable that port's route draws
-    (design pass 10 §7; the brief, § Wires, cables and connections): the
+    the move of the reading end of the cable that port's route draws: the
     pairs `pairs`, each `(writing, reading)` of port records, become the
     event `moved` of the join wire whose field pairs the first writing port
     stands in, marked `cable`, each pair with the reading port its writing
@@ -3307,7 +3258,7 @@ def _cable_move(shown: TrellisShown, event, pairs: list, texts) -> Gesture:
 def _frame_ports(shown: TrellisShown, event) -> list[tuple] | None:
     """The pairs `(writing, reading)` of ports, each its record of
     `_field_ports`, that the event `connected` of the join of two frames
-    names (unit K's decision K-D8): where the event's `reading` names the
+    names: where the event's `reading` names the
     source, the graph and the number of `shown`, and its `pairs` is a list
     of one or more records `{sourceHandle, targetHandle}`, each the id of a
     writing port and the id of a reading port of the view `shown` holds
@@ -3356,10 +3307,10 @@ def _group_line(items: list, held) -> tuple[str, str, str]:
     at that address (`_frame_edit`, step 3): the line typed there, its words
     in the note and the word of its form followed by a comma, empty where
     the line adds keys to a mapping that writes a join reaching each of its
-    arrival fields (J-D42), as `connector_edit` writes them for one pair.
+    arrival fields, as `connector_edit` writes them for one pair.
     Within a period, keys added to a connector that holds keys are the flat
     mapping of the pairs, the connector's form named, `keyed` where it is
-    the `fields` of a keyed connector (unit L, Task 19)."""
+    the `fields` of a keyed connector."""
     _, writing, reading, _ = items[0]
     fields = []
     for item in items:
@@ -3381,8 +3332,8 @@ def _group_line(items: list, held) -> tuple[str, str, str]:
 def _frame_edit(shown: TrellisShown, event, texts: dict) -> Gesture:
     """The `Gesture` of the event `connected` of the join of two frames,
     the button `join` of the list that a drag from the frame of one stage
-    occurrence to the frame of another opens (unit K's decision K-D8; spec
-    0.4 §3.1, §3.3): the pairs the author ticked there, typed as one
+    occurrence to the frame of another opens: the pairs the author ticked
+    there, typed as one
     mapping; `texts` is the mapping of unsaved texts. In order:
 
     1. Where `_frame_ports` reads no pairs from the event, or a file `shown`
@@ -3399,10 +3350,10 @@ def _frame_edit(shown: TrellisShown, event, texts: dict) -> Gesture:
        typed there by the package's text writers (`_typed`): within a
        period the flat connector `{m_next: m, a: k}`, the keyed connector
        `{from: port, to: cons, fields: {m_next: m}}` where the package keys
-       any of its pairs (§3.1), or the keys added to the mapping that
-       writes a join reaching each of its arrival fields (J-D42) or to the
+       any of its pairs, or the keys added to the mapping that writes a join
+       reaching each of its arrival fields or to the
        connector the two stage occurrences already share
-       (`connector_entry`; unit L, Task 19); between two periods the
+       (`connector_entry`); between two periods the
        entries added to the inter-period mapping. A writer's refusal
        answers the sentence "An edit not applied".
     4. The note names, for each line, the file, the address, the text, its
@@ -3419,8 +3370,7 @@ def _frame_edit(shown: TrellisShown, event, texts: dict) -> Gesture:
         return _old_graph(shown)
     joined = next((source for source, _ in pairs if not source["unjoined"]), None)
     if joined is not None:
-        # pairs from a joined continuation port move its cable (design pass
-        # 10 §7; `_cable_move`)
+        # pairs from a joined continuation port move its cable (`_cable_move`)
         return _cable_move(shown, event, pairs, texts)
     # the pairs by the resolved path of the file and the address the
     # package names for each, in the order of the pairs
@@ -3460,27 +3410,24 @@ def _frame_edit(shown: TrellisShown, event, texts: dict) -> Gesture:
     return _checked_edit(shown, Gesture(edits, read, (), "; ".join(notes), None, path, address), texts, tuple((_field_of(w), _field_of(r)) for w, r in pairs))
 
 
-# --- the drops of the trellis graph (spec 0.4 §§3.5, 3.6; unit J) ---
+# --- the drops of the trellis graph ---
 
 # the heading of the folder's own stages in the stage list: the list's
-# heading for a trellis written as records (brief §5), and the section of
-# those stages for a trellis read from a recipe (AAS, L-D9); the page's
-# words, in sentence case (design pass 13 §3; C14)
+# heading for a trellis written as records, and the section of those stages for
+# a trellis read from a recipe; the page's words, in sentence case
 _FOLDER_STAGES_HEADING = "This folder's stages"
 # the headings of the sections of the stage list of a trellis read from a
-# recipe, the corpus's templates and the stages of the library (AAS, L-D6)
+# recipe, the corpus's templates and the stages of the library
 _TEMPLATES_HEADING = "Templates"
 _LIBRARY_HEADING = "Library"
-# the hover text and the accessible name of a `+ period` control (spec 0.4
-# §3.6; brief §5)
+# the hover text and the accessible name of a `+ period` control
 _ADD_A_PERIOD = "add a period"
-# the target of a drop on the `+ period` control at the earliest end (spec
-# 0.4 §3.2)
+# the target of a drop on the `+ period` control at the earliest end
 _EARLIEST_END = "earliest end"
 # the target of a drop on the `+ period` control between two periods, the
-# earlier in time first, `between periods[3] and periods[2]` (spec 0.4 §3.2)
+# earlier in time first, `between periods[3] and periods[2]`
 _BETWEEN = re.compile(r"between periods\[(\d+)\] and periods\[(\d+)\]")
-# the target of a drop on a period, its layer's id (spec 0.4 §3.2)
+# the target of a drop on a period, its layer's id
 _PERIOD_LAYER = re.compile(r"periods\[(\d+)\]" + re.escape(LAYER_ID_ENDING))
 # a period's layer, by its namespace in the graph JSON
 _PERIOD_NAMESPACE = re.compile(r"periods\[(\d+)\]")
@@ -3488,7 +3435,7 @@ _PERIOD_NAMESPACE = re.compile(r"periods\[(\d+)\]")
 # as `written_at` answers it, with the entry's own address
 _ENTRY_STAGES = re.compile(r"(periods\[\d+\])\.stages")
 # The item that ends the stage list of a trellis read from a recipe, after
-# the templates (unit K's decision K-D26): its id and its kind, `folder`, and
+# the templates: its id and its kind, `folder`, and
 # its words, printed where an item prints its key; dropped on a period or
 # sent to it, it opens the form "add stage" on a folder of the disk.
 _FOLDER_ITEM = {
@@ -3516,7 +3463,7 @@ def _stage_places(shown: TrellisShown, texts) -> list:
     the address at which its `stages` are written, the place the package's
     `written_at` answers for `periods[h].stages` through the mapping of
     unsaved texts `texts`: a period file's `stages`, or the `stages` of an
-    entry of the trellis file that writes its own (spec 0.4 §3.3, §3.5), so
+    entry of the trellis file that writes its own, so
     that the Workbench keeps no second reading of repeats, templates and
     overrides; None where it answers none."""
     file = shown.trellis["provenance"]["trellis"]["path"]
@@ -3585,14 +3532,14 @@ def _declared(shown: TrellisShown, key: str) -> list[str]:
     calibration must give, as `creation.StageTemplate.calibration` names a
     template's (`model.calibration_parameters`): those of its first
     occurrence in the trellis `shown` holds (`_occurrence_stage`); none for
-    a key no period of it holds (J-I166)."""
+    a key no period of it holds."""
     stage = _occurrence_stage(shown, key)
     return list(model.calibration_parameters(stage)) if stage is not None else []
 
 
 def model_folder_name(stage: Path) -> str:
     """The name of the folder a template's stage file `stage` comes from,
-    which the stage list prints after the template's key (AAS, L-D9): the
+    which the stage list prints after the template's key: the
     model folder that holds it at `<model folder>/declaration/stages/<key>/`,
     the layout `creation.folder_template` reads, `portfolio-choice` for the
     corpus's `cons`; else the folder that holds the stage's own folder, the
@@ -3606,23 +3553,22 @@ def model_folder_name(stage: Path) -> str:
 
 def stage_items(folder: model.Folder, shown: TrellisShown, texts=None) -> dict:
     """The records of the stage list the forward trellis graph of `shown`
-    opens from its head (spec 0.4 §3.5; brief §5; unit J's plan, Task 14),
+    opens from its head,
     read through the mapping of unsaved texts `texts`: `heading`, None for a
     trellis read from a recipe and `This folder's stages` for a trellis
     written as records, the heading of the folder's own stages; `items`, the
     folder's own stages, then, for a trellis read from a recipe, the
-    templates of the application corpus, the stages of the library (AAS,
-    L-D6) and the item `From a folder…`; and `entries`, the periods each
+    templates of the application corpus, the stages of the library and the item
+    `From a folder…`; and `entries`, the periods each
     list of stages writes together, in the order of their first period,
-    which the region marks together during a drag (§3.2).
+    which the region marks together during a drag.
 
     Each item is `{"id", "kind", "key", "title", "model_folder",
     "calibration", "periods_listed", "section"}`: for a stage of the folder,
     its key as `id` and `key`, the kind `stage`, the folder's title
     (`creation._model_title`), or, where the source is a variant's recipe
     `spec.<name>.yml`, that recipe's name, since a variant's labels come
-    from its own recipe (unit L, Task 13; defect 19 of the UX simulation),
-    and the folder's name, the parameters its stage file
+    from its own recipe, and the folder's name, the parameters its stage file
     declares (`_declared`), the periods whose list holds it, and, for a
     trellis read from a recipe, the section `This folder's stages`, which a
     trellis written as records gives as the list's heading in its place; for
@@ -3634,11 +3580,11 @@ def stage_items(folder: model.Folder, shown: TrellisShown, texts=None) -> dict:
     `library`, its folder's name as its key, its title, the name of the
     library's folder that holds it, its parameters, no period and the
     section `Library`; and for the item that opens the form "add stage" on a
-    folder of the disk (unit K's decision K-D26), the id and the kind
+    folder of the disk, the id and the kind
     `folder`, its words `From a folder…` as its key, no title, no folder
     name, no parameter, no period and no section. The list prints each item
     on one line, the title and the parameters in its hover, and a section's
-    heading line before its first item (AAS, L-D6, L-D9). The folder's
+    heading line before its first item. The folder's
     stages are the keys of the recipe the source names
     (`creation.recipe_keys`), or, for a trellis written as records, the keys
     any period writes as records (`creation.record_stages`); each period's
@@ -3714,9 +3660,9 @@ def _periods_drawn(shown: TrellisShown) -> set[int]:
 
 
 def period_controls(shown: TrellisShown) -> list[dict]:
-    """The `+ period` controls of the forward trellis graph of `shown` (spec
-    0.4 §3.6; brief §5), each `{"target", "after", "name"}`: `target`, the
-    target the event `dropped` names for it (§3.2), `earliest end` or
+    """The `+ period` controls of the forward trellis graph of `shown`, each
+    `{"target", "after", "name"}`: `target`, the target the event `dropped`
+    names for it, `earliest end` or
     `between periods[h] and periods[h−1]` written with the two numbers;
     `after`, the id of the layer of the period it stands beside,
     `periods[h]___group___`, the earlier of the two periods, or the earliest
@@ -3743,7 +3689,7 @@ def period_controls(shown: TrellisShown) -> list[dict]:
 def moved_ranges(folder: model.Folder, shown: TrellisShown, texts=None) -> list[str]:
     """Each range and range key of the recipe of `shown` that a period typed
     at the head of `periods`, a new terminal period, would move, which
-    Details lists for the terminal period (spec 0.4 §3.6, decision 28):
+    Details lists for the terminal period:
     since such a period raises every period's index by one, every range
     `periods: [lo, hi]` a stage's block writes, `stages.port.periods: [0,
     5]`, and every range key `lo-hi` of its calibration, settings or methods
@@ -3774,7 +3720,7 @@ def moved_ranges(folder: model.Folder, shown: TrellisShown, texts=None) -> list[
 
 
 def _dropped(shown: TrellisShown, event) -> tuple | None:
-    """`(item, kind, h, control)` of the event `dropped` (spec 0.4 §3.2),
+    """`(item, kind, h, control)` of the event `dropped`,
     where the event's `reading` names the source, the graph and the number
     of `shown` and its target names a period of the trellis or a `+ period`
     control `period_controls` draws on the whole trellis: for a drop on a
@@ -3782,11 +3728,11 @@ def _dropped(shown: TrellisShown, event) -> tuple | None:
     False; for a drop on a control, `control` True and `h` None at the
     earliest end, else the index the new period takes, the earlier of the
     two periods. A drop on a period needs an item and a kind, `stage`,
-    `template`, `library` (AAS, L-D6) or `folder` (unit K's decision
-    K-D26); Enter on a control sends no item, and its kind is then None.
+    `template`, `library` or `folder`; Enter on a control sends no item, and
+    its kind is then None.
     The item `From a folder…` chosen in the list the button `stages` opens
     is sent with no target,
-    and answers `h` None and `control` False (AAS, L-D5). None otherwise, a
+    and answers `h` None and `control` False. None otherwise, a
     record that is no event included."""
     if not isinstance(event, dict):
         return None
@@ -3826,7 +3772,7 @@ def _added_gesture(added, place) -> Gesture:
     `creation.Added`, at `place`, `(file, address)`, the list of stages or
     the list of periods it edits: its edits, the texts it read, its new
     files, its notes joined by "; " as the status line and its restriction;
-    no edit and no note where it answered none (ruling J-P16)."""
+    no edit and no note where it answered none."""
     path = str(Path(place[0]).resolve())
     if not added.edits:
         return Gesture(None, None, (), None, None, path, place[1])
@@ -3839,15 +3785,15 @@ def _added_gesture(added, place) -> Gesture:
 def _refused(file: Path, root: Path, error) -> Gesture:
     """The `Gesture` of a text writer's refusal of an edit of `file`, which
     writes nothing: its sentence, the file by its path from the model folder
-    `root` and the writer's reason, as the creation unit names a refused
-    edit (`creation._edits`)."""
+    `root` and the writer's reason, as `creation` names a refused edit
+    (`creation._edits`)."""
     reason = error.args[0] if isinstance(error, KeyError) else str(error)
     relative = Path(os.path.relpath(file, root)).as_posix()
     return Gesture(None, None, (), None, f"{relative}: {reason}", str(file), None)
 
 
 # the word of the status line's note for a stage added with no connection
-# selected (unit N, Task 5; design pass 10 §7)
+# selected
 UNCONNECTED = "unconnected"
 
 
@@ -3872,8 +3818,8 @@ def _joins_received(shown: TrellisShown, h: int, key: str, stage, texts) -> str 
     `h`'s (`_stage_places`), as the list's edit adds it, so that a pair
     between two of those periods is found too; a pair is named once.
     Where the package selects no pair at all for the added occurrences,
-    authored or inferred, the part is `<key> unconnected` (unit N, Task 5;
-    design pass 10 §7), since its cards are then drawn with no wire."""
+    authored or inferred, the part is `<key> unconnected`, since its cards are
+    then drawn with no wire."""
     trellis = _with_connectors(shown, texts)
     periods = trellis["periods"]
     if stage is None or not 0 <= h < len(periods) or key in periods[h]["stages"]:
@@ -3969,7 +3915,7 @@ def added_stage_joins(
     shown: TrellisShown | None, root, period_file: str, entry: str, key: str, template, texts
 ) -> str | None:
     """The joins that entries already written give a stage the form "add
-    stage" adds (unit L, Task 14; defect 16 of the UX simulation), as the
+    stage" adds, as the
     part of the form's status line that `_joins_received` writes: the stage
     `key`, a copy of `template`, a template's id or a
     `creation.StageTemplate`, a stage folder of the disk's among them,
@@ -3979,7 +3925,7 @@ def added_stage_joins(
     read through the mapping of unsaved texts `texts` (`list_period`). None
     where no trellis is shown, no period of it has that list or the template
     is not offered; where the package selects no pair for the stage, the
-    part `<key> unconnected` (unit N, Task 5)."""
+    part `<key> unconnected`."""
     if shown is None:
         return None
     try:
@@ -3995,12 +3941,11 @@ def added_stage_joins(
 
 def list_period(shown: TrellisShown, root, period_file: str, entry: str, texts) -> int | None:
     """The first period of the trellis `shown` whose list of stages is the
-    `stages` of the entry `entry` of `period_file`, as the creation unit's
-    `add_stage` names a list (`_list_file_and_entry`) in the model folder
-    `root`, the empty entry for a period file's own `stages`, read through
-    the mapping of unsaved texts `texts`; None where no period has that
-    list. The Recipe tab's stage list adds an item there as a drop on that
-    period does (unit N, Task 5)."""
+    `stages` of the entry `entry` of `period_file`, as `creation.add_stage`
+    names a list (`_list_file_and_entry`) in the model folder `root`, the empty
+    entry for a period file's own `stages`, read through the mapping of unsaved
+    texts `texts`; None where no period has that list. The Recipe tab's stage
+    list adds an item there as a drop on that period does."""
     named = (period_file, entry)
     root = Path(root).resolve()
     return next(
@@ -4015,16 +3960,16 @@ def list_period(shown: TrellisShown, root, period_file: str, entry: str, texts) 
 
 def _records_drop(shown: TrellisShown, item, kind, h, control: bool, texts) -> Gesture:
     """The `Gesture` of a drop on the forward graph of `shown`, a trellis
-    written as records with no recipe (spec 0.4 §3.5; J-D24): a folder stage
+    written as records with no recipe: a folder stage
     on a period, the record another period writes for it copied into the
     period's `stages` (`creation.add_record_stage`); on a `+ period` control,
     an inline entry with a neighbor's stages and one empty connector mapping
     (`creation.add_record_period`), no form being opened, since no label is
     asked. A template, a stage of the library, the item `From a folder…`,
     or a key no period writes as a record, is no item the list offers, and
-    answers "An old graph"; a refusal of the creation unit answers its own
+    answers "An old graph"; a refusal of `creation` answers its own
     sentence. The note of a stage added names the joins that entries
-    already written give it (`_with_joins_received`; unit L, Task 14)."""
+    already written give it (`_with_joins_received`)."""
     trellis_file = Path(shown.trellis["provenance"]["trellis"]["path"]).resolve()
     if kind in ("template", "library", "folder") or (
         item is not None and item not in creation.record_stages(trellis_file, texts)
@@ -4048,18 +3993,18 @@ def _folder_stage_drop(
     shown: TrellisShown, root: Path, recipe_path: Path, key: str, h: int, place, texts
 ) -> Gesture:
     """The `Gesture` of the recipe's stage `key` dropped on period `h` of
-    the trellis `shown`, whose list of stages stands at `place` (spec 0.4
-    §3.5; brief rule 1, its fourth row): no edit and no sentence where the
+    the trellis `shown`, whose list of stages stands at `place`:
+    no edit and no sentence where the
     list holds the key; otherwise the key appended to the list
     (`append_to_sequence`), and, where the recipe restricts the stage to a
     range that excludes `h`, the range widened to include it
-    (`creation.range_widened`; ruling J-P8). The note names the list's file,
+    (`creation.range_widened`). The note names the list's file,
     its address, the key and every period the list writes, then the range
-    written, in the forms of brief §5: `period.yml, stages: housing written,
+    written: `period.yml, stages: housing written,
     periods 1–5; spec.yml, stages.housing.periods: [1, 3] now [1, 4]`, and
     last the joins that entries already written give the stage by its
     fields' names, its version that of its first occurrence in the trellis
-    (`_joins_received`; unit L, Task 14), `trellis.yml,
+    (`_joins_received`), `trellis.yml,
     periods[0].connectors[0]: a_s: a_bq, h_s: h_bq now join bequest`. A
     writer's refusal answers its sentence, and nothing is written."""
     path = Path(place[0]).resolve()
@@ -4088,8 +4033,8 @@ def _folder_stage_drop(
 
 
 def _list_file_and_entry(root: Path, place) -> tuple[str, str]:
-    """The period's list of stages at `place`, `(file, address)`, as the
-    creation unit's `add_stage` names it for the model folder `root`: the
+    """The period's list of stages at `place`, `(file, address)`, as
+    `creation.add_stage` names it for the model folder `root`: the
     name in the factory's folder of the file that writes the list, and the
     address of its entry there, the empty address for a period file's own
     `stages`."""
@@ -4101,13 +4046,12 @@ def _list_file_and_entry(root: Path, place) -> tuple[str, str]:
 
 def _template_drop(root: Path, recipe_path: Path, keys, template, place, texts) -> Gesture | dict:
     """The `Gesture` of the template `template`, a `creation.StageTemplate`
-    of the corpus or of the library (AAS, L-D6), dropped on a period whose
-    list of stages stands at `place` (spec 0.4 §3.5; brief rule 1, its fifth
-    row): the edits "add stage" makes with the template's own key, in the
-    file and at the entry of that list (`creation.add_stage`), the
+    of the corpus or of the library, dropped on a period whose list of stages
+    stands at `place`: the edits "add stage" makes with the template's own key,
+    in the file and at the entry of that list (`creation.add_stage`), the
     template's stage file and companions as new files, and, for a stage of
     the library, its origin in answers.yml where the folder holds it, as for
-    a stage folder of the disk (unit K's decision K-D26). Where the recipe,
+    a stage folder of the disk. Where the recipe,
     whose keys are `keys`, or the stage folder holds the key, the form "add
     stage" opens with the name in the factory's folder of the file that
     writes the list and its entry (`_list_file_and_entry`), the key alone
@@ -4115,7 +4059,7 @@ def _template_drop(root: Path, recipe_path: Path, keys, template, place, texts) 
     "fill": {"template", "period", "entry"}}`, the template chosen; for a
     stage of the library, the form from a folder on the stage's folder,
     `{"form": "add stage", "fill": {"folder", "period", "entry"}}`. A
-    refusal of the creation unit answers its own sentence."""
+    refusal of `creation` answers its own sentence."""
     period_file, entry = _list_file_and_entry(root, place)
     key = template.key
     if key in keys or (root / creation.factory_path(creation.stage_folder(key))).exists():
@@ -4135,9 +4079,9 @@ def _template_drop(root: Path, recipe_path: Path, keys, template, place, texts) 
 
 def _recipe_drop(shown: TrellisShown, item, kind, h, control: bool, texts) -> Gesture | dict:
     """The answer to a drop on the forward graph of `shown`, a trellis read
-    from a recipe (spec 0.4 §§3.5, 3.6): on a period, a folder stage
-    (`_folder_stage_drop`), or a template or a stage of the library (AAS,
-    L-D6), each copied as a template is (`_template_drop`), the period's
+    from a recipe: on a period, a folder stage (`_folder_stage_drop`), or a
+    template or a stage of the library, each copied as a template is
+    (`_template_drop`), the period's
     list being the place the package's `written_at` answers for its
     `stages`; on a `+ period` control, the form "add period", `{"form": "add
     period", "fill": {"head", "at", "keys"}}`, headed by the place it adds
@@ -4178,7 +4122,7 @@ def _recipe_drop(shown: TrellisShown, item, kind, h, control: bool, texts) -> Ge
         chosen = [item] if kind == "stage" else []
         return {"form": "add period", "fill": {"head": head, "at": h, "keys": chosen}}
     if h is None:
-        # the item `From a folder…` of the list `stages` opens (L-D5)
+        # the item `From a folder…` of the list `stages` opens
         return _periods_folder_form(shown, root, texts)
     place = _place_of(
         shown.trellis["provenance"]["trellis"]["path"], f"periods[{h}].stages", texts
@@ -4191,7 +4135,7 @@ def _recipe_drop(shown: TrellisShown, item, kind, h, control: bool, texts) -> Ge
         return _folder_stage_drop(shown, root, recipe_path, item, h, place, texts)
     dropped = _template_drop(root, recipe_path, keys, template, place, texts)
     # a copy changes the stage file's `@stage:` line alone, so the joins it
-    # receives are those of the template's fields (unit L, Task 14)
+    # receives are those of the template's fields
     return _with_joins_received(
         dropped, shown, h, template.key, lambda: _template_stage(template), texts
     )
@@ -4200,11 +4144,11 @@ def _recipe_drop(shown: TrellisShown, item, kind, h, control: bool, texts) -> Ge
 def _disk_folder_form(root: Path, place) -> dict:
     """The form "add stage" that the item `From a folder…` of the stage list
     opens when it is dropped on a period, or sent to it, whose list of
-    stages stands at `place` (unit K's decision K-D26; the plan of unit K,
-    Task 25): `{"form": "add stage", "fill": {"folder", "period",
+    stages stands at `place`: `{"form": "add stage", "fill": {"folder",
+    "period",
     "entry"}}`, the folder of the disk the form's chooser opens on, the
-    first folder of the library where one exists (`creation.library_folders`;
-    AAS, L-D6), else the folder that holds the model folder `root`, beside
+    first folder of the library where one exists (`creation.library_folders`),
+    else the folder that holds the model folder `root`, beside
     which the author's other projects stand, and the period's list as a
     template's form names it (`_list_file_and_entry`). Nothing is read from
     that folder here."""
@@ -4220,7 +4164,7 @@ def _disk_folder_form(root: Path, place) -> dict:
 def _periods_folder_form(shown: TrellisShown, root: Path, texts) -> Gesture | dict:
     """The form "add stage" that the item `From a folder…` opens when it is
     clicked, or chosen with Enter, in the list the button `stages` opens,
-    which names no period (AAS, L-D5): `{"form": "add stage", "fill":
+    which names no period: `{"form": "add stage", "fill":
     {"folder", "periods"}}`, the folder the form of a drop on a period opens
     on, and for each period the forward graph of `shown` draws, the
     terminal period first, `{"name", "period", "entry"}`, its name,
@@ -4248,12 +4192,11 @@ def drop_edits(shown: TrellisShown, event, texts, refused: bool = False) -> Gest
     on a period or on a `+ period` control of the forward trellis graph
     drawn from the reading `shown`, Enter on such a control, or the item
     `From a folder…` chosen in the list the button `stages` opens, which
-    names no period (AAS, L-D5), a function of its arguments that reads no
-    state of the page, writes nothing and raises nothing (spec 0.4 §§3.2,
-    3.3, 3.5, 3.6; brief rules 1, 6 and 9).
+    names no period, a function of its arguments that reads no state of the
+    page, writes nothing and raises nothing.
     `texts` is the mapping of every unsaved buffer of the tab, by resolved
     path. The answer is a `Gesture`, as `connector_edit` answers one, or,
-    where the drop opens one of the creation unit's forms, `{"form": "add
+    where the drop opens one of the forms of `creation`, `{"form": "add
     stage" | "add period", "fill": {…}}`, the form's own refusals then
     standing in the form.
 
@@ -4263,8 +4206,8 @@ def drop_edits(shown: TrellisShown, event, texts, refused: bool = False) -> Gest
     target, kind or item names nothing the graph and its stage list offer
     (`_dropped`), the answer is the sentence "An old graph". `refused` says
     that `shown` is the last graph the package constructed and that the
-    reading of the texts `texts` stands refused (unit L, Task 14; defect 2
-    of the UX simulation): the stage list then opens on that graph, and a
+    reading of the texts `texts` stands refused: the stage list then opens on
+    that graph, and a
     drop on a period, or the item `From a folder…` sent with no period, is
     admitted though the texts differ from those `shown` read, and edits
     them as any drop does, since the period's list is read from them; a
@@ -4275,7 +4218,7 @@ def drop_edits(shown: TrellisShown, event, texts, refused: bool = False) -> Gest
     For a trellis read from a recipe, `_recipe_drop`; for a trellis written
     as records, `_records_drop`. A drop that writes nothing, a stage the
     period's list already holds, answers a gesture with no edit and no
-    sentence (ruling J-P16); a refusal of the creation unit or of a text
+    sentence; a refusal of `creation` or of a text
     writer answers its sentence, and nothing is written."""
     texts = texts or {}
     dropped = _dropped(shown, event)
@@ -4293,7 +4236,7 @@ def drop_edits(shown: TrellisShown, event, texts, refused: bool = False) -> Gest
         return _old_graph(shown)
 
 
-# --- the removal and the move of a join (spec 0.4 §3.1; unit J, Task 19) ---
+# --- the removal and the move of a join ---
 
 # an address that names an item of a list, `periods[0].connectors[2]`: the
 # list's address and the item's index
@@ -4302,7 +4245,7 @@ _ITEM = re.compile(r"(.*)\[(\d+)\]")
 _LINE_BREAKS = re.compile(r"\r\n|[\r\n\x85  ]")
 
 
-# --- what the model lacks, as the folder's checklist lists it (unit K) ---
+# --- what the model lacks, as the folder's checklist lists it ---
 
 def _place_or_first_line(
     folder: model.Folder, file, address: str | None, expanded: bool, texts
@@ -4349,7 +4292,7 @@ def missing_joins(folder: model.Folder, shown: TrellisShown, texts=None) -> list
     the `connectors` list of the first of them, where a join within that
     period is written, else the trellis file's first line. The trellis file
     and the period files are read through `texts`, the mapping of unsaved
-    texts (spec 0.4 §3.1)."""
+    texts."""
     file = shown.trellis["provenance"]["trellis"]["path"]
     found = []
     for (key, field), periods in _missing_fields(shown).items():
@@ -4389,7 +4332,7 @@ def binding_places(folder: model.Folder, source: recipe.Source, kind: str,
 def refused_bindings(folder: model.Folder, shown: TrellisShown, texts=None) -> list[dict]:
     """The bindings the package refused in the reading `shown`
     (`TrellisBinding.failed`), in the verbs' order, which the folder's
-    checklist lists (unit K's decision K-D10): each `{"kind", "key",
+    checklist lists: each `{"kind", "key",
     "sentence", "file", "line", "places", "diagnostic"}`, the kind of the
     binding; the key of the stage occurrence the record names, None where
     it names none; the record's sentence (`model.sentence`); the record
@@ -4432,7 +4375,7 @@ def failure_places(folder: model.Folder, failure: model.Diagnostic, places: tupl
 
 
 class _Entry(NamedTuple):
-    """The entry of a file that writes one join of the trellis (J-D33):
+    """The entry of a file that writes one join of the trellis:
     `path`, the file's resolved path; `item`, the address of the connector's
     item in a `connectors` list, None for an inter-period mapping;
     `mapping`, the address of the mapping whose key `key` writes the join,
@@ -4510,7 +4453,7 @@ def _pair_entries(shown: TrellisShown, writer, reader, places: dict, texts, pair
 
 def _edge_route(edge: dict) -> dict | None:
     """The record of the route an edge of the graph JSON carries under the
-    package's `ROUTE_KEY` (design pass 10 §6; unit N, Task 6): its branch,
+    package's `ROUTE_KEY`: its branch,
     its two occurrences, its two state tuples, its pairs, its status and
     its law; None for an edge no route establishes."""
     held = edge.get("attrs") or []
@@ -4569,7 +4512,7 @@ def _pairs_text(pairs) -> str:
 
 def _wire_joins(shown: TrellisShown, texts, names: bool = False) -> list[dict]:
     """Each wire of the forward graph the view `shown` holds that carries a
-    route's record (`_edge_route`; unit N, Task 6) and a join written by an
+    route's record (`_edge_route`) and a join written by an
     entry of a file, `{"source", "sourceHandle", "target", "targetHandle",
     "join", "writing", "reading", "entries"}`: the wire's two nodes and two
     ports, by their ids in the graph JSON; the join labels of the pairs its
@@ -4578,7 +4521,7 @@ def _wire_joins(shown: TrellisShown, texts, names: bool = False) -> list[dict]:
     this wire's selected pairs (`_pair_entries`), read through the mapping
     of unsaved texts `texts`. A wire whose joins are all by equal names,
     which no entry writes, is left out, and with `names` it is kept, its
-    entries none (unit L, Task 15; `_name_joins`)."""
+    entries none (`_name_joins`)."""
     positions, places, entries, found = occurrence_positions(shown), {}, {}, []
     occurrence, carried = {}, _pairs_by_wire(shown)
 
@@ -4623,7 +4566,7 @@ def _wire_joins(shown: TrellisShown, texts, names: bool = False) -> list[dict]:
 def _pair_joins(wires: list[dict]) -> list[dict]:
     """The pairs of periods of the join wires `wires`, as `_wire_joins`
     answers them, whose wires the graph region draws as one between the two
-    periods (unit K's decision K-D5): for each port of a stage occurrence
+    periods: for each port of a stage occurrence
     that two or more wires from occurrences of the period before it in time
     read, `{"source", "sourceHandle", "target", "targetHandle", "join",
     "writing", "reading", "entries", "members"}`: the writers' period's
@@ -4698,7 +4641,7 @@ def _proposed_writing(arrival: str, fields: dict, labels: tuple, taken: set) -> 
     labels `labels` of the occurrence's stage) with the fewest suffixes
     dropped, the first in the occurrence's order where two do; a port of
     `taken`, which another field pair of the wire proposes, is not
-    proposed, since a continuation field joins one arrival field (J-D41).
+    proposed, since a continuation field joins one arrival field.
     None where no name pairs."""
     ranked = [
         (pairing_names(field, labels).index(arrival), order, port)
@@ -4713,12 +4656,12 @@ def _move_fields(
 ) -> list[dict] | None:
     """The field pairs of the join wire `wire`, or of the piece of a pair of
     periods (`_field_pairs`), as the list a move of its end opens lists
-    them (unit K's decision K-D23): for each, `{"writing", "reading",
+    them: for each, `{"writing", "reading",
     "field", "arrival", "field_set", "arrival_set", "readers", "writers"}`,
     the ids of the ports of its continuation field and of its arrival field
     in the graph JSON, the two fields' names, their declared sets, which the
     list prints beside them, as `sets_of(h, key, side)` answers them
-    (`_field_sets`; unit K's decision K-D25), and the ports a move proposes,
+    (`_field_sets`), and the ports a move proposes,
     by the namespace of the stage occurrence that holds them,
     `periods[0]/tenure`: `readers`, for a moved reading end, the arrival
     field of each occurrence of the reading end's period, another than the
@@ -4729,12 +4672,11 @@ def _move_fields(
     period, another than the reader where the wire stays within a period,
     that bears the name of the pair's own continuation field, else whose
     name pairs with the arrival field's, none for a pair's piece, whose
-    writing end does not move. The pairing is K-D8's (`pairing_names`); a
+    writing end does not move. The pairing is that of `pairing_names`; a
     move ticks by name, the end moved keeping its field's name where the
     occurrence dropped on holds it, and a reading port that joins reach is
-    proposed as an unjoined one is (unit L, Task 19; defect 13 of the UX
-    simulation; rows K-I215 and K-I216 amended). The port a pair already
-    joins is never proposed for it. `ports` holds the field ports of the
+    proposed as an unjoined one is. The port a pair already joins is never
+    proposed for it. `ports` holds the field ports of the
     view by `(side, h, key, field)`, `free` the unjoined ones by `(side,
     h)`, then by occurrence key, then by field, `reads` every reading port,
     joined or not, by period, then by occurrence key, then by field, and
@@ -4842,8 +4784,7 @@ _OCCURRENCE_ADDRESS = re.compile(r"^periods\[(\d+)\]/([^/]+)$")
 
 def join_wires(shown: TrellisShown, texts=None, graph: str = _FORWARD) -> list[dict]:
     """The join wires of the forward trellis graph the view `shown` holds,
-    which the graph region lets the reader select, remove and move (unit
-    J's decisions J-D33 and J-D39; amendment 02, ruling 11): each wire
+    which the graph region lets the reader select, remove and move: each wire
     that carries a route's record (`_wire_joins`), read through the
     mapping of unsaved texts `texts`, as `{"source", "sourceHandle",
     "target", "targetHandle", "join", "from", "to", "writing", "reading",
@@ -4851,24 +4792,23 @@ def join_wires(shown: TrellisShown, texts=None, graph: str = _FORWARD) -> list[d
     "branch", "status"}`: the wire's nodes and ports by their ids in the
     graph JSON; the join's name; the branch of its route and the route's
     status, as the record its edge carries names them, which the cable's
-    label and Details print (design pass 10 §§6 and 8); the addresses of its two stage
+    label and Details print; the addresses of its two stage
     occurrences, `periods[2]/port`; their positions `{h, key}`; whether the
     join runs from one period to the next in time; the ends of the wire
-    that a drag can move, `writing` and `reading` (unit K's decision
-    K-D23); its field pairs, as the list a move opens lists them, each with
-    its two fields' declared sets (`_move_fields`; unit K's decision
-    K-D25); the name of the file that writes it; whether an entry of a
-    file writes it, which a removal takes out; and `others`, the rows the
-    list of a move of its reading end offers beside its field pairs (unit
-    L, Task 19; defect 13 of the UX simulation): each other unjoined
+    that a drag can move, `writing` and `reading`; its field pairs, as the list
+    a move opens lists them, each with its two fields' declared sets
+    (`_move_fields`); the name of the file that writes it; whether an entry of
+    a file writes it, which a removal takes out; and `others`, the rows the
+    list of a move of its reading end offers beside its field pairs: each other
+    unjoined
     continuation field of its writing occurrence, `{"writing", "field",
     "field_set", "readers"}`, its port's id, its name, its declared set and
     the arrival field of each occurrence of the reading end's period,
     another than the writer, joined or not, whose name pairs with its own
-    (K-D8's `pairing_names`), none for a wire whose reading end does not
+    (`pairing_names`), none for a wire whose reading end does not
     move or whose writer is a period. Details prints the links to
-    the entries (`join_rows`). An end of a wire of one entry moves as unit
-    J built it (J-D33), and an end of a wire of several entries through the
+    the entries (`join_rows`). An end of a wire of one entry moves by a
+    drag, and an end of a wire of several entries through the
     list; a wire of several entries one of whose fields has no port in the
     view, which the list could not name, moves by no end.
 
@@ -4879,16 +4819,15 @@ def join_wires(shown: TrellisShown, texts=None, graph: str = _FORWARD) -> list[d
     It is not removable, since there is no entry to take out.
 
     After the wires, one record for each pair of periods whose wires into
-    one port the region draws as one between the two periods (unit K's
-    decision K-D5; `_pair_joins`), in the same form: its `source` and
+    one port the region draws as one between the two periods (`_pair_joins`),
+    in the same form: its `source` and
     `from` the writers' period, `periods[2]`, its `sourceHandle` None, its
     `writing` `{h, "key": None}`, its field pairs those of every wire of the
     pair, and its reading end alone movable, through the list, since its
     writing end is a period.
 
     With `graph` the backward graph's id, the cables of the backward graph
-    instead (design pass 10 §§6 and 8; the brief, § Wires, cables and
-    connections): one record per edge that carries a route's record, in the
+    instead: one record per edge that carries a route's record, in the
     same form, its `from` and `to` the route's source and destination, its
     `join` the route's pairs, `movable` empty, `fields` and `others` empty
     and `removable` false, since no gesture acts in the backward graph, and
@@ -4957,7 +4896,7 @@ def join_wires(shown: TrellisShown, texts=None, graph: str = _FORWARD) -> list[d
                 "file": Path(wire["entries"][0].path).name if written else None,
                 "removable": written,
                 # the branch of the wire's route and the route's status, as the
-                # record its edge carries names them (design pass 10 §§6 and 8)
+                # record its edge carries names them
                 "branch": route.get("branch"),
                 "status": route.get("status"),
             }
@@ -4968,9 +4907,9 @@ def join_wires(shown: TrellisShown, texts=None, graph: str = _FORWARD) -> list[d
 def _event_wire(shown: TrellisShown, event, texts) -> dict | None:
     """The join wire (`_wire_joins`, a wire whose joins are all by equal
     names among them, its entries none), or the pair of periods
-    (`_pair_joins`; unit K's decision K-D5), that the event `removed`,
+    (`_pair_joins`), that the event `removed`,
     `moved` or `renamed` names by its two nodes and its two ports under
-    `join` (unit J's decision J-D33; unit L, Task 15), a pair by its
+    `join`, a pair by its
     writers' period and no port, where the event's `reading` names the
     source, the graph and the number of `shown`; None otherwise, a record
     that is no event included."""
@@ -5020,7 +4959,7 @@ def _whole_items(texts: dict, entries) -> set:
 
 def _without(texts: dict, entries) -> dict:
     """The texts `texts`, by resolved path, with the entries `entries` taken
-    out by the package's writers (unit J's decisions J-D33 and J-D34): a
+    out by the package's writers: a
     connector's item whose every pair goes, out of its `connectors` list
     (`remove_from_sequence`), the items of one list from the last up, the
     list's only item left `{}` in its place (`insert_in_sequence` before
@@ -5051,14 +4990,14 @@ def _without(texts: dict, entries) -> dict:
 
 
 def _removed_words(texts: dict, entries, whole_mappings: bool = False) -> list[tuple]:
-    """For the status line of a removal or a move (amendment 02, rulings 13
-    and 14), `(path, address, text, periods)` of each part of the file the
+    """For the status line of a removal or a move, `(path, address, text,
+    periods)` of each part of the file the
     entries `entries` write, in the texts `texts` before the removal: a
     connector's item that goes whole, by its address and its text as
     written, `{m_next: m}`; otherwise the mapping that loses keys, by its
     address and its pairs, `a: k`; each with the periods its entry
     reaches. Where `whole_mappings`, as for the removal of a pair of
-    periods (unit K's decision K-D5), a mapping every key of which goes is
+    periods, a mapping every key of which goes is
     named as an entry, by its address and its text as written."""
     whole, words, keys = _whole_items(texts, entries), {}, {}
     for entry in entries:
@@ -5113,15 +5052,14 @@ def _port_label(shown: TrellisShown, port_id) -> str | None:
 
 
 def _joined(path: str, address: str, name: str, end: str) -> Gesture:
-    """The `Gesture` of a move to a port that is joined (unit J's plan, Task
-    19, its rulings; amendment 02, ruling 14): nothing typed, and the
-    sentence `the port <name> is joined` in the Workbench's four parts, at
+    """The `Gesture` of a move to a port that is joined: nothing typed, and
+    the sentence `the port <name> is joined` in the Workbench's four parts, at
     the file and the address of the join that was to move, `name` being a
     field as the file writes it, or the label of a port that stands for no
-    field. What to do follows the end moved, `end` (unit J's plan, Task
-    17): a writing end goes to a port marked unjoined, since a continuation
+    field. What to do follows the end moved, `end`: a writing end goes to a
+    port marked unjoined, since a continuation
     field joins one arrival field, and a reading end to a field's port,
-    joined or not, since an arrival field takes several sources (J-D42)."""
+    joined or not, since an arrival field takes several sources."""
     where = "a port marked unjoined" if end == "writing" else "a field's port"
     sentence = (
         f"{Path(path).name}, {address}: nothing was written. The port {name} is joined. "
@@ -5132,7 +5070,7 @@ def _joined(path: str, address: str, name: str, end: str) -> Gesture:
 
 def _move_ports(shown: TrellisShown, wire: dict, event) -> list[tuple] | None:
     """The moves that the event `moved` of the join wire `wire`, or of the
-    piece of a pair of periods, names by `pairs` (unit K's decision K-D23),
+    piece of a pair of periods, names by `pairs`,
     each `(entry, writing, reading)`: the entry of one field pair of the
     wire (`_field_pairs`) and the new pair's writing and reading ports, each
     its record of `_field_ports`. The event's `end` is `reading` or
@@ -5144,22 +5082,22 @@ def _move_ports(shown: TrellisShown, wire: dict, event) -> list[tuple] | None:
     port stands on the side `end` names; the new ports stand on one stage
     occurrence, in the period of the end kept or the adjacent one in time,
     a reading end in the writer's period or the next and a writing end in
-    the reader's period or the one before (design pass 10 §7), and, within
+    the reader's period or the one before, and, within
     one period, another than the occurrence of the end kept; and new
     writing ports are distinct, since a continuation field joins one
-    arrival field (J-D41).
+    arrival field.
 
     A record without `replaced`, which a row of the writer's other unjoined
     continuation fields sends where the reading end of a wire from one
-    stage occurrence moves (`others` of `join_wires`; unit L, Task 19;
-    defect 13 of the UX simulation), names a new pair and no field pair of
+    stage occurrence moves (`others` of `join_wires`), names a new pair and no
+    field pair of
     the wire, its entry None: its writing port is an unjoined port of the
     wire's writing occurrence that no other record of the event names, and
     its reading port stands where the other new ports stand. Where the
     writing end of a wire moves, such a record names a new pair from a
     continuation field of the branch dropped on to an arrival field of the
     wire's reading occurrence that the wire did not reach (the cable's
-    list; design pass 10 §7): its reading port is a port of that
+    list): its reading port is a port of that
     occurrence that no other record names. None otherwise, a record that is
     no such event included."""
     end, pairs = event.get("end"), event.get("pairs")
@@ -5190,7 +5128,7 @@ def _move_ports(shown: TrellisShown, wire: dict, event) -> list[tuple] | None:
         if "replaced" not in record:
             if end == "writing":
                 # a new pair into an arrival field of the wire's reading
-                # occurrence that the wire did not reach (design pass 10 §7)
+                # occurrence that the wire did not reach
                 target = ports.get(kept)
                 if (
                     piece
@@ -5239,7 +5177,7 @@ def _move_ports(shown: TrellisShown, wire: dict, event) -> list[tuple] | None:
     # in time, a reading end in the writer's period or the next, periods[hw
     # − 1], and a writing end in the reader's period or the one before,
     # periods[hr + 1]; within one period, another occurrence than the kept
-    # end's (design pass 10 §7; §3.1 as J-D41 amends it)
+    # end's
     if end == "reading":
         if h not in (hw, hw - 1) or (h == hw and key == kw):
             return None
@@ -5255,8 +5193,8 @@ def _moved_pairs(shown: TrellisShown, wire: dict, event, texts) -> Gesture:
     Unmoved source entries are preserved; inferred pairs have no entry to
     remove. The package releases only the inferred pairs being replaced.
 
-    An event marked `cable`, the button `join` of a cable's list (design
-    pass 10 §7), moves the whole cable: every pair of the wire's route is
+    An event marked `cable`, the button `join` of a cable's list, moves the
+    whole cable: every pair of the wire's route is
     released in the same write, the authored entries taken out and the
     inferred pairs named to the package as replaced, whether or not a
     ticked row writes its field again, so that no branch is split across
@@ -5268,7 +5206,7 @@ def _moved_pairs(shown: TrellisShown, wire: dict, event, texts) -> Gesture:
     unpaired, since they stand on that one destination. A new writing
     port that a pair already reads is released too, its authored entry
     taken out or its inferred pair named as replaced, since a continuation
-    field joins one arrival field (AMD-COMP-001 §3.2)."""
+    field joins one arrival field."""
     moves = _move_ports(shown, wire, event)
     if moves is None:
         return _old_graph(shown)
@@ -5284,7 +5222,7 @@ def _moved_pairs(shown: TrellisShown, wire: dict, event, texts) -> Gesture:
     route_pairs = [pair for pair, _, _ in _field_pairs(wire)]
     # the occurrence the moved end now stands on, and the pairs of the route
     # the list keeps unchanged there: a cable dropped on its own destination
-    # keeps them, their entries untouched (design pass 10 §7)
+    # keeps them, their entries untouched
     end = event.get("end")
     side = 2 if end == "reading" else 1
     ((landed_h, landed_key),) = {(move[side]["h"], move[side]["key"]) for move in moves}
@@ -5366,8 +5304,8 @@ def _moved_pairs(shown: TrellisShown, wire: dict, event, texts) -> Gesture:
     # a whole cable's write is refused where the package would select a pair
     # of the route again on another occurrence than the one the moved end
     # now stands on, since the branch would then stand on two destinations,
-    # or the arrival tuple read two sources (design pass 10 §7; AMD-COMP-001
-    # §3.2); a pair that stands on that occurrence is no split, so a cable
+    # or the arrival tuple read two sources; a pair that stands on that
+    # occurrence is no split, so a cable
     # dropped on its own destination keeps the pairs its list leaves
     # unpaired
     released = tuple(sorted(
@@ -5379,8 +5317,7 @@ def _moved_pairs(shown: TrellisShown, wire: dict, event, texts) -> Gesture:
 
 def removal_edit(shown: TrellisShown, event, texts) -> Gesture:
     """The `Gesture` of the event `removed` or `moved` of a join wire of the
-    forward trellis graph drawn from the reading `shown` (unit J's decisions
-    J-D33 and J-D34; amendment 02, rulings 13 and 14), a function of its
+    forward trellis graph drawn from the reading `shown`, a function of its
     arguments that reads no state of the page, writes nothing and raises
     nothing. `texts` is the mapping of every unsaved buffer of the tab, by
     resolved path. The event names the wire by its two nodes and its two
@@ -5388,7 +5325,7 @@ def removal_edit(shown: TrellisShown, event, texts) -> Gesture:
     the end moved, `end`, `reading` or `writing`, and either the new port's
     id, `handle`, for a wire of one entry, or `pairs`, the field pairs the
     author ticked in the list a move of a wire of several entries opens,
-    which `_moved_pairs` answers (unit K's decision K-D23).
+    which `_moved_pairs` answers.
 
     Where the event's `reading` names another source, graph or elaboration
     number than `shown`, where a file `shown` read now holds another text
@@ -5410,10 +5347,10 @@ def removal_edit(shown: TrellisShown, event, texts) -> Gesture:
     as it reads any text. A move is a drag, and a removal, an event that
     names no end and no port, is not: the last sentence of "An old graph"
     and "An edit not applied" asks the reader to drag again or to remove
-    the join again (`gesture_sentence`; unit J's plan, Task 17).
+    the join again (`gesture_sentence`).
 
     An event that names a pair of periods by its writers' period
-    (`_pair_joins`; unit K's decision K-D5) removes the entries of the
+    (`_pair_joins`) removes the entries of the
     joins of every wire of the pair, and a mapping all of whose keys go is
     named in the note as the entry it is, `trellis.yml, inter_connectors[0]:
     {a_nxt_kp: a, …} removed, periods 0–50`, the mapping left `{}`; its
@@ -5464,7 +5401,7 @@ def removal_edit(shown: TrellisShown, event, texts) -> Gesture:
     return Gesture(edits, read, (), note, None, words[0][0], words[0][1])
 
 
-# --- the reading field of a join by equal names renamed (unit L, Task 15) ---
+# --- the reading field of a join by equal names renamed ---
 
 # a name of the language as a stage file writes a field: a letter, then
 # letters, digits and underscores
@@ -5477,7 +5414,7 @@ def _declared_besides(stage, field: str) -> bool:
     or of another role, or a definition, a parameter, a set, a function or
     a distribution's subject among them, the definitions of a name as
     `model.name_report` reads them."""
-    for identity, sort in stage.fields().items():
+    for identity, sort in stage.variables().items():
         if identity.field == field and (sort.perch != arvl or sort.role != "state"):
             return True
     return any(
@@ -5489,8 +5426,7 @@ def _declared_besides(stage, field: str) -> bool:
 def rename_edit(shown: TrellisShown, event, texts) -> Gesture:
     """The `Gesture` of the event `renamed`, the button `rename` of Details
     for a join wire of the forward trellis graph drawn from the reading
-    `shown` (unit L, Task 15; defect 3 of the UX simulation; J-D33 and
-    J-D39 extended to joins by equal names), a function of its arguments
+    `shown`, a function of its arguments
     that reads no state of the page, writes nothing and raises nothing.
     `texts` is the mapping of every unsaved buffer of the tab, by resolved
     path. The event names the wire by its two nodes and its two ports under
@@ -5565,11 +5501,11 @@ def rename_edit(shown: TrellisShown, event, texts) -> Gesture:
     return Gesture({path: after}, {path: before}, (), note, None, path, None)
 
 
-# --- a stage occurrence removed from its period (unit K's decision K-D14) ---
+# --- a stage occurrence removed from its period ---
 
 # the layer of a stage occurrence in the forward graph, the id the event
 # `removed` names it by, `periods[2]/port___group___`: its period and its key;
-# the page reads it for Backspace that cannot act (unit N, Task 5)
+# the page reads it for Backspace that cannot act
 OCCURRENCE_LAYER = re.compile(r"periods\[(\d+)\]/([^/]+)" + re.escape(LAYER_ID_ENDING))
 
 
@@ -5586,7 +5522,7 @@ def _occurrences_drawn(shown: TrellisShown) -> set[str]:
 
 def _event_occurrence(shown: TrellisShown, event) -> tuple | None:
     """The position `(h, key)` of the stage occurrence whose layer the event
-    `removed` names under `occurrence` (unit K's decision K-D14), where the
+    `removed` names under `occurrence`, where the
     event's `reading` names the source, the graph and the number of `shown`
     and the forward graph of the view `shown` draws that occurrence of the
     trellis; None otherwise, a record that is no event included."""
@@ -5609,14 +5545,14 @@ def _declares(stage, perch: str, name: str) -> bool:
     at the perch `perch`, `arvl` or `cntn`."""
     return any(
         sort.perch == perch and sort.role == "state" and identity.field == name
-        for identity, sort in stage.fields().items()
+        for identity, sort in stage.variables().items()
     )
 
 
 def _occurrence_entries(shown: TrellisShown, h: int, key: str, texts) -> list[_Entry]:
     """The entries of files that write joins of the stage occurrence `key`
     of period `h` of the trellis `shown` and that the package would refuse
-    once the occurrence is gone (unit L, Task 14; K-D14 amended), in the
+    once the occurrence is gone, in the
     order of the selected pairs. The entries that write them are found
     as for a join wire (`_pair_entries`), through
     the mapping of unsaved texts `texts`. An entry is refused where it names
@@ -5650,9 +5586,8 @@ def _occurrence_entries(shown: TrellisShown, h: int, key: str, texts) -> list[_E
 def occurrence_removal_edit(shown: TrellisShown, event, texts) -> Gesture:
     """The `Gesture` of the event `removed` of a stage occurrence of the
     forward trellis graph drawn from the reading `shown`, Backspace or
-    Delete on its card selected (unit K's decision K-D14; Task 15), or
-    `Remove from periods` of its Details (unit N, Task 5; design pass 10
-    §7), a function of its arguments that reads no state of the page, writes
+    Delete on its card selected, or `Remove from periods` of its Details, a
+    function of its arguments that reads no state of the page, writes
     nothing and raises nothing. `texts` is the mapping of every unsaved
     buffer of the tab, by resolved path. The event names the occurrence by
     its layer's id, `periods[2]/port___group___`, under `occurrence`,
@@ -5668,35 +5603,32 @@ def occurrence_removal_edit(shown: TrellisShown, event, texts) -> Gesture:
     drop on the period appends it there (`drop_edits`), by the package's
     writers (`creation.without_stage`), from `texts`, else from disk;
     every period that list writes loses the stage. The joins the
-    occurrence had go with its key (unit L, Task 14; defect 2 of the UX
-    simulation; K-D14
-    amended): the entries that write them and that the package would
+    occurrence had go with its key: the entries that write them
+    and that the package would
     refuse once the occurrence is gone (`_occurrence_entries`) are taken
-    out as a join's removal takes them (`_without`; J-D33), in the same
+    out as a join's removal takes them (`_without`), in the same
     change of each file's text, so that the trellis stays constructed and
     one undo restores the key with its joins. The note is the drop's with
     `removed` for `written`, followed for each entry taken out by a join's
-    removal note (J-D39), the parts joined by "; ", as for `port` removed
+    removal note, the parts joined by "; ", as for `port` removed
     from the file `trellis.cons-port.yml` of cons-port:
-    `trellis.cons-port.yml, periods[0].stages: port removed, periods 0–5;
-    trellis.cons-port.yml, periods[0].connectors[0]: {a: k} removed,
-    periods 0–5; trellis.cons-port.yml, inter_connectors[0]: m_next: m
-    removed, periods 0–5`. A join by equal names, which no
+    `trellis.cons-port.yml, periods[0].stages: port removed, periods 0–2;
+    trellis.cons-port.yml, periods[0].connectors[0]: {disc.a: k} removed,
+    periods 0–2; trellis.cons-port.yml, inter_connectors[0]: w: m
+    removed, periods 0–2`. A join by equal names, which no
     entry writes, goes with the key alone. Where the trellis is read from a
     recipe and the list is the last of the trellis that holds the stage
-    (`_last_list_row`; unit N, Task 5; N-D8), the stage's row of the recipe
+    (`_last_list_row`), the stage's row of the recipe
     and answers.yml's records of it leave in the same change
     (`creation.without_row`), so that the next reading is not refused under
     `recipe-template-agreement` and one undo restores the row with the key;
     the row's parts then follow the list's in the note, `period.yml,
     stages: port removed, periods 0–5; spec.yml, stages: port removed`. A
-    refusal of the package's
-    writers to take the key out answers its own sentence, the file by its
-    path from the model folder, as a drop's does (`_refused`; unit K's
-    final judgment, §6 item 9), and a refusal of the creation unit to take
-    the row out its own sentence; a file that cannot be read, or a refusal of
-    the writers to take an entry out, answers the sentence "An edit not
-    applied"."""
+    refusal of the package's writers to take the key out answers its own
+    sentence, the file by its path from the model folder, as a drop's does
+    (`_refused`), and a refusal of `creation` to take the row out its own
+    sentence; a file that cannot be read, or a refusal of the writers to take
+    an entry out, answers the sentence "An edit not applied"."""
     texts = texts or {}
     position = _event_occurrence(shown, event)
     if position is None or not inputs_current(shown, texts):
@@ -5746,8 +5678,8 @@ def occurrence_removal_edit(shown: TrellisShown, event, texts) -> Gesture:
 def occurrence_list(shown: TrellisShown, position, texts=None) -> tuple[str, str] | None:
     """The list of stages that writes the period of the stage occurrence
     `position`, `(h, key)`, of the trellis `shown`, the scope that Details'
-    control `Remove from periods` names (unit N, Task 5; design pass 10
-    §7): the name of the file that writes the list and the periods the list
+    control `Remove from periods` names: the name of the file that writes the
+    list and the periods the list
     writes, each run of consecutive periods as a range, `("period.yml",
     "1–50")`, the place the package's `written_at` answers for
     `periods[h].stages` through the mapping of unsaved texts `texts`
@@ -5763,13 +5695,13 @@ def occurrence_list(shown: TrellisShown, position, texts=None) -> tuple[str, str
 
 def _last_list_row(shown: TrellisShown, place, key: str, texts) -> creation.Added:
     """What the removal of the stage `key` from the list of stages at
-    `place`, `(file, address)`, takes out of the recipe beside the key
-    (unit N, Task 5; N-D8): where the trellis `shown` is read from a recipe
+    `place`, `(file, address)`, takes out of the recipe beside the key: where
+    the trellis `shown` is read from a recipe
     (`_recipe_of`) and no other list of its periods holds the key
     (`_stage_places`, `_listed`, read through the mapping of unsaved texts
     `texts`), the stage's row and answers.yml's records of it
     (`creation.without_row`); otherwise an answer with no edit and no note.
-    The creation unit's refusal is its ValueError."""
+    The refusal of `creation` is its ValueError."""
     found = _recipe_of(shown)
     others = {other for other in _stage_places(shown, texts) if other not in (None, place)}
     if found is None or any(key in _listed(other, texts) for other in others):
@@ -5778,7 +5710,7 @@ def _last_list_row(shown: TrellisShown, place, key: str, texts) -> creation.Adde
     return creation.without_row(root, key, recipe=recipe_file.name, texts=texts)
 
 
-# --- a stage or a period removed from the model (unit L, Task 25; L-D18) ---
+# --- a stage or a period removed from the model ---
 
 
 def _removal_place(shown: TrellisShown, event) -> tuple[Path, Path] | None:
@@ -5791,7 +5723,7 @@ def _removal_place(shown: TrellisShown, event) -> tuple[Path, Path] | None:
 
 
 def stage_removal_edit(shown: TrellisShown, event, texts) -> Gesture:
-    """The `Gesture` of `remove stage` (unit L, Task 25; AAS, L-D18), the
+    """The `Gesture` of `remove stage`, the
     button of a stage's block of the recipe region or of Details of one of
     its occurrences, `{reading, stage}`, for the trellis drawn from the
     reading `shown` and read from a recipe; a function of its arguments that
@@ -5803,20 +5735,20 @@ def stage_removal_edit(shown: TrellisShown, event, texts) -> Gesture:
     where a file `shown` read now holds another text (`inputs_current`), the
     answer is the sentence "An old graph", which asks for the stage to be
     removed again. Otherwise the recipe's row, the key in every period's
-    list and answers.yml's records leave the texts as the creation unit
-    answers them (`creation.remove_stage`), and, in the same change of each
+    list and answers.yml's records leave the texts as `creation` answers
+    them (`creation.remove_stage`), and, in the same change of each
     file's text, the entries of the connectors that write joins of the
     stage's occurrences and that the package would refuse once the stage is
     gone, found for each period that lists it as a stage occurrence's
     removal finds them (`_occurrence_entries`) and taken out as a join's
-    removal takes them (`_without`; J-D33), so that one undo restores the
-    row, the keys and the joins. The note is the creation unit's parts, the
-    recipe's row and each list, then each connector entry's part in J-D39's
-    form, and last the files and folders `deleted on save`, which the
-    gesture's `deleted` lists (`creation.remove_stage`); the gesture names
-    the recipe at its `stages`, so that the recipe opens at the row's line.
-    A refusal of the creation unit answers its own sentence, and a refusal
-    of the writers to take an entry out the sentence "An edit not
+    removal takes them (`_without`), so that one undo restores the
+    row, the keys and the joins. The note is the parts of `creation`, the
+    recipe's row and each list, then each connector entry's part, and last the
+    files and folders `deleted on save`, which the gesture's `deleted` lists
+    (`creation.remove_stage`); the gesture names the recipe at its `stages`, so
+    that the recipe opens at the row's line. A refusal of `creation` answers
+    its own sentence, and a refusal of the writers to take an entry out the
+    sentence "An edit not
     applied"."""
     texts = texts or {}
     place = _removal_place(shown, event)
@@ -5859,7 +5791,7 @@ def stage_removal_edit(shown: TrellisShown, event, texts) -> Gesture:
 
 
 def period_removal_edit(shown: TrellisShown, event, texts) -> Gesture:
-    """The `Gesture` of `remove period` (unit L, Task 25; AAS, L-D18), the
+    """The `Gesture` of `remove period`, the
     button of Details of a selected period, `{reading, period}`, the
     period's index in the whole trellis, for the trellis drawn from the
     reading `shown` and read from a recipe; a function of its arguments
@@ -5870,11 +5802,11 @@ def period_removal_edit(shown: TrellisShown, event, texts) -> Gesture:
     another text than the reading read answer the sentence "An old graph",
     which asks for the period to be removed again. Otherwise the trellis
     file's entry leaves its text, or its repeat falls by one, the recipe's
-    ranges are lowered and answers.yml's record follows, as the creation
-    unit answers them (`creation.remove_period`), with its notes, the
+    ranges are lowered and answers.yml's record follows, as `creation`
+    answers them (`creation.remove_period`), with its notes, the
     period file it lists as `deleted on save` and the text for the
     restriction's input; the gesture names the trellis file at its
-    `periods`. A refusal of the creation unit answers its own sentence."""
+    `periods`. A refusal of `creation` answers its own sentence."""
     texts = texts or {}
     place = _removal_place(shown, event)
     h = event.get("period") if isinstance(event, dict) else None

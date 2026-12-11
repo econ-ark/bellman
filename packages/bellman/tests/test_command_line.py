@@ -19,7 +19,7 @@ from application_files import (
 )
 from snapshot.record import ELABORATED_FILES
 from stage_builders import stage_from_text
-from two_sets import one_row_by_default
+from two_sets import REFUSAL_CATALOGUE_GROUP, one_row_by_default
 
 from bellman.dossier import (
     RULE_CHARACTERS,
@@ -30,7 +30,6 @@ from bellman.dossier import (
     dossier_lines,
     period_lines,
 )
-from bellman.refusal_catalogue import catalogue
 from bellman.refusal_catalogue import text_of as example_text
 from bellman.refusal_examples import EXAMPLES
 from bellman.refusals import ConstructionError
@@ -92,8 +91,9 @@ INVALID_ARGUMENTS = {
 
 def run_command(*arguments):
     """The answer of `python -m bellman` with `arguments`, run from the root of
-    the repository in a new interpreter that imports the package of this
-    checkout."""
+    the repository in a new interpreter that imports this checkout."""
+    # the command is a program of its own, so the tests run it in a new
+    # interpreter
     return subprocess.run(
         [sys.executable, "-m", "bellman", *arguments],
         cwd=ROOT,
@@ -147,16 +147,15 @@ def printed_dossier():
 
 
 @pytest.fixture
-def printed_refusal_catalogue():
+def printed_refusal_catalogue(catalogue_entries):
     """The catalogue of refusals, as the command prints it."""
-    return str(catalogue()) + "\n"
+    return str(catalogue_entries) + "\n"
 
 
 @pytest.fixture(scope="module")
 def both_dossiers(read_only_stage_from_file):
-    """`both_dossiers(path)`: the full and the compact dossier of the stage of
-    the stage file at `path`, each a list of numbered lines, made once for
-    each file."""
+    """`both_dossiers(path)`: the full and the compact dossier of the stage
+    file at `path`, as lists of numbered lines, made once for each file."""
 
     @functools.cache
     def make(path):
@@ -176,10 +175,8 @@ def buffer_stock_dossiers(both_dossiers):
 
 @pytest.fixture
 def period_files(tmp_path):
-    """A folder that holds the stage file `disc.bl` of the portfolio-choice
-    application under `stages/disc/` and two period files that name its
-    stage: `once.yml`, which writes each key once, and `twice.yml`, which
-    writes the key `connectors` twice."""
+    """A folder with the stage file `disc.bl` and two period files naming its
+    stage, `once.yml` and `twice.yml`, which writes `connectors` twice."""
     (tmp_path / "stages" / "disc").mkdir(parents=True)
     shutil.copy(
         ROOT / "applications/portfolio-choice/declaration/stages/disc/disc.bl",
@@ -194,9 +191,8 @@ def period_files(tmp_path):
 
 @pytest.fixture
 def durables_with_moved_stage_files(tmp_path):
-    """A copy of the folder `declaration/` of the durables application in
-    which the stage folders stand under `stage_files/` in place of `stages/`,
-    and the two recipes write the new paths."""
+    """A copy of the durables application's `declaration/` whose stage folders
+    and recipes use `stage_files/` in place of `stages/`."""
     folder = tmp_path / "declaration"
     shutil.copytree(DURABLES, folder)
     (folder / "stages").rename(folder / "stage_files")
@@ -208,15 +204,13 @@ def durables_with_moved_stage_files(tmp_path):
 
 
 # each row runs `python -m bellman` once, in a new process that imports the
-# package; the row that prints the public view is in the default set
+# package; the row that prints the public view is in the default set; the
+# test runs in the process of the tests that read the catalogue of refusals
+@pytest.mark.xdist_group(REFUSAL_CATALOGUE_GROUP)
 @pytest.mark.parametrize("output", one_row_by_default(PRINTED, default="view"))
 def test_the_command_prints_the_view_the_encoding_the_dossier_or_the_refusal_catalogue(
     request, command_answer, output
 ):
-    """`python -m bellman` prints, with status zero and nothing on the error
-    stream, the view, the encoding or the dossier of a stage file, or the
-    catalogue of refusals, in a new interpreter that the test starts since
-    the command is a program of its own."""
     arguments, printed = PRINTED[output]
     answer = command_answer(*arguments)
     assert answer.returncode == 0, answer.stderr
@@ -238,9 +232,6 @@ def test_the_command_prints_the_view_the_encoding_the_dossier_or_the_refusal_cat
 def test_the_period_line_of_the_dossier_refuses_a_period_file_only_where_it_writes_a_key_twice(
     period_files, period, ending
 ):
-    """The period line of the dossier says that a period file that writes a
-    key twice is refused, and that the same file with each key once
-    elaborates."""
     # the package's one reader of YAML refuses a key written twice, which YAML
     # alone reads as its last value
     assert period_lines(period_files / period)[-1].endswith(ending)
@@ -256,9 +247,6 @@ def test_the_period_line_of_the_dossier_refuses_a_period_file_only_where_it_writ
 def test_the_dossier_reads_the_stage_files_of_a_period_at_the_paths_that_its_recipe_writes(
     durables_with_moved_stage_files, period
 ):
-    """The period line of the dossier says that the stages of a period file of
-    the durables application elaborate, where their files stand only at the
-    paths that the recipe naming the period file writes."""
     folder = durables_with_moved_stage_files
     stage_files = [
         folder / "stage_files" / key / f"{key}.bl"
@@ -274,8 +262,6 @@ def test_the_dossier_reads_the_stage_files_of_a_period_at_the_paths_that_its_rec
 def test_the_full_and_the_compact_dossier_number_their_lines_from_one_without_a_gap(
     both_dossiers, path
 ):
-    """The full and the compact dossier of a stage number their lines from one,
-    without a gap."""
     full, compact = both_dossiers(path)
     assert [number for number, _ in numbers_and_texts(full)] == list(range(1, len(full) + 1))
     assert [number for number, _ in numbers_and_texts(compact)] == list(range(1, len(compact) + 1))
@@ -285,8 +271,6 @@ def test_the_full_and_the_compact_dossier_number_their_lines_from_one_without_a_
 def test_the_compact_dossier_has_fewer_lines_than_the_full_one_and_under_half_its_characters(
     both_dossiers, path
 ):
-    """The compact dossier of a stage has fewer lines than the full one, and
-    less than half its characters."""
     full, compact = both_dossiers(path)
     assert len(compact) < len(full)
     assert len("\n".join(compact)) < len("\n".join(full)) / 2
@@ -296,8 +280,6 @@ def test_the_compact_dossier_has_fewer_lines_than_the_full_one_and_under_half_it
 def test_the_compact_dossier_holds_no_line_of_rule_characters_alone_where_the_full_one_does(
     both_dossiers, path
 ):
-    """The compact dossier of a stage holds no line drawn with rule characters
-    alone, where the full one holds such lines."""
     full, compact = (line_texts(lines) for lines in both_dossiers(path))
     assert any(text.strip() and set(text.strip()) <= RULE_CHARACTERS for text in full)
     assert not any(text.strip() and set(text.strip()) <= RULE_CHARACTERS for text in compact)
@@ -305,9 +287,6 @@ def test_the_compact_dossier_holds_no_line_of_rule_characters_alone_where_the_fu
 
 @pytest.mark.parametrize("path", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
 def test_the_compact_dossier_holds_the_sections_of_a_stage(both_dossiers, path):
-    """The compact dossier of a stage holds the sections of the view, the
-    fields, the definitions, the obligations, and the builders and the
-    initial diagram in each direction."""
     compact = line_texts(both_dossiers(path)[1])
     headings = (
         "## stage",
@@ -326,8 +305,6 @@ def test_the_compact_dossier_holds_the_sections_of_a_stage(both_dossiers, path):
 def test_the_compact_dossier_prints_the_card_of_each_block_once(
     both_dossiers, read_only_stage_from_file, path
 ):
-    """The compact dossier of a stage prints the card of each block of its two
-    initial diagrams once."""
     stage, compact = read_only_stage_from_file(path), line_texts(both_dossiers(path)[1])
     blocks = [
         name
@@ -342,9 +319,6 @@ def test_the_compact_dossier_prints_the_card_of_each_block_once(
 def test_the_compact_dossier_leaves_out_the_cards_of_the_builders_that_the_full_one_prints(
     both_dossiers, read_only_stage_from_file, path
 ):
-    """The compact dossier of a stage prints neither the heading of the list of
-    the primitives of a builder nor the title of the card of a primitive of a
-    backward builder, which the full dossier prints."""
     stage = read_only_stage_from_file(path)
     full, compact = (line_texts(lines) for lines in both_dossiers(path))
     builder_card = f"STAGE {stage.name} / BACKWARD BUILDER"
@@ -358,8 +332,6 @@ def test_the_compact_dossier_leaves_out_the_cards_of_the_builders_that_the_full_
 def test_every_condition_of_the_full_dossier_is_a_condition_of_the_compact_one(
     both_dossiers, path
 ):
-    """Every condition that the full dossier of a stage prints is a condition
-    of the compact one."""
     full, compact = (line_texts(lines) for lines in both_dossiers(path))
     full_keys = {condition_key(row) for row in condition_rows(full)}
     assert full_keys
@@ -371,8 +343,6 @@ def test_every_condition_of_the_full_dossier_is_a_condition_of_the_compact_one(
 def test_a_condition_printed_under_a_builders_graph_is_printed_once_and_under_no_definition(
     both_dossiers, path
 ):
-    """A condition that the compact dossier of a stage prints under either of
-    its builders graphs stands there once and under no definition."""
     compact = line_texts(both_dossiers(path)[1])
     definitions = compact[compact.index("## definitions") : compact.index("## builders, backward")]
     builders = compact[
@@ -394,8 +364,6 @@ def test_a_condition_printed_under_a_builders_graph_is_printed_once_and_under_no
 def test_the_compact_dossier_hides_the_name_of_its_stage_before_a_colon_and_in_its_first_line(
     both_dossiers, read_only_stage_from_file, path
 ):
-    """The compact dossier of a stage writes `stage` in place of the stage's
-    name in its first line and where the name stands before a colon."""
     stage, compact = read_only_stage_from_file(path), line_texts(both_dossiers(path)[1])
     hidden = re.compile(rf"(?<![0-9A-Za-z_.]){re.escape(stage.name)}(?=:)")
     assert not any(hidden.search(text) for text in compact)
@@ -405,8 +373,6 @@ def test_the_compact_dossier_hides_the_name_of_its_stage_before_a_colon_and_in_i
 def test_the_full_dossier_prints_the_card_of_the_backward_initial_diagram_and_the_compact_none(
     buffer_stock_dossiers,
 ):
-    """The full dossier of the buffer-stock stage prints the card of its
-    backward initial diagram, which the compact one leaves out."""
     full, compact = buffer_stock_dossiers
     assert any(text.endswith("/ BACKWARD INITIAL DIAGRAM") for text in full)
     assert not any(text.endswith("/ BACKWARD INITIAL DIAGRAM") for text in compact)
@@ -415,8 +381,6 @@ def test_the_full_dossier_prints_the_card_of_the_backward_initial_diagram_and_th
 def test_the_compact_dossier_prints_the_table_of_fields_that_the_full_one_leaves_out(
     buffer_stock_dossiers,
 ):
-    """The compact dossier of the buffer-stock stage prints the section of its
-    fields, which the full one leaves out."""
     full, compact = buffer_stock_dossiers
     assert "## fields" not in full and "## fields" in compact
 
@@ -424,8 +388,6 @@ def test_the_compact_dossier_prints_the_table_of_fields_that_the_full_one_leaves
 def test_the_compact_dossier_prints_the_value_line_of_the_buffer_stock_stage_under_its_address(
     buffer_stock_dossiers,
 ):
-    """The compact dossier of the buffer-stock stage prints the line of its
-    block `cntn_to_dcsn` under the address `cntn_to_dcsn.value`."""
     _, compact = buffer_stock_dossiers
     source = [text for text in compact if text.startswith("  cntn_to_dcsn.value")]
     assert source and all("𝑢(c) + β*V[>]" in text for text in source)
@@ -434,8 +396,6 @@ def test_the_compact_dossier_prints_the_value_line_of_the_buffer_stock_stage_und
 def test_the_full_and_the_compact_dossier_hide_the_name_of_the_buffer_stock_stage_before_a_colon(
     buffer_stock_dossiers,
 ):
-    """Neither the full nor the compact dossier of the buffer-stock stage
-    writes the stage's name before a colon."""
     full, compact = buffer_stock_dossiers
     # each form hides the name where it begins an identity, such as
     # `stage:dcsn:m`; the titles of the cards still print it
@@ -448,10 +408,6 @@ def test_the_full_and_the_compact_dossier_hide_the_name_of_the_buffer_stock_stag
 def test_the_command_prints_the_refusal_that_elaboration_gives_a_text_that_does_not_parse(
     tmp_path, output
 ):
-    """`python -m bellman` answers a stage file that the parser cannot read,
-    with each output option, with status one and the text of the refusal
-    that elaboration raises, in a new interpreter that the test starts since
-    the command is a program of its own."""
     refused_path = tmp_path / "refused.bl"
     refused_text = example_text(EXAMPLES["syntax"])
     refused_path.write_text(refused_text, encoding="utf-8")
@@ -480,11 +436,6 @@ def test_the_command_prints_the_refusal_that_elaboration_gives_a_text_that_does_
 def test_the_command_refuses_an_unreadable_path_in_four_lines_where_what_why_and_write(
     tmp_path, case
 ):
-    """`python -m bellman` refuses a missing file or a folder, with each output
-    option, with status one and four lines, `where`, `what`, `why` and
-    `write`, that name the path and ask for a readable stage file, in a new
-    interpreter that the test starts since the command is a program of its
-    own."""
     place, output = case
     unreadable = {"missing": tmp_path / "missing.bl", "folder": tmp_path}[place]
     answer = run_command(str(unreadable), *OUTPUT_OPTIONS[output])
@@ -498,10 +449,6 @@ def test_the_command_refuses_an_unreadable_path_in_four_lines_where_what_why_and
 # default set
 @pytest.mark.parametrize("invalid", one_row_by_default(INVALID_ARGUMENTS))
 def test_the_command_refuses_invalid_arguments_with_its_usage_line(invalid):
-    """`python -m bellman` refuses a list of arguments that it does not admit
-    with status two, nothing on the output stream and its usage line on the
-    error stream, in a new interpreter that the test starts since the
-    command is a program of its own."""
     answer = run_command(*INVALID_ARGUMENTS[invalid])
     assert answer.returncode == 2
     assert not answer.stdout

@@ -2,9 +2,9 @@
 # filelock, which Solara requires, held for the reason its line gives, each
 # pinned to the version installed and tested with the others. Python 3.12 or
 # later.
-# install-dev.sh installs this file and then, in editable mode, the three
-# packages of the repository, packages/bellman, packages/asva and
-# packages/bellman-workbench.
+# install-dev.sh installs this file and then, in editable mode, four packages
+# of the repository, packages/bellman, packages/asva,
+# packages/bellman-workbench and packages/meaning-map-training.
 
 # bellman (packages/bellman); pygraphviz holds the Graphviz libraries that
 # lay out a drawing, and is installed on the systems for which it publishes

@@ -1,0 +1,106 @@
+name: Workbench tests
+
+# The tests of Bellman Workbench, packages/bellman-workbench, that need no browser.
+# The public export carries this file unchanged, so it runs in both repositories alike.
+on:
+  # a push to a branch that changes a file that the tests read; the push of a tag alone starts no run
+  push:
+    branches: ['**']
+    paths:
+      # the language package, which the Workbench imports
+      - 'packages/bellman/bellman/**'
+      - 'packages/bellman/pyproject.toml'
+      # the two files of the language package's tests that these tests load:
+      # the hooks of the two sets and the list of the stage files
+      - 'packages/bellman/tests/two_sets.py'
+      - 'packages/bellman/tests/application_files.py'
+      # the Workbench and its tests
+      - 'packages/bellman-workbench/**'
+      # the model folders, which the tests copy whole or whose stage files they read;
+      # no test reads the files at the top of the folder applications
+      - 'applications/*/**'
+      # the script of the VS Code extension, which a test runs in Node,
+      # and the extension's file of Unicode shortcuts, which the Workbench reads
+      - 'editor/dynspec-vscode/extension.js'
+      - 'editor/dynspec-vscode/snippets/dynspec.json'
+      # the file of the check of a model folder's layout, which a test loads
+      - 'tests/test_application_layout.py'
+      # the page of the stage file, whose headers a test compares with those of a new stage file
+      - 'docs/Bellman-Sym/01-stage.md'
+      # the settings of pytest and the configuration of the tests at the root, which every run reads
+      - 'pytest.ini'
+      - 'conftest.py'
+      # this file
+      - '.github/workflows/workbench.yml'
+      # No path is named that only the tests skipped here read: those that need a browser read
+      # docs/overview, two files of docs/_assets/brand and packages/bellman-desktop/assets, and
+      # those that need the Matsya service read packages/matsya/tests.
+  pull_request:
+    # a pull request that changes one of the same files, which are named again in the same order
+    paths:
+      - 'packages/bellman/bellman/**'
+      - 'packages/bellman/pyproject.toml'
+      - 'packages/bellman/tests/two_sets.py'
+      - 'packages/bellman/tests/application_files.py'
+      - 'packages/bellman-workbench/**'
+      - 'applications/*/**'
+      - 'editor/dynspec-vscode/extension.js'
+      - 'editor/dynspec-vscode/snippets/dynspec.json'
+      - 'tests/test_application_layout.py'
+      - 'docs/Bellman-Sym/01-stage.md'
+      - 'pytest.ini'
+      - 'conftest.py'
+      - '.github/workflows/workbench.yml'
+  # a run started by hand from the page of the workflow on GitHub
+  workflow_dispatch:
+
+# The job's token can only read the repository, and the job reads no secret of the repository, so the code of a pull request from a fork can change nothing in it.
+permissions:
+  contents: read
+
+# A newer commit on a pull request stops the run of the older one; no run of a push is stopped.
+concurrency:
+  group: workbench-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  workbench:
+    # a fixed image, so that a move to a newer Ubuntu is a decision
+    runs-on: ubuntu-24.04
+    # stops a run that hangs; the tests took 54 minutes in the two processes of this runner on 22 November 2026
+    timeout-minutes: 120
+    env:
+      # files are read as UTF-8 whatever the locale of the runner
+      PYTHONUTF8: '1'
+      # the complete set also on a push to main, since a merge made on a local machine and pushed has no pull request
+      SET: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '--complete' || '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the token of the run is not kept in the checkout, where the code under test could read it
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          # the downloaded Python packages are kept between runs, renewed when either list of them changes
+          cache: pip
+          cache-dependency-path: |
+            packages/bellman/pyproject.toml
+            packages/bellman-workbench/pyproject.toml
+
+      # some tests run the page's scripts as Node modules
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # editable, so that the tests import both packages from the checkout; the extra dev of bellman brings pytest-xdist.
+      # Neither Matsya package and no browser is installed, so the tests that need one are skipped with the reason stated.
+      - name: Install the two packages and their test dependencies
+        run: |
+          python -m pip install -e "packages/bellman[dev]"
+          python -m pip install -e "packages/bellman-workbench[dev]"
+
+      # from the root, one process for each logical processor, with the reason of each skip and expected failure
+      - name: Run the tests of the Workbench
+        run: python -m pytest packages/bellman-workbench/tests -n logical $SET -rfEsxX

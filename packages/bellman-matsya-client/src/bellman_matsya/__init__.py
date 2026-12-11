@@ -10,27 +10,27 @@ few seconds until the job or turn ends. Each operation returns the service's
 JSON answer.
 `job_files` writes an ended job's model folder and returns the paths it
 wrote, and `report_text` composes the folder's report from a job in the
-products view without any request (AMD-MAT-010 §§4 and 5). `start_job` and
+products view without any request. `start_job` and
 `submit_job` require the job's target, written `target=`, one of `TARGETS`:
-`stage`, `period`, `trellis` or `recipe` (AMD-MAT-011 §3). A paper is sent
+`stage`, `period`, `trellis` or `recipe`. A paper is sent
 as its text, in Markdown or LaTeX, which `paper=True` marks on either
-function, and a PDF is refused with `ValueError` before any request
-(AMD-MAT-012 §2). A job or a turn names a published configuration with
+function, and a PDF is refused with `ValueError` before any request.
+A job or a turn names a published configuration with
 `configuration_id`, or takes the service's default; `export_job` saves a
 job's full answer as `job.json`; `publish_configuration` and
-`set_default_configuration` are the administrator's operations
-(AMD-MAT-020 §§2–3). A registered holder may add a personal Anthropic key to
+`set_default_configuration` are the administrator's operations.
+A registered holder may add a personal Anthropic key to
 the Matsya token: these functions select BELLMAN_MATSYA_ANTHROPIC_KEY when it
 is set and nonempty, else the key `bellman-matsya configure
 --set-anthropic-key` saved, else none, and send a selected key with a job, a
 question and a reply that may continue a job, never with another request, and
 to a plain-HTTP address other than localhost, 127.0.0.1 or ::1 only when the
 environment holds BELLMAN_MATSYA_ANTHROPIC_KEY_OVER_HTTP=accept, the
-operator's testing override (AMD-MAT-021 §2.4, D-021-4). `MatsyaClient` takes an explicit Matsya token, service
+operator's testing override. `MatsyaClient` takes an explicit Matsya token, service
 address and, as `anthropic_api_key`, any personal key instead, reads no key
 of its own, and holds the same operations as methods. The module
 `bellman_matsya.project` holds the four commands of a project folder, a model
-folder that remembers its session (AMD-MAT-013 §3): `init`, `submit`,
+folder that remembers its session: `init`, `submit`,
 `status` and `pull`, each called with a `MatsyaClient` and the folder.
 `submit_prepared` submits the job of a prepared-inputs file with the number
 of the last session entry its user reviewed, only to a service that names
@@ -59,7 +59,7 @@ from bellman_matsya.client import (
 )
 from bellman_matsya.config import ConfigurationError, load_config, selected_anthropic_key
 
-__version__ = "0.13.0"
+__version__ = "0.13.1"
 
 __all__ = [
     "TARGETS",
@@ -100,8 +100,8 @@ def _make_client() -> MatsyaClient:
     """A client with the configured Matsya token and service address, and
     the personal Anthropic key selected as the command line selects it:
     BELLMAN_MATSYA_ANTHROPIC_KEY when it is set and nonempty, else the saved
-    key, else none, in which case the service's key is used (AMD-MAT-021
-    §2.2). A selected key that is empty or holds a character an HTTP header
+    key, else none, in which case the service's key is used.
+    A selected key that is empty or holds a character an HTTP header
     does not allow raises `ValueError` before any request."""
     cfg = load_config()
     if not cfg["token"]:

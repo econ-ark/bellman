@@ -1,5 +1,5 @@
-"""The acceptance file of AMD-MAT-010 on the side of the client: items 3 to 5
-of the amendment's §7, the model folder, the report, and a paper's job and a
+"""The client's acceptance tests of items 3 to 5, the products of a job:
+the model folder, the report, and a paper's job and a
 job with questions, against the stand-in of the service, whose jobs end with
 the records of `conftest.py` and return them in the products view by default
 and whole with `view=full`; the placement of the files of a model of two

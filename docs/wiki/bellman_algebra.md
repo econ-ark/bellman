@@ -48,6 +48,6 @@ The [[bellman_operator|Bellman operator]] is one recursive value update. An [[ab
 
 A finite acyclic term graph can share repeated subexpressions. For pure operations with identical input assignments, evaluating a shared subterm once agrees with evaluating its copies. Sharing a random draw and independently resampling are different operations.
 
-This mathematical account does not prescribe parser storage. [[sym|Bellman-SYM]] parses `.bl` source into a temporary **parsed AST** (abstract syntax tree) and constructs a retained [[semgraph]] (semantic graph). Authored names and boundaries can distinguish graphs with equal mathematical [[semantics|denotations]]. Functional interpretations require the premises stated in [Syntax to semantics](../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md).
+This mathematical account does not prescribe parser storage. [[sym|Bellman-SYM]] parses `.bl` source into a temporary **parsed AST** (abstract syntax tree) and constructs a retained [[semgraph]] (semantic graph). Authored names, and the division of the equations into blocks, can distinguish graphs with equal mathematical [[semantics|denotations]]. Functional interpretations require the premises stated in [Syntax to semantics](../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics.md).
 
 See [Operator algebra](../bellman-calculus/APPX-F-OPERATOR-ALGEBRA.md) for the target structures and [[operator]] for the symbol/operation distinction.

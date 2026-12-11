@@ -1,7 +1,7 @@
 """The acceptance file of units E2 to E4 of the build of specification 0.6: the
 layers button, which switches the builders the graph and Details show between
-the declared builders, `stage.declared`, and the operative builders,
-`stage.builder` (specification 0.6 §9; design pass 15, the development
+those of the stage as declared, the stage file alone, and those of the stage
+that `methodize` returns (specification 0.6 §9; design pass 15, the development
 repository's record of 21 October 2026, the build of unit E2 and the
 controller's judgment). One test for each test of the record's build section,
 on the consumption stage of the demonstration's folder,
@@ -21,10 +21,9 @@ import os
 from pathlib import Path
 
 from workbench_support import (
-    DEMONSTRATION,
-    DURABLES,
     DEMONSTRATION_CONS,
     DEMONSTRATION_PORT,
+    ENTRY_ROWS_JS,
     FRAME_TRACKS,
     bound_as_the_recipe_binds,
     boxes,
@@ -42,7 +41,7 @@ from workbench_support import (
 )
 
 from bellman.stage import LAYER_ID_ENDING, elaborate_text, to_model_explorer
-from bellman_workbench import app, model
+from bellman_workbench import app
 
 # the policy builder's layer, and the operations its layer holds at the two levels, by their node ids
 POLICY_LAYER = "policy" + LAYER_ID_ENDING
@@ -67,7 +66,7 @@ PORT_OPERATIVE_POLICY = [
 # the stage file of the buffer-stock application, whose two levels are one object
 BUFFER_STOCK_FILE = "declaration/stages/buffer_stock/buffer_stock.bl"
 # the declared line the opened builder's Details prints under `Declared`
-DECLARED_LINE = "𝑐(m) ∈ argmax_{cp ∈ Γ(m)} [𝑢(cp) + 𝑉≻(𝑔≻(m, cp))]"
+DECLARED_LINE = "𝑐∼(m) ∈ argmax_{cp ∈ Γ(m)} [𝑢(cp) + 𝑉≻(𝑔≻(m, cp))]"
 
 # The layers button as the browser holds it: the toolbar button's place among the bar's items and the foot's
 # controls, its icon, hover and disabled mark, its inner button's role and state, the computed height and color of
@@ -204,15 +203,14 @@ def test_item_2_a_click_turns_the_button_on_and_space_turns_it_off_with_the_focu
     builders`, the switch checked and the 2-px accent line at its foot. The
     policy layer then holds the block's rows and Inputs carries 𝑉≻ alone, the
     one value the header lists, whose derivative the block reads as the term
-    `D_{a}V[>]` (AMD-MB-001 §4.2). Details of the layer prints the signature
+    `D_{a}V[>]`. Details of the layer prints the signature
     and, after it, `Declared` with the stage file's line, `Conditions` with
     `egm-eligibility` and `Method` with the method word, the grid and the
     handler the addition types, and no row `method`; the accessibility tree
     reads `switch "Operative builders" [checked]`. Tab from `Perch overlays`
     reaches the button, and Space turns it off, the focus kept on it. The line
     into the opened builder is the one wire its header lists, 𝑉≻, its title
-    naming it (AMD-MB-001 §5.4, which retired the bundle of the judgment's
-    first ruling with the marginal wires)."""
+    naming it."""
     context, tab = new_tab(browser)
     try:
         open_demonstration(tab, server_on(demonstration_folder))
@@ -230,19 +228,25 @@ def test_item_2_a_click_turns_the_button_on_and_space_turns_it_off_with_the_focu
             for port in inputs["outputsMetadata"]
         ]
         assert labels == ["𝑉≻(a)"], labels
-        # the line into the opened builder, the one wire its header lists (AMD-MB-001 §5.4)
+        # the line into the opened builder, the one wire its header lists
         lines = tab.evaluate(INTO_POLICY_JS)
         assert [(line["count"], line["title"]) for line in lines] == [(None, "𝑉≻(a)")], lines
-        wait_until(lambda: "Declared" in [label for label, _ in tab.evaluate(BLOCKS_JS)], 10.0, "Declared")
-        blocks = dict(tab.evaluate(BLOCKS_JS))
-        assert list(blocks) == ["Signature", "Declared", "Conditions", "Method"], list(blocks)
-        assert "𝑉≻" in blocks["Signature"] and "𝑑𝑉≻" not in blocks["Signature"], blocks
-        assert blocks["Declared"].strip() == DECLARED_LINE, blocks
-        assert "egm-eligibility" in blocks["Conditions"], blocks
-        method = blocks["Method"]
-        assert method.startswith("!egm") and '"cons-port:egm"' in method, blocks
+        wait_until(lambda: tab.locator(".bl-panel .bl-detail-row").count() > 0, 10.0, "the first rows")
+        rows = tab.evaluate(ENTRY_ROWS_JS)
+        assert rows == [
+            ["Inputs", "𝑉≻ : (a : Xa) → ℝ"],
+            ["Outputs", "𝑐∼(m) : 𝒫({c ∈ ((m : Xm) → ℝ₊₊) | c(m) ∈ Γ(m)})"],
+            ["Rule", DECLARED_LINE],
+            ["Method", "!egm"],
+            ["Grid", "!Cartesian(a=(a_min, a_max, n_a, !expmult))"],
+            ["Settings", "a_min=1e-06a_max=2000.0n_a=16000"],
+            ["Handler", "cons-port:egm"],
+        ], rows
+        assert tab.evaluate(BLOCKS_JS) == []
+        conditions = tab.locator(".bl-panel details", has=tab.locator("summary", has_text="Conditions"))
+        assert "egm-eligibility" in conditions.text_content()
         assert "method" not in dict(tab.evaluate(ROWS_JS))
-        tab.locator(".bl-panel .bl-block-label", has_text="Declared").scroll_into_view_if_needed()
+        tab.locator(".bl-panel .bl-detail-rows").scroll_into_view_if_needed()
         # the frame after Details has drawn the opened builder's blocks
         tab.wait_for_timeout(500)
         frame(tab, "1600-consumption-button-on")
@@ -285,16 +289,12 @@ def test_the_portfolio_stage_opens_its_policy_builder_with_the_block_of_the_firs
         tab.click(".bl-layers-button")
         wait_until(lambda: button(tab)["icon"] == "layers-active", 10.0, "the button on")
         wait_until(lambda: layer_nodes(tab) == PORT_OPERATIVE_POLICY, 30.0, "the opened policy builder")
-        wait_until(lambda: "Declared" in [label for label, _ in tab.evaluate(BLOCKS_JS)], 10.0, "Declared")
-        blocks = tab.evaluate(BLOCKS_JS)
-        assert [label for label, _ in blocks][:2] == ["Signature", "Declared"], blocks
-        assert any(
-            label == "Method"
-            and text.startswith("!time_iteration")
-            and '"cons-port:share_search"' in text
-            for label, text in blocks
-        ), blocks
-        tab.locator(".bl-panel .bl-block-label", has_text="Declared").scroll_into_view_if_needed()
+        wait_until(lambda: tab.locator(".bl-panel .bl-detail-row").count() > 0, 10.0, "the first rows")
+        rows = tab.evaluate(ENTRY_ROWS_JS)
+        assert [word for word, _ in rows[:3]] == ["Inputs", "Outputs", "Rule"], rows
+        assert ["Method", "!time_iteration"] in rows, rows
+        assert ["Handler", "cons-port:share_search"] in rows, rows
+        tab.locator(".bl-panel .bl-detail-rows").scroll_into_view_if_needed()
         # the frame after Details has drawn the opened builder's blocks
         tab.wait_for_timeout(500)
         frame(tab, "1600-portfolio-button-on")
@@ -394,24 +394,22 @@ def test_item_5_the_button_stands_at_the_canvas_s_foot_and_the_bar_keeps_its_row
         context.close()
 
 
-def test_item_6_the_exporter_answers_the_declared_builders_under_the_keyword_declared(demonstration_folder):
-    """E2 item 6 (SE-8, SE-19, SE-26). For a stage with nothing bound, `to_model_explorer(stage, declared=True)` equals
-    `to_model_explorer(stage)`; for the consumption stage bound as the demonstration's recipe binds it by the
-    addition beside it, the declared collection holds the argmax's operations in the policy builder's layer, the
-    stage file elaborated alone, so no row `method` (specification 0.7, the implementation specification §U2), and
-    keeps the stage's label; the operative collection holds the addition's lines, the layer's rows naming the method
-    word, the grid and the handler the addition types, the reading port of its first operation naming no unread
-    input, since the one input the header lists, `𝑉≻`, is read by the derivative term `D_{a}V[>]` (AMD-MB-001
-    §4.2), and the decision builder's Evaluation names the one method typed there, `!Linear`."""
+def test_item_6_the_exporter_answers_the_builders_of_the_stage_as_declared_and_of_the_methodized_stage(
+    demonstration_folder,
+):
+    """E2 item 6 (SE-8, SE-19, SE-26). For the consumption stage of the demonstration, the collection of the stage
+    file elaborated alone holds the argmax's operations in the policy builder's layer and no row `method`; the
+    collection of the stage bound as the demonstration's recipe binds it by the addition beside it holds the
+    addition's lines, the layer's rows naming the method word, the grid and the handler the addition types, the
+    reading port of its first operation naming no unread input, since the one input the header lists, `𝑉≻`, is read
+    by the derivative term `D_{a}V[>]`, and the decision builder's Evaluation names the one method
+    typed there, `!Linear`."""
     text = (demonstration_folder / DEMONSTRATION_CONS).read_text(encoding="utf-8")
     unbound = elaborate_text(text, str(demonstration_folder / DEMONSTRATION_CONS))
-    assert dataclasses.asdict(to_model_explorer(unbound, declared=True)) == dataclasses.asdict(
-        to_model_explorer(unbound)
-    )
     stage = bound_as_the_recipe_binds(demonstration_folder, text, DEMONSTRATION_CONS)
-    declared = dataclasses.asdict(to_model_explorer(stage, declared=True))
+    declared = dataclasses.asdict(to_model_explorer(unbound))
     operative = dataclasses.asdict(to_model_explorer(stage))
-    assert declared["label"] == operative["label"] and operative["label"].startswith("cons ")
+    assert operative["label"].startswith("cons ")
 
     def policy(collection):
         graph = graph_named(collection, "backward")
@@ -432,7 +430,7 @@ def test_item_6_the_exporter_answers_the_declared_builders_under_the_keyword_dec
     assert {item["key"]: item["value"] for item in evaluation["attrs"]}["method"] == "!Linear"
     assert evaluation["label"].endswith(" · !Linear"), evaluation["label"]
     # the one input the block's header lists is read by the derivative term, so no reading port of the opened
-    # builder's first operation names an unread input (AMD-MB-001 §4.2)
+    # builder's first operation names an unread input
     graph = graph_named(operative, "backward")
     first = next(node for node in graph["nodes"] if node["id"] == OPERATIVE_POLICY[0])
     ports = {port["id"]: {item["key"]: item["value"] for item in port["attrs"]} for port in first["inputsMetadata"]}
@@ -441,22 +439,6 @@ def test_item_6_the_exporter_answers_the_declared_builders_under_the_keyword_dec
     assert not any(
         item["key"] == "unread" for node in graph["nodes"] for port in node.get("inputsMetadata") or [] for item in port["attrs"]
     )
-
-
-def test_the_two_levels_are_one_where_no_bound_method_block_opens_a_builder():
-    """The declared and the operative builders are two levels only where a
-    solution method's lines open a builder (specification 0.6 §7; SE-5;
-    specification 0.7 D8). The durables model's `disc`, with its addition
-    read, carries `!deterministic` and no line, so its levels are one and
-    the page shows its operative builders; the demonstration's consumption
-    stage, whose addition writes the endogenous grid method's lines in the
-    block `policy`, has two (SE-37)."""
-    disc = DURABLES / "declaration/stages/disc/disc.bl"
-    stage = elaborate_text(disc.read_text(encoding="utf-8"), str(disc))
-    assert not model.two_levels(stage.methodize(str(disc.parent / "methods.bl")))
-    cons = DEMONSTRATION / DEMONSTRATION_CONS
-    stage = elaborate_text(cons.read_text(encoding="utf-8"), str(cons))
-    assert model.two_levels(stage.methodize(str(cons.parent / "methods.bl")))
 
 
 def test_the_layers_button_is_a_toggle_of_the_page_and_off_at_the_start():

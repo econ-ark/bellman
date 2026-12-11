@@ -24,7 +24,7 @@ type: concept
 
 **Syntax** specifies the forms that expressions and declarations can take. Concrete syntax is the text a modeler writes. Abstract syntax records its structure without incidental punctuation. Neither alone establishes what the model means or whether it has a solution.
 
-[[sym|Bellman-SYM]] stage source uses `.bl` [[stage|stage files]], including declarations, equations, function definitions, arithmetic and local binders. Supporting YAML supplies composition and binding records. Parsing constructs a temporary **parsed AST** (abstract syntax tree); checking and interpretation construct retained equations and diagrams. The constructed [[semgraph]] (semantic graph) retains the interpreted equations in its two [[semgraph|initial diagrams]], on the [[field|fields]] of the stage; it is not another name for the parsed AST.
+[[sym|Bellman-SYM]] stage source uses `.bl` [[stage|stage files]], including declarations, equations, function definitions, arithmetic and local binders. Supporting YAML supplies composition and binding records. Parsing constructs a temporary **parsed AST** (abstract syntax tree); checking and interpretation construct retained equations and diagrams. The constructed [[semgraph]] (semantic graph) retains the interpreted equations in its two [[semgraph|initial diagrams]], with an initial wire of type `!object` for each declared name that a block reads or writes; it is not another name for the parsed AST.
 
 ## Grammar and contextual checks
 

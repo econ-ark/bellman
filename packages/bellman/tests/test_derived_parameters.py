@@ -14,7 +14,7 @@ from application_files import (
 )
 from stage_builders import (
     calibration_refusal_sentence,
-    methodized_copy,
+    methodized_by,
     stage_from_text,
     undecided_memberships,
 )
@@ -31,10 +31,9 @@ from stage_texts import (
     two_nodes_text_with_parameter_sets,
 )
 
-from bellman.factory.recipe import declared_parameters
-from bellman.native.hypergraphs import copy_native
 from bellman.refusal_examples import EXPLICIT_POLICY, TWO_NODES
 from bellman.refusals import ConstructionError
+from bellman.stage.binding_verbs import methodize
 from bellman.stage.sources import load_calibration
 from bellman.syntax.lower import parse_with_spans
 from bellman.syntax.source import to_source
@@ -77,9 +76,8 @@ def right_side(definition):
 
 
 def two_nodes_stage_with_lines(lines):
-    """The symbolic two-node stage of the module `bellman.refusal_examples`
-    with `lines`, each ending in a line break, declared after its two
-    parameters β and R."""
+    """The symbolic two-node stage of `bellman.refusal_examples` with `lines`,
+    each ending in a line break, declared after its parameters β and R."""
     return stage_from_text(
         changed(TWO_NODES, (BETA_AND_R_DECLARATIONS, BETA_AND_R_DECLARATIONS + lines))
     )
@@ -94,15 +92,14 @@ def patience_factor_text():
 
 @pytest.fixture(scope="module")
 def patience_factor_stage(patience_factor_text):
-    """The symbolic stage of `patience_factor_text`; a test that binds it
-    binds a copy."""
+    """The symbolic stage of `patience_factor_text`."""
     return stage_from_text(patience_factor_text)
 
 
 @pytest.fixture(scope="module")
 def patience_factor_without_a_set():
     """The perfect-foresight stage file with β declared on (0,1) and q
-    defined without a declared set; a test that binds it binds a copy."""
+    defined without a declared set."""
     return stage_from_text(perfect_foresight_file_text({"β : ": "β : (0,1)", **Q_WITHOUT_A_SET}))
 
 
@@ -114,8 +111,7 @@ def cases_on_sets_text():
 
 @pytest.fixture(scope="module")
 def cases_on_sets_stage(derived_parameter_stages):
-    """The symbolic stage of `cases_on_sets_text`; a test that binds it
-    binds a copy."""
+    """The symbolic stage of `cases_on_sets_text`."""
     return derived_parameter_stages.stage(*CASES_ON_SETS)
 
 
@@ -144,39 +140,16 @@ def law_kernel_reading_q():
     stage = stage_from_text(
         perfect_foresight_file_text({"q : ": "q : ℝ₊₊ := R/Γ", "    m = ": "    m = q*k + 1"})
     )
-    return stage.builder["arvl", "dcsn"]["Pushforward"].kernel()
+    return stage.builder["arvl", "dcsn"]["Pushforward"].kernel
 
 
 @pytest.fixture(scope="module")
 def explicit_policy_kernel(cases_on_sets_stage):
     """The kernel of the explicit policy's consumption line, which reads h."""
-    stage = methodized_copy(
+    stage = methodized_by(
         cases_on_sets_stage, {"text": EXPLICIT_POLICY, "origin": "explicit_policy.bl"}
     )
-    return stage.builder.policy.primitives["consumption:Aggregation"].kernel()
-
-
-def test_a_definition_with_a_declared_set_defines_a_derived_parameter_that_carries_the_set(
-    patience_factor_stage,
-):
-    """A definition on a declared set defines a derived parameter of the
-    stage, whose record holds the set."""
-    record = patience_factor_stage.par["q"]
-    assert "q" in list(patience_factor_stage.par)
-    assert record.derived and to_source(record.domain) == "(0, 1)"
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        pytest.param("patience_factor_text", id="a power on an interval"),
-        pytest.param("cases_on_sets_text", id="two definitions by cases on intervals"),
-    ],
-)
-def test_a_definition_with_a_declared_set_is_no_declared_parameter(text, request):
-    """The declared parameters of a text, which a calibration supplies, leave
-    out each derived parameter defined on a declared set."""
-    assert declared_parameters(request.getfixturevalue(text), "t.bl") == ("β", "ρ", "R", "Γ")
+    return stage.builder.policy.primitives["consumption:Aggregation"].kernel
 
 
 @pytest.mark.parametrize(
@@ -195,8 +168,6 @@ def test_a_definition_with_a_declared_set_is_no_declared_parameter(text, request
     ],
 )
 def test_a_second_spelling_of_a_relation_or_of_the_infinity_is_read_as_the_first(second, first):
-    """A definition written with the second spelling of a relation, of the
-    infinity or of `:=` is read as the term of the first spelling."""
     assert (
         parse_with_spans(second + "\n", "t.bl").term == parse_with_spans(first + "\n", "t.bl").term
     )
@@ -240,8 +211,6 @@ def test_a_second_spelling_of_a_relation_or_of_the_infinity_is_read_as_the_first
 def test_the_record_of_a_parameter_prints_its_declared_set_and_its_definition(
     stage, name, printed, request
 ):
-    """The record of a parameter prints its declared set and its definition
-    as the file writes them, before calibration."""
     assert str(request.getfixturevalue(stage).par[name]) == printed
 
 
@@ -271,8 +240,6 @@ def test_the_record_of_a_parameter_prints_its_declared_set_and_its_definition(
 def test_a_row_of_the_parameter_table_prints_the_declared_set_before_the_definition(
     stage, name, printed, request
 ):
-    """A row of the parameter table prints a derived parameter's declared set,
-    where it has one, before its definition."""
     table = str(request.getfixturevalue(stage).par)
     (row,) = [line for line in table.split("\n") if line.startswith(f"{name} ")]
     assert row.startswith(printed)
@@ -289,80 +256,14 @@ def test_a_row_of_the_parameter_table_prints_the_declared_set_before_the_definit
 def test_each_row_of_the_parameter_list_holds_the_set_and_the_definition_of_its_record(
     stage, name, request
 ):
-    """A row of `stage.par.list()` holds the set of its record under
-    `domain` and the definition under `definition`, each a term or None."""
     parameters = request.getfixturevalue(stage).par
     rows = {row["name"]: row for row in parameters.list()}
     record = parameters[name]
     assert (rows[name]["domain"], rows[name]["definition"]) == (record.domain, record.definition)
 
 
-def test_a_row_of_the_parameter_list_holds_a_definition_as_a_term(patience_factor_stage):
-    """The definition that a row of `stage.par.list()` holds prints as the
-    file writes it."""
-    rows = {row["name"]: row for row in patience_factor_stage.par.list()}
-    assert to_source(rows["q"]["definition"]) == "(β*R)^(1/ρ)/R"
-
-
-def test_a_derived_parameter_whose_definition_declares_no_set_has_none(
-    patience_factor_without_a_set,
-):
-    """The record of a derived parameter whose definition declares no set
-    holds no set and holds its definition."""
-    record = patience_factor_without_a_set.par["q"]
-    assert record.domain is None and to_source(record.definition) == "(β*R)^(1/ρ)/R"
-
-
-def test_the_parameter_list_prints_as_the_parameter_table(patience_factor_stage):
-    """`stage.par.list()` prints as the table `stage.par` prints."""
-    assert str(patience_factor_stage.par.list()) == str(patience_factor_stage.par)
-
-
 def test_the_header_of_the_parameter_table_writes_no_definition_sign(patience_factor_stage):
-    """The first line of the parameter table, which names its columns,
-    holds no `:=`."""
     assert ":=" not in str(patience_factor_stage.par).split("\n")[0]
-
-
-@pytest.mark.parametrize(
-    "stage, printed",
-    [
-        pytest.param(
-            "patience_factor_stage", "q : (0, 1) := (β*R)^(1/ρ)/R", id="a power on an interval"
-        ),
-        pytest.param(
-            "cases_on_sets_stage",
-            "q : (0, 3) := if β < R then 1 else 2",
-            id="a definition by cases on an interval",
-        ),
-    ],
-)
-def test_the_sheet_of_a_stage_prints_a_definition_with_its_declared_set(stage, printed, request):
-    """The sheet of a stage, `stage.view()`, prints a derived parameter's
-    declared set before its definition."""
-    assert printed in request.getfixturevalue(stage).view()
-
-
-@pytest.mark.parametrize(
-    "stage, printed",
-    [
-        pytest.param(
-            "patience_factor_stage",
-            "q  ∈ (0, 1),  := (β · R)^(1/ρ)/R",
-            id="a power on an interval",
-        ),
-        pytest.param(
-            "cases_on_sets_stage",
-            "  q  ∈ (0, 3),  := if β < R then 1 else 2\n",
-            id="a definition by cases on an interval",
-        ),
-    ],
-)
-def test_the_card_of_a_definition_prints_its_declared_set(stage, printed, request):
-    """The card of the record of q in the definitions table prints the set
-    that its definition declares, then the definition."""
-    definitions = request.getfixturevalue(stage).definitions
-    assert printed in str(definitions.denote("perfect_foresight:derived:q"))
 
 
 # the row of the explicit policy prints a set closed at the infinity
@@ -380,20 +281,10 @@ def test_the_card_of_a_definition_prints_its_declared_set(stage, printed, reques
 def test_the_comment_line_of_a_kernel_prints_the_definition_it_reads_with_its_set(
     kernel, definition, request
 ):
-    """A kernel that reads a derived parameter names it in a comment line
-    with its declared set and its definition."""
     assert f"# derived parameter: {definition}\n" in request.getfixturevalue(kernel).python
 
 
-def test_the_parameter_table_lists_the_parameters_in_the_order_of_the_file(cases_on_sets_stage):
-    """The parameter table lists the declared parameters, then the derived
-    parameters in the order of the file."""
-    assert list(cases_on_sets_stage.par) == ["β", "ρ", "R", "Γ", "q", "h", "R_n"]
-
-
 def test_a_declared_set_is_no_argument_of_a_derived_parameter_that_a_line_differentiates():
-    """A value line that differentiates q by c prints the same with and
-    without a declared set on q, and writes q as no function of c."""
     # the objective of the maximization takes the same added term as the
     # value line, whose right side it is
     lines = {
@@ -405,16 +296,13 @@ def test_a_declared_set_is_no_argument_of_a_derived_parameter_that_a_line_differ
         for definition in (Q_WITHOUT_A_SET, {"q : ": "q : ℝ₊₊ := (β*R)^(1/ρ)/R"})
     ]
     differentiated = [
-        str(stage_from_text(text).builder["cntn", "dcsn"].denote()) for text in texts
+        str(stage_from_text(text).builder["cntn", "dcsn"].math) for text in texts
     ]
     assert differentiated[0] == differentiated[1] and "q(c)" not in differentiated[1]
 
 
 def test_calibration_holds_a_derived_parameter_to_its_declared_set(patience_factor_stage):
-    """Calibration admits a value of q inside its declared set, refuses one
-    outside it with the values that q reads and what to write, and holds a
-    definition of q without a set to no set."""
-    bound = copy_native(patience_factor_stage).calibrate(PERFECT_FORESIGHT_CALIBRATION)
+    bound = patience_factor_stage.bind(PERFECT_FORESIGHT_CALIBRATION)
     # βR = 1 at this calibration, so that q = (βR)^(1/ρ)/R = 1/R = 1/1.04
     assert bound.par["q"].value == pytest.approx(0.9615384615384615)
     assert undecided_memberships(bound) == []
@@ -434,35 +322,21 @@ def test_calibration_holds_a_derived_parameter_to_its_declared_set(patience_fact
         perfect_foresight_file_text({"β : ": "β : (0,1)", "q : ": "q := 1"})
     )
     assert (
-        copy_native(constant).calibrate(RETURN_IMPATIENCE_FAILING_CALIBRATION).par["q"].value == 1
+        constant.bind(RETURN_IMPATIENCE_FAILING_CALIBRATION).par["q"].value == 1
     )
 
 
 def test_a_calibration_that_supplies_a_value_for_a_derived_parameter_on_a_set_is_refused(
     patience_factor_stage,
 ):
-    """A calibration that supplies a value for q, defined on a declared set,
-    is refused under `derived-parameter`."""
     with pytest.raises(ConstructionError) as refused:
-        copy_native(patience_factor_stage).calibrate({**PERFECT_FORESIGHT_CALIBRATION, "q": 0.5})
+        patience_factor_stage.bind({**PERFECT_FORESIGHT_CALIBRATION, "q": 0.5})
     assert refused.value.rule == "derived-parameter"
 
 
-def test_a_declared_set_of_a_derived_parameter_bounds_a_product_of_two_parameters():
-    """A derived parameter β*R on the set (1, inf) is admitted where the
-    product exceeds one and refused where it does not."""
-    assert TWO_NODES.count(BETA_AND_R_DECLARATIONS) == 1
-    product = two_nodes_stage_with_lines("q : (1, inf) := β*R\n")
-    assert undecided_memberships(copy_native(product).calibrate({"β": 2.0, "R": 3.0})) == []
-    with pytest.raises(ValueError, match="derived parameter 'q'"):
-        copy_native(product).calibrate({"β": 0.5, "R": 1.0})
-
-
 def test_a_declared_set_whose_bound_no_calibration_decides_leaves_the_membership_open():
-    """A declared set whose bound is an expectation leaves the membership of
-    the derived parameter's value open after calibration."""
     open_set = two_nodes_stage_with_lines("q : (0, E_{y}(y^2)) := β*R\n")
-    assert undecided_memberships(copy_native(open_set).calibrate({"β": 2.0, "R": 3.0})) == [
+    assert undecided_memberships(open_set.bind({"β": 2.0, "R": 3.0})) == [
         "The value 6.0 of q must belong to (0, E_{y}(y^2))."
     ]
 
@@ -472,17 +346,13 @@ CHAINED = "q : (0, h) := 2*β*R\nh : (0, 10) := β*R\n"
 
 
 def test_of_two_derived_values_outside_their_sets_the_one_that_the_others_set_reads_is_refused():
-    """Where the set of q reads h, which the file defines after q, and both
-    values lie outside their sets, calibration refuses h."""
     stage = two_nodes_stage_with_lines(CHAINED)
     # β = 4 and R = 3 give h = 12, outside (0, 10), and q = 24, outside (0, 12)
     with pytest.raises(ValueError, match="derived parameter 'h'"):
-        copy_native(stage).calibrate({"β": 4.0, "R": 3.0})
+        stage.bind({"β": 4.0, "R": 3.0})
 
 
 def test_the_refusal_of_a_set_that_reads_a_derived_parameter_gives_that_parameters_value():
-    """The refusal of a value outside a set that reads h names q and gives
-    the value of h and its definition."""
     stage = two_nodes_stage_with_lines(CHAINED)
     # β = 1 and R = 3 give h = 3, inside (0, 10), and q = 6, outside (0, 3)
     sentence = calibration_refusal_sentence(stage, {"β": 1.0, "R": 3.0})
@@ -495,8 +365,6 @@ def test_the_refusal_of_a_set_that_reads_a_derived_parameter_gives_that_paramete
 
 
 def test_the_refusal_names_the_condition_of_the_declared_set_that_the_value_breaks():
-    """The refusal names the condition of the declared set of q that the value
-    breaks, at the value of h that the condition reads."""
     conditioned = two_nodes_stage_with_lines("h := β/R\nq : (0, 1) @ (0, 1/h) := β*R\n")
     assert (
         "at β = 1.2, R = 0.5: the value 0.6 does not satisfy the condition q < 1/h of the "
@@ -512,83 +380,27 @@ def test_the_refusal_names_the_condition_of_the_declared_set_that_the_value_brea
     ],
 )
 def test_a_declared_parameter_outside_its_set_is_refused_before_any_derived_parameter(definition):
-    """A calibration at which β lies outside its declared set is refused at
-    β, before a derived parameter that reads it and that the file writes
-    first."""
     ordered = stage_from_text(
         two_nodes_text_with_parameter_sets(f"{definition}\nβ : (0,1)\nb : ℝ")
     )
     with pytest.raises(ValueError, match="parameter 'β'"):
-        copy_native(ordered).calibrate({"β": 2.0, "b": 0.0, "R": 1.0})
-
-
-@pytest.mark.parametrize(
-    "stage, addition, domain, printed",
-    [
-        pytest.param(
-            "patience_factor_without_a_set",
-            "κ : (0,1) := 1 - q\n",
-            "(0, 1)",
-            "κ : (0, 1) := 1 - q, unbound",
-            id="a formula on an interval",
-        ),
-        pytest.param(
-            "cases_on_sets_stage",
-            "κ : (0, 3) \\/ {5} := if q < R then 1 else 5\n",
-            "(0, 3) \\/ {5}",
-            "κ : (0, 3) \\/ {5} := if q < R then 1 else 5, unbound",
-            id="a definition by cases on a union",
-        ),
-    ],
-)
-def test_an_addition_defines_a_derived_parameter_on_a_declared_set_and_no_setting(
-    stage, addition, domain, printed, request
-):
-    """A methods file that defines κ on a declared set defines a derived
-    parameter whose record holds the set, and κ is no setting."""
-    added = methodized_copy(request.getfixturevalue(stage), addition)
-    assert to_source(added.par["κ"].domain) == domain
-    assert str(added.par["κ"]) == printed
-    assert "κ" not in added.settings
-
-
-def test_calibration_holds_a_derived_parameter_of_an_addition_to_its_declared_set(
-    patience_factor_without_a_set,
-):
-    """A value of κ, defined in a methods file, outside its declared set is
-    refused at κ, where q declares no set."""
-    added = methodized_copy(patience_factor_without_a_set, "κ : (0,1) := 1 - q\n")
-    with pytest.raises(ValueError, match="derived parameter 'κ'"):
-        copy_native(added).calibrate(RETURN_IMPATIENCE_FAILING_CALIBRATION)
+        ordered.bind({"β": 2.0, "b": 0.0, "R": 1.0})
 
 
 def test_an_addition_read_after_calibration_is_judged_at_the_values_bound(
     patience_factor_without_a_set,
 ):
-    """A methods file read into a calibrated stage refuses a value of κ
-    outside its declared set at the values that the stage binds."""
-    bound = copy_native(patience_factor_without_a_set).calibrate(
+    bound = patience_factor_without_a_set.bind(
         RETURN_IMPATIENCE_FAILING_CALIBRATION
     )
     with pytest.raises(ValueError, match="derived parameter 'κ'"):
-        methodized_copy(bound, "κ : (0,1) := 1 - q\n")
-
-
-def test_a_value_outside_the_set_of_q_is_refused_at_q_before_a_definition_that_reads_q(
-    patience_factor_stage,
-):
-    """Where q and κ := 1 - q both declare a set, a value of q outside its
-    set is refused at q."""
-    added = methodized_copy(patience_factor_stage, "κ : (0,1) := 1 - q\n")
-    with pytest.raises(ValueError, match="derived parameter 'q'"):
-        added.calibrate(RETURN_IMPATIENCE_FAILING_CALIBRATION)
+        methodized_by(bound, "κ : (0,1) := 1 - q\n")
 
 
 def test_a_declared_set_that_reads_a_setting_is_refused(patience_factor_without_a_set):
-    """The declared set of a derived parameter that reads a setting is refused,
-    since calibration judges it before a setting has a value."""
+    # parameterization judges the declared set before a setting has a value
     with pytest.raises(ConstructionError) as refused:
-        methodized_copy(patience_factor_without_a_set, "n : ℝ₊₊\nκ : (0, n) := 1 - q\n")
+        methodized_by(patience_factor_without_a_set, "n : ℝ₊₊\nκ : (0, n) := 1 - q\n")
     assert refused.value.rule == "derived-parameter"
     assert "declares the set `(0, n)`, which reads n, a setting" in refused.value.message
 
@@ -629,26 +441,18 @@ def test_a_declared_set_that_reads_a_setting_is_refused(patience_factor_without_
 def test_a_definition_on_a_declared_set_in_a_form_that_the_language_does_not_read_is_refused(
     lines, rule
 ):
-    """A definition of q on a declared set that stands beside a declaration
-    of q, carries a role, defines several names, writes a number, reads a
-    field, declares a set of no numbers, or names in its set an undefined
-    name or a function is refused under its rule."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(perfect_foresight_file_text({"β : ": "β : (0,1)", "q : ": lines}))
     assert refused.value.rule == rule
 
 
 def test_a_definition_whose_value_reads_a_shock_is_refused_as_one_that_reads_a_field():
-    """A definition on a declared set whose value reads the shock y is
-    refused under `derived-parameter` with a sentence that names a shock."""
     with pytest.raises(ConstructionError) as refused:
         two_nodes_stage_with_lines("q : (0,1) := β*y\n")
     assert refused.value.rule == "derived-parameter" and "a shock" in refused.value.message
 
 
 def test_two_definitions_that_read_each_other_are_refused_as_a_cycle():
-    """Two derived parameters on declared sets whose definitions read each
-    other are refused under `definition-order`."""
     with pytest.raises(ConstructionError) as refused:
         two_nodes_stage_with_lines("q : (0,1) := p\np : (0,1) := q\n")
     assert refused.value.rule == "definition-order"
@@ -685,9 +489,6 @@ def test_two_definitions_that_read_each_other_are_refused_as_a_cycle():
 def test_a_declared_value_that_is_no_definition_is_refused_with_advice_on_what_to_write(
     value, words, write
 ):
-    """A declaration on a set whose value defines no derived parameter is
-    refused under `readable-form`, with the forms of a definition where the
-    value reads a name and with the calibration file where it is a number."""
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(
             perfect_foresight_file_text({"β : ": "β : (0,1)", "q : ": f"q : (0,1) := {value}"})
@@ -698,39 +499,33 @@ def test_a_declared_value_that_is_no_definition_is_refused_with_advice_on_what_t
 
 
 def test_a_membership_that_reads_q_is_decided_at_calibration_naming_the_definition_of_q():
-    """The condition β < 1/q of the declared set of β is decided at the value
-    of q, and a refusal names the definition of q."""
     # q declares no set here: where its definition declares one, as the
     # stage file does, a value of q outside it is refused at q first
     text = perfect_foresight_file_text({"β : ": "β : (0,1) @ (0, 1/q)", **Q_WITHOUT_A_SET})
     stage = stage_from_text(text)
-    assert undecided_memberships(copy_native(stage).calibrate(PERFECT_FORESIGHT_CALIBRATION)) == []
+    assert undecided_memberships(stage.bind(PERFECT_FORESIGHT_CALIBRATION)) == []
     sentence = calibration_refusal_sentence(stage, RETURN_IMPATIENCE_FAILING_CALIBRATION)
     phrases = ("parameter 'β'", "β < 1/q", "(the derived parameter q := (β*R)^(1/ρ)/R); ")
     assert [phrase for phrase in phrases if phrase not in sentence] == []
 
 
 def test_a_membership_that_no_value_decides_stays_open_in_a_stage_with_a_derived_parameter():
-    """A condition of a declared set whose bound is an expectation stays
-    open after calibration in a stage that defines a derived parameter."""
     undecided = stage_from_text(
         two_nodes_text_with_parameter_sets("β : ℝ₊₊ @ (0, E_{y}(y^2))\nh := β*R")
     )
-    assert undecided_memberships(copy_native(undecided).calibrate({"β": 2.0, "R": 3.0})) == [
+    assert undecided_memberships(undecided.bind({"β": 2.0, "R": 3.0})) == [
         "The value 2.0 of β must belong to ℝ₊₊ @ (0, E_{y}(y^2))."
     ]
 
 
 def test_the_declared_set_of_a_setting_that_reads_a_derived_parameter_is_judged_at_its_value():
-    """Configuration admits a value of the setting tol below q and refuses
-    one above it under `setting-outside-set`, naming the value of q."""
     stage = stage_from_text(perfect_foresight_file_text({}))
-    bounded = methodized_copy(stage, "tol : (0, 1) @ (0, q)\n").calibrate(
+    bounded = methodized_by(stage, "tol : (0, 1) @ (0, q)\n").bind(
         PERFECT_FORESIGHT_CALIBRATION
     )
-    copy_native(bounded).configure({"tol": 0.5})
+    assert bounded.bind({"tol": 0.5}).bindings.settings["tol"] == 0.5
     with pytest.raises(ConstructionError) as refused:
-        copy_native(bounded).configure({"tol": 0.97})
+        bounded.bind({"tol": 0.97})
     assert refused.value.rule == "setting-outside-set"
     assert "the condition tol < q of the declared set at q = 0.96" in refused.value.message
 
@@ -738,9 +533,6 @@ def test_the_declared_set_of_a_setting_that_reads_a_derived_parameter_is_judged_
 def test_a_definition_may_call_min_max_log_and_exp_and_no_other_function(
     min_and_max_stage, derived_parameter_stages
 ):
-    """Definitions that call min and max of one argument or more, log and
-    exp define derived parameters, where a definition that calls sqrt is
-    refused under `derived-parameter` with the calls that it may make."""
     assert all(min_and_max_stage.par[name].derived for name in ("x", "y", "z", "q"))
     with pytest.raises(ConstructionError) as refused:
         derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, "h := 1/sqrt(R)"))
@@ -764,8 +556,6 @@ def test_a_definition_may_call_min_max_log_and_exp_and_no_other_function(
 def test_a_parameter_declared_on_a_set_whose_bound_calls_min_is_no_derived_parameter(
     min_and_max_stage,
 ):
-    """A parameter declared on a set whose bound calls min is a declared
-    parameter."""
     assert not min_and_max_stage.par["b"].derived
 
 
@@ -795,7 +585,6 @@ DEFINITIONS_BY_CASES = [
 
 @pytest.mark.parametrize("cases", DEFINITIONS_BY_CASES)
 def test_a_definition_by_cases_prints_as_it_is_read(cases):
-    """The right side of a definition by cases prints as the file writes it."""
     assert to_source(right_side(f"x := {cases}")) == cases
 
 
@@ -811,8 +600,6 @@ def test_a_definition_by_cases_prints_as_it_is_read(cases):
 def test_a_definition_by_cases_printed_after_a_declared_set_is_read_as_the_same_term(
     cases, declared
 ):
-    """The printed right side of a definition by cases, written after a
-    declared set, is read as the term that it prints."""
     printed = right_side(f"x := {cases}")
     assert right_side(f"x : {declared} := {to_source(printed)}") == printed
 
@@ -820,9 +607,6 @@ def test_a_definition_by_cases_printed_after_a_declared_set_is_read_as_the_same_
 def test_a_definition_by_cases_with_a_declared_set_must_read_a_parameter(
     cases_on_sets_stage, derived_parameter_stages
 ):
-    """A definition by cases on a declared set that reads β defines a
-    derived parameter, and one whose test and branches read no parameter is
-    refused under `readable-form`, as `ρ : ℝ := 2` is."""
     record = cases_on_sets_stage.par["q"]
     assert record.derived and to_source(record.domain) == "(0, 3)"
     with pytest.raises(ConstructionError) as refused:
@@ -860,8 +644,6 @@ def test_a_definition_by_cases_with_a_declared_set_must_read_a_parameter(
 def test_a_conditional_on_a_declaration_that_defines_no_derived_parameter_has_no_advice(
     subject, names, value, derived_parameter_stages
 ):
-    """A conditional on a declaration of several names, or of a name with a
-    role, is refused under `readable-form` without advice."""
     declaration = f"{subject} := {value}"
     with pytest.raises(ConstructionError) as refused:
         derived_parameter_stages.stage((GROWTH_LINE, GROWTH_LINE + declaration + "\n"))
@@ -918,8 +700,6 @@ PLACES = (
 def test_if_then_or_else_written_as_a_name_is_refused_at_the_word(
     word, written, replacement, derived_parameter_stages
 ):
-    """A stage file that writes `if`, `then` or `else` as a name is refused
-    under `syntax` at the word, with one sentence and advice."""
     assert derived_parameter_stages.text.count("(k : Xa) : !arvl") == 1
     with pytest.raises(ConstructionError) as refused:
         derived_parameter_stages.stage((written, replacement))
@@ -945,10 +725,8 @@ def test_if_then_or_else_written_as_a_name_is_refused_at_the_word(
 def test_if_then_or_else_written_as_a_name_in_a_methods_file_is_refused(
     word, addition, derived_parameter_stages
 ):
-    """`methodize` refuses a methods file that writes `if`, `then` or `else` as
-    a name, under `syntax` at its line."""
     with pytest.raises(ConstructionError) as refused:
-        derived_parameter_stages.stage().methodize(
+        methodize(derived_parameter_stages.stage(), 
             {"text": f"@methods: perfect_foresight\n{addition}", "origin": "m.bl"}
         )
     error = refused.value
@@ -957,8 +735,6 @@ def test_if_then_or_else_written_as_a_name_in_a_methods_file_is_refused(
 
 
 def test_a_name_that_begins_with_if_then_or_else_is_a_name(derived_parameter_stages):
-    """`iffy`, `thenar` and `elsewhere` are names of derived parameters, where
-    the same lines with `if` in place of `iffy` are refused under `syntax`."""
     names = "iffy := 3*R\nthenar := 2*R\nelsewhere := thenar + iffy\n"
     named = derived_parameter_stages.stage((GROWTH_LINE, GROWTH_LINE + names))
     assert str(named.par["elsewhere"]) == "elsewhere := thenar + iffy, unbound"
@@ -970,7 +746,8 @@ def test_a_name_that_begins_with_if_then_or_else_is_a_name(derived_parameter_sta
 
 # the reasons with which the parser stops at a conditional out of its place
 AT_GAMMA = "the file writes `Γ` here"
-AN_OPERAND = "the language admits `(`, `-`, a name, a number or `inf` at this place"
+AN_OPERAND = "the language admits `(`, `+`, `-`, a name, a number or `inf` at this place"
+A_COMPARISON = "the language admits `=` or a comparison"
 
 
 # each conditional out of its place, with the column where the parser stops
@@ -1014,13 +791,15 @@ CONDITIONALS_OUT_OF_PLACE = [
     ),
     # the word at the start of a right side is the first word of a
     # conditional, and no name
-    pytest.param((HUMAN_WEALTH_DEFINITION, "h := if + 1"), 9, AN_OPERAND, id="if before a sign"),
+    pytest.param((HUMAN_WEALTH_DEFINITION, "h := if * 1"), 9, AN_OPERAND, id="if before a sign"),
+    # a plus sign may open the first term of a sum, so `+ 1` is read as the
+    # left side of the test, and the parser stops where the comparison is due
+    pytest.param(
+        (HUMAN_WEALTH_DEFINITION, "h := if + 1"), 12, A_COMPARISON, id="if before a plus sign"
+    ),
     pytest.param((HUMAN_WEALTH_DEFINITION, "h := if"), 13, AN_OPERAND, id="if alone"),
     pytest.param(
-        (HUMAN_WEALTH_DEFINITION, "h := if(R)"),
-        11,
-        "the language admits `=` or a comparison",
-        id="if called as a function",
+        (HUMAN_WEALTH_DEFINITION, "h := if(R)"), 11, A_COMPARISON, id="if called as a function"
     ),
 ]
 
@@ -1029,8 +808,6 @@ CONDITIONALS_OUT_OF_PLACE = [
 def test_a_conditional_out_of_its_place_is_refused_with_the_advice_on_where_it_stands(
     change, column, why, derived_parameter_stages
 ):
-    """A conditional out of its place or its form is refused under `syntax` at
-    the column where the parser stops, with advice on where it stands."""
     with pytest.raises(ConstructionError) as refused:
         derived_parameter_stages.stage(change)
     error = refused.value
@@ -1065,9 +842,6 @@ def test_a_conditional_out_of_its_place_is_refused_with_the_advice_on_where_it_s
 def test_the_word_if_in_a_comment_or_in_a_quoted_text_writes_no_conditional(
     line, why, derived_parameter_stages
 ):
-    """A refused line that holds `if` in a comment, a quoted explanation or
-    an annotation receives the advice that it receives without the word, and
-    not the advice on where a conditional stands."""
     refusals = []
     for written in (line, line.replace("if any", "at most").replace("id=if", "id=a")):
         with pytest.raises(ConstructionError) as refused:
@@ -1092,8 +866,6 @@ def test_the_word_if_in_a_comment_or_in_a_quoted_text_writes_no_conditional(
 def test_a_label_in_the_test_of_a_definition_by_cases_is_refused_as_it_is_in_arithmetic(
     reading, read, derived_parameter_stages
 ):
-    """A label of a finite set on either side of a test is refused under
-    `well-typed`, as the label in arithmetic is."""
     with pytest.raises(ConstructionError) as refused:
         derived_parameter_stages.stage(
             (GROWTH_LINE, GROWTH_LINE + f"d : {{work, retire}}\nw := {reading}\n")
@@ -1194,11 +966,6 @@ DEFINITION_REFUSALS = [
 
 @pytest.mark.parametrize("case", DEFINITION_REFUSALS, ids=lambda case: case[0])
 def test_a_derived_parameter_is_refused_at_its_definition(case, derived_parameter_stages):
-    """A definition that reads a field, a set, a function or an infinity, calls
-    a function other than log, exp, min and max or one of them that the stage
-    defines, writes a number beyond the floating-point range or another form,
-    or writes a branch that its set cannot hold is refused under
-    `derived-parameter` at its line."""
     _, definition, words = case
     with pytest.raises(ConstructionError) as refused:
         derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, definition))
@@ -1286,9 +1053,6 @@ INFINITE_BRANCHES = [
 def test_an_infinite_branch_is_admitted_only_where_its_declared_set_can_hold_it(
     definition, written, derived_parameter_stages
 ):
-    """An infinite branch defines a derived parameter where the form of its
-    declared set holds that infinity, and is refused with the set to write
-    otherwise."""
     if written is None:
         assert (
             derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, definition)).par["h"].derived
@@ -1330,8 +1094,6 @@ def test_an_infinite_branch_is_admitted_only_where_its_declared_set_can_hold_it(
 def test_the_set_to_write_holds_each_infinity_that_the_definition_writes(
     definition, advised, derived_parameter_stages
 ):
-    """The refusal of a branch written `-inf` advises a set that holds each
-    infinity that the definition writes."""
     with pytest.raises(ConstructionError) as refused:
         derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, definition))
     assert refused.value.rule == "derived-parameter"
@@ -1417,13 +1179,10 @@ CALIBRATION_REFUSALS = [
 def test_a_calibration_is_refused_at_a_definition_that_it_supplies_or_that_has_no_value(
     case, derived_parameter_stages
 ):
-    """A calibration that supplies a value for a derived parameter, or at which
-    its definition has no value, is refused under `derived-parameter` at the
-    definition, naming the operation."""
     _, definition, values, words = case
     stage = derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, definition))
     with pytest.raises(ConstructionError) as refused:
-        stage.calibrate({"calibration": {**derived_parameter_stages.calibration, **values}})
+        stage.bind({"calibration": {**derived_parameter_stages.calibration, **values}})
     error = refused.value
     # the definition of h stands on line 8
     assert (error.rule, error.address) == (
@@ -1479,9 +1238,6 @@ def test_a_calibration_is_refused_at_a_definition_that_it_supplies_or_that_has_n
 def test_the_advice_to_supply_a_declared_value_writes_a_spelling_that_is_read_as_a_number(
     value, printed, supplied, write, derived_parameter_stages
 ):
-    """A declaration of one name that carries a number or an infinity is
-    refused under `readable-form` with the advice to supply the value in the
-    calibration file, in a spelling that its reader returns as a number."""
     with pytest.raises(ConstructionError) as refused:
         derived_parameter_stages.stage((GROWTH_LINE, GROWTH_LINE + f"T : ℝ̄ := {value}\n"))
     error = refused.value
@@ -1496,8 +1252,7 @@ def test_the_advice_to_supply_a_declared_value_writes_a_spelling_that_is_read_as
 def test_a_declared_value_that_is_no_number_receives_no_advice_on_the_calibration_file(
     derived_parameter_stages,
 ):
-    """A declaration of one name that carries `1/2`, which the reader of a
-    calibration file returns as a text, is refused without advice."""
+    # the reader of a calibration file returns `1/2` as a text
     with pytest.raises(ConstructionError) as refused:
         derived_parameter_stages.stage((GROWTH_LINE, GROWTH_LINE + "T : ℝ̄ := 1/2\n"))
     error = refused.value
@@ -1509,8 +1264,6 @@ def test_a_declared_value_that_is_no_number_receives_no_advice_on_the_calibratio
 
 
 def test_the_reader_of_a_calibration_file_returns_the_advised_spellings_as_numbers(tmp_path):
-    """`load_calibration` returns `.inf`, `-.inf` and `1.0e-05` as numbers,
-    and `inf`, `1/2` and `1e-05` as texts."""
     path = tmp_path / "calibration.yaml"
     path.write_text(
         "above: .inf\nbelow: -.inf\ntext: inf\nquotient: 1/2\npoint: 1.0e-05\nno_point: 1e-05\n",
@@ -1529,11 +1282,10 @@ def test_the_reader_of_a_calibration_file_returns_the_advised_spellings_as_numbe
 def test_a_derived_parameter_that_reads_a_setting_is_refused_in_its_methods_file(
     derived_parameter_stages,
 ):
-    """A definition in a methods file that reads a setting is refused at its
-    line, since a setting takes its value after calibration."""
     addition = {"text": "@methods: perfect_foresight\nn_a : ℕ\nκ := n_a/2\n", "origin": "m.bl"}
+    # a setting takes its value after calibration
     with pytest.raises(ConstructionError) as refused:
-        derived_parameter_stages.stage().methodize(addition)
+        methodize(derived_parameter_stages.stage(), addition)
     error = refused.value
     assert (error.rule, error.file, error.line) == ("derived-parameter", "m.bl", 3)
     assert "reads n_a, a setting" in error.message

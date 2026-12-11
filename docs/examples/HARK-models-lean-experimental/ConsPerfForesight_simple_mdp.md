@@ -5,6 +5,9 @@ topic: [applications]
 ---
 # ConsPerfForesight_simple — Formal MDP Document
 
+> [!note] Status
+> This page is an experimental record of 18 February 2026, written from the HARK model and the earlier dolo-plus file `ConsPerfForesight_simple_stage.yaml` beside it; it predates the current language, in which a stage is written in a `.bl` stage file with three perches, arrival, decision and continuation, and in which this page's *prestate* is the arrival state and its *twist* is the connector between periods.
+
 *Auto-generated from HARK model specification*
 
 ---
@@ -94,7 +97,7 @@ $$\mathbb{E}[\zeta_t \cdot V^C(a_t, p_t)] = \mathcal{L} \cdot V^A(a_t, p_t) + (1
 
 **Normalized Bellman Equation.** Combining the perches, the recursive problem can be written in normalized form. Define the normalized value function $v(m_t) \coloneqq V^D(m_t, p_t) / p_t^{1-\rho}$ (under CRRA utility). Then:
 $$v(m_t) = \max_{c_t \in [0, m_t]} \left\{ u(c_t) + \beta \Gamma^{1-\rho} \mathcal{L} \cdot v(m_{t+1}) \right\}$$
-where $m_{t+1} = R \cdot \frac{a_t}{\Gamma} + 1$ and the optimization is over normalized quantities.
+where $m_{t+1} = R \cdot \frac{a_t}{\Gamma} + 1$ and the individual chooses normalized consumption.
 
 **Information Sets.**
 - Arrival perch $\mathcal{F}^A_t$: $\{k_t, p_{t-1}, \text{history up to } t-1\}$

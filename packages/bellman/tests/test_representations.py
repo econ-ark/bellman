@@ -8,7 +8,7 @@ from application_files import PERFECT_FORESIGHT_CALIBRATION, PERFECT_FORESIGHT_O
 from stage_builders import (
     closed_form_check,
     construction_refusal,
-    methodized_copy,
+    methodized_by,
     stage_from_text,
 )
 from stage_texts import (
@@ -20,11 +20,12 @@ from stage_texts import (
     explicit_policy_with_entries,
     perfect_foresight_text,
 )
+from two_sets import PERFECT_FORESIGHT_GROUP
 
-from bellman.native.hypergraphs import copy_native
 from bellman.native.records import MethodOption
 from bellman.refusals import ConstructionError
 from bellman.stage import admitted_methods, method_types
+from bellman.stage.binding_verbs import calibrate, configure, methodize
 from bellman.stage.representations import RepresentationFamily, families, register, unregister
 
 # --- the texts and the stages that the tests read ---
@@ -57,9 +58,8 @@ policy.evaluate.grid : !Cartesian(w=(w_min, w_max, n_w))
 
 
 def policy_evaluation_entries(word, grid=True):
-    """The entries that type the family `!word` at the policy builder's
-    Evaluation of the consumption-savings stage, with the grid on w where
-    `grid`."""
+    """The entries typing the family `!word` at the policy builder's Evaluation
+    of the consumption-savings stage, with the grid on w where `grid`."""
     return f"policy.evaluate.method : !{word}\n" + (POLICY_EVALUATION_GRID if grid else "")
 
 
@@ -103,11 +103,9 @@ FORWARD_NODE_TEXT = perfect_foresight_text(
 
 
 def stage_with_a_node(lines, objective):
-    """The perfect-foresight stage with the parameters K and Y of a table,
-    with `lines` in place of the value line of its decision builder, and
-    with `objective` in place of the objective of its maximization, the right
-    side of the decision value that `lines` define, which the objective
-    equals."""
+    """The perfect-foresight stage with the parameters K and Y of a table, and
+    `lines` and `objective` in place of its value line and its objective."""
+    # `objective` is the right side of the decision value that `lines` define
     value = "    V = 𝑢(c) + β*V[>]               :: [id=value]\n"
     return stage_from_text(
         perfect_foresight_text(
@@ -125,12 +123,9 @@ NODE_EVALUATION = "cntn_to_dcsn.table.evaluate"
 
 
 def configured_then_calibrated(stage, settings, calibration):
-    """A copy of `stage` configured with `settings` and then calibrated with
+    """`stage` configured with `settings` and then calibrated with
     `calibration`."""
-    version = copy_native(stage)
-    version.configure({"settings": settings})
-    version.calibrate({"calibration": calibration})
-    return version
+    return calibrate(configure(stage, {"settings": settings}), {"calibration": calibration})
 
 
 # the representation of the authored table of the arrival block by `!Linear`
@@ -143,10 +138,8 @@ LINEAR_ON_THE_KNOTS = (
 
 
 def application_stage_with_a_table(entries):
-    """The stage file of the perfect-foresight application, which takes in
-    the human wealth h[>] that the application's module supplies, with the
-    parameters K and Y of a table of three knots and the line
-    `W = evaluate(K, Y, k)` of its arrival block, methodized by `entries`."""
+    """The stage file of the perfect-foresight application with the table line
+    `W = evaluate(K, Y, k)` in its arrival block, methodized by `entries`."""
     check = closed_form_check()
     source = check.source(check.STAGE)
     value = "    V[<] = Γ^(1-ρ) * V              :: [id=value]\n"
@@ -155,23 +148,21 @@ def application_stage_with_a_table(entries):
         ("Xa := ℝ\n", "Xa := ℝ\nK : ℝ × ℝ × ℝ\nY : ℝ × ℝ × ℝ\n"),
         (value, value + "    W = evaluate(K, Y, k)            :: [id=table]\n"),
     )
-    return methodized_copy(stage_from_text(text, source["origin"]), entries)
+    return methodized_by(stage_from_text(text, source["origin"]), entries)
 
 
 @pytest.fixture(scope="module")
 def authored_table_stage():
-    """The perfect-foresight stage whose arrival block reads the authored
-    table `W = evaluate(K, Y, k)`, represented by `!Linear` on the grid `KN`
-    of its knots."""
+    """The perfect-foresight stage whose arrival block reads the authored table
+    `W = evaluate(K, Y, k)`, represented by `!Linear` on the grid `KN`."""
     table = stage_from_text(perfect_foresight_text(table=True), PERFECT_FORESIGHT_ORIGIN)
-    return methodized_copy(table, LINEAR_ON_THE_KNOTS)
+    return methodized_by(table, LINEAR_ON_THE_KNOTS)
 
 
 @pytest.fixture(scope="module")
 def application_table_stage():
-    """The stage file of the perfect-foresight application whose arrival
-    block reads the authored table `W = evaluate(K, Y, k)`, represented by
-    `!Linear` on the grid `KN` of its knots."""
+    """The stage of `application_stage_with_a_table` with its table represented
+    by `!Linear` on the grid `KN` of its knots."""
     return application_stage_with_a_table(LINEAR_ON_THE_KNOTS)
 
 
@@ -179,7 +170,7 @@ def application_table_stage():
 def pairs_stage(cons_savings_iid):
     """The consumption-savings stage with `!Linear` and no grid at the policy
     builder's Evaluation, under the endogenous grid method."""
-    return methodized_copy(
+    return methodized_by(
         cons_savings_iid,
         policy_evaluation_entries("Linear", grid=False),
         ENDOGENOUS_GRID_METHOD,
@@ -190,7 +181,7 @@ def pairs_stage(cons_savings_iid):
 def own_nodes_stage(cons_savings_iid):
     """The consumption-savings stage with `!Linear` on a grid of b at the
     Evaluation of its arrival value."""
-    return methodized_copy(
+    return methodized_by(
         cons_savings_iid,
         "n_b : ℕ\nb_min : ℝ₊\nb_max : ℝ₊\n"
         "dcsn_to_arvl.evaluate[V[<]].method : !Linear\n"
@@ -202,7 +193,7 @@ def own_nodes_stage(cons_savings_iid):
 def closed_form_utility_stage(cons_savings_iid):
     """The consumption-savings stage with the closed form typed at its declared
     utility function 𝑢."""
-    return methodized_copy(cons_savings_iid, "𝑢.method : !closed_form\n")
+    return methodized_by(cons_savings_iid, "𝑢.method : !closed_form\n")
 
 
 @pytest.fixture(scope="module")
@@ -240,10 +231,8 @@ def summand_node_stage():
 
 @pytest.fixture
 def nodal_family():
-    """A representation family registered for the duration of one test,
-    `!nodal`, which accepts only its own nodes and so samples a function on
-    its grid, the endogenous grid method's pairs included; removed at the
-    test's end where the test has not removed it."""
+    """The representation family `!nodal`, registered for one test, which
+    accepts only its own nodes and so samples a function on its grid."""
     family = register(
         RepresentationFamily(
             "nodal",
@@ -282,8 +271,7 @@ def spline_family():
 @pytest.fixture
 def kinked_record():
     """The record of the family `kinked`, with the typed argument `n_knots`,
-    not registered; removed from the registry at the test's end where the
-    test has registered it."""
+    not registered; removed at the test's end where the test registered it."""
     yield RepresentationFamily(
         "kinked",
         {"n_knots": MethodOption("positive integer", description="The number of knots.")},
@@ -305,8 +293,6 @@ def kinked_family(kinked_record):
 
 
 def test_the_registry_holds_the_three_base_families_first_in_order():
-    """The registry of representation families begins with `Linear`, `pchip`
-    and `closed-form`, in this order."""
     assert list(families())[:3] == ["Linear", "pchip", "closed-form"]
 
 
@@ -314,8 +300,6 @@ def test_the_registry_holds_the_three_base_families_first_in_order():
     "tag", ["!Linear", "!pchip", "!closed_form"], ids=["Linear", "pchip", "closed-form"]
 )
 def test_each_base_family_is_a_representation_row_of_the_method_table_with_no_keywords(tag):
-    """Each base family is a row of the method table of the kind
-    `representation`, with no keyword arguments."""
     assert method_types[tag].kind == "representation" and dict(method_types[tag].keywords) == {}
 
 
@@ -328,48 +312,10 @@ def test_each_base_family_is_a_representation_row_of_the_method_table_with_no_ke
     ],
 )
 def test_each_base_family_accepts_its_data_sources(word, sources):
-    """`Linear` and `pchip` accept a table, the pairs of the endogenous grid
-    method or their own nodes, and the closed form accepts an expression."""
     assert families()[word].sources == sources
 
 
-def test_the_closed_form_reads_no_grid():
-    """The closed form reads no grid, in the method table as in the
-    registry."""
-    assert method_types["!closed_form"].grid is None and families()["closed-form"].grid is None
-
-
-@pytest.mark.parametrize(
-    ("family_name", "stage_name", "place"),
-    [
-        pytest.param(
-            "nodal_family",
-            "cons_savings_iid",
-            "policy.evaluate",
-            id="nodal-at-the-policy-builder",
-        ),
-        pytest.param(
-            "kinked_family",
-            "cons",
-            "cntn_to_dcsn.evaluate",
-            id="kinked-at-the-decision-builder",
-        ),
-    ],
-)
-def test_a_registered_family_is_a_row_of_the_method_table_admitted_at_an_evaluation(
-    request, family_name, stage_name, place
-):
-    """A family registered after the package is imported is a row of the
-    method table, admitted at the Evaluation of a builder."""
-    family = request.getfixturevalue(family_name)
-    stage = request.getfixturevalue(stage_name)
-    assert f"!{family.word}" in method_types
-    assert f"!{family.word}" in admitted_methods(stage, place)
-
-
 def test_register_returns_the_family_it_adds_last_in_the_order_of_registration(kinked_record):
-    """`register` returns the family it is given, which the registry then
-    lists last."""
     assert register(kinked_record) is kinked_record
     assert list(families())[-1] == "kinked"
 
@@ -377,9 +323,6 @@ def test_register_returns_the_family_it_adds_last_in_the_order_of_registration(k
 def test_the_row_of_a_registered_family_holds_its_typed_arguments_its_places_and_its_grid(
     kinked_family,
 ):
-    """The row of the method table for a registered family holds the family's
-    typed arguments as its keywords, its places as its admission and the grid
-    `output`."""
     row = method_types["!kinked"]
     assert (row.kind, dict(row.keywords), row.admits, row.grid) == (
         "representation",
@@ -390,8 +333,6 @@ def test_the_row_of_a_registered_family_holds_its_typed_arguments_its_places_and
 
 
 def test_a_family_is_refused_a_second_registration_while_its_word_is_registered(nodal_family):
-    """A second registration of a registered family is refused, since its
-    word already names a registered family."""
     with pytest.raises(ValueError, match="already names a registered"):
         register(nodal_family)
 
@@ -406,16 +347,11 @@ def test_a_family_is_refused_a_second_registration_while_its_word_is_registered(
     ],
 )
 def test_a_family_whose_word_names_a_method_is_refused(word, method):
-    """A family whose word names a method of the method table, as the method
-    is written or with a hyphen for its underscore, is refused at its
-    registration."""
     with pytest.raises(ValueError, match=f"names the method {method}"):
         register(RepresentationFamily(word, {}, ("own nodes",), derivatives=(), stored="nodes"))
 
 
 def test_the_registry_is_a_view_that_refuses_an_assignment(kinked_family):
-    """The registry that `families()` gives refuses the assignment of a
-    family to a word."""
     with pytest.raises(TypeError):
         families()["other"] = kinked_family
 
@@ -423,8 +359,6 @@ def test_the_registry_is_a_view_that_refuses_an_assignment(kinked_family):
 def test_unregister_removes_a_family_with_its_row_and_refuses_its_word_a_second_time(
     kinked_record, cons
 ):
-    """`unregister` returns the family it removes, whose row and admission go
-    with it, and refuses the family's word a second time."""
     register(kinked_record)
     assert "!kinked" in admitted_methods(cons, "cntn_to_dcsn.evaluate")
     assert unregister("kinked") is kinked_record
@@ -436,13 +370,11 @@ def test_unregister_removes_a_family_with_its_row_and_refuses_its_word_a_second_
 
 
 def test_register_refuses_a_record_that_is_no_family():
-    """`register` refuses a record that is no representation family."""
     with pytest.raises(TypeError):
         register("Linear")
 
 
 def test_a_family_that_accepts_its_own_nodes_reads_a_grid():
-    """A family that accepts its own nodes and reads no grid is refused."""
     with pytest.raises(ValueError, match="accepts its own nodes reads a grid"):
         RepresentationFamily(
             "gridless", {}, ("own nodes",), derivatives=(), stored="nodes", grid=None
@@ -450,14 +382,11 @@ def test_a_family_that_accepts_its_own_nodes_reads_a_grid():
 
 
 def test_a_family_accepts_at_least_one_of_the_four_data_sources():
-    """A family that accepts none of the four data sources is refused."""
     with pytest.raises(ValueError, match="at least one data source"):
         RepresentationFamily("fitted", {}, ("weights",), derivatives=(), stored="weights")
 
 
 def test_register_refuses_an_argument_of_a_kind_that_configuration_does_not_check():
-    """`register` refuses a family whose typed argument is of a kind,
-    `matrix`, that configuration does not check."""
     with pytest.raises(ValueError, match="configure checks the kinds"):
         register(
             RepresentationFamily(
@@ -502,34 +431,27 @@ def test_register_refuses_an_argument_of_a_kind_that_configuration_does_not_chec
 def test_a_representation_reads_the_data_source_that_its_place_supplies(
     request, stage_name, place, source
 ):
-    """A representation reads the data that its place supplies: an authored
-    table, the pairs of the endogenous grid method, the expression of an
-    explicit policy builder or of a declared function, or its own nodes."""
     assert request.getfixturevalue(stage_name).methods[place].source == source
 
 
 @pytest.mark.usefixtures("spline_family")
 def test_a_typing_entry_is_refused_without_the_required_argument_of_its_family(cons_savings_iid):
-    """The family `!spline`, whose argument `degree` is required, is refused
-    where its typing entry gives no degree and accepted where it gives one."""
     refused = construction_refusal(
-        lambda: methodized_copy(cons_savings_iid, "dcsn_to_arvl.evaluate.method : !spline\n")
+        lambda: methodized_by(cons_savings_iid, "dcsn_to_arvl.evaluate.method : !spline\n")
     )
     assert refused.rule == "method-admission" and "degree" in refused.message
-    methodized_copy(cons_savings_iid, "d : ℤ\ndcsn_to_arvl.evaluate.method : !spline(degree=d)\n")
+    methodized_by(cons_savings_iid, "d : ℤ\ndcsn_to_arvl.evaluate.method : !spline(degree=d)\n")
 
 
 @pytest.mark.usefixtures("spline_family")
 def test_configuration_checks_the_value_of_a_typed_argument_of_a_family(cons_savings_iid):
-    """Configuration refuses the degree 0 of the family `!spline`, whose
-    degree is a positive integer, and accepts the degree 3."""
-    typed = methodized_copy(
+    typed = methodized_by(
         cons_savings_iid, "d : ℤ\ndcsn_to_arvl.evaluate.method : !spline(degree=d)\n"
     )
     assert construction_refusal(
-        lambda: copy_native(typed).configure({"settings": {"d": 0}})
+        lambda: configure(typed, {"settings": {"d": 0}})
     ).rule == ("method-option-value")
-    copy_native(typed).configure({"settings": {"d": 3}})
+    typed = configure(typed, {"settings": {"d": 3}})
 
 
 @pytest.mark.parametrize(
@@ -564,38 +486,24 @@ def test_configuration_checks_the_value_of_a_typed_argument_of_a_family(cons_sav
 def test_the_closed_form_is_refused_at_a_place_that_supplies_no_expression(
     request, closed_form_utility_stage, stage_name, additions, phrase
 ):
-    """The closed form, which reads the expression of a declared function, is
-    refused under `representation-source` at a place that supplies a table,
-    the pairs of the endogenous grid method, or no data."""
     assert closed_form_utility_stage.methods["𝑢"].source == "expression"
     stage = request.getfixturevalue(stage_name)
-    refused = construction_refusal(lambda: methodized_copy(stage, *additions))
+    refused = construction_refusal(lambda: methodized_by(stage, *additions))
     assert refused.rule == "representation-source" and phrase in refused.message
-
-
-def test_the_places_of_a_stage_hold_the_head_and_the_evaluation_of_a_node(two_nodes_stage):
-    """The places of the two-node stage hold the head of the node `first` and
-    its Evaluation."""
-    assert {"cntn_to_dcsn.first", "cntn_to_dcsn.first.evaluate"} <= {
-        row["address"] for row in two_nodes_stage.places()
-    }
 
 
 def test_a_node_takes_a_representation_at_its_head_or_at_its_evaluation_but_not_at_both(
     two_nodes_stage,
 ):
-    """A representation typed at a node's head or at its Evaluation reads the
-    node's own nodes, and one typed at both is refused under
-    `component-typed-twice`."""
     places = ("cntn_to_dcsn.first", "cntn_to_dcsn.first.evaluate")
     assert {
-        place: methodized_copy(two_nodes_stage, f"{place}.method : !Linear\n")
+        place: methodized_by(two_nodes_stage, f"{place}.method : !Linear\n")
         .methods[place]
         .source
         for place in places
     } == {"cntn_to_dcsn.first": "own nodes", "cntn_to_dcsn.first.evaluate": "own nodes"}
     refused = construction_refusal(
-        lambda: methodized_copy(
+        lambda: methodized_by(
             two_nodes_stage,
             "cntn_to_dcsn.first.method : !Linear\ncntn_to_dcsn.first.evaluate.method : !pchip\n",
         )
@@ -606,21 +514,6 @@ def test_a_node_takes_a_representation_at_its_head_or_at_its_evaluation_but_not_
     )
 
 
-def test_the_kernel_of_a_closed_form_line_takes_the_continuation_value_as_a_supplied_argument(
-    cons_savings_iid,
-):
-    """The closed form of the decision value's line reads its expression, and
-    the kernel of the line takes the continuation value V[>] as a supplied
-    argument, beside a representation of the arrival value."""
-    opaque = methodized_copy(
-        cons_savings_iid,
-        "cntn_to_dcsn.value.method : !closed_form\ndcsn_to_arvl.evaluate.method : !Linear\n",
-    )
-    assert opaque.methods["cntn_to_dcsn.value"].source == "expression"
-    kernel = opaque.builder["cntn", "dcsn"].primitives["cntn_to_dcsn:Aggregation"].kernel()
-    assert "V≻" in dict(kernel.arguments)
-
-
 # --- selections with the endogenous grid method ---
 
 
@@ -628,19 +521,16 @@ def test_the_kernel_of_a_closed_form_line_takes_the_continuation_value_as_a_supp
 def test_a_family_of_own_nodes_keeps_its_grid_with_the_endogenous_grid_method_and_after_it(
     cons_savings_iid,
 ):
-    """`!nodal` reads its own nodes on its grid under `!egm`, whether the two
-    additions are read together or the representation first, and still once
-    `!egm` is removed."""
     nodal_egm = (policy_evaluation_entries("nodal"), ENDOGENOUS_GRID_METHOD)
-    combined = methodized_copy(cons_savings_iid, *nodal_egm)
-    successive = methodized_copy(cons_savings_iid, policy_evaluation_entries("nodal"))
-    successive = methodized_copy(successive, *nodal_egm)
+    combined = methodized_by(cons_savings_iid, *nodal_egm)
+    successive = methodized_by(cons_savings_iid, policy_evaluation_entries("nodal"))
+    successive = methodized_by(successive, *nodal_egm)
     assert str(combined.methods) == str(successive.methods)
     assert (
         combined.methods["policy.evaluate"].source,
         str(combined.methods["policy.evaluate"]),
     ) == ("own nodes", "!nodal   !Cartesian(w=(w_min, w_max, n_w))")
-    successive = methodized_copy(successive, policy_evaluation_entries("nodal"))
+    successive = methodized_by(successive, policy_evaluation_entries("nodal"))
     assert successive.methods["policy.evaluate"].source == "own nodes"
 
 
@@ -654,39 +544,32 @@ def test_a_family_of_own_nodes_keeps_its_grid_with_the_endogenous_grid_method_an
 def test_a_family_that_reads_the_pairs_refuses_a_grid_under_the_endogenous_grid_method(
     cons_savings_iid, pairs_stage, representation_first
 ):
-    """`!Linear` at the policy builder's Evaluation reads the pairs of `!egm`
-    with no grid, and with a grid it is refused, whether the two additions
-    are read together or the representation first."""
     assert pairs_stage.methods["policy.evaluate"].source == "pairs"
     linear_egm = (policy_evaluation_entries("Linear"), ENDOGENOUS_GRID_METHOD)
     stage = cons_savings_iid
     if representation_first:
-        stage = methodized_copy(cons_savings_iid, policy_evaluation_entries("Linear"))
-    refused = construction_refusal(lambda: methodized_copy(stage, *linear_egm))
+        stage = methodized_by(cons_savings_iid, policy_evaluation_entries("Linear"))
+    refused = construction_refusal(lambda: methodized_by(stage, *linear_egm))
     assert refused.rule == "grid-coordinate" and "reads the policy pairs" in refused.message
 
 
 def test_linear_without_a_grid_reads_its_own_nodes_once_the_endogenous_grid_method_is_removed(
     pairs_stage,
 ):
-    """`!Linear` with no grid at the policy builder's Evaluation reads the
-    pairs under `!egm`, and its own nodes once `!egm` is removed."""
     assert pairs_stage.methods["policy.evaluate"].source == "pairs"
-    bare = methodized_copy(pairs_stage, policy_evaluation_entries("Linear", grid=False))
+    bare = methodized_by(pairs_stage, policy_evaluation_entries("Linear", grid=False))
     assert bare.methods["policy.evaluate"].source == "own nodes"
 
 
 def test_a_version_keeps_the_family_it_was_bound_with_after_the_family_is_removed(
     nodal_family, cons_savings_iid
 ):
-    """After `!nodal` is removed from the registry, a version bound with it
-    still reads its own nodes, and configures as bound."""
-    kept = methodized_copy(
+    kept = methodized_by(
         cons_savings_iid, policy_evaluation_entries("nodal"), ENDOGENOUS_GRID_METHOD
     )
     unregister(nodal_family.word)
     assert "!nodal" not in method_types and kept.methods["policy.evaluate"].source == "own nodes"
-    kept.configure(
+    kept = configure(kept, 
         {"settings": {"n_w": 5, "w_min": 0.1, "w_max": 5.0, "n_a": 5, "a_min": 0.0, "a_max": 5.0}}
     )
 
@@ -694,58 +577,33 @@ def test_a_version_keeps_the_family_it_was_bound_with_after_the_family_is_remove
 def test_a_family_removed_from_the_registry_is_refused_in_a_new_binding(
     nodal_family, cons_savings_iid
 ):
-    """A binding that names `!nodal` is accepted while the family is
-    registered, and refused by the parser once it is removed."""
     nodal_egm = (policy_evaluation_entries("nodal"), ENDOGENOUS_GRID_METHOD)
-    methodized_copy(cons_savings_iid, *nodal_egm)
+    methodized_by(cons_savings_iid, *nodal_egm)
     unregister(nodal_family.word)
     assert (
-        construction_refusal(lambda: methodized_copy(cons_savings_iid, *nodal_egm)).rule
+        construction_refusal(lambda: methodized_by(cons_savings_iid, *nodal_egm)).rule
         == "syntax"
     )
-
-
-def test_a_family_registered_again_binds_with_its_grid_at_the_evaluation_of_an_explicit_policy(
-    nodal_family, perfect_foresight
-):
-    """`!nodal`, removed and registered again, is a row of the method table
-    that binds with its grid at the Evaluation of the explicit policy builder,
-    whose block writes c."""
-    unregister(nodal_family.word)
-    register(nodal_family)
-    assert "!nodal" in method_types
-    again = methodized_copy(
-        perfect_foresight,
-        EXPLICIT_GRID_SETTINGS
-        + explicit_policy_with_entries(
-            "policy.evaluate.method : !nodal | policy.evaluate.grid : !Cartesian(m=(lo, hi, n))"
-        ),
-    )
-    held = again.methods["policy.evaluate"]
-    assert (held.word, held.source, held.generated_from) == ("!nodal", "own nodes", None)
 
 
 # --- authored tables and their grids ---
 
 
 def test_configuration_compares_an_authored_table_with_its_grid_exactly(authored_table_stage):
-    """A calibrated table beside a grid of its knots owes the comparison of
-    their finite supports, which configuration establishes for an equal
-    support, `-0.0` and `0.0` being one point, and refuses for another."""
-    table = copy_native(authored_table_stage)
-    table.calibrate({"calibration": TABLE_CALIBRATION})
+    table = authored_table_stage.bind({"calibration": TABLE_CALIBRATION})
     support = [
         (item.condition, item.status)
         for item in table.obligations()
         if item.condition == "table-grid-support"
     ]
     assert support == [("table-grid-support", "required")]
-    table.configure({"settings": {"KN": [-0.0, 1.0, 2.0]}})
+    # `-0.0` and `0.0` are one point
+    table = table.bind({"settings": {"KN": [-0.0, 1.0, 2.0]}})
     assert [
         item.status for item in table.obligations() if item.condition == "table-grid-support"
     ] == ["established"]
     refused = construction_refusal(
-        lambda: copy_native(table).configure({"settings": {"KN": [0.0, 1.0, 3.0]}})
+        lambda: configure(table, {"settings": {"KN": [0.0, 1.0, 3.0]}})
     )
     assert refused.rule == "representation-source" and "exactly the table's finite support" in (
         refused.message
@@ -781,12 +639,8 @@ TABLE_ON_TWO_COORDINATES = (
 def test_a_table_on_two_coordinates_beside_a_grid_on_them_is_compared_exactly(
     two_state_grid_stage, grid, declared, settings
 ):
-    """A table read at the tuple `(m, z)` beside a grid on m and z, a
-    Cartesian grid whatever the order of its factors or a grid of points, is
-    admitted, and configuration establishes an equal support and refuses a
-    different one."""
     knots = [[1.0, -1.0], [1.0, 1.0], [2.0, -1.0], [2.0, 1.0]]
-    bound = copy_native(two_state_grid_stage).methodize(
+    bound = methodize(two_state_grid_stage, 
         {
             "text": f"@methods: grids\n{declared}{TABLE_ON_TWO_COORDINATES}"
             f"cntn_to_dcsn.table.evaluate.grid : {grid}\n",
@@ -794,10 +648,11 @@ def test_a_table_on_two_coordinates_beside_a_grid_on_them_is_compared_exactly(
         }
     )
     assert bound.methods["cntn_to_dcsn.table.evaluate"].source == "table"
-    different = copy_native(bound)
-    bound.configure({"settings": {"K2": knots, "Y2": [1.0, 2.0, 3.0, 4.0], **settings}})
+    configured = configure(bound, 
+        {"settings": {"K2": knots, "Y2": [1.0, 2.0, 3.0, 4.0], **settings}}
+    )
     assert [
-        item.status for item in bound.obligations() if item.condition == "table-grid-support"
+        item.status for item in configured.obligations() if item.condition == "table-grid-support"
     ] == ["established"]
     # the last node of each factor, or the last point, becomes 9
     changed = {
@@ -805,7 +660,7 @@ def test_a_table_on_two_coordinates_beside_a_grid_on_them_is_compared_exactly(
         for name, value in settings.items()
     }
     with pytest.raises(ConstructionError) as refused:
-        different.configure({"settings": {"K2": knots, "Y2": [1.0, 2.0, 3.0, 4.0], **changed}})
+        configure(bound, {"settings": {"K2": knots, "Y2": [1.0, 2.0, 3.0, 4.0], **changed}})
     assert refused.value.rule == "representation-source"
     assert "exactly the table's finite support" in refused.value.message
 
@@ -840,21 +695,14 @@ def test_a_table_on_two_coordinates_beside_a_grid_on_them_is_compared_exactly(
 def test_only_the_places_of_a_node_that_a_table_alone_defines_read_the_table_as_their_data(
     request, stage_name, place, source
 ):
-    """A representation reads the authored table at the head and at the
-    Evaluation of a node whose line defines its name by the table alone, and
-    its own nodes at the Evaluation that closes that builder and at the
-    places of a node of which the table is one term."""
-    held = methodized_copy(request.getfixturevalue(stage_name), f"{place}.method : !Linear\n")
+    held = methodized_by(request.getfixturevalue(stage_name), f"{place}.method : !Linear\n")
     assert held.methods[place].source == source
 
 
 def test_the_methods_answer_an_entry_at_a_node_s_evaluation_by_its_address_and_by_its_box(
     table_node_stage,
 ):
-    """The methods of a stage answer the entries typed at a node's Evaluation
-    by the address `<node>.evaluate` and by the node's Evaluation box, and
-    hold nothing at the node's head."""
-    typed = methodized_copy(
+    typed = methodized_by(
         table_node_stage,
         f"P : ℝ × ℝ × ℝ\n{NODE_EVALUATION}.method : !Linear\n"
         f"{NODE_EVALUATION}.grid : !Points(nodes=P)\n",
@@ -903,24 +751,19 @@ def test_the_methods_answer_an_entry_at_a_node_s_evaluation_by_its_address_and_b
 def test_a_grid_at_a_node_s_evaluation_is_compared_only_with_a_table_that_alone_defines_the_node(
     request, stage_name, nodes, grid, source, settings, statuses, different
 ):
-    """A grid typed at a node's Evaluation is compared exactly with the knots
-    of an authored table that alone defines the node, an equal support being
-    established and a different one refused, and with no table of which the
-    node's line holds one term."""
-    typed = methodized_copy(
+    typed = methodized_by(
         request.getfixturevalue(stage_name),
         f"{nodes}\n{NODE_EVALUATION}.method : !Linear\n{NODE_EVALUATION}.grid : {grid}\n",
     )
     assert typed.methods[NODE_EVALUATION].source == source
-    typed.calibrate({"calibration": TABLE_CALIBRATION})
-    other = copy_native(typed)
-    typed.configure({"settings": settings})
+    typed = typed.bind({"calibration": TABLE_CALIBRATION})
+    configured = typed.bind({"settings": settings})
     assert [
-        item.status for item in typed.obligations() if item.condition == "table-grid-support"
+        item.status for item in configured.obligations() if item.condition == "table-grid-support"
     ] == statuses
     if different is not None:
         with pytest.raises(ConstructionError) as refused:
-            other.configure({"settings": different})
+            typed.bind({"settings": different})
         assert refused.value.rule == "representation-source"
         assert "exactly the table's finite support" in refused.value.message
 
@@ -928,24 +771,20 @@ def test_a_grid_at_a_node_s_evaluation_is_compared_only_with_a_table_that_alone_
 def test_a_representation_at_a_node_s_head_and_a_grid_at_its_evaluation_are_one_assignment(
     table_node_stage,
 ):
-    """The representation typed at a node's line and the grid typed at its
-    Evaluation are read as one assignment at the Evaluation, whose grid is
-    compared with the table's knots at configuration."""
-    split = methodized_copy(
+    split = methodized_by(
         table_node_stage,
         f"P : ℝ × ℝ × ℝ\n{NODE_HEAD}.method : !Linear\n"
         f"{NODE_EVALUATION}.grid : !Points(nodes=P)\n",
     )
     assert split.methods[NODE_HEAD].source == "table"
     assert str(split.methods["cntn_to_dcsn.table:Evaluation"]) == "!Points(nodes=P)"
-    split.calibrate({"calibration": TABLE_CALIBRATION})
-    different = copy_native(split)
-    split.configure({"settings": {"P": [0.0, 1.0, 2.0]}})
+    split = split.bind({"calibration": TABLE_CALIBRATION})
+    configured = split.bind({"settings": {"P": [0.0, 1.0, 2.0]}})
     assert [
-        item.status for item in split.obligations() if item.condition == "table-grid-support"
+        item.status for item in configured.obligations() if item.condition == "table-grid-support"
     ] == ["established"]
     with pytest.raises(ConstructionError) as refused:
-        different.configure({"settings": {"P": [0.0, 1.0, 3.0]}})
+        split.bind({"settings": {"P": [0.0, 1.0, 3.0]}})
     assert (refused.value.rule, refused.value.address) == (
         "representation-source",
         NODE_EVALUATION,
@@ -959,10 +798,8 @@ def test_a_representation_at_a_node_s_head_and_a_grid_at_its_evaluation_are_one_
 def test_a_representation_takes_a_grid_only_at_a_function_or_alias_that_names_a_coordinate(
     cons_savings_iid,
 ):
-    """A representation is typed with a grid at the declared function 𝑢 and at
-    the alias `𝑑𝑢 := D_{c}(𝑢)`, which has the coordinate of 𝑢, and without one
-    at the inverse `𝑑𝑢𝑖𝑛𝑣 := Inv(𝑑𝑢)`, which names no coordinate, so that a
-    grid written there is refused."""
+    # the alias `𝑑𝑢 := D_{c}(𝑢)` has the coordinate of 𝑢, and the inverse
+    # `𝑑𝑢𝑖𝑛𝑣 := Inv(𝑑𝑢)` names no coordinate
     declared = "c_min : ℝ\nc_max : ℝ\nn_c : ℕ\n"
     entries = (
         "".join(
@@ -971,7 +808,7 @@ def test_a_representation_takes_a_grid_only_at_a_function_or_alias_that_names_a_
         )
         + "𝑑𝑢𝑖𝑛𝑣.method : !Linear\n"
     )
-    version = copy_native(cons_savings_iid).methodize(
+    version = methodize(cons_savings_iid, 
         {
             "text": "@methods: cons_savings_iid\n" + declared + entries,
             "origin": "functions.methods.bl",
@@ -983,7 +820,7 @@ def test_a_representation_takes_a_grid_only_at_a_function_or_alias_that_names_a_
         "𝑑𝑢𝑖𝑛𝑣": "!Linear",
     }
     with pytest.raises(ConstructionError) as refused:
-        copy_native(cons_savings_iid).methodize(
+        methodize(cons_savings_iid, 
             {
                 "text": "@methods: cons_savings_iid\n"
                 + declared
@@ -997,29 +834,23 @@ def test_a_representation_takes_a_grid_only_at_a_function_or_alias_that_names_a_
 def test_the_closed_form_authored_at_an_explicit_policy_binds_from_its_expression_with_no_grid(
     perfect_foresight,
 ):
-    """`!closed_form` typed at the Evaluation of the explicit policy builder
-    binds from the authored expression, not as the closed form that
-    `!explicit` generates, and is refused there with a grid."""
-    authored = methodized_copy(perfect_foresight, explicit_policy_with_entries(CLOSED_FORM_ENTRY))
+    authored = methodized_by(perfect_foresight, explicit_policy_with_entries(CLOSED_FORM_ENTRY))
     held = authored.methods["policy.evaluate"]
     assert (held.word, held.source, held.generated_from) == ("!closed_form", "expression", None)
     gridded = EXPLICIT_GRID_SETTINGS + explicit_policy_with_entries(
         f"{CLOSED_FORM_ENTRY} | policy.evaluate.grid : !Cartesian(m=(lo, hi, n))"
     )
-    refused = construction_refusal(lambda: methodized_copy(perfect_foresight, gridded))
+    refused = construction_refusal(lambda: methodized_by(perfect_foresight, gridded))
     assert refused.rule == "grid-coordinate" and "!closed_form reads no grid" in refused.message
 
 
 def test_the_closed_form_at_an_explicit_policy_configured_from_empty_settings_lists_no_setting(
     perfect_foresight,
 ):
-    """The version with the closed form authored at the Evaluation of the
-    explicit policy builder, bound from its expression, lists no setting once
-    configured from an empty settings source."""
-    authored = methodized_copy(perfect_foresight, explicit_policy_with_entries(CLOSED_FORM_ENTRY))
+    authored = methodized_by(perfect_foresight, explicit_policy_with_entries(CLOSED_FORM_ENTRY))
     held = authored.methods["policy.evaluate"]
     assert (held.word, held.source, held.generated_from) == ("!closed_form", "expression", None)
-    authored.configure({"settings": {}})
+    authored = configure(authored, {"settings": {}})
     assert list(authored.settings.list()) == []
 
 
@@ -1029,9 +860,6 @@ def test_the_closed_form_at_an_explicit_policy_configured_from_empty_settings_li
 def test_an_authored_expression_owes_its_definition_where_the_function_is_evaluated(
     perfect_foresight_explicit,
 ):
-    """The authored expression of the explicit policy builder owes one
-    condition: that it is defined at every point at which the represented
-    function is evaluated."""
     domain = {
         item.explanation
         for item in perfect_foresight_explicit.obligations()
@@ -1048,10 +876,7 @@ def test_an_authored_expression_owes_its_definition_where_the_function_is_evalua
 def test_a_family_sampled_from_the_pairs_owes_its_domain_and_the_reconstruction_of_the_pairs(
     cons_savings_iid,
 ):
-    """`!nodal` under `!egm`, which samples the pairs on its grid, owes the
-    domain on which it is evaluated and then the reconstruction of the
-    pairs."""
-    combined = methodized_copy(
+    combined = methodized_by(
         cons_savings_iid, policy_evaluation_entries("nodal"), ENDOGENOUS_GRID_METHOD
     )
     assert [
@@ -1064,8 +889,6 @@ def test_a_family_sampled_from_the_pairs_owes_its_domain_and_the_reconstruction_
 def test_a_family_of_own_nodes_owes_its_evaluation_inside_its_interval_or_an_extension(
     own_nodes_stage,
 ):
-    """A representation on its own nodes owes a condition on the domain of its
-    evaluation that names an identified extension."""
     assert any(
         "identified extension" in item.explanation
         for item in own_nodes_stage.obligations()
@@ -1079,10 +902,6 @@ def test_a_family_of_own_nodes_owes_its_evaluation_inside_its_interval_or_an_ext
 def test_preparation_compares_a_table_with_a_grid_configured_before_its_calibration_exactly(
     application_table_stage,
 ):
-    """Where the grid is configured before the calibration that values the
-    table's knots, preparation refuses a different support and builds the
-    Linear evaluator of the table from an equal one, `-0.0` and `0.0` being
-    one point."""
     check = closed_form_check()
     different = configured_then_calibrated(
         application_table_stage, {"KN": [0.0, 1.0, 3.0]}, TABLE_CALIBRATION
@@ -1090,6 +909,7 @@ def test_preparation_compares_a_table_with_a_grid_configured_before_its_calibrat
     with pytest.raises(ValueError) as refused:
         check.prepare_table(different, "dcsn_to_arvl.table.evaluate", "K", "Y")
     assert "exactly the table's finite support" in str(refused.value)
+    # `-0.0` and `0.0` are one point
     equal = configured_then_calibrated(
         application_table_stage, {"KN": [-0.0, 1.0, 2.0]}, TABLE_CALIBRATION
     )
@@ -1100,9 +920,6 @@ def test_preparation_compares_a_table_with_a_grid_configured_before_its_calibrat
 
 
 def test_preparation_compares_a_spaced_grid_with_a_table_through_the_exact_nodes_of_the_grid():
-    """Preparation refuses a table whose knot is only the nearest
-    floating-point number of a node of a spaced grid, and prepares an equal
-    table where the nodes are floating-point numbers."""
     check = closed_form_check()
     spaced = application_stage_with_a_table(
         "k_lo : ℝ\nk_hi : ℝ\nn_k : ℕ\n"
@@ -1138,12 +955,10 @@ def test_preparation_compares_a_spaced_grid_with_a_table_through_the_exact_nodes
     assert prepared.evaluator([0.0, 0.25, 1.0]).tolist() == [1.0, 1.5, 4.0]
 
 
+@pytest.mark.xdist_group(PERFECT_FORESIGHT_GROUP)
 def test_preparation_of_the_pairs_of_the_endogenous_grid_method_gives_the_linear_policy(
     perfect_foresight_solutions,
 ):
-    """The pairs that the endogenous grid method selects on 50 savings prepare
-    the Linear evaluator of the policy on the knots of the route, within 1e-9
-    of the closed-form consumption."""
     check = perfect_foresight_solutions.check
     exact = check.closed_form(perfect_foresight_solutions.closed)
     resources = perfect_foresight_solutions.resources
@@ -1155,11 +970,10 @@ def test_preparation_of_the_pairs_of_the_endogenous_grid_method_gives_the_linear
     assert np.max(np.abs(difference)) < 1e-9
 
 
+@pytest.mark.xdist_group(PERFECT_FORESIGHT_GROUP)
 def test_preparation_of_a_closed_form_gives_the_compiled_kernel_of_its_expression(
     perfect_foresight_solutions,
 ):
-    """The closed form at the policy builder's Evaluation prepares the
-    compiled kernel of its expression, with no nodes."""
     check = perfect_foresight_solutions.check
     expression = check.prepare_expression(perfect_foresight_solutions.closed, "policy.evaluate")
     assert (expression.word, expression.source, expression.nodes) == (
@@ -1175,17 +989,16 @@ def test_preparation_of_a_closed_form_gives_the_compiled_kernel_of_its_expressio
     assert expression.evaluator(np.array([1.0])).tolist() == pytest.approx([2.0])
 
 
+@pytest.mark.xdist_group(PERFECT_FORESIGHT_GROUP)
 def test_preparation_samples_a_pchip_representation_on_its_own_grid_unless_two_nodes_merge(
     perfect_foresight_solutions,
 ):
-    """Preparation samples the closed-form decision value on the realized grid
-    of a PCHIP representation, and refuses a grid whose conversion to
-    floating-point numbers merges two exact nodes."""
     check = perfect_foresight_solutions.check
     exact = check.closed_form(perfect_foresight_solutions.closed)
-    own = methodized_copy(check.elaborated(), check.source(check.METHODS), PCHIP_ON_ITS_OWN_GRID)
-    own.calibrate(check.CALIBRATION)
-    own.configure({"settings": {"n_m": 9, "m_lo": -30.0, "m_hi": 50.0}})
+    own = methodized_by(check.elaborated(), check.source(check.METHODS), PCHIP_ON_ITS_OWN_GRID)
+    own = own.bind(check.CALIBRATION).bind(
+        {"settings": {"n_m": 9, "m_lo": -30.0, "m_hi": 50.0}}
+    )
     sampled = check.prepare_own_nodes(own, "cntn_to_dcsn.evaluate", check.closed_form(own).value)
     assert (sampled.word, sampled.source) == ("!pchip", "own nodes")
     # nine nodes from -30 to 50, ten apart
@@ -1194,7 +1007,7 @@ def test_preparation_samples_a_pchip_representation_on_its_own_grid_unless_two_n
     assert np.array_equal(sampled.evaluator(sampled.nodes), sampled.values)
     # three nodes from 1 to 1.0000000000000002, the first two of which have
     # the nearest floating-point number 1.0
-    own.configure({"settings": {"n_m": 3, "m_lo": 1.0, "m_hi": 1.0000000000000002}})
+    own = configure(own, {"settings": {"n_m": 3, "m_lo": 1.0, "m_hi": 1.0000000000000002}})
     with pytest.raises(ValueError) as merged:
         check.prepare_own_nodes(own, "cntn_to_dcsn.evaluate", check.closed_form(own).value)
     assert (
@@ -1205,13 +1018,11 @@ def test_preparation_samples_a_pchip_representation_on_its_own_grid_unless_two_n
     ) == str(merged.value)
 
 
+@pytest.mark.xdist_group(PERFECT_FORESIGHT_GROUP)
 @pytest.mark.usefixtures("nodal_family")
 def test_preparation_samples_own_nodes_under_the_endogenous_grid_method_from_reconstructed_pairs(
     perfect_foresight_solutions,
 ):
-    """`!nodal` at the closing Evaluation of the `!egm` policy builder is
-    prepared from the Linear reconstruction of the selected pairs, sampled on
-    its own grid within 1e-9 of the closed-form consumption."""
     check = perfect_foresight_solutions.check
     exact = check.closed_form(perfect_foresight_solutions.closed)
     written = "\n    | policy.evaluate.method : !Linear]"
@@ -1222,10 +1033,10 @@ def test_preparation_samples_own_nodes_under_the_endogenous_grid_method_from_rec
         "\n    | policy.evaluate.method : !nodal"
         "\n    | policy.evaluate.grid : !Cartesian(m=(m_lo, m_hi, n_m))]",
     )
-    version = check.elaborated()
-    version.methodize({"text": text + "n_m : ℕ\nm_lo : Xm\nm_hi : Xm\n", "origin": "nodal.bl"})
-    version.calibrate(check.CALIBRATION)
-    version.configure(
+    version = methodize(check.elaborated(), 
+        {"text": text + "n_m : ℕ\nm_lo : Xm\nm_hi : Xm\n", "origin": "nodal.bl"}
+    )
+    version = version.bind(check.CALIBRATION).bind(
         {
             "settings": {
                 "n_a": 50,
@@ -1396,6 +1207,38 @@ REFUSED_ENTRIES = [
         ("is evaluated at `k`", "!Points(nodes=P) discretizes (m)"),
         id="grid-beside-the-table-of-a-forward-node",
     ),
+    # a representation at a place that stores no function: a named line not
+    # marked `!node`, a line marked `!doc` and a correspondence
+    pytest.param(
+        "cons_savings_iid",
+        "cntn_to_dcsn.value.method : !closed_form\n",
+        "method-admission",
+        "cntn_to_dcsn.value.method",
+        2,  # the entry, the one line after `@methods`
+        ("`cntn_to_dcsn.value` is a line not marked `!node`", "at a declared function"),
+        id="representation-at-a-line-not-marked-node",
+    ),
+    pytest.param(
+        "perfect_foresight",
+        "[id=cntn_to_dcsn] {\n    W = β*V[>]    :: [id=discounted, !doc]\n}\n"
+        "cntn_to_dcsn.discounted.method : !Linear\n",
+        "method-admission",
+        "cntn_to_dcsn.discounted.method",
+        5,  # the method entry, after the block
+        ("`cntn_to_dcsn.discounted` is a line not marked `!node`",),
+        id="representation-at-a-line-marked-doc",
+    ),
+    pytest.param(
+        "perfect_foresight",
+        "Γ_c.method : !Linear\n",
+        "method-admission",
+        # the entry's term address in the constructed term, where the union
+        # orders a file-level typing entry after the blocks
+        "17",
+        2,  # the entry, the one line after `@methods`
+        ("`Γ_c` is a correspondence, whose body is a set and not a function",),
+        id="representation-at-a-correspondence",
+    ),
 ]
 
 
@@ -1405,12 +1248,9 @@ REFUSED_ENTRIES = [
 def test_a_typing_entry_that_its_place_cannot_read_is_refused_at_its_line_in_the_addition(
     request, stage_name, entries, rule, address, line, phrases
 ):
-    """Each refused entry is refused under its rule at its address, at the
-    line of the addition that holds it and with an edit to make, by a message
-    that holds its phrases."""
     stage = request.getfixturevalue(stage_name)
     with pytest.raises(ConstructionError) as refused:
-        copy_native(stage).methodize(
+        methodize(stage, 
             {"text": f"@methods: {stage.name}\n{entries}", "origin": "entries.bl"}
         )
     error = refused.value

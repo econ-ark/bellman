@@ -15,16 +15,18 @@ type: concept
 
 # Bellman-SYM
 
-**Bellman-SYM** is the declarative language used to write a staged Bellman problem. A modeler states domains, information, choices, equations, and [[operator#Kernels|shock probability distributions]] in a `.bl` [[stage|stage file]]. The expression syntax comes from **dynspec**, the host language for these declarations and equations. Outer YAML files assemble stage files into [[period|periods]] and a [[trellis]], and supply [[methodization|methods]], [[settings]], and [[calibration]].
+**Bellman-SYM** is the declarative language used to write a staged Bellman problem. A modeler states domains, information, choices, equations, and [[operator#Kernels|shock probability distributions]] in a `.bl` [[stage|stage file]]. The expression syntax comes from **dynspec**, the host language for these declarations and equations. Outer YAML files assemble stage files into [[period|periods]] and a [[trellis]] and supply [[settings]] and [[calibration]]; the [[methodization|methods]] are written in `.bl` methods files, [[addition|additions]] to the stage file.
 
-## Start with an economic model
+<a id="start-with-an-economic-model"></a>
 
-The [stage walkthrough](../Bellman-Sym/01-stage.md) introduces consumption after income is observed. It explains why beginning assets, resources at the consumption decision, and savings for continuation have different information contexts. The later [field-equation example](../Bellman-Sym/03-field-equations.md) separates consumption into a reusable stage file before adding discounting and investment.
+## An economic starting point
+
+The [stage walkthrough](../Bellman-Sym/01-stage.md) introduces consumption after income is observed. It explains why beginning assets, resources at the consumption decision, and savings for continuation have different information contexts. The later [stage-equation example](../Bellman-Sym/03-field-equations.md) separates consumption into a reusable stage file before adding discounting and investment.
 
 A stage identifier or [block](../Bellman-Sym/01-stage.md#3-builder-blocks) name supplies an address; it does not supply an equation. A solver choice likewise cannot fill in a missing budget constraint or objective. The modeler states these relationships explicitly.
 
 ## Syntax, meaning, and computation
 
-[[syntax|Syntax]] describes the written source and its parsed abstract syntax tree (AST). [[upsilon|The meaning construction]] interprets that temporary AST as a [[semgraph|semgraph (semantic graph)]] with retained equations and definitions. [[methodization|Methodization]], calibration, and settings provide the numerical choices and values required for a particular calculation. Successful parsing alone establishes neither an economically admissible model nor a solved policy.
+[[syntax|Syntax]] describes the written source and its parsed abstract syntax tree (AST). [[upsilon|The meaning construction]] interprets that temporary AST as a [[semgraph|semgraph (semantic graph)]] with retained equations and definitions. Calibration, [[methodization]], and settings provide the values and numerical choices required for a particular calculation. Successful parsing alone establishes neither an economically admissible model nor a solved policy.
 
 The [language guide](../Bellman-Sym/index.md) explains what to write and inspect. The [[bellman_calculus|Bellman calculus]] develops the mathematical interpretation and its assumptions in [its chapters](../bellman-calculus/index.md).

@@ -1,6 +1,8 @@
 /node_modules/
 /src-tauri/target/
 /src-tauri/gen/
+/src-tauri/runtime/
+/src-tauri/runtime.sha256
 
 # Commercial brand fonts stay local (AAS, 7 October 2026).
 /assets/fonts/PPMonument*.otf

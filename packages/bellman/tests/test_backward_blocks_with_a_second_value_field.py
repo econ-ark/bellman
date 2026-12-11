@@ -17,46 +17,48 @@ from bellman.trellis import derivative_missing, load_recipe, specify_trellis
 
 # the value block and the arrival block of the buffer-stock stage file
 BUFFER_STOCK_VALUE_BLOCK = (
-    "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, L : (-inf, 0] @ !vlu @ !cnst, c) : !cntn"
-    " -> (V : ℝ @ !vlu, L) : !dcsn] {\n"
+    "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn"
+    " -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n"
     "    V = 𝑢(c) + β*V[>]               :: [id=value]\n"
+    "    h_min = h_min[>]                 :: [id=minimum_human_wealth]\n"
     "}"
 )
 
 
 BUFFER_STOCK_ARRIVAL_BLOCK = (
-    "[id=dcsn_to_arvl, (V, L) : !dcsn -> (V[<] : ℝ @ !vlu, L[<] : (-inf, 0] @ !vlu @ !cnst)"
+    "[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst)"
     " : !arvl] {\n"
     "    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)     :: [id=value]\n"
-    "    L[<] = if σ_ψ > 0 then 0 else Γ*L/R :: [id=borrowing_bound]\n"
+    "    h_min[<] = if σ_ψ > 0 then 0 else Γ*h_min/R :: [id=borrowing_bound]\n"
     "}"
 )
 
 
 # the headers of the value block and of the arrival block of the stage with
 # two fields: the buffer-stock stage whose two backward blocks also list and
-# write a second value field `Θ` after the value, beside the borrowing bound
-# `L` that the stage takes in and keeps
+# write a second value field `Θ` after the value. The remaining input is
+# minimum human wealth, which the stage carries from continuation to decision.
 VALUE_HEADER_OF_TWO_FIELDS = (
-    "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu, L : (-inf, 0] @ !vlu @ !cnst, c)"
-    " : !cntn -> (V : ℝ @ !vlu, Θ : ℝ @ !vlu, L) : !dcsn] {\n"
+    "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c)"
+    " : !cntn -> (V : ℝ @ !vlu, Θ : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n"
 )
 
 
 ARRIVAL_HEADER_OF_TWO_FIELDS = (
-    "[id=dcsn_to_arvl, (V, Θ, L) : !dcsn"
-    " -> (V[<] : ℝ @ !vlu, Θ[<] : ℝ @ !vlu, L[<] : (-inf, 0] @ !vlu @ !cnst) : !arvl] {\n"
+    "[id=dcsn_to_arvl, (V, Θ, h_min) : !dcsn"
+    " -> (V[<] : ℝ @ !vlu, Θ[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {\n"
 )
 
 
-# the line of the arrival block that writes the bound `L[<]`
-ARRIVAL_LINE_OF_THE_BOUND = "L[<] = if σ_ψ > 0 then 0 else Γ*L/R"
+# the line of the arrival block that writes the bound `h_min[<]`
+ARRIVAL_LINE_OF_THE_BOUND = "h_min[<] = if σ_ψ > 0 then 0 else Γ*h_min/R"
 
 
 # the two blocks of the stage with two fields, their lines carrying ids
 VALUE_BLOCK_OF_TWO_FIELDS = (
     VALUE_HEADER_OF_TWO_FIELDS + "    V = 𝑢(c) + β*V[>]               :: [id=value]\n"
     "    Θ = Θ[>]                        :: [id=limit]\n"
+    "    h_min = h_min[>]                 :: [id=minimum_human_wealth]\n"
     "}"
 )
 
@@ -88,9 +90,9 @@ def two_fields_text(*changes):
 
 
 def two_fields_writing(*value_lines, arrival="Θ[<] = E_{ψ,ξ}(Θ)"):
-    """The text of the stage with two fields whose value block writes
-    `value_lines` in the order given and whose arrival block writes `Θ[<]` by
-    the line `arrival`, no line carrying an id."""
+    """The text of the stage with two fields, no line carrying an id, whose
+    value block writes `value_lines` and arrival block `Θ[<]` by `arrival`."""
+    value_lines = (*value_lines, "h_min = h_min[>]")
     value_block = (
         VALUE_HEADER_OF_TWO_FIELDS + "".join(f"    {line}\n" for line in value_lines) + "}"
     )
@@ -124,30 +126,22 @@ def stating_the_derivative_of_the_second_field():
 
 
 def test_the_card_of_a_value_builder_prints_each_rule_under_the_output_that_it_writes():
-    """The card of the value builder of the stage with two fields, whose
-    block writes `Θ = Θ[>]` before the line of `V`, prints the rule of `𝑉`
-    first, the rule of `𝛩` under it and the rule of the kept bound `𝐿`
-    last."""
     stage = stage_from_text(two_fields_writing("Θ = Θ[>]", "V = 𝑢(c) + β*V[>]"), "two_fields.bl")
-    card = str(stage.builder["cntn", "dcsn"].denote())
+    card = str(stage.builder["cntn", "dcsn"].math)
     assert (
-        "     rule: 𝑉(m) = 𝑢(𝑐(m)) + β · 𝑉≻(𝑔≻(m, 𝑐(m)))\n           𝛩(m) = 𝛩≻(𝑔≻(m, 𝑐(m)))\n"
-        "           𝐿(m) = 𝐿≻()\n\n"
+        "     rule: 𝑉∼(m) = 𝑢(𝑐∼(m)) + β · 𝑉≻(𝑔≻(m, 𝑐∼(m)))\n           𝛩∼(m) = 𝛩≻(𝑔≻(m, 𝑐∼(m)))\n"
+        "           h_min∼ = h_min≻\n\n"
     ) in card
 
 
 def test_the_rule_on_the_card_of_an_aggregation_is_the_value_line_and_not_a_local_definition(
     read_only_stage_from_file,
 ):
-    """The value block of `growth.bl`, a copy of a stage file kept with the
-    tests in the folder `rendahl-2015`, begins with the local definition of
-    `c`, and the rule on the card of its Aggregation is its line
-    `V = 𝑢(c) + β*V[>]`."""
     growth = read_only_stage_from_file(ROOT / COPIED_FILES_FOLDER / "rendahl-2015" / "growth.bl")
-    aggregation = str(growth.builder["cntn", "dcsn"].primitives["Aggregation"].denote())
+    aggregation = str(growth.builder["cntn", "dcsn"].primitives["Aggregation"].math)
     rule = flat("\n".join(card_section_lines(aggregation, "Rule")[1:]))
     # how the card prints the local name `c` inside the rule is not compared
-    assert rule.startswith("𝑉=𝑢(") and "+β·𝑉≻(𝑔≻(k_d,z_d,𝑘_nxt))" in rule
+    assert rule.startswith("𝑉∼=𝑢(") and "+β·𝑉≻(𝑔≻(k_d,z_d,𝑘_nxt∼))" in rule
     # a term of the local definition `c = z_d*𝑓(k_d) + (1-δ)*k_d - k_nxt`
     assert "z_d·𝑓(k_d)" not in rule
 
@@ -157,14 +151,14 @@ def test_the_rule_on_the_card_of_an_aggregation_is_the_value_line_and_not_a_loca
     [
         pytest.param(
             "stating_the_derivative_of_the_value",
-            "     rule: 𝑉 : Xm → ℝ\n           D_{m}𝑉(m) = 𝑑𝑢(𝑐(m))\n"
-            "           𝛩 : Xm → ℝ\n           𝐿 : {()} → (−∞, 0]\n\n",
+            "     rule: 𝑉∼ : (m : Xm) → ℝ\n           D_{m}𝑉∼(m) = 𝑑𝑢(𝑐∼(m))\n"
+            "           𝛩∼ : (m : Xm) → ℝ\n           ℎ_min∼ : (m : Xm) → ℝ₊,  constant\n\n",
             id="the derivative of V",
         ),
         pytest.param(
             "stating_the_derivative_of_the_second_field",
-            "     rule: 𝑉 : Xm → ℝ\n           𝛩 : Xm → ℝ\n           D_{m}𝛩(m) = 0\n"
-            "           𝐿 : {()} → (−∞, 0]\n\n",
+            "     rule: 𝑉∼ : (m : Xm) → ℝ\n           𝛩∼ : (m : Xm) → ℝ\n"
+            "           D_{m}𝛩∼(m) = 0\n           ℎ_min∼ : (m : Xm) → ℝ₊,  constant\n\n",
             id="the derivative of Θ",
         ),
     ],
@@ -172,10 +166,8 @@ def test_the_rule_on_the_card_of_an_aggregation_is_the_value_line_and_not_a_loca
 def test_the_card_prints_a_derivative_line_under_the_value_that_its_left_side_names(
     stage_name, rule, request
 ):
-    """The card of the value builder of the stage with two fields prints a
-    derivative line under the value that its left side names alone."""
     builder = request.getfixturevalue(stage_name).builder["cntn", "dcsn"]
-    assert rule in str(builder.denote())
+    assert rule in str(builder.math)
 
 
 @pytest.mark.parametrize(
@@ -198,11 +190,8 @@ def test_the_card_prints_a_derivative_line_under_the_value_that_its_left_side_na
 def test_the_sort_of_a_value_holds_the_coordinate_of_a_derivative_that_a_line_states_of_it(
     stage_name, value_coordinates, second_coordinates, request
 ):
-    """The sort of each value output of the value builder of the stage with
-    two fields holds the coordinate of the derivative that a line states of
-    that value, and no other."""
     builder = request.getfixturevalue(stage_name).builder["cntn", "dcsn"]
-    # the third output is the bound L, which the stage keeps
+    # the third output is the bound h_min, which the stage keeps
     value, second, _ = builder.signature().outputs
     assert [str(coordinate) for coordinate in value.sort.derivatives] == value_coordinates
     assert [str(coordinate) for coordinate in second.sort.derivatives] == second_coordinates
@@ -211,9 +200,6 @@ def test_the_sort_of_a_value_holds_the_coordinate_of_a_derivative_that_a_line_st
 def test_a_derivative_read_of_a_value_whose_derivative_no_line_states_is_a_diagnostic(
     stating_the_derivative_of_the_value,
 ):
-    """The arrival line `Θ[<] = E_{ψ,ξ}(D_{m}Θ)` of the stage with two fields,
-    which reads the derivative of `Θ` where no line states that derivative,
-    is recorded under `derivative-missing`."""
     (missing,) = stating_the_derivative_of_the_value.diagnostics()["derivative_missing"]
     assert (
         "the block 'dcsn_to_arvl' reads `D_{m}Θ`, and the value `Θ` carries no derivative in m"
@@ -223,18 +209,17 @@ def test_a_derivative_read_of_a_value_whose_derivative_no_line_states_is_a_diagn
 @pytest.mark.parametrize(
     "stage_name, outputs",
     [
-        pytest.param("stating_the_derivative_of_the_value", ("D_{m}V",), id="the derivative of V"),
         pytest.param(
-            "stating_the_derivative_of_the_second_field", ("D_{m}Θ",), id="the derivative of Θ"
+            "stating_the_derivative_of_the_value", ("D_{m}V∼",), id="the derivative of V"
+        ),
+        pytest.param(
+            "stating_the_derivative_of_the_second_field", ("D_{m}Θ∼",), id="the derivative of Θ"
         ),
     ],
 )
 def test_the_kernel_of_a_derivative_line_writes_the_derivative_that_its_left_side_names(
     stage_name, outputs, request
 ):
-    """The last piece of the kernels of the value builder of the stage with
-    two fields, the piece of its derivative line, writes the derivative that
-    the left side of the line names."""
     builder = request.getfixturevalue(stage_name).builder["cntn", "dcsn"]
     assert builder.kernels().pieces[-1].outputs == outputs
 
@@ -257,15 +242,13 @@ SECOND_FIELD_OF_THE_TERMINAL_STAGE = (
 
 
 def test_the_derivative_of_a_value_passes_through_a_block_that_writes_a_second_field(tmp_path):
-    """In the housing-frictions application whose terminal stage writes a
-    second value field `Θ` beside its value, the arrival value `V[<]` still
-    carries the derivatives that the methods file of that stage states, so
-    that `derivative_missing` reports no derivative read of the trellis."""
     registry = tmp_path / "declaration"
     shutil.copytree(HOUSING, registry)
     terminal = registry / "stages" / "terminal" / "terminal.bl"
     text = changed(terminal.read_text(encoding="utf-8"), *SECOND_FIELD_OF_THE_TERMINAL_STAGE)
     terminal.write_text(text, encoding="utf-8")
+    # the derivatives that V[<] carries are those that the methods file of the
+    # terminal stage states
     assert derivative_missing(specify_trellis(load_recipe(registry, "spec.yml"))) == ()
 
 
@@ -319,18 +302,14 @@ def ret_choice_with_a_second_field():
 def test_the_value_line_of_a_choice_is_the_line_whose_tuple_the_policy_maximizes(
     lines, ret_choice_with_a_second_field
 ):
-    """In `ret_choice.bl` with the second field `Θ`, the line of `V` is the
-    value line, since the policy maximizes over its tuple: the stage
-    elaborates, and a policy that writes the entries of that tuple in the
-    other order is refused under `branch-tuple-mismatch` at that line."""
     ordered = changed(ret_choice_with_a_second_field, (CHOICE_VALUE_LINE, lines))
     stage = stage_from_text(ordered, RET_CHOICE)
     assert flat(str(stage.builder["cntn", "dcsn"].signature())) == flat(
-        "in   𝑉_w≻ : ℝ₊ → [−∞, ∞)\n"
-        "in   𝑉_r≻ : ℝ₊ → [−∞, ∞)\n"
-        "in   𝛩_w≻ : ℝ₊ → ℝ\n"
-        "in   𝛩_r≻ : ℝ₊ → ℝ\n"
-        "out  (𝑉, 𝛩) : ℝ₊ → [−∞, ∞) × ℝ"
+        "in   𝑉_w≻ : (a_w : ℝ₊) → [−∞, ∞)\n"
+        "in   𝑉_r≻ : (a_r : ℝ₊) → [−∞, ∞)\n"
+        "in   𝛩_w≻ : (a_w : ℝ₊) → ℝ\n"
+        "in   𝛩_r≻ : (a_r : ℝ₊) → ℝ\n"
+        "out  (𝑉∼, 𝛩∼) : (a_d : ℝ₊) → [−∞, ∞) × ℝ"
     )
     maximand = ("argmax_{d}(V_w[>] - δ, V_r[>])", "argmax_{d}(V_r[>], V_w[>] - δ)")
     with pytest.raises(ConstructionError) as refused:
@@ -375,9 +354,6 @@ def test_the_value_line_of_a_choice_is_the_line_whose_tuple_the_policy_maximizes
 def test_a_backward_line_whose_two_sides_are_one_bare_name_is_refused_as_a_cycle(
     block, written, bare
 ):
-    """A backward block of the stage with two fields that lists `Θ` without a
-    mark and writes `Θ = Θ` is refused under `definition-order` at that line,
-    with a sentence that names the two marked spellings of `Θ`."""
     text = two_fields_text((written, bare))
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(text, BUFFER_STOCK_ORIGIN)
@@ -399,11 +375,6 @@ def test_a_backward_line_whose_two_sides_are_one_bare_name_is_refused_as_a_cycle
 
 
 def test_a_backward_line_that_defines_a_control_by_itself_is_refused_with_its_reason_alone():
-    """The value block of the buffer-stock stage that writes `c = c`, where
-    `c` is the control that its header lists, is refused under
-    `definition-order` at that line with a reason that names no marked
-    spelling and with no action, since a backward header lists no marked
-    control."""
     text = changed(
         buffer_stock_text(),
         (
@@ -424,6 +395,7 @@ def test_a_backward_line_that_defines_a_control_by_itself_is_refused_with_its_re
         "defines c by itself, the cycle c → c; c is a control, and the lines of a backward "
         "block are read at the controls that its header lists"
     )
+    # a backward header lists no marked control
     assert refusal.write is None
     assert [marked for marked in ("c[>]", "c[<]") if marked in str(refusal)] == []
 
@@ -441,7 +413,7 @@ def buffer_stock_listing_theta_with_a_mark():
     field `Θ[>]`."""
     return changed(
         buffer_stock_text(),
-        ("(V[>] : ℝ @ !vlu, L : (-inf", "(V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu, L : (-inf"),
+        ("(V[>] : ℝ @ !vlu, h_min[>] : ℝ₊", "(V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu, h_min[>] : ℝ₊"),
     )
 
 
@@ -494,10 +466,6 @@ BARE_READS = [
 def test_a_set_or_a_function_that_reads_bare_a_field_listed_with_a_mark_alone_is_refused(
     text_fixture, stage, written, replacement, definition, sentence, request
 ):
-    """A named set or function, the first item after the `@stage` line, that
-    reads bare a field that the headers list with a mark alone is refused
-    under `name-in-scope` at the definition, with a sentence that names the
-    marked spelling and ends with the action that the refusal carries."""
     text = changed(request.getfixturevalue(text_fixture), (written, replacement))
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(text, f"{stage}.bl")
@@ -511,9 +479,6 @@ def test_a_set_or_a_function_that_reads_bare_a_field_listed_with_a_mark_alone_is
 
 
 def test_the_refusal_of_an_arrival_line_with_no_expectation_names_every_shock_of_its_edge():
-    """The arrival line `Θ[<] = Θ` of the stage with two fields is refused
-    under `shock-observed` with the advice to write the expectation over ψ
-    and ξ, the shocks of its edge, and the line written so is read."""
     as_written = "    Θ[<] = E_{ψ,ξ}(Θ)               :: [id=limit]\n"
     text = two_fields_text((as_written, "    Θ[<] = Θ                        :: [id=limit]\n"))
     with pytest.raises(ConstructionError) as refused:
@@ -522,7 +487,7 @@ def test_the_refusal_of_an_arrival_line_with_no_expectation_names_every_shock_of
     assert (refusal.rule, refusal.address) == ("shock-observed", "dcsn_to_arvl.limit")
     advice = "Write the expectation over every shock of that edge, `E_{ψ,ξ}(…)`"
     assert refusal.message == (
-        "the line is read at the arvl perch and mentions Θ, a field at the dcsn perch; the "
+        "the line is read at the arvl perch and mentions Θ, a variable at the dcsn perch; the "
         "edge from the arvl perch to the dcsn perch draws the shock ξ, ψ, so the value of Θ "
         f"is not known at the arvl perch. {advice}"
     )

@@ -3,32 +3,10 @@ block header of one stage file, read in textual order, checked, and held as
 the working records the construction of the builder boxes and the typing walk
 read.
 
-`make_stage` calls the pass in ten steps, which stand below in that order
-after `__init__`, which makes the records: the file is read (`read`); the
-identities are checked for collisions and the names for the rules of the
-language (`check_identity_collisions`, `check_names`); the fields and the
-block signatures are derived (`fields_and_header_sides`); the distributions,
-the definitions and the branches are checked (`check_distributions`,
-`resolve_definitions`, `check_branches`); the forms the package does not
-construct are refused (`refuse_unconstructed`); the statements of every block
-are checked (`check_statements`); and, after the typing call, the annotation
-the working stage keeps is written (`declarations_record`). The methods each
-of the nine checks calls stand after it; the lookups the construction and the
-walk read stand after the ninth check, and the tenth step stands last. A
-declaration or statement that breaks a construction rule raises a
-`ConstructionError` where it is met, carrying the rule and the position of the
-item.
-
-`derived_parameter_body` decides which definitions without arguments are
-derived parameters, constants of the stage defined from its parameters
-(AMD-MT-003, build contract §5); the typing walk and the fold read that one
-rule. `derived_parameter_declaration` reads a declaration that carries a
-value, `q : (0,1) := (β*R)^(1/ρ)/R`, as such a definition with the set its
-value lies in (AMD-GRAM-005). A union `A \\/ B` and a difference `A \\ B` of
-sets are read in the set of a parameter, of a derived parameter and of a
-setting; in every other set the pass refuses them, where it classifies a
-listed field (`classify`) and after the file is read
-(`check_unions_and_differences`).
+`make_sem_ontology` calls the pass in ten steps, which stand below in that
+order after `__init__`; the methods each check calls stand after it, and the
+lookups after the ninth check. A declaration or statement that breaks a
+construction rule raises a `ConstructionError` where it is met.
 """
 
 from __future__ import annotations
@@ -58,7 +36,9 @@ from bellman.syntax.source import (
     is_number,
     may_hold_infinity,
     to_source,
+    typing_text,
 )
+from bellman.syntax.lower import item_addresses
 from bellman.syntax.walk import children, nodes
 from bellman.syntax.vocabulary import (
     ARRIVAL,
@@ -68,6 +48,7 @@ from bellman.syntax.vocabulary import (
     DOC,
     MULTIPLIER,
     PERCH_OF_SIDE,
+    PERCH_WORD,
     PERCHES,
     PRIMITIVE_SETS,
     ROLE_WORD,
@@ -76,6 +57,7 @@ from bellman.syntax.vocabulary import (
     STATE,
     VALUE,
     VALUE_ROLES,
+    WRITTEN_MARK,
 )
 from bellman.typing import sets
 from bellman.typing.ranges import substituted
@@ -295,20 +277,6 @@ class _Definition:
 
 # The kind a stage without branches carries; the other kind is "branching".
 STANDARD = "standard"
-# The symbol groups in the order the language's specification lists them.
-# Every group is present on every stage, an undefined one as the empty tuple.
-SYMBOL_GROUPS = (
-    "spaces",
-    "arvl_states",
-    "dcsn_states",
-    "cntn_states",
-    "controls",
-    "exogenous",
-    "values",
-    "parameters",
-    "settings",
-    "functions",
-)
 TOP_LEVEL = "top level"
 # What a block's body holds, which the refusal of another form inside a block
 # names beside that form.
@@ -318,7 +286,7 @@ _STANDARD_FORMS = (
 )
 
 
-# --- the derived parameters (AMD-MT-003, build contract §5) ---
+# --- the derived parameters ---
 
 # the functions a derived parameter's definition may call:
 # `typing/primitive_definitions.py` defines the four, `log` and `exp` of one
@@ -400,13 +368,8 @@ def declared_definition(declaration):
 
 
 def _shaped_as_a_declared_definition(declaration) -> bool:
-    """Whether a declaration that carries a value has, apart from what its
-    value reads, the shape of a definition with a declared set, `q : (0,1)
-    := e`: one bare name, with no perch mark and no set of its own in
-    parentheses, typed by sets alone, which the lowering keeps as one set.
-    A declaration of several names, `(a, b) : ℝ := e`, one with a role
-    word, `x : ℝ @ !ctrl := e`, and one with a perch mark, `x[>] : ℝ := e`,
-    do not have that shape."""
+    """Whether a declaration that carries a value has the shape of a
+    definition with a declared set, `q : (0,1) := e`, apart from its value."""
     coordinates, classifiers = declaration.subject.coordinates, declaration.classifiers
     if len(coordinates) != 1 or len(classifiers) != 1:
         return False
@@ -429,12 +392,10 @@ def _reads_a_name(value) -> bool:
 
 
 def _a_number_as_written(value) -> bool:
-    """Whether the value of a declaration is a number as it is written, `2`,
-    `-3` or `1.5e-3`, or one of the two infinities, `inf` or `-inf`. Such a
-    value is read as a number in a calibration file, in the spelling that
-    `_calibration_spelling` gives it. Any other value, `1/2`, `2*inf`,
-    `sqrt(2)`, `β*R` or a conditional, is read there as a text
-    (`stage.sources.load_calibration`)."""
+    """Whether the value of a declaration is a number as it is written or one
+    of the two infinities, `inf` or `-inf`."""
+    # such a value is read as a number in a calibration file; any other value
+    # is read there as a text (`stage.sources.load_calibration`)
     return (
         is_number(value) or is_infinity(value, negative=False) or is_infinity(value, negative=True)
     )
@@ -446,8 +407,7 @@ def derived_parameter_declaration(declaration):
     (β*R)^(1/ρ)/R`, as a pair; None for any other declaration that carries a
     value. The form: the shape `declared_definition` reads, and a value whose
     outermost form `derived_parameter_body` reads as an arithmetic
-    expression. The declaration pass and the fold read this one rule
-    (AMD-GRAM-005)."""
+    expression. The declaration pass and the fold read this one rule."""
     typed = declared_definition(declaration)
     if typed is None or not derived_parameter_body(declaration.value, {}, frozenset()):
         return None
@@ -475,15 +435,11 @@ _YAML_INFINITY = {"inf": ".inf", "-inf": "-.inf"}
 
 def _calibration_spelling(value: str) -> str:
     """The spelling in which a number or an infinity, printed as `value`, is
-    read as that number in a calibration file, a YAML file
-    (`stage.sources.load_calibration`). The two infinities are written
-    `.inf` and `-.inf`. A float that is printed with an exponent and no
-    decimal point, `1e-05`, is written with the point, `1.0e-05`: in a YAML
-    file a float with an exponent is read as a number only where it has a
-    decimal point, and `1e-05` is read as a text. Every other number is
-    read as it is printed."""
+    read as that number in a calibration file, a YAML file."""
     if value in _YAML_INFINITY:
         return _YAML_INFINITY[value]
+    # in a YAML file a float with an exponent is read as a number only where
+    # it has a decimal point, and `1e-05` is read as a text
     mantissa, exponent, power = value.partition("e")
     return f"{mantissa}.0e{power}" if exponent and "." not in mantissa else value
 
@@ -502,7 +458,7 @@ _DERIVED_PARAMETER_WRITTEN = (
 # of that name, in the sentence of the refusal that names it; a name of no
 # kind listed here is a field of the stage
 _UNREADABLE = {
-    "setting": "a setting, which configuration values after calibration",
+    "setting": "a setting, which takes its value at settingization, after parameterization",
     "set": "a set of the stage",
     "function": "a function of the stage",
     "correspondence": "a correspondence of the stage",
@@ -532,7 +488,7 @@ def derived_parameter_fault(name, term, parameters, derived, kinds):
     stage defines a function or a correspondence of that name is refused,
     with the advice to rename the stage's function: a compiled kernel that
     reads the derived parameter beside a line that calls the stage's
-    function would give the one name two meanings (AMD-GRAM-006)."""
+    function would give the one name two meanings."""
     for node in nodes(term):
         if (
             isinstance(node, terms.Call)
@@ -616,7 +572,7 @@ def infinite_branch_fault(name, term, declared, definitions):
     holds the value to the set as it holds every derived parameter's
     (`stage.calibration_requirements`). The declaration pass and the fold
     (`fold.derived_parameters.derived_order`) both read this one check
-    (AMD-GRAM-006; AAS, 12 November 2026)."""
+    (AAS, 12 November 2026)."""
     written = infinities_written(term)
     if not written:
         return None
@@ -643,10 +599,7 @@ def infinite_branch_fault(name, term, declared, definitions):
 
 def _derived_definition_fault(node, parameters, derived, meanings):
     """The fault of the right side of a derived parameter's definition, or of
-    a branch of its conditional: a conditional is admitted here and nowhere
-    inside a formula, its test compares two formulas of the admitted forms,
-    and each branch is such a formula, a further conditional, `inf` or
-    `-inf`."""
+    a branch of its conditional, or None."""
     if not isinstance(node, terms.Conditional):
         return _derived_parameter_fault(node, parameters, derived, meanings)
     test = node.test
@@ -732,7 +685,7 @@ def derived_parameters_read(term, derived):
 
 
 # --- the declaration pass ---
-# the nine checks in `make_stage`'s order, the lookups, the annotation
+# the nine checks in `make_sem_ontology`'s order, the lookups, the annotation
 
 
 def _candidates(names):
@@ -771,7 +724,6 @@ class Declarations:
         self.space_terms = {}
         self.functions = {}  # name -> _Definition, in source order
         self.scalars = {}  # name -> _TopLevelDeclaration
-        self.scalar_keys = {}  # name -> (item order, place in its declaration's subject)
         self.laws = {}  # subjects tuple -> _DistributionStatement
         self.parameterized_laws = {}
         self.law_actuals = {}
@@ -961,7 +913,7 @@ class Declarations:
                 ),
                 write=(
                     f"Remove {listing.text} from the header of block {listing.block_id!r}, or "
-                    f"give the multiplier a name no field of the stage has"
+                    f"give the multiplier a name no declared variable of the stage has"
                 ),
             )
 
@@ -1027,8 +979,7 @@ class Declarations:
         if is_typing_entry(declaration):
             # a typing entry or a handler binding, `policy.method : !egm`,
             # types a component of an operator and declares no name; the
-            # fold records it and `stage/places.py` reads it (specification
-            # 0.7 §4)
+            # fold records it and `stage/places.py` reads it
             return
         if declaration.value is not None:
             typed = derived_parameter_declaration(declaration)
@@ -1117,7 +1068,6 @@ class Declarations:
                 domain=domain, role=role, address=address, domain_term=classifier_set(classifiers),
                 constant=constant,
             )
-            self.scalar_keys[c.stem] = (self.order[address], place)
             if role == SHOCK:
                 self.note_shock(c.stem, address, place)
 
@@ -1266,7 +1216,7 @@ class Declarations:
                         (
                             f"{coordinate_text(coordinate)} in {place} carries two "
                             f"sets; several sets in one type are read on a declaration of "
-                            f"one name at the top level (AMD-GRAM-004 §3), and a field listed "
+                            f"one name at the top level, and a field listed "
                             f"on a side or in a tuple carries one set"
                         ),
                         write=(
@@ -1368,7 +1318,7 @@ class Declarations:
     def note_shock(self, name, address, place=0) -> None:
         """Records a shock at its first mention: the place is where it stands
         among the coordinates of its declaration or the subjects of its
-        distribution, so that `exogenous` lists shocks in declaration order."""
+        distribution."""
         self.shocks.setdefault(name, (self.order[address], place))
 
     def read_statement(self, item, address) -> None:
@@ -1469,7 +1419,7 @@ class Declarations:
             # a number literal beyond the floating-point range is read as an
             # infinite float, which has no spelling and no finite real value;
             # the derived parameter is refused here, before its body is
-            # printed (AMD-MT-003, build contract §5: nonfinite results)
+            # printed
             raise self.error(
                 "derived-parameter",
                 address,
@@ -2077,7 +2027,7 @@ class Declarations:
             for address in self.order
             if "." in address and address.split(".", 1)[0] in dict(self.blocks)
         ]
-        written += [(listing.stem, "field", listing.address) for listing in self.listings]
+        written += [(listing.stem, "variable", listing.address) for listing in self.listings]
         written += [
             (name, "name declared at the top level", declared.address)
             for name, declared in self.scalars.items()
@@ -2148,9 +2098,9 @@ class Declarations:
             first_listing.setdefault(listing.stem, listing.address)
         for name, address in first_listing.items():
             self.check_one_meaning(
-                name, address, "a field, first listed here", ("function", "named space")
+                name, address, "a variable, first listed here", ("function", "named space")
             )
-            self.check_operator_name(name, address, "field", "first listed here")
+            self.check_operator_name(name, address, "variable", "first listed here")
         for name, definition in self.functions.items():
             self.check_one_meaning(
                 name, definition.address, "a function, defined here", ("named space",)
@@ -2188,7 +2138,7 @@ class Declarations:
         of a multiplier, `μ[>] : Foo`, and a set the definition
         of a named set reads, `Xq := Xm × Foo`. A name that is neither is
         refused under `name-in-scope` with the sets in scope, as a bare name
-        a line mentions is (F35 of the case studies of specification 0.7); a
+        a line mentions is; a
         function or a correspondence of the stage written where a set stands,
         `n_m : 𝑑𝑢`, is refused under the same rule naming it. A set the stage
         defines may be defined after the typing that names it. An assignment
@@ -2356,9 +2306,9 @@ class Declarations:
         """The set of a parameter, of a setting and of a derived parameter
         reads no field: `κ : (0, m)` with m a state is refused under
         `readable-form`, the rule of an integer range that reads a field
-        (`_refuse_non_parameter_terms` of `typing.context`). Calibration
+        (`_refuse_non_parameter_terms` of `typing.context`). Parameterization
         judges a parameter's value and a derived parameter's against the
-        set, and configuration a setting's, before any field has a value. The
+        set, and settingization a setting's, before any field has a value. The
         set therefore names parameters, derived parameters, named sets and
         numbers, and a setting's set settings as well.
 
@@ -2403,7 +2353,7 @@ class Declarations:
                     related = (self.location(defined),)
                 names = "settings, " if kind == "setting" else ""
                 names += "parameters, derived parameters"
-                binding = "configuration" if kind == "setting" else "calibration"
+                binding = "settingization" if kind == "setting" else "parameterization"
                 sets_named = "named sets" if named is None else "named sets that read no field"
                 raise self.error(
                     "readable-form",
@@ -2494,7 +2444,7 @@ class Declarations:
         Inv(𝑑𝑢)`, or the name of a function of the stage. An assignment
         whose right side is any other expression, `XH := linspace(H_min,
         H_max, n_H)` or `Xa := (0, ā)`, is refused by the typing walk under
-        `not-constructed` (F5 of the case studies of specification 0.7)."""
+        `not-constructed`."""
         if definition.slot != "value":
             return True
         body = definition.body
@@ -2513,8 +2463,7 @@ class Declarations:
         `derived_parameter_body` against the stage's definitions without
         arguments, its named sets and its functions and correspondences with
         arguments: a definition without arguments, `h := 1/(1 - Γ/R)`, whose
-        right side is an arithmetic expression (AMD-MT-003, build contract
-        §5)."""
+        right side is an arithmetic expression."""
         if definition.slot != "value" or isinstance(definition.body, terms.setexpr):
             return False
         bodies = {
@@ -2687,7 +2636,6 @@ class Declarations:
             block_id: (tuple(inputs), tuple(outputs))
             for block_id, (inputs, outputs) in sides.items()
         }
-        self.field_roles = roles
         self.side_perches = {
             block_id: _SidePerches(
                 input=self.side_perch(block_id, INPUT), output=self.side_perch(block_id, OUTPUT)
@@ -2708,7 +2656,56 @@ class Declarations:
                 )
         self.check_function_sets(roles)
         self.check_forward_value_inputs(roles)
+        # each listing marked `[~]` has its perch in its wire type now, and
+        # is read from here as the bare listing that names the same variable
+        for listing in self.listings:
+            if listing.mark == DECISION:
+                listing.mark = None
         return fields, signatures
+
+    def check_decision_marks(self, marked) -> None:
+        """A name that a line writes with the decision mark `[~]` names a
+        variable at the decision perch: a control, a field that a header
+        places at that perch, or a name that no header lists, such as an
+        auxiliary variable. `marked` holds the names by the address of their
+        line (`decision_marks`). A field that the headers place at other
+        perches alone, a multiplier and a shock are refused under
+        `name-in-scope`, with the spelling of the variable at each of those
+        perches."""
+        for address, stems in marked.items():
+            for stem in stems:
+                if self.field_roles.get(stem) == CONTROL:
+                    continue
+                perches = [CONTINUATION] if stem in self.multipliers else []
+                for listing in self.listings:
+                    perch = listing.wire_type.perch if listing.wire_type is not None else None
+                    if listing.stem == stem and perch is not None and perch not in perches:
+                        perches.append(perch)
+                if not perches or DECISION in perches:
+                    continue
+                # a shock stands at no perch and is written bare
+                choices = ", ".join(
+                    f"`{stem}`, a shock"
+                    if perch == SHCK
+                    else f"`{stem}{WRITTEN_MARK[perch]}` for the {PERCH_WORD[perch]} variable"
+                    for perch in perches
+                )
+                said = " and ".join(
+                    f"{stem} is a shock, which stands at no perch"
+                    if perch == SHCK
+                    else f"{stem} is a variable at the {PERCH_WORD[perch]} perch"
+                    for perch in perches
+                )
+                raise self.error(
+                    "name-in-scope",
+                    address,
+                    (
+                        f"the line mentions {stem}{WRITTEN_MARK[DECISION]}, the variable {stem} "
+                        f"at the decision perch, and the stage has no such variable: {said}; a "
+                        f"mark names the variable at the perch it marks. Write {choices}"
+                    ),
+                    write=f"Write {choices}",
+                )
 
     def check_forward_value_inputs(self, roles) -> None:
         """A forward block lists no value-type field that a backward block
@@ -2816,11 +2813,11 @@ class Declarations:
                     changed = True
 
     def check_one_builder_per_output(self) -> None:
-        """One block writes a field between two perches: a second block whose
+        """One block writes a variable between two perches: a second block whose
         sides join the same perches and whose output side lists a field the
         first writes is the same builder written twice, and is refused under
-        `one-builder-per-output` naming both blocks (F17 of the case studies
-        of specification 0.7). Read after the perches of the sides are placed.
+        `one-builder-per-output` naming both blocks. Read after the perches of
+        the sides are placed.
         Two blocks between the same perches that write different fields are
         the question of `forward-composite`."""
         # (input perch, output perch, field) -> the block that writes it, with its address
@@ -2839,22 +2836,22 @@ class Declarations:
                     (
                         f"block {block_id!r} writes {listing.stem} at the {perch_out} perch from "
                         f"the {perch_in} perch, which block {first!r} already writes; one builder "
-                        f"writes a field between two perches (rule one-builder-per-output). Write "
+                        f"writes a variable between two perches (rule one-builder-per-output). Write "
                         f"the lines of the two blocks in one block, or make block {block_id!r} "
-                        f"write another field"
+                        f"write another variable"
                     ),
                     related=(self.location(first_address),),
                     write=(
                         f"Write the lines of the two blocks in one block, or make block "
-                        f"{block_id!r} write another field"
+                        f"{block_id!r} write another variable"
                     ),
                 )
 
     def check_header_coordinate(self, listing) -> None:
-        """A backward block's header lists the value fields it reads and
+        """A backward block's header lists the values it reads and
         writes and the controls at which its lines are read, and no state
-        (AAS, 12 October 2026, extending the policy block's rule of AMD-SG-017
-        §2 to every backward block). A state listed on the input side of a
+        (AAS, 12 October 2026, extending the policy block's rule to every
+        backward block). A state listed on the input side of a
         backward block is refused under `header-coordinate` before `perch_of`
         places it, so that a listing without a perch word meets this rule and
         not `field-perch`. The refusal names the field, the perch its
@@ -2881,7 +2878,7 @@ class Declarations:
                 listing.address,
                 (
                     f"the header of backward block {block_id!r} lists {listing.text} on its "
-                    f"output side, but a backward block writes value fields or controls, not "
+                    f"output side, but a backward block writes values or controls, not "
                     f"a state; {listing.text} is a state of the {actual or 'unplaced'} perch. "
                     f"Remove the state output, `{header}`"
                 ),
@@ -2914,7 +2911,7 @@ class Declarations:
             listing.address,
             (
                 f"the header of block {block_id!r} lists {listing.text} on its input side, "
-                f"and the block is a backward block, whose header lists the value fields it "
+                f"and the block is a backward block, whose header lists the values it "
                 f"reads and writes and the controls at which its lines are read, and no "
                 f"state (rule header-coordinate). {reason}. Remove the listing, "
                 f"`{header}`; a line of the block may still mention a state of the "
@@ -3030,10 +3027,10 @@ class Declarations:
                         (
                             f"the top-level declaration of {stem!r} carries the "
                             f"role word for {role!r}, but no block header lists "
-                            f"{stem!r}: a role belongs to a field, and a field is "
-                            f"a name a block reads or writes, while a top-level "
+                            f"{stem!r}: this role belongs to a variable, "
+                            f"which a block reads or writes. A top-level "
                             f"declaration that no header lists is a parameter, a "
-                            f"number calibration binds. List {stem!r} on a "
+                            f"number a calibration binds. List {stem!r} on a "
                             f"side of the block that uses it, or drop the role "
                             f"word and leave it a parameter"
                         ),
@@ -3111,7 +3108,10 @@ class Declarations:
                 if listing.mark is None:
                     # the field's own perch word places it, and the field is
                     # written bare on the lines of the block
-                    placed = f"the perch word `!{explicit}` on {listing.text}"
+                    placed = (
+                        f"the perch word `!{explicit}` on {listing.text} gives the variable "
+                        f"the perch type `!{explicit}`"
+                    )
                     agrees = "a field's own perch word agrees with the perch word of its side"
                     advice = f"remove `!{explicit}` from the listing of {listing.stem}"
                     write = (
@@ -3119,10 +3119,12 @@ class Declarations:
                         f"{listing.block_id!r}"
                     )
                 else:
-                    placed = f"the mark on {listing.text}"
+                    placed = (
+                        f"the mark on {listing.text} is read as the perch type `!{explicit}`"
+                    )
                     agrees = "a mark agrees with the perch word of its side"
                     advice = (
-                        f"list the field without its mark, `{listing.stem}`, and write "
+                        f"list the variable without its mark, `{listing.stem}`, and write "
                         f"`{listing.stem}` in place of `{listing.text}` on the lines of the block"
                     )
                     write = (
@@ -3133,8 +3135,7 @@ class Declarations:
                     "field-perch",
                     listing.address,
                     (
-                        f"{placed} places the field at the "
-                        f"{explicit} perch, and the {listing.side} side of block "
+                        f"{placed}, and the {listing.side} side of block "
                         f"{listing.block_id!r} is marked `: !{listing.side_perch}`; "
                         f"{agrees}: {advice}" + (f", or {side_word}" if writes_values else "")
                     ),
@@ -3469,15 +3470,14 @@ class Declarations:
         line follows the definitions it reads into their bodies and would
         otherwise refuse a derived parameter that reads a field at a line that
         reads the parameter, under another rule. A cycle among the
-        definitions is refused before it under `definition-order`
-        (AMD-MT-003, build contract §5).
+        definitions is refused before it under `definition-order`.
 
         The set a definition declares, `q : (0,1) := β*R`, is refused under
         the same rule where it holds no number or reads a setting
-        (`declared_set_fault`; AMD-GRAM-005). A definition by cases one of
+        (`declared_set_fault`). A definition by cases one of
         whose branches writes `inf` or `-inf` is refused under it where its
         declared set, ℝ where it declares none, cannot hold that infinity
-        (`infinite_branch_fault`; AMD-GRAM-006)."""
+        (`infinite_branch_fault`)."""
         derived = {
             name: definition
             for name, definition in self.functions.items()
@@ -3514,8 +3514,8 @@ class Declarations:
         derived parameter `name` declares, as the pair of its sentence and
         its action, or None. A set of labels, a product and a set of
         functions hold no single number, which a derived parameter's value
-        is. A set that reads a setting cannot be judged at calibration,
-        since configuration gives a setting its value afterwards. `kinds`
+        is. A set that reads a setting cannot be judged at parameterization,
+        since settingization gives a setting its value afterwards. `kinds`
         maps a setting of the stage to the word `setting`, as
         `derived_parameter_fault` reads it."""
         written = to_source(declared)
@@ -3531,9 +3531,9 @@ class Declarations:
             if kinds.get(read) == "setting":
                 return (
                     f"the derived parameter {name} declares the set `{written}`, which reads "
-                    f"{read}, {_UNREADABLE['setting']}; calibration judges the value of {name} "
-                    f"against that set before any setting has a value, so the set must read no "
-                    f"setting",
+                    f"{read}, {_UNREADABLE['setting']}; parameterization judges the value of "
+                    f"{name} against that set before any setting has a value, so the set must "
+                    f"read no setting",
                     f"Write the set of {name} from numbers, declared parameters and derived "
                     f"parameters",
                 )
@@ -3705,8 +3705,7 @@ class Declarations:
                         f"to {a.symbol.name!r}, which is not a defined "
                         f"function of the stage (the defined functions "
                         f"are {defined}); D_{{x}}(f) differentiates a "
-                        f"defined function f with respect to x "
-                        f"(D03 (ii))"
+                        f"defined function f with respect to x"
                     ),
                 )
 
@@ -4048,54 +4047,61 @@ class Declarations:
                 ),
             )
 
+    def _equations(self):
+        """Every equation of every block, as (block id, address, equation)."""
+        for b, _ in self.blocks:
+            for _, a, item in self.bodies[b]:
+                if isinstance(item.core, terms.Equation):
+                    yield b, a, item.core
+
+    def _is_value_line(self, b, a, core):
+        """Whether the equation `core` at `a` writes a value field in block
+        `b`, a block from the continuation to the decision perch."""
+        return (
+            self.side_perches[b] == (CONTINUATION, DECISION)
+            and names_fields(core.lhs)
+            and any(
+                self.field_roles.get(stem) == VALUE
+                for stem, _ in outputs_and_unknowns(core.lhs, a, self, core.rhs)
+            )
+        )
+
     def check_expectations(self, block_id, key, labels) -> None:
         """A drawn label: every tuple indexed by the shock `key` stands
         under an expectation over `key` alone, `E_{key}((…)[key])`; an
         expectation over `key` reads such a tuple; and the value line of the
         block from the continuation to the decision perch reads one."""
         value = None
-        for b, _ in self.blocks:
-            for _, a, item in self.bodies[b]:
-                core = item.core
-                if not isinstance(core, terms.Equation):
-                    continue
-                averaged = expectations_over(core.rhs, key)
-                if any(not selection_tuples(node.args[0], key) for node in averaged):
-                    raise self.error(
-                        "branch-tuple-mismatch",
-                        a,
-                        (
-                            f"the line takes the expectation over the shock {key!r} of "
-                            f"no tuple indexed by it; nature draws {key!r} among the "
-                            f"labels {{{', '.join(labels)}}}, so the expectation reads "
-                            f"the tuple of the branch values, `E_{{{key}}}((…)[{key}])`, "
-                            f"one entry for each label in that order"
-                        ),
-                    )
-                inside = [
-                    items for node in averaged for items in selection_tuples(node.args[0], key)
-                ]
-                if len(inside) != len(selection_tuples(core.rhs, key)):
-                    raise self.error(
-                        "branch-tuple-mismatch",
-                        a,
-                        (
-                            f"the line selects by the shock {key!r} outside an expectation over "
-                            f"it alone; nature draws {key!r} after the decision, so a line "
-                            f"averages the branch values under its distribution, "
-                            f"`E_{{{key}}}((…)[{key}])`"
-                        ),
-                    )
-                if (
-                    inside
-                    and self.side_perches[b] == (CONTINUATION, DECISION)
-                    and names_fields(core.lhs)
-                    and any(
-                        self.field_roles.get(stem) == VALUE
-                        for stem, _ in outputs_and_unknowns(core.lhs, a, self, core.rhs)
-                    )
-                ):
-                    value = a
+        for b, a, core in self._equations():
+            averaged = expectations_over(core.rhs, key)
+            if any(not selection_tuples(node.args[0], key) for node in averaged):
+                raise self.error(
+                    "branch-tuple-mismatch",
+                    a,
+                    (
+                        f"the line takes the expectation over the shock {key!r} of "
+                        f"no tuple indexed by it; nature draws {key!r} among the "
+                        f"labels {{{', '.join(labels)}}}, so the expectation reads "
+                        f"the tuple of the branch values, `E_{{{key}}}((…)[{key}])`, "
+                        f"one entry for each label in that order"
+                    ),
+                )
+            inside = [
+                items for node in averaged for items in selection_tuples(node.args[0], key)
+            ]
+            if len(inside) != len(selection_tuples(core.rhs, key)):
+                raise self.error(
+                    "branch-tuple-mismatch",
+                    a,
+                    (
+                        f"the line selects by the shock {key!r} outside an expectation over "
+                        f"it alone; nature draws {key!r} after the decision, so a line "
+                        f"averages the branch values under its distribution, "
+                        f"`E_{{{key}}}((…)[{key}])`"
+                    ),
+                )
+            if inside and self._is_value_line(b, a, core):
+                value = a
         if value is None:
             raise self.error(
                 "branch-tuple-mismatch",
@@ -4119,32 +4125,21 @@ class Declarations:
         whose tuple holds the most entries of the policy's maximand, and the
         last of the lines that hold equally many."""
         value_lines, policy = [], None
-        for b, _ in self.blocks:
-            for _, a, item in self.bodies[b]:
-                core = item.core
-                if not isinstance(core, terms.Equation):
-                    continue
-                if (
-                    self.side_perches[b] == (CONTINUATION, DECISION)
-                    and names_fields(core.lhs)
-                    and any(
-                        self.field_roles.get(stem) == VALUE
-                        for stem, _ in outputs_and_unknowns(core.lhs, a, self, core.rhs)
-                    )
-                ):
-                    value_lines.append(_AuthoredLine(address=a, rhs=core.rhs))
-                if (
-                    isinstance(core.rhs, terms.Operator)
-                    and core.rhs.head == "argmax"
-                    and len(core.rhs.subs) == 1
-                    and isinstance(core.lhs, terms.Sym)
-                    and isinstance(core.lhs.symbol, terms.Constant)
-                    and core.lhs.symbol.name == key
-                ):
-                    binder = subscript_binder(core.rhs.subs[0])
-                    policy = _AuthoredLine(
-                        address=a, rhs=rename_choice(maximand(core.rhs), {binder: key})
-                    )
+        for b, a, core in self._equations():
+            if self._is_value_line(b, a, core):
+                value_lines.append(_AuthoredLine(address=a, rhs=core.rhs))
+            if (
+                isinstance(core.rhs, terms.Operator)
+                and core.rhs.head == "argmax"
+                and len(core.rhs.subs) == 1
+                and isinstance(core.lhs, terms.Sym)
+                and isinstance(core.lhs.symbol, terms.Constant)
+                and core.lhs.symbol.name == key
+            ):
+                binder = subscript_binder(core.rhs.subs[0])
+                policy = _AuthoredLine(
+                    address=a, rhs=rename_choice(maximand(core.rhs), {binder: key})
+                )
         if policy is None:
             # An explicit or implicit policy can supply the label.
             return
@@ -4270,7 +4265,7 @@ class Declarations:
                 )
                 raise self.error(
                     "constant-dependence", address,
-                    f"the constant field {wire.field} depends on {descriptions}; "
+                    f"the constant {wire.field} depends on {descriptions}; "
                     "its value and declared set must be independent of state, shock and choice",
                 )
             if any(self.field_roles.get(item.field) == CONTROL for item in reads):
@@ -4483,13 +4478,13 @@ class Declarations:
                     continue
                 fields = ", ".join(matches) if matches else ", ".join(wire.field for wire in decision_lines)
                 problem = (
-                    f"the decision fields {fields} share its right side"
+                    f"the decision values {fields} share its right side"
                     if matches
-                    else f"none of the decision fields ({fields or 'none'}) has its right side"
+                    else f"none of the decision values ({fields or 'none'}) has its right side"
                 )
                 raise self.error(
                     "policy-objective", address,
-                    f"the argmax objective must equal the right side of one decision field; {problem}",
+                    f"the argmax objective must equal the right side of one decision value; {problem}",
                 )
 
     def check_statements(self) -> None:
@@ -4677,7 +4672,7 @@ class Declarations:
             if isinstance(equation, terms.Equation) and derivative_left_side(equation.lhs):
                 # a derivative line, `D_{k_d}V = E_{θ}(D_{m}V[>]*R)`, is a statement
                 # about the value its term names, read at that value's perch; it
-                # defines no field and states no candidate (AMD-MB-001 §4.3)
+                # defines no field and states no candidate
                 left_fields = [field_spelling(equation.lhs.args[0], address, self)]
                 if DOC not in marks:
                     self.check_stated_once(block_id, equation.lhs, left_fields[0], address, stated)
@@ -4935,8 +4930,7 @@ class Declarations:
         """A derivative line states each derivative term, `D_{m_d}V`, once in
         its block; `stated` holds the address of the line that first states
         each term, by its coordinate and the value's spelling (`defined-once`
-        extended to derivative terms, F68 of the case studies of specification
-        0.7)."""
+        extended to derivative terms)."""
         key = (lhs.subs[0].name, spelling)
         first = stated.get(key)
         if first is not None:
@@ -4996,12 +4990,11 @@ class Declarations:
         the candidate points, `c[>]`, a state of the decision perch, the grid
         line `m[>] = a + c[>]`, or the value candidate an upper envelope of
         the block compares; any other name is refused under
-        `candidate-coordinate` with the coordinates in scope (F39 of the case
-        studies of specification 0.7). `reads` holds the names the line
-        reads: the edit offers the candidate of each state of the decision
-        perch for the grid line and, for a candidate line of a control, the
-        candidate of a control the line does not read, since a line that read
-        `c[>]` and wrote it would define it by itself."""
+        `candidate-coordinate` with the coordinates in scope. `reads` holds
+        the names the line reads: the edit offers the candidate of each state
+        of the decision perch for the grid line and, for a candidate line of
+        a control, the candidate of a control the line does not read, since a
+        line that read `c[>]` and wrote it would define it by itself."""
         controls, states = self.candidate_names()
         if spelling.stem in controls or spelling.stem in states or spelling in envelope_reads:
             return
@@ -5037,7 +5030,7 @@ class Declarations:
         block or is the grid line, a state of the decision perch at the
         candidates, whose points are the knots at which the policy is stored;
         a candidate nothing reads is refused under `candidate-read` naming
-        the line (F61 of the case studies of specification 0.7)."""
+        the line."""
         _, states = self.candidate_names()
         for spelling, address, ordinal in candidates:
             if spelling.stem in states:
@@ -5165,9 +5158,9 @@ class Declarations:
             if declared in ("field", "shock"):
                 kind = "backward" if self.block_is_backward(block_id) else "forward"
                 lists = (
-                    "the value fields its lines read, with the controls at which they are read"
+                    "the values its lines read, with the controls at which they are read"
                     if self.block_is_backward(block_id)
-                    else "every field its lines read"
+                    else "every variable its lines read"
                 )
                 header = self.corrected_header(block_id, spelling)
                 raise self.error(
@@ -5178,8 +5171,8 @@ class Declarations:
                         f"{block_id!r} does not list and no earlier line of the block defines; a "
                         f"{kind} block's header lists {lists}. List it in the header, "
                         f"`{header}`, or define it on an earlier line of the block. The corrected "
-                        f"header writes a perch word on each field of a side where the side's "
-                        f"one word no longer holds for every field; a control is at the decision "
+                        f"header writes a perch word on each variable of a side where the side's "
+                        f"one word no longer holds for every variable; a control is at the decision "
                         f"perch under either spelling"
                     ),
                     write=f"List {spelling_text(spelling)} in the header, `{header}`",
@@ -5189,7 +5182,7 @@ class Declarations:
                 address,
                 (
                     f"the line mentions {spelling_text(spelling)}, which the stage "
-                    f"does not declare: it is no field of the stage, no line of "
+                    f"does not declare: it is no declared variable of the stage, no line of "
                     f"block {block_id!r} above it defines it, and it is no "
                     f"parameter, shock, named space, or function. Declare it, or "
                     f"write one of the names in scope here: "
@@ -5247,9 +5240,9 @@ class Declarations:
                     f"block that reads or writes it"
                 ),
             )
-        marks = {ARRIVAL: "[<]", DECISION: "", CONTINUATION: "[>]"}
         choices = ", ".join(
-            f"`{spelling.stem}{marks.get(perch, '')}` for the {perch} state" for perch in perches
+            f"`{spelling.stem}{WRITTEN_MARK.get(perch, '')}` for the {perch} state"
+            for perch in perches
         )
         raise self.error(
             "name-in-scope",
@@ -5292,28 +5285,27 @@ class Declarations:
         fields and not shocks (no function or space name is among them: those
         names are refused before this point). A scalar a methods file
         declares is a setting (`settings`)."""
-        field_names = set(self.field_names())
-        return {
-            name: declaration.domain
-            for name, declaration in self.scalars.items()
-            if name not in field_names
-            and name not in self.shocks
-            and self.in_stage_file(declaration.address)
-        }
+        return self._top_level_scalars(stage_file=True)
 
     def settings(self) -> dict:
         """The top-level scalar declarations of a methods file, an addition
         to the stage file, that are not fields and not shocks: the settings
-        of the stage, which `configure` values and no line of the model reads
-        (specification 0.7, S1). An item's file is the file of its span, so
+        of the stage, which `configure` values and no line of the model reads.
+        An item's file is the file of its span, so
         a term decoded without positions declares no setting."""
+        return self._top_level_scalars(stage_file=False)
+
+    def _top_level_scalars(self, stage_file) -> dict:
+        """The top-level scalar declarations that are not fields and not
+        shocks, of the stage file where `stage_file` holds and else of a
+        methods file."""
         field_names = set(self.field_names())
         return {
             name: declaration.domain
             for name, declaration in self.scalars.items()
             if name not in field_names
             and name not in self.shocks
-            and not self.in_stage_file(declaration.address)
+            and bool(self.in_stage_file(declaration.address)) == stage_file
         }
 
     def in_stage_file(self, address) -> bool:
@@ -5441,7 +5433,7 @@ class Declarations:
         forward block that defines the state and the equation it writes;
         across an edge that draws a shock the direct read stays refused under
         `shock-observed` by `check_forward_reading`. Two reads of a policy block are no case of
-        this rule (AMD-SG-017 §2): a candidate line, whose left side stands
+        this rule: a candidate line, whose left side stands
         under the continuation mark, is read at the continuation perch; and a
         line at the decision perch that reads a candidate the block's earlier
         lines define, `c = upper_env(w[>], c[>], v[>])`, reads the candidate
@@ -5449,8 +5441,8 @@ class Declarations:
         are not read in place here, while a bare alias is, so that no alias
         hides a direct read. A state that the forward law itself places at
         continuation is not a policy candidate even if a policy line repeats
-        its name. AAS accepted the rule and its exceptions in
-        decision BH-4 on 13 October 2026."""
+        its name. AAS accepted the rule and its exceptions on 13 October
+        2026."""
         if not self.block_is_backward(block_id):
             return
         perch_in, perch_out = self.backward_perches(block_id)
@@ -5702,16 +5694,16 @@ class Declarations:
                 address,
                 (
                     f"the line is read at the {left} perch and mentions "
-                    f"{spelling_text(spelling)}, a field at the {perch} perch, "
+                    f"{spelling_text(spelling)}, a variable at the {perch} perch, "
                     f"which comes before it: a stage runs arrival, decision, "
                     f"continuation, so a line at the {left} perch is a function "
                     f"of the {left} state, and the file defines the {left} state "
                     f"from the {perch} state, not the {perch} state from the "
-                    f"{left} state. Write the {left}-perch field the law of motion "
+                    f"{left} state. Write the {left}-perch variable the law of motion "
                     f"defines, or state the equation at the {perch} perch"
                 ),
                 write=(
-                    f"Write the {left}-perch field the law of motion defines, or state the "
+                    f"Write the {left}-perch variable the law of motion defines, or state the "
                     f"equation at the {perch} perch"
                 ),
             )
@@ -5748,7 +5740,7 @@ class Declarations:
                 address,
                 (
                     f"the line is read at the {left} perch and mentions "
-                    f"{spelling_text(spelling)}, a field at the {perch} perch; the "
+                    f"{spelling_text(spelling)}, a variable at the {perch} perch; the "
                     f"edge from the {left} perch to the {perch} perch draws "
                     f"the shock {drawn}, so the value of "
                     f"{spelling_text(spelling)} is not known at the {left} perch. "
@@ -5863,19 +5855,6 @@ class Declarations:
 
     # -- the lookups the construction and the typing walk read --
 
-    def listed_identities(self, side: str) -> list:
-        """The wire types listed on every side of kind `side`, each once, in
-        first-listing order."""
-        out = []
-        for listing in self.listings:
-            if (
-                listing.side == side
-                and listing.wire_type is not None
-                and listing.wire_type not in out
-            ):
-                out.append(listing.wire_type)
-        return out
-
     def first_listing_address(self, wire_type: Identity) -> str:
         """The address of the block whose header first lists a wire type."""
         for listing in self.listings:
@@ -5936,21 +5915,6 @@ class Declarations:
                 return definition
         return None
 
-    def exogenous(self) -> tuple:
-        """The shocks in declaration order: by the position of the item that
-        first introduces each — its top-level declaration when it has one,
-        else its distribution declaration or the listing that carries
-        `!shck` — and, within one item, by its place among the coordinates
-        or subjects."""
-
-        def introduced(name):
-            keys = [self.shocks[name]]
-            if name in self.scalar_keys:
-                keys.append(self.scalar_keys[name])
-            return min(keys)
-
-        return tuple(sorted(self.shocks, key=introduced))
-
     # -- 10. the annotation of the working stage --
     # written after the typing call
 
@@ -5971,78 +5935,80 @@ class Declarations:
             )
             for wire_type, field in fields.items()
         }
-        names = self.field_names()
-        with_role = lambda role: tuple(n for n in names if roles[n] == role)
-        decision_fields = [f.stem for f in fields.values() if f.perch == DECISION]
-        symbols = {
-            "spaces": tuple(self.spaces),
-            "arvl_states": self.side_members(ARRIVAL, INPUT),
-            "dcsn_states": tuple(n for n in decision_fields if roles[n] == STATE),
-            "cntn_states": self.side_members(CONTINUATION, OUTPUT),
-            "controls": with_role(CONTROL),
-            "exogenous": self.exogenous(),
-            "values": with_role(VALUE),
-            "parameters": tuple(self.parameters()),
-            "settings": tuple(self.settings()),
-            "functions": tuple(self.functions),
-        }
-        assert tuple(symbols) == SYMBOL_GROUPS
         return {
-            "name": self.stage,
-            "kind": STANDARD,
             "metadata": {key: value for key, (value, _) in self.metadata.items()},
             # each named space as the retained set term it is defined as, which
             # is the form `check_declared_sets` resolves a name through
             "spaces": {name: self.space_terms[name] for name in self.spaces},
-            "parameters": self.parameters(),
-            "definitions": {
-                name: (d.params, d.printed, d.operators) for name, d in self.functions.items()
-            },
-            "definition_order": self.definition_order,
             "block_order": tuple(block_id for block_id, _ in self.blocks),
-            "laws": {subjects: declaration.printed for subjects, declaration in self.laws.items()},
             "fields": fields_table,
-            "symbols": symbols,
         }
-
-    def side_members(self, perch_word: str, side: str) -> tuple:
-        """The field names on every side of kind `side` whose perch —
-        written or inferred — is `perch_word`, each once, in textual order:
-        the symbol groups `arvl_states` (the arrival input sides) and
-        `cntn_states` (the continuation output sides). A shock is a member of
-        no side's information set."""
-        out = []
-        for listing in self.listings:
-            perches = self.side_perches[listing.block_id]
-            side_perch = perches.input if side == INPUT else perches.output
-            if (
-                listing.side == side
-                and side_perch == perch_word
-                and listing.stem not in out
-                and self.field_roles.get(listing.stem) != SHOCK
-            ):
-                out.append(listing.stem)
-        return tuple(out)
 
 
 def _header_entry(listing, perch_word=None) -> str:
-    """One listing of a header as a corrected header writes it: the field as
-    written, then its set, its role word and its own perch word, or the
-    `perch_word` given where it carries none."""
-    parts = [listing.domain] if listing.domain is not None else []
-    if listing.role is not None:
-        parts.append("!" + ROLE_WORD[listing.role])
-    if listing.constant:
-        parts.append("!cnst")
-    if (listing.own_perch or perch_word) is not None:
-        parts.append(f"!{listing.own_perch or perch_word}")
-    return listing.text + (" : " + " @ ".join(parts) if parts else "")
+    """One listing of a header as a corrected header writes it, with the
+    `perch_word` given where it carries no perch word of its own."""
+    typing = typing_text(
+        listing.domain,
+        listing.role,
+        constant=listing.constant,
+        perch=listing.own_perch or perch_word,
+    )
+    return listing.text + (" : " + typing if typing else "")
 
 
 def _precedes(first, second) -> bool:
     """Whether the perch `first` comes before the perch `second` in the order
     of a stage: arrival, decision, continuation."""
     return PERCHES.index(first) < PERCHES.index(second)
+
+
+def _decision_marked(value) -> bool:
+    """Whether `value` is a name written with the decision mark, `c[~]`."""
+    return (
+        isinstance(value, terms.Sym)
+        and isinstance(value.symbol, terms.Variable)
+        and isinstance(value.symbol.when, terms.At)
+        and isinstance(value.symbol.when.side, terms.Decision)
+    )
+
+
+def decision_marks(term) -> dict:
+    """The names that the lines of the blocks of `term` write with the
+    decision mark `[~]`, a list of stems by the address of each line, in the
+    order written; a line that writes no such name has no entry."""
+    found = {}
+    for address, item in item_addresses(term):
+        if "." not in address or not isinstance(item, terms.Statement):
+            continue
+        for value in nodes(item.core):
+            if _decision_marked(value) and value.symbol.name not in found.get(address, ()):
+                found.setdefault(address, []).append(value.symbol.name)
+    return found
+
+
+def without_decision_marks(term):
+    """`term` with every name that an expression writes with the decision mark
+    `[~]` replaced by the bare name, which names the same variable; a part of
+    `term` holding no such name is returned as it is. The listings of a block
+    header keep their marks, which the declaration pass reads."""
+    if _decision_marked(term):
+        return terms.Sym(terms.Constant(term.symbol.name))
+    if isinstance(term, tuple):
+        parts = tuple(without_decision_marks(part) for part in term)
+        return term if all(a is b for a, b in zip(parts, term)) else parts
+    if isinstance(term, frozenset):
+        parts = frozenset(without_decision_marks(part) for part in term)
+        return term if parts == term else parts
+    if dataclasses.is_dataclass(term) and not isinstance(term, type):
+        parts = {
+            field.name: without_decision_marks(getattr(term, field.name))
+            for field in dataclasses.fields(term)
+        }
+        if all(parts[name] is getattr(term, name) for name in parts):
+            return term
+        return dataclasses.replace(term, **parts)
+    return term
 
 
 def _name_term(stem, mark):

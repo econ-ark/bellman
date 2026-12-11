@@ -8,9 +8,9 @@
 # the policy; the envelope line of the decision value; and one linear
 # representation of that value and of its stated derivative on the grid of
 # resources. The marginal utility and its inverse are defined in closed form,
-# so that nothing is differentiated. The three lines of the policy block stand
-# in place of the maximization at the operative level, and stage.declared keeps
-# the maximization. Each grid is its own typing entry at its place, the word
+# so that nothing is differentiated. In the methodized stage the three lines
+# are lines of the policy block, and the maximization stays in the block as a
+# line marked !doc. Each grid is its own typing entry at its place, the word
 # !expmult its spacing; methods.reference.bl writes the same methods on evenly
 # spaced grids. The block policy restates the signature of the stage's policy
 # builder with the classifiers of its two coordinates.

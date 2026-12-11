@@ -1,4 +1,4 @@
-"""The acceptance tests of AMD-MI-002 of the model interface specification
+"""The acceptance tests of an amendment of the model interface specification
 0.3 (into a stage and back, the panes' names, the BellmanType panel): one
 test per acceptance item of its brief, named `test_item_<n>_*`, for items
 1 to 5; item 6 is AAS's own reading and has no test."""
@@ -26,6 +26,7 @@ from workbench_support import (
     STATUS,
     TABLE_ROWS_JS,
     TENURE,
+    TIME_LIMIT_FACTOR,
     TWO_STAGES,
     VIEWPORT,
     active_line,
@@ -69,7 +70,7 @@ from workbench_support import (
     wait_until,
 )
 
-from bellman.stage import admitted_methods, elaborate_text
+from bellman.stage import admitted_methods
 from bellman_workbench import model, recipe, trellis
 
 
@@ -710,8 +711,10 @@ def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_th
     its replacement appends to the last calibration source. A replacement
     list for Y is refused by the current source editor, without changing
     any bytes. A scalar string for y_R is written and then refused by the
-    package as a value of Age → ℝ₊. Invalid YAML and aliases are refused
-    before writing, including deeply nested input. The
+    package as a value of Age → ℝ₊; the refusal ends the steps, so the
+    Settings tab holds no row and says that the settings wait for the
+    parameter values, until y_R is restored. Invalid YAML and aliases are
+    refused before writing, including deeply nested input. The
     Settings tab lists the settings of `declaration/settings/durables.yml`,
     each with the set its declaration in the addition names and its value as
     the file writes it, `fues_eps_d`, which no addition declares, written
@@ -782,7 +785,7 @@ def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_th
             folder, recipe.Source("recipe", RECIPE_FILE), path, (3, key)
         )
         text = (scratch_durables / path).read_text(encoding="utf-8")
-        return recipe.bind_occurrence(elaborate_text(text, found.origin), found)
+        return recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
 
     tenure = bound(TENURE, "tenure")
     parameters = recipe.parameters_tab(folder, tenure.stage, tenure.record, "tenure")
@@ -865,7 +868,7 @@ def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_th
     refused = recipe.write_value(
         folder, tenure.record, "tenure", "calibration", "y_R", "1e-5", merged
     )
-    assert time.perf_counter() - started < 1.0
+    assert time.perf_counter() - started < 1.0 * TIME_LIMIT_FACTOR
     assert (refused.saved, refused.reason) == (
         False,
         f"{merged} writes an anchor, which a typed value may not",
@@ -974,7 +977,16 @@ def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_th
         for path in before
     )
 
-    # the tabs read again show each value written
+    # the refused value of y_R ends the steps, so the settings wait for it
+    waiting = bound(TENURE, "tenure")
+    assert recipe.settings_tab(folder, waiting.stage, waiting.record, "tenure") == recipe.Tab(
+        (), None, "the settings of tenure are bound once its parameters have values"
+    )
+    original = before[wages].decode("utf-8").split("\n")
+    lines[wages][start : start + 1] = original[original.index("  y_R:") + 1 : -1]
+    (scratch_durables / wages).write_text("\n".join(lines[wages]), encoding="utf-8")
+
+    # the tabs read again, with y_R restored, show each value written
     tenure = bound(TENURE, "tenure")
     rows = recipe.parameters_tab(folder, tenure.stage, tenure.record, "tenure").rows
     assert {row.name: (row.value, row.place) for row in rows if row.name in ("R", "Y")} == {

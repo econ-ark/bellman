@@ -77,7 +77,7 @@ def share_ties(port, continuation, computed, reference):
     apart = np.flatnonzero(np.isclose(np.abs(computed - reference), step, rtol=0, atol=1e-12))
     if len(apart) == 0:
         return apart
-    inputs = {"V[>]": continuation}
+    inputs = {port.cntn["V"].func: continuation}
     port.check_inputs(inputs)
     record = port.dcsn.builder.bwd.kernels(inputs=inputs)
     method = tool.method_at(port, tool.expectation_place(port))

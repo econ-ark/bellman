@@ -7,21 +7,20 @@ topic: [applications]
 # The renter's consumption stage (renter_cons.bl)
 
 The last stage of a renter's period. The household arrives with the cash the
-rental stage left it, the quantity of services it rents and this period's
+rental stage left it, the housing services it rents and this period's
 income, chooses consumption, and carries the rest into the next period as
 savings, holding no house. The stage is equation (33) of Dobrescu and
 Shanker, §2.3.
 
 It repeats the owner's consumption stage with two differences: housing
-services are rented rather than owned, so the services scale `ϑ` multiplies
-the quantity in utility, and the household leaves the period with no housing.
+services are rented rather than owned, so utility depends on rented services scaled by `ϑ`, and the household leaves the period with no housing.
 
 The code blocks below quote the stage file beside this page. Where a line
 carries a written note, the quote shortens it to `...`.
 
 ## Perches
 
-| Perch | What the household knows | Fields |
+| Perch | What the household knows | State coordinates |
 |---|---|---|
 | Decision | Cash, the services rented, this period's income; consumption is chosen here. | `w_d`, `S_d`, `y_d` |
 | Continuation | Savings, no housing, this period's income. | `a_nxt_r`, `H_nxt_r`, `y_nxt_r` |
@@ -35,10 +34,7 @@ the feasible set are those of the owner's stage. The stage adds
 ϑ : ℝ₊₊      :: ["housing enjoyed per unit of rented services; the printed model is the case ϑ = 1"]
 ```
 
-Equation (30) of the paper has a renter enjoy the quantity rented, which is
-`ϑ = 1`. The solver behind the paper's tables multiplies the quantity by a
-parameter it sets to 0.5, in the endogenous grid routine and in the value
-function iteration alike, and the notes to Appendix Table 7 list `ϑ = 0.5`.
+In equation (30) of the paper one unit rented yields one unit of housing services (`ϑ = 1`). The solver behind the paper’s tables uses `ϑ = 0.5` in both the endogenous grid routine and value function iteration, and the notes to Appendix Table 7 list `ϑ = 0.5`.
 The stage therefore carries the parameter and `declaration/calibration/housing-renting.yml` sets it to
 0.5, so that the file reproduces the published runs and `ϑ = 1` gives the
 utility function as printed.
@@ -47,7 +43,7 @@ utility function as printed.
 
 The stage has no arrival perch: it is entered at its decision perch, which
 holds what the stage before it leaves, the period's connector joining that
-stage's continuation fields `w_rent`, `S_rent` and `y_rent` to the decision states named here. The
+stage’s continuation coordinates `w_rent`, `S_rent` and `y_rent` to the decision states named here. The
 decision-to-continuation transition is the budget, and it writes the zero
 housing stock a renter carries forward:
 
@@ -59,8 +55,7 @@ housing stock a renter carries forward:
 }
 ```
 
-The zero is an equation of the stage and not a value written into a
-connector: a connector identifies fields and computes nothing.
+The stage sets `H_nxt_r` to zero. The inter-period connector passes this housing stock to the next period.
 
 The backward blocks, the policy block and the methods file `methods.bl`
 beside this file are those of the owner's stage with `ϑ*S_d` in place of the
@@ -96,6 +91,8 @@ then the inverse Euler correspondence, the endogenous grid and the
 identification of the control with the candidate.
 
 ## Elaboration
+
+The [run of 14 September 2026](../../../economics.md#elaboration) recorded this output.
 
 ```text
 applications/housing-renting/declaration/stages/renter_cons/renter_cons.bl: ElaboratedStage('renter_cons', symbolic)

@@ -95,7 +95,7 @@ def test_forward_carries_a_measure_through_two_stages_a_join_and_the_inter_perio
         carry(record, start)
     with pytest.raises(ValueError, match="carried forward"):
         carry(record, start, policies=policies, start="leaving", stop="arrival")
-    with pytest.raises(ValueError, match="have no values; calibrate the stage"):
+    with pytest.raises(ValueError, match="have no values; bind the parameters of the stage"):
         carry(_record([_step("s", "b", lambda k, R: k, ("k",), ("state",), ("m",), parameters=("R",),
                              values=None)]), Atoms({("s", "k"): np.ones(1)}, np.ones(1)))
 

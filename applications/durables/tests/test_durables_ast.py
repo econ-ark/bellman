@@ -9,8 +9,9 @@ Every expectation below is derived from the surface text of
 and `declaration/stages/adjuster_cons/adjuster_cons.bl`, of the methods file
 `methods.bl` in each of those folders and of the adjuster's second addition
 `methods.adjuster_method.bl`, and from the generated term constructors
-(bellman.sym.terms, generated from dynspec_full.asdl), not copied from their
-recordings `*.ast.json` under `packages/bellman/tests/snapshot/corpus/durables/`.
+(bellman.sym.terms, generated from dynspec_full.asdl), not copied from the
+JSON texts of their parsed terms that `packages/bellman/tests/snapshot/record.py`
+writes.
 Each file is parsed fresh through the Lark route (stage.lark, then the ToAst
 lowering) and compared item by item.
 
@@ -666,7 +667,7 @@ def test_adjuster_values():
                    ident("value"))])
     check(ADJUSTER.items[15], want, "items[14]")
     # The addition's block of the same id types the value and its stated
-    # derivative at their own Evaluations, each with the handler and the grid
+    # derivative at their own Evaluations, each with its method and the grid
     # of total wealth, and appends the envelope line.
     marginal = block(addition("adjuster_cons"), "cntn_to_dcsn")
     value_at, marginal_at = Key("V"), Term(derivative("m", sym("V")))
@@ -674,10 +675,8 @@ def test_adjuster_values():
         Annotation([
             KeyValue("id", "cntn_to_dcsn"),
             typed(path("evaluate", "method", at=value_at), LINEAR),
-            bound_to(path("evaluate", "handler", at=value_at), "dcsmm:interp_as_3"),
             typed(path("evaluate", "grid", at=value_at), cartesian(spaced("m", "w_min", "w_max", "n_w"))),
             typed(path("evaluate", "method", at=marginal_at), LINEAR),
-            bound_to(path("evaluate", "handler", at=marginal_at), "dcsmm:interp_as_3"),
             typed(path("evaluate", "grid", at=marginal_at), cartesian(spaced("m", "w_min", "w_max", "n_w")))]),
         [Statement(Equation(derivative("m", sym("V")), Call("𝑢_c", [sym("c")])),
                    ident("marginal_wealth"))])
