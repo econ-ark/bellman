@@ -494,7 +494,7 @@
       }
     },
     "method": {
-      "description": "The components typed at one place: the method word and the grid as terms, null where not typed, and the handler's program.",
+      "description": "The components typed at one place: the method word and the grid as terms, null where not typed, the handler's program, and the settings its entry names, where it names any.",
       "type": "object",
       "properties": {
         "method": {
@@ -522,6 +522,14 @@
             "string",
             "null"
           ]
+        },
+        "handler_settings": {
+          "description": "The mapping from the program's own name for each argument to the setting it reads, written only where the handler's entry names settings.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -563,6 +571,14 @@
             "string",
             "null"
           ]
+        },
+        "handler_settings": {
+          "description": "The mapping from the program's own name for each argument to the setting it reads, written only where the handler's entry names settings.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -2034,7 +2050,9 @@
       "coordinates",
       "equations",
       "tags",
-      "address"
+      "address",
+      "ordinal",
+      "categories"
     ],
     "records.ExpressionType": [
       "kind",
@@ -2115,9 +2133,9 @@
       "entries"
     ],
     "records.Bindings": [
-      "methods",
       "calibration",
-      "settings"
+      "settings",
+      "families"
     ],
     "records.NodeData": [
       "node_id",
@@ -2133,10 +2151,14 @@
       "perch_to",
       "statements_outside_nodes",
       "nodes",
-      "branch_labels"
+      "branch_labels",
+      "unread_inputs",
+      "input_spellings"
     ],
     "records.BlockHeader": [
-      "inputs"
+      "inputs",
+      "unread",
+      "input_spellings"
     ],
     "records.TitleBlock": [
       "address",
@@ -2338,7 +2360,8 @@
     ],
     "terms.Handler": [
       "subject",
-      "program"
+      "program",
+      "settings"
     ],
     "terms.Method": [
       "m"
@@ -2406,7 +2429,8 @@
       "grid",
       "handler",
       "source",
-      "generated_from"
+      "generated_from",
+      "handler_settings"
     ],
     "terms.Constancy": [],
     "terms.ExpressionArgument": [

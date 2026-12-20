@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from bellman_matsya.client import (
+    ADDITION_NAME,
     ECONOMICS_FILE,
     RECORD_FILE,
     MatsyaClient,
@@ -45,6 +46,7 @@ from bellman_matsya.client import (
     _check_paths,
     _check_target,
     _folder_texts,
+    retired_methods_refusal,
     write_texts,
 )
 
@@ -73,14 +75,15 @@ RECORD_STATES = ("converged", "not_converged", "needs_input", "cancelled", "fail
 # reads them (`allowed_declaration_name` of the service's `meaning.py`): a
 # stage file `stages/<key>/<key>.bl`, read as `<key>.bl`; and, by their
 # paths, a period file `period.yml` or `period.<name>.yml`, the trellis
-# file, the recipe `spec.yml`, a stage's methods file
-# `stages/<key>/methods.yml` and the calibration and settings files
-# `calibration/<name>.yml` and `settings/<name>.yml`
+# file, the recipe `spec.yml`, a stage's methods addition
+# `stages/<key>/methods.bl` or `stages/<key>/methods.<variant>.bl` and the
+# calibration and settings files `calibration/<name>.yml` and
+# `settings/<name>.yml`
 _KEY = r"[a-zA-Z0-9][a-zA-Z0-9_-]*"
 _NAME = r"[a-z0-9][a-z0-9_-]*"
 STAGE_PATH = re.compile(rf"stages/({_KEY})/\1\.bl")
 PERIOD_PATH = re.compile(rf"period(?:\.{_NAME})?\.yml")
-METHODS_PATH = re.compile(rf"stages/{_KEY}/methods\.yml")
+METHODS_PATH = re.compile(rf"stages/{_KEY}/{ADDITION_NAME.pattern}")
 SOURCE_PATH = re.compile(rf"(?:calibration|settings)/{_NAME}\.yml")
 TRELLIS_FILE = "trellis.yml"
 RECIPE_FILE = "spec.yml"
@@ -305,7 +308,11 @@ def declaration_name(path: str) -> str | None:
     """The name under which a job's starting declaration holds the file at
     `path` within `declaration/`, such as `example.bl` for
     `stages/example/example.bl`; `None` for a file it does not hold, the
-    note of a stage among them."""
+    note of a stage among them. A stage's methods file in YAML raises
+    `ValueError` with the sentence of `retired_methods_refusal`."""
+    retired = retired_methods_refusal(path, f"{DECLARATION_FOLDER}/")
+    if retired is not None:
+        raise ValueError(retired)
     stage = STAGE_PATH.fullmatch(path)
     if stage:
         return f"{stage.group(1)}.bl"
@@ -348,8 +355,8 @@ def declaration_files(folder: str | Path) -> tuple[dict[str, str], list[str]]:
     of `declaration/` it does not hold, by their paths within the folder:
     the notes of the stages, any file outside the layout, and a symbolic
     link, which is not read, since its target may lie outside the folder. A
-    file of the starting declaration that is not text in UTF-8 raises
-    `ValueError`."""
+    file of the starting declaration that is not text in UTF-8, and a
+    stage's methods file in YAML (`declaration_name`), raise `ValueError`."""
     folder = Path(folder)
     files: dict[str, str] = {}
     left_out: list[str] = []

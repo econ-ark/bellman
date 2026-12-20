@@ -72,6 +72,7 @@ The [Bellman-SYM guide](../Bellman-Sym/index.md) explains authoring and inspecti
 - [sub-builder](sub_builder.md)
 - [Symbolic stage](symbolic_stage.md)
 - [Syntax](syntax.md)
+- [Task](task.md)
 - [Term address](term_address.md)
 - [Term JSON encoding](term_json_encoding.md)
 - [Trellis](trellis.md)

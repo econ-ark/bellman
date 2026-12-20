@@ -446,12 +446,38 @@ def _plain_name(name: object) -> bool:
     )
 
 
+# the name of a stage's methods addition in the stage's folder: `methods.bl`,
+# or `methods.<variant>.bl` for a named alternative, the variant in the
+# lowercase letters, digits, hyphens and underscores that the service's
+# `allowed_declaration_name` admits
+ADDITION_NAME = re.compile(r"methods(?:\.[a-z0-9][a-z0-9_-]*)?\.bl")
+# a stage's methods file in YAML, with or without its stage's folder and
+# with or without a variant, such as `stages/<key>/methods.yml`, which a
+# declaration no longer holds
+RETIRED_METHODS = re.compile(r"((?:stages/[^/]+/)?)methods(?:\.[a-z0-9][a-z0-9_-]*)?\.ya?ml")
+
+
+def retired_methods_refusal(name: str, folder: str = "") -> str | None:
+    """The sentence that refuses `name` where it names a stage's methods
+    file in YAML (`RETIRED_METHODS`) and names the addition that replaces
+    it, both paths written under `folder`; `None` for any other name."""
+    retired = RETIRED_METHODS.fullmatch(name)
+    if retired is None:
+        return None
+    addition = f"{folder}{retired.group(1) or 'stages/<key>/'}methods.bl"
+    return (
+        f"{folder}{name} is a methods file in YAML, which a declaration no longer holds; write "
+        f"the stage's methods as the addition {addition}."
+    )
+
+
 def _relative_name(name: object) -> str | None:
     """A file name of a record as the path the client writes, or `None` for
     a name it does not write. A name is written when it is a plain name, or
-    one of the three names with a folder part that a model's declaration
-    holds, `calibration/<file>`, `settings/<file>` and
-    `stages/<key>/methods.yml`, each part a plain name."""
+    one of the names with a folder part that a model's declaration holds,
+    `calibration/<file>`, `settings/<file>` and the methods addition
+    `stages/<key>/methods.bl` or `stages/<key>/methods.<variant>.bl`, each
+    part a plain name."""
     if not isinstance(name, str):
         return None
     parts = name.split("/")
@@ -461,7 +487,7 @@ def _relative_name(name: object) -> str | None:
         return name
     if len(parts) == 2 and parts[0] in ("calibration", "settings"):
         return name
-    if len(parts) == 3 and parts[0] == "stages" and parts[2] == "methods.yml":
+    if len(parts) == 3 and parts[0] == "stages" and ADDITION_NAME.fullmatch(parts[2]):
         return name
     return None
 
@@ -1236,35 +1262,37 @@ def _economics_text(job: dict[str, Any], description: str) -> str:
     return "\n".join(lines) + "\n\n" + _ending(description)
 
 
-def _declaration_path(name: str, keys: list[str]) -> str:
+def _declaration_path(name: str) -> str:
     """The path in the model folder of one file of the products, placed by
-    its name: a stage file `<key>.bl` under `declaration/stages/<key>/`; a
-    methods file `methods.yml` beside the only stage, when the products hold
-    one; and every other file of the job's target,
-    `period.yml` or `period.<name>.yml`, `trellis.yml`, the recipe
-    `spec.yml`, `calibration/<file>`, `settings/<file>` and
-    `stages/<key>/methods.yml` among them, under `declaration/` by its
-    name. The note is placed by `_folder_texts`."""
+    its name: a stage file `<key>.bl` under `declaration/stages/<key>/`; and
+    every other file of the job's target, `period.yml` or
+    `period.<name>.yml`, `trellis.yml`, the recipe `spec.yml`,
+    `calibration/<file>`, `settings/<file>` and the methods addition
+    `stages/<key>/methods.bl` or `stages/<key>/methods.<variant>.bl` among
+    them, under `declaration/` by its name, which places an addition beside
+    its stage file. The note is placed by `_folder_texts`."""
     if "/" not in name and name.endswith(".bl"):
         return f"declaration/stages/{name[:-3]}/{name}"
-    if name == "methods.yml" and len(keys) == 1:
-        return f"declaration/stages/{keys[0]}/methods.yml"
     return f"declaration/{name}"
 
 
 def _checked_files(files: object, job_id: str, where: str) -> dict[str, str]:
     """The files of a writing by the paths the client writes, each name
-    checked by `_relative_name`; a name the client does not write or a file
+    checked by `_relative_name`; a methods file in YAML
+    (`retired_methods_refusal`), a name the client does not write or a file
     without text raises `MatsyaError`."""
     checked: dict[str, str] = {}
     for name, text in (files.items() if isinstance(files, dict) else ()):
+        retired = retired_methods_refusal(name) if isinstance(name, str) else None
+        if retired is not None:
+            raise MatsyaError(f"The record of job {job_id} names a file in {where}: {retired}")
         relative = _relative_name(name)
         if relative is None:
             raise MatsyaError(
                 f"The record of job {job_id} names a file {name!r} in {where} that the client "
                 "does not write: a name must be a plain name, with no folder part and not "
-                "beginning with a dot, or calibration/<file>, settings/<file> or "
-                "stages/<key>/methods.yml."
+                "beginning with a dot, or calibration/<file>, settings/<file>, "
+                "stages/<key>/methods.bl or stages/<key>/methods.<variant>.bl."
             )
         if not isinstance(text, str):
             raise MatsyaError(
@@ -1301,7 +1329,7 @@ def _folder_texts(job: dict[str, Any]) -> dict[str, str]:
             else:
                 path = "declaration/notes.md"
         else:
-            path = _declaration_path(name, keys)
+            path = _declaration_path(name)
         texts[path] = text
     texts[RECORD_FILE] = _json_text(job)
     return texts
@@ -1840,9 +1868,10 @@ class MatsyaClient:
         checking. `force` sends the job on to writing when preparation ends
         with questions; every assumption Prose-to-Bellman-Sym then supplies
         is recorded. `starting_declaration` maps the names of a
-        declaration's files, such as `example.bl`, `period.yml` or
-        `stages/example/methods.yml`, to their texts: the files the job's
-        first cycle starts from, which the service elaborates at the target
+        declaration's files, such as `example.bl`, `period.yml` or the
+        methods addition `stages/example/methods.bl`, to their texts: the
+        files the job's first cycle starts from, which the service
+        elaborates at the target
         and, when the elaborator refuses them, gives Prose-to-Bellman-Sym to
         repair; `bellman-matsya project submit` sends the files of a project
         folder's `declaration/` in it. `configuration_id`
@@ -2080,8 +2109,8 @@ class MatsyaClient:
         `stages/<key>/<key>.bl`, the writer's note, when it leaves something
         open, as `stages/<key>/<key>.md` beside a single stage and as
         `notes.md` otherwise, and each period, trellis, recipe
-        (`spec.yml`), calibration, settings or methods file the products
-        hold, placed by its name; and
+        (`spec.yml`), calibration or settings file and each methods
+        addition the products hold, placed by its name; and
         `record.json`, the job as the service returned it in the products
         view. With `all_iterates` true, the current record also writes
         `iterates/initial/` for the first declaration and
@@ -2094,9 +2123,10 @@ class MatsyaClient:
         before any request, unless `overwrite` is true, which replaces the
         files of the same names and leaves the others. A job that holds no
         record, a record that names a file the client does not write (a
-        name with a folder part other than `calibration/<file>`,
-        `settings/<file>` or `stages/<key>/methods.yml`, or a name beginning
-        with a dot), or two files at one path raise `MatsyaError` before
+        methods file in YAML, a name with a folder part other than
+        `calibration/<file>`, `settings/<file>`, `stages/<key>/methods.bl`
+        or `stages/<key>/methods.<variant>.bl`, or a name beginning with a
+        dot), or two files at one path raise `MatsyaError` before
         anything is written. A path within the folder that is, or passes
         through, a symbolic link is refused with `FileExistsError` before
         anything is written, since the link's target may lie outside the

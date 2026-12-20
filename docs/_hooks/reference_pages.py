@@ -165,6 +165,7 @@ from bellman.period import (  # noqa: E402
 from bellman.stage import (  # noqa: E402
     LAYER_ID_ENDING,
     admitted_methods,
+    alternatives,
     box_attributes,
     branches,
     card_sections,
@@ -247,6 +248,8 @@ from bellman.semantic_rules import (  # noqa: E402
 from bellman.display import printed_records  # noqa: E402
 from bellman.stage import elaborated, objects, pieces  # noqa: E402
 from bellman.stage.binding_verbs import FORMER_METHODS  # noqa: E402
+from bellman.stage.elaborated import FORMER_QUERY_METHODS  # noqa: E402
+from bellman.stage.method_rows import FORMER_NAMES  # noqa: E402
 from bellman.stage.builder_pairs import DIRECTION_WORDS  # noqa: E402
 from bellman.display.cards import grid_sentence  # noqa: E402
 from bellman.native.records import NO_REGISTERED_ARGUMENTS, OMISSIONS  # noqa: E402
@@ -299,16 +302,18 @@ DISTRIBUTIONS = "docs/Bellman-Sym/reference/probability-distributions.md"
 CONS = "applications/portfolio-choice/declaration/stages/cons/cons.bl"
 CALIBRATION = "applications/portfolio-choice/declaration/calibration/portfolio.yml"
 METHODS_FILE = "applications/portfolio-choice/declaration/stages/cons/methods.bl"
+NATURAL_FILE = "applications/buffer-stock/declaration/stages/natural/natural.bl"
 SETTINGS = "applications/portfolio-choice/declaration/settings/cons.yml"
 # the portfolio stage of the site's running example, the second stage file of
 # the corpus; its maximization is marked `!doc`, a line that reads no wire,
 # which the consumption stage does not write, since its method lines stand
 # in its addition
 PORT = "applications/portfolio-choice/declaration/stages/port/port.bl"
-# the buffer-stock stage, on which the API index prints the tree of the law of
-# a shock that one declaration states alone, ψ, since the shocks Ψ and θ of
-# `port.bl` are declared jointly and have no tree
-BUFFER_STOCK = "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
+# the buffer-stock stage with the natural borrowing constraint, on which the
+# API index prints the tree of the distribution of a shock that one declaration
+# states alone, ψ, since the shocks Ψ and θ of `port.bl` are declared jointly
+# and have no tree
+NATURAL = "applications/buffer-stock/declaration/stages/natural/natural.bl"
 # the trellis file on which the API index prints the functions of a trellis and
 # of a period, and the registry and the recipe on which it prints the two
 # functions that read a recipe. These examples use the variant without
@@ -559,9 +564,10 @@ def doc_line_stage():
 
 @functools.cache
 def alone_shock_stage():
-    """The symbolic stage of `buffer_stock.bl`, on which the API index prints
-    the tree of the law of the shock ψ, which one declaration states alone."""
-    return elaborate_stage(load_stage(BUFFER_STOCK))
+    """The symbolic stage of `natural.bl`, on which the API index prints the
+    tree of the distribution of the shock ψ, which one declaration states
+    alone."""
+    return elaborate_stage(load_stage(NATURAL))
 
 
 @functools.cache
@@ -1302,7 +1308,7 @@ def method_entry(page, number, word, row, revision):
     if row.grid is not None:
         constructors = joined(entry_link(name) for name in grid_readers(row))
         compatibility.append(
-            f"Its grid lies {prose(grid_sentence(row.grid))}; the grid constructors its place "
+            f"Its grid lies {prose(grid_sentence(row.grid))}; the grid constructors its task "
             f"admits are {constructors}."
         )
     else:
@@ -1328,14 +1334,19 @@ def method_entry(page, number, word, row, revision):
         links.append("related entries " + joined(entry_link(name) for name in text.related))
     links.append("source " + source_sentence(location))
     links.append("read from " + read_from("stage/method_table.py", "METHOD_TYPES", word))
+    # the anchor of each former name of the row, which a link written before
+    # the rename still names, opens the paragraph of the meaning
+    former = "".join(
+        f'<a id="{anchor_of(name)}"></a>' for name, tag in FORMER_NAMES.items() if tag == word
+    )
     lines = [
         f'<a id="{anchor_of(word)}"></a>',
         "",
         f"### 2.{number} {code('!' + word)}",
         "",
-        prose(text.meaning),
+        former + prose(text.meaning),
         "",
-        f"**Declaration.** {code(f'<place>.method : !{written_word(word)}')}, at {sites}.",
+        f"**Declaration.** {code(f'<task>.method : !{written_word(word)}')}, at {sites}.",
         "",
         *type_parameters_part(text),
         "",
@@ -1386,7 +1397,7 @@ def grid_readers_phrase(record):
     words = [word for word, row in METHOD_TYPES.items() if row.grid in record.sites.readers]
     phrase = "at the grid of " + joined(entry_link(word) for word in words)
     if HANDLER in record.sites.readers:
-        phrase += ", and at a place whose entries name no method word, for its handler"
+        phrase += ", and at a task whose entries name no method word, for its handler"
     return phrase
 
 
@@ -1468,7 +1479,7 @@ def methods_table(page, source_ref=EXPORTED_REVISION):
         "",
         "## 2 The methods",
         "",
-        "Each method stands at the places this index names; the entries follow it in the "
+        "Each method stands at the tasks this index names; the entries follow it in the "
         "order of the method table.",
         "",
         operator_index().rstrip(),
@@ -1479,8 +1490,8 @@ def methods_table(page, source_ref=EXPORTED_REVISION):
         "",
         "## 3 The grid",
         "",
-        "A method that reads a grid takes it from the grid entry of its place, "
-        "`<place>.grid : !Cartesian(…)`, a typing beside the method's. The language admits "
+        "A method that reads a grid takes it from the grid entry of its task, "
+        "`<task>.grid : !Cartesian(…)`, a typing beside the method's. The language admits "
         "these grid constructors:",
         "",
         grid_index().rstrip(),
@@ -2056,7 +2067,7 @@ BACKWARD_WORD, FORWARD_WORD = DIRECTION_WORDS["backward"], DIRECTION_WORDS["forw
 # (`doc_line_stage`), since the consumption stage writes none: its method
 # lines stand in its addition, and its maximization forms an operation. The
 # shocks are those of `port.bl` too, since the consumption stage draws none;
-# the tree of a law is read on the shock ψ of `buffer_stock.bl`
+# the tree of a distribution is read on the shock ψ of `natural.bl`
 # (`alone_shock_stage`), which one declaration states alone
 LEVELS = (
     ("stage", lambda stage: stage, None),
@@ -2365,7 +2376,7 @@ def members(handle):
     docstring. The verb `denote`, the alternative of `math`, is left out, and
     so are the former methods of the layering steps, which answer with a
     warning."""
-    klass, found, seen = type(handle), [], {"version", "denote", *FORMER_METHODS}
+    klass, found, seen = type(handle), [], {"version", "denote", *FORMER_QUERY_METHODS, *FORMER_METHODS}
     for name in klass._fields if issubclass(klass, tuple) and hasattr(klass, "_fields") else ():
         own = vars(klass).get(name)
         own_doc = inspect.getdoc(own.fget) if isinstance(own, property) else None
@@ -2834,6 +2845,10 @@ FUNCTION_EXAMPLES = {
         'admitted_methods(elaborate_stage(record), "arvl_to_dcsn")',
         lambda: admitted_methods(symbolic_cons(), "arvl_to_dcsn"),
     ),
+    "stage.alternatives": (
+        f'alternatives("{NATURAL_FILE}")',
+        lambda: alternatives(ROOT / NATURAL_FILE),
+    ),
     "stage.header_line": (
         'header_line(stage.initial.backward["cntn_to_dcsn"].math)',
         lambda: header_line(symbolic_cons().initial.backward["cntn_to_dcsn"].math),
@@ -2897,9 +2912,9 @@ FUNCTION_EXAMPLES = {
         lambda: typing_entries((ROOT / METHODS_FILE).read_text(encoding="utf-8"), METHODS_FILE),
     ),
     "stage.write_typing_entry": (
-        f'write_typing_entry(addition, "{METHODS_FILE}", "policy", "method", "!vfi")',
+        f'write_typing_entry(addition, "{METHODS_FILE}", "policy", "method", "!valuemax")',
         lambda: write_typing_entry(
-            (ROOT / METHODS_FILE).read_text(encoding="utf-8"), METHODS_FILE, "policy", "method", "!vfi"
+            (ROOT / METHODS_FILE).read_text(encoding="utf-8"), METHODS_FILE, "policy", "method", "!valuemax"
         ),
     ),
     # the sections of a card, on the card of the decision builder of `cons`

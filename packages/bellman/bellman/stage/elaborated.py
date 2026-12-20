@@ -55,7 +55,9 @@ from bellman.stage.pieces import (
 from bellman.stage.places import (
     components_by_place,
     places,
+    tasks,
     typings,
+    warn_of_former_names,
     warn_of_nested_handlers,
 )
 from bellman.stage.results import discard, result_record, supply
@@ -138,9 +140,9 @@ class ElaboratedStage(StageVersion):
 
     @property
     def methods(self):
-        """The components typed at the places of this version, by place, as
+        """The components typed at the tasks of this version, by task, as
         a read-only mapping, `methods["policy"]`: the method word with its
-        arguments, the grid and the handler the typing entries at the place
+        arguments, the grid and the handler the typing entries at the task
         give it. The answer is empty for a stage whose signatures carry no
         component; each piece answers the components within it.
 
@@ -210,6 +212,7 @@ class ElaboratedStage(StageVersion):
     check_inputs = check_inputs
     math = property(denotations.denotation_of_stage)
     encoding = encoding
+    tasks = tasks
     places = places
 
     bind = binding_verbs.bind
@@ -237,11 +240,11 @@ class ElaboratedStage(StageVersion):
         the stage answers about itself and the layering call `bind`, with
         Python's own protocol names beside them, as inspection lists them for
         every object. The stored record `_builders` is left out, as every
-        private name is, and so are `denote`, the alternative of `math`, and
-        the former methods of the layering steps, `calibrate`, `methodize`
-        and `configure`."""
+        private name is, and so are `denote`, the alternative of `math`,
+        `places`, the former name of `tasks`, and the former methods of the
+        layering steps, `calibrate`, `methodize` and `configure`."""
         protocol = {name for name in object.__dir__(self) if name.startswith("__")}
-        unlisted = ("denote", *binding_verbs.FORMER_METHODS)
+        unlisted = ("denote", *FORMER_QUERY_METHODS, *binding_verbs.FORMER_METHODS)
         return sorted(
             {field.name for field in dataclasses.fields(self) if not field.name.startswith("_")}
             | {
@@ -366,15 +369,18 @@ def make_sem_ontology(term, spans):
     table `spans` of its parse, or None for a decoded term: the stage with the
     attributes `construction.stage_fields` constructs, which states the pipeline
     and its refusals, read by `levels.construct`, with every typing entry
-    resolved to its place (`places.typings`) and the
+    resolved to its task (`places.typings`) and the
     components checked against the catalogue's rows
-    (`components.check_components`), so that an entry that names no place,
+    (`components.check_components`), so that an entry that names no task,
     types a component twice, omits a keyword its row requires or writes a
-    grid the place does not admit is refused where the stage is made. A
-    handler entry inside the place of another handler is bound with a warning
-    (`places.warn_of_nested_handlers`)."""
+    grid the task does not admit is refused where the stage is made. A
+    handler entry inside the task of another handler is bound with a warning
+    (`places.warn_of_nested_handlers`), and so is a method entry that writes a
+    former name (`places.warn_of_former_names`)."""
     stage = ElaboratedStage(**construct(ElaboratedStage, term, spans))
-    warn_of_nested_handlers(stage, typings(stage, spans), spans)
+    resolved = typings(stage, spans)
+    warn_of_nested_handlers(stage, resolved, spans)
+    warn_of_former_names(stage, resolved, spans)
     check_components(stage)
     return stage
 
@@ -386,9 +392,14 @@ QUERY_METHODS = (
     "variables",
     "obligations",
     "diagnostics",
-    "places",
+    "tasks",
     "encoding",
 )
+
+
+# The former name of a question the stage answers about itself, which still
+# answers with a warning: `places`, for `tasks`.
+FORMER_QUERY_METHODS = ("places",)
 
 
 # the two verbs of the stage itself, its record `math`, and its three tables,

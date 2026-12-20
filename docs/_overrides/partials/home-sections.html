@@ -1,39 +1,20 @@
-<section class="home-features" id="features" aria-labelledby="home-language-heading" data-home-media>
-  <div class="home-features__layout">
-    <div class="home-feature-list">
-      <a class="home-feature home-feature--language" href="{{ 'Bellman-Sym/' | url }}">
-        <h2 id="home-language-heading">Bellman language</h2>
-        <p>Write the equations of a dynamic model in reusable stages. Choose the numerical methods separately.</p>
-        <span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span>
-      </a>
-      <a class="home-feature" href="{{ 'wiki/semgraph/' | url }}">
-        <h3>Semantic ontology</h3>
-        <p>A categorical type system turns the written model into a typed graph that humans and AI can both read, inspect and verify.</p>
-        <span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span>
-      </a>
-      <a class="home-feature" href="{{ 'wiki/rho/' | url }}">
-        <h3>AI interface</h3>
-        <p>The model and its numerical methods are declared, not coded. AI can then write the numerical code to an exact specification.</p>
-        <span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span>
-      </a>
-    </div>
-  </div>
-  <div class="home-media__stage">
-    <canvas class="home-globe" data-src="{{ '_assets/home/globe.json' | url }}?v=20261126c" role="application" aria-label="Air routes, 2014, on a globe. Drag or use the arrow keys to turn it." tabindex="0" hidden></canvas>
-  </div>
-  <div class="home-media__caption" hidden>
-    <details class="home-map-details">
-      <summary>Map details</summary>
-      <div class="home-map-details__panel">
-        <div class="home-globe__views" role="group" aria-label="Globe view">
-          <button type="button" data-globe-view="air" aria-pressed="true">Air routes <span>2014</span></button>
-          <button type="button" data-globe-view="trade" aria-pressed="false">Trade <span>2024</span></button>
-          <button type="button" data-globe-view="energy" aria-pressed="false">Energy trade <span>2024</span></button>
-        </div>
-        <a class="home-media__credit" href="{{ 'about/#fn:media' | url }}">Sources</a>
-      </div>
-    </details>
-    <button class="home-media__pause" type="button" aria-label="Pause the globe" title="Pause the globe"></button>
+<section class="home-features" id="features" aria-label="Model features">
+  <div class="home-feature-list">
+    <a class="home-feature" href="{{ 'Bellman-Sym/' | url }}">
+      <h2>Bellman language</h2>
+      <p>The core declarative language. Models are written in self-contained stages, which can be combined to form larger economic models.</p>
+      <span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span>
+    </a>
+    <a class="home-feature" href="{{ 'wiki/semgraph/' | url }}">
+      <h2>Semantic ontology</h2>
+      <p>A categorical type system turns the model written in Bellman into a typed graph representing the formal mathematical and computational operators of the model. Humans and AI can both read, inspect and verify the graph.</p>
+      <span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span>
+    </a>
+    <a class="home-feature" href="{{ 'wiki/rho/' | url }}">
+      <h2>AI interface</h2>
+      <p>Our trained AI harness can help translate a paper into the Bellman language.</p>
+      <span class="home-arrow" aria-hidden="true">{% include ".icons/material/arrow-right.svg" %}</span>
+    </a>
   </div>
 </section>
 

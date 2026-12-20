@@ -34,8 +34,7 @@ walkthrough page is still to be written.
   Its one line is the declarative maximisation over the feasible set,
   `c = argmax_{cp : Γ(w_d)}(…)`, with `Γ(x : ℝ₊) := (0, x]` defined at
   file level. The block `policy` of the methods file types the policy
-  builder with `!egm` and its grid of savings,
-  `!Cartesian(a_nxt=(a_min, a_max, n_a))`, and holds the inverse Euler line on
+  builder with `!egm` and holds the inverse Euler line on
   `H_c`, reading the derivative of the continuation value by the term
   `D_{a_nxt}V[>]`, the endogenous grid `w[>] = a_nxt + c[>]`, and
   `c = c[>]` in the spelling of the portfolio corpus; with the solution

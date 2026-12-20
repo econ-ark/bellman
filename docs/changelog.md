@@ -10,6 +10,157 @@ The one changelog of the project, published as the Changelog page of the documen
 
 ## After the release 0.061
 
+### 2026-12-20 — Matsya conversation limits
+
+- Configuration 0.3.43 raises the limits of a question asked in a session. One message may hold 900,000 characters in place of 600,000. One call may use 64,000 output tokens for the reasoning and the answer together, in place of 32,000. All the calls of one turn may use 1,500,000 input tokens and 160,000 output tokens, in place of 600,000 and 60,000. See [Working with Matsya from the command line](matsya/user-guide/02-working-from-the-command-line.md) §1.1.
+- The Matsya service on DigitalOcean has used configuration 0.3.43 as its default since 20 December 2026. The nine guide pages of every conversation message, the saved guides, the retrieval index and the packages are unchanged.
+
+### 2026-12-18 — Matsya takes methods additions
+
+- The Matsya service 0.1.18, its comparator 0.1.12, the client `bellman-matsya` 0.13.2 and the Matsya window of Bellman Workbench take a stage's methods as an addition beside its stage file, `stages/<key>/methods.bl` or `stages/<key>/methods.<variant>.bl`. A job at the recipe target returns the additions with the recipe. A methods file in YAML is refused with the name of the addition. See [the service by HTTP](matsya/user-guide/04-the-service-by-http.md).
+- The comparator reads the table of distribution families and operations from the language package. A truncated law and a standardized law of the same arguments no longer compare equal.
+- Configuration 0.3.42 corrects four instruction texts: the name of a methods file, the thirteen distribution families with their four operations, and the refusal of an empty branch. The saved guides are unchanged.
+- The source list of the retrieval index gains thirty repository sources and one literature extract with its text.
+- The Matsya service on DigitalOcean runs these packages since 18 December 2026, with configuration 0.3.42 as its default and a retrieval index built that day from the 889 sources of the list. The index of 9 October 2026 is kept beside the new one, so that a citation made under that index is still read.
+
+### 2026-12-18 — Matsya shared provider keys
+
+- Matsya can use a second shared Anthropic key when Anthropic reports that the primary account has insufficient credits or rejects the primary key as invalid. Requests with a personal key use that key throughout.
+
+### 2026-12-18 — Matsya guides for the local build
+
+- Local configuration 0.3.41.1 includes the current solution methods, the three buffer-stock models and the settings read by a handler. Matsya’s instructions and manuals distinguish Bellman’s methods files from the files a Matsya recipe accepts. See [Solution methods and their equations](Bellman-Sym/04b-solution-methods.md) and the [Matsya guides](matsya/index.md).
+
+### 2026-12-18 — Matsya conversation retrieval
+
+- The initial search for a question returns up to 20 passages in the local Matsya configuration 0.3.40 and on DigitalOcean. Both allow 20,000 language-model tokens for retrieved material in a turn. The initial search for a model-building job requests up to four passages.
+
+### 2026-12-17 — A repository's own runners for the jobs of three workflows
+
+- Four Linux jobs may run on a self-hosted runner, a machine that the owner of a repository provides in place of GitHub's: the job of `.github/workflows/tests.yml`, the job of `.github/workflows/workbench.yml`, and the jobs `test` and `release` of `.github/workflows/desktop.yml`. A repository chooses this by setting its variable `RUNS_ON` to the labels of the runner as a JSON list, for example `["self-hosted","linux"]`. A repository without the variable runs each job on GitHub's machine as before, on the image that its workflow named.
+- The build on macOS of the job `build` of the desktop workflow may run on a self-hosted runner in the same way, by the variable `RUNS_ON_MACOS`. The builds on Windows and on Linux run on GitHub's machines as before.
+- Only a private repository sets either variable. In a public repository, the code of a pull request from a fork would run on the runner.
+- No step of any job is changed.
+
+### 2026-12-16 — The settings of a handler in its printed forms, and the schema of the encoding in step with the records
+
+- A builder's `signature()` prints a handler with the settings its entry names, `"hark:BufferStockConsumerType.solve"(CubicBool=policy_interpolation)`, as `stage.methods` prints it. Where the program and its settings do not fit on one line, the settings stand on the line below the program.
+- A row of `handlers()` whose handler names settings holds them under the new key `settings`, a read-only mapping from the program's own name for each argument to the setting it reads, and the `handler` column prints them after the program. The keys `task` and `handler` are unchanged.
+- The encoding writes the same mapping under `handler_settings`, beside `handler`, in `bindings.methods` and in the methods of each box. A handler without settings prints and is encoded as before (`display/printed_records.py`, `stage/boxes.py`, `stage/encoding.py`).
+- The schema `stage-encoding/2.8` is corrected in place and keeps its version. It lists for each record the fields that the encoding writes: `records.Components` gains `handler_settings`, `records.Definition` gains `ordinal` and `categories`, `records.BlockData` gains `unread_inputs` and `input_spellings`, and `records.BlockHeader` gains `unread` and `input_spellings`; `records.Bindings` lists `calibration`, `settings` and `families` in place of `methods`, `calibration` and `settings`. The list of `records.Condition`, its five fields and the four properties that the encoding writes, was already in step and is unchanged. A method entry of the encoding admits `handler_settings`.
+- Every encoding of the applications is unchanged and admitted by the corrected schema. The digest of the schema is recorded again, and the digests of the 52 encodings are unchanged. A test compares the fields that the schema lists for each record with the fields that the encoding writes (`display/stage-encoding-2.8.schema.json`, `tests/test_encoding.py`).
+
+### 2026-12-15 — Three buffer-stock models in one application folder
+
+- The application `buffer-stock` states three models, each as a stage folder: the natural borrowing constraint (`natural`), an artificial borrowing constraint (`artificial`) and the Tractable model (`tractable`). A stage file declares the abstract problem alone, with its value and its maximization, and each solution method has a methods file of its own, which names the method and declares every further equation and condition that the method requires: `methods.euler_root.bl` the Euler equation, marginal utility and the two derivative lines, and `methods.egm.bl` marginal utility, its inverse, the three lines of the endogenous grid method and the same two derivative lines; `methods.argmax.bl` names its method alone. The file `models.yml` names the files of each model, and the pages `population.md` and `conditions.md` of the folder state what no stage file states.
+- Two Rosetta stones solve the models with HARK: one for `natural` and `artificial`, with HARK's simulation by transition matrix, and one for `tractable`.
+- The stage `buffer_stock`, whose two shocks are lognormals without bounds, has left the application with its stone and its trellis files. The package's tests keep a copy of it, in `packages/bellman/tests/fixtures/buffer-stock/`, which the two notebooks of the application read.
+- The pages that quoted that stage quote `natural` and its methods files. A page that shows numerical techniques writes its own text of techniques, and the table of types quotes `natural.bl` for a shock. The homepage shows the diagram of `natural`.
+
+### 2026-12-13 — The representation of a distribution apart from the integration against it
+
+- The page of solution methods says that one representation of a shock's distribution in place of another changes no line that a stage declares, where it said one rule of quadrature. A representation is the distribution that a run uses in place of a stated one; a discrete one is a discretization; and the method of integration against a discretization is the weighted sum.
+- The description of the closed-form example of the buffer-stock application names the file of techniques, and no longer the methods file, as the file that names its rule.
+
+### 2026-12-13 — Two more applications without a file of techniques or a settings file
+
+- The applications `housing-owner` and `consumption-savings-iid` hold their model's files alone, as `buffer-stock` does. The folder `record/` of each is removed, and its file of numerical techniques and its settings file stand with the package's tests, in `packages/bellman/tests/additions/housing-owner/` and `packages/bellman/tests/additions/consumption-savings-iid/`, as optional additions that no application holds.
+- The structural test of the grid of savings of `housing-owner` moved with its file, to `packages/bellman/tests/test_the_grid_of_savings_kept_for_the_housing_owner_stage.py`.
+- The two example pages name the files where they now stand. The page on the layout of a model folder no longer says that an application holds a folder `record/`, and the repository's layout test no longer leaves such a folder unexamined.
+- The Python code of the package is unchanged.
+
+### 2026-12-13 — The buffer-stock application without a file of techniques or a settings file
+
+- The application `buffer-stock` holds its model's files alone. Its folder `record/` is removed: a model's files name no numerical technique, write no grid and declare no setting, and a program that solves the stage chooses its own. The application's tests bind the model's files, and its Rosetta stone to HARK reads the stage's parameters and uses HARK's own techniques and settings.
+- The file of numerical techniques and the settings file that the folder held stand in `packages/bellman/tests/additions/buffer-stock/`, as `methods.techniques.bl` and `settings.yml`: an optional addition that no application holds. The tests of the package's reading of technique entries and of settings bind it, and two tests of the grid of savings at the borrowing limit moved with it, to `packages/bellman/tests/test_the_savings_grid_at_the_borrowing_bound.py`.
+- The pages and the two notebooks of the application that show grids and settings bind the two files where they now stand, and are otherwise unchanged: the pages on methodization, on the solution methods, on the language, on additions, two pages of the stage's interface, and the example page. Only the paths change, and the sentences that named the folder `record/`. No listing changes.
+- The Python code of the package is unchanged.
+
+### 2026-12-13 — The name "task" in the lessons and in the comments of the applications' methods files
+
+- The lessons say "task" where they said "place". The glossary of the fourth lesson of the first series, `tutorials/getting-started/04-parameters-methods-and-settings.ipynb`, defines a task as a part of a stage at which a method may stand, and the lesson lists a stage's tasks with `cons.tasks()`. Five more lessons and the notebook `applications/cons-port/notebooks/declared-and-operative.ipynb` say "task" in their text.
+- The comments of the methods files of eight applications, and the note on the economics of the pensions draft, say "task" where the word named a part of a stage that a methods file can name.
+- Eight lessons were executed again and recorded. Their stored outputs change where the package's output changed: the comments of the methods files of `cons-port`, a card and two refusals that say "task", and the version of the stage encoding, 2.8, in the lesson on the native mathematics. A drawing or a plot stays as stored where its texts or its pixels are the same.
+- Unchanged: the Python code of the applications and of their tests, whose names wait for the names inside the package.
+
+### 2026-12-13 — The name "task" for an address that a methods file writes
+
+- `stage.tasks()` lists the tasks of a stage, each by its address and its kind: the listing that `stage.places()` printed. `stage.places()` still answers, with a `FutureWarning` that names `stage.tasks()`, and neither `dir(stage)` nor the index of the API lists it.
+- The package's refusals and warnings say "task" where they said "place": `stage 'cons', task 'policy': …`, "is no task of the stage; stage.tasks() lists them", "a task of the kind …", "computes everything inside its task". The listings of handlers, `stage.builder.handlers()` and those of a builder and of an operation, head their first column `task`; a row still answers the key `place`, with a `FutureWarning`.
+- The pages of the language guide, of the API, of the reference, of the calculus, of the wiki, of the overview and of the examples say "task". [Methodization](Bellman-Sym/04-methodization.md) defines a task as a part of a stage that a methods file can name, an operator, a line with an id or a declared function, and the page "Methods and places" of the API is "Methods and tasks".
+- Unchanged: the names inside the package, the module `bellman.stage.places` among them; the lessons; the applications' files and notebooks; the page of the Workbench; Matsya's guides.
+
+### 2026-12-12 — The record of one run of the consumption-savings application with independent income beside its model's files
+
+- In the application `consumption-savings-iid` the seven settings, the two grids and the names of the numerical techniques leave the methods file for `record/stages/cons_savings_iid/methods.techniques.bl`, where every entry stands at file level with its full path, and the settings file moves to `record/settings/`. The methods file `methods.bl` holds the entry `method : !egm` of the policy block, the three lines of the method and the two derivative lines, and names no grid, no numerical technique and no setting. The stage bound from the two files, the model's first, is the stage that the one file gave.
+
+### 2026-12-12 — The record of one run of the housing-owner application beside its model's files
+
+- In the application `housing-owner` the grid of savings of the consumption stage and the three settings that it reads leave the stage's methods file for `record/stages/consumption_choice/methods.techniques.bl`, and the settings file moves to `record/settings/`. The methods file `methods.bl` of the consumption stage holds the entry `policy.method : !egm`, the three lines of the method and the envelope line, and names no grid and no setting. The two files hold the declarations, the entries and the lines that the one file held.
+
+### 2026-12-12 — The record of one run of the buffer-stock application beside its model's files
+
+- The application `buffer-stock` holds a folder `record/` beside `declaration/`. The file of its numerical techniques, `methods.techniques.bl`, and its settings file moved there unchanged, to `record/stages/buffer_stock/` and `record/settings/`, and `record/trellis.yml` binds both to the model's files. The model's own file, `declaration/trellis.yml`, names the stage file, the calibration and `methods.bl`, and no grid, no numerical technique and no setting. The stage bound from `record/trellis.yml` is the stage that `declaration/trellis.yml` gave before: its methods, its grids, its settings and the cards of its builders print the same.
+- A page, a test or a notebook that binds the application's techniques or its settings names their files under `record/`. `alternatives` lists no methods file without a method beside the stage file.
+
+### 2026-12-12 — The numerical techniques of the buffer-stock application in a file of their own
+
+- The methods file `methods.bl` of the application `buffer-stock` holds the entry `policy.method : !egm` and the three lines of the endogenous grid method, and names no grid, no numerical technique and no setting. The grid of savings, the grid of assets, the two interpolation entries, the quadrature entry and the eight settings that they read stand, as they were written, in the new file `methods.techniques.bl`, which is bound together with `methods.bl`: `trellis.yml` names the two files in a list. The stage bound from the two files is the stage that the one file gave: its methods, its grids, its settings and the cards of its builders print the same.
+- A page, a test or a notebook that binds the application's methods with its settings binds the list of the two files. [Methodization](Bellman-Sym/04-methodization.md) §1 presents the two files, and the example page quotes both.
+
+### 2026-12-12 — The buffer-stock application in the layout of one methods file for each method
+
+- The stage file of the application `buffer-stock` states the two derivative lines of its value builders, `D_{m}V = 𝑑𝑢(c)` and `D_{k}V[<] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)`, which both methods that work from the Euler equation read. They stood in `methods.bl` and in `methods.euler_root.bl`, and each of those files now holds the lines of its own method alone. A third methods file, `methods.max.bl`, names `!valuemax` and `!argmax`, which solve the maximization as the stage file declares it.
+- The stage as declared now holds the two derivative lines, so `stage.dcsn["V"].d["m"]` answers before any methods file is bound. The pages that quote the two files or say where the derivative lines stand are brought along: the example page, [Methodization](Bellman-Sym/04-methodization.md), [Solution methods and their equations](Bellman-Sym/04b-solution-methods.md), the overview pages on the language and on semantics, the wiki entry on additions and one page of the stage's interface.
+
+### 2026-12-12 — The buffer-stock application declares the equation of `!euler_root`
+
+- The application `buffer-stock` holds a second methods file, `methods.euler_root.bl`, an alternative to `methods.bl`: the entry `policy.method : !euler_root` with the Euler equation `𝑑𝑢(c) = β*D_{a}V[>]`, and the two derivative lines of the value builders. The file names no grid, no numerical technique and no setting. `alternatives` now answers that the stage is eligible for `!valuemax`, `!argmax`, `!euler_root` and `!egm`. The trellis file `trellis.euler-root.yml` specifies the application's period with that file. No program of the application solves the stage from the Euler equation.
+
+### 2026-12-12 — The alternatives of a stage, and the methods for which it is eligible
+
+- The new function `alternatives` of `bellman.stage` reads a stage file with the methods files beside it and lists, for each solution method, the files that name it, the place at which each names it, and whether the stage is eligible for the method: `alternatives("applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl").eligible` answers `('!valuemax', '!argmax', '!egm')`. A methods file belongs to a stage when it stands in the folder of the stage file and its first line names the stage; a file that names no solution method is listed apart. No list of the alternatives is written, and no recipe is read.
+- A stage is eligible for a method where its files declare the equations that the method requires. The function tests the lines that the files write, since an entry binds without the equations of its method: `policy.method : !egm` binds with none of the method's lines. For `!egm` and `!euler_root` the stage is eligible only where a file also holds a derivative line. The function binds nothing and refuses no file. [Solution methods and their equations](Bellman-Sym/04b-solution-methods.md) §3.1 states the test and its limits.
+
+### 2026-12-12 — The condition `euler-eligibility` stated for any control
+
+- The sentence of the condition `euler-eligibility`, which a stage bound under `!egm` or `!euler_root` lists among its obligations, states the condition for any control: the method's equations give the maximizer of the declared line where the declared objective is concave and continuously differentiable in the control inside the set from which the control is chosen, and at a bound of that set the method's equation holds only with its complementarity condition. The case of a consumption and saving stage follows in the same sentence, in the words that the sentence had before: the continuation value is concave and continuously differentiable above the savings bound, with a positive right derivative at the bound, finite or infinite. A stage whose control is no consumption, such as the portfolio stage of `cons-port`, whose control is a share, therefore prints a sentence that fits it. The name of the condition, the rows that carry it and what the package checks, which is nothing, are unchanged.
+- [Solution methods and their equations](Bellman-Sym/04b-solution-methods.md) §4 and [Methodization](Bellman-Sym/04-methodization.md) §5 state the condition so. The reference of method types and the printed cards on the pages and in two application notebooks are written again with the sentence.
+
+### 2026-12-12 — The homepage's second section with a still photograph
+
+- The second section of the [homepage](./index.md) shows its three links stacked at the left, each a name with its text below, and the three have equal weight. In a window of 1180 px or wider the list has the width of one tab of Applications.
+- A photograph of the Crescent Dunes solar field lies behind the section, under a navy layer that is denser behind the links. §3 of [About](about.md) credits the photograph.
+- The globe of air routes, trade and energy trade behind the links is withdrawn with its script and its data file. The About page no longer credits the globe's data (AAS, 12 December 2026).
+
+### 2026-12-11 — A handler entry names the settings its program reads
+
+- A handler's entry may name the settings its program reads, in parentheses after the program's name: `E_ψ_ξ.handler : "hark:construct_lognormal_income_process_unemployment"(PermShkCount=n_ψ_nodes, TranShkCount=n_ξ_nodes)`. Left of each `=` stands the program's own name for an argument, which the package keeps and does not check. Right of it stands a setting declared in the methods file, whose value stands in the settings file. [Handlers](Bellman-Sym/04a-handlers.md) §3 states the form.
+- A number or a quoted text written in place of a setting's name is refused under the new rule `handler-setting-declared`, and a name that no methods file declares under `name-in-scope`. A choice that a program makes inside its place is a setting declared on a set of words, such as `policy_interpolation : {linear, cubic}`.
+- `stage.methods[place].handler_setting_names` returns the pairs written at a place, and the list of a stage's settings names the handler as the reader of each setting.
+- Every methods file that bound before binds unchanged. An entry without parentheses names no setting, and a method keeps its keyword arguments.
+
+### 2026-12-11 — A warning for a former name of a solution method
+
+- A methods file that writes a former name of a solution method, `!vfi`, `!max`, `!discrete_choice` or `!time_iteration`, still binds, and its binding now gives a `FutureWarning`. The warning names the revised name, the position of the entry and the entry to write, as in ``the method `!vfi` is a former name, which a later release removes; write `!valuemax` ``. The entry stays as written and reads the row of the revised name.
+- A read of a bound stage warns of nothing, and an entry under a revised name warns of nothing. [Former names](Bellman-Sym/API/stage/09-binding-verbs.md) states the warning beside those of the former calls.
+
+### 2026-12-11 — The applications write the revised names of the solution methods
+
+- The methods files of the applications write `!valuemax`, `!argmax` and `!euler_root`, in place of `!vfi`, `!max`, `!discrete_choice` and `!time_iteration`: 28 entries in 28 files. A stage lists a method under the name that its file writes, so the printed stages, the pages, two notebooks of applications and two lessons show the revised names.
+- The messages of the package and the examples of its refusals write the revised names. A refusal that named `!egm` or `!time_iteration` as the methods for a relation now names `!egm` or `!euler_root`.
+- A methods file may still write a former name, which reads the row of its revised name. The names of files that hold a former name, such as `methods.vfi.bl`, are unchanged.
+
+### 2026-12-11 — One condition for the two methods that work from the Euler equation
+
+- The condition `egm-eligibility` has the new name `euler-eligibility`, and `!euler_root` names it as `!egm` does. A stage that binds either method lists the condition among its obligations, and nothing checks it. `!argmax` and `!valuemax` name no such condition. Each method's entry is in [Method types](Bellman-Sym/reference/methods.md).
+- The sentence of the condition states both cases of the derivative of the continuation value at the savings bound. Where the derivative is infinite, consumption tends to zero at the bound. Where it is finite, the constraint binds below some level of resources, and the method's equation holds there only with its complementarity condition.
+
+### 2026-12-10 — Solution methods named for what they give
+
+- Three solution methods have new names. `!valuemax` gives the maximized value of a value builder, `!argmax` gives the maximizing control, and `!euler_root` gives the control that solves the Euler equation written by the method's lines. Each has its entry in [Method types](Bellman-Sym/reference/methods.md).
+- A methods file may still write a former name. `!vfi` reads the row of `!valuemax`, `!max` and `!discrete_choice` read the row of `!argmax`, and `!time_iteration` reads the row of `!euler_root`. A stage lists a method under the name that its file writes, and `admitted_methods` answers the new names.
+
 ### 2026-12-10 — Methods and handlers on the graph of Bellman Workbench
 
 - With the operative builders shown, a gear marks each box and each builder at which the methods file types a method or a grid. A press on the gear opens the entries of the place: the method, the grid, the settings with their values, and the handler. [Bellman Workbench](overview/07-workbench.md) describes the graph.
@@ -488,7 +639,7 @@ Each correction has a test, and no other test of the package changes its outcome
 
 ### 2026-11-11 — Homepage type, spacing and layout
 
-- The [homepage](index.md) sets its text in five sizes, stated for a window 1440 px wide: 96 px for the headline, 56 px for section headings, 24 px for titles and statements, 16 px for text, links and buttons, and 12 px for labels in capitals. Its distances are taken from eight steps between 4 px and 96 px, and every section stands on one grid of twelve columns. The sizes are stated at the head of `docs/_stylesheets/home.css`.
+- The [homepage](./index.md) sets its text in five sizes, stated for a window 1440 px wide: 96 px for the headline, 56 px for section headings, 24 px for titles and statements, 16 px for text, links and buttons, and 12 px for labels in capitals. Its distances are taken from eight steps between 4 px and 96 px, and every section stands on one grid of twelve columns. The sizes are stated at the head of `docs/_stylesheets/home.css`.
 - The opening section shows the two triangles as one drawing at the left; the headline, the standfirst and the two buttons start on the centre line. The column of the lower triangle runs to its top corner, the top bar meets the column's side, and the orange block is the column's lowest block. The standfirst reads "A declarative, modular and machine verifiable language system for dynamic economics."
 - The three tiles of the second section are Bellman language, Semantic ontology and AI interface, each with a new description.
 - Applications shows Housing, Pensions and Buffer-stock saving as three tabs in a row above the model, which takes the full width of the page. The sentence that described each model and its link to the example page are removed; the links to all examples and to the Workbench guide remain. The left and right arrow keys move between the tabs, as the up and down keys do.

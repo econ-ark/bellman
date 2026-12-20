@@ -1,0 +1,15 @@
+@methods: tractable
+
+𝑑𝑢(c : ℝ₊₊) := c^(-ρ)   :: [id=marg_util]
+
+[id=policy, policy.method : !euler_root] {
+    𝑑𝑢(c) = β*D_{a}V[>]   :: [id=euler]
+}
+
+[id=cntn_to_dcsn] {
+    D_{m}V = 𝑑𝑢(c)   :: [id=marginal]
+}
+
+[id=dcsn_to_arvl] {
+    D_{k}V[<] = (1 - p_unemp)*(R/G_hfix)*G_hfix^(1-ρ)*D_{m}V + p_unemp*κ^(-ρ)*R*𝑑𝑢(R*k)   :: [id=marginal]
+}

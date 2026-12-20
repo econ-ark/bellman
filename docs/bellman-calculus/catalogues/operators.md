@@ -21,7 +21,7 @@ type: reference
 
 > [!info]- Relationship with other documents
 > **Builds on** — [Functions](./functions.md) describes the model functions used by these operators.
-> **Used by** — [Operations](../../Bellman-Sym/reference/operations.md) and [Shock distributions](../../Bellman-Sym/reference/laws.md), the reference catalogues of the language, whose rows link to what they denote here; [Stage equations](../../Bellman-Sym/03-field-equations.md) and [Methodization](../../Bellman-Sym/04-methodization.md) give the block forms and the places of methods, and Bellman-SYM's [Appendix D](../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing.md) defines the supported places that §8 names.
+> **Used by** — [Operations](../../Bellman-Sym/reference/operations.md) and [Shock distributions](../../Bellman-Sym/reference/laws.md), the reference catalogues of the language, whose rows link to what they denote here; [Stage equations](../../Bellman-Sym/03-field-equations.md) and [Methodization](../../Bellman-Sym/04-methodization.md) give the block forms and the tasks of methods, and Bellman-SYM's [Appendix D](../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing.md) defines the supported tasks that §8 names.
 > **Formal account** — [Operator algebra](../APPX-F-OPERATOR-ALGEBRA.md) qualifies composition, copying and numerical approximation.
 > **See also** — [Methods](../06-Methods.md) discusses numerical procedures.
 
@@ -62,7 +62,7 @@ A nonidentity state transformation must be authored explicitly; a connector rena
 
 Each backward operator reads and returns the complete tuple of variables of value type. Its partial domain requires every coordinate and operation to be defined. A supplied constant may select a law or a forward transition. The scalar formulas in §4 describe the maximized coordinate; the other coordinates follow their own equations at the same selected policy.
 
-These are mathematical names, not prescribed block identifiers. Stage equations are written in `.bl`; the forms of blocks and of method places belong to Bellman-SYM's pages on stage equations and methodization.
+These are mathematical names, not prescribed block identifiers. Stage equations are written in `.bl`; the forms of blocks and of tasks belong to Bellman-SYM's pages on stage equations and methodization.
 
 <a id="forward-builders-measure-side"></a>
 
@@ -188,7 +188,7 @@ Envelope selection belongs to a numerical method and is not an operation a stage
 
 ## 8. Authored computation boundaries
 
-Stage equations and definitions are authored in `.bl`. Block identifiers are addresses, not reserved formula names such as `InvEuler` or `MarginalBellman`. A marked `!node` retains an authored computation boundary; operation occurrences and dependencies can remain inside an unmarked equation. An implicit statement remains a relation until its selection conditions are met. The supported method places are defined by Bellman-SYM's Appendix D, rather than inferred from this mathematical inventory.
+Stage equations and definitions are authored in `.bl`. Block identifiers are addresses, not reserved formula names such as `InvEuler` or `MarginalBellman`. A marked `!node` retains an authored computation boundary; operation occurrences and dependencies can remain inside an unmarked equation. An implicit statement remains a relation until its selection conditions are met. The supported tasks are defined by Bellman-SYM's Appendix D, rather than inferred from this mathematical inventory.
 
 ## 9. Related documents
 

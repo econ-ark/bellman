@@ -16,7 +16,7 @@ a_max : Xa     :: ["upper bound of the savings grid"]
 # and they give it two different methods. A component holds one entry over the
 # files of a stage, so the package refuses the second entry and names both
 # (`declared-twice`).
-[id=policy, method : !egm, policy.method : !vfi
+[id=policy, method : !egm, policy.method : !valuemax
     | grid : !Cartesian(a=(a_min, a_max, n_a))] {
     c[>] = (β * R_vec[r_type] * D_{a}V[>])^(-1/σ)        :: [id=InvEuler, !node]
     c    = c[>]                                          :: [id=cons_choice]

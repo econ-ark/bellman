@@ -86,7 +86,7 @@ def expmult_grid(maximum, size, nestings=20):
 # the place of the representation of the decision value, the Evaluation of the backward decision builder
 EVALUATION = "cntn_to_dcsn.evaluate"
 # the places of a method that solves a stage's policy: a solution method on the policy builder, `!egm` or
-# `!time_iteration`, and `!vfi` on the backward decision builder
+# `!euler_root`, and `!valuemax` on the backward decision builder
 POLICY_PLACES = ("policy", "cntn_to_dcsn")
 # the ids of the line that states the derivative of the decision value: `envelope` in the methods files of
 # applications/cons-port, `marginal` in the stage files of applications/portfolio-choice
@@ -374,7 +374,7 @@ def egm(decision, policy, *, input_conditions=()):
 
 def consumption_search(decision, *, input_conditions=()):
     """A grid search on the consumption stage: at each point of the evaluation grid the aggregation at the law
-    of motion over the candidates the feasible factor of `!vfi` counts, `!Cartesian(c=(Γ, n_c))`. The endpoint
+    of motion over the candidates the feasible factor of `!valuemax` counts, `!Cartesian(c=(Γ, n_c))`. The endpoint
     inset is min(1e-6, 1e-6 times the interval width). The first maximum is chosen; the marginal value is the
     difference quotient of the values. The
     aggregation's value is its first output where it also writes the marginal value, and its one output where

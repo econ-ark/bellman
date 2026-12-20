@@ -1,0 +1,62 @@
+@stage: natural
+
+Xm := ℝ
+Xa := ℝ
+
+β     : ℝ₊₊          :: ["discount factor of the type"]
+ℒ     : (0,1]        :: ["probability of surviving into the next period, perpetual youth"]
+ϱ     : (1, inf)     :: ["coefficient of relative risk aversion, greater than one as in Buffer Stock Theory"]
+R     : ℝ₊₊          :: ["gross return on assets, earned by survivors, with no annuity market"]
+𝒢     : ℝ₊₊          :: ["growth factor of permanent income"]
+μ_ψ   : ℝ            :: ["location of log ψ before truncation, set so that E[ψ] = 1"]
+s_ψ   : ℝ₊₊          :: ["scale of log ψ before truncation"]
+# ψ's floor is positive and otherwise free. The constraint is the natural one, a > −h_min[>], where h_min[>] is
+# the present value of the least future income on the path of lowest permanent shocks. The stage takes it in and
+# adds the least income of its own period, ξ_u. At ξ_u = 0, the paper's baseline, h_min = 0 at any growth of
+# permanent income: the present value of nothing. Where ξ_u is positive, growth at ψ's floor below the return,
+# 𝒢*ψ_min < R, is the condition for that present value to stay bounded as the horizon recedes.
+ψ_min  : ℝ₊₊          :: ["the lower bound of ψ, strictly positive"]
+ψ_max  : ℝ₊₊          :: ["the upper bound of ψ, finite"]
+μ_θ   : ℝ            :: ["location of log θ before truncation, set so that E[θ] = 1"]
+s_θ   : ℝ₊₊          :: ["scale of log θ before truncation"]
+θ_min  : ℝ₊₊          :: ["the lower bound of θ, strictly positive"]
+θ_max  : ℝ₊₊          :: ["the upper bound of θ, finite"]
+p_zero : (0,1)       :: ["probability ℘ of the unemployment event, positive"]
+ξ_u   : ℝ₊ @ [0, ξ_u_sup)   :: ["income ξ_u while unemployed, as a ratio to permanent income, below the lowest employed income"]
+
+ξ_u_sup   : ℝ₊₊ := θ_min/(1 - p_zero*(1 - θ_min))   :: ["the bound of ξ_u: below it the unemployment income is the lowest income"]
+ξ_scale   : ℝ₊₊ := (1 - p_zero*ξ_u)/(1 - p_zero)   :: ["the employed draw's scale in ξ, (1 − ℘ξ_u)/(1 − ℘), so that E[ξ] = 1"]
+μ_ξ       : ℝ   := μ_θ + log(ξ_scale)   :: ["location of log ξ's employed component before truncation"]
+ξ_emp_min : ℝ₊₊ := θ_min*ξ_scale      :: ["the lower bound of ξ's employed component"]
+ξ_emp_max : ℝ₊₊ := θ_max*ξ_scale      :: ["the upper bound of ξ's employed component"]
+
+ψ : ℝ₊₊
+ψ ~ TruncatedLogNormal(μ_ψ, s_ψ, ψ_min, ψ_max)   :: ["permanent shock, E[ψ] = 1"]
+ξ : ℝ₊
+ξ ~ Mixture((p_zero, ξ_u), (1 - p_zero, TruncatedLogNormal(μ_ξ, s_θ, ξ_emp_min, ξ_emp_max)))   :: ["transitory income, E[ξ] = 1: ξ_u when unemployed, with probability p_zero, else θ(1 − ℘ξ_u)/(1 − ℘); independent of ψ"]
+
+𝑢(c : ℝ₊₊) := c^(1-ϱ)/(1-ϱ)       :: [id=util]
+𝒞(x : Xm) := (0, x + h_min[>])   :: [id=feasible, "consumption below resources plus h_min[>]: a > −h_min[>]"]
+
+[id=arvl_to_dcsn, (k : Xa, ψ, ξ) : !arvl -> (m : Xm) : !dcsn] {
+    m = R*k/(𝒢*ψ) + ξ                                   :: [id=market_resources, "a survivor's resources; k is last period's a"]
+}
+
+[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {
+    a = m - c                         :: [id=savings]
+}
+
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn
+    -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {
+    V     = 𝑢(c) + β*ℒ*V[>]          :: [id=value]
+    h_min = ξ_u + h_min[>]           :: [id=minimum_human_wealth, "the least income of the period, ξ_u, added"]
+}
+
+[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {
+    V[<]     = E_{ψ,ξ}((𝒢*ψ)^(1-ϱ) * V)               :: [id=value]
+    h_min[<] = (𝒢*ψ_min/R)*h_min                      :: [id=minimum_human_wealth, "on the path of lowest ψ"]
+}
+
+[id=policy, (V[>] : ℝ @ !vlu, h_min[>]) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {
+    c = argmax_{cp : 𝒞(m)}(𝑢(cp) + β*ℒ*V[>])   :: [id=optimality]
+}

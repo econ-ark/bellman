@@ -14,7 +14,7 @@
 # they are lines of the policy block in the methodized stage, and the joint
 # maximization stays in the block as a line marked !doc.
 # The block's own method and grid are written by the relative subjects, method
-# and grid; each grid is the grid entry of its place, one factor per coordinate
+# and grid; each grid is the grid entry of its task, one factor per coordinate
 # (D5, writer's sheet §7).
 
 n_a : ℕ                                   :: ["number of points of the savings grid"]

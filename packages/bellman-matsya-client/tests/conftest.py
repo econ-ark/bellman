@@ -238,12 +238,14 @@ ROUND_TRIP_PROSE = (
     "The continuation state a equals x_d plus the first component of u.\n"
 )
 NOTE = "The timing of the second control is left open.\n"
-METHODS = "policy: !egm\n"
+# a stage's methods addition, in the form of
+# applications/buffer-stock/declaration/stages/natural/methods.argmax.bl
+METHODS = "@methods: example\n\npolicy.method : !argmax\n"
 FIRST_STAGE = STAGE.replace("x_d = x\n", "x_d = x + 1\n")
 ROUND_TRIP_STAGE = STAGE.replace("x_d = x\n", "x_d = 2 * x\n")
 # the files of the recipe of a model of two stages in one period: the stage,
 # period and trellis files, a calibration, a settings file, one stage's
-# methods file and the recipe `spec.yml`
+# methods addition and the recipe `spec.yml`
 RECIPE_FILES = {
     "household.bl": STAGE.replace("@stage: example", "@stage: household"),
     "firm.bl": STAGE.replace("@stage: example", "@stage: firm"),
@@ -251,12 +253,12 @@ RECIPE_FILES = {
     "trellis.yml": "!trellis\ntemplate: period.yml\n",
     "calibration/base.yml": "β: 0.96\n",
     "settings/base.yml": "n_a: 50\n",
-    "stages/household/methods.yml": METHODS,
+    "stages/household/methods.bl": METHODS.replace("@methods: example", "@methods: household"),
     "spec.yml": (
         "trellis: trellis.yml\n"
         "stages:\n"
         "  household: {stage: stages/household/household.bl, calibration: {all: [calibration/base]}, "
-        "settings: {all: [settings/base]}, methods: {all: [stages/household/methods]}}\n"
+        "settings: {all: [settings/base]}, methods: {all: [stages/household/methods.bl]}}\n"
         "  firm: {stage: stages/firm/firm.bl, calibration: {all: [calibration/base]}}\n"
     ),
     "note.md": "The wage w is taken as given.\n",
@@ -467,7 +469,7 @@ RECORDS = {
             FIRST_CYCLE,
             cycle_record(
                 2,
-                {"example.bl": STAGE, "methods.yml": METHODS, "note.md": NOTE},
+                {"example.bl": STAGE, "note.md": NOTE},
                 judging=DISAGREEING,
                 round_trip={"example.bl": ROUND_TRIP_STAGE},
                 difference=first_difference("x_d = x", "x_d = (2 * x)"),

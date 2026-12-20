@@ -20,7 +20,7 @@ n_y_h : ℕ        :: ["number of points of the grid of housing"]
 y_h_min : ℝ₊₊    :: ["lower bound of the grid of housing"]
 y_h_max : ℝ₊₊    :: ["upper bound of the grid of housing"]
 
-policy.method : !max
+policy.method : !argmax
 
 dcsn_to_cntn.method : !deterministic
 

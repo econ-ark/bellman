@@ -6,6 +6,6 @@
 # transition of the forward decision builder `dcsn_to_cntn`, which branches
 # over the control d. No method adds a line, so each entry is at file level.
 
-policy.method : !max
+policy.method : !argmax
 arvl_to_dcsn.method : !identity
 dcsn_to_cntn.method : !deterministic        # the method of a block whose body is two branches with labels

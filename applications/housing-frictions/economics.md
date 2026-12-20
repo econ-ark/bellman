@@ -44,7 +44,7 @@ of resources, the house being sold at its value. The derivative lines of the
 value builders, the envelope conditions among them, are the lines each
 stage's methods file, `declaration/stages/<stage>/methods.bl`, an addition
 to the stage file, adds to those builders; the same file names the method
-that solves the saving stage's Euler relations, `!time_iteration`, with the
+that solves the saving stage's Euler relations, `!euler_root`, with the
 decision grid on which they are solved, and the representations of the
 values, whose settings `declaration/settings/<stage>.yml` values as
 placeholders until AAS supplies them.

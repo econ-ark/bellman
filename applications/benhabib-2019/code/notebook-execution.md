@@ -114,7 +114,7 @@ perch.
 1. The bequest's sheet prints its value line as `A/β*a^(1 - μ)/(1 - μ)`. The
    sheet drops the parentheses of the file's `(A/β)`, and by the order of the
    operations the expression is the same.
-2. The within-life stage's six settings are read at no place, because no
+2. The within-life stage's six settings are read at no task, because no
    methods entry of the legacy names a setting.
 3. The drawings label the box of the within-life stage
    `benhabib_bellman (bellman)`. The first word is the key, the name of the

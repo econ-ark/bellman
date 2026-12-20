@@ -10,8 +10,8 @@
 # grid of resources; the deterministic arrival builder; and the handler of the
 # forward decision builder, which takes no method word. The block `policy`
 # carries no signature, since it adds no coordinate. The entries that add no
-# line are file-level lines, each routed to its place by its path, since an
-# empty body is refused. Each grid is its own typing entry at its place, one
+# line are file-level lines, each routed to its task by its path, since an
+# empty body is refused. Each grid is its own typing entry at its task, one
 # factor per coordinate keyed by the coordinate's name, and every setting a
 # grid reads is declared above the blocks and lines with its set, a bound as
 # a point of the set its coordinate is declared on, a count in ℕ.

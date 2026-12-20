@@ -12,7 +12,7 @@ m_min : Xm           :: ["lower bound of the grid of resources"]
 m_max : Xm           :: ["upper bound of the grid of resources"]
 n_c : ℕ              :: ["number of candidate levels of consumption"]
 
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.handler : "cons-port:consumption_search"
 cntn_to_dcsn.grid : !Cartesian(c=(Γ, n_c))
 cntn_to_dcsn.evaluate.method : !Linear

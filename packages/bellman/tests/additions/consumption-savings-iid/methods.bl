@@ -16,8 +16,7 @@
 
 # The settings this file reads, declared with their sets: the bounds are
 # points of ℝ₊, the set the stage gives the savings a, and the count is in ℕ.
-# Their values stand in the settings file of the application,
-# applications/consumption-savings-iid/declaration/settings/cons_savings_iid.yml.
+# Their values stand in the settings file beside this file, settings.yml.
 # The grid of savings is the grid entry policy.grid of the block policy,
 # written in the bracket of the block below.
 n_a : ℕ          :: ["number of points of the savings grid"]

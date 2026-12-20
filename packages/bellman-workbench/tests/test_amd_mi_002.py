@@ -941,7 +941,7 @@ def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_th
             "!tauchen",
             recipe.Place(tenure_methods, "dcsn_to_arvl.value.E_ε.method", 45),
         ),
-        ("policy", "!max", "!max", recipe.Place(tenure_methods, "policy.method", 34)),
+        ("policy", "!argmax", "!argmax", recipe.Place(tenure_methods, "policy.method", 34)),
     ]
     # each row offers the words the package admits at its place, the
     # branching stage's places listed as any stage's (unit L, Task 18)

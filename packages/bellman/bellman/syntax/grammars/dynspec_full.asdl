@@ -87,8 +87,10 @@ module dynspec
                     subject target, classifier* target_types)
         | Complementary(typer declaration, cond bound)   -- a declared multiplier with its
                                                -- clause, μ[>] : ℝ₊ ⟂ a >= 0
-        | Handler(subject subject, string program)  -- (stage) the handler binding of a place,
-                                               -- policy.handler : "cons-port:egm"
+        | Handler(subject subject, string program, keyword* settings)
+                                               -- (stage) the handler binding of a place,
+                                               -- policy.handler : "cons-port:egm", with the
+                                               -- settings the program reads where it names any
 
   subject    = Subject(coordinate* coordinates)
              | Path(segment* segments)             -- (stage) policy.evaluate[V[<]].method

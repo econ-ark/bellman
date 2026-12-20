@@ -57,12 +57,12 @@ This complete stage file is the retirement choice of the retirement application,
 }
 ```
 
-The derivative of the choice value in assets is not written in the stage file. It stands in the stage's methods file, `applications/retirement-choice/declaration/stages/ret_choice/methods.bl`, an **addition** to the stage file: a `.bl` file that opens with `@methods:` and that the package reads with the stage file ([Methodization](04-methodization.md)). Its block `cntn_to_dcsn` names the decision value block of the stage by its id and appends the derivative line to it, and its two file-level entries type the policy builder with the method `!max` and its handler; the whole file, with its comment, is quoted in [the retirement example](../examples/retirement/retirement_choice.md#31-the-choice-between-work-and-retirement) §3.1:
+The derivative of the choice value in assets is not written in the stage file. It stands in the stage's methods file, `applications/retirement-choice/declaration/stages/ret_choice/methods.bl`, an **addition** to the stage file: a `.bl` file that opens with `@methods:` and that the package reads with the stage file ([Methodization](04-methodization.md)). Its block `cntn_to_dcsn` names the decision value block of the stage by its id and appends the derivative line to it, and its two file-level entries type the policy builder with the method `!argmax` and its handler; the whole file, with its comment, is quoted in [the retirement example](../examples/retirement/retirement_choice.md#31-the-choice-between-work-and-retirement) §3.1:
 
 ```bl
 @methods: ret_choice
 
-policy.method : !max
+policy.method : !argmax
 policy.handler : "fues-retirement:dcsn_mover"
 
 [id=cntn_to_dcsn] {
@@ -146,6 +146,6 @@ Whether retirement is absorbing is determined by the subsequent stages and inter
 
 ## 6 Numerical methods
 
-A method is typed at a place of a branching stage as at any other: a builder, a line marked `!node`, or an operator occurrence, each named by its path ([Methodization](04-methodization.md) §2). The methods file of §1 types the policy builder, `policy.method : !max`, with its handler. A method for the maximization alone is typed at its operator instead: `argmax.method`, written at file level, types every `argmax` of the stage, and `policy.choice.argmax.method` the one in the line `choice`. The two are not written together, since both paths reach the same operator and a component is typed once at a place (`component-typed-twice`). A line inside a branch is named under its branch's label, as the line `cash_on_hand` of the branch `keep` in the tenure stage of the durables application is named `dcsn_to_cntn.keep.cash_on_hand`; the branch lines of §1 carry no id and are named by no path. Typing a method at an operator occurrence of a line does not make the line a `!node`.
+A method is typed at a task of a branching stage as at any other: a builder, a line marked `!node`, or an operator occurrence, each named by its path ([Methodization](04-methodization.md) §2). The methods file of §1 types the policy builder, `policy.method : !argmax`, with its handler. A method for the maximization alone is typed at its operator instead: `argmax.method`, written at file level, types every `argmax` of the stage, and `policy.choice.argmax.method` the one in the line `choice`. The two are not written together, since both paths reach the same operator and a component is typed once at a task (`component-typed-twice`). A line inside a branch is named under its branch's label, as the line `cash_on_hand` of the branch `keep` in the tenure stage of the durables application is named `dcsn_to_cntn.keep.cash_on_hand`; the branch lines of §1 carry no id and are named by no path. Typing a method at an operator occurrence of a line does not make the line a `!node`.
 
 Neither the discrete control nor its labels create an `upper_env` equation. If a continuous-choice algorithm generates several candidates per branch, its candidate-selection and interpolation requirements must be stated in that algorithm's mathematical and numerical contracts; see [Methodization](04-methodization.md#8-writing-a-methods-file-for-your-model).

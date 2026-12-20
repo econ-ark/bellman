@@ -41,10 +41,13 @@ SOURCE_SENTENCE = re.compile(r"source `([^`]+)`, `([^`]+)`, line (\d+); ([^;]+)"
 
 
 # the fragments of the methods page that links name: the anchor of each method
-# type, `egm` to `fues`, and the anchors of the first sections, which the page
-# keeps above its headings
+# type, `egm` to `fues`, the anchors of the four former names `vfi`,
+# `time-iteration`, `max` and `discrete-choice`, which stand at the entries of
+# the rows that replaced them, and the anchors of the first sections, which the
+# page keeps above its headings
 PRESERVED_FRAGMENTS = (
-    "egm", "vfi", "time-iteration", "explicit", "linear", "pchip", "closed-form",
+    "egm", "valuemax", "vfi", "euler-root", "time-iteration", "explicit", "linear", "pchip",
+    "closed-form", "argmax",
     "gauss-hermite", "quadrature", "exact", "exact-markov", "markov", "markov-expectation",
     "sum", "tauchen", "deterministic", "histogram", "identity", "monte-carlo", "max",
     "discrete-choice", "golden-section", "scipy-bounded", "root-find", "newton",
@@ -61,7 +64,7 @@ PRESERVED_FRAGMENTS = (
 # `!Points` and `!Fibred` have tests of their own. This table holds the
 # examples that name no setting.
 EXAMPLES_WITHOUT_SETTINGS = {
-    "time-iteration": "cons_savings_iid",
+    "euler-root": "cons_savings_iid",
     "closed-form": "perfect_foresight_explicit",
     "quadrature": "cons_savings_iid",
     "exact": "cons_savings_iid",
@@ -71,8 +74,7 @@ EXAMPLES_WITHOUT_SETTINGS = {
     "sum": "example_shocks",
     "deterministic": "cons_savings_iid",
     "identity": "cons_savings_iid",
-    "max": "cons_savings_iid",
-    "discrete-choice": "cons_savings_iid",
+    "argmax": "cons_savings_iid",
     "scipy-bounded": "cons_savings_iid",
     "root-find": "port",
     "newton": "port",
@@ -85,7 +87,7 @@ EXAMPLES_WITHOUT_SETTINGS = {
 # are restricted, each with its stage
 EXAMPLES_WITH_A_RESTRICTED_SETTING = {
     "egm": "cons_savings_iid",
-    "vfi": "cons_savings_iid",
+    "valuemax": "cons_savings_iid",
     "Linear": "perfect_foresight",
     "pchip": "port",
     "gauss-hermite": "buffer_stock",
@@ -697,10 +699,10 @@ def test_the_example_of_the_fibred_grid_is_configured_on_the_stage_named_grids(
     grid_stage_with_one_addition,
 ):
     """The declaration example of `!Fibred`, typed on the stage `grids` of the
-    fixture `grid_stage_with_one_addition` after `cntn_to_dcsn.method : !vfi`,
+    fixture `grid_stage_with_one_addition` after `cntn_to_dcsn.method : !valuemax`,
     whose grid it writes, is configured with the values of the grid settings of
     that stage; a refusal fails the test."""
     stage = grid_stage_with_one_addition(
-        "cntn_to_dcsn.method : !vfi\n" + GRID_CONSTRUCTORS["Fibred"].text.example + "\n"
+        "cntn_to_dcsn.method : !valuemax\n" + GRID_CONSTRUCTORS["Fibred"].text.example + "\n"
     )
     stage = configure(stage, {"settings": GRID_VALUES})

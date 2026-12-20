@@ -41,13 +41,14 @@ class StageObject:
 
 # The files whose lines the rows quote: the stage file of the perfect
 # foresight application, the gridded methods file beside it, and the stage
-# file of the buffer-stock application, which declares a shock.
+# file of the buffer-stock model with the natural borrowing constraint, which
+# declares a shock.
 _PERFECT_FORESIGHT = (
     "applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight"
 )
 _STAGE_FILE = f"{_PERFECT_FORESIGHT}/perfect_foresight.bl"
 _METHODS_FILE = f"{_PERFECT_FORESIGHT}/methods.egm.bl"
-_BUFFER_STOCK = "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
+_NATURAL = "applications/buffer-stock/declaration/stages/natural/natural.bl"
 
 _SORT = "bellman.native.records:Sort"
 _DEFINITION = "bellman.native.records:Definition"
@@ -73,14 +74,14 @@ OBJECTS = (
     StageObject(
         name="shock",
         denotes=(
-            "A random variable whose law the file states on a line of its own, "
-            "`ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)`; it belongs to no perch."
+            "A random variable whose distribution the file states on a line of its own, "
+            "`ψ ~ TruncatedLogNormal(μ_ψ, s_ψ, ψ_min, ψ_max)`; it belongs to no perch."
         ),
         line="ψ : ℝ₊₊",
-        file=_BUFFER_STOCK,
-        written="`ℝ₊₊`: a set. The law is no part of the type.",
+        file=_NATURAL,
+        written="`ℝ₊₊`: a set. The distribution is no part of the type.",
         record=_SORT,
-        read_by='stage.variables()["buffer_stock:shck:ψ"]',
+        read_by='stage.variables()["natural:shck:ψ"]',
     ),
     StageObject(
         name="parameter",

@@ -315,12 +315,11 @@ def test_prepare_refuses_a_file_outside_the_folder_a_missing_file_and_an_ambiguo
 ):
     """Part 1's three refusals, each with nothing written: a trellis file of
     cons-port that reads the portfolio stage file of portfolio-choice,
-    outside its folder's declaration/, its records naming no addition,
-    which the service does not read yet (decision S7-W5); a recipe that
-    names a calibration file that does not exist is refused with the
-    package's sentence; and a source written without its extension where
-    both its .yml and its .yaml files stand, of which the package reads the
-    first."""
+    outside its folder's declaration/, its records naming no addition; a
+    recipe that names a calibration file that does not exist is refused
+    with the package's sentence; and a source written without its extension
+    where both its .yml and its .yaml files stand, of which the package
+    reads the first."""
     consport = model.open_folder(applications_copy(tmp_path / "corpus"))
     # since the consolidation of 28 October 2026 the folder's trellis files
     # read its own stage files, so the test writes a file of records whose

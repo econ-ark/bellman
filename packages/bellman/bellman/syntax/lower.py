@@ -661,7 +661,9 @@ class ToAst(Transformer):
 
     def binding(self, children):
         """A handler binding, `policy.handler : "cons-port:egm"`: the path of
-        the handler component and the program, the quotes removed."""
+        the handler component and the program, the quotes removed, with the
+        settings written in parentheses after the string, as keywords."""
+        settings = tuple(children[2]) if len(children) > 2 else ()
         subject = self._path_term(children[0])
         written = to_source(subject)
         if subject.segments[-1].name != "handler":
@@ -672,7 +674,7 @@ class ToAst(Transformer):
                 f"write `{written}.handler : {children[1]}` for a handler, or a !-word, "
                 f"`{written} : !<word>`",
             )
-        return Typer(Handler(subject, str(children[1]).strip("\"'")))
+        return Typer(Handler(subject, str(children[1]).strip("\"'"), settings))
 
     def file_binding(self, children):
         return Declare(children[0].typing, self._trailing_annotation(children))
@@ -798,7 +800,7 @@ class ToAst(Transformer):
         if not factors:
             raise _refusal(
                 f"the grid `!Cartesian` of `{written}`{where} names no factor; a grid names "
-                f"at most one factor per coordinate of the function the place holds, and at "
+                f"at most one factor per coordinate of the function the task holds, and at "
                 f"least one",
                 f"write the factors, `{written} : !Cartesian(a=(a_min, a_max, n_a))`",
                 at,

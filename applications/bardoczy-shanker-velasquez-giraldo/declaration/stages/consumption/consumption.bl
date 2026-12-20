@@ -1,0 +1,52 @@
+@stage: consumption
+
+Lab := {1, …, 54}
+Age := {0, …, 74}
+AgeNext := {0, …, 75}
+
+ρ : ℝ
+β : ℝ
+R_t : ℝ
+w_t : ℝ
+τ_t : ℝ
+I_t : ℝ
+z_tab : AgeNext × Lab → ℝ₊₊
+
+𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)
+Γ(x : ℝ₊₊) := (0, x]
+
+[id=arvl_to_dcsn, (s_c : Lab, a_c : ℝ₊, age[>]) : !arvl -> (s_d : Lab, m : ℝ₊₊) : !dcsn] {
+    # from: "Stage `consumption`: arrival holds $(s,a_{-1})$; 
+    # decision holds $s$ and cash on hand $m$; consumption $c$ is chosen; 
+    # continuation holds $(s,a)$ [§ Consumption and saving]."
+    # from: "Current age selects $\psi_j$, $\Pi_j$ and the income schedule [§ Age and the terminal condition]."
+    s_d = s_c
+    m = if age[>] - 1 < 39 then R_t*(a_c + I_t) + (1 - τ_t)*w_t*z_tab[age[>]][s_c] else R_t*(a_c + I_t) + (1 - τ_t)*z_tab[age[>]][s_c]
+}
+
+[id=dcsn_to_cntn, (s_d, m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (s_out : Lab, a_out : ℝ₊) : !cntn] {
+    # from: "Stage `consumption`: arrival holds $(s,a_{-1})$; decision holds $s$ and cash on hand $m$; consumption $c$ is chosen; continuation holds $(s,a)$ [§ Consumption and saving]."
+    # from: "The only control is consumption $c\in(0,m]$ in `consumption`, with saving $a=m-c\geq 0$; the constraint permits $a=0$ [§ Consumption and saving]."
+    s_out = s_d
+    a_out = m - c
+}
+
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age[>] : AgeNext @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !dcsn] {
+    # from: "Here $u(c)=c^{1-\rho}/(1-\rho)$ and $\phi(a)=b(a+\xi)^{1-\rho}/(1-\rho)$ [§ Preferences and numerical information]; $\beta$ applies once between years [§ Consumption and saving]."
+    # from: "`consumption` has no shock: given the aggregate paths, next year's mortality and productivity risk already enter the continuation value [§ Consumption and saving]."
+    # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."
+    V = 𝑢(c) + β*V[>]
+    age = age[>] - 1
+}
+
+[id=dcsn_to_arvl, (V, age) : !dcsn -> (V[<] : ℝ @ !vlu, age) : !arvl] {
+    # from: "Stage `consumption`: arrival holds $(s,a_{-1})$; decision holds $s$ and cash on hand $m$; consumption $c$ is chosen; continuation holds $(s,a)$ [§ Consumption and saving]."
+    # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."
+    V[<] = V
+}
+
+[id=policy, (V[>]) : !cntn -> (c) : !dcsn] {
+    # from: "The only control is consumption $c\in(0,m]$ in `consumption`, with saving $a=m-c\geq 0$; the constraint permits $a=0$ [§ Consumption and saving]."
+    # from: "Here $u(c)=c^{1-\rho}/(1-\rho)$ and $\phi(a)=b(a+\xi)^{1-\rho}/(1-\rho)$ [§ Preferences and numerical information]; $\beta$ applies once between years [§ Consumption and saving]."
+    c = argmax_{cp : Γ(m)}(𝑢(cp) + β*V[>])
+}

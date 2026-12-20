@@ -1,0 +1,22 @@
+# The restrained consumer of Theoretical Foundations of Buffer Stock Saving: its baseline with no unemployment
+# event (p_zero = 0) and the artificial borrowing limit a_Art = 0. The period is a year, and no one dies (ℒ = 1).
+# Each shock is a lognormal that is truncated on both sides, at three standard deviations of its log before
+# truncation, with a standard deviation of its log of 0.1 after truncation and a mean of one. The four numbers of a
+# shock are its location, its scale and its two bounds, as the stage file's TruncatedLogNormal takes them.
+calibration:
+  β: 0.96
+  ℒ: 1.0
+  ϱ: 2.0
+  R: 1.04
+  𝒢: 1.03
+  a_Art: 0.0
+  μ_ψ: -0.004999286685676656
+  s_ψ: 0.10136041976422071
+  ψ_min: 0.7341216370993559
+  ψ_max: 1.3486201688530763
+  μ_θ: -0.004999286685676656
+  s_θ: 0.10136041976422071
+  θ_min: 0.7341216370993559
+  θ_max: 1.3486201688530763
+  p_zero: 0.0
+  ξ_u: 0.0

@@ -88,13 +88,22 @@ Operations
 
 Conditions
   grid:Aggregation  𝑚≻(a) ∈ Xm
-  policy            egm-eligibility: the construction satisfies the declared
-                      line where the continuation value 𝑉≻ is concave and
-                      continuously differentiable above the savings bound,
-                      with a positive right derivative at the bound, finite or
-                      infinite; an infinite derivative gives zero consumption
-                      as the interpolation endpoint, outside a strictly
-                      positive consumption domain   [required]
+  policy            euler-eligibility: the method's equations give the
+                      maximizer of the declared line where the declared
+                      objective is concave and continuously differentiable in
+                      the control inside the set from which the control is
+                      chosen; at a bound of that set the method's equation
+                      holds only with its complementarity condition; in a
+                      consumption and saving stage this is so where the
+                      continuation value 𝑉≻ is concave and continuously
+                      differentiable above the savings bound, with a positive
+                      right derivative at the bound, finite or infinite; where
+                      that derivative is infinite, consumption tends to zero
+                      at the bound, a point outside a strictly positive
+                      consumption domain; where it is finite, the constraint
+                      binds below some level of resources, and the method's
+                      equation holds there only with its complementarity
+                      condition   [required]
 
 Method
   !egm   !Cartesian(a=(a_min, a_max, n_a, !expmult))   "cons-port:egm"  policy

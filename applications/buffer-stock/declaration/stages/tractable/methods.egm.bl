@@ -1,0 +1,18 @@
+@methods: tractable
+
+𝑑𝑢(c : ℝ₊₊) := c^(-ρ)        :: [id=marg_util]
+𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/ρ)   :: [id=inv_marg_util]
+
+[id=policy, policy.method : !egm] {
+    c[>] = 𝑑𝑢𝑖𝑛𝑣(β*D_{a}V[>])       :: [id=InvEuler]
+    m[>] = a + c[>]                 :: [id=endoggrid]
+    c[~] = c[>]                     :: [id=cons_choice]
+}
+
+[id=cntn_to_dcsn] {
+    D_{m}V = 𝑑𝑢(c)   :: [id=marginal]
+}
+
+[id=dcsn_to_arvl] {
+    D_{k}V[<] = (1 - p_unemp)*(R/G_hfix)*G_hfix^(1-ρ)*D_{m}V + p_unemp*κ^(-ρ)*R*𝑑𝑢(R*k)   :: [id=marginal]
+}

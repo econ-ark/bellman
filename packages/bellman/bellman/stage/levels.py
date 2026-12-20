@@ -22,7 +22,7 @@ from bellman.native.records import refuse_at_entry
 from bellman.refusals import ConstructionError
 from bellman.stage.construction import stage_fields
 from bellman.stage.explicit import check_addition, check_explicit, formula_only, method_entry
-from bellman.stage.method_table import is_solution_method
+from bellman.stage.method_table import is_solution_method, row_tag
 from bellman.stage.representations import bound_families
 from bellman.stage.sources import LAYERS
 from bellman.syntax import terms as T
@@ -64,7 +64,7 @@ def construct(cls, term, spans):
     file's tree without those lines, built for that check alone and kept
     nowhere; its lines are then checked as an explicit solution, each
     refusal at the position of the line at fault (`explicit.check_explicit`).
-    A builder whose method is `!egm` or `!time_iteration` and whose rows are
+    A builder whose method is `!egm` or `!euler_root` and whose rows are
     a complete formula-only block is refused under `explicit-solution`,
     naming `!explicit`."""
     files = _files(term, spans)
@@ -93,19 +93,19 @@ def construct(cls, term, spans):
 
 # the solution methods whose lines iterate on a value input, under which a
 # block of explicit formulas alone is the block of `!explicit`
-_ITERATIVE = ("egm", "time-iteration")
+_ITERATIVE = ("egm", "euler-root")
 
 
 def _builder_methods(definitions):
-    """The builders whose method component is `!explicit`, `!egm` or
-    `!time_iteration`, each with the word written there, in table order."""
+    """The builders whose method component names the row `explicit`, `egm`
+    or `euler-root`, each with the word written there, in table order."""
     return {
         str(record.identity.address): record.equations[0].name
         for record in definitions.values()
         if record.kind == "typing"
         and record.identity.field == "method"
         and isinstance(record.equations[0], T.Word)
-        and record.equations[0].name.replace("_", "-") in ("explicit", *_ITERATIVE)
+        and row_tag(record.equations[0].name) in ("explicit", *_ITERATIVE)
         and "." not in str(record.identity.address)
     }
 
@@ -133,7 +133,7 @@ def _rows_of(term, files, block, rows):
 
 
 def _refuse_formula_only(stage, block, word):
-    """The refusal of a builder under `!egm` or `!time_iteration` whose rows
+    """The refusal of a builder under `!egm` or `!euler_root` whose rows
     define every output explicitly and read no value input."""
     refuse_at_entry(
         stage,

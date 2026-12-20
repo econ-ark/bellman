@@ -262,7 +262,7 @@ $$
  M_m(f\circ g)=M_m(f)\circ M_m(g).
 $$
 
-Thus $M_m:\Sigma\to\Sigma_m$ is a functor, since $\Sigma$ is free on its operation symbols: the parameter of a composite parametrized morphism is the concatenation of its parts' parameters, the list of the labels along the path ([Methods](./06-Methods.md) §3). The notation describes a fixed, consistent assignment: if the same represented occurrence is shared, its method is shared; different occurrence-specific choices require distinct occurrences in the source of this map. The union of the stage file with its methods files resolves the operator each entry names before this mathematical assignment is considered ([addition](../wiki/addition.md)); Bellman-SYM's rules for [methodization](../wiki/methodization.md) state the places.
+Thus $M_m:\Sigma\to\Sigma_m$ is a functor, since $\Sigma$ is free on its operation symbols: the parameter of a composite parametrized morphism is the concatenation of its parts' parameters, the list of the labels along the path ([Methods](./06-Methods.md) §3). The notation describes a fixed, consistent assignment: if the same represented occurrence is shared, its method is shared; different occurrence-specific choices require distinct occurrences in the source of this map. The union of the stage file with its methods files resolves the operator each entry names before this mathematical assignment is considered ([addition](../wiki/addition.md)); Bellman-SYM's rules for [methodization](../wiki/methodization.md) state the tasks.
 
 For an expectation occurrence, for example,
 

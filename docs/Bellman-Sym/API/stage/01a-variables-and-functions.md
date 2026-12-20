@@ -25,7 +25,7 @@ topic: [stage-object]
 
 A **perch** is a named node of the stage with an associated information set: the arrival, decision and continuation perches are `stage.arvl`, `stage.dcsn` and `stage.cntn` ([Perch](../../../wiki/perch.md)). A variable is read at its perch by its name: `stage.cntn["V"]` reads the value at the continuation perch, and `stage.dcsn["V"]` the value at the decision perch. Both reads give read-only views. A key may also carry the mark of its perch as the stage file writes the name, so that `stage.cntn["V[>]"]` reads the same variable; these pages write the key without the mark. In a stage file `[>]` marks continuation, `[~]` marks decision and `[<]` marks arrival, and `stage.dcsn["m[~]"]` reads the decision state. A mark is a convention of spelling: the perch at which a name is read states where its variable stands.
 
-The examples read the buffer-stock stage, `applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl`, held under one name by `MakeStage` and bound by its three **layering steps** in their order, parameterization, methodization and settingization ([The layering steps](09-binding-verbs.md)). Each step makes a further **level** of the stage. Every read on `stage` answers the settingized level, the level made last, and the declared level, `stage.declared`, stays as it was elaborated.
+The examples read the buffer-stock stage with the natural borrowing constraint, `applications/buffer-stock/declaration/stages/natural/natural.bl`, held under one name by `MakeStage` and bound by its three **layering steps** in their order, parameterization, methodization and settingization ([The layering steps](09-binding-verbs.md)). The model's files declare no setting, so settingization binds the empty mapping `{}`. Each step makes a further **level** of the stage. Every read on `stage` answers the settingized level, the level made last, and the declared level, `stage.declared`, stays as it was elaborated.
 
 The stage also reads a variable by the name that the stage file writes, mark included, and answers the address that the read at the perch answers: `stage["V[<]"]` equals `stage.arvl["V"]`, and `stage["a"]` reads savings at continuation, which the file writes without a mark. The stage reads every variable by its name with the mark of its own perch as well. Savings stand at continuation, so that `stage["a[>]"]` equals `stage["a"]`, and consumption stands at decision, so that `stage["c[~]"]` equals `stage["c"]`. A name with the mark of another perch is another variable or none: the discounting stage of the portfolio-choice application writes `a` at arrival and `a[>]` at continuation, and each key reads its own variable.
 
@@ -37,10 +37,10 @@ The stage refuses a key that names no variable: a name with the mark of a perch 
 from bellman.stage import MakeStage, load_stage
 
 folder = "applications/buffer-stock/declaration/"
-stage = MakeStage(load_stage(folder + "stages/buffer_stock/buffer_stock.bl"))
-stage.bind(folder + "calibration/buffer_stock.yml")
-stage.bind(folder + "stages/buffer_stock/methods.bl")
-stage.bind(folder + "settings/buffer_stock.yml")
+stage = MakeStage(load_stage(folder + "stages/natural/natural.bl"))
+stage.bind(folder + "calibration/natural.baseline.yml")
+stage.bind(folder + "stages/natural/methods.egm.bl")
+stage.bind({})
 value = stage.cntn["V"]
 print(repr(stage))
 print(type(value).__name__, value == stage.cntn["V[>]"])
@@ -53,16 +53,16 @@ for read in (lambda: stage["c[<]"], lambda: stage.arvl["ψ"]):
 ```
 
 ```text
-MakeStage('buffer_stock', settingized)
+MakeStage('natural', settingized)
 ObjectHandle True
 True True
-stage 'buffer_stock': 'c[<]' names no variable at arrival; 'c' is read at decision as stage["c"], at continuation as stage["c[>]"]; stage.variables() lists every declared name
-stage 'buffer_stock': a variable is read at its own perch by its name, with or without the mark of that perch; 'ψ' names no variable at arrival, whose variables are V, h_min, k; 'ψ' is a shock, which stands at an edge and not at a perch, and is read at the forward builder that draws it, stage.builder["arvl_to_dcsn"].shocks["ψ"]; stage.variables() lists every declared name
+stage 'natural': 'c[<]' names no variable at arrival; 'c' is read at decision as stage["c"], at continuation as stage["c[>]"]; stage.variables() lists every declared name
+stage 'natural': a variable is read at its own perch by its name, with or without the mark of that perch; 'ψ' names no variable at arrival, whose variables are V, h_min, k; 'ψ' is a shock, which stands at an edge and not at a perch, and is read at the forward builder that draws it, stage.builder["arvl_to_dcsn"].shocks["ψ"]; stage.variables() lists every declared name
 ```
 
 Within a perch, a name belongs to a declaration of the stage file or, on the methodized stage, to a name that a line of the methods file writes. Two perches can use one name for different variables: `stage.cntn["V"]` and `stage.dcsn["V"]` are the values at continuation and at decision, which the stage file writes as `V[>]` and `V`. Each function has its own ordered arguments and codomain, and a function attached at one perch can return a value in the state space of another perch. In the mathematical notation, italic letters denote functions and roman letters denote population variables.
 
-In buffer stock, `stage.cntn["h_min"]` reads incoming minimum human wealth, a constant at the continuation perch; `check_inputs` and `supply` take its value under the key `stage.cntn["h_min"].func`. Minimum human wealth at decision equals its continuation input, by the line `h_min = h_min[>]`, and is read as `stage.dcsn["h_min"]`; at arrival it is read as `stage.arvl["h_min"]`. The borrowing bound on savings is −`h_min[>]`, minus incoming minimum human wealth, as the feasible set of consumption `Γ_c(x : Xm) := {c : ℝ₊₊ | c < x + h_min[>]}` of the stage file states.
+In buffer stock, `stage["h_min[>]"]` reads incoming minimum human wealth, a constant at the continuation perch; `check_inputs` and `supply` take its value under the key `stage["h_min[>]"].func`. Minimum human wealth at decision adds the income while unemployed to its continuation input, by the line `h_min = ξ_u + h_min[>]`, and is read as `stage["h_min"]`; at arrival it is read as `stage["h_min[<]"]`. The borrowing bound on savings is −`h_min[>]`, minus incoming minimum human wealth, as the feasible set of consumption `𝒞(x : Xm) := (0, x + h_min[>])` of the stage file states.
 
 `stage.variables()` lists every declared name, the shocks among them, and also the declarations without a wire in an initial diagram, such as a multiplier that a block declares in its body. Use the definitions table for an authored function such as utility and the parameter table for a parameter. [The stage](01-the-stage.md) · [The definitions table](08-definitions.md) · [Parameters and settings](06-par-and-settings.md)
 
@@ -113,9 +113,9 @@ V≻ : Ω → ℝ,  known at the continuation perch
 𝑉≻ : (a : Xa) → ℝ
 V_{\succ} : (a : Xa) \to  \mathbb{R}
 ['a≻']
-buffer_stock:cntn:V
-buffer_stock:var:cntn:V
-buffer_stock:function:cntn:V
+natural:cntn:V
+natural:var:cntn:V
+natural:function:cntn:V
 ```
 
 A state coordinate has no representing function, and `stage.cntn["a"].func` is refused. The perch itself answers the joint law of its states, `stage.cntn.dist`, the measure of the perch. Where a forward builder of the stage writes that measure, its `.math` prints the rule of the push-forward that gives it, here the law of motion at the policy carrying the measure at decision forward; the measure at arrival is an input of the stage and prints no rule. The reading `.dist` of a state is the law of that state alone, the marginal, on its coordinate, of the measure of its perch ([Kinds and sorts](../../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §6). Savings is the one state of the continuation perch, so its law is the whole measure:
@@ -157,7 +157,7 @@ In the buffer-stock stage, the decision state is cash on hand m and the continua
 | `stage.cntn["c"].func` | The endogenous grid method's candidate consumption function 𝑐≻, a function of savings a. |
 | `stage.cntn["m"].func` | The method's map 𝑚≻ from savings to implied decision cash on hand, 𝑚≻(a) = a + 𝑐≻(a). |
 
-Three reads on this page need the methods file, and so the methodized stage: `stage.cntn["c"]` and `stage.cntn["m"]`, which read the names `c[>]` and `m[>]` that the lines of the endogenous grid method write, and `stage.dcsn["V"].d["m"]`, which reads the derivative line `D_{m}V = 𝑑𝑢(c)` that the methods file adds (§3). The stage reads the first two as `stage["c[>]"]` and `stage["m[>]"]`, which differ from the control `stage["c"]` and the decision state `stage["m"]`. On the declared level, `stage.declared`, the first two are refused with a `KeyError`, and the `.math` of the third with an `AttributeError`. The names `c[>]` and `m[>]` are **auxiliary variables**: a line of the methods file defines each, no block header lists it and no declaration introduces it ([Kinds and sorts](../../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §5, Step 2). The methods file introduces `m[>]` on its second line, `m[>] = a + c[>]`, and evaluating 𝑚≻ at a saving gives a value in the decision state space. [Buffer-stock method](../../04-methodization.md)
+Two reads of variables on this page need the methods file, and so the methodized stage: `stage.cntn["c"]` and `stage.cntn["m"]`, which read the names `c[>]` and `m[>]` that the lines of the endogenous grid method write. The stage reads them as `stage["c[>]"]` and `stage["m[>]"]`, which differ from the control `stage["c"]` and the decision state `stage["m"]`. On the declared level, `stage.declared`, both are refused with a `KeyError`. The derivative `stage.dcsn["V"].d["m"]` needs the methodized stage too, since the derivative line `D_{m}V = 𝑑𝑢(c)` that it reads stands in the methods file (§3): on the declared level the read answers the address, and its `.math` is refused, since no line of the stage file states the derivative. The names `c[>]` and `m[>]` are **auxiliary variables**: a line of the methods file defines each, no block header lists it and no declaration introduces it ([Kinds and sorts](../../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §5, Step 2). The methods file introduces `m[>]` on its second line, `m[>] = a + c[>]`, and evaluating 𝑚≻ at a saving gives a value in the decision state space. [Buffer-stock method](../../04-methodization.md)
 
 ```python
 print(stage.cntn["c"].func.math)
@@ -167,10 +167,10 @@ print(stage.dcsn["c"].func.math)
 
 ```text
 𝑐≻ : (a : Xa) → ℝ₊₊
-𝑐≻(a) = (β · D_{a}𝑉≻(a))^(−1/ρ)
+𝑐≻(a) = 𝑑𝑢𝑖𝑛𝑣(β · ℒ · D_{a}𝑉≻(a))
 𝑚≻ : (a : Xa) → Xm
 𝑚≻(a) = a + 𝑐≻(a)
-𝑐∼ : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ Γ_c(m)
+𝑐∼ : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ 𝒞(m)
 𝑐∼(m) = 𝑐≻(a)                                             at m = 𝑚≻(a), a ∈ Xa
 ```
 
@@ -194,7 +194,7 @@ continuation-input: A line reads the derivative D_{a}𝑉≻ of the continuation
   [required]
 ```
 
-`stage.dcsn["V"].d["m"].math.sympy` gives the decision equation with 𝑉∼ differentiated in its own argument m. The arrival equation reads this marginal value at the resources given by the transition, and the factor from differentiating the transition stands in the authored arrival line, `D_{k}V[<] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)`.
+`stage.dcsn["V"].d["m"].math.sympy` gives the decision equation with 𝑉∼ differentiated in its own argument m. The arrival equation reads this marginal value at the resources given by the transition, and the factor from differentiating the transition stands in the authored arrival line, `D_{k}V[<] = E_{ψ,ξ}(R * (𝒢*ψ)^(-ϱ) * D_{m}V)`.
 
 ## 4 Symbolic rules
 
@@ -227,11 +227,11 @@ print(stage.builder["cntn_to_dcsn"].signature().outputs[0].rules[0].sympy)
 
 ```text
 V_succ(a)
-(Eq(V, V_succ*β + u(c)),)
-Eq(V_sim(m), β*V_succ(g(m, c_sim(m))) + u(c_sim(m)))
+(Eq(V, V_succ*(L*β) + u(c)),)
+Eq(V_sim(m), (L*β)*V_succ(g(m, c_sim(m))) + u(c_sim(m)))
 ```
 
-The authored utility function is available as `stage.definitions["buffer_stock:function:𝑢"].sympy[0]`. Where a methods file gives decision value by an explicit expression, as the `!explicit` method of the perfect-foresight application does, the expression is a line of the block `cntn_to_dcsn` of the methodized stage, and its kernel is the aggregator `stage.builder["cntn_to_dcsn"].G`, whose component `G["V"]` is the kernel of the value alone ([A piece](05-piece.md) §2). [The definitions table](08-definitions.md) · [A builder](04-builder.md)
+The authored utility function is available as `stage.definitions["natural:function:𝑢"].sympy[0]`. Where a methods file gives decision value by an explicit expression, as the `!explicit` method of the perfect-foresight application does, the expression is a line of the block `cntn_to_dcsn` of the methodized stage, and its kernel is the aggregator `stage.builder["cntn_to_dcsn"].G`, whose component `G["V"]` is the kernel of the value alone ([A piece](05-piece.md) §2). [The definitions table](08-definitions.md) · [A builder](04-builder.md)
 
 ## 5 Numerical reads
 

@@ -10,7 +10,7 @@
 # resources. The marginal utility and its inverse are defined in closed form,
 # so that nothing is differentiated. In the methodized stage the three lines
 # are lines of the policy block, and the maximization stays in the block as a
-# line marked !doc. Each grid is its own typing entry at its place, the word
+# line marked !doc. Each grid is its own typing entry at its task, the word
 # !expmult its spacing; methods.reference.bl writes the same methods on evenly
 # spaced grids. The block policy restates the signature of the stage's policy
 # builder with the classifiers of its two coordinates.

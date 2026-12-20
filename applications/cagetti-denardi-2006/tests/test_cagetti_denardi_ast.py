@@ -344,7 +344,7 @@ def test_additions_type_every_selection_at_file_level():
     for name in ("worker_ageing", "entrepreneur_ageing", "entrepreneur_death", "retiree_death"):
         assert declared_settings(ADDITIONS[name]) == ["n_a", "a_min", "a_max"], name
         check(typing_lines(ADDITIONS[name]), demographic, f"{name}/methods.bl typing lines")
-    choice = {selection(path("policy", "method"), word("max")),
+    choice = {selection(path("policy", "method"), word("argmax")),
               selection(path("arvl_to_dcsn", "method"), word("identity")),
               selection(path("dcsn_to_cntn", "method"), word("deterministic"))}
     for name in ("young_choice", "old_choice"):
@@ -353,7 +353,7 @@ def test_additions_type_every_selection_at_file_level():
     for name, saving in (("worker", "a_wk_wa"), ("retiree", "a_rt_rd")):
         assert declared_settings(ADDITIONS[name]) == ["n_a", "a_min", "a_max", "tol_v"], name
         check(typing_lines(ADDITIONS[name]), [
-            selection(path("cntn_to_dcsn", "method"), word("vfi", tol="tol_v")),
+            selection(path("cntn_to_dcsn", "method"), word("valuemax", tol="tol_v")),
             selection(path("cntn_to_dcsn", "grid"), asset_grid("m")),
             selection(path("arvl_to_dcsn", "method"), word("deterministic")),
             selection(path("dcsn_to_cntn", "method"), word("histogram")),
@@ -376,7 +376,7 @@ def test_entrepreneur_additions_declare_the_enforcement_settings_and_write_no_en
         lines = typing_lines(items)
         subjects = [[segment.name for segment in line.declaration.subject.segments] for line in lines]
         assert ["policy", "enforcement", "method"] not in subjects, name
-        check(lines[0], selection(path("cntn_to_dcsn", "method"), word("vfi", tol="tol_v")),
+        check(lines[0], selection(path("cntn_to_dcsn", "method"), word("valuemax", tol="tol_v")),
               f"{name}/methods.bl lines[0]")
         check(lines[1].declaration.classifiers[0],
               Grid(Cartesian(factors=(

@@ -245,15 +245,15 @@ def test_the_legend_of_a_trellis_lists_each_place_of_a_bound_method_once(conspor
         ("builder's output", "output"),
     ]
     # each word at the place the stage's addition types it (specification
-    # 0.7), the portfolio stage solved by time iteration on its policy
+    # 0.7), the portfolio stage solved by `!euler_root` on its policy
     places = [entry.text for entry in groups["methods"]]
     assert sorted(places) == [
         "!Linear  cons/cntn_to_dcsn:Evaluation",
         "!Linear  port/cntn_to_dcsn:Evaluation",
         "!egm  cons/policy",
+        "!euler_root  port/policy",
         "!gauss_hermite  port/cntn_to_dcsn.value:Expectation:1",
         "!gauss_hermite  port/policy.euler:Expectation:1",
-        "!time_iteration  port/policy",
     ]
     # the graph's `method` rows, of its nodes and of its layers, are six
     # times as many: each period holds every place once
@@ -1911,7 +1911,7 @@ def test_b_the_name_view_marks_one_declaration_and_names_the_file_that_sets_the_
     line, though its path may. The boxes `μ_ξ` lists stand under the label
     `boxes depending on μ_ξ` (unit K, Task 6), each of its two terms
     carrying its definition."""
-    path = "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
+    path = "packages/bellman/tests/fixtures/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
     text = (ROOT / path).read_text(encoding="utf-8")
     stage = model.elaborate_buffer(text, path).stage
     report = model.name_report(stage, model.collection(stage), text, "μ_ξ")

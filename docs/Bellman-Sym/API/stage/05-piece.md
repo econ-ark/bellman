@@ -62,7 +62,7 @@ Definitions referenced
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
-A card has its title over a heavy line; then its sections, each opening with its heading at the left margin, its content two columns in and a blank line between two sections; then a light line, the sections `Source` and `Definitions referenced`, and a heavy line that closes it. No line passes column 78, and a section with nothing to print is not printed. An operation's card has, in this order: `Signature`, its input wires under `in` and its output wires under `out`, each with its type, and a short line between the two; `Where`, the local names its rules use, each stated once: the law of motion at the policy where the operation reads one, with its type and its rule at a point, the law of motion read at one label of a branching block, the outputs of a law named by their coordinates, and the set of admitted pairs of a block that declares a multiplier ([Constraints](../../10-constraints.md) §4.2); `Rule`, the rule the operation applies; `Conditions`, the memberships the rule needs that the construction has not established; on the methodized stage, `Method`, the method bound within the piece with its handler and, at the right margin, the place it is bound at, and `Options`, the method's options with the values of the settings they name; `Source`, which names the file once and gives each line the operation realizes, as the author wrote it, after its line number, with a section for each file where the lines stand in the stage file and its methods file; and `Definitions referenced`, the key of each declared name the card writes, followed by the file and the line where the methods file defines the name. A line of the file stands once on a card, under `Source`, and what it denotes stands in the sections above; the identity of a wire is on the record and in no column of the card.
+A card has its title over a heavy line; then its sections, each opening with its heading at the left margin, its content two columns in and a blank line between two sections; then a light line, the sections `Source` and `Definitions referenced`, and a heavy line that closes it. No line passes column 78, and a section with nothing to print is not printed. An operation's card has, in this order: `Signature`, its input wires under `in` and its output wires under `out`, each with its type, and a short line between the two; `Where`, the local names its rules use, each stated once: the law of motion at the policy where the operation reads one, with its type and its rule at a point, the law of motion read at one label of a branching block, the outputs of a law named by their coordinates, and the set of admitted pairs of a block that declares a multiplier ([Constraints](../../10-constraints.md) §4.2); `Rule`, the rule the operation applies; `Conditions`, the memberships the rule needs that the construction has not established; on the methodized stage, `Method`, the method bound within the piece with its handler and, at the right margin, the task it is bound at, and `Options`, the method's options with the values of the settings they name; `Source`, which names the file once and gives each line the operation realizes, as the author wrote it, after its line number, with a section for each file where the lines stand in the stage file and its methods file; and `Definitions referenced`, the key of each declared name the card writes, followed by the file and the line where the methods file defines the name. A line of the file stands once on a card, under `Source`, and what it denotes stands in the sections above; the identity of a wire is on the record and in no column of the card.
 
 Read along the wires of the decision builder: the continuation value 𝑉≻ is a function of savings `a`; the pullback composes it with the law of motion, so that 𝑉≻ ∘ 𝑔≻ is a function of `(m_d, c)`; the aggregation applies 𝐺; the policy indexes the pullback, the aggregation or the conditional distribution in which it occurs; and the evaluation returns 𝑉∼ under its variable name as a function of `m_d` alone, with the derivative that the line `cntn_to_dcsn.marginal` states, `D_{m_d}𝑉∼(m_d) = 𝑑𝑢(𝑐∼(m_d))`, recorded beside it.
 
@@ -130,13 +130,13 @@ A **kernel** is the pointwise function that one operation applies: the law of mo
 | `stage.dcsn["V"].d["m"].kernel` | the kernel of the derivative line that states this derivative |
 | `stage.builder["cntn_to_dcsn"].kernels()["Aggregation"]` | the kernel of one operation, read from the record of the kernels of its builder ([A builder](04-builder.md) §5) |
 
-A forward builder has no `.G`, a backward builder no `.g`, and each refusal names the read to write. The policy builder applies several kernels and has no aggregation of its own, so its `.G` is refused with the keys of its kernels. The listings of this section read the buffer-stock stage, `applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl`, under the name `bs`, parameterized and methodized: its decision builder writes two outputs, the value and minimum human wealth, and its methods file adds a derivative line.
+A forward builder has no `.G`, a backward builder no `.g`, and each refusal names the read to write. The policy builder applies several kernels and has no aggregation of its own, so its `.G` is refused with the keys of its kernels. The listings of this section read the buffer-stock stage with the natural borrowing constraint, `applications/buffer-stock/declaration/stages/natural/natural.bl`, under the name `bs`, parameterized and methodized: its decision builder writes two outputs, the value and minimum human wealth, and its block states the derivative of the value in a line of its own.
 
 ```python
 folder = "applications/buffer-stock/declaration/"
-bs = MakeStage(load_stage(folder + "stages/buffer_stock/buffer_stock.bl"))
-bs.bind(folder + "calibration/buffer_stock.yml")
-bs.bind(folder + "stages/buffer_stock/methods.bl")
+bs = MakeStage(load_stage(folder + "stages/natural/natural.bl"))
+bs.bind(folder + "calibration/natural.baseline.yml")
+bs.bind(folder + "stages/natural/methods.egm.bl")
 G = bs.builder["cntn_to_dcsn"].G
 print(G.name)
 print(G.math)
@@ -148,15 +148,15 @@ print(G == bs.dcsn.builder.bwd["aggregation"].kernel == bs.builder["cntn_to_dcsn
 
 ```text
 𝐺≻
-𝐺≻ : (V≻ : ℝ, h_min≻ : ℝ₊, m : Xm, c : ℝ₊₊) → ℝ × ℝ₊,  c ∈ Γ_c(m)
-(V∼, h_min∼) = 𝐺≻(V≻, h_min≻, m, c) = (𝑢(c) + β · V≻, h_min≻)
+𝐺≻ : (V≻ : ℝ, h_min≻ : ℝ₊, m : Xm, c : ℝ₊₊) → ℝ × ℝ₊,  c ∈ 𝒞(m)
+(V∼, h_min∼) = 𝐺≻(V≻, h_min≻, m, c) = (𝑢(c) + β · ℒ · V≻, ξ_u + h_min≻)
 ('V≻', 'h_min≻', 'm', 'c') ('V∼', 'h_min∼')
-('β', 'ρ') (0.96, 2.0)
-['buffer_stock:G:cntn_to_dcsn', 'cntn_to_dcsn.value', 'cntn_to_dcsn.minimum_human_wealth']
+('β', 'ℒ', 'ϱ', 'ξ_u') (0.96, 1.0, 2.0, 0.0)
+['natural:G:cntn_to_dcsn', 'cntn_to_dcsn.value', 'cntn_to_dcsn.minimum_human_wealth']
 True
 ```
 
-`.name` is the printed name of the kernel: the letter of its family, `𝑔` or `𝐺`, and the mark of its edge, `≻` for the edge between decision and continuation. The aggregation of a value builder itself takes no subscript, and every other kernel takes as its subscript the place of its operation below the value builder of its edge: the integrand of the line `value` of the arrival builder is `𝐺_value:1≺`, the aggregation of a node `risk_ce` is `𝐺_risk_ce≻`, and a kernel of the policy builder is `𝐺_policy.InvEuler≻`. The operations that apply one law of motion share its name, and no two other kernels of one stage print under one name. Where every output has a declared set, `.math` prints two lines: the signature, which names each argument in its declared set and gives the constraint of the control, and the rule, which writes the outputs on its left. Where an output has no declared set, `.math` prints one line, the rule followed by the sets of the arguments, `D_{m}V∼ = 𝐺_marginal≻(c) = 𝑑𝑢(c),  c ∈ ℝ₊₊`. An output that the stage names nowhere, the result of an integrand or the objective of a policy, is named by its printed expression, and the rule then has no left side: `𝐺_value:1≺(V∼, k, ψ, ξ) = (Γ · ψ)^(1 − ρ) · V∼`. A coordinate, a state, a control or a shock, is written bare, `m` and `c`; a value carries the mark of its perch, `V≻` for the continuation value the aggregator reads and `V∼` for the decision value it writes, and so does a kept constant, `age≻` for `age[>]`, in the law of motion as in the aggregator. `.arguments` and `.outputs` hold these names in order, `.sort` holds the same arguments and outputs each with the term of its declared set, `.parameters` the parameters the kernel reads with their values under `.parameter_values`, and `.origins` the records of the definitions table the kernel is read from, with the record of each line for an aggregation of several lines ([The definitions table](08-definitions.md)). The last line of the listing compares three reads of the aggregator, and they answer one record.
+`.name` is the printed name of the kernel: the letter of its family, `𝑔` or `𝐺`, and the mark of its edge, `≻` for the edge between decision and continuation. The aggregation of a value builder itself takes no subscript, and every other kernel takes as its subscript the place of its operation below the value builder of its edge: the integrand of the line `value` of the arrival builder is `𝐺_value:1≺`, the aggregation of a node `risk_ce` is `𝐺_risk_ce≻`, and a kernel of the policy builder is `𝐺_policy.InvEuler≻`. The operations that apply one law of motion share its name, and no two other kernels of one stage print under one name. Where every output has a declared set, `.math` prints two lines: the signature, which names each argument in its declared set and gives the constraint of the control, and the rule, which writes the outputs on its left. Where an output has no declared set, `.math` prints one line, the rule followed by the sets of the arguments, `D_{m}V∼ = 𝐺_marginal≻(c) = 𝑑𝑢(c),  c ∈ ℝ₊₊`. An output that the stage names nowhere, the result of an integrand or the objective of a policy, is named by its printed expression, and the rule then has no left side: `𝐺_value:1≺(V∼, k, ψ, ξ) = (𝒢 · ψ)^(1 − ϱ) · V∼`. A coordinate, a state, a control or a shock, is written bare, `m` and `c`; a value carries the mark of its perch, `V≻` for the continuation value the aggregator reads and `V∼` for the decision value it writes, and so does a kept constant, `age≻` for `age[>]`, in the law of motion as in the aggregator. `.arguments` and `.outputs` hold these names in order, `.sort` holds the same arguments and outputs each with the term of its declared set, `.parameters` the parameters the kernel reads with their values under `.parameter_values`, and `.origins` the records of the definitions table the kernel is read from, with the record of each line for an aggregation of several lines ([The definitions table](08-definitions.md)). The last line of the listing compares three reads of the aggregator, and they answer one record.
 
 `.func` evaluates the kernel at the calibration of the stage. It takes the arguments in the order of `.arguments`, or by name, and takes the value of each parameter from the calibration; a keyword named for a parameter gives that parameter another value. Given numbers it answers a number, or a tuple of numbers where the kernel has several outputs, and given NumPy arrays it answers arrays. `K["V"]` is the **component** of one output, the kernel of that output alone, which lists only the arguments its output reads:
 
@@ -171,17 +171,17 @@ print(G["V"].func(V=10.0, c=0.5))
 ```
 
 ```text
-𝑔≻ : (m : Xm, c : ℝ₊₊) → Xa,  c ∈ Γ_c(m)
+𝑔≻ : (m : Xm, c : ℝ₊₊) → Xa,  c ∈ 𝒞(m)
 a = 𝑔≻(m, c) = m − c
 1.5
 (7.6, 0.0)
 (7.0, 0.0)
 𝐺≻ : (V≻ : ℝ, c : ℝ₊₊) → ℝ
-V∼ = 𝐺≻(V≻, c) = 𝑢(c) + β · V≻
+V∼ = 𝐺≻(V≻, c) = 𝑢(c) + β · ℒ · V≻
 7.6
 ```
 
-`g.func(2.0, 0.5)` evaluates the law of motion at `m = 2` and `c = 0.5` and returns the saving. `G.func(10.0, 0.0, 2.0, 0.5)` evaluates the aggregator at the continuation value 10, minimum human wealth 0, `m = 2` and `c = 0.5`, with `β = 0.96` and `ρ = 2` from the calibration: the decision value is `𝑢(0.5) + 0.96 · 10 = −2 + 9.6 = 7.6`, and minimum human wealth passes through unchanged; with `β = 0.9` the decision value is `7.0`. A name in a call is matched as a key at a perch is matched: the printed name `V≻`, the written name `V[>]`, and the bare name `V` where one argument alone carries that name. A call by name may leave out an argument that no output reads. A call is refused where a name matches no argument and no parameter, and where a parameter has no value and the call gives none, as on a stage without a calibration, whose `.parameter_values` is `None`.
+`g.func(2.0, 0.5)` evaluates the law of motion at `m = 2` and `c = 0.5` and returns the saving. `G.func(10.0, 0.0, 2.0, 0.5)` evaluates the aggregator at the continuation value 10, minimum human wealth 0, `m = 2` and `c = 0.5`, with `β = 0.96`, `ℒ = 1`, `ϱ = 2` and `ξ_u = 0` from the calibration: the decision value is `𝑢(0.5) + 0.96 · 1 · 10 = −2 + 9.6 = 7.6`, and minimum human wealth adds `ξ_u = 0` to its incoming value; with `β = 0.9` the decision value is `7.0`. A name in a call is matched as a key at a perch is matched: the printed name `V≻`, the written name `V[>]`, and the bare name `V` where one argument alone carries that name. A call by name may leave out an argument that no output reads. A call is refused where a name matches no argument and no parameter, and where a parameter has no value and the call gives none, as on a stage without a calibration, whose `.parameter_values` is `None`.
 
 `.func.compiled` is the plain Python function behind `.func`, attached to no stage, whose arguments are the kernel's own, in the printed order, followed by each parameter the kernel reads, in the order of the declarations. A [derived parameter](../../../wiki/parameters.md) is no argument, since the function assigns it from its definition, and the declared parameters that definition reads are arguments in its place. `.python` holds the source text of that function, which the package executes in a namespace holding NumPy alone:
 
@@ -193,19 +193,19 @@ print(G.python)
 ```
 
 ```text
-(V_cntn, h_min_cntn, m, c, β, ρ)
-# bellman kernel of buffer_stock, cntn_to_dcsn:Aggregation; buffer_stock.bl sha256 ddbdef784b4e6101cf7040917310e7714273cc1e975e6a903a0d72011f4fcb2e; bellman 0.1.7
-# 𝐺 of cntn_to_dcsn: 𝐺≻(V≻, h_min≻, m, c) = (𝑢(c) + β*V≻, h_min≻)
+(V_cntn, h_min_cntn, m, c, β, L, ρ, ξ_u)
+# bellman kernel of natural, cntn_to_dcsn:Aggregation; natural.bl sha256 7f88cbea55a1a37d6be6630e8777ea9cf3cf8e8ae00080d5c6e56a0c13f2bdfc; bellman 0.1.7
+# 𝐺 of cntn_to_dcsn: 𝐺≻(V≻, h_min≻, m, c) = (𝑢(c) + β*ℒ*V≻, ξ_u + h_min≻)
 # outputs (V∼, h_min∼); unused m; V∼ reads V≻, c; h_min∼ reads h_min≻
-# parameters: β ∈ (0, 1); ρ ∈ (1, inf)
-# names: V_cntn is V≻; h_min_cntn is h_min≻; u is 𝑢; V_dcsn is the output V∼; h_min_dcsn is the output h_min∼
+# parameters: β ∈ ℝ₊₊; ℒ ∈ (0, 1]; ϱ ∈ (1, inf); ξ_u ∈ ℝ₊ @ [0, ξ_u_sup)
+# names: V_cntn is V≻; h_min_cntn is h_min≻; L is ℒ; ρ is ϱ; u is 𝑢; V_dcsn is the output V∼; h_min_dcsn is the output h_min∼
 import numpy as np
 
-def G_cntn(V_cntn, h_min_cntn, m, c, β, ρ):
+def G_cntn(V_cntn, h_min_cntn, m, c, β, L, ρ, ξ_u):
     def u(c):
         return c**(1 - ρ)/(1 - ρ)
-    V_dcsn = u(c) + β*V_cntn
-    h_min_dcsn = h_min_cntn
+    V_dcsn = u(c) + β*L*V_cntn
+    h_min_dcsn = ξ_u + h_min_cntn
     return V_dcsn, h_min_dcsn
 
 ```
@@ -317,6 +317,6 @@ On a [branching stage](../../05-branching.md) the continuation state space is th
 
 ## 7 Handlers of an operation
 
-An operation's `handlers()` answers the handler entry at its place, or the entry at the line or builder around it. A **handler** computes its whole operator, including the operations inside it ([Handlers](../../04a-handlers.md)). For the portfolio stage of cons-port, the expectation `stage.builder["policy"]["euler:Expectation:1"].handlers()` therefore answers the entry at `policy`, whose program is `cons-port:share_search`.
+An operation's `handlers()` answers the handler entry at its task, or the entry at the line or builder around it. A **handler** computes its whole operator, including the operations inside it ([Handlers](../../04a-handlers.md)). For the portfolio stage of cons-port, the expectation `stage.builder["policy"]["euler:Expectation:1"].handlers()` therefore answers the entry at `policy`, whose program is `cons-port:share_search`.
 
-The answer is a `Rows` listing with columns `place` and `handler`, and an empty listing prints `none`. One operation may realize two authored lines with different handlers; its answer then holds both entries. An Evaluation storing several objects may likewise answer several entries, one for each separately named object. The listing preserves the place where each handler was written. `methods` continues to answer only the components typed at the operation, so an inherited handler appears in `handlers()` without changing those components.
+The answer is a `Rows` listing with columns `task` and `handler`, and an empty listing prints `none`. One operation may realize two authored lines with different handlers; its answer then holds both entries. An Evaluation storing several objects may likewise answer several entries, one for each separately named object. The listing preserves the task where each handler was written. `methods` continues to answer only the components typed at the operation, so an inherited handler appears in `handlers()` without changing those components.

@@ -1,0 +1,9 @@
+# The benchmark of A Tractable Model of Buffer Stock Saving, which its figures use: a probability of becoming
+# unemployed of 0.005, a time preference rate of 0.10, so that β = 1/1.10, an interest factor of 1.03, a growth
+# factor of wages of 1 and a relative risk aversion of 2.
+calibration:
+  β: 0.9090909090909091
+  ρ: 2.0
+  R: 1.03
+  G: 1.0
+  p_unemp: 0.005

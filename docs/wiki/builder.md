@@ -170,9 +170,9 @@ grains.
 
 A builder is not its block, which is text; not a stage, which composes
 the builders of its edges; and not a numerical routine. A method attaches to
-a place, and a place may be a declared function, an evaluated output, a builder or an operator
-occurrence, but attaching one neither supplies a routine nor runs it
-([[methodization]]). The [[bellman_operator|Bellman operator]] of a stage is
+a [[task]], such as computing a builder’s result or storing a function.
+A single operator can require several tasks. Attaching a method leaves
+execution to the solver ([[methodization]]). The [[bellman_operator|Bellman operator]] of a stage is
 the composite $\mathbb T$, not any one of its builders.
 
 ## Its kernels
@@ -182,7 +182,7 @@ operation in the order of application, with the plain Python function its
 [[operator#Kernels|kernel]] compiles to, or its printed relation where its rule is no explicit
 function, the names of the function's arguments and outputs, the
 parameters with the values the [[calibration]] binds, and, once the [[settings]]
-are bound, the [[grid]] of each place within the builder that types one,
+are bound, the [[grid]] of each task within the builder that types one,
 constructed at their values. A numerical operator is
 constructed from such records without access to the stage
 ([A builder](../Bellman-Sym/API/stage/04-builder.md) §5).

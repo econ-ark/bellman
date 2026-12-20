@@ -6,7 +6,7 @@
 # decision value from the former block file marginals_tenure.bl; the linear
 # representation of the
 # decision value on the grid of assets and housing, named at the value's
-# Evaluation, the one place the YAML names; Tauchen's chain at the expectation
+# Evaluation, the one task the YAML names; Tauchen's chain at the expectation
 # over the innovation to log income, in place of the declared normal law; and
 # the Monte Carlo draw of the innovation on the arrival edge. The stage branches
 # dcsn_to_cntn over d; no entry names a branch, so the addition writes no nested
@@ -31,7 +31,7 @@ tauchen_min_prob : (0,1)                  :: ["floor on the transition probabili
 n_sim : ℕ                                 :: ["number of simulated households"]
 sim_seed : ℕ                              :: ["seed of the simulation"]
 
-policy.method : !max(tie_break=tie_break)    # no form in §4: handler: fues-durables:make_tenure_ops; tie_break, a setting beyond the catalogue row
+policy.method : !argmax(tie_break=tie_break)    # no form in §4: handler: fues-durables:make_tenure_ops; tie_break, a setting beyond the catalogue row
 policy.handler : "fues-durables:make_tenure_ops"
 
 [id=cntn_to_dcsn

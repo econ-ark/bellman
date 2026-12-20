@@ -9,7 +9,13 @@ from dataclasses import FrozenInstanceError
 from types import SimpleNamespace
 
 import pytest
-from application_files import COPIED_FILES_FOLDER, CORPUS, ROOT, stage_file_id
+from application_files import (
+    BUFFER_STOCK_FILE,
+    COPIED_FILES_FOLDER,
+    CORPUS,
+    ROOT,
+    stage_file_id,
+)
 from discopy.frobenius import Box, Bubble, Hypergraph, Spider, Ty
 from snapshot.record import ELABORATED_FILES
 from stage_builders import stage_from_file, stage_from_text
@@ -54,7 +60,7 @@ def test_forward_readings_use_the_coordinates_of_each_operation(buffer_stock):
     ("path", "read"),
     [
         pytest.param(
-            "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl",
+            BUFFER_STOCK_FILE,
             "in   (k≺, ψ, ξ)",
             id="a state and two shocks",
         ),

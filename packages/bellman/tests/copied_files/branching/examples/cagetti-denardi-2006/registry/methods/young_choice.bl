@@ -10,4 +10,4 @@
 
 arvl_to_dcsn.method : !identity
 dcsn_to_cntn.method : !deterministic        # the method of a block whose body is two branches with labels
-policy.method : !max
+policy.method : !argmax

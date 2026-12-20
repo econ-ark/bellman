@@ -158,7 +158,7 @@ The formula by cases adds a constructor; the grid sum below adds another. A meth
 > subject    += Path(segment* segments)                         -- (stage) the path of a component
 > segment     = Segment(identifier name, selector* selectors)   -- (stage) a name with its selectors
 > selector   += Term(expr at)                                   -- (stage) a term as a selector
-> typer      += Handler(subject subject, string program)        -- (stage) the handler binding
+> typer      += Handler(subject subject, string program, keyword* settings)  -- (stage) the handler binding, with its settings
 > classifier += Method(word m)                                  -- (stage) the method component
 > classifier += Grid(grid g)                                    -- (stage) the grid component
 > grid        = Cartesian(factor* factors, identifier* require) -- (stage) at most one factor per coordinate
@@ -175,7 +175,7 @@ The formula by cases adds a constructor; the grid sum below adds another. A meth
 > - A path has at least one segment and ends in `method`, `grid` or `handler`. Each keyword occurs once in its word.
 > - Method arguments use `Name`, `Literal`, `Quoted`, `Values` or `Nested`; binding refuses a number at any depth and requires each bare name to be a declared setting.
 > - A `Cartesian` grid has at least one factor and no repeated coordinate. Factor order carries no meaning.
-> - A factor's scalar argument is a setting name or a sum or difference of one supplied scalar continuation constant and one declared scalar setting, in the written order, as in `extra_grid - h_min[>]`. The constant must be an external continuation input listed in the block that owns the place. The grammar also parses numbers, which binding refuses. Counts and bounds retain their numerical requirements.
+> - A factor's scalar argument is a setting name or a sum or difference of one supplied scalar continuation constant and one declared scalar setting, in the written order, as in `extra_grid - h_min[>]`. The constant must be an external continuation input listed in the block that owns the task. The grammar also parses numbers, which binding refuses. Counts and bounds retain their numerical requirements.
 > - A spacing is a word with optional keyword arguments. A `PointGrid` without `nodes` is the empty grid.
 > - `require` lists predicate words, singly or in a tuple, without arguments and in written order. In `Cartesian`, a `require=` value of another shape is a factor for a coordinate named `require`.
 >
@@ -183,7 +183,7 @@ The formula by cases adds a constructor; the grid sum below adds another. A meth
 >
 > **Head.** Inside a header, an entry is one entry of the block's annotation, whatever group it is written in; at file level it is a declaration whose subject is a dotted path. The `!` marks a word, the dot joins the segments of a path, `=` joins a keyword to its value, and a quoted string names a handler.
 >
-> **Denotes.** The method and the grid are the classifier components of the operator's signature, read by the numerical semantics and by nothing in the exact semantics; the handler is a binding beside the term. A grid denotes a finite set of points of the domain of its place: for `Cartesian`, the product of one node set per coordinate; for `PointGrid`, the finite support of the declared points, empty when none are named; for `Fibred`, the pairs of each base state with the grid points of the control's feasible set at that state. A predicate word of `require` is a condition on that set and no component of the signature. [Methods](./06-Methods.md) gives the account, the grid in §5.
+> **Denotes.** The method and the grid are the classifier components of the operator's signature, read by the numerical semantics and by nothing in the exact semantics; the handler is a binding beside the term. A grid denotes a finite set of points of the domain of its task: for `Cartesian`, the product of one node set per coordinate; for `PointGrid`, the finite support of the declared points, empty when none are named; for `Fibred`, the pairs of each base state with the grid points of the control's feasible set at that state. A predicate word of `require` is a condition on that set and no component of the signature. [Methods](./06-Methods.md) gives the account, the grid in §5.
 >
 > **Status.** The grammar parses these entries and lowers them to the constructors above. A grid is one outer grid word, `!Cartesian`, `!Points` or `!Fibred`; the words `!TensorUnion`, `!Image` and `!Smolyak` are reserved by name for grids that are not built, and the loading code refuses them, as it refuses any other word. Which words are admitted at which operator, at which places each grid word may stand, which keywords each reads, whether a factor's name is a node set or an expectation operator, whether the `base` of `!Fibred` is `!Points` or a `!Cartesian` term without feasible-control factors and its `fibre` a `!Cartesian` term of feasible-control factors, and whether each predicate word is known and consistent with the others are judged when the entries bind, not by this grammar box.
 

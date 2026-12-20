@@ -498,7 +498,7 @@ def test_savings_grid_includes_the_zero_consumption_limit():
         record, "grid:Aggregation", **{"a": 0.0, "W≻": -1.0, "D_{a}W≻": math.inf}
     )
     assert values == {"c≻": 0.0, "m≻": 0.0}
-    (condition,) = (item for item in stage.obligations() if item.condition == "egm-eligibility")
+    (condition,) = (item for item in stage.obligations() if item.condition == "euler-eligibility")
     assert re.search(r"\binfinite\b|\+∞|∞\]", condition.explanation)
 
 

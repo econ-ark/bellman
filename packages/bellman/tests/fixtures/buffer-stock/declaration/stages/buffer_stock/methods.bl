@@ -1,0 +1,18 @@
+@methods: buffer_stock
+# The buffer-stock stage solved by the endogenous grid method, an addition
+# to buffer_stock.bl, the stage file beside this one. The method stands on
+# the policy builder; its three lines, the inverted Euler equation, the
+# inverted law of motion and the identification of the chosen consumption
+# with the candidate, stand in place of the maximization when the stage is
+# solved, and the maximization remains the stage's statement of the choice.
+# The derivative lines that the method reads, the envelope condition of the
+# decision value and the derivative of the arrival value, stand in the stage
+# file, since every method that works from the Euler equation reads them.
+# The file names no grid, no numerical technique and no setting: those are
+# the choices of the program that solves the stage.
+
+[id=policy, policy.method : !egm] {
+    c[>] = (β*D_{a}V[>])^(-1/ρ)       :: [id=InvEuler]
+    m[>] = a + c[>]                 :: [id=g_cntn_to_dcsn]
+    c[~] = c[>]                     :: [id=cons_choice]
+}

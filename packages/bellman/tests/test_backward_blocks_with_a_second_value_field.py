@@ -20,6 +20,7 @@ BUFFER_STOCK_VALUE_BLOCK = (
     "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn"
     " -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n"
     "    V = 𝑢(c) + β*V[>]               :: [id=value]\n"
+    "    D_{m}V = 𝑑𝑢(c)                  :: [id=marginal]\n"
     "    h_min = h_min[>]                 :: [id=minimum_human_wealth]\n"
     "}"
 )
@@ -29,6 +30,7 @@ BUFFER_STOCK_ARRIVAL_BLOCK = (
     "[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst)"
     " : !arvl] {\n"
     "    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)     :: [id=value]\n"
+    "    D_{k}V[<] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)    :: [id=marginal]\n"
     "    h_min[<] = if σ_ψ > 0 then 0 else Γ*h_min/R :: [id=borrowing_bound]\n"
     "}"
 )

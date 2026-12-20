@@ -112,7 +112,7 @@ HANDLER_METHODS = {
         "@methods: cons\n"
         "n_points : ℕ\nm_min : ℝ₊\nm_max : ℝ₊\n"
         "cntn_to_dcsn.evaluate.method : !Linear\n"
-        'cntn_to_dcsn.evaluate.handler : "test:interpolate"\n'
+        'cntn_to_dcsn.evaluate.handler : "test:interpolate"(points=n_points)\n'
         "cntn_to_dcsn.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_points))\n"
     ),
     "origin": "cons.methods.bl",
@@ -558,6 +558,7 @@ def test_the_encoding_writes_the_components_typed_at_a_place_under_its_bindings(
     assert components["grid"]["__class__"] == "Cartesian"
     assert [factor["coordinate"] for factor in components["grid"]["factors"]] == ["m_d"]
     assert components["handler"] == "test:interpolate"
+    assert components["handler_settings"] == {"points": "n_points"}
 
 
 def test_the_box_of_a_builder_holds_the_components_that_the_bindings_write_at_its_place(
@@ -750,6 +751,36 @@ def test_the_schema_lists_the_fields_of_each_constructor_of_the_terms_in_order(
         for constructor in term_constructors
         if schema["x-constructors"].get(f"terms.{constructor.__name__}")
         != [field.name for field in fields(constructor)]
+    ] == []
+
+
+# what the encoding of a record writes beside the fields of its class, and
+# what it leaves out of them: the four properties of a condition, and the
+# names of the laws a rule holds, which are display text
+WRITTEN_BESIDE_THE_FIELDS = {
+    "records.Condition": ("named_identities", "predicate", "purpose", "family")
+}
+LEFT_OUT_OF_THE_FIELDS = {"records.Rule": ("laws",)}
+
+
+def test_the_schema_lists_the_fields_that_the_encoding_writes_of_each_record_in_order(schema):
+    records = {
+        kind: kind_class
+        for kind_class, kind in KINDS.items()
+        if not kind.startswith("terms.") and is_dataclass(kind_class)
+    }
+    # a guard that the records were found
+    assert len(records) > 40
+    assert [
+        kind
+        for kind, kind_class in records.items()
+        if schema["x-constructors"].get(kind)
+        != [
+            field.name
+            for field in fields(kind_class)
+            if field.name not in LEFT_OUT_OF_THE_FIELDS.get(kind, ())
+        ]
+        + list(WRITTEN_BESIDE_THE_FIELDS.get(kind, ()))
     ] == []
 
 

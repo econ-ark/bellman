@@ -69,7 +69,7 @@ SA_SAVINGS_PATH = (
 )
 # the stage whose distributions of ψ and ξ read the parameters σ_ψ, σ_ξ, μ_ξ
 # and p_zero
-BUFFER_STOCK_PATH = "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
+BUFFER_STOCK_PATH = "packages/bellman/tests/fixtures/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
 # the stage whose policy declares the multiplier μ in a block body
 CONS_OBS_PATH = "applications/portfolio-choice/declaration/stages/cons_obs/cons_obs.bl"
 

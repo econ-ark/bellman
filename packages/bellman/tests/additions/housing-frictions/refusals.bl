@@ -20,7 +20,7 @@
 # admits the union of the block with the stage file. The block's own method,
 # written by its relative path, is admitted as well, and the line id is the
 # only fault of the block.
-[id=policy, method : !max, () -> (d : {adjust, keep} @ !ctrl) : !dcsn] {
+[id=policy, method : !argmax, () -> (d : {adjust, keep} @ !ctrl) : !dcsn] {
     d = argmax_{d}(V_kp[>], V_adj[>])                   :: [id=choice]
 }
 

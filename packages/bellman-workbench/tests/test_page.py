@@ -1485,7 +1485,7 @@ def test_b_item_1_a_methods_file_chosen_for_an_occurrence_binds_it_and_keeps_the
     `stages/cons/methods.vfi.bl`, its path from the recipe's folder, its
     comments and the other entries kept, the stage files untouched, and the
     recipe saved writes it; with `cons.bl` open again, the stage's view
-    then shows `!vfi` on the decision value builder and `!Linear` on its
+    then shows `!valuemax` on the decision value builder and `!Linear` on its
     Evaluation, and the trellis holds the same `method` row at every
     consumption occurrence; `declaration/stages/disc/disc.bl` opened as
     `periods[1] / disc` and as `periods[0] / disc` shows the discount
@@ -1581,9 +1581,9 @@ def test_b_item_1_a_methods_file_chosen_for_an_occurrence_binds_it_and_keeps_the
         # the builder's card prints its method in the section `Method`, and
         # Details then prints no row `method` (SE-9)
         wait_until(
-            lambda: "!vfi" in panel_text("cntn_to_dcsn___group___"),
+            lambda: "!valuemax" in panel_text("cntn_to_dcsn___group___"),
             30.0,
-            "!vfi on the decision value builder",
+            "!valuemax on the decision value builder",
         )
         wait_until(
             lambda: row("cntn_to_dcsn:Evaluation", "method") == "!Linear", 30.0, "!Linear"

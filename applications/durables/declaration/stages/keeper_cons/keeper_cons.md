@@ -200,7 +200,7 @@ applications/durables/declaration/stages/keeper_cons/keeper_cons.bl: ElaboratedS
 Read with its addition `declaration/stages/keeper_cons/methods.bl`, and with
 `declaration/settings/durables.yml` and `declaration/calibration/durables.yml`
 bound, the same stage reaches the specified version, and `stage.methods` prints
-the components its places carry:
+the components its tasks carry:
 
 ```text
 ElaboratedStage('keeper_cons', specified)
@@ -212,7 +212,7 @@ The method `!egm` on the policy builder makes the addition's three lines the
 builder's rows, whose identification `policy.cons_choice` is the implicit
 statement the method solves, and the binding adds the condition the method
 requires,
-`egm-eligibility`, which `stage.obligations()` lists: a concave and continuously
+`euler-eligibility`, which `stage.obligations()` lists: a concave and continuously
 differentiable continuation value with a finite positive right derivative at
 zero saving. The addition declares the constrained segment in its inverse
 Euler line; the binding neither supplies it nor proves that a candidate is

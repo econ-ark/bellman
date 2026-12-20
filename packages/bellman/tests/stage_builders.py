@@ -74,8 +74,8 @@ def boxes_inside_bubble(graph, name):
 
 
 def places_of(stage):
-    """The addresses that `stage.places()` lists, in its order."""
-    return [row["address"] for row in stage.places()]
+    """The addresses that `stage.tasks()` lists, in its order."""
+    return [row["address"] for row in stage.tasks()]
 
 
 def method_argument(components, name):

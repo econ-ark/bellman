@@ -4,9 +4,9 @@
 # θ at the expectation, with its node count; the linear representation of the
 # decision value on a grid of capital; the deterministic arrival builder; and
 # the forward law of motion drawn by Monte Carlo. The one handler,
-# solve_nest_egm of cons-port, stands beside three methods at three places of
+# solve_nest_egm of cons-port, stands beside three methods at three tasks of
 # three kinds. No line is added, so every entry is a file-level line routed
-# to its place by its path. The quadrature is written once, for the one block
+# to its task by its path. The quadrature is written once, for the one block
 # that holds the operator, cntn_to_dcsn, whose lines value and marginal each
 # read it, and the operator's address in the block names both occurrences.
 # The representation names the value's Evaluation alone and not the stated

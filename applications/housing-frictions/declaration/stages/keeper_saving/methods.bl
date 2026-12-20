@@ -21,7 +21,7 @@ n_h : ℕ          :: ["number of points of the grid of housing"]
 h_min : ℝ₊₊      :: ["lower bound of the grid of housing"]
 h_max : ℝ₊₊      :: ["upper bound of the grid of housing"]
 
-policy.method : !time_iteration
+policy.method : !euler_root
 policy.grid : !Cartesian(m_d=(m_min, m_max, n_m), h_d=(h_min, h_max, n_h))
 
 𝑢_c.method : !analytic_inverse

@@ -13,7 +13,7 @@
 # the line foc; policy gains no line, so its group is a file-level line. The
 # capital grid is multi-exponential in settings/port_wide.yml, which no YAML
 # entry names; the spacing is written as the fourth element, !expmult, of the
-# grid entry of each place that reads the grid (D5, writer's sheet §7).
+# grid entry of each task that reads the grid (D5, writer's sheet §7).
 # The addition of the stage Port2, stages/Port2/methods.bl, writes the same
 # selections in the flat form.
 
@@ -23,7 +23,7 @@ k_max : ℝ₊                                :: ["upper bound of the capital gr
 n_Ψ_nodes : ℕ                             :: ["quadrature nodes of the return shock"]
 n_θ_nodes : ℕ                             :: ["quadrature nodes of the income shock"]
 
-[id=cntn_to_dcsn, method : !vfi
+[id=cntn_to_dcsn, method : !valuemax
     | handler : "cons-port:share_search"
     | cntn_to_dcsn.grid : !Cartesian(k_d=(k_min, k_max, n_k, !expmult))
     | E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)

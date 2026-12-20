@@ -7,6 +7,9 @@ Evaluation that closes a builder, `policy.evaluate`, and each object it
 stores, `policy.evaluate[c]`; and a definition by its name. A typing entry,
 `policy.method : !egm`, is a record of the definitions table of kind `typing`
 whose identity names the place and the component.
+
+The package's messages, the listing `stage.tasks()` and the pages call a
+place a task. The names of this module keep the earlier word.
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from bellman.native.records import Components, entry_position, typing_text
 from bellman.native.versions import kept_answer, stored
 from bellman.refusals import TARGET_NOT_FOUND, ConstructionError, Location, TargetError
 from bellman.stage.grains import construction_table
+from bellman.stage.method_rows import FORMER_NAMES
 from bellman.stage.method_table import METHOD_TYPES
 from bellman.stage.representations import (
     CLOSED_FORM,
@@ -85,12 +89,14 @@ class Place:
 class Typing:
     """One typing entry resolved: the `record` of the definitions table, the
     `place` it types, the `component` and its `value`, the method word, the
-    grid or the handler's program."""
+    grid or the handler's program; and `settings`, the keywords written after
+    a handler's program, empty for every other entry."""
 
     record: object
     place: Place
     component: str
     value: object
+    settings: tuple = ()
 
 
 # --- the places ---
@@ -125,10 +131,11 @@ def inventory(stage):
     return kept_answer(stage, "place inventory", lambda: tuple(_inventory(stage)))
 
 
-def places(stage):
-    """The places of the stage as read-only address and kind rows, the
-    listing `stage.places()` prints, bound as the method `places` of the
-    stage.
+def tasks(stage):
+    """The tasks of the stage as read-only address and kind rows, the
+    listing `stage.tasks()` prints, bound as the method `tasks` of the
+    stage. A task is what the names of this module call a place: an address
+    of the stage that a methods file can write.
 
     See `docs/Bellman-Sym/API/stage/07-methods.md` §1."""
     return Rows(
@@ -137,6 +144,23 @@ def places(stage):
             for place in inventory(stage)
         ]
     )
+
+
+def places(stage):
+    """The listing `tasks` under its former name, bound as the method
+    `places` of the stage. It warns, at the line of the call outside the
+    package, that `stage.tasks()` is the call to write.
+
+    See `docs/Bellman-Sym/API/stage/07-methods.md` §1."""
+    # binding_verbs imports this module
+    from bellman.stage.binding_verbs import former_name
+
+    warnings.warn(
+        former_name("stage.places()", "stage.tasks()"),
+        FutureWarning,
+        skip_file_prefixes=(_PACKAGE,),
+    )
+    return tasks(stage)
 
 
 def _inventory(stage):
@@ -331,7 +355,8 @@ def _typings(stage, spans):
             )
         if component == "method":
             _check_admission(stage, record, place, value, spans, by_address)
-        resolved.append(Typing(record, place, component, value))
+        settings = tuple(record.equations[1:]) if component == "handler" else ()
+        resolved.append(Typing(record, place, component, value, settings))
     _check_typed_once(stage, resolved, spans)
     return resolved
 
@@ -390,15 +415,15 @@ def _check_admission(stage, record, place, word, spans, by_address):
             stage,
             record,
             "method-admission",
-            f"the entry `{typing_text(record)}` types `{place.address}`, a place of the kind "
+            f"the entry `{typing_text(record)}` types `{place.address}`, a task of the kind "
             f"{named}, with `!{word.name}`, whose row of the catalogue admits {admitted}; write "
-            f"the word at a place of a kind it admits, or a word that admits this place",
+            f"the word at a task of a kind it admits, or a word that admits this task",
             spans=spans,
             write=(
                 f"Write the entry at `{neighbour.address}`, `{neighbour.address}."
                 f"{record.identity.field} : {to_source(T.Method(word))}`, or {retyped}"
                 if neighbour is not None
-                else f"Write the entry at a place of a kind `!{word.name}` admits, or {retyped}"
+                else f"Write the entry at a task of a kind `!{word.name}` admits, or {retyped}"
             ),
         )
 
@@ -567,13 +592,44 @@ def warn_of_nested_handlers(stage, resolved, spans):
         warnings.warn(
             f"the handler entry at `{inner.place.address}` stands inside "
             f"`{outer.place.address}`, which names a handler; the handler at "
-            f"`{outer.place.address}` computes everything inside its place, and the entry at "
+            f"`{outer.place.address}` computes everything inside its task, and the entry at "
             f"`{inner.place.address}` is kept as written"
             f"\n  {_entry_location(inner.record, spans, 'inner entry')}"
             f"\n  {_entry_location(outer.record, spans, 'outer entry')}"
             f"\n  write: Remove one of the two entries, `{typing_text(inner.record)}` or "
             f"`{typing_text(outer.record)}`, to end the warning",
             UserWarning,
+            skip_file_prefixes=(_PACKAGE,),
+        )
+
+
+def warn_of_former_names(stage, resolved, spans):
+    """Warn of each method entry of `resolved`, the typings of `stage`, whose
+    word is a former name of a method (`method_rows.FORMER_NAMES`). The entry
+    is bound as the row of the revised name and stays as written. The
+    warning, a `FutureWarning` in the sentence of `binding_verbs.former_name`,
+    names the revised name, the position of the entry and the entry to write,
+    and stands at the line of the call outside the package. The constructions
+    of a stage call this once (`make_sem_ontology`, `methodize`), with the
+    span table `spans` of the parse; a read of the stage warns of nothing."""
+    # binding_verbs imports this module
+    from bellman.stage.binding_verbs import former_name
+
+    for typing in resolved:
+        if typing.component != "method":
+            continue
+        written = typing.value.name
+        revised = FORMER_NAMES.get(written.replace("_", "-"))
+        if revised is None:
+            continue
+        revised = revised.replace("-", "_")
+        entry = typing_text(typing.record)
+        warnings.warn(
+            f"stage {stage.name!r}, task {typing.place.address!r}: "
+            + former_name(f"the method `!{written}`", f"`!{revised}`")
+            + f"\n  {_entry_location(typing.record, spans, 'entry')}"
+            + f"\n  write: `{entry.replace(f'!{written}', f'!{revised}', 1)}`",
+            FutureWarning,
             skip_file_prefixes=(_PACKAGE,),
         )
 
@@ -624,8 +680,8 @@ def _refuse_no_place(stage, record, by_address, spans):
         else:
             under = [place for place in by_address if place.startswith(first + ".")]
             reason = (
-                f"the entry `{written}` names `{address}`, which is no place of the block "
-                f"{first!r}; the places of the block are {', '.join(under) or 'none'}"
+                f"the entry `{written}` names `{address}`, which is no task of the block "
+                f"{first!r}; the tasks of the block are {', '.join(under) or 'none'}"
             )
     else:
         heads = [
@@ -698,6 +754,8 @@ def components_by_place(stage):
         held = {}
         for typing in typings(stage):
             held.setdefault(typing.place.address, {})[typing.component] = typing.value
+            if typing.settings:
+                held[typing.place.address]["handler_settings"] = typing.settings
         for address, entry in _generated_closed_forms(stage, held).items():
             held.setdefault(address, {}).update(
                 method=T.Word(CLOSED_FORM_WORD), generated_from=entry
@@ -794,13 +852,13 @@ def components_of_box(stage, box_name):
 
 def admitted_methods(stage, address):
     """The method words of the catalogue, in its order, that a typing entry
-    may name at the place `address`, each spelled as a `.bl` entry writes
+    may name at the task `address`, each spelled as a `.bl` entry writes
     it, `!gauss_hermite` for the catalogue's `gauss-hermite`: each method
-    whose row admits the kind of the place, save a function representation
+    whose row admits the kind of the task, save a function representation
     at a line not marked `!node` or at a correspondence; none at the
-    derivative operator. A name that is no place is refused with the places
+    derivative operator. A name that is no task is refused with the tasks
     the stage has. The Methods tab of Bellman Workbench offers these words at
-    a place."""
+    a task."""
     place = next((held for held in inventory(stage) if held.address == address), None)
     if place is None:
         raise TargetError(
@@ -808,8 +866,8 @@ def admitted_methods(stage, address):
             stage=stage.name,
             rule=TARGET_NOT_FOUND,
             candidates=tuple(held.address for held in inventory(stage)),
-            message=f"stage {stage.name!r}: {address!r} is no place of the stage; "
-            f"stage.places() lists them",
+            message=f"stage {stage.name!r}: {address!r} is no task of the stage; "
+            f"stage.tasks() lists them",
         )
     if place.head == DERIVATIVE:
         return ()

@@ -56,7 +56,7 @@ The grammar of the Bellman language is derived from dynspec, the grammar of
 [Dyno](https://github.com/EconForge/dyno.py), a library written by Pablo Winant
 and Ousema Bouaneni.[^dynspec]
 
-The globe on the homepage is drawn from open data published by others.[^media]
+The homepage shows a photograph adapted from another author's work.[^media]
 
 ## 4 Take part
 
@@ -73,4 +73,4 @@ The software is available under the
 
 [^dynspec]: Pablo Winant and Ousema Bouaneni, *Dyno*, EconForge, <https://github.com/EconForge/dyno.py>. The dynspec grammar is the file [`src/dyno/dynspec/grammars/grammar.lark`](https://github.com/EconForge/dyno.py/blob/312e8eaa456f5d9c23cfecdb09d979a58ec7acc4/src/dyno/dynspec/grammars/grammar.lark), cited at commit `312e8ea`.
 
-[^media]: The air routes are the airport pairs with at least eight airline routes between them, counting both directions, in the route database of [OpenFlights](https://github.com/jpatokal/openflights) of June 2014; the database, and the extract of it that the page loads, are available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Trade and energy trade are the values of all goods, and of mineral fuels and oils (chapter 27 of the Harmonized System), traded between countries in 2024, from [BACI](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37), version 202601, of CEPII (Guillaume Gaulier and Soledad Zignago, *BACI: International Trade Database at the Product-Level*, CEPII Working Paper 2010-23), under the [Etalab Open Licence 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Each country's trade with another is divided among the largest cities of each in proportion to their populations: each of the ten largest countries by area is drawn at fifteen of its cities, so that its dots cover it, and any other country at up to three cities in trade and at its largest city in energy trade. A line between two cities therefore stands for a share of the trade between their countries. The land and the cities come from [Natural Earth](https://www.naturalearthdata.com/), in the public domain.
+[^media]: The photograph in the homepage's second section is adapted, by crop and color, from [Aerial view of Crescent Dunes solar plant, June 2017](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Crescent_Dunes_solar_plant,_June_2017.JPG) by Pi.1415926535. The source and the adaptation are licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

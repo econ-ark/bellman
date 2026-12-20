@@ -371,7 +371,7 @@ s ~ Categorical((π, 1 - π))
 TWO_NODES_METHODS = (
     "@methods: two_nodes\n"
     "n_k : ℕ              :: [\"number of candidate levels of the search\"]\n"
-    "cntn_to_dcsn.method : !vfi(n_c=n_k)\n"
+    "cntn_to_dcsn.method : !valuemax(n_c=n_k)\n"
     "cntn_to_dcsn.handler : \"test:backward\"\n"
 )
 REGISTRY_FILES = {
@@ -830,7 +830,7 @@ y(_age) ~ N(_age, 1)
                 "methods.bl",
                 "@methods: cons\n"
                 "tol_v : ℝ₊₊\n"
-                "cntn_to_dcsn.method : !vfi(tol=tol_v, n_c=50)\n",
+                "cntn_to_dcsn.method : !valuemax(tol=tol_v, n_c=50)\n",
             ),
         ),
         origin="methods.bl",
@@ -840,8 +840,34 @@ y(_age) ~ N(_age, 1)
         write={
             "edits": (
                 (
-                    "tol_v : ℝ₊₊\ncntn_to_dcsn.method : !vfi(tol=tol_v, n_c=50)\n",
-                    "tol_v : ℝ₊₊\nn_c : ℕ\ncntn_to_dcsn.method : !vfi(tol=tol_v, n_c=n_c)\n",
+                    "tol_v : ℝ₊₊\ncntn_to_dcsn.method : !valuemax(tol=tol_v, n_c=50)\n",
+                    "tol_v : ℝ₊₊\nn_c : ℕ\ncntn_to_dcsn.method : !valuemax(tol=tol_v, n_c=n_c)\n",
+                ),
+            )
+        },
+    ),
+    # the number of points a handler reads written as a number after the
+    # handler's program, in place of a declared setting (CDC, 11 December 2026)
+    "handler-setting-declared": Example(
+        rule="handler-setting-declared",
+        corpus="cons",
+        additions=(
+            (
+                "methods.bl",
+                "@methods: cons\n"
+                "n_a : ℕ\n"
+                'policy.handler : "cons-port:egm"(points=50)\n',
+            ),
+        ),
+        origin="methods.bl",
+        provokes="union",
+        address="policy",
+        words=("points=50", "the value 50", "a setting declared in the methods file"),
+        write={
+            "edits": (
+                (
+                    'policy.handler : "cons-port:egm"(points=50)\n',
+                    'policy.handler : "cons-port:egm"(points=n_a)\n',
                 ),
             )
         },
@@ -858,7 +884,7 @@ y(_age) ~ N(_age, 1)
             ("@stage: cons\n", "@stage: cons\ncntn_to_dcsn.evaluate.method : !closed_form\n"),
         ),
         address="cntn_to_dcsn.evaluate",
-        words=("!closed_form", "complete authored expression", "the place supplies none"),
+        words=("!closed_form", "complete authored expression", "the task supplies none"),
         write={
             "changes": (
                 ("@stage: cons\n", "@stage: cons\ncntn_to_dcsn.evaluate.method : !Linear\n"),
@@ -971,16 +997,26 @@ y(_age) ~ N(_age, 1)
             (
                 "m.bl",
                 "@methods: cons\n"
-                "[id=policy, method : !egm | policy.method : !vfi] {\n"
+                "[id=policy, method : !egm | policy.method : !valuemax] {\n"
                 "    c = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[>])    :: [id=choice]\n}\n",
             ),
         ),
         address="policy.policy.method",
-        words=("`method`", "'policy'", "written twice", "`method : !egm`", "`policy.method : !vfi`"),
+        words=(
+            "`method`",
+            "'policy'",
+            "written twice",
+            "`method : !egm`",
+            "`policy.method : !valuemax`",
+        ),
         # one of the two entries kept; the block of the addition holds the
         # maximization under an id of its own, which stands in the block in
         # place of the stage file's line, kept there marked `!doc`
-        write={"edits": (("method : !egm | policy.method : !vfi", "policy.method : !vfi"),)},
+        write={
+            "edits": (
+                ("method : !egm | policy.method : !valuemax", "policy.method : !valuemax"),
+            )
+        },
     ),
     "label-not-in-parent": Example(
         rule="label-not-in-parent",
@@ -1290,11 +1326,11 @@ y(_age) ~ N(_age, 1)
         provokes="configure-option",
         address="cntn_to_dcsn",
         methods={
-            "text": "@methods: cons\ntol_v : ℝ\ncntn_to_dcsn.method : !vfi(tol=tol_v)\n",
+            "text": "@methods: cons\ntol_v : ℝ\ncntn_to_dcsn.method : !valuemax(tol=tol_v)\n",
             "origin": "methods.bl",
         },
         settings={"settings": {"tol_v": -1.0}},
-        words=("method !vfi", "keyword 'tol'", "positive real", "write"),
+        words=("method !valuemax", "keyword 'tol'", "positive real", "write"),
         write={"settings": {"settings": {"tol_v": 1e-6}}},
     ),
     "kernel-target": Example(

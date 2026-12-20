@@ -65,8 +65,10 @@ concurrency:
 
 jobs:
   workbench:
-    # a fixed image, so that a move to a newer Ubuntu is a decision
-    runs-on: ubuntu-24.04
+    # GitHub's fixed image, so that a move to a newer Ubuntu is a decision, unless the repository's variable
+    # RUNS_ON lists, as JSON, the labels of a self-hosted runner, which then takes the job. Only a private
+    # repository sets the variable: in a public one, the code of a pull request from a fork would run on that runner.
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-24.04"') }}
     # stops a run that hangs; the tests took 54 minutes in the two processes of this runner on 22 November 2026
     timeout-minutes: 120
     env:

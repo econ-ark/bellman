@@ -1,0 +1,49 @@
+@methods: buffer_stock
+# A file of numerical techniques for the buffer-stock stage, with their
+# grids and their settings: an addition to the stage file of the
+# buffer-stock application, kept beside the tests of the package. No
+# application holds it. A model's files name no technique, write no grid
+# and declare no setting, and a toolkit's adapter chooses them for itself.
+# The tests bind the file together with the model's methods file of the
+# endogenous grid method where they test the package's reading of technique
+# entries and of settings.
+# A technique is a way to approximate, and no solution method requires one:
+# the model's methods files name none. Here stand the grid of
+# savings a on which the method computes, linear interpolation of the
+# consumption function at the policy builder's Evaluation, between the
+# pairs the method computes, Gauss-Hermite quadrature of the expectation
+# over the two income shocks, with one node count per shock and the point
+# mass of the transitory shock at zero exact, and linear interpolation of
+# the arrival value and its derivative on the grid of assets k. The
+# settings the entries read are declared first, with their sets: a count in
+# ℕ, a bound a point of Xa, the set the stage declares for the savings and
+# the assets, and extra_grid in ℝ₊, the distance from the borrowing limit,
+# minus incoming minimum human wealth, to the first savings point. The grid
+# starts at extra_grid - h_min[>]. Their values are recorded in
+# settings.yml, beside this file, and are those of the HARK solution of
+# this model in the QuantEcon community library
+# (projects/HARK/buffer-stock/tutorial.ipynb, HARK 0.17.1): seven nodes per
+# shock and 960 points from 0.001 to 20 for the assets and, where the bound
+# incoming minimum human wealth is 0, for the savings.
+# HARK's seven values per shock are equiprobable conditional means and its
+# grid is exponentially nested; here the rule is Gauss-Hermite and each grid
+# is stated by its bounds and its count.
+
+n_a : ℕ              :: ["number of points of the savings grid"]
+extra_grid : ℝ₊     :: ["distance from the borrowing bound to the first savings point"]
+a_max : Xa           :: ["upper bound of the savings grid"]
+n_k : ℕ              :: ["number of points of the asset grid"]
+k_min : Xa           :: ["lower bound of the asset grid"]
+k_max : Xa           :: ["upper bound of the asset grid"]
+n_ψ_nodes : ℕ        :: ["quadrature nodes of the permanent shock"]
+n_ξ_nodes : ℕ        :: ["quadrature nodes of the transitory shock"]
+
+[id=policy | policy.grid : !Cartesian(a=(extra_grid - h_min[>], a_max, n_a))
+    | policy.evaluate.method : !Linear] {
+}
+
+[id=dcsn_to_arvl
+    | E_ψ_ξ.method : !gauss_hermite(n_ψ=n_ψ_nodes, n_ξ=n_ξ_nodes)
+    | evaluate.method : !Linear
+    | evaluate.grid : !Cartesian(k=(k_min, k_max, n_k))] {
+}

@@ -37,19 +37,12 @@
  {
   "study": "buffer-stock",
   "additions": [
-   "applications/buffer-stock/declaration/stages/buffer_stock/methods.bl"
+   "packages/bellman/tests/fixtures/buffer-stock/declaration/stages/buffer_stock/methods.bl",
+   "packages/bellman/tests/additions/buffer-stock/methods.techniques.bl"
   ],
-  "stage": "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl",
+  "stage": "packages/bellman/tests/fixtures/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl",
   "places": 40,
   "created": [
-   "D",
-   "cntn_to_dcsn.evaluate[D_{m}V]",
-   "cntn_to_dcsn.marginal",
-   "dcsn_to_arvl.D",
-   "dcsn_to_arvl.evaluate[D_{k}V[<]]",
-   "dcsn_to_arvl.marginal",
-   "dcsn_to_arvl.marginal.D",
-   "dcsn_to_arvl.marginal.E_ψ_ξ",
    "policy.D",
    "policy.InvEuler",
    "policy.InvEuler.D",
@@ -288,7 +281,8 @@
  {
   "study": "consumption-savings-iid",
   "additions": [
-   "applications/consumption-savings-iid/declaration/stages/cons_savings_iid/methods.bl"
+   "applications/consumption-savings-iid/declaration/stages/cons_savings_iid/methods.bl",
+   "packages/bellman/tests/additions/consumption-savings-iid/methods.techniques.bl"
   ],
   "stage": "applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl",
   "places": 35,

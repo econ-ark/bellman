@@ -541,11 +541,14 @@ def symbols(stage):
     )
     # the settings the stage declares, then the names the components of the
     # signatures reference, read from the typing records of the table: the
-    # names among a method word's keyword arguments and a grid's factors
+    # names among a method word's keyword arguments and a grid's factors, and
+    # the settings a handler's entry names after its program
     settings = list(setting_sets(stage))
     for d in definitions:
         if d.kind == "typing":
             settings.extend(setting_names(d.equations[0]))
+            for keyword in d.equations[1:]:
+                settings.extend(setting_names(keyword.value))
     return MappingProxyType(
         {
             "spaces": tuple(d.identity.field for d in definitions if d.kind == "set"),

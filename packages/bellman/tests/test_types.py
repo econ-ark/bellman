@@ -7,7 +7,6 @@ from collections import Counter
 
 import pytest
 from application_files import (
-    BUFFER_STOCK_FILE,
     PERFECT_FORESIGHT_FILE,
     PERFECT_FORESIGHT_FOLDER,
     ROOT,
@@ -50,10 +49,14 @@ def perfect_foresight_stage():
     return stage.bind(GRID_OF_SAVINGS)
 
 
+# the stage file that the row of `OBJECTS` for a shock quotes
+SHOCK_FILE = next(row.file for row in OBJECTS if row.name == "shock")
+
+
 @pytest.fixture(scope="module")
-def buffer_stock_stage():
-    """The symbolic buffer-stock stage."""
-    return elaborate_stage(load_stage(ROOT / BUFFER_STOCK_FILE))
+def stage_with_a_shock():
+    """The symbolic stage of the file `SHOCK_FILE`."""
+    return elaborate_stage(load_stage(ROOT / SHOCK_FILE))
 
 
 # the fixture of the stage on which the expression of a row of `OBJECTS` is
@@ -61,7 +64,7 @@ def buffer_stock_stage():
 STAGE_FIXTURE_BY_FILE = {
     PERFECT_FORESIGHT_FILE: "perfect_foresight_stage",
     METHODS_FILE: "perfect_foresight_stage",
-    BUFFER_STOCK_FILE: "buffer_stock_stage",
+    SHOCK_FILE: "stage_with_a_shock",
 }
 
 

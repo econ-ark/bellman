@@ -21,7 +21,7 @@
 #
 # The stage file is refused by the elaborator today (rule not-constructed, the
 # definition XH := linspace(H_min, H_max, n_H) of its line 3), so no address of
-# this file is checked against the stage's places until that set is
+# this file is checked against the stage's tasks until that set is
 # constructed.
 #
 # The three settings the file reads are declared with their sets (writer's
@@ -32,7 +32,7 @@ a_points : ℕ       :: ["number of points of the asset grid"]
 a_min : ℝ₊         :: ["lower bound of the asset grid"]
 a_max : ℝ₊         :: ["upper bound of the asset grid"]
 
-policy.method : !discrete_choice
+policy.method : !argmax
 
 [id=cntn_to_dcsn
     | evaluate.method : !Linear

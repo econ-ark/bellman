@@ -205,7 +205,7 @@ def test_item_2_a_click_turns_the_button_on_and_space_turns_it_off_with_the_focu
     one value the header lists, whose derivative the block reads as the term
     `D_{a}V[>]`. Details of the layer prints the signature
     and, after it, `Declared` with the stage file's line, `Conditions` with
-    `egm-eligibility` and `Method` with the method word, the grid and the
+    `euler-eligibility` and `Method` with the method word, the grid and the
     handler the addition types, and no row `method`; the accessibility tree
     reads `switch "Operative builders" [checked]`. Tab from `Perch overlays`
     reaches the button, and Space turns it off, the focus kept on it. The line
@@ -244,7 +244,7 @@ def test_item_2_a_click_turns_the_button_on_and_space_turns_it_off_with_the_focu
         ], rows
         assert tab.evaluate(BLOCKS_JS) == []
         conditions = tab.locator(".bl-panel details", has=tab.locator("summary", has_text="Conditions"))
-        assert "egm-eligibility" in conditions.text_content()
+        assert "euler-eligibility" in conditions.text_content()
         assert "method" not in dict(tab.evaluate(ROWS_JS))
         tab.locator(".bl-panel .bl-detail-rows").scroll_into_view_if_needed()
         # the frame after Details has drawn the opened builder's blocks
@@ -292,7 +292,7 @@ def test_the_portfolio_stage_opens_its_policy_builder_with_the_block_of_the_firs
         wait_until(lambda: tab.locator(".bl-panel .bl-detail-row").count() > 0, 10.0, "the first rows")
         rows = tab.evaluate(ENTRY_ROWS_JS)
         assert [word for word, _ in rows[:3]] == ["Inputs", "Outputs", "Rule"], rows
-        assert ["Method", "!time_iteration"] in rows, rows
+        assert ["Method", "!euler_root"] in rows, rows
         assert ["Handler", "cons-port:share_search"] in rows, rows
         tab.locator(".bl-panel .bl-detail-rows").scroll_into_view_if_needed()
         # the frame after Details has drawn the opened builder's blocks

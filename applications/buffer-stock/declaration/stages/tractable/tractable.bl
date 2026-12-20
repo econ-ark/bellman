@@ -1,0 +1,35 @@
+@stage: tractable
+
+Xm := ℝ
+Xa := ℝ
+
+β   : (0,1)       :: ["discount factor"]
+ρ   : (1, inf)    :: ["coefficient of relative risk aversion, greater than one"]
+R   : ℝ₊₊         :: ["interest factor"]
+G   : ℝ₊₊         :: ["growth factor of wages"]
+p_unemp : (0,1)   :: ["probability of becoming unemployed, for good, in each period"]
+G_hfix : ℝ₊₊ := G/(1 - p_unemp)     :: ["growth factor of the labor income of a consumer who stays employed"]
+κ   : (0,1) := 1 - (R*β)^(1/ρ)/R    :: ["marginal propensity to consume of the unemployed; positive under the return impatience condition"]
+
+𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)         :: [id=util]
+𝒞(x : Xm) := {c : ℝ₊₊ | c < x}      :: [id=feasible, "consumption below resources: a > 0, never reached"]
+
+[id=arvl_to_dcsn, (k : Xa) : !arvl -> (m : Xm) : !dcsn] {
+    m = R*k/G_hfix + 1                   :: [id=market_resources, "the resources of a consumer who stays employed"]
+}
+
+[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {
+    a = m - c                       :: [id=savings]
+}
+
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {
+    V = 𝑢(c) + β*V[>]               :: [id=value]
+}
+
+[id=dcsn_to_arvl, (V) : !dcsn -> (V[<] : ℝ @ !vlu) : !arvl] {
+    V[<] = (1 - p_unemp)*G_hfix^(1-ρ)*V + p_unemp*κ^(-ρ)*𝑢(R*k)   :: [id=value, "employed with probability 1 − ℧; else the value of the unemployed, who consume the share κ of their resources for good"]
+}
+
+[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {
+    c = argmax_{cp : 𝒞(m)}(𝑢(cp) + β*V[>])     :: [id=optimality]
+}

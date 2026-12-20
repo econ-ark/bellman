@@ -1,0 +1,11 @@
+!period
+name: year
+stages:
+  - entry
+  - mortality
+  - draw
+  - consumption
+connectors:
+  - {s_en: s_m, a_en: a_m}
+  - {s_srv: s_pre, a_srv: a_pre}
+  - {s_now: s_c, a_now: a_c}

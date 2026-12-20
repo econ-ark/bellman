@@ -1,0 +1,59 @@
+@methods: cons_savings_iid
+# A file of numerical techniques for the consumption-savings stage with
+# independent income under the endogenous grid method, with their grids and
+# their settings: an addition to the stage file of that application, kept
+# beside the tests of the package. No application holds it. A model's files
+# name no technique, write no grid and declare no setting, and a program
+# that solves the stage chooses its own. It is bound after the model's
+# methods file of that method, the application's
+# declaration/stages/cons_savings_iid/methods.bl, since two of its
+# paths name tasks that exist once the blocks of that file have appended
+# their lines, the derivative line of the arrival value and the expectation
+# inside it. Every entry stands at file level with its full path.
+
+# The settings this file reads, declared with their sets: the bounds of the
+# grid of savings are points of ℝ₊, the set the stage gives the savings a, the
+# bounds of the grid of the arrival assets are points of ℝ₊, the set the stage
+# gives the assets b, and the counts are in ℕ. Their values stand in
+# settings.yml, beside this file. The grid of savings is the entry
+# policy.grid, and the grid of the arrival assets the two grid entries at the
+# arrival builder's Evaluation.
+n_a : ℕ          :: ["number of points of the savings grid"]
+a_min : ℝ₊       :: ["lower bound of the savings grid"]
+a_max : ℝ₊       :: ["upper bound of the savings grid"]
+n_b : ℕ          :: ["number of points of the grid of the arrival assets"]
+b_min : ℝ₊       :: ["lower bound of the grid of the arrival assets"]
+b_max : ℝ₊       :: ["upper bound of the grid of the arrival assets"]
+n_y_nodes : ℕ    :: ["quadrature nodes of the lognormal component of the income"]
+
+# The grid of savings of the endogenous grid method, on the coordinate a.
+policy.grid : !Cartesian(a=(a_min, a_max, n_a))
+
+# The linear reading of the consumption function at the policy builder's
+# Evaluation, with no grid: its knots are the pairs (w[>], c[>]) that !egm
+# stores.
+policy.evaluate.method : !Linear
+
+# The inverse of the marginal utility in closed form, at the definition
+# 𝑑𝑢𝑖𝑛𝑣 := Inv(𝑑𝑢) of the stage file. No entry gives 𝑑𝑢 := D_{c}(𝑢) a
+# method.
+𝑑𝑢𝑖𝑛𝑣.method : !analytic_inverse
+
+# Gauss-Hermite quadrature at each of the two occurrences of the expectation
+# over y, in the line value of the stage and the line marginal that the
+# model's methods file appends to the block dcsn_to_arvl; one node count for the one shock, counting the nodes of
+# the lognormal component, the atom at zero carried exactly.
+dcsn_to_arvl.value.E_y.method : !gauss_hermite(n_y=n_y_nodes)
+dcsn_to_arvl.marginal.E_y.method : !gauss_hermite(n_y=n_y_nodes)
+
+# The arrival value represented linearly and its derivative, which the
+# inverted Euler equation of the previous period reads, by the
+# shape-preserving cubic, whose first derivative is continuous where that of
+# the linear basis is a step function, each named at its own Evaluation, with
+# a grid entry beside each method entry on the coordinate b of the arrival
+# perch. The income y, the other state of that perch, is integrated out by
+# the expectation and takes no factor.
+dcsn_to_arvl.evaluate[V[<]].method : !Linear
+dcsn_to_arvl.evaluate[V[<]].grid : !Cartesian(b=(b_min, b_max, n_b))
+dcsn_to_arvl.evaluate[D_{b}V[<]].method : !pchip
+dcsn_to_arvl.evaluate[D_{b}V[<]].grid : !Cartesian(b=(b_min, b_max, n_b))

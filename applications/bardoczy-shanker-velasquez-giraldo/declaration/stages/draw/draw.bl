@@ -1,0 +1,35 @@
+@stage: draw
+
+Lab := {1, …, 54}
+Age := {0, …, 74}
+
+Π_tab : Age × Lab × Lab → [0,1]
+
+s_new : Lab
+s_new(_age) ~ DiscreteMarkov(Π_tab[_age], Lab, s_pre)
+
+[id=arvl_to_dcsn, (s_pre : Lab, a_pre : ℝ₊, s_new, age) : !arvl -> (s_dr : Lab, a_dr : ℝ₊) : !dcsn] {
+    # from: "Stage `draw`: arrival holds $(s_{-1},a_{-1})$; the new label $s$ is drawn; decision and continuation hold $(s,a_{-1})$; nothing is chosen [§ Productivity and income]."
+    # from: "In `draw` a survivor draws $s$ from the age-specific transition probabilities $\Pi_j(s\mid s_{-1})$, a Markov chain over the 54 labels conditional on the previous label, observed before consumption; the matrix preserves the fixed effect and freezes the shock at retirement [§ Productivity and income]."
+    # from: "In `draw`, $(s_{-1},a_{-1})\mapsto(s,a_{-1})$ [§ Productivity and income]."
+    s_dr = s_new(age)
+    a_dr = a_pre
+}
+
+[id=dcsn_to_cntn, (s_dr, a_dr) : !dcsn -> (s_now : Lab, a_now : ℝ₊) : !cntn] {
+    # from: "Stage `draw`: arrival holds $(s_{-1},a_{-1})$; the new label $s$ is drawn; decision and continuation hold $(s,a_{-1})$; nothing is chosen [§ Productivity and income]."
+    s_now = s_dr
+    a_now = a_dr
+}
+
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+    # from: "Stage `draw`: arrival holds $(s_{-1},a_{-1})$; the new label $s$ is drawn; decision and continuation hold $(s,a_{-1})$; nothing is chosen [§ Productivity and income]."
+    # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."
+    V = V[>]
+}
+
+[id=dcsn_to_arvl, (V, age) : !dcsn -> (V[<] : ℝ @ !vlu, age) : !arvl] {
+    # from: "In `draw` a survivor draws $s$ from the age-specific transition probabilities $\Pi_j(s\mid s_{-1})$, a Markov chain over the 54 labels conditional on the previous label, observed before consumption; the matrix preserves the fixed effect and freezes the shock at retirement [§ Productivity and income]."
+    # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."
+    V[<] = E_{s_new}(V)
+}

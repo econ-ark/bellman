@@ -25,7 +25,7 @@ k_max : ℝ₊     :: ["highest point of the capital grid, and the first value o
 tol_v : ℝ₊₊    :: ["tolerance of value function iteration"]
 tol_k : ℝ₊₊    :: ["tolerance of the iteration on the bound on enforceable capital"]
 
-cntn_to_dcsn.method : !vfi(tol=tol_v)
+cntn_to_dcsn.method : !valuemax(tol=tol_v)
 cntn_to_dcsn.grid : !Cartesian(a=(a_min, a_max, n_a), k=(k_min, k_max, n_k))        # a is a state of the decision perch and k a control, neither in the header of cntn_to_dcsn; the lower bound of k is the setting k_min
 arvl_to_dcsn.method : !identity
 dcsn_to_cntn.method : !histogram        # the method of a block whose body is two branches with labels

@@ -132,12 +132,11 @@ belong to the mathematical interpretation, subject to Appendix C R7. A
 numerical method can address them without adding `!node` to either line.
 
 Arithmetic and the applications of declared functions also remain, within
-the equations that a block or a statement marked `!node` carries. Being
-mathematically represented does not make
-every operation
-a separate place: a **place** is an operator at which a methods file can
-type a method, which the stage lists with its path and its kind
-([Methodization](../04-methodization.md) §2; §6).
+the equations that a block or a statement marked `!node` carries.
+An operation in an equation can lack a separate method address.
+Conversely, a solver can perform several [tasks](../../wiki/task.md)
+to compute one operation. The stage lists the addresses it exposes
+and their kinds ([Methodization](../04-methodization.md) §2).
 
 Both sides of an implicit equation are retained. The rules of Appendix C determine how to interpret the relation in state coordinates.
 
@@ -311,12 +310,11 @@ attachment. Renaming identifiers consistently in the stage and its methods
 file preserves the equations and the intended attachments. Identifiers
 must be unambiguous in their enclosing scope.
 
-An address used for inspection is not necessarily a place. An unmarked
-scalar alias can remain identifiable without defining a separate numerical
-task. An authored node, an operator occurrence and the Evaluation of a
-builder are places of different kinds, and typing a method requires a place
-of a kind the method admits and a method suitable for its mathematical
-operation ([Method types](../reference/methods.md)).
+An address for inspection can identify a scalar alias that admits no
+method. A methods file can name computations associated with an authored
+node, an operator occurrence or the Evaluation of a builder. The kind
+of task determines which methods the file may name
+([Method types](../reference/methods.md)).
 
 The address `<block-id>.<statement-id>.<operator>` must identify the
 intended occurrence. If a statement contains two indistinguishable
@@ -329,7 +327,7 @@ quadrature rule approximates an integral; a root finder approximates a
 solution of the stated relation. Neither supplies a missing shock law,
 constraint, or optimality condition. A numerical grid is part of a chosen
 representation, whereas the domain of the function being approximated belongs to the model. The
-methods file writes the grid by its own entry at the place,
+methods file writes the grid by its own entry at the task,
 `cntn_to_dcsn.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_m))`, one
 factor for each coordinate, and the method by its basis, such as `!Linear`
 (see [Methodization](../04-methodization.md) §3.2).
@@ -344,13 +342,13 @@ since the first argument holds the knots; `evaluate` alone names the one
 authored occurrence of a stage and is refused where the stage authors
 none or several. A methods file also writes `evaluate` after a block id
 for the [Evaluation](../reference/operations.md#evaluation) that closes
-the builder, the place of a declared output representation, and may say
+the builder, the task of a declared output representation, and may say
 which stored object it types: `policy.evaluate` for the policy function
 of the policy builder, `cntn_to_dcsn.evaluate` for everything the
 Evaluation of a backward value builder stores, the value function and the
 derivative of it that a derivative line states, or `cntn_to_dcsn.evaluate[V]`
 and `cntn_to_dcsn.evaluate[D_{m_d}V]` for each of them apart, with a grid
-of its own. That place names an operation every such builder closes with;
+of its own. That task names an operation every such builder closes with;
 it does not assert that an `evaluate` expression was written in the stage,
 and it creates none. A representation typed on the builder itself is
 refused under `method-admission`. See [Methodization](../04-methodization.md)
@@ -392,10 +390,10 @@ each saving, the relation the construction states (Appendix C R5 and §4.3). It
 remains a relation even though it has no `!node` mark and contains no
 written `solve` operator: the [policy builder](../../wiki/builder.md), the
 operator the policy block denotes, holds it as an operation whose
-output is its own unknown. The methods interface lists the line as a place
-of the kind statement, `policy.cons_choice`, and records no `solve` place
+output is its own unknown. The methods interface lists the line as a task
+of the kind statement, `policy.cons_choice`, and records no `solve` task
 for it: a root finder such as `!newton`, whose row admits an operator
-`solve` alone, is refused at that place under `method-admission`. The
+`solve` alone, is refused at that task under `method-admission`. The
 listing does not turn the line into an authored `solve` expression or
 erase either side of the equation.
 
@@ -405,7 +403,7 @@ determine under Appendix C R10's consistency, single-valuedness, coverage,
 and measurability conditions. When the final line is omitted, no line
 states the policy and the block is refused under the rule `output-defined`
 (Appendix C R1 and §4.6); an implementation does not invent a missing final
-equation or a place from the names of the lines.
+equation or a task from the names of the lines.
 
 Choosing a numerical method does not add `evaluate`, `upper_env`, or
 `!node` statements to the model. If a method internally interpolates or

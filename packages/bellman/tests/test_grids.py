@@ -11,7 +11,6 @@ import numpy
 import pytest
 from application_files import (
     BUFFER_STOCK_BASELINE_CALIBRATION,
-    BUFFER_STOCK_METHODS,
     BUFFER_STOCK_SETTINGS,
     ROOT,
 )
@@ -24,6 +23,7 @@ from stage_texts import (
     SAVINGS_GRID_VALUES,
     TWO_STATE_GRID_STAGE,
     ZERO_DRAW_PROBABILITY_LINE,
+    buffer_stock_methods_text,
     buffer_stock_text,
     buffer_stock_text_with_changes,
     changed,
@@ -47,7 +47,7 @@ from bellman.stage.sources import load_settings
 
 # the entry that types value function iteration at the backward decision
 # builder `cntn_to_dcsn` of the grid stage
-VFI = "cntn_to_dcsn.method : !vfi\n"
+VFI = "cntn_to_dcsn.method : !valuemax\n"
 
 
 # the fibred grid of the methodization page: each state m of the base
@@ -66,8 +66,8 @@ LISTED_GRID = "!Points(nodes=P, require=!UniformCartesian)"
 EMPTY_GRID = "!Points(require=!Empty)"
 
 
-# the entries of a product of factors of m and z at the `!vfi` builder and of
-# the points P at its Evaluation, the declaration of P on pairs, and the
+# the entries of a product of factors of m and z at the `!valuemax` builder and
+# of the points P at its Evaluation, the declaration of P on pairs, and the
 # settings that list the four points of the product in another order
 PRODUCT_AND_POINTS_ON_M_AND_Z = (
     VFI + "cntn_to_dcsn.grid : !Cartesian(m=(m_lo, m_hi, n_m), z=(z_lo, z_hi, n_z))\n"
@@ -89,7 +89,7 @@ PRODUCT_IN_ANOTHER_ORDER = {
 P_ON_FOUR_REALS = "P : ℝ₊ × ℝ₊ × ℝ₊ × ℝ₊\n"
 
 
-# the entries of `!vfi` at the builder with the fibred grid, and the same
+# the entries of `!valuemax` at the builder with the fibred grid, and the same
 # entries with a feasible factor written without `!Fibred` at the builder's
 # Evaluation
 VFI_ON_FIBRED = VFI + f"cntn_to_dcsn.grid : {FIBRED}\n"
@@ -143,7 +143,7 @@ TWO_NODES_STAGE_TEXT = changed(
     TWO_NODES,
     (
         "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {",
-        "[id=cntn_to_dcsn, method : !vfi(tol=tol_v), "
+        "[id=cntn_to_dcsn, method : !valuemax(tol=tol_v), "
         "(V[>] : ℝ @ !vlu) : !cntn -> (V : ℝ @ !vlu) : !dcsn\n"
         "    | grid : !Cartesian(k_d=(k_min, k_max, n_k), c=(Γ, n_c))\n"
         "    | first.evaluate.method : !Linear"
@@ -269,7 +269,7 @@ LOWER_BOUNDED_GRID_STAGE = changed(GRID_STAGE, ("Xm := ℝ₊\n", "m_Low : ℝ�
 THREE_LISTED_VALUES = {**GRID_VALUES, "P": [0.5, 1.0, 2.0]}
 
 
-# the entries of `!vfi` at the builder `cntn_to_dcsn` with a grid of the
+# the entries of `!valuemax` at the builder `cntn_to_dcsn` with a grid of the
 # points P, and with a grid of evenly spaced points of m
 VFI_ON_THE_POINTS_P = VFI + "cntn_to_dcsn.grid : !Points(nodes=P)\n"
 
@@ -307,8 +307,8 @@ def calibration_at(limit):
 
 @pytest.fixture(scope="module")
 def buffer_stock_methods():
-    """The text of the methods file of the buffer-stock application."""
-    return (ROOT / BUFFER_STOCK_METHODS).read_text(encoding="utf-8")
+    """The text of the two additions of the buffer-stock application."""
+    return buffer_stock_methods_text()
 
 
 @pytest.fixture(scope="module")
@@ -333,7 +333,7 @@ def noport_with_a_grid(noport_text):
 
 @pytest.fixture(scope="module")
 def fibred_stage(grid_stage_with_one_addition):
-    """The grid stage with the fibred grid `FIBRED` at its `!vfi` builder,
+    """The grid stage with the fibred grid `FIBRED` at its `!valuemax` builder,
     configured at `GRID_VALUES`; the tests only query it."""
     return configure(grid_stage_with_one_addition(VFI_ON_FIBRED), GRID_VALUES)
 
@@ -392,7 +392,7 @@ def test_the_methods_of_a_stage_print_a_grid_of_each_constructor_as_it_is_writte
     grid_stage_with_one_addition, grid, declarations
 ):
     stage = grid_stage_with_one_addition(VFI + f"cntn_to_dcsn.grid : {grid}\n", declarations)
-    assert str(stage.methods["cntn_to_dcsn"]) == f"!vfi   {grid}"
+    assert str(stage.methods["cntn_to_dcsn"]) == f"!valuemax   {grid}"
 
 
 @pytest.mark.parametrize(
@@ -400,7 +400,7 @@ def test_the_methods_of_a_stage_print_a_grid_of_each_constructor_as_it_is_writte
     [
         pytest.param(
             "cntn_to_dcsn",
-            "!vfi",
+            "!valuemax",
             "!Cartesian(k_d=(k_min, k_max, n_k), c=(Γ, n_c))",
             id="evenly spaced points of a state and points of a feasible set",
         ),
@@ -498,7 +498,7 @@ def test_the_places_of_a_stage_list_the_evaluation_and_each_function_that_it_rep
 ):
     listed = [
         row["address"]
-        for row in two_derivatives_typed_apart.places()
+        for row in two_derivatives_typed_apart.tasks()
         if row["address"].startswith("cntn_to_dcsn.evaluate")
     ]
     assert listed == [
@@ -555,7 +555,7 @@ def test_the_signature_of_a_builder_prints_the_method_and_the_grid_typed_at_it(
     fibred_stage,
 ):
     assert str(fibred_stage.builder["cntn", "dcsn"].signature()).splitlines()[-2:] == [
-        "method     !vfi",
+        "method     !valuemax",
         f"grid       {FIBRED}",
     ]
 
@@ -616,7 +616,7 @@ def test_a_setting_of_a_fibred_grid_is_listed_as_read_at_its_builder_by_its_meth
         (row["read at"], row["by"], row["grid"])
         for row in fibred_stage.settings.list()
         if row["name"] == "n_c"
-    ] == [("cntn_to_dcsn", "!vfi", "!Fibred")]
+    ] == [("cntn_to_dcsn", "!valuemax", "!Fibred")]
 
 
 @pytest.mark.parametrize(
@@ -830,7 +830,7 @@ REFUSED_GRIDS = [
         ("grid-coordinate", "policy", "grids.bl"),
         [
             "on the states of the continuation perch",
-            "a place of any other coordinate domain refuses",
+            "a task of any other coordinate domain refuses",
         ],
         id="a fibred grid at the grid of the endogenous grid method",
     ),

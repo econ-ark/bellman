@@ -715,8 +715,8 @@ SEMANTIC_RULES = (
         checked=False,
         also_concerns=("2.3",),
         package_today=(
-            "The package reads a line annotated `:: [id=if]` and gives the line the place "
-            "`arvl_to_dcsn.if`. A methods file cannot address that place: the entry "
+            "The package reads a line annotated `:: [id=if]` and gives the line the task "
+            "`arvl_to_dcsn.if`. A methods file cannot address that task: the entry "
             "`arvl_to_dcsn.if.method : …` is refused under `syntax`, with the sentence that `if` "
             "is no name. The id of a block, `[id=if, …]`, is refused under `syntax`."
         ),
@@ -1999,7 +1999,7 @@ SEMANTIC_RULES = (
         section="R7",
         item=(
             "An authored `evaluate(knots, values, x)` reads a table, which a representation "
-            "typed at its place makes a function between the knots."
+            "typed at its task makes a function between the knots."
         ),
         implements=(
             "bellman.typing.context:TypingContext._typed_call",
@@ -2235,7 +2235,7 @@ SEMANTIC_RULES = (
         item=(
             "The lines of a solution method typed on the policy builder are the rows of the "
             "builder, the maximization they replace stays in the block as a line marked "
-            "`!doc`, and the endogenous grid method records the condition `egm-eligibility`."
+            "`!doc`, and `!egm` and `!euler_root` record the condition `euler-eligibility`."
         ),
         implements=(
             "bellman.stage.levels:construct",
@@ -2289,7 +2289,8 @@ SEMANTIC_RULES = (
             "The package defines the derivative as the limit of the difference quotients, a "
             "single number, and a line that reads `D_{a}V[>]` records no condition. "
             "`stage.obligations()` lists differentiability only under `marginal-reading`, for a "
-            "derivative line, and under `egm-eligibility`, for a policy builder under `!egm`."
+            "derivative line, and under `euler-eligibility`, for a policy builder under `!egm` or "
+            "`!euler_root`."
         ),
         example=(
             "@stage: t\n"
@@ -2311,10 +2312,10 @@ SEMANTIC_RULES = (
         ),
         checked=False,
         package_today=(
-            "In the method table only `!egm` names such a condition, `egm-eligibility`. Under "
-            "`!time_iteration` or `!explicit` the lines of the method stand in place of the "
-            "maximization in `stage.builder`, and `stage.obligations()` lists no condition under "
-            "which they compute its policy."
+            "In the method table `!egm` and `!euler_root` name such a condition, "
+            "`euler-eligibility`. Under `!explicit` the lines of the method stand in place of "
+            "the maximization in `stage.builder`, and `stage.obligations()` lists no condition "
+            "under which they compute its policy."
         ),
         example=(
             "@stage: t\n"
@@ -2560,15 +2561,15 @@ SEMANTIC_RULES = (
         section="R10",
         item=(
             "A system of candidate statements is reached by one `solve` occurrence at its first "
-            "statement, so that a method addresses the system as one place."
+            "statement, so that a method addresses the system as one task."
         ),
         checked=False,
         package_today=(
             "The package records the occurrence on some systems only. Where the first statement "
             "is `𝑑𝑢(c) = D_{a}V[>] ⟂ m - c >= 0`, as in the text, or `2*D_{a}V[>] = 𝑑𝑢(c) ⟂ m - c "
-            ">= 0`, the block has no place `policy.solve`, and an entry that types a root finder "
+            ">= 0`, the block has no task `policy.solve`, and an entry that types a root finder "
             "there is refused under `name-in-scope`. Where the first statement is `𝑑𝑢(c) - "
-            "D_{a}V[>] = 0 ⟂ m - c >= 0`, the block has the place."
+            "D_{a}V[>] = 0 ⟂ m - c >= 0`, the block has the task."
         ),
         example=(
             "@stage: t\n"
@@ -2825,6 +2826,7 @@ RULES_STATED_ELSEWHERE = MappingProxyType(
         "policy-objective": "Bellman-Sym/03-field-equations.md",
         "method-admission": _METHODIZATION,
         "method-setting-declared": _METHODIZATION,
+        "handler-setting-declared": "Bellman-Sym/04a-handlers.md",
         "no-method-for-derivative": _METHODIZATION,
         "component-typed-twice": _METHODIZATION,
         "method-option-value": _METHODIZATION,

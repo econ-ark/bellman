@@ -40,7 +40,7 @@ def test_cons_port_handler_grid_factors_keep_their_authored_data():
 def test_spacing_options_and_requirements_remain_explicit(grid_stage_with_one_addition):
     stage = configure(
         grid_stage_with_one_addition(
-            "cntn_to_dcsn.method : !vfi\n"
+            "cntn_to_dcsn.method : !valuemax\n"
             "cntn_to_dcsn.grid : !Cartesian("
             "m=(m_lo, m_hi, n_m, !expmult(nest=n_c, shape=(n_m, !inner(power=n_c)))), "
             "require=!UniformCartesian)\n"
@@ -108,7 +108,7 @@ def test_feasible_factor_uses_detached_calibration_and_continuation_data():
     methods = """\
 @methods: consumption
 n_c : ℕ
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.grid : !Cartesian(c=(Γ_c, n_c))
 """
     stage = methodize(
@@ -136,7 +136,7 @@ def test_a_handler_factor_with_no_supported_correspondence_is_refused(
     text = GRID_STAGE.replace("Γ_c(m : Xm) := [0, m]", "Γ_c(m : Xm) := {c : ℝ₊ | c ≤ m}")
     stage = configure(
         grid_stage_with_one_addition(
-            "cntn_to_dcsn.method : !vfi\ncntn_to_dcsn.grid : !Cartesian(c=(Γ_c, n_c))\n",
+            "cntn_to_dcsn.method : !valuemax\ncntn_to_dcsn.grid : !Cartesian(c=(Γ_c, n_c))\n",
             text=text,
         ),
         GRID_VALUES,

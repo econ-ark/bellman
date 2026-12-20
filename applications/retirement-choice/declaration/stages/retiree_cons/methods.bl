@@ -8,7 +8,7 @@
 # value; and the linear representation of the arrival value and of its stated
 # derivative on the asset grid, each named at its own Evaluation. The three
 # settings the file reads are declared at the top with their sets. Each grid
-# is its own typing entry at its place, one factor keyed by its coordinate:
+# is its own typing entry at its task, one factor keyed by its coordinate:
 # the savings b_ret, the continuation state on which !egm builds its grid,
 # and the assets a_ret at each of the two Evaluations of the arrival builder.
 #

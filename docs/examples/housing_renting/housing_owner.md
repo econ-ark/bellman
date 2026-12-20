@@ -75,13 +75,12 @@ where:
 
 ## 4 Files
 
-The application folder holds each stage file with its methods file and its note in the stage's folder, the settings file of the consumption stage's exogenous grid of savings, a note that cites the paper the model follows and the structural tests. The methods file of the consumption stage types the policy builder with the endogenous grid method and its grid of savings and writes the method's lines; the methods file of the housing stage appends the derivative lines of its two values and types no method:
+The application folder holds each stage file with its methods file and its note in the stage's folder, a note that cites the paper the model follows and the structural tests. The methods file of the consumption stage types the policy builder with the endogenous grid method and writes the method's lines; the methods file of the housing stage appends the derivative lines of its two values and types no method. The consumption stage's exogenous grid of savings, in a file of numerical techniques, and the settings file that gives the grid's bounds and its count are no part of the model or of the application: they stand with the package's tests, in `packages/bellman/tests/additions/housing-owner/`:
 
 ```
 applications/housing-owner/
 ├── README.md
 ├── declaration/
-│   ├── settings/                  housing-owner.yml
 │   └── stages/
 │       ├── housing_choice/        housing_choice.bl  methods.bl  housing_choice.md
 │       └── consumption_choice/    consumption_choice.bl  methods.bl  consumption_choice.md

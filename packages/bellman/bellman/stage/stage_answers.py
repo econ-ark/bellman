@@ -1372,12 +1372,14 @@ class Setting(NamedTuple):
     """One setting of a version, `stage.settings["n_a"]`: its `name`; its
     `domain`, the set its declaration in the methods file names, None for a
     setting no file declares; its bound `value`, or `unbound` where no
-    settings source has valued it; and `readers`, the triples of the place
+    settings source has valued it; and `readers`, the triples of the task
     that reads it, the method word there and the outer word of the grid
-    typed at that place where the grid reads the setting, as a bound or a
+    typed at that task where the grid reads the setting, as a bound or a
     count of one of its factors or as its declared points,
     `("policy", "!egm", "!Cartesian")`, the word empty otherwise,
-    `("dcsn_to_arvl.E_ψ_ξ", "!gauss_hermite", "")`; `readers` is empty for
+    `("dcsn_to_arvl.E_ψ_ξ", "!gauss_hermite", "")`; where a handler's entry
+    names the setting and no method or grid of the task does, the handler's
+    program in quotes stands for the word; `readers` is empty for
     a setting no component names. It prints as one line,
     `n_a = 960 : ℕ, read at policy by !egm for its grid !Cartesian`.
 
@@ -1501,7 +1503,7 @@ def settings_of(stage):
             readers=tuple(
                 (
                     place,
-                    held.word or (f'"{held.handler}"' if held.handler else ""),
+                    _reader_of_setting(held, name),
                     _grid_of_setting(held, name),
                 )
                 for place, held in readers.get(name, ())
@@ -1525,6 +1527,18 @@ def settings_readers(stage):
         for name in dict.fromkeys(setting_names(held, declared=declared)):
             found.setdefault(name, []).append((place, held))
     return found
+
+
+def _reader_of_setting(held, name):
+    """What reads the setting `name` at a place: the handler's program in
+    quotes where its entry names the setting and neither the method word nor
+    the grid of the place does; otherwise the method word, or the program
+    where the place has no method."""
+    by_method = held.method is not None and name in set(setting_names(held.method))
+    if name in held.handler_setting_names.values() and not by_method:
+        if not _grid_of_setting(held, name):
+            return f'"{held.handler}"'
+    return held.word or (f'"{held.handler}"' if held.handler else "")
 
 
 def _grid_of_setting(held, name):

@@ -72,6 +72,8 @@ def check_components(stage):
         # Evaluation, has no entry and writes no keyword
         if row is not None and "method" in records:
             _check_keywords(stage, place, held, row, records["method"])
+        if held.handler_settings:
+            _check_handler_settings(stage, place, held, records["handler"])
         if held.grid is not None:
             assigned = assigned_components(stage, place, held)
             assigned_row = (
@@ -208,6 +210,40 @@ def _check_keywords(stage, place, held, row, record):
         )
 
 
+def _check_handler_settings(stage, place, held, record):
+    """The check that each setting written after a handler's program is the
+    name of a setting a methods file declares. A number, a quoted text, a
+    tuple, a !-word or an expression in its place is refused, and so is a
+    name that no methods file declares. The program's own name for the
+    argument, left of the `=`, is not checked."""
+    declared = setting_sets(stage)
+    for keyword in held.handler_settings:
+        value = keyword.value
+        if not isinstance(value, T.Name):
+            refuse_at_entry(
+                stage,
+                place.address,
+                record,
+                "handler-setting-declared",
+                f"the entry `{typing_text(record)}` gives the argument {keyword.key!r} of its "
+                f"handler the value {to_source(value)}; a value that a handler reads is a "
+                "setting declared in the methods file and valued in the settings file",
+                write="Declare a setting with its set in the methods file, write the "
+                f"setting's name after `{keyword.key}=`, and give the value in the "
+                "settings file",
+            )
+        if value.name not in declared:
+            refuse_at_entry(
+                stage,
+                place.address,
+                record,
+                "name-in-scope",
+                f"the entry `{typing_text(record)}` reads the setting {value.name!r}, "
+                "which no methods file declares",
+                write=f"Declare {value.name!r} with its set in an addition",
+            )
+
+
 def _check_grid(stage, place, held, row, record):
     """The checks before configuration of the grid of `held` at `place`, under
     `grid-coordinate`, `grid-setting-declared` and the grid constructors."""
@@ -219,7 +255,7 @@ def _check_grid(stage, place, held, row, record):
             place.address,
             record,
             "grid-coordinate",
-            f"!{held.method.name} reads no grid, and the place writes the grid "
+            f"!{held.method.name} reads no grid, and the task writes the grid "
             f"{to_source(held.grid)}; a grid is read by a representation, by a solution "
             f"method on the states of a perch and by a handler; remove the grid entry",
             write=f"Remove the grid entry of `{place.address}`",
@@ -459,12 +495,12 @@ def check_bound_values(stage, values):
         for name in dict.fromkeys(setting_names(held, declared=declared)):
             if name not in values and name not in defined and name not in expectations:
                 named = (
-                    f"the method !{held.method.name} at that place names"
+                    f"the method !{held.method.name} at that task names"
                     if held.method is not None
-                    else "the entry at that place names"
+                    else "the entry at that task names"
                 )
                 raise ConstructionError(
-                    f"stage {stage.name!r}, place {place.address!r}: the settings source "
+                    f"stage {stage.name!r}, task {place.address!r}: the settings source "
                     f"supplies no value for {name!r}, which {named}; every setting a bound "
                     f"method names is valued when settings are bound; write `{name}: <value>` "
                     f"in the settings source",
@@ -521,7 +557,7 @@ def _check_domain(stage, place, held, name, keyword, value):
     if reason is None:
         return
     raise ConstructionError(
-        f"stage {stage.name!r}, place {place.address!r}, method !{held.method.name}, keyword "
+        f"stage {stage.name!r}, task {place.address!r}, method !{held.method.name}, keyword "
         f"{name!r}: {reason}; settingization requires the value to lie in the domain the "
         f"method's row names; {_WRITE[keyword.kind]}",
         stage=stage.name,
@@ -540,7 +576,7 @@ def _check_grid_bounds(stage, place, held, values, domain):
 
     def refuse(factor, reason, write):
         raise ConstructionError(
-            f"stage {stage.name!r}, place {place.address!r}, grid {to_source(held.grid)}: the "
+            f"stage {stage.name!r}, task {place.address!r}, grid {to_source(held.grid)}: the "
             f"factor {to_source(factor)} {reason}; settingization requires the bounds of a "
             f"factor in order and inside the coordinate's declared set, its count at least two "
             f"and a node set strictly increasing; {write}",

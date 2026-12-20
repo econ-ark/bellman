@@ -2,7 +2,14 @@
 and the identities of their declarations, and functions that return a text
 with one line changed."""
 
-from application_files import BUFFER_STOCK_FILE, COPIED_FILES_FOLDER, CORPUS, ROOT
+from application_files import (
+    BUFFER_STOCK_FILE,
+    BUFFER_STOCK_METHODS,
+    BUFFER_STOCK_TECHNIQUES,
+    COPIED_FILES_FOLDER,
+    CORPUS,
+    ROOT,
+)
 
 from bellman.refusal_examples import BRANCHING, EXPLICIT_POLICY, INVERSE_EULER, TWO_NODES
 
@@ -157,6 +164,46 @@ SMALL_CONS_METHODS = {
     BUFFER_STOCK_CONTINUATION_A_DECLARATION,
     BUFFER_STOCK_XA_DEFINITION,
 ) = "(k : Xa, ψ, ξ)", "(a : Xa)", "Xa := ℝ\n"
+
+
+# the two derivative lines of the buffer-stock stage file, which a test of an
+# addition that writes a derivative line takes out of the stage file
+BUFFER_STOCK_DERIVATIVE_LINES = (
+    "    D_{m}V = 𝑑𝑢(c)                  :: [id=marginal]\n",
+    "    D_{k}V[<] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)    :: [id=marginal]\n",
+)
+
+
+def buffer_stock_text_without_derivative_lines():
+    """The text of the buffer-stock stage file without its two derivative
+    lines."""
+    return changed(buffer_stock_text(), *((line, "") for line in BUFFER_STOCK_DERIVATIVE_LINES))
+
+
+def buffer_stock_methods_text():
+    """The two additions of the buffer-stock application as one text: the
+    lines of the endogenous grid method with the entries of its techniques."""
+    methods = (ROOT / BUFFER_STOCK_METHODS).read_text(encoding="utf-8")
+    techniques = (ROOT / BUFFER_STOCK_TECHNIQUES).read_text(encoding="utf-8")
+    declarations, _, blocks = techniques[techniques.index("n_a : ℕ") :].partition("[id=policy | ")
+    entries, _, arrival = blocks.partition("] {\n}\n\n")
+    policy = changed(
+        methods[methods.index("[id=policy, policy.method : !egm] {") :],
+        ("policy.method : !egm] {", f"policy.method : !egm | {entries}] {{"),
+    )
+    return f"@methods: buffer_stock\n{declarations}{policy}\n{arrival}"
+
+
+def buffer_stock_methods_text_with_derivative_lines():
+    """The text of the buffer-stock methods with the two derivative lines of
+    the stage file written in the blocks of the two value builders."""
+    value, arrival = BUFFER_STOCK_DERIVATIVE_LINES
+    grid = "evaluate.grid : !Cartesian(k=(k_min, k_max, n_k))] {\n"
+    return changed(
+        buffer_stock_methods_text(),
+        ("[id=dcsn_to_arvl\n", f"[id=cntn_to_dcsn] {{\n{value}}}\n\n[id=dcsn_to_arvl\n"),
+        (grid, grid + arrival),
+    )
 
 
 def buffer_stock_text_with_changes(*changes):
@@ -633,7 +680,7 @@ UNADMITTED_FAMILY_AFTER_DECISION = """@stage: no_law
 
 # the stage `grids`: the state m on Xm, the control c whose feasible set at m
 # is [0, m], and the finite set B = {1, 2} of resources; the tests type the
-# backward decision builder cntn_to_dcsn with !vfi and a grid
+# backward decision builder cntn_to_dcsn with !valuemax and a grid
 GRID_STAGE = """@stage: grids
 B := {1, 2}
 Xm := ℝ₊

@@ -243,7 +243,7 @@ def test_the_property_of_an_argmax_is_no_box_and_no_method_place(cons_argmax):
         cons_argmax.initial.backward.primitives,
     )
     addresses = [str(key) for grain in grains for key in grain.list()]
-    places = [row["address"] for row in cons_argmax.places()]
+    places = [row["address"] for row in cons_argmax.tasks()]
     assert [address for address in addresses + places if "euler" in address] == []
 
 
@@ -290,15 +290,15 @@ def test_the_inverse_euler_row_of_cons_keeps_its_clause(cons_methodized):
         ("port", "policy", "egm", True),
         ("cons_argmax", "policy.optimality.argmax", "root_find", True),
         ("adjuster_cons_with_egm_lines", "policy.choice.solve", "root_find", True),
-        ("cons_argmax", "cntn_to_dcsn", "vfi", True),
-        ("cons_argmax", "policy", "vfi", True),
-        ("cons_argmax", "dcsn_to_arvl", "vfi", True),
-        ("adjuster_cons_with_egm_lines", "cntn_to_dcsn", "vfi", True),
+        ("cons_argmax", "cntn_to_dcsn", "valuemax", True),
+        ("cons_argmax", "policy", "valuemax", True),
+        ("cons_argmax", "dcsn_to_arvl", "valuemax", True),
+        ("adjuster_cons_with_egm_lines", "cntn_to_dcsn", "valuemax", True),
         ("adjuster_cons_with_egm_lines", "policy", "egm", True),
         ("cons_with_egm_lines", "policy.evaluate", "egm", False),
-        ("sa_savings", "policy.objective.argmax", "vfi", False),
+        ("sa_savings", "policy.objective.argmax", "valuemax", False),
         ("cons_argmax", "policy", "root_find", False),
-        ("adjuster_cons_with_egm_lines", "policy.choice.solve", "vfi", False),
+        ("adjuster_cons_with_egm_lines", "policy.choice.solve", "valuemax", False),
     ],
     ids=[
         "egm-at-the-policy-builder-of-cons_candidate",
@@ -306,10 +306,10 @@ def test_the_inverse_euler_row_of_cons_keeps_its_clause(cons_methodized):
         "egm-at-the-policy-builder-of-port",
         "root_find-at-the-argmax-of-cons_argmax",
         "root_find-at-the-joint-solve-of-adjuster_cons",
-        "vfi-at-cntn_to_dcsn-of-cons_argmax",
-        "vfi-at-the-policy-builder-of-cons_argmax",
-        "vfi-at-dcsn_to_arvl-of-cons_argmax",
-        "vfi-at-cntn_to_dcsn-of-adjuster_cons",
+        "valuemax-at-cntn_to_dcsn-of-cons_argmax",
+        "valuemax-at-the-policy-builder-of-cons_argmax",
+        "valuemax-at-dcsn_to_arvl-of-cons_argmax",
+        "valuemax-at-cntn_to_dcsn-of-adjuster_cons",
         "egm-at-the-policy-builder-of-adjuster_cons",
         "refused-egm-at-the-evaluation-of-cons_candidate",
         "refused-vfi-at-the-argmax-of-sa_savings",

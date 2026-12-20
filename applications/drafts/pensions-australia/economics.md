@@ -1069,10 +1069,10 @@ shock), so how the five draws are split among `!tauchen`, `!markov` and
 
 | Block | Method tag | What it realizes |
 |---|---|---|
-| the `argmax` of `optimality` in `renter_cons`, `keeper_cons` and `adjuster_cons`, which carries the conditions as its properties | `!root-find` at the operator `argmax` | the conditions solved at each decision state, as Appendix D.2 solves the renter's consumption and the mortgage by root finding. Two pages conflict here: Constraints §4.1 says of a first-order condition written as an operative line that "a root finder is attached to that line", while Method types admits `!root-find` at the operators `solve` and `argmax` only and refuses a methods file that places a method at a kind of place its row does not admit (`method-attachment`). This note follows Method types, which is printed from the package's method table, and the §4.1 spelling of the three blocks makes the argmax the one place in any case |
+| the `argmax` of `optimality` in `renter_cons`, `keeper_cons` and `adjuster_cons`, which carries the conditions as its properties | `!root-find` at the operator `argmax` | the conditions solved at each decision state, as Appendix D.2 solves the renter's consumption and the mortgage by root finding. Two pages conflict here: Constraints §4.1 says of a first-order condition written as an operative line that "a root finder is attached to that line", while Method types admits `!root-find` at the operators `solve` and `argmax` only and refuses a methods file that places a method at a kind of task its row does not admit (`method-attachment`). This note follows Method types, which is printed from the package's method table, and the §4.1 spelling of the three blocks makes the argmax the one place in any case |
 | the same `argmax` | `!egm` at the operator `argmax`, which inverts the property for the candidate ([Methodization](../../../docs/Bellman-Sym/04-methodization.md) §2, the last row of its table); or, in the candidate-line spelling of `cons.bl` of the portfolio model, `!egm` on `policy` | Appendix D.2's endogenous grid over savings; the inverse of the marginal utility of consumption at given services is a root the code finds numerically (`uc_inv`), not a closed form |
 | the selection among the candidates of the non-concave problem | `!FUES` at an `upper_env` operator, where the block writes the candidate value and the envelope as `applications/retirement-choice/declaration/stages/worker_cons/worker_cons.bl` does; or a handler setting named as the durables methods files name theirs, `upper_envelope: keeper_upper_envelope`, a setting whose value is `FUES` | the fast upper envelope scan with the forward and backward scan (Appendix D.2) |
-| the `argmax` of `tenure`, `contribution`, `allocation` and `plan_choice` | `!max` | the comparison of the branch values and the deterministic choice; the logit of the paper is not a method of a declared operation (item 1 above) |
+| the `argmax` of `tenure`, `contribution`, `allocation` and `plan_choice` | `!argmax` | the comparison of the branch values and the deterministic choice; the logit of the paper is not a method of a declared operation (item 1 above) |
 | `E_{u}` of `shocks` | `!tauchen`, with `n_income_states: 5` | the five-state chain; the paper uses the method of Kopecky and Suen (2010), which the table does not list |
 | `E_{α}`, `E_{β}` of `shocks` | `!markov` or `!exact-markov` | the declared chains |
 | `E_{ε_d, ε_h}` of `shocks` | `!gauss-hermite`, `n_nodes: [2, 3]`, one positive integer per shock in shock order, as `applications/portfolio-choice/declaration/stages/port/methods.yml` writes `n_nodes: [n_Ψ_nodes, n_θ_nodes]` | the two-point returns and the three-point price shock |
@@ -1096,7 +1096,7 @@ holds 85 periods and that the one inter-period mapping pairs the declared coordi
 of every adjacent pair of periods; that each period kind holds the stages shown
 above; that the calibration binds the same age profiles in every occurrence;
 that terminal age 101 supplies ages 100 through 17 by the backward transition; and
-that `places()` on each stage lists the targets the methods files name.
+that `tasks()` on each stage lists the targets the methods files name.
 
 ## References
 

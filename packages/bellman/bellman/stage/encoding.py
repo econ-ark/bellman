@@ -228,12 +228,17 @@ def _box(stage, box, valued):
 
 def _components(held):
     """The encoding of the components typed at one place: the method word, the
-    grid and the handler's program."""
-    return {
+    grid and the handler's program, and, where the handler's entry names
+    settings, `handler_settings`, the mapping from the program's own name for
+    each argument to the setting it reads."""
+    written = {
         "method": None if held.method is None else to_json(held.method),
         "grid": None if held.grid is None else to_json(held.grid),
         "handler": held.handler,
     }
+    if held.handler_settings:
+        written["handler_settings"] = dict(held.handler_setting_names)
+    return written
 
 
 def _plain(value, without_text=False):

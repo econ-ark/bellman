@@ -241,11 +241,11 @@ HEADERS = [
 LINES = [
     (
         "a method with a keyword argument, routed by its path",
-        "cntn_to_dcsn.method : !vfi(tol=tol_v)\n",
+        "cntn_to_dcsn.method : !valuemax(tol=tol_v)\n",
         terms.Declare(
             terms.Declaration(
                 bare_path("cntn_to_dcsn", "method"),
-                (method_word("vfi", terms.Keyword("tol", terms.Name("tol_v"))),),
+                (method_word("valuemax", terms.Keyword("tol", terms.Name("tol_v"))),),
                 None,
             ),
             None,
@@ -374,9 +374,11 @@ LINES = [
     ),
     (
         "a typing entry with a trailing annotation",
-        'cntn_to_dcsn.method : !vfi :: ["value function iteration"]\n',
+        'cntn_to_dcsn.method : !valuemax :: ["value function iteration"]\n',
         terms.Declare(
-            terms.Declaration(bare_path("cntn_to_dcsn", "method"), (method_word("vfi"),), None),
+            terms.Declaration(
+                bare_path("cntn_to_dcsn", "method"), (method_word("valuemax"),), None
+            ),
             terms.Annotation((terms.Tag('"value function iteration"'),)),
         ),
     ),
@@ -419,14 +421,14 @@ n_ξ_nodes : ℕ        :: ["quadrature nodes of the transitory shock"]
 # a form the parser refuses: the text after the metadata line, and the line
 # and column of the token the parser stops at
 PARSER_REFUSALS = [
-    ("a positional argument", "cntn_to_dcsn.method : !vfi(tol_v)\n", (2, 33)),
-    ("an empty argument list", "cntn_to_dcsn.method : !vfi()\n", (2, 28)),
+    ("a positional argument", "cntn_to_dcsn.method : !valuemax(tol_v)\n", (2, 38)),
+    ("an empty argument list", "cntn_to_dcsn.method : !valuemax()\n", (2, 33)),
     (
         "a word-less argument list",
         "policy.enforcement.method : (initial=k_max, tol=tol_k)\n",
         (2, 37),
     ),
-    ("a computed value", "cntn_to_dcsn.method : !vfi(tol=a+b)\n", (2, 33)),
+    ("a computed value", "cntn_to_dcsn.method : !valuemax(tol=a+b)\n", (2, 38)),
     ("a hyphen in a word", "E_ψ.method : !gauss-hermite\n", (2, 20)),
     (
         "a trailing comma before the closing bracket",
@@ -523,8 +525,8 @@ LOWERING_REFUSALS = [
     ),
     (
         "a keyword written twice",
-        "cntn_to_dcsn.method : !vfi(tol=a, tol=b)\n",
-        (2, 27),
+        "cntn_to_dcsn.method : !valuemax(tol=a, tol=b)\n",
+        (2, 32),
         ("`tol` is written twice",),
     ),
     (
@@ -552,7 +554,7 @@ METHODS_TEXTS = [
     ),
     *(pytest.param("@methods: t\n" + text, id=f"the line with {name}") for name, text, _ in LINES),
     pytest.param(
-        "@methods: t\ncntn_to_dcsn.method : !vfi\n",
+        "@methods: t\ncntn_to_dcsn.method : !valuemax\n",
         id="the printed line of a method with no argument",
     ),
     pytest.param(BUFFER_STOCK_METHODS, id="the methods file of the buffer-stock stage"),

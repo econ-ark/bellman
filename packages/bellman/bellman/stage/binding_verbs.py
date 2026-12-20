@@ -61,7 +61,7 @@ from bellman.stage.levels import (
     names_additions,
     source_texts,
 )
-from bellman.stage.places import typings, warn_of_nested_handlers
+from bellman.stage.places import typings, warn_of_former_names, warn_of_nested_handlers
 from bellman.stage.sources import (
     LAYERS,
     layers_shown,
@@ -290,7 +290,9 @@ def methodize(stage, additions):
         [_parsed_file(held, where) for held, where in read],
     )
     fresh = type(stage)(**construct(type(stage), unioned.term, unioned.spans))
-    warn_of_nested_handlers(fresh, typings(fresh, unioned.spans), unioned.spans)
+    resolved = typings(fresh, unioned.spans)
+    warn_of_nested_handlers(fresh, resolved, unioned.spans)
+    warn_of_former_names(fresh, resolved, unioned.spans)
     check_components(fresh)
     bound = replace_stage(
         fresh,

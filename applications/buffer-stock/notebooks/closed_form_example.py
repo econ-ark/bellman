@@ -7,7 +7,7 @@ same comparisons. The example solves nothing: every object is a formula or a
 table of numbers.
 
 Parameters. β, ρ, R, Γ, σ_ψ, σ_ξ and p_zero are read from
-`declaration/calibration/buffer_stock.yml`, the calibration the notebook
+`calibration/buffer_stock.yml` of the stage's folder, the calibration the notebook
 binds, and `calibration` holds the seven values by name. Utility is
 u(c) = c^(1-ρ)/(1-ρ), as the stage file writes it.
 
@@ -27,7 +27,7 @@ of this strictly concave objective, c^(-ρ) - β (m - c)^(-ρ), falls from +∞ 
     D_m V(m) = c(m)^(-ρ).
 
 Arrival. Resources are m = R k/(Γ ψ) + ξ. The expectation over the two income
-shocks is taken by the rule the methods file names, Gauss-Hermite quadrature
+shocks is taken by the rule the file of techniques names, Gauss-Hermite quadrature
 with seven nodes for each shock and the point mass of ξ at zero kept exact.
 With z_i and w_i the seven nodes and weights of the standard normal, the
 permanent shock takes the value ψ_i = exp(-σ_ψ²/2 + σ_ψ z_i) with weight w_i;
@@ -75,8 +75,13 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-_APPLICATION = Path(__file__).resolve().parents[1]
-_CALIBRATION_FILE = _APPLICATION / "declaration" / "calibration" / "buffer_stock.yml"
+# the folder of the stage, its methods files and its calibration, which the
+# package keeps with its tests: a buffer-stock stage whose shocks are
+# lognormals without bounds
+DECLARATION = (
+    Path(__file__).resolve().parents[3] / "packages/bellman/tests/fixtures/buffer-stock/declaration"
+)
+_CALIBRATION_FILE = DECLARATION / "calibration" / "buffer_stock.yml"
 calibration = yaml.safe_load(_CALIBRATION_FILE.read_text(encoding="utf-8"))["calibration"]
 β, ρ, R, Γ, σ_ψ, σ_ξ, p_zero = (
     calibration[name] for name in ("β", "ρ", "R", "Γ", "σ_ψ", "σ_ξ", "p_zero")

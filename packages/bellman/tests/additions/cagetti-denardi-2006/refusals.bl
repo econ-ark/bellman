@@ -17,7 +17,7 @@ tol_v : ℝ₊₊    :: ["tolerance of value function iteration"]
 # cntn_to_dcsn gives it ℝ, and a coordinate keeps the stage's set
 # (`type-conflict`). The block's own method, written by its relative path, its
 # grid entry and the envelope line are admitted.
-[id=cntn_to_dcsn, method : !vfi(tol=tol_v), () -> (V : ℝ₊ @ !vlu) : !dcsn
+[id=cntn_to_dcsn, method : !valuemax(tol=tol_v), () -> (V : ℝ₊ @ !vlu) : !dcsn
     | grid : !Cartesian(m=(a_min, a_max, n_a))] {
     D_{m}V = c^(-σ)                          :: [id=marginal]
 }

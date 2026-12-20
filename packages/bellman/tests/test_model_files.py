@@ -551,7 +551,7 @@ def test_an_item_appended_after_a_list_of_tagged_entries_keeps_their_tags():
         "    method: !egm\n"
         "    settings: {grid: !Cartesian, orders: {a: n_a}, bounds: {a: [a_min, a_max]}}\n"
         "  - on: cntn_to_dcsn\n"
-        "    method: !vfi\n"
+        "    method: !valuemax\n"
         "  - on: cntn_to_dcsn.evaluate\n"
         "    method: !Linear\n"
         "    settings: {grid: !Cartesian, orders: {m: n_m}, bounds: {m: [m_min, m_max]}}\n"
@@ -566,7 +566,11 @@ def test_an_item_appended_after_a_list_of_tagged_entries_keeps_their_tags():
     assert new == tagged.replace(last, last + "  - {on: dcsn_to_cntn}\n")
     read = entry_value(new, "entries")
     assert read == [*entry_value(tagged, "entries"), {"on": "dcsn_to_cntn"}]
-    assert [entry["method"]["__yaml_tag__"] for entry in read[:-1]] == ["egm", "vfi", "Linear"]
+    assert [entry["method"]["__yaml_tag__"] for entry in read[:-1]] == [
+        "egm",
+        "valuemax",
+        "Linear",
+    ]
 
 
 @pytest.mark.parametrize(

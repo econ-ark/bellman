@@ -342,7 +342,7 @@ This is the operator-level reading of EGM: the handler may expose the post-decis
 
 ## 11. Numerical decomposition
 
-An EGM recipe needs the relevant transition and marginal information. It may obtain these from a builder or from supported named intermediate places, and may perform interpolation, envelope comparisons, and evaluation internally. *(Placeholder.)* This is the case of partial decomposition: the builder may remain opaque except for the named intermediate nodes a handler needs. The explanation of supported intermediate places remains unfinished; Bellman-SYM's Appendix D defines the current source marks and the places at which a numerical method may attach.
+An EGM recipe needs the relevant transition and marginal information. It may obtain these from a builder or from supported named intermediate tasks, and may perform interpolation, envelope comparisons, and evaluation internally. *(Placeholder.)* This is the case of partial decomposition: the builder may remain opaque except for the named intermediate nodes a handler needs. The explanation of supported intermediate tasks remains unfinished; Bellman-SYM's Appendix D defines the current source marks and the tasks at which a numerical method may attach.
 
 ## 12. Correspondence with Sargent–Stachurski
 

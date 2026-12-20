@@ -14,7 +14,7 @@
 # entries on the value and on the marginal Evaluation carry equal settings and
 # the marginal Evaluation holds two derivatives, so one unrefined entry
 # represents the value and both derivatives. Each grid is the
-# grid entry of its place, one factor per coordinate (D5, writer's sheet §7):
+# grid entry of its task, one factor per coordinate (D5, writer's sheet §7):
 # savings for the method, cash on hand and housing for the Evaluation, the
 # factor of cash on hand reading the settings of the savings grid, since
 # settings/durables.yml makes the one grid serve both.

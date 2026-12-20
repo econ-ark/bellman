@@ -3,6 +3,7 @@ each word, `methodize` and the sources and entries that it refuses, the
 pieces, cards and signatures that hold a bound method, the settings that
 configure a method, and the typing entries of a methods file."""
 
+import warnings
 from dataclasses import FrozenInstanceError
 
 import pytest
@@ -13,7 +14,12 @@ from application_files import (
     ROOT,
     WORKER_CONS_FILE,
 )
-from stage_builders import method_argument, methodized_by, places_of, stage_from_text
+from stage_builders import (
+    method_argument,
+    methodized_by,
+    places_of,
+    stage_from_text,
+)
 from stage_texts import (
     CONDITIONAL_PLACE,
     addition_of_text,
@@ -69,9 +75,9 @@ def test_method_function_attachments_are_specific_to_their_perch(buffer_stock):
 # The catalogue of method words
 
 
-def test_the_catalogue_holds_linear_root_find_and_vfi_and_no_other_spelling_of_them():
+def test_the_catalogue_holds_linear_root_find_and_valuemax_and_no_other_spelling_of_them():
     tags = tuple(method_types)
-    assert {"!Linear", "!root-find", "!vfi"} <= set(tags)
+    assert {"!Linear", "!root-find", "!valuemax"} <= set(tags)
     assert not {"!linear", "!rootfind", "!value-iteration"}.intersection(tags)
 
 
@@ -123,9 +129,9 @@ def test_a_tag_written_with_an_underscore_reads_the_row_of_its_hyphenated_tag(wr
     [
         ("!gauss-hermite", [("n_<shock>", "positive integer", True)]),
         ("!monte-carlo", [("n_paths", "positive integer", True), ("seed", "seed", False)]),
-        ("!vfi", [("tol", "positive real", False), ("n_c", "positive integer", False)]),
+        ("!valuemax", [("tol", "positive real", False), ("n_c", "positive integer", False)]),
     ],
-    ids=("gauss-hermite", "monte-carlo", "vfi"),
+    ids=("gauss-hermite", "monte-carlo", "valuemax"),
 )
 def test_a_row_lists_each_keyword_with_its_kind_and_whether_it_is_required(tag, keywords):
     listed = method_types[tag].keywords.items()
@@ -184,7 +190,7 @@ def test_the_places_of_cons_are_its_builders_lines_operators_and_definitions_wit
         "𝑑𝑢",
         "Γ",
     ]
-    kinds = {row["address"]: row["kind"] for row in cons.places()}
+    kinds = {row["address"]: row["kind"] for row in cons.tasks()}
     assert (
         kinds["cntn_to_dcsn"],
         kinds["policy"],
@@ -195,21 +201,32 @@ def test_the_places_of_cons_are_its_builders_lines_operators_and_definitions_wit
 
 
 def test_a_place_that_a_stage_lists_is_a_frozen_mapping_of_its_address_and_kind(cons):
-    rows = cons.places()
+    rows = cons.tasks()
     assert rows and {"address", "kind"} == set(rows[0])
     with pytest.raises(TypeError):
         rows[0]["kind"] = "changed"
 
 
-# a builder of a stage, a method word that it admits, and two words that it
-# does not admit, each of which admits only an operator
+def test_the_listing_of_tasks_answers_under_its_former_name_with_one_warning(cons):
+    with pytest.warns(FutureWarning) as caught:
+        former = cons.places()
+    assert [str(warning.message) for warning in caught] == [
+        "stage.places() is a former name, which a later release removes; write stage.tasks()"
+    ]
+    assert [dict(row) for row in former] == [dict(row) for row in cons.tasks()]
+    assert "tasks" in dir(cons) and "places" not in dir(cons)
+
+
+# a builder of a stage, a method word that it admits, and words that it
+# does not answer: two that admit only an operator and, in the last two
+# rows, the former name of the word admitted
 @pytest.mark.parametrize(
     "stage_name, place, admitted, not_admitted",
     [
         ("cons", "arvl_to_dcsn", ("!deterministic",), ("!Linear", "!gauss_hermite")),
         ("cons", "policy", ("!egm",), ("!Linear", "!gauss_hermite")),
-        ("cons", "cntn_to_dcsn", ("!vfi",), ("!Linear", "!gauss_hermite")),
-        ("tenure", "policy", ("!max",), ("!Linear", "!gauss_hermite")),
+        ("cons", "cntn_to_dcsn", ("!valuemax",), ("!Linear", "!gauss_hermite", "!vfi")),
+        ("tenure", "policy", ("!argmax",), ("!Linear", "!gauss_hermite", "!max")),
     ],
     ids=("cons-arrival", "cons-policy", "cons-decision", "tenure-policy"),
 )
@@ -269,6 +286,30 @@ def test_admitted_methods_answers_at_a_line_of_a_branch_and_refuses_a_name_that_
 # refuses
 
 
+# an entry of a solution method on the consumption stage, and how often the
+# stage then lists the condition of the methods that work from the Euler
+# equation
+@pytest.mark.parametrize(
+    "entry, listed",
+    [
+        ("policy.method : !euler_root", 1),
+        ("policy.method : !time_iteration", 1),
+        ("policy.method : !argmax", 0),
+        ("cntn_to_dcsn.method : !valuemax", 0),
+    ],
+    ids=("euler-root", "its-former-name", "argmax", "valuemax"),
+)
+def test_the_root_of_the_euler_equation_requires_euler_eligibility_and_a_maximization_does_not(
+    cons, entry, listed
+):
+    with warnings.catch_warnings():
+        # the case of the former name warns, which another test reads
+        warnings.simplefilter("ignore", FutureWarning)
+        stage = methodized_by(cons, entry)
+    held = [item.status for item in stage.obligations() if item.condition == "euler-eligibility"]
+    assert held == ["required"] * listed
+
+
 def test_a_second_call_of_methodize_replaces_the_whole_selection(cons, cons_sources):
     stage = methodize(cons, cons_sources["methods"])
     assert list(stage.methods) == [
@@ -277,9 +318,9 @@ def test_a_second_call_of_methodize_replaces_the_whole_selection(cons, cons_sour
         "cntn_to_dcsn.evaluate",
         "policy",
     ]
-    stage = methodize(stage, methods_addition("cons", "cntn_to_dcsn.method : !vfi"))
+    stage = methodize(stage, methods_addition("cons", "cntn_to_dcsn.method : !valuemax"))
     assert list(stage.methods) == ["cntn_to_dcsn"]
-    assert str(stage.methods["cntn_to_dcsn"]) == "!vfi"
+    assert str(stage.methods["cntn_to_dcsn"]) == "!valuemax"
     assert list(stage.builder.policy.list()) == list(cons.builder.policy.list())
 
 
@@ -336,7 +377,7 @@ def cons_methods_text(cons_sources):
             "cntn_to_dcsn.evaluate.method : !Linear\n",
             "cntn_to_dcsn.nowhere.method : !Linear\n",
             "name-in-scope",
-            ("`cntn_to_dcsn.nowhere`, which is no place of the block 'cntn_to_dcsn'",),
+            ("`cntn_to_dcsn.nowhere`, which is no task of the block 'cntn_to_dcsn'",),
             id="no-place-of-a-block",
         ),
         pytest.param(
@@ -399,9 +440,9 @@ def test_methodize_refuses_a_file_that_is_no_readable_addition(cons, tmp_path, n
             id="egm-at-a-line",
         ),
         pytest.param(
-            "cntn_to_dcsn.evaluate.method : !vfi",
+            "cntn_to_dcsn.evaluate.method : !valuemax",
             ("`cntn_to_dcsn.evaluate`", "kind operator evaluate", "admits builder"),
-            id="vfi-at-an-evaluation",
+            id="valuemax-at-an-evaluation",
         ),
     ],
 )
@@ -696,7 +737,7 @@ def test_a_keyword_argument_prints_the_value_of_the_setting_that_it_names(cons):
                 "cons",
                 "points : ℕ",
                 "tolerance : ℝ₊₊",
-                "policy.method : !vfi(n_c=points, tol=tolerance)",
+                "policy.method : !valuemax(n_c=points, tol=tolerance)",
             ),
         ),
         {"n_c": 17, "points": 8000, "tol": 3, "tolerance": 1e-06},
@@ -775,7 +816,7 @@ def two_values():
         pytest.param(
             (
                 "n_golden : ℕ",
-                "policy.argmax.method : !max",
+                "policy.argmax.method : !argmax",
                 "policy.objective.argmax.method : !golden_section(n_sections=n_golden)",
             ),
             ("which both reach the operator `argmax` of block 'policy';",),
@@ -861,10 +902,10 @@ def test_builders_graphs_and_initial_diagrams_list_their_directional_handlers(po
         'policy.handler : "policy"',
     )
     backward = (
-        {"place": "cntn_to_dcsn.E_Ψ_θ", "handler": "quadrature"},
-        {"place": "policy", "handler": "policy"},
+        {"task": "cntn_to_dcsn.E_Ψ_θ", "handler": "quadrature"},
+        {"task": "policy", "handler": "policy"},
     )
-    forward = ({"place": "dcsn_to_cntn", "handler": "forward"},)
+    forward = ({"task": "dcsn_to_cntn", "handler": "forward"},)
     assert stage.builder.bwd.handlers() == backward
     assert stage.builder.fwd.handlers() == forward
     assert stage.builder["cntn_to_dcsn"].primitives["cntn_to_dcsn:Evaluation"].handlers() == ()
@@ -886,12 +927,12 @@ def test_an_initial_branch_lists_its_own_handlers_and_its_builders_handler():
         'dcsn_to_cntn.retire.retiring.handler : "second"',
     )
     assert parts.initial.forward["dcsn_to_cntn"]["dcsn_to_cntn.work"].handlers() == (
-        {"place": "dcsn_to_cntn.work.working", "handler": "first"},
+        {"task": "dcsn_to_cntn.work.working", "handler": "first"},
     )
     assert parts.initial.forward.sub_builders.handlers() == parts.initial.forward.handlers()
     whole = methodized_by(stage, 'dcsn_to_cntn.handler : "whole"')
     assert whole.initial.forward["dcsn_to_cntn"]["dcsn_to_cntn.work"].handlers() == (
-        {"place": "dcsn_to_cntn", "handler": "whole"},
+        {"task": "dcsn_to_cntn", "handler": "whole"},
     )
     assert whole.initial.forward.sub_builders.handlers() == whole.initial.forward.handlers()
 
@@ -902,8 +943,8 @@ def test_unnamed_initial_lines_read_their_builders_handlers_at_each_grain(two_no
         'arvl_to_dcsn.handler : "arrival"\ndcsn_to_cntn.handler : "continuation"',
     )
     expected = (
-        {"place": "arvl_to_dcsn", "handler": "arrival"},
-        {"place": "dcsn_to_cntn", "handler": "continuation"},
+        {"task": "arvl_to_dcsn", "handler": "arrival"},
+        {"task": "dcsn_to_cntn", "handler": "continuation"},
     )
     assert stage.initial.forward.sub_builders.handlers() == expected
     assert stage.initial.forward.primitives.handlers() == expected
@@ -912,7 +953,7 @@ def test_unnamed_initial_lines_read_their_builders_handlers_at_each_grain(two_no
 def test_a_shared_expectation_handler_is_listed_at_both_initial_lines(bound_port_cons_trellis):
     stage = bound_port_cons_trellis["periods"][0]["stages"]["port"]
     initial = stage.initial.backward
-    expected = ({"place": "cntn_to_dcsn.E_Ψ_θ", "handler": "cons-port:gauss_hermite"},)
+    expected = ({"task": "cntn_to_dcsn.E_Ψ_θ", "handler": "cons-port:gauss_hermite"},)
     builder = initial["cntn_to_dcsn"]
     assert builder["value"].handlers() == builder["envelope"].handlers() == expected
     assert initial.sub_builders.handlers() == initial.primitives.handlers() == initial.handlers()
@@ -923,7 +964,7 @@ def test_a_node_handler_covers_its_expectation_and_evaluation(two_nodes_stage):
         two_nodes_stage,
         'cntn_to_dcsn.first.handler : "example:node"',
     )
-    expected = ({"place": "cntn_to_dcsn.first", "handler": "example:node"},)
+    expected = ({"task": "cntn_to_dcsn.first", "handler": "example:node"},)
     assert stage.builder["cntn_to_dcsn"].primitives["first:Expectation:1"].handlers() == expected
     assert stage.builder["cntn_to_dcsn"].primitives["first:Evaluation"].handlers() == expected
     assert stage.builder["cntn_to_dcsn"].primitives["second:Evaluation"].handlers() == ()
@@ -936,8 +977,8 @@ def test_an_evaluation_lists_the_separate_handlers_of_its_stored_objects(port):
         'cntn_to_dcsn.evaluate[D_{k_d}V].handler : "marginal"',
     )
     assert stage.builder["cntn_to_dcsn"].primitives["cntn_to_dcsn:Evaluation"].handlers() == (
-        {"place": "cntn_to_dcsn.evaluate[V]", "handler": "value"},
-        {"place": "cntn_to_dcsn.evaluate[D_{k_d}V]", "handler": "marginal"},
+        {"task": "cntn_to_dcsn.evaluate[V]", "handler": "value"},
+        {"task": "cntn_to_dcsn.evaluate[D_{k_d}V]", "handler": "marginal"},
     )
 
 
@@ -950,11 +991,11 @@ def test_an_operations_own_handler_is_excluded_from_its_enclosing_handlers(port)
 def test_an_operation_lists_the_handlers_of_each_line_it_realizes(worker_cons):
     stage = methodized_by(worker_cons, (ROOT / WORKER_CONS_FILE).with_name("methods.bl"))
     assert stage.builder["policy"].primitives["cand_value:Aggregation"].handlers() == (
-        {"place": "policy.endoggrid", "handler": "asva:make_egm_1d"},
-        {"place": "policy.cand_value", "handler": "asva:make_egm_1d"},
+        {"task": "policy.endoggrid", "handler": "asva:make_egm_1d"},
+        {"task": "policy.cand_value", "handler": "asva:make_egm_1d"},
     )
     assert stage.builder["policy"].primitives["envelope:Pullback"].handlers() == (
-        {"place": "policy.upper_env", "handler": "dcsmm:EGM_UE"},
+        {"task": "policy.upper_env", "handler": "dcsmm:EGM_UE"},
     )
 
 
@@ -970,10 +1011,10 @@ def test_each_expectation_in_one_line_lists_only_its_own_handler():
         'policy.objective.E_y.handler : "first"\npolicy.objective.E_y_z.handler : "second"',
     )
     assert stage.builder["policy"].primitives["objective:Expectation:1"].handlers() == (
-        {"place": "policy.objective.E_y", "handler": "first"},
+        {"task": "policy.objective.E_y", "handler": "first"},
     )
     assert stage.builder["policy"].primitives["objective:Expectation:2"].handlers() == (
-        {"place": "policy.objective.E_y_z", "handler": "second"},
+        {"task": "policy.objective.E_y_z", "handler": "second"},
     )
 
 
@@ -982,15 +1023,15 @@ def test_each_expectation_in_one_line_lists_only_its_own_handler():
 
 @pytest.fixture(scope="module")
 def cons_with_vfi_settings(cons):
-    """`cons` with `!vfi` on its policy builder, its settings declared on wide
-    sets, so that the keyword's own kind and not the set refuses a value."""
+    """`cons` with `!valuemax` on its policy builder, its settings declared on
+    wide sets, so that the keyword's own kind, not the set, refuses a value."""
     return methodize(
         cons,
         methods_addition(
             "cons",
             "points : ℝ",
             "tolerance : [-inf, inf]",
-            "policy.method : !vfi(n_c=points, tol=tolerance)",
+            "policy.method : !valuemax(n_c=points, tol=tolerance)",
         ),
     )
 
@@ -1258,7 +1299,7 @@ def test_the_configured_settings_are_listed_in_order_and_a_node_count_names_its_
         ),
         (
             {"tol": -1},
-            "tol : ℝ\ndcsn_to_arvl.method : !vfi(tol=tol)\n",
+            "tol : ℝ\ndcsn_to_arvl.method : !valuemax(tol=tol)\n",
             "method-option-value",
             {"tol": 1e-6},
         ),
@@ -1280,9 +1321,9 @@ def test_methodize_checks_the_settings_configured_before_against_a_new_addition(
 @pytest.fixture(scope="module")
 def arrival_signatures(buffer_stock):
     """The signatures of the arrival builder of buffer-stock before and after
-    an addition types `!vfi` on it, and after the addition is read again."""
+    an addition types `!valuemax` on it, and after it is read again."""
     bare = buffer_stock.builder["dcsn", "arvl"].signature()
-    source = addition_of_text("@methods: buffer_stock\ndcsn_to_arvl.method : !vfi\n")
+    source = addition_of_text("@methods: buffer_stock\ndcsn_to_arvl.method : !valuemax\n")
     stage = methodize(buffer_stock, source)
     typed = stage.builder["dcsn", "arvl"].signature()
     again = methodize(stage, source)

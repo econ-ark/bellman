@@ -173,7 +173,7 @@ The mathematical obligations therefore have two parts: relate the reference appr
 
 ### 6.2 Endogenous-grid methods and envelopes
 
-Nested endogenous-grid methods and candidate-envelope methods may use different decompositions. Some methods compare outer choices while solving an inner conditional problem; others compare several candidate controls or values at the same state. Their dimensionality, interpolation and selection rules depend on the declared model and the method. A numerical envelope step need not be an authored `upper_env` equation, and a method name alone does not establish a particular rank or convergence theorem. Bellman-SYM's Appendix D specifies the places at which a numerical method may attach.
+Nested endogenous-grid methods and candidate-envelope methods may use different decompositions. Some methods compare outer choices while solving an inner conditional problem; others compare several candidate controls or values at the same state. Their dimensionality, interpolation and selection rules depend on the declared model and the method. A numerical envelope step need not be an authored `upper_env` equation, and a method name alone does not establish a particular rank or convergence theorem. Bellman-SYM's Appendix D specifies the tasks at which a numerical method may attach.
 
 <a id="f7-typing-operators"></a>
 

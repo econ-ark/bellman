@@ -327,7 +327,7 @@ _DEFINITION = "bellman-calculus/06-Methods.md#5-the-grid-as-the-discretized-doma
 # the type parameter of a grid on the domain of the place's function
 _DOMAIN = TypeParameter(
     "X",
-    "It is the domain of the grid, whose coordinates are those of the function the place "
+    "It is the domain of the grid, whose coordinates are those of the function the task "
     "holds, in their declared order, or the continuation states for !egm.",
 )
 
@@ -343,7 +343,7 @@ _DEFINED = {
             "<coordinate>": MethodOption(
                 "factor",
                 conditions=(
-                    "names a coordinate of the place, a control of the stage for a "
+                    "names a coordinate of the task, a control of the stage for a "
                     "feasible-control factor or a shock for an expectation factor",
                     "written in one of the four factor forms; at least one factor is written, "
                     "and a coordinate no factor names keeps its obligation",
@@ -354,12 +354,12 @@ _DEFINED = {
         },
         text=EntryText(
             meaning=(
-                "The product of one finite node set per coordinate of the place, holding every "
+                "The product of one finite node set per coordinate of the task, holding every "
                 "combination of the coordinates' nodes."
             ),
             compatibility=(
                 "Stands at the grid of a representation, of a solution method on the states of "
-                "its output perch, of !egm on the continuation states, and of a place with no "
+                "its output perch, of !egm on the continuation states, and of a task with no "
                 "method word for its handler. Bounds, counts and listed nodes are settings; "
                 "settingization checks the bounds in order and inside the coordinate's declared "
                 "set, each count at least two, listed nodes strictly increasing, and the "
@@ -382,11 +382,11 @@ _DEFINED = {
             type_parameters=(_DOMAIN,),
             related=("Points", "Fibred"),
         ),
-        syntax=("<place>.grid : !Cartesian(<coordinate>=<factor form>, …)",),
+        syntax=("<task>.grid : !Cartesian(<coordinate>=<factor form>, …)",),
         sites=GridSites(
             (OUTPUT_PERCH, CONTINUATION, HANDLER),
             FUNCTION_DOMAIN,
-            "Each factor names a coordinate of the place, a control of the stage for a "
+            "Each factor names a coordinate of the task, a control of the stage for a "
             "feasible-control factor or a shock for an expectation factor.",
         ),
         forms=_FACTOR_FORMS,
@@ -397,7 +397,7 @@ _DEFINED = {
                 "declared points",
                 conditions=(
                     "a set the stage defines by its finite members, or a setting declared on a "
-                    "fixed finite product of points of the place's domain",
+                    "fixed finite product of points of the task's domain",
                     "each point has one coordinate for each coordinate of the domain, in its "
                     "declared order, each a finite real inside the coordinate's declared set",
                 ),
@@ -409,7 +409,7 @@ _DEFINED = {
         },
         text=EntryText(
             meaning=(
-                "The finite support of declared points of the place's domain, each point given "
+                "The finite support of declared points of the task's domain, each point given "
                 "in the domain's declared coordinate order; !Points alone is the empty grid."
             ),
             compatibility=(
@@ -434,11 +434,11 @@ _DEFINED = {
             type_parameters=(_DOMAIN,),
             related=("Cartesian", "Fibred"),
         ),
-        syntax=("<place>.grid : !Points(nodes=<declared points>)", "<place>.grid : !Points"),
+        syntax=("<task>.grid : !Points(nodes=<declared points>)", "<task>.grid : !Points"),
         sites=GridSites(
             (OUTPUT_PERCH, CONTINUATION, HANDLER),
             FUNCTION_DOMAIN,
-            "The points lie in the domain of the place, in its declared coordinate order.",
+            "The points lie in the domain of the task, in its declared coordinate order.",
         ),
     ),
     T.Fibred: dict(
@@ -477,8 +477,8 @@ _DEFINED = {
             ),
             compatibility=(
                 "Stands at a solution method whose grid lies on the states of its output perch; "
-                "such a method chooses or solves over the place's states and the stage's "
-                "controls. Fibred stands at a representation or at a place with no method word "
+                "such a method chooses or solves over the task's states and the stage's "
+                "controls. Fibred stands at a representation or at a task with no method word "
                 "only for a function whose coordinates are the base's states followed by the "
                 "fibre's controls, and a representation of a function of states alone refuses it. "
                 "The base is !Points or a !Cartesian term without feasible-control factors and "
@@ -517,14 +517,14 @@ _DEFINED = {
             related=("Points", "Cartesian"),
         ),
         syntax=(
-            "<place>.grid : !Fibred(base=<!Points or !Cartesian term>, "
+            "<task>.grid : !Fibred(base=<!Points or !Cartesian term>, "
             "fibre=!Cartesian(<control>=(<feasible set>, <count>), …))",
         ),
         sites=GridSites(
             (OUTPUT_PERCH, HANDLER),
             STATE_CONTROL_DOMAIN,
             "The domain of the occurrence is the product of the base's states and the fibre's "
-            "controls; a place of any other coordinate domain refuses.",
+            "controls; a task of any other coordinate domain refuses.",
         ),
     ),
 }
@@ -845,7 +845,7 @@ def _check_site(stage, place, record, grid, held, row, reader, domain):
             record,
             "grid-coordinate",
             f"the grid {to_source(grid)} stands at {_reader_text(held, reader)}, where the "
-            f"record of {grid_word(grid)} admits it at no place; {_clause(sites.condition)}",
+            f"record of {grid_word(grid)} admits it at no task; {_clause(sites.condition)}",
             write=_correction(place, reader),
         )
     if sites.domain != STATE_CONTROL_DOMAIN:
@@ -860,7 +860,7 @@ def _check_site(stage, place, record, grid, held, row, reader, domain):
         and occurrence[: len(states)] == states
         and sorted(occurrence[len(states) :]) == sorted(controls)
     ):
-        word = f"!{held.method.name}" if held.method is not None else "the place's handler"
+        word = f"!{held.method.name}" if held.method is not None else "the task's handler"
         refuse_at_entry(
             stage,
             place.address,
@@ -878,8 +878,8 @@ def _reader_text(held, reader):
     if reader == CONTINUATION:
         return f"the grid of !{held.method.name}, on the states of the continuation perch"
     if reader == OUTPUT_PERCH:
-        return f"the grid of !{held.method.name}, on the coordinates of its place"
-    return "a place with no method word, whose handler reads the grid"
+        return f"the grid of !{held.method.name}, on the coordinates of its task"
+    return "a task with no method word, whose handler reads the grid"
 
 
 def _correction(place, reader):
@@ -888,7 +888,7 @@ def _correction(place, reader):
     for constructor in GRID_CONSTRUCTORS.values():
         sites = constructor.sites
         if reader in sites.readers and sites.domain == FUNCTION_DOMAIN:
-            form = constructor.syntax[0].replace("<place>", place.address)
+            form = constructor.syntax[0].replace("<task>", place.address)
             return f"Write a grid that stands at this place, `{form}`"
     return f"Remove the grid entry of `{place.address}`"
 
@@ -1018,7 +1018,7 @@ def _check_declared_points(stage, place, record, grid, term, coordinates):
             place.address,
             record,
             "grid-coordinate",
-            f"the grid {to_source(grid)} names the points {name}, and the place has no "
+            f"the grid {to_source(grid)} names the points {name}, and the task has no "
             "coordinate for them to lie in",
             write=f"Remove the grid entry of `{place.address}`",
         )
@@ -1064,7 +1064,7 @@ def _check_declared_points(stage, place, record, grid, term, coordinates):
         record,
         "grid-coordinate",
         f"the grid {to_source(grid)} names the points {name}, {reason}, and the domain of the "
-        f"place has the coordinates ({shown}); each point has one coordinate for each "
+        f"task has the coordinates ({shown}); each point has one coordinate for each "
         f"coordinate of the domain, in its declared order; {hint}",
     )
 
@@ -1182,7 +1182,7 @@ def _check_point_values(stage, place, held, values, term, coordinates, domain, c
 
     def refuse(reason, write):
         raise ConstructionError(
-            f"stage {stage.name!r}, place {place.address!r}, grid {to_source(held.grid)}: the "
+            f"stage {stage.name!r}, task {place.address!r}, grid {to_source(held.grid)}: the "
             f"points {term.nodes} {reason}; settingization requires each point of !Points to "
             "have one finite real coordinate for each coordinate of the domain, in its declared "
             f"order, inside the coordinate's declared set; {write}",
@@ -2069,7 +2069,7 @@ def _grid_records(stage, place, held, row, record, values, calibration, *, const
     try:
         domains = [grid_domain(stage, box, place.block, row) for box in place.boxes]
         if any(tuple(domain.states) != tuple(domains[0].states) for domain in domains[1:]):
-            raise _Unresolved("the place holds functions of different coordinates")
+            raise _Unresolved("the task holds functions of different coordinates")
         supplied = dict(values)
         for part in term_nodes(held.grid):
             if not isinstance(part, T.ExpressionArgument):
@@ -2111,7 +2111,7 @@ def _grid_records(stage, place, held, row, record, values, calibration, *, const
     if failure is not None:
         return Refusal(
             reason=(
-                f"stage {stage.name!r}, place {place.address!r}, grid {to_source(held.grid)}: "
+                f"stage {stage.name!r}, task {place.address!r}, grid {to_source(held.grid)}: "
                 f"{failure}"
             ),
             diagnostic={

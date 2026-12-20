@@ -39,7 +39,7 @@ and the discount factor is $\beta$.
 consumption and the contribution. Its first-order conditions, equations (16)
 to (20), are the two lines the worker's methods file,
 `declaration/stages/worker_saving/methods.bl`, adds to the policy builder
-under the method `!time_iteration`, with the decision grid on which they are
+under the method `!euler_root`, with the decision grid on which they are
 solved: the financial Euler equation
 $u'(c) = \beta\, \partial_{y_f} V^{\succ}$ with the bound
 $y_f \ge 0$ and its multiplier $\mu_f$ (18), and the pension Euler equation

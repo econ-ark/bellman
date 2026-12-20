@@ -28,7 +28,7 @@ n_w_nodes : ℕ        :: ["quadrature nodes of the earnings shock"]
 # the second entry and names both (`declared-twice`). The second line at file
 # level types the grid of policy on the two continuation states, y_f and y_p,
 # once.
-[id=policy, policy.method : !time_iteration, () -> (c_p : ℝ₊₊ @ !ctrl) : !dcsn] {
+[id=policy, policy.method : !euler_root, () -> (c_p : ℝ₊₊ @ !ctrl) : !dcsn] {
     𝑑𝑢(c) = β*(1 + 𝑑𝜒(c_p))*D_{y_p}V[>] ⟂ 0 <= c_p <= w_d        :: [id=euler_pension]
 }
 

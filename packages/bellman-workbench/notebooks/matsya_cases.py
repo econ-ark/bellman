@@ -128,7 +128,8 @@ def _fresh(name: str) -> Path:
 
 
 def durables() -> model.Folder:
-    """A declaration-only durables copy accepted by the job preparation."""
+    """A copy of durables without its methods additions
+    (`support.without_additions`)."""
     target = _fresh("durables")
     shutil.copytree(support.DURABLES, target, ignore=shutil.ignore_patterns("__pycache__"))
     return model.open_folder(support.init_repository(support.without_additions(target)))

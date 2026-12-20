@@ -6,7 +6,7 @@
 # deterministic. No setting is declared, so the recipe lists no settings
 # source for the stage.
 
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.evaluate.method : !Linear
 arvl_to_dcsn.method : !deterministic
 dcsn_to_cntn.method : !deterministic

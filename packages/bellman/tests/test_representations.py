@@ -344,6 +344,7 @@ def test_a_family_is_refused_a_second_registration_while_its_word_is_registered(
         pytest.param(
             "golden-section", "!golden_section", id="word-of-a-method-written-with-a-hyphen"
         ),
+        pytest.param("vfi", "!valuemax", id="former-name-of-a-method"),
     ],
 )
 def test_a_family_whose_word_names_a_method_is_refused(word, method):

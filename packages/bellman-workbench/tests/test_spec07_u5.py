@@ -12,7 +12,6 @@ from pathlib import Path
 
 from workbench_support import (
     CONS,
-    PENSIONS,
     PENSIONS_RECIPE,
     PENSIONS_WORKING_YEARS,
     RECIPE_FILE,
@@ -149,23 +148,17 @@ def test_item_3_methodized_reads_whether_an_operator_carries_a_method(tmp_path):
     assert model.collection(handler)["label"] == "renter_cons"
 
 
-def test_item_4_build_declaration_is_unavailable_for_an_addition(tmp_path):
-    """The Matsya job `Build declaration` is unavailable, with one sentence,
-    where the files of the selected recipe hold an addition, which the
-    service does not read yet (decision S7-W5): `prepare` writes nothing and
-    answers that sentence, naming the additions the recipe reads. A recipe
-    whose methods lists name no addition prepares its files."""
+def test_item_4_build_declaration_sends_the_additions_of_a_recipe(tmp_path):
+    """The Matsya job `Build declaration` sends a recipe whose files hold an
+    addition: `prepare` writes the prepared record, and the renter's
+    addition is among the files sent, with its text, under its path within
+    `declaration/`."""
     session = matsya_work.Session("0" * 32, None)
     source = recipe.Source("recipe", PENSIONS_RECIPE)
-    without = pensions_copy(tmp_path / "without", PENSIONS)
-    beside = matsya_work.prepare(model.open_folder(without), source, "recipe", session, 1)
-    assert beside.path is not None and beside.refusals == ()
-
     with_additions = pensions_copy(tmp_path / "with", PENSIONS_WORKING_YEARS)
     prepared = matsya_work.prepare(model.open_folder(with_additions), source, "recipe", session, 1)
-    assert (prepared.path, prepared.record) == (None, None)
-    assert len(prepared.refusals) == 1
-    assert prepared.refusals[0].startswith(
-        "the service does not read a methods addition yet, so Build declaration cannot send "
-    )
-    assert RENTER_ADDITION in prepared.refusals[0]
+    assert prepared.path is not None and prepared.refusals == ()
+    sent = {entry["path"]: entry["name"] for entry in prepared.record["files"]}
+    assert sent[RENTER_ADDITION] == "stages/renter_cons/methods.bl"
+    text = (with_additions / RENTER_ADDITION).read_text(encoding="utf-8")
+    assert prepared.texts["stages/renter_cons/methods.bl"] == text

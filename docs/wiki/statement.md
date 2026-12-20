@@ -73,7 +73,7 @@ is such an equation and a `!node` marks a [[sub_builder|sub-transition]].
 A statement attached to an operative line by a dotted id, as the
 first-order condition `optimality.euler` is attached to the maximization
 line `optimality`, is that line's **property**: it forms no row, no address
-and no method place of its own, and it prints under the row of its line,
+and no task of its own, and it prints under the row of its line,
 read at the point, with its id. A dotted id whose first part names no line
 of its block is refused.
 

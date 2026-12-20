@@ -19,7 +19,7 @@
 #
 # The stage file is refused by the elaborator today (rule not-constructed, the
 # definition XS := linspace(S_min, S_max, n_S) of its line 3), so no address of
-# this file is checked against the stage's places until that set is
+# this file is checked against the stage's tasks until that set is
 # constructed.
 #
 # The three settings the file reads are declared with their sets (writer's
@@ -32,7 +32,7 @@ w_points : ℕ       :: ["number of points of the cash grid"]
 w_min : ℝ₊         :: ["lower bound of the cash grid"]
 w_max : ℝ₊         :: ["upper bound of the cash grid"]
 
-policy.method : !discrete_choice
+policy.method : !argmax
 
 [id=cntn_to_dcsn
     | evaluate[V].method : !Linear

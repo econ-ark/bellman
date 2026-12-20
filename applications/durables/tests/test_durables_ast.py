@@ -801,7 +801,7 @@ def test_tenure_addition_types_the_builders_at_file_level():
     # the rule at a tie, Tauchen's chain at the expectation named through the
     # line `value`, and the Monte Carlo draw on the arrival edge.
     check(typing_lines(addition("tenure")), [
-        selection(path("policy", "method"), word("max", tie_break="tie_break")),
+        selection(path("policy", "method"), word("argmax", tie_break="tie_break")),
         binding(path("policy", "handler"), "fues-durables:make_tenure_ops"),
         selection(path("dcsn_to_arvl", "value", "E_ε", "method"),
                   word("tauchen", n_income_states="N_wage", n_std="tauchen_n_std",
@@ -818,7 +818,7 @@ def test_adjuster_second_addition_types_the_nested_method():
     # the decision value builder and the routine that realizes it.
     check(ADJUSTER_METHOD.items[0], Metadata("methods", "adjuster_cons"), "items[0]")
     check(ADJUSTER_METHOD.items[1:], [
-        selection(path("cntn_to_dcsn", "method"), word("vfi")),
+        selection(path("cntn_to_dcsn", "method"), word("valuemax")),
         binding(path("cntn_to_dcsn", "handler"), "fues-durables:make_adjuster_vfi"),
     ], "methods.adjuster_method.bl items[1:]")
 

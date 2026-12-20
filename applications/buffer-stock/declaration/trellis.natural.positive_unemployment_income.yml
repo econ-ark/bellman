@@ -1,0 +1,17 @@
+!trellis
+name: natural_positive_unemployment_income
+# One period of the model with the natural borrowing constraint, with a positive income while unemployed.
+# Joined to itself, the period is the stationary model: the savings `a` with which a period ends are the capital
+# `k` with which the next begins. A trellis of one period has no pair of periods for the package to join, so it
+# keeps no inter-period mapping; the mapping below records the join that the model's Rosetta stone assumes. The
+# stage takes the methods file of the endogenous grid method; `models.yml` names the file of each other method.
+periods:
+  - stages:
+      natural:
+        stage: stages/natural/natural.bl
+        calibration: calibration/natural.positive_unemployment_income.yml
+        settings: {}
+        methods: stages/natural/methods.egm.bl
+    connectors: []
+inter_connectors:
+  - {a: k}

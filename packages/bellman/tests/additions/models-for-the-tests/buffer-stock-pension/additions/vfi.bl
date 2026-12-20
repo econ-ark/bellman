@@ -18,7 +18,7 @@ n_p : ℕ              :: ["number of points of the pension-balance grid"]
 p_min : Xp           :: ["lower bound of the pension-balance grid"]
 p_max : Xp           :: ["upper bound of the pension-balance grid"]
 
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.grid : !Cartesian(m=(m_min, m_max, n_m), p_d=(p_min, p_max, n_p))
 policy.optimality.argmax.method : !scipy_bounded
 cntn_to_dcsn.evaluate.method : !Linear

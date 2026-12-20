@@ -115,13 +115,13 @@ def check_sources(stage):
             accepted = ", ".join(family.sources)
             if site == "table":
                 reason = (
-                    f"the place holds an authored table `evaluate(knots, values, x)`, and {word} "
+                    f"the task holds an authored table `evaluate(knots, values, x)`, and {word} "
                     f"accepts no table; its data sources are {accepted}"
                 )
                 write = f"Type a family that reads a table, such as !Linear, at `{address}`"
             elif site == "pairs":
                 reason = (
-                    f"the place is the closing Evaluation of the builder {place.block!r}, whose "
+                    f"the task is the closing Evaluation of the builder {place.block!r}, whose "
                     f"method !egm selects policy pairs, and {word} accepts neither those pairs "
                     f"nor its own nodes, from which the pairs could be sampled; its data "
                     f"sources are {accepted}"
@@ -130,7 +130,7 @@ def check_sources(stage):
             elif "expression" in family.sources:
                 reason = (
                     f"{word} reads a complete authored expression with an explicit kernel, and "
-                    f"the place supplies none: the closing Evaluation of an !explicit builder, "
+                    f"the task supplies none: the closing Evaluation of an !explicit builder, "
                     f"a line that defines one name by an expression, or a declared function "
                     f"supplies one, and a label without its expression does not; its data "
                     f"sources are {accepted}"
@@ -141,7 +141,7 @@ def check_sources(stage):
                 )
             else:
                 reason = (
-                    f"the place supplies neither an authored table nor the pairs of an !egm "
+                    f"the task supplies neither an authored table nor the pairs of an !egm "
                     f"builder, so a representation samples the function on its own grid, and "
                     f"{word} accepts no nodes of its own; its data sources are {accepted}"
                 )
@@ -156,7 +156,7 @@ def check_sources(stage):
                 records.get((place.address, "grid"), record),
                 "grid-coordinate",
                 f"{word} at the closing Evaluation of the builder {place.block!r}, whose method "
-                f"is !egm, reads the policy pairs the method selects, and the place writes the "
+                f"is !egm, reads the policy pairs the method selects, and the task writes the "
                 f"grid {to_source(T.Grid(held.grid))}; a family that reads those pairs reads no "
                 f"grid there, and the grid of !egm is the entry of its builder",
                 write=f"Remove the grid entry of `{place.address}`",

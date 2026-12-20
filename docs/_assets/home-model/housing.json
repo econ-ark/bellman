@@ -1738,7 +1738,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(w_kp : ℝ₊₊, h_kp : ℝ₊₊) → ℝ"
                   }
                 ]
               },
@@ -1763,7 +1763,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ → ℝ"
+                    "value": "(w_adj : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -1793,11 +1793,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of dcsn_to_cntn: 𝑔(m_f, m_h, d) = (m_f, m_h, m_f + m_h)"
+                "value": "𝑔≻ : (m_f : ℝ₊₊, m_h : ℝ₊₊, d : {keep, adjust}) → (ℝ₊₊ × ℝ₊₊, ℝ₊₊)[d]"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (w_kp≻, h_kp≻, w_adj≻); unused d; w_kp≻ reads m_f; h_kp≻ reads m_h; w_adj≻ reads m_f, m_h"
+                "value": "(w_kp, h_kp, w_adj) = 𝑔≻(m_f, m_h, d) = ((m_f, m_h), m_f + m_h)[d]"
               },
               {
                 "key": "lines",
@@ -1833,7 +1833,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -1860,7 +1860,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(w_kp : ℝ₊₊, h_kp : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -1889,11 +1889,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of dcsn_to_cntn: 𝑔(m_f, m_h, d) = (m_f, m_h, m_f + m_h)"
+                "value": "𝑔≻ : (m_f : ℝ₊₊, m_h : ℝ₊₊, d : {keep, adjust}) → (ℝ₊₊ × ℝ₊₊, ℝ₊₊)[d]"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (w_kp≻, h_kp≻, w_adj≻); unused d; w_kp≻ reads m_f; h_kp≻ reads m_h; w_adj≻ reads m_f, m_h"
+                "value": "(w_kp, h_kp, w_adj) = 𝑔≻(m_f, m_h, d) = ((m_f, m_h), m_f + m_h)[d]"
               },
               {
                 "key": "lines",
@@ -1929,7 +1929,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -1956,7 +1956,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ → ℝ"
+                    "value": "(w_adj : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -1989,11 +1989,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝐺 of cntn_to_dcsn: 𝐺(V_kp≻, V_adj≻, m_f, m_h, d) = (V_kp≻, V_adj≻)[d]"
+                "value": "𝐺≻ : (V_kp≻ : ℝ, V_adj≻ : ℝ, m_f : ℝ₊₊, m_h : ℝ₊₊, d : {keep, adjust}) → ℝ"
               },
               {
                 "key": "kernel 2",
-                "value": "output V; unused m_f, m_h"
+                "value": "V∼ = 𝐺≻(V_kp≻, V_adj≻, m_f, m_h, d) = (V_kp≻, V_adj≻)[d]"
               },
               {
                 "key": "lines",
@@ -2030,7 +2030,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2057,7 +2057,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               },
@@ -2082,7 +2082,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2143,7 +2143,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2166,7 +2166,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2195,11 +2195,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of arvl_to_dcsn: 𝑔(y_f, y_h, η) = ((1 + r)*y_f + W*η, y_h)"
+                "value": "𝑔≺ : (y_f : ℝ₊, y_h : ℝ₊₊, η : ℝ₊₊) → ℝ₊₊ × ℝ₊₊"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (m_f, m_h); m_f reads y_f, η; m_h reads y_h"
+                "value": "(m_f, m_h) = 𝑔≺(y_f, y_h, η) = ((1 + r) · y_f + W · η, y_h)"
               },
               {
                 "key": "lines",
@@ -2219,11 +2219,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝑉∼(𝑔(y_f, y_h, η))"
+                    "value": "𝑉∼(𝑔≺(y_f, y_h, η))"
                   },
                   {
                     "key": "label",
-                    "value": "𝑉∼(𝑔(y_f, y_h, η))"
+                    "value": "𝑉∼(𝑔≺(y_f, y_h, η))"
                   },
                   {
                     "key": "perch",
@@ -2235,7 +2235,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(y_f : ℝ₊, y_h : ℝ₊₊, η : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2262,7 +2262,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2315,11 +2315,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "(y_f, y_h) ↦ E_{η}[𝑉∼(𝑔(y_f, y_h, η))]"
+                    "value": "(y_f, y_h) ↦ E_{η}[𝑉∼(𝑔≺(y_f, y_h, η))]"
                   },
                   {
                     "key": "label",
-                    "value": "(y_f, y_h) ↦ E_{η}[𝑉∼(𝑔(y_f, y_h, η))]"
+                    "value": "(y_f, y_h) ↦ E_{η}[𝑉∼(𝑔≺(y_f, y_h, η))]"
                   },
                   {
                     "key": "role",
@@ -2327,7 +2327,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊ × ℝ₊₊ → ℝ"
+                    "value": "(y_f : ℝ₊, y_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2338,11 +2338,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "𝑉∼(𝑔(y_f, y_h, η))"
+                    "value": "𝑉∼(𝑔≺(y_f, y_h, η))"
                   },
                   {
                     "key": "label",
-                    "value": "𝑉∼(𝑔(y_f, y_h, η))"
+                    "value": "𝑉∼(𝑔≺(y_f, y_h, η))"
                   },
                   {
                     "key": "perch",
@@ -2354,7 +2354,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊ × ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(y_f : ℝ₊, y_h : ℝ₊₊, η : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2383,11 +2383,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝐺 of dcsn_to_arvl: 𝐺(E_{η}(V), y_f, y_h) = E_{η}(V)"
+                "value": "𝐺≺ : (w : ℝ, y_f : ℝ₊, y_h : ℝ₊₊) → ℝ"
               },
               {
                 "key": "kernel 2",
-                "value": "output V; unused y_f, y_h"
+                "value": "V≺ = 𝐺≺(w, y_f, y_h) = w"
               },
               {
                 "key": "lines",
@@ -2419,7 +2419,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊ × ℝ₊₊ → ℝ"
+                    "value": "(y_f : ℝ₊, y_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2430,11 +2430,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "(y_f, y_h) ↦ E_{η}[𝑉∼(𝑔(y_f, y_h, η))]"
+                    "value": "(y_f, y_h) ↦ E_{η}[𝑉∼(𝑔≺(y_f, y_h, η))]"
                   },
                   {
                     "key": "label",
-                    "value": "(y_f, y_h) ↦ E_{η}[𝑉∼(𝑔(y_f, y_h, η))]"
+                    "value": "(y_f, y_h) ↦ E_{η}[𝑉∼(𝑔≺(y_f, y_h, η))]"
                   },
                   {
                     "key": "role",
@@ -2442,7 +2442,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊ × ℝ₊₊ → ℝ"
+                    "value": "(y_f : ℝ₊, y_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2503,7 +2503,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊ × ℝ₊₊ → ℝ"
+                    "value": "(y_f : ℝ₊, y_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2526,7 +2526,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊ × ℝ₊₊ → ℝ"
+                    "value": "(y_f : ℝ₊, y_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2555,11 +2555,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of dcsn_to_cntn: 𝑔(m_f, m_h, d) = (m_f, m_h, m_f + m_h)"
+                "value": "𝑔≻ : (m_f : ℝ₊₊, m_h : ℝ₊₊, d : {keep, adjust}) → (ℝ₊₊ × ℝ₊₊, ℝ₊₊)[d]"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (w_kp≻, h_kp≻, w_adj≻); unused d; w_kp≻ reads m_f; h_kp≻ reads m_h; w_adj≻ reads m_f, m_h"
+                "value": "(w_kp, h_kp, w_adj) = 𝑔≻(m_f, m_h, d) = ((m_f, m_h), m_f + m_h)[d]"
               },
               {
                 "key": "lines",
@@ -2595,7 +2595,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2622,7 +2622,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(w_kp : ℝ₊₊, h_kp : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2651,11 +2651,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of dcsn_to_cntn: 𝑔(m_f, m_h, d) = (m_f, m_h, m_f + m_h)"
+                "value": "𝑔≻ : (m_f : ℝ₊₊, m_h : ℝ₊₊, d : {keep, adjust}) → (ℝ₊₊ × ℝ₊₊, ℝ₊₊)[d]"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (w_kp≻, h_kp≻, w_adj≻); unused d; w_kp≻ reads m_f; h_kp≻ reads m_h; w_adj≻ reads m_f, m_h"
+                "value": "(w_kp, h_kp, w_adj) = 𝑔≻(m_f, m_h, d) = ((m_f, m_h), m_f + m_h)[d]"
               },
               {
                 "key": "lines",
@@ -2691,7 +2691,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2718,7 +2718,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ → ℝ"
+                    "value": "(w_adj : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2747,11 +2747,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝐺 of policy, segment policy.choice:Aggregation: 𝐺(V_kp≻, V_adj≻, m_f, m_h, d) = (V_kp≻, V_adj≻)[d]"
+                "value": "𝐺_policy.choice≻ : (V_kp≻ : ℝ, V_adj≻ : ℝ, m_f : ℝ₊₊, m_h : ℝ₊₊, d : {keep, adjust}) → ℝ"
               },
               {
                 "key": "kernel 2",
-                "value": "output (V_kp≻, V_adj≻)[d]; unused m_f, m_h"
+                "value": "𝐺_policy.choice≻(V_kp≻, V_adj≻, m_f, m_h, d) = (V_kp≻, V_adj≻)[d]"
               },
               {
                 "key": "lines",
@@ -2788,7 +2788,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ × {keep, adjust} → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊, d : {keep, adjust}) → ℝ"
                   }
                 ]
               }
@@ -2815,7 +2815,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               },
@@ -2840,7 +2840,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ"
                   }
                 ]
               }
@@ -2869,7 +2869,7 @@
               },
               {
                 "key": "kernel",
-                "value": "objective V_kp[>]; objective function (m_f, m_h, d) ↦ (𝑉_kp≻(𝑔_keep≻(m_f, m_h)), 𝑉_adj≻(𝑔_adjust≻(m_f, m_h)))[d](m_f, m_h, d); choice d; feasible set {keep, adjust}"
+                "value": "objective V_kp≻; objective function (m_f, m_h, d) ↦ (𝑉_kp≻(𝑔_keep≻(m_f, m_h)), 𝑉_adj≻(𝑔_adjust≻(m_f, m_h)))[d]; choice d; feasible set {keep, adjust}"
               },
               {
                 "key": "lines",
@@ -2889,11 +2889,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "{d ∈ (ℝ₊₊ × ℝ₊₊ → {keep, adjust}) | ∀ m_f ∈ ℝ₊₊, m_h ∈ ℝ₊₊: (∀ c ∈ {keep, adjust}: (policy.choice:Aggregation(m_f, m_h, d(m_f, m_h)) ≥ policy.choice:Aggregation(m_f, m_h, c)))}"
+                    "value": "{d ∈ ((m_f : ℝ₊₊, m_h : ℝ₊₊) → {keep, adjust}) | ∀ m_f ∈ ℝ₊₊, m_h ∈ ℝ₊₊: (∀ c ∈ {keep, adjust}: (policy.choice:Aggregation(m_f, m_h, d(m_f, m_h)) ≥ policy.choice:Aggregation(m_f, m_h, c)))}"
                   },
                   {
                     "key": "label",
-                    "value": "{d ∈ (ℝ₊₊ × ℝ₊₊ → {keep, adjust}) | ∀ m_f ∈ ℝ₊₊, m_h ∈ ℝ₊₊: (∀ c ∈ {keep, adjust}: (policy.choice:Aggregation(m_f, m_h, d(m_f, m_h)) ≥ policy.choice:Aggregation(m_f, m_h, c)))}"
+                    "value": "{d ∈ ((m_f : ℝ₊₊, m_h : ℝ₊₊) → {keep, adjust}) | ∀ m_f ∈ ℝ₊₊, m_h ∈ ℝ₊₊: (∀ c ∈ {keep, adjust}: (policy.choice:Aggregation(m_f, m_h, d(m_f, m_h)) ≥ policy.choice:Aggregation(m_f, m_h, c)))}"
                   },
                   {
                     "key": "role",
@@ -2901,7 +2901,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "𝒫(ℝ₊₊ × ℝ₊₊ → {keep, adjust})"
+                    "value": "𝒫((m_f : ℝ₊₊, m_h : ℝ₊₊) → {keep, adjust})"
                   }
                 ]
               }
@@ -2924,7 +2924,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊₊ × ℝ₊₊ × {keep, adjust} → ℝ"
+                    "value": "(m_f : ℝ₊₊, m_h : ℝ₊₊, d : {keep, adjust}) → ℝ"
                   }
                 ]
               }
@@ -2981,7 +2981,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "𝒫(ℝ₊₊ × ℝ₊₊ → {keep, adjust})"
+                    "value": "𝒫((m_f : ℝ₊₊, m_h : ℝ₊₊) → {keep, adjust})"
                   }
                 ]
               }
@@ -2992,11 +2992,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "{d ∈ (ℝ₊₊ × ℝ₊₊ → {keep, adjust}) | ∀ m_f ∈ ℝ₊₊, m_h ∈ ℝ₊₊: (∀ c ∈ {keep, adjust}: (policy.choice:Aggregation(m_f, m_h, d(m_f, m_h)) ≥ policy.choice:Aggregation(m_f, m_h, c)))}"
+                    "value": "{d ∈ ((m_f : ℝ₊₊, m_h : ℝ₊₊) → {keep, adjust}) | ∀ m_f ∈ ℝ₊₊, m_h ∈ ℝ₊₊: (∀ c ∈ {keep, adjust}: (policy.choice:Aggregation(m_f, m_h, d(m_f, m_h)) ≥ policy.choice:Aggregation(m_f, m_h, c)))}"
                   },
                   {
                     "key": "label",
-                    "value": "{d ∈ (ℝ₊₊ × ℝ₊₊ → {keep, adjust}) | ∀ m_f ∈ ℝ₊₊, m_h ∈ ℝ₊₊: (∀ c ∈ {keep, adjust}: (policy.choice:Aggregation(m_f, m_h, d(m_f, m_h)) ≥ policy.choice:Aggregation(m_f, m_h, c)))}"
+                    "value": "{d ∈ ((m_f : ℝ₊₊, m_h : ℝ₊₊) → {keep, adjust}) | ∀ m_f ∈ ℝ₊₊, m_h ∈ ℝ₊₊: (∀ c ∈ {keep, adjust}: (policy.choice:Aggregation(m_f, m_h, d(m_f, m_h)) ≥ policy.choice:Aggregation(m_f, m_h, c)))}"
                   },
                   {
                     "key": "role",
@@ -3004,7 +3004,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "𝒫(ℝ₊₊ × ℝ₊₊ → {keep, adjust})"
+                    "value": "𝒫((m_f : ℝ₊₊, m_h : ℝ₊₊) → {keep, adjust})"
                   }
                 ]
               }
@@ -3063,7 +3063,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "ℝ₊ × ℝ₊₊ → ℝ"
+                    "value": "(y_f : ℝ₊, y_h : ℝ₊₊) → ℝ"
                   }
                 ]
               },
@@ -3084,7 +3084,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "𝒫(ℝ₊₊ × ℝ₊₊ → {keep, adjust})"
+                    "value": "𝒫((m_f : ℝ₊₊, m_h : ℝ₊₊) → {keep, adjust})"
                   }
                 ]
               }
@@ -3102,8 +3102,8 @@
           "cntn_to_dcsn": {
             "inputs": "𝑉_kp≻ : (w_kp : ℝ₊₊, h_kp : ℝ₊₊) → ℝ, 𝑉_adj≻ : (w_adj : ℝ₊₊) → ℝ",
             "outputs": "𝑉∼ : (m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ",
-            "where 1": "𝑔_keep≻    : ℝ₊₊ × ℝ₊₊ → ℝ₊₊ × ℝ₊₊,  𝑔_keep≻(m_f, m_h) = 𝑔≻(m_f, m_h, keep)",
-            "where 2": "𝑔_adjust≻  : ℝ₊₊ × ℝ₊₊ → ℝ₊₊,  𝑔_adjust≻(m_f, m_h) = 𝑔≻(m_f, m_h, adjust)"
+            "where 1": "𝑔_keep≻    : (m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ₊₊ × ℝ₊₊, 𝑔_keep≻(m_f, m_h) = 𝑔≻(m_f, m_h, keep)",
+            "where 2": "𝑔_adjust≻  : (m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ₊₊, 𝑔_adjust≻(m_f, m_h) = 𝑔≻(m_f, m_h, adjust)"
           },
           "dcsn_to_arvl": {
             "inputs": "𝑉∼ : (m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ",
@@ -3116,8 +3116,8 @@
           "policy": {
             "inputs": "𝑉_kp≻ : (w_kp : ℝ₊₊, h_kp : ℝ₊₊) → ℝ, 𝑉_adj≻ : (w_adj : ℝ₊₊) → ℝ",
             "outputs": "𝑑∼(m_f, m_h) : 𝒫((m_f : ℝ₊₊, m_h : ℝ₊₊) → {keep, adjust})",
-            "where 1": "𝑔_keep≻    : ℝ₊₊ × ℝ₊₊ → ℝ₊₊ × ℝ₊₊,  𝑔_keep≻(m_f, m_h) = 𝑔≻(m_f, m_h, keep)",
-            "where 2": "𝑔_adjust≻  : ℝ₊₊ × ℝ₊₊ → ℝ₊₊,  𝑔_adjust≻(m_f, m_h) = 𝑔≻(m_f, m_h, adjust)"
+            "where 1": "𝑔_keep≻    : (m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ₊₊ × ℝ₊₊, 𝑔_keep≻(m_f, m_h) = 𝑔≻(m_f, m_h, keep)",
+            "where 2": "𝑔_adjust≻  : (m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ₊₊, 𝑔_adjust≻(m_f, m_h) = 𝑔≻(m_f, m_h, adjust)"
           }
         },
         "groupNodeConfigs": [
@@ -3300,15 +3300,15 @@
               },
               {
                 "key": "rule",
-                "value": "μ∼(B) = μ≺⊗P_η({y_f≺, y_h≺, η ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ | 𝑔≺(y_f≺, y_h≺, η) ∈ B})"
+                "value": "μ∼(B) = μ≺⊗P_η({y_f, y_h, η ∈ ℝ₊ × ℝ₊₊ × ℝ₊₊ | 𝑔≺(y_f, y_h, η) ∈ B})"
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of arvl_to_dcsn: 𝑔(y_f, y_h, η) = ((1 + r)*y_f + W*η, y_h)"
+                "value": "𝑔≺ : (y_f : ℝ₊, y_h : ℝ₊₊, η : ℝ₊₊) → ℝ₊₊ × ℝ₊₊"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (m_f, m_h); m_f reads y_f, η; m_h reads y_h"
+                "value": "(m_f, m_h) = 𝑔≺(y_f, y_h, η) = ((1 + r) · y_f + W · η, y_h)"
               },
               {
                 "key": "lines",
@@ -3408,11 +3408,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of dcsn_to_cntn: 𝑔(m_f, m_h, d) = (m_f, m_h, m_f + m_h)"
+                "value": "𝑔≻ : (m_f : ℝ₊₊, m_h : ℝ₊₊, d : {keep, adjust}) → (ℝ₊₊ × ℝ₊₊, ℝ₊₊)[d]"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (w_kp≻, h_kp≻, w_adj≻); unused d; w_kp≻ reads m_f; h_kp≻ reads m_h; w_adj≻ reads m_f, m_h"
+                "value": "(w_kp, h_kp, w_adj) = 𝑔≻(m_f, m_h, d) = ((m_f, m_h), m_f + m_h)[d]"
               },
               {
                 "key": "lines",
@@ -3611,8 +3611,8 @@
           "dcsn_to_cntn": {
             "inputs": "μ∼ : finite measure on ℝ₊₊ × ℝ₊₊",
             "outputs": "μ_keep≻ : finite measure on ℝ₊₊ × ℝ₊₊, μ_adjust≻ : finite measure on ℝ₊₊",
-            "where 1": "𝑔_keep≻    : ℝ₊₊ × ℝ₊₊ → ℝ₊₊ × ℝ₊₊,  𝑔_keep≻(m_f, m_h) = 𝑔≻(m_f, m_h, keep)",
-            "where 2": "𝑔_adjust≻  : ℝ₊₊ × ℝ₊₊ → ℝ₊₊,  𝑔_adjust≻(m_f, m_h) = 𝑔≻(m_f, m_h, adjust)"
+            "where 1": "𝑔_keep≻    : (m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ₊₊ × ℝ₊₊, 𝑔_keep≻(m_f, m_h) = 𝑔≻(m_f, m_h, keep)",
+            "where 2": "𝑔_adjust≻  : (m_f : ℝ₊₊, m_h : ℝ₊₊) → ℝ₊₊, 𝑔_adjust≻(m_f, m_h) = 𝑔≻(m_f, m_h, adjust)"
           }
         },
         "groupNodeConfigs": [

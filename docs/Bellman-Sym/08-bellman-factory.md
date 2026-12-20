@@ -274,7 +274,7 @@ True
 
 ## 5 Printed results
 
-The names `registry`, `recipe`, `syntactic`, `three`, `elaborated` and `model` are those of §§3 and 4. The record of the adjuster at the terminal period holds the stage's origin, its three merged mappings and its provenance. The settings mapping has thirty-nine entries, of which six are printed. The record's own `methods` list holds the additions the recipe names, each as its text with its origin, since the elaborator reads them with the stage text; the methods are printed here as the methodized stage prints them, by place, with the word, the grid and the handler typed there:
+The names `registry`, `recipe`, `syntactic`, `three`, `elaborated` and `model` are those of §§3 and 4. The record of the adjuster at the terminal period holds the stage's origin, its three merged mappings and its provenance. The settings mapping has thirty-nine entries, of which six are printed. The record's own `methods` list holds the additions the recipe names, each as its text with its origin, since the elaborator reads them with the stage text; the methods are printed here as the methodized stage prints them, by task, with the word, the grid and the handler typed there:
 
 ```python
 record = syntactic["periods"][0]["stages"]["adjuster_cons"]
@@ -313,7 +313,7 @@ pprint(record["provenance"]["source_lists"])
                   'source': 'calibration/durables'},
                  {'bound': False, 'names': [], 'slot': 'fill'}],
  'methods': [{'path': 'applications/durables/declaration/stages/adjuster_cons/methods.bl',
-              'sha256': 'cb4c676cead1439666ab6b0869b654d099883c43b2539f4e16d7ee3c35a6a9c3',
+              'sha256': '0d5a4c37ec00b479b9b776a1ffbb510b02d001b25f8a7cfc64879421cb734d59',
               'source': 'stages/adjuster_cons/methods.bl'},
              {'path': 'applications/durables/declaration/stages/adjuster_cons/methods.interpolation.bl',
               'sha256': 'e561e8c7cbc1194ac874866a83a7a4903d9ff2318f25d303579ade0d553f8bb3',
@@ -367,7 +367,7 @@ configure_trellis: bound 7, copied 0; the adjuster is now ElaboratedStage('adjus
 calibrate_trellis again: bound 0, copied 7
 ```
 
-After the three trellis verbs, `par` shows each parameter's value, `methods` the method bound at each place, and the bequest of the terminal period, a stage like the others, shows its seven values:
+After the three trellis verbs, `par` shows each parameter's value, `methods` the method bound at each task, and the bequest of the terminal period, a stage like the others, shows its seven values:
 
 ```python
 adjuster = model["periods"][0]["stages"]["adjuster_cons"]
@@ -427,7 +427,7 @@ after the fill:  β 0.93   n_a 500
  {'bound': True, 'names': ('β',), 'slot': 'fill'}]
 ```
 
-A change of methods names other files in a stage's methods list (§3.3). The adjuster's folder holds an alternative addition, `methods.adjuster_method.bl`, the nested method of the paper: value function iteration, [`!vfi`](reference/methods.md#vfi), with the routine of the replication code as its handler, on the adjuster's backward decision builder `cntn_to_dcsn`. It replaces `methods.interpolation.bl` in the recipe. The whole builder's handler then covers the value and its derivative. The methods files of a record are read with the stage text when the occurrence is constructed, so the change is a change of construction: `elaborate_trellis(chosen, model)` constructs the adjuster's stage occurrences anew, every period's, and takes the keeper's and the bequest's from the trellis given, and the verbs then bind the values and the settings the records hold; `methodize_trellis` on a trellis whose records name other methods files than its occurrences were constructed with refuses them under `record-shape`, since no verb binds a selection. A second recipe would write `methods: {all: [stages/adjuster_cons/methods.bl, stages/adjuster_cons/methods.adjuster_method.bl]}` in the adjuster's entry; the registry holds none, so the listing makes the same change in the syntactic trellis, where every adjustment is made (§1), by changing the second file in the adjuster's methods list at each period:
+A change of methods names other files in a stage's methods list (§3.3). The adjuster's folder holds an alternative addition, `methods.adjuster_method.bl`, the nested method of the paper, which the paper calls value function iteration: [`!valuemax`](reference/methods.md#valuemax), with the routine of the replication code as its handler, on the adjuster's backward decision builder `cntn_to_dcsn`. It replaces `methods.interpolation.bl` in the recipe. The whole builder's handler then covers the value and its derivative. The methods files of a record are read with the stage text when the occurrence is constructed, so the change is a change of construction: `elaborate_trellis(chosen, model)` constructs the adjuster's stage occurrences anew, every period's, and takes the keeper's and the bequest's from the trellis given, and the verbs then bind the values and the settings the records hold; `methodize_trellis` on a trellis whose records name other methods files than its occurrences were constructed with refuses them under `record-shape`, since no verb binds a selection. A second recipe would write `methods: {all: [stages/adjuster_cons/methods.bl, stages/adjuster_cons/methods.adjuster_method.bl]}` in the adjuster's entry; the registry holds none, so the listing makes the same change in the syntactic trellis, where every adjustment is made (§1), by changing the second file in the adjuster's methods list at each period:
 
 ```python
 from pathlib import Path
@@ -444,10 +444,10 @@ print(switched["periods"][0]["stages"]["adjuster_cons"].methods["cntn_to_dcsn"])
 
 ```text
 [(0, 'adjuster_cons'), (1, 'adjuster_cons'), (2, 'adjuster_cons')]
-!vfi   "fues-durables:make_adjuster_vfi"
+!valuemax   "fues-durables:make_adjuster_vfi"
 ```
 
-`changed_positions(model, switched)` names the adjuster's positions and no other, and the adjuster's decision builder now carries `!vfi` with its handler beside the endogenous grid method on its policy builder.
+`changed_positions(model, switched)` names the adjuster's positions and no other, and the adjuster's decision builder now carries `!valuemax` with its handler beside the endogenous grid method on its policy builder.
 
 A fill key that no receiving stage declares and no `registry` block admits is refused under the rule `fill-names-nothing`. The refusal names the slot, the key, the receiving stages with the names they declare, and what may be written; here `beta` is written for β. This listing prints the rule alone, so its result remains short:
 

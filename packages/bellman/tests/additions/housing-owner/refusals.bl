@@ -22,7 +22,7 @@ w_max : Xw     :: ["upper bound of the grid of cash on hand"]
 # the endogenous grid method. A component holds one entry over the files of a
 # stage, so the package refuses the second entry and names both
 # (`declared-twice`).
-policy.method : !vfi
+policy.method : !valuemax
 
 # Refused: two paths that name another block. The paths of the last two
 # entries begin with cntn_to_dcsn, a block other than the enclosing policy, so

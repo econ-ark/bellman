@@ -77,7 +77,7 @@ The choice stage is `applications/retirement-choice/declaration/stages/ret_choic
 }
 ```
 
-Its methods file, `applications/retirement-choice/declaration/stages/ret_choice/methods.bl`, is an **addition** to the stage file: a `.bl` file that opens with `@methods:` and that the package reads with the stage file, whose blocks name blocks of the stage by their ids and add their entries and their lines to them, and whose file-level entries type a place by its path (§6). It types the policy builder with the method `!max` and its handler, and appends the derivative line to the decision value block:
+Its methods file, `applications/retirement-choice/declaration/stages/ret_choice/methods.bl`, is an **addition** to the stage file: a `.bl` file that opens with `@methods:` and that the package reads with the stage file, whose blocks name blocks of the stage by their ids and add their entries and their lines to them, and whose file-level entries type a task by its path (§6). It types the policy builder with the method `!argmax` and its handler, and appends the derivative line to the decision value block:
 
 ```bl
 @methods: ret_choice
@@ -93,7 +93,7 @@ Its methods file, `applications/retirement-choice/declaration/stages/ret_choice/
 # labeled work and retire, takes nothing: the union keeps it as the stage file
 # writes it.
 
-policy.method : !max
+policy.method : !argmax
 policy.handler : "fues-retirement:dcsn_mover"
 
 [id=cntn_to_dcsn] {
@@ -164,7 +164,7 @@ Its methods file, `applications/retirement-choice/declaration/stages/worker_cons
 # methods file also adds the derivative lines of the decision and arrival
 # values, and one linear representation of the arrival value and its stated
 # derivative on the asset grid. The four settings the file reads are declared
-# at the top with their sets. Each grid is its own typing entry at its place, one factor
+# at the top with their sets. Each grid is its own typing entry at its task, one factor
 # keyed by its coordinate: the savings b, the continuation state on which
 # !egm builds its grid and which the policy builder's signature does not
 # list, and the assets a_w at the arrival builder's Evaluation, both on the
@@ -254,7 +254,7 @@ Its methods file, `applications/retirement-choice/declaration/stages/retiree_con
 # value; and the linear representation of the arrival value and of its stated
 # derivative on the asset grid, each named at its own Evaluation. The three
 # settings the file reads are declared at the top with their sets. Each grid
-# is its own typing entry at its place, one factor keyed by its coordinate:
+# is its own typing entry at its task, one factor keyed by its coordinate:
 # the savings b_ret, the continuation state on which !egm builds its grid,
 # and the assets a_ret at each of the two Evaluations of the arrival builder.
 #
@@ -491,7 +491,7 @@ preserve the route that keeps a retiree retired.
 
 ## 6 Methods
 
-A methods file is an addition to a stage file: a `.bl` file that opens with `@methods:` and the stage's name, which the package reads with the stage file ([Methodization](../../Bellman-Sym/04-methodization.md)). A block of the methods file names a block of the stage by its id and adds to it. A typing entry in its bracket types a component of the builder's signature: `method : !egm` the method, `grid : !Cartesian(b=(a_min, a_max, n_a))` the grid, one factor for each coordinate it discretizes, keyed by the coordinate's name, with the lower bound, the upper bound and the count as declared settings, and a handler entry names the program computing its operator, written as a quoted string ([Handlers](../../Bellman-Sym/04a-handlers.md)). The worker's file names `asva:make_egm_1d` at each of its three candidate lines and `dcsmm:EGM_UE` at `upper_env`; the retiree's file names `asva:make_egm_1d` at the whole policy builder. An entry whose path names an operator of the block, `upper_env.method : !FUES(m_bar=m_bar)`, types that operator, and a keyword argument of a method word names a setting by its name. The block's lines are appended to the stage block's lines; where the block's method is a solution method, as `!egm` is, its lines are the lines of the block in the methodized stage, and the stage block's maximization stays in the block as a documentation line marked `!doc`. A file-level entry with a full path, `policy.method : !max`, types the place the path names, and an Evaluation that stores a value and its stated derivative takes one entry for both, `evaluate.method`, or one for each stored object, `evaluate[V[<]].method` and `evaluate[D_{a_ret}V[<]].method`, as the worker's and the retiree's files write them. Every setting a grid or a method reads is declared at the top of the file with its set, `n_a : ℕ`, and valued by the settings file of §7. The four methods files are quoted in §3 and §5.
+A methods file is an addition to a stage file: a `.bl` file that opens with `@methods:` and the stage's name, which the package reads with the stage file ([Methodization](../../Bellman-Sym/04-methodization.md)). A block of the methods file names a block of the stage by its id and adds to it. A typing entry in its bracket types a component of the builder's signature: `method : !egm` the method, `grid : !Cartesian(b=(a_min, a_max, n_a))` the grid, one factor for each coordinate it discretizes, keyed by the coordinate's name, with the lower bound, the upper bound and the count as declared settings, and a handler entry names the program computing its operator, written as a quoted string ([Handlers](../../Bellman-Sym/04a-handlers.md)). The worker's file names `asva:make_egm_1d` at each of its three candidate lines and `dcsmm:EGM_UE` at `upper_env`; the retiree's file names `asva:make_egm_1d` at the whole policy builder. An entry whose path names an operator of the block, `upper_env.method : !FUES(m_bar=m_bar)`, types that operator, and a keyword argument of a method word names a setting by its name. The block's lines are appended to the stage block's lines; where the block's method is a solution method, as `!egm` is, its lines are the lines of the block in the methodized stage, and the stage block's maximization stays in the block as a documentation line marked `!doc`. A file-level entry with a full path, `policy.method : !argmax`, types the place the path names, and an Evaluation that stores a value and its stated derivative takes one entry for both, `evaluate.method`, or one for each stored object, `evaluate[V[<]].method` and `evaluate[D_{a_ret}V[<]].method`, as the worker's and the retiree's files write them. Every setting a grid or a method reads is declared at the top of the file with its set, `n_a : ℕ`, and valued by the settings file of §7. The four methods files are quoted in §3 and §5.
 
 The recipe names each stage's methods file in the stage's methods list, and `elaborate_trellis` reads it with the stage file at every occurrence of the stage, so that the trellis holds the methods without a layering step. Each trellis verb returns a new trellis and leaves the trellis it is called on unchanged, and `methodize_trellis` binds nothing, since each occurrence already holds its methods. In the trellis that `calibrate_trellis`, `methodize_trellis` and `configure_trellis` return, called in that order, the occurrences of the terminal period print as
 
@@ -513,7 +513,7 @@ policy.cand_value       "asva:make_egm_1d"
 policy.upper_env        !FUES(m_bar=m_bar)   "dcsmm:EGM_UE"
 ```
 
-one row for each place that carries a component: the Evaluation of the arrival value builder, which represents the arrival value and its stated derivative alike by linear interpolation on the asset grid; the policy builder, solved by the endogenous grid method on the grid of savings `b`; its three candidate lines, computed by `asva:make_egm_1d`; and the operator `upper_env` of its line `envelope`, the fast upper envelope scan with its threshold `m_bar`. The retiree's file names the two stored objects of its arrival Evaluation separately, which say the same here, and its methods print as
+one row for each task that carries a component: the Evaluation of the arrival value builder, which represents the arrival value and its stated derivative alike by linear interpolation on the asset grid; the policy builder, solved by the endogenous grid method on the grid of savings `b`; its three candidate lines, computed by `asva:make_egm_1d`; and the operator `upper_env` of its line `envelope`, the fast upper envelope scan with its threshold `m_bar`. The retiree's file names the two stored objects of its arrival Evaluation separately, which say the same here, and its methods print as
 
 ```text
 dcsn_to_arvl.evaluate[V[<]]            !Linear   !Cartesian(a_ret=(a_ret_min, a_ret_max, n_a_ret))   "dcsmm:interp_as_3"
@@ -521,7 +521,7 @@ dcsn_to_arvl.evaluate[D_{a_ret}V[<]]   !Linear   !Cartesian(a_ret=(a_ret_min, a_
 policy                                 !egm   !Cartesian(b_ret=(a_ret_min, a_ret_max, n_a_ret))   "asva:make_egm_1d"
 ```
 
-The settings a stage reads print beside the places that read them, `str(stage.settings)` of the worker's stage:
+The settings a stage reads print beside the tasks that read them, `str(stage.settings)` of the worker's stage:
 
 ```text
 name       set  value  read at                by       grid
@@ -537,7 +537,7 @@ a_ret_min       1e-10
 a_ret_max       500
 ```
 
-The three settings of the retiree's grid stand in the same settings file and are read at no place of the worker's stage, so they print with no place.
+The three settings of the retiree's grid stand in the same settings file and are read at no task of the worker's stage, so they print with no task.
 
 ## 7 Calibration and settings
 

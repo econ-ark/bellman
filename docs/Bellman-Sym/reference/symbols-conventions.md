@@ -48,7 +48,7 @@ Xa := ℝ₊
 
 Here `a`, `a_d`, and `a[>]` are assets at three information contexts. The transition equations state that their values agree in this stage. The stage writes no derivative line: its two backward lines are a scaling and an identity of the value, whose state passes unchanged, so the derivative of the value passes through them, and a stage before this one that reads `D_{a}V[>]` of its continuation receives the derivative of the discounted value. No letters of a name establish a derivative; the derivative of a value is read by the term `D_{a}V[>]`, which applies the operator `D` to the declared value in the named coordinate (§4).
 
-The block identifier `cntn_to_dcsn` provides an address. Renaming it changes references such as the path of a place in a methods file, but does not change multiplication by `β`. In a model with a separate discounting stage, do not insert a second discount factor into the beta-free consumption equations.
+The block identifier `cntn_to_dcsn` provides an address. Renaming it changes references such as the path of a task in a methods file, but does not change multiplication by `β`. In a model with a separate discounting stage, do not insert a second discount factor into the beta-free consumption equations.
 
 <a id="2-fields-functions-and-spaces"></a>
 
@@ -122,7 +122,7 @@ Expectation and maximization subscripts bind their integration and choice variab
 
 A **block** is an authored typed header and body. Its identifier provides an address, and its header and statements declare the variables and equations. A **builder** is the operator a block denotes. Within a block, `!node` marks a line as an authored node, a computation kept as a unit of its own that a method can address; in a backward block it forms a [sub-builder](../../wiki/sub_builder.md) of the block's builder. An expectation nested inside an equation remains a mathematical operation whether or not its containing statement is marked.
 
-Conventional labels such as `value`, `marginal`, `InvEuler`, and `cons_choice` can make a file readable. They do not select mathematical rules. Likewise, calling a block `policy` does not insert optimization. A methods file can type a method at an operator occurrence of a line with an id, which needs no `!node`; [Methodization](../04-methodization.md) §2 lists the places a methods file names.
+Conventional labels such as `value`, `marginal`, `InvEuler`, and `cons_choice` can make a file readable. They do not select mathematical rules. Likewise, calling a block `policy` does not insert optimization. A methods file can type a method at an operator occurrence of a line with an id, which needs no `!node`; [Methodization](../04-methodization.md) §2 lists the tasks a methods file names.
 
 An unmarked explicit intermediate equation may be substituted while preserving all outputs and dependencies. An implicit equation instead defines a relation. For candidate state coordinates $H(s)$ and controls $U(s)$ indexed by $s$, the pairs $(H(s),U(s))$ define one control on the image of $H$ exactly when equal coordinates imply equal controls. Measurability, coverage of the intended state domain, and optimality remain separate conditions. [Appendix D](../appendices/15-appendix-d-node-tag-and-field-indexing.md) applies this distinction to the endogenous grid method.
 

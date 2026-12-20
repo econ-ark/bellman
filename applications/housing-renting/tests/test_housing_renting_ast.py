@@ -672,10 +672,10 @@ def test_additions_type_the_methods_at_their_places():
     # file level, since the policy builder gains no line; the tenure choice
     # names the expectation over the income chain through the line `value`.
     check(typing_lines(ADDITIONS["owner_housing"].items),
-          [selection(path("policy", "method"), word("discrete_choice"))],
+          [selection(path("policy", "method"), word("argmax"))],
           "owner_housing/methods.bl typing lines")
     check(typing_lines(ADDITIONS["tenure_choice"].items),
-          [selection(path("policy", "method"), word("discrete_choice")),
+          [selection(path("policy", "method"), word("argmax")),
            selection(path("dcsn_to_arvl", "value", "E_y", "method"), word("markov"))],
           "tenure_choice/methods.bl typing lines")
     check(block(ADDITIONS["tenure_choice"].items, "cntn_to_dcsn").tag,
@@ -690,7 +690,7 @@ def test_additions_type_the_methods_at_their_places():
     check(VFI.items[0], Metadata("methods", "owner_cons"), "methods.vfi.bl items[0]")
     check(block(VFI.items, "cntn_to_dcsn").tag,
           Annotation([KeyValue("id", "cntn_to_dcsn"),
-                      typed(path("method"), word("vfi")),
+                      typed(path("method"), word("valuemax")),
                       typed(path("grid"), Grid(Cartesian(factors=(
                           Feasible(coordinate="c", set="Γ", count=Name(name="N_arg_grid_vfi")),))))]
                      + refined),

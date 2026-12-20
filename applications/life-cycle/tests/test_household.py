@@ -96,7 +96,7 @@ def test_supplied_terminal_age_value_and_marginal(configured, monkeypatch):
     )
     assert [period["ages"] for period in actual] == [(2,) * 4, (1,) * 4]
     assert actual[0]["policy_method"].method.name == "egm"
-    assert ("egm-eligibility", "required") in {
+    assert ("euler-eligibility", "required") in {
         (requirement.condition, requirement.status) for requirement in actual[0]["policy_requirements"]
     }
     assert np.all(actual[0]["values"][3] > baseline[0]["values"][3])
@@ -150,7 +150,7 @@ def test_consume_all_requires_a_flat_continuation_without_inverse_euler(configur
     assert calls == ["consume_all:Aggregation", "inverse_euler:Aggregation"]
     assert flat["policy_method"].method.name == "explicit"
     flat_requirements = {requirement.condition for requirement in flat["policy_requirements"]}
-    assert "egm-eligibility" not in flat_requirements
+    assert "euler-eligibility" not in flat_requirements
     assert "function-argument-domain-inclusion" not in flat_requirements
     np.testing.assert_array_equal(flat["savings"], 0)
     assert positive["policy_method"].method.name == "egm"

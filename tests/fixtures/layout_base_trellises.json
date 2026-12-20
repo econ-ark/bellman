@@ -6,54 +6,54 @@
  },
  "applications/durables/declaration/spec.two-stages.yml": {
   "*": "d7c94965637abee443bc17a6917c2307cea8677a558d7027ab5ca933df6143ab",
-  "adjuster_cons": "ed16c27e1b007220b04f4b4afa5c3482d08a508318f512c1f1a8a30171bc665f",
+  "adjuster_cons": "ebf22c7243abc53289c023c0c240fa7edb13d5b2bf1f6418007f2e06294aca3f",
   "bequest": "3b14533df8a723f06f36a7a1f5ce51bda9e19c64e6e09226c7619738074c9e82",
-  "keeper_cons": "10944508790012bd0357d9717bc892cbefdbbd1b87662b94950ff625d2e3113d"
+  "keeper_cons": "d4695f991fa4fabdfc5349b791b9112f40f5b6478107a2e729ac46fede5fcab3"
  },
  "applications/durables/declaration/spec.yml": {
   "*": "ca1d698cdda5d1e39ef3d635c076775d29c46e585e9f2a369b2c25aca2d65b8c",
-  "adjuster_cons": "ed16c27e1b007220b04f4b4afa5c3482d08a508318f512c1f1a8a30171bc665f",
+  "adjuster_cons": "ebf22c7243abc53289c023c0c240fa7edb13d5b2bf1f6418007f2e06294aca3f",
   "bequest": "3b14533df8a723f06f36a7a1f5ce51bda9e19c64e6e09226c7619738074c9e82",
-  "keeper_cons": "10944508790012bd0357d9717bc892cbefdbbd1b87662b94950ff625d2e3113d",
-  "tenure": "b6470f5d16d2f628ca9d2589ab55b2fb8fdbe02f44198bd155c675e28dc2b634"
+  "keeper_cons": "d4695f991fa4fabdfc5349b791b9112f40f5b6478107a2e729ac46fede5fcab3",
+  "tenure": "b08e5c436825a7b8a2fd227c0271e3107926579ba45ca403ca1a4724f6a2e658"
  },
  "applications/housing-frictions/declaration/spec.yml": {
   "*": "c535fdff71ba67efdcba0bdb2d36d64f4e79edefe8ae2af1babbd01cbd85536b",
-  "adjuster_saving": "85022ebd7742a27c060b7a503aa9fd50badb9c6e11af26620ca26dce066995bf",
-  "house_choice": "ccfe57f1af025bef3e7ca7a276a3fc45bef1d9909a81aa4134734e168ad431f1",
-  "keeper_saving": "4838f635bf07387939c5188094c2af70eeb05ff58aff82c461a748cfe43ffc3b",
+  "adjuster_saving": "d4f26dd07cb10576becee3ad135b33043f868b9c278da3fe9ff5b52a631081d8",
+  "house_choice": "db4040dd1228c4b9482df79acb0b9666858726d7b1d4b57190d819eaad8df398",
+  "keeper_saving": "0a489cd7b2955cac4bd03539d7b3d4ae80baa8012e8fa5443d49f1687f4de5b6",
   "terminal": "9e26fa9e4ad02df32447d63bc8f060b6d5b9105e5986f849b20492771172b0db"
  },
  "applications/pension-retirement/declaration/spec.yml": {
   "*": "b3a562fc4e32e328250ced13b56134b048a2432903fcd7e345124a2ec2669983",
   "retire_choice": "3c7bfb7712271064868171e3e69c186710fbd8f3f6926c4dfc43e7f7df5aeec2",
-  "retiree_saving": "5d1b5f8b5e0d6f7e81dbc205f3929a1e4de07661f655a6bacf72f4ca2ee216f2",
+  "retiree_saving": "e6db97e1e8aee2bed07e4c64bc77c73e59c0fdcd49aa7d48cc4dacfd140b2416",
   "terminal": "efbfc12f64f87efecc175ef77a810b98e6fc88aada31012fa00bf449b9b4e021",
-  "worker_saving": "7dc999bf631064fd78c5fc0dd5d82c46f4c4960fdfeb6b080b5ab910d32de4e5"
+  "worker_saving": "c7ec8abd8ad26986257b7a9e5f161acc124f8d6c5293c859f6332dfa7dcca0b8"
  },
  "applications/retirement-choice/declaration/spec.yml": {
   "*": "61a3ece627b1edbcfefe8bf70ea3202dc209b614d465bdd4ce0f3ec557150e6b",
   "bequest": "114f66feb413e65861141d71c1ca0c58580a3f089d9ff1ca3d8c240c67c7f7a9",
-  "ret_choice": "a89aacc525d34cac9b8d915afee4f2ecafb7a8a52918540233abffdbe81a16c6",
-  "retiree_cons": "6c7b7647ad769c0f557d335e7aaaac2de9cb516db1596bffb10837b075b68206",
-  "worker_cons": "6fa689cbaaca7c00e27a1654b96ffbb4b69c7127d09a489a39aa263827a6edcd"
+  "ret_choice": "1d038b8eb6c4c474f2a3a9c4e2db11e431c7860917052d2ebf7f1b19f3faa0f0",
+  "retiree_cons": "8a796dc715bdfa40a6c2c5a991c4dbc9a229563a013a6aae216f5a32d3110f05",
+  "worker_cons": "73169f76f133f0ff04cd7f4b4a43f97c65d5014c0a9a047eda2546a984cb5ad0"
  },
  "packages/bellman/tests/copied_files/branching/examples/cagetti-denardi-2006/registry/spec.yml": {
   "*": "89bc0271382918502c447eab18a4abdf03d42d0765ec97d7caa44ecc63038efd",
   "entrepreneur_ageing": "3dce3eb44423a590ec39545083aa4078347a1bde7c74e3f223c54944ebef9ff6",
   "entrepreneur_death": "1222803bf1d3416487da494b90e1596e9015e1ef683ab9eab05255122d747e2f",
-  "old_choice": "8b7a95f6541587234a9b15c246413013641acebcba78fd82a3271ccbbbeae72c",
-  "old_entrepreneur": "914e170e756d4a87e009a1190be436cd9011901fff1d83f5b3f9ceab675faebb",
-  "retiree": "a9c9c683f84a0bab912b845570521f8ead0b04bda8a5106cc1ba8f97bc2b3185",
+  "old_choice": "50b853f858412bd8bf7c10b81cad90e9c19a9f0f280fea37290ad494d782306c",
+  "old_entrepreneur": "f33d12572f43deec24ba6ba5c61af95be58cb7bddb916312db99de7f171725ed",
+  "retiree": "912d13ed5b6a947c615f9ebbe1effe25b1186ff52c8caf2f988be8603ad3086e",
   "retiree_death": "67d719965b7fae66dc96a9671b5f19afc2380db8a932d890abb51515193816a1",
   "terminal_old_entrepreneur": "7b754da67f07d1b6597cc7db9fe90235bb743a4b616fb1fa11eda0b7eb4d969c",
   "terminal_retiree": "1bc3812dc000b761a914766520fb70cc385c48fce102dd3d9c87baf1de6290d6",
   "terminal_worker": "df008e71ebae5568aed3e12034cd4b3b8d576b677ef8d72ecd713da6e8b30b8e",
   "terminal_young_entrepreneur": "9e206874c3f20efa7e48c192c77dd1356a0a5bfddf73c514cca36a2d6cd7236f",
-  "worker": "392c345ef229666a25502ac6f877c770c2a75b1562f27d0a304085dfb5d3e525",
+  "worker": "a1616f71b402ad577c34ff9b61bc817cee671e2d98858effdfc49d478be44483",
   "worker_ageing": "e236048da10f4a91f7cd5f9cc90ed50a3d86a3f41dbe963558f8c649711ab2ff",
-  "young_choice": "576886034220dea2b1e0d6e7ccdd9c17878bb407ec5912bf93ab728015efda7c",
-  "young_entrepreneur": "4586354ec02e9e4f910c3b0ac72ef0cdd1495e70d99594458a8e29f24fc77f80"
+  "young_choice": "1a6d77994dd54ac984ebe95738af4fb531b737ebe9d0ff436c0c749586d924bc",
+  "young_entrepreneur": "76522ce23840bd8c92c6933bb06b9043804e4400a87a483f8dc1e5569809e894"
  },
  "packages/bellman/tests/copied_files/de-la-croix-pommeret-2021/spec.yml": {
   "*": "5ab5a540f2198d215d3e64fcbf9194c3f2b612c7ab4d39715cba85c6dd31e44e",

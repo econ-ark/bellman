@@ -443,6 +443,13 @@ class Complementary(typer):
 class Handler(typer):
     subject: object
     program: object
+    settings: tuple = ()
+
+    def __post_init__(self):
+        for slot in ("settings",):
+            value = getattr(self, slot)
+            if type(value) is list:
+                object.__setattr__(self, slot, tuple(value))
 
 
 class subject:

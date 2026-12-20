@@ -6,12 +6,12 @@
 # its own that replaces the complete selection of methods.bl, never
 # one entry of it (the proposal's §4 and D3), so it restates the envelope line
 # and the two representations and holds no line of the endogenous grid method.
-# The variant name vfi is the method word, since the alternative has no YAML
+# The variant name vfi is the method's former name, since the alternative has no YAML
 # file of its own. The renter's consumption stage admits the same alternative;
 # it is not written again here.
 #
 # The YAML's comment wrote the method on policy with the count n_grid; the
-# catalogue's row places !vfi on the backward decision builder cntn_to_dcsn,
+# catalogue's row places !valuemax on the backward decision builder cntn_to_dcsn,
 # and under D5 (writer's sheet §7) the count is the count of a grid entry
 # beside the method: the settings file calls it the dense grid of value
 # function iteration, and the addition reads it as the grid of the control c
@@ -26,11 +26,11 @@ w_points : ℕ              :: ["number of points of the cash grid"]
 w_min : ℝ₊₊               :: ["lower bound of the cash grid"]
 w_max : ℝ₊₊               :: ["upper bound of the cash grid"]
 
-[id=cntn_to_dcsn, method : !vfi
+[id=cntn_to_dcsn, method : !valuemax
     | grid : !Cartesian(c=(Γ, N_arg_grid_vfi))
     | evaluate[V].method : !Linear
     | evaluate[V].grid : !Cartesian(w_d=(w_min, w_max, w_points))
     | evaluate[D_{w_d}V].method : !Linear
-    | evaluate[D_{w_d}V].grid : !Cartesian(w_d=(w_min, w_max, w_points))] {    # no form in §4: on: policy, method: !vfi, settings: {n_grid: N_arg_grid_vfi}, in a comment of the YAML; the catalogue row places !vfi on cntn_to_dcsn, and the count n_grid, with no bounds and no coordinate, is read as the grid of the control c
+    | evaluate[D_{w_d}V].grid : !Cartesian(w_d=(w_min, w_max, w_points))] {    # no form in §4: on: policy, method: !vfi, settings: {n_grid: N_arg_grid_vfi}, in a comment of the YAML; the catalogue row places !valuemax on cntn_to_dcsn, and the count n_grid, with no bounds and no coordinate, is read as the grid of the control c
     D_{w_d}V = 𝑑𝑢(c)                      :: [id=marginal]
 }

@@ -5,7 +5,7 @@
 # and the linear representation of what the decision builder's Evaluation
 # stores on the same grid. The settings the grid reads are declared at the
 # end of this file with their sets and valued by the settings file.
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.handler : "cons-port:share_search"
 cntn_to_dcsn.grid : !Cartesian(k_d=(k_min, k_max, n_k))
 cntn_to_dcsn.E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)

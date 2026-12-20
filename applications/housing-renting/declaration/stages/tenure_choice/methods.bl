@@ -34,7 +34,7 @@ a_points : ℕ       :: ["number of points of the asset grid"]
 a_min : ℝ₊         :: ["lower bound of the asset grid"]
 a_max : ℝ₊         :: ["upper bound of the asset grid"]
 
-policy.method : !discrete_choice
+policy.method : !argmax
 dcsn_to_arvl.value.E_y.method : !markov    # no form in §4: on: E_y, the stage-wide address; !markov reads the chain from the stand-in parameters Π and z, which have no values
 
 [id=cntn_to_dcsn

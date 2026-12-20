@@ -1256,7 +1256,7 @@ def test_a_refused_methods_entry_binds_no_method_and_a_branching_stage_offers_it
         ("arvl_to_dcsn", "!deterministic", "!deterministic"),
         ("dcsn_to_cntn", "!monte_carlo", "!monte_carlo"),
         ("cntn_to_dcsn.evaluate", "!Linear", "!Linear"),
-        ("policy", "!max", "!max"),
+        ("policy", "!argmax", "!argmax"),
     ]
     for row in tab.rows:
         assert row.choices and row.choices == admitted_methods(tenure.stage, row.target)

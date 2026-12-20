@@ -1,0 +1,87 @@
+# The models of this folder, for a program that reads them: what the layout of the folder does not state. Each model
+# is one stage, joined to itself by `{a: k}`, so its horizon is infinite. A path is written from this file's folder.
+# A model's `version` changes when the ids of its stage's lines or its free parameters change, and at no other time.
+# `methods` names one methods file for each solution method; a methods file holds the method's name and what the
+# method needs that the stage file lacks. `parameters` are the free parameters, which a calibration file gives.
+# `stone` is the model's Rosetta stone to HARK; the two models of the first source share one, which serves either stage.
+format: 2
+sources:
+  buffer-stock-theory:
+    title: Theoretical Foundations of Buffer Stock Saving
+    url: https://llorracc.github.io/BufferStockTheory/
+  tractable-buffer-stock:
+    title: A Tractable Model of Buffer Stock Saving
+    url: https://llorracc.github.io/TractableBufferStock/
+# what no stage file states, in prose
+documents:
+  population: population.md
+  conditions: conditions.md
+models:
+  natural:
+    description: the natural borrowing constraint, with the income while unemployed as a parameter
+    identifier: bst-natural/1
+    version: 3
+    source: buffer-stock-theory
+    stated_in: the subsection "Model with Uncertainty", and the appendix "Positive Minimum Income" for a positive income while unemployed
+    horizon: infinite
+    stage: declaration/stages/natural/natural.bl
+    methods:
+      argmax: declaration/stages/natural/methods.argmax.bl
+      euler_root: declaration/stages/natural/methods.euler_root.bl
+      egm: declaration/stages/natural/methods.egm.bl
+    stone: code/hark_rosetta_buffer_stock_theory.py
+    parameters: [β, ℒ, ϱ, R, 𝒢, μ_ψ, s_ψ, ψ_min, ψ_max, μ_θ, s_θ, θ_min, θ_max, p_zero, ξ_u]
+    calibrations:
+      baseline:
+        file: declaration/calibration/natural.baseline.yml
+        trellis: declaration/trellis.natural.baseline.yml
+        baseline: true
+        stated_in: the table "Microeconomic Model Calibration"
+        period: year
+      positive_unemployment_income:
+        file: declaration/calibration/natural.positive_unemployment_income.yml
+        trellis: declaration/trellis.natural.positive_unemployment_income.yml
+        baseline: false
+        stated_in: the example of the appendix "Positive Minimum Income", at an income of 0.3 while unemployed, with no point mass in the permanent shock
+        period: year
+  artificial:
+    description: an artificial borrowing constraint above the natural limit
+    identifier: bst-artificial/1
+    version: 2
+    source: buffer-stock-theory
+    stated_in: the subsubsection and the appendix "The Liquidity Constrained Solution as a Limit"
+    horizon: infinite
+    stage: declaration/stages/artificial/artificial.bl
+    methods:
+      argmax: declaration/stages/artificial/methods.argmax.bl
+      euler_root: declaration/stages/artificial/methods.euler_root.bl
+      egm: declaration/stages/artificial/methods.egm.bl
+    stone: code/hark_rosetta_buffer_stock_theory.py
+    parameters: [β, ℒ, ϱ, R, 𝒢, a_Art, μ_ψ, s_ψ, ψ_min, ψ_max, μ_θ, s_θ, θ_min, θ_max, p_zero, ξ_u]
+    calibrations:
+      restrained_consumer:
+        file: declaration/calibration/artificial.restrained_consumer.yml
+        trellis: declaration/trellis.artificial.restrained_consumer.yml
+        baseline: true
+        stated_in: the table "Microeconomic Model Calibration", with no unemployment event and the limit a_Art = 0
+        period: year
+  tractable:
+    description: the Tractable model, for a consumer who is employed
+    version: 1
+    source: tractable-buffer-stock
+    stated_in: the section "The Microeconomic Consumer's Problem"
+    horizon: infinite
+    stage: declaration/stages/tractable/tractable.bl
+    methods:
+      argmax: declaration/stages/tractable/methods.argmax.bl
+      euler_root: declaration/stages/tractable/methods.euler_root.bl
+      egm: declaration/stages/tractable/methods.egm.bl
+    stone: code/hark_rosetta_tractable.py
+    parameters: [β, ρ, R, G, p_unemp]
+    calibrations:
+      benchmark:
+        file: declaration/calibration/tractable.benchmark.yml
+        trellis: declaration/trellis.tractable.benchmark.yml
+        baseline: true
+        stated_in: the subsection "The Employed Consumer's Problem", the benchmark calibration of the figures
+        # the text names no length of a period

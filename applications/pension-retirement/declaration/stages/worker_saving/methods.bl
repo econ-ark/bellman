@@ -26,7 +26,7 @@ n_w_d : ℕ            :: ["number of points of the grid of earnings"]
 w_d_min : ℝ₊₊        :: ["lower bound of the grid of earnings"]
 w_d_max : ℝ₊₊        :: ["upper bound of the grid of earnings"]
 
-[id=policy, policy.method : !time_iteration
+[id=policy, policy.method : !euler_root
     | policy.grid : !Cartesian(m_f=(m_f_min, m_f_max, n_m_f), m_p=(m_p_min, m_p_max, n_m_p), w_d=(w_d_min, w_d_max, n_w_d))] {
     𝑑𝑢(c) = β*D_{y_f}V[>] ⟂ m_f - c - c_p >= 0                  :: [id=euler_financial]
     𝑑𝑢(c) = β*(1 + 𝑑𝜒(c_p))*D_{y_p}V[>] ⟂ 0 <= c_p <= w_d        :: [id=euler_pension]

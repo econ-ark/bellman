@@ -31,8 +31,13 @@ FIXTURES_FOLDER = "packages/bellman/tests/fixtures"
 RETIRE_CHOICE_WITH_ARRIVAL = ROOT / FIXTURES_FOLDER / "retire_choice_with_arrival.bl"
 
 
-# the stage file of the buffer-stock application
-BUFFER_STOCK_FILE = "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
+# the buffer-stock stage of the tests, with its methods file and its
+# calibration file. Its two shocks are lognormals without bounds, the spread of
+# each may be zero, and the location of the transitory shock is a derived
+# parameter; no application states a stage with all three
+BUFFER_STOCK_DECLARATION = f"{FIXTURES_FOLDER}/buffer-stock/declaration"
+BUFFER_STOCK_FILE = f"{BUFFER_STOCK_DECLARATION}/stages/buffer_stock/buffer_stock.bl"
+BUFFER_STOCK_CALIBRATION_FILE = f"{BUFFER_STOCK_DECLARATION}/calibration/buffer_stock.yml"
 
 
 # the draw stage of the life-cycle application: the current age selects the
@@ -410,14 +415,17 @@ RETURN_IMPATIENCE_FAILING_CALIBRATION = {"β": 0.99, "ρ": 2.0, "R": 0.9, "Γ": 
 PERFECT_FORESIGHT_NEAR_LIMIT_GRID = (1e-4, 2.0, 50)
 
 
-# the files of the buffer-stock application beside its stage file
-# `BUFFER_STOCK_FILE`, as its README and its example page name them: the
-# methods file, an addition to the stage file; the settings file; and the
-# example page, which quotes the three files
-BUFFER_STOCK_METHODS = "applications/buffer-stock/declaration/stages/buffer_stock/methods.bl"
+# the methods file of the endogenous grid method of the tests' buffer-stock
+# stage, beside the stage file `BUFFER_STOCK_FILE`; two files that the tests
+# keep among their additions, a file of numerical
+# techniques for that stage, an addition bound together with the methods
+# file, and the settings file that gives its settings their values; and the
+# example page of the buffer-stock application
+BUFFER_STOCK_METHODS = f"{BUFFER_STOCK_DECLARATION}/stages/buffer_stock/methods.bl"
+BUFFER_STOCK_TECHNIQUES = "packages/bellman/tests/additions/buffer-stock/methods.techniques.bl"
 
 
-BUFFER_STOCK_SETTINGS = "applications/buffer-stock/declaration/settings/buffer_stock.yml"
+BUFFER_STOCK_SETTINGS = "packages/bellman/tests/additions/buffer-stock/settings.yml"
 
 
 BUFFER_STOCK_PAGE = "docs/examples/buffer-stock/buffer_stock.md"

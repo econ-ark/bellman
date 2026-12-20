@@ -1210,7 +1210,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_wk : Xf, y_p_wk : Xp) → ℝ"
                   }
                 ]
               },
@@ -1235,7 +1235,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_rt : Xf, y_p_rt : Xp) → ℝ"
                   }
                 ]
               }
@@ -1265,11 +1265,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of dcsn_to_cntn: 𝑔(y_f_d, y_p_d, d) = (y_f_d, y_p_d, y_f_d, y_p_d)"
+                "value": "𝑔≻ : (y_f_d : Xf, y_p_d : Xp, d : {work, retire}) → (Xf × Xp, Xf × Xp)[d]"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (y_f_wk≻, y_p_wk≻, y_f_rt≻, y_p_rt≻); unused d; y_f_wk≻ reads y_f_d; y_p_wk≻ reads y_p_d; y_f_rt≻ reads y_f_d; y_p_rt≻ reads y_p_d"
+                "value": "(y_f_wk, y_p_wk, y_f_rt, y_p_rt) = 𝑔≻(y_f_d, y_p_d, d) = ((y_f_d, y_p_d), (y_f_d, y_p_d))[d]"
               },
               {
                 "key": "lines",
@@ -1305,7 +1305,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               }
@@ -1332,7 +1332,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_wk : Xf, y_p_wk : Xp) → ℝ"
                   }
                 ]
               }
@@ -1361,11 +1361,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of dcsn_to_cntn: 𝑔(y_f_d, y_p_d, d) = (y_f_d, y_p_d, y_f_d, y_p_d)"
+                "value": "𝑔≻ : (y_f_d : Xf, y_p_d : Xp, d : {work, retire}) → (Xf × Xp, Xf × Xp)[d]"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (y_f_wk≻, y_p_wk≻, y_f_rt≻, y_p_rt≻); unused d; y_f_wk≻ reads y_f_d; y_p_wk≻ reads y_p_d; y_f_rt≻ reads y_f_d; y_p_rt≻ reads y_p_d"
+                "value": "(y_f_wk, y_p_wk, y_f_rt, y_p_rt) = 𝑔≻(y_f_d, y_p_d, d) = ((y_f_d, y_p_d), (y_f_d, y_p_d))[d]"
               },
               {
                 "key": "lines",
@@ -1401,7 +1401,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               }
@@ -1428,7 +1428,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_rt : Xf, y_p_rt : Xp) → ℝ"
                   }
                 ]
               }
@@ -1461,11 +1461,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝐺 of cntn_to_dcsn: 𝐺(V_wk≻, V_rt≻, y_f_d, y_p_d, d) = (V_wk≻, V_rt≻)[d]"
+                "value": "𝐺≻ : (V_wk≻ : ℝ, V_rt≻ : ℝ, y_f_d : Xf, y_p_d : Xp, d : {work, retire}) → ℝ"
               },
               {
                 "key": "kernel 2",
-                "value": "output V; unused y_f_d, y_p_d"
+                "value": "V∼ = 𝐺≻(V_wk≻, V_rt≻, y_f_d, y_p_d, d) = (V_wk≻, V_rt≻)[d]"
               },
               {
                 "key": "lines",
@@ -1502,7 +1502,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               }
@@ -1529,7 +1529,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               },
@@ -1554,7 +1554,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               }
@@ -1615,7 +1615,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               }
@@ -1638,7 +1638,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               }
@@ -1667,11 +1667,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of dcsn_to_cntn: 𝑔(y_f_d, y_p_d, d) = (y_f_d, y_p_d, y_f_d, y_p_d)"
+                "value": "𝑔≻ : (y_f_d : Xf, y_p_d : Xp, d : {work, retire}) → (Xf × Xp, Xf × Xp)[d]"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (y_f_wk≻, y_p_wk≻, y_f_rt≻, y_p_rt≻); unused d; y_f_wk≻ reads y_f_d; y_p_wk≻ reads y_p_d; y_f_rt≻ reads y_f_d; y_p_rt≻ reads y_p_d"
+                "value": "(y_f_wk, y_p_wk, y_f_rt, y_p_rt) = 𝑔≻(y_f_d, y_p_d, d) = ((y_f_d, y_p_d), (y_f_d, y_p_d))[d]"
               },
               {
                 "key": "lines",
@@ -1707,7 +1707,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               }
@@ -1734,7 +1734,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_wk : Xf, y_p_wk : Xp) → ℝ"
                   }
                 ]
               }
@@ -1763,11 +1763,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of dcsn_to_cntn: 𝑔(y_f_d, y_p_d, d) = (y_f_d, y_p_d, y_f_d, y_p_d)"
+                "value": "𝑔≻ : (y_f_d : Xf, y_p_d : Xp, d : {work, retire}) → (Xf × Xp, Xf × Xp)[d]"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (y_f_wk≻, y_p_wk≻, y_f_rt≻, y_p_rt≻); unused d; y_f_wk≻ reads y_f_d; y_p_wk≻ reads y_p_d; y_f_rt≻ reads y_f_d; y_p_rt≻ reads y_p_d"
+                "value": "(y_f_wk, y_p_wk, y_f_rt, y_p_rt) = 𝑔≻(y_f_d, y_p_d, d) = ((y_f_d, y_p_d), (y_f_d, y_p_d))[d]"
               },
               {
                 "key": "lines",
@@ -1803,7 +1803,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               }
@@ -1830,7 +1830,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_rt : Xf, y_p_rt : Xp) → ℝ"
                   }
                 ]
               }
@@ -1859,11 +1859,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝐺 of policy, segment policy.choice:Aggregation: 𝐺(V_wk≻, V_rt≻, y_f_d, y_p_d, d) = (V_wk≻, V_rt≻)[d]"
+                "value": "𝐺_policy.choice≻ : (V_wk≻ : ℝ, V_rt≻ : ℝ, y_f_d : Xf, y_p_d : Xp, d : {work, retire}) → ℝ"
               },
               {
                 "key": "kernel 2",
-                "value": "output (V_wk≻, V_rt≻)[d]; unused y_f_d, y_p_d"
+                "value": "𝐺_policy.choice≻(V_wk≻, V_rt≻, y_f_d, y_p_d, d) = (V_wk≻, V_rt≻)[d]"
               },
               {
                 "key": "lines",
@@ -1900,7 +1900,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp × {work, retire} → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp, d : {work, retire}) → ℝ"
                   }
                 ]
               }
@@ -1927,7 +1927,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               },
@@ -1952,7 +1952,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               }
@@ -1981,7 +1981,7 @@
               },
               {
                 "key": "kernel",
-                "value": "objective V_wk[>]; objective function (y_f_d, y_p_d, d) ↦ (𝑉_wk≻(𝑔_work≻(y_f_d, y_p_d)), 𝑉_rt≻(𝑔_retire≻(y_f_d, y_p_d)))[d](y_f_d, y_p_d, d); choice d; feasible set {work, retire}"
+                "value": "objective V_wk≻; objective function (y_f_d, y_p_d, d) ↦ (𝑉_wk≻(𝑔_work≻(y_f_d, y_p_d)), 𝑉_rt≻(𝑔_retire≻(y_f_d, y_p_d)))[d]; choice d; feasible set {work, retire}"
               },
               {
                 "key": "lines",
@@ -2001,11 +2001,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "{d ∈ (Xf × Xp → {work, retire}) | ∀ y_f_d ∈ Xf, y_p_d ∈ Xp: (∀ c ∈ {work, retire}: (policy.choice:Aggregation(y_f_d, y_p_d, d(y_f_d, y_p_d)) ≥ policy.choice:Aggregation(y_f_d, y_p_d, c)))}"
+                    "value": "{d ∈ ((y_f_d : Xf, y_p_d : Xp) → {work, retire}) | ∀ y_f_d ∈ Xf, y_p_d ∈ Xp: (∀ c ∈ {work, retire}: (policy.choice:Aggregation(y_f_d, y_p_d, d(y_f_d, y_p_d)) ≥ policy.choice:Aggregation(y_f_d, y_p_d, c)))}"
                   },
                   {
                     "key": "label",
-                    "value": "{d ∈ (Xf × Xp → {work, retire}) | ∀ y_f_d ∈ Xf, y_p_d ∈ Xp: (∀ c ∈ {work, retire}: (policy.choice:Aggregation(y_f_d, y_p_d, d(y_f_d, y_p_d)) ≥ policy.choice:Aggregation(y_f_d, y_p_d, c)))}"
+                    "value": "{d ∈ ((y_f_d : Xf, y_p_d : Xp) → {work, retire}) | ∀ y_f_d ∈ Xf, y_p_d ∈ Xp: (∀ c ∈ {work, retire}: (policy.choice:Aggregation(y_f_d, y_p_d, d(y_f_d, y_p_d)) ≥ policy.choice:Aggregation(y_f_d, y_p_d, c)))}"
                   },
                   {
                     "key": "role",
@@ -2013,7 +2013,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "𝒫(Xf × Xp → {work, retire})"
+                    "value": "𝒫((y_f_d : Xf, y_p_d : Xp) → {work, retire})"
                   }
                 ]
               }
@@ -2036,7 +2036,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp × {work, retire} → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp, d : {work, retire}) → ℝ"
                   }
                 ]
               }
@@ -2093,7 +2093,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "𝒫(Xf × Xp → {work, retire})"
+                    "value": "𝒫((y_f_d : Xf, y_p_d : Xp) → {work, retire})"
                   }
                 ]
               }
@@ -2104,11 +2104,11 @@
                 "attrs": [
                   {
                     "key": "__tensor_tag",
-                    "value": "{d ∈ (Xf × Xp → {work, retire}) | ∀ y_f_d ∈ Xf, y_p_d ∈ Xp: (∀ c ∈ {work, retire}: (policy.choice:Aggregation(y_f_d, y_p_d, d(y_f_d, y_p_d)) ≥ policy.choice:Aggregation(y_f_d, y_p_d, c)))}"
+                    "value": "{d ∈ ((y_f_d : Xf, y_p_d : Xp) → {work, retire}) | ∀ y_f_d ∈ Xf, y_p_d ∈ Xp: (∀ c ∈ {work, retire}: (policy.choice:Aggregation(y_f_d, y_p_d, d(y_f_d, y_p_d)) ≥ policy.choice:Aggregation(y_f_d, y_p_d, c)))}"
                   },
                   {
                     "key": "label",
-                    "value": "{d ∈ (Xf × Xp → {work, retire}) | ∀ y_f_d ∈ Xf, y_p_d ∈ Xp: (∀ c ∈ {work, retire}: (policy.choice:Aggregation(y_f_d, y_p_d, d(y_f_d, y_p_d)) ≥ policy.choice:Aggregation(y_f_d, y_p_d, c)))}"
+                    "value": "{d ∈ ((y_f_d : Xf, y_p_d : Xp) → {work, retire}) | ∀ y_f_d ∈ Xf, y_p_d ∈ Xp: (∀ c ∈ {work, retire}: (policy.choice:Aggregation(y_f_d, y_p_d, d(y_f_d, y_p_d)) ≥ policy.choice:Aggregation(y_f_d, y_p_d, c)))}"
                   },
                   {
                     "key": "role",
@@ -2116,7 +2116,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "𝒫(Xf × Xp → {work, retire})"
+                    "value": "𝒫((y_f_d : Xf, y_p_d : Xp) → {work, retire})"
                   }
                 ]
               }
@@ -2171,7 +2171,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "𝒫(Xf × Xp → {work, retire})"
+                    "value": "𝒫((y_f_d : Xf, y_p_d : Xp) → {work, retire})"
                   }
                 ]
               },
@@ -2196,7 +2196,7 @@
                   },
                   {
                     "key": "type",
-                    "value": "Xf × Xp → ℝ"
+                    "value": "(y_f_d : Xf, y_p_d : Xp) → ℝ"
                   }
                 ]
               }
@@ -2214,14 +2214,14 @@
           "cntn_to_dcsn": {
             "inputs": "𝑉_wk≻ : (y_f_wk : Xf, y_p_wk : Xp) → ℝ, 𝑉_rt≻ : (y_f_rt : Xf, y_p_rt : Xp) → ℝ",
             "outputs": "𝑉∼ : (y_f_d : Xf, y_p_d : Xp) → ℝ",
-            "where 1": "𝑔_work≻    : Xf × Xp → Xf × Xp, 𝑔_work≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, work)",
-            "where 2": "𝑔_retire≻  : Xf × Xp → Xf × Xp, 𝑔_retire≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, retire)"
+            "where 1": "𝑔_work≻    : (y_f_d : Xf, y_p_d : Xp) → Xf × Xp, 𝑔_work≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, work)",
+            "where 2": "𝑔_retire≻  : (y_f_d : Xf, y_p_d : Xp) → Xf × Xp, 𝑔_retire≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, retire)"
           },
           "policy": {
             "inputs": "𝑉_wk≻ : (y_f_wk : Xf, y_p_wk : Xp) → ℝ, 𝑉_rt≻ : (y_f_rt : Xf, y_p_rt : Xp) → ℝ",
             "outputs": "𝑑∼(y_f_d, y_p_d) : 𝒫((y_f_d : Xf, y_p_d : Xp) → {work, retire})",
-            "where 1": "𝑔_work≻    : Xf × Xp → Xf × Xp, 𝑔_work≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, work)",
-            "where 2": "𝑔_retire≻  : Xf × Xp → Xf × Xp, 𝑔_retire≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, retire)"
+            "where 1": "𝑔_work≻    : (y_f_d : Xf, y_p_d : Xp) → Xf × Xp, 𝑔_work≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, work)",
+            "where 2": "𝑔_retire≻  : (y_f_d : Xf, y_p_d : Xp) → Xf × Xp, 𝑔_retire≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, retire)"
           }
         },
         "groupNodeConfigs": [
@@ -2320,11 +2320,11 @@
               },
               {
                 "key": "kernel 1",
-                "value": "𝑔 of dcsn_to_cntn: 𝑔(y_f_d, y_p_d, d) = (y_f_d, y_p_d, y_f_d, y_p_d)"
+                "value": "𝑔≻ : (y_f_d : Xf, y_p_d : Xp, d : {work, retire}) → (Xf × Xp, Xf × Xp)[d]"
               },
               {
                 "key": "kernel 2",
-                "value": "outputs (y_f_wk≻, y_p_wk≻, y_f_rt≻, y_p_rt≻); unused d; y_f_wk≻ reads y_f_d; y_p_wk≻ reads y_p_d; y_f_rt≻ reads y_f_d; y_p_rt≻ reads y_p_d"
+                "value": "(y_f_wk, y_p_wk, y_f_rt, y_p_rt) = 𝑔≻(y_f_d, y_p_d, d) = ((y_f_d, y_p_d), (y_f_d, y_p_d))[d]"
               },
               {
                 "key": "lines",
@@ -2515,8 +2515,8 @@
           "dcsn_to_cntn": {
             "inputs": "μ∼ : finite measure on Xf × Xp",
             "outputs": "μ_work≻ : finite measure on Xf × Xp, μ_retire≻ : finite measure on Xf × Xp",
-            "where 1": "𝑔_work≻    : Xf × Xp → Xf × Xp, 𝑔_work≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, work)",
-            "where 2": "𝑔_retire≻  : Xf × Xp → Xf × Xp, 𝑔_retire≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, retire)"
+            "where 1": "𝑔_work≻    : (y_f_d : Xf, y_p_d : Xp) → Xf × Xp, 𝑔_work≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, work)",
+            "where 2": "𝑔_retire≻  : (y_f_d : Xf, y_p_d : Xp) → Xf × Xp, 𝑔_retire≻(y_f_d, y_p_d) = 𝑔≻(y_f_d, y_p_d, retire)"
           }
         },
         "groupNodeConfigs": [

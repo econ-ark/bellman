@@ -1,0 +1,7 @@
+trellis: trellis.yml
+stages:
+  entry: {stage: stages/entry/entry.bl}
+  mortality: {stage: stages/mortality/mortality.bl}
+  draw: {stage: stages/draw/draw.bl}
+  consumption: {stage: stages/consumption/consumption.bl}
+  terminal: {stage: stages/terminal/terminal.bl}

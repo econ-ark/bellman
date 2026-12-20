@@ -126,7 +126,7 @@ ADDED_REGISTRY_FILES = {
     "stages/two_nodes/methods.other.bl": (
         "@methods: two_nodes\n"
         'n_k : ℕ              :: ["number of candidate levels of the search"]\n'
-        "cntn_to_dcsn.method : !vfi(n_c=n_k)\n"
+        "cntn_to_dcsn.method : !valuemax(n_c=n_k)\n"
         'cntn_to_dcsn.handler : "test:other"\n'
     ),
     "spec.yml": (

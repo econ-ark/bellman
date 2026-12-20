@@ -70,8 +70,8 @@ TWO_STAGE_OCCURRENCES = 2 * PERIODS + 1
 
 
 # the recipe of the durables folder copied by `cut_durables` that adds to the
-# adjuster's methods a file typing value function iteration, `!vfi`, at its
-# backward decision builder
+# adjuster's methods a file typing value function iteration, `!valuemax`, at
+# its backward decision builder
 VFI_RECIPE = "spec.two-stages.vfi.yml"
 
 
@@ -570,7 +570,7 @@ def test_the_adjuster_takes_vfi_at_its_decision_builder_and_keeps_egm_at_its_pol
             for place, held in adjuster.methods.items()
             if place == "cntn_to_dcsn" or place.startswith("policy")
         ] == [
-            ("cntn_to_dcsn", "!vfi", "fues-durables:make_adjuster_vfi"),
+            ("cntn_to_dcsn", "!valuemax", "fues-durables:make_adjuster_vfi"),
             ("policy", "!egm", "fues-durables:make_adjuster_ops"),
         ]
 

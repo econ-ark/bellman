@@ -20,7 +20,12 @@ from application_files import (
 )
 from printed_text import parse_card
 from stage_builders import differing_graph_triples, places_of, stage_from_text
-from stage_texts import addition_of_text, line_of, methods_addition
+from stage_texts import (
+    addition_of_text,
+    buffer_stock_methods_text_with_derivative_lines,
+    line_of,
+    methods_addition,
+)
 from two_sets import one_row_by_default
 
 from bellman.refusals import ConstructionError
@@ -40,7 +45,7 @@ ADDITIONS = ROOT / "packages/bellman/tests/additions"
 RETIREMENT_WITH_PENSION_FOLDER = ROOT / RETIREMENT_CHOICE_PENSION_FOLDER
 
 
-# the durables stage `Port2`, whose value builder takes `!vfi`
+# the durables stage `Port2`, whose value builder takes `!valuemax`
 PORT2 = "applications/durables/declaration/stages/Port2/Port2.bl"
 
 
@@ -145,10 +150,10 @@ def test_egm_on_the_policy_builder_adds_the_condition_egm_eligibility_and_no_oth
     # the place of the condition of the method in the list is not compared,
     # since the conditions on the fields that the stage takes in at its
     # continuation perch are listed after the conditions of a method
-    assert [name for name in conditions if name != "egm-eligibility"] == [
+    assert [name for name in conditions if name != "euler-eligibility"] == [
         item.condition for item in stage.obligations()
     ]
-    assert conditions.count("egm-eligibility") == 1
+    assert conditions.count("euler-eligibility") == 1
 
 
 def test_a_quadrature_typed_at_an_expectation_adds_no_condition(port, port_with_one_node_count):
@@ -164,7 +169,7 @@ def test_egm_adds_its_condition_and_its_section_to_the_policy_card_of_cons_obs(
     assert after["sections"]["Operations"] == before["sections"]["Operations"]
     held = before["sections"]["Conditions"]
     assert after["sections"]["Conditions"][: len(held)] == held
-    assert "egm-eligibility" in "".join(after["sections"]["Conditions"][len(held) :])
+    assert "euler-eligibility" in "".join(after["sections"]["Conditions"][len(held) :])
     last = before["order"].index("Conditions") + 1
     assert after["order"] == before["order"][:last] + ["Method"] + before["order"][last:]
     assert "!Cartesian(a=(a_min, a_max, n_a))" in "".join(after["sections"]["Method"])
@@ -183,7 +188,7 @@ def test_egm_on_a_policy_block_that_writes_none_of_its_lines_keeps_the_lines_of_
 # the decision builder
 CHOICES_OF_METHODS = {
     "egm-on-the-policy-builder": ("policy", "egm", "Linear"),
-    "vfi-on-the-decision-builder": ("cntn_to_dcsn", "vfi", "pchip"),
+    "valuemax-on-the-decision-builder": ("cntn_to_dcsn", "valuemax", "pchip"),
 }
 
 
@@ -236,10 +241,10 @@ def test_a_method_choice_leaves_the_equation_and_the_types_of_each_primitive_unc
 @pytest.mark.parametrize(
     "choice, conditions",
     [
-        ("egm-on-the-policy-builder", ["egm-eligibility", "evaluation-domain"]),
-        ("vfi-on-the-decision-builder", ["evaluation-domain"]),
+        ("egm-on-the-policy-builder", ["euler-eligibility", "evaluation-domain"]),
+        ("valuemax-on-the-decision-builder", ["evaluation-domain"]),
     ],
-    ids=("egm-on-the-policy-builder", "vfi-on-the-decision-builder"),
+    ids=("egm-on-the-policy-builder", "valuemax-on-the-decision-builder"),
 )
 def test_a_method_choice_adds_the_condition_of_its_method_and_of_its_representation(
     cons, configured_choice, choice, conditions
@@ -284,6 +289,13 @@ n_k : ℕ
     D_{k}V[<] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)    :: [id=marginal]
 }
 """
+
+
+@pytest.fixture(scope="module")
+def buffer_stock(buffer_stock_without_derivative_lines):
+    """The buffer-stock stage without the derivative lines of its stage file,
+    which the additions of this module write."""
+    return buffer_stock_without_derivative_lines
 
 
 @pytest.fixture(scope="module")
@@ -356,13 +368,14 @@ def test_the_lines_of_egm_are_the_rows_of_the_policy_builder_and_the_maximizatio
         if held.record.address == "policy.optimality"
     )
     assert "!doc" in line.tags
-    assert [c.condition for c in stage.obligations() if c.condition == "egm-eligibility"]
+    assert [c.condition for c in stage.obligations() if c.condition == "euler-eligibility"]
 
 
 @pytest.fixture(scope="module")
 def buffer_stock_methodized(buffer_stock):
     """The buffer-stock stage with its methods file, `methods.bl`."""
-    return methodize(buffer_stock, ROOT / BUFFER_STOCK_METHODS)
+    methods_text = buffer_stock_methods_text_with_derivative_lines()
+    return methodize(buffer_stock, addition_of_text(methods_text, BUFFER_STOCK_METHODS))
 
 
 def test_the_initial_diagram_holds_the_names_of_the_methods_file_as_auxiliary_wires(
@@ -415,7 +428,7 @@ def test_an_appended_derivative_line_stands_in_the_value_builder_of_the_methodiz
 def test_a_block_of_the_initial_diagram_lists_the_derivative_line_an_addition_appends(
     buffer_stock,
 ):
-    methods_text = (ROOT / BUFFER_STOCK_METHODS).read_text(encoding="utf-8")
+    methods_text = buffer_stock_methods_text_with_derivative_lines()
     stage = methodize(buffer_stock, addition_of_text(methods_text, BUFFER_STOCK_METHODS))
     block = stage.initial.backward["cntn_to_dcsn"]
     assert list(block.list().names) == [
@@ -432,7 +445,7 @@ def test_a_block_of_the_initial_diagram_lists_the_derivative_line_an_addition_ap
 
 
 # the entries and the derivative line of the addition to the durables stage
-# `Port2`, whose value builder takes `!vfi` and gains a derivative line
+# `Port2`, whose value builder takes `!valuemax` and gains a derivative line
 PORT2_ADDITION = """@methods: Port2
 n_Ψ_nodes : ℕ
 n_θ_nodes : ℕ
@@ -444,7 +457,7 @@ n_k : ℕ
     D_{k_d}V = E_{Ψ,θ}(D_{m_next}V[>]*(ς*Ψ + (1-ς)*R))   :: [id=marginal]
 }
 
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.handler : "cons-port:share_search"
 cntn_to_dcsn.grid : !Cartesian(k_d=(k_min, k_max, n_k, !expmult))
 cntn_to_dcsn.value.E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)
@@ -463,7 +476,7 @@ def port2():
 def test_vfi_with_no_rows_leaves_the_lines_of_the_stage_file_in_the_value_builder(port2):
     methodized = methodize(port2, addition_of_text(PORT2_ADDITION, "methods.Port2.bl"))
     assert str(methodized.methods["cntn_to_dcsn"]) == (
-        '!vfi   !Cartesian(k_d=(k_min, k_max, n_k, !expmult))   "cons-port:share_search"'
+        '!valuemax   !Cartesian(k_d=(k_min, k_max, n_k, !expmult))   "cons-port:share_search"'
     )
     assert list(methodized.builder["cntn", "dcsn"].list()) == list(
         port2.builder["cntn", "dcsn"].list()
@@ -507,7 +520,7 @@ CASE_STUDY_REFUSALS = [
         "benhabib-2019",
         "benhabib-2019/benhabib_bellman/benhabib_bellman.bl",
         "declared-twice",
-        ("`method : !egm`", "`policy.method : !vfi`"),
+        ("`method : !egm`", "`policy.method : !valuemax`"),
         "refusals.bl",
     ),
     (
@@ -662,7 +675,7 @@ def test_a_third_addition_that_types_the_policy_method_again_is_refused_at_its_l
         "conflict_slot.bl",
     )
     assert error.line == 7
-    phrases = ("egm.bl:", "`policy.method : !egm`", "`policy.method : !vfi`")
+    phrases = ("egm.bl:", "`policy.method : !egm`", "`policy.method : !valuemax`")
     assert [phrase for phrase in phrases if phrase not in error.message] == []
 
 

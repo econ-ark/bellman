@@ -29,7 +29,7 @@ n_ν_nodes : ℕ        :: ["quadrature nodes of the mean of the log return"]
 n_sim : ℕ            :: ["number of simulated paths"]
 sim_seed : ℕ         :: ["seed of the simulated draws"]
 
-[id=cntn_to_dcsn, method : !vfi(n_c=n_c, tol=tol_v)
+[id=cntn_to_dcsn, method : !valuemax(n_c=n_c, tol=tol_v)
     | cntn_to_dcsn.grid : !Cartesian(m_d=(m_min, m_max, n_m))
     | risk_ce.E_Ψ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes)
     | ambiguity_ce.E_ν.method : !gauss_hermite(n_ν=n_ν_nodes)

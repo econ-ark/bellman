@@ -190,7 +190,7 @@ The client preserves the service's JSON field names. A field described as option
 | `cancel_requested`, `progress`, `events` | Whether cancellation was requested; current step, cycle and cycle limit when reported; and the service's call events. |
 | `created_at`, `updated_at` | Times recorded by the service. |
 | `result` | Present when the job holds a record. Its products-view fields are listed below. |
-| `error`, `error_detail` | Present when a job ends with an error. The code `provider_rejected_credential` means that Anthropic refused the Anthropic API key that `credential_source` names, after its first such answer and with no request under another key. |
+| `error`, `error_detail` | Present when a job ends with an error. The code `provider_rejected_credential` means that Anthropic refused a key. The job's `credential_source` identifies your personal key (`client`) or the service's keys (`service`). |
 | `session`, `revision`, `entry_numbers`, `current` | Present for a job started from a session as each value becomes known: session identifier, version of its text, source entry numbers and whether it was current when it ended. For a job whose request named `reviewed_through`, the version and the entry numbers are those fixed at acceptance and are present from then on. |
 | `reviewed_through` | For a job whose request named it, the number of the session's last entry when its user reviewed it. |
 | `delivery_id` | The delivery identifier that the job's request named, when it named one. |

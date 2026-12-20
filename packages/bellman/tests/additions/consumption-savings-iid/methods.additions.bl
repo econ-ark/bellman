@@ -10,9 +10,8 @@
 
 # The settings this file reads, declared with their sets: the bounds of the
 # grid of the arrival assets b are points of ℝ₊, the set the stage gives b,
-# and the counts are in ℕ. Their values stand in the settings file of the
-# application,
-# applications/consumption-savings-iid/declaration/settings/cons_savings_iid.yml.
+# and the counts are in ℕ. Their values stand in the settings file beside this
+# file, settings.yml.
 n_b : ℕ          :: ["number of points of the grid of the arrival assets"]
 b_min : ℝ₊       :: ["lower bound of the grid of the arrival assets"]
 b_max : ℝ₊       :: ["upper bound of the grid of the arrival assets"]

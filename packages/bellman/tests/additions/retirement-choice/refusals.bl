@@ -18,9 +18,9 @@ a_max : ℝ₊           :: ["upper bound of the asset grid"]
 # method word for a discrete choice. A component holds one entry over the
 # files of a stage, so the package refuses the second entry and names both
 # (`declared-twice`).
-policy.method : !max
+policy.method : !argmax
 policy.handler : "fues-retirement:dcsn_mover"
-policy.method : !discrete_choice
+policy.method : !argmax
 
 # Refused for two reasons. First, two paths that name another block: the
 # paths of the two entries begin with policy, a block other than the

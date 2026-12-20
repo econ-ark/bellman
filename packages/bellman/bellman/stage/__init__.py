@@ -38,6 +38,9 @@ _EXPORTS = {
     # The tags of the catalogue a place admits, which the Methods tab of
     # Bellman Workbench offers there.
     "admitted_methods": "bellman.stage.places",
+    # The methods files beside a stage file, by the solution method each
+    # names, and the solution methods for which the stage is eligible.
+    "alternatives": "bellman.factory.alternatives",
     # The typing entries of a `.bl` text located and written as text, which
     # the Methods tab of Bellman Workbench reads and writes back.
     "typing_entries": "bellman.syntax.typing_entries",

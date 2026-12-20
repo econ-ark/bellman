@@ -6,7 +6,7 @@ import {sourceParts} from './source-presentation.js?v=20261110t';
   const models = {
     housing: {title: 'Housing', file: 'house_choice.bl', example: 'housing-frictions/'},
     pensions: {title: 'Pensions', file: 'retire_choice.bl', example: 'pension-retirement/'},
-    'buffer-stock': {title: 'Buffer-stock saving', file: 'buffer_stock.bl', example: 'buffer-stock/buffer_stock/'}
+    'buffer-stock': {title: 'Buffer-stock saving', file: 'natural.bl', example: 'buffer-stock/buffer_stock/'}
   };
   const requested = new URLSearchParams(location.search).get('model') || 'housing';
   const model = Object.hasOwn(models, requested) ? requested : null;

@@ -32,7 +32,7 @@ In a [modular model](../bellman-calculus/APPX-H-MODULARITY.md), repeated declara
 
 Mappings merge recursively, and later scalars and ordinary lists replace earlier values. A methods list is not merged: the `.bl` additions it names are unioned with the stage file in the order written, so that the whole list is the stage occurrence's selection. This preserves omitted bindings without asserting a general categorical or algebraic theorem about arbitrary merge inputs.
 
-Source names are relative to the registry directory. A parent source is read before its child's entries; parent cycles are rejected and recursion is limited. These rules resolve data, leaving the checks of method places and of [[parameters|parameter]] and setting completeness to the stage operations. The current reference specifies path resolution and accepted wrappers in detail.
+Source names are relative to the registry directory. A parent source is read before its child's entries; parent cycles are rejected and recursion is limited. These rules resolve data, leaving the checks of tasks and of [[parameters|parameter]] and setting completeness to the stage operations. The current reference specifies path resolution and accepted wrappers in detail.
 
 ## Recipe slots
 

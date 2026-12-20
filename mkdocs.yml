@@ -153,6 +153,7 @@ nav:
       - "Stage equations": Bellman-Sym/03-field-equations.md
       - "Methodization": Bellman-Sym/04-methodization.md
       - "Handlers": Bellman-Sym/04a-handlers.md
+      - "Solution methods": Bellman-Sym/04b-solution-methods.md
       - "Branching": Bellman-Sym/05-branching.md
       - "Periods": Bellman-Sym/06-period.md
       - "Trellises": Bellman-Sym/07-trellis.md
@@ -176,7 +177,7 @@ nav:
         - "A builder": Bellman-Sym/API/stage/04-builder.md
         - "A piece": Bellman-Sym/API/stage/05-piece.md
         - "Parameters and settings": Bellman-Sym/API/stage/06-par-and-settings.md
-        - "Methods and places": Bellman-Sym/API/stage/07-methods.md
+        - "Methods and tasks": Bellman-Sym/API/stage/07-methods.md
         - "The definitions table": Bellman-Sym/API/stage/08-definitions.md
         - "The layering steps": Bellman-Sym/API/stage/09-binding-verbs.md
         - "The view in Model Explorer": Bellman-Sym/API/stage/10-model-explorer.md
@@ -350,6 +351,7 @@ nav:
       - wiki/sub_builder.md
       - wiki/symbolic_stage.md
       - wiki/syntax.md
+      - wiki/task.md
       - wiki/term_address.md
       - wiki/term_json_encoding.md
       - wiki/trellis.md

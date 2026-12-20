@@ -59,7 +59,7 @@ from bellman_matsya.client import (
 )
 from bellman_matsya.config import ConfigurationError, load_config, selected_anthropic_key
 
-__version__ = "0.13.1"
+__version__ = "0.13.2"
 
 __all__ = [
     "TARGETS",

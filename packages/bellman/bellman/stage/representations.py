@@ -25,6 +25,7 @@ from bellman.native.records import EntryText, MethodOption, TypeParameter
 from bellman.native.versions import stored
 from bellman.stage.explicit import CHOICES, method_entry
 from bellman.stage.method_rows import (
+    FORMER_NAMES,
     KEYWORD_DOMAINS,
     OUTPUT_PERCH,
     ROWS_AFTER,
@@ -174,7 +175,8 @@ def register(family):
     and a methods file may name it, and answer the family. A word another
     registered family names is refused with a ValueError, and so is a word
     that names a method of the table that is no registered family, a row of
-    `stage/method_rows.py`, spelled with a hyphen or with an underscore; and
+    `stage/method_rows.py` or a former name of one, spelled with a hyphen or
+    with an underscore; and
     so is a typed argument of a kind configure does not check, which is no
     key of `method_rows.KEYWORD_DOMAINS`."""
     if not isinstance(family, RepresentationFamily):
@@ -195,6 +197,11 @@ def register(family):
         raise ValueError(
             f"the word !{family.word} names the method !{tag} of the method table, which is no "
             "registered representation family; a family's word names no other method"
+        )
+    if spelled in FORMER_NAMES:
+        raise ValueError(
+            f"the word !{family.word} names the method !{FORMER_NAMES[spelled]} of the method "
+            "table by a former name of that method; a family's word names no other method"
         )
     for name, option in family.parameters.items():
         if option.kind not in KEYWORD_DOMAINS:
@@ -334,7 +341,7 @@ def evaluation_of_node(place):
 
 def builder_method(stage, block):
     """The method word typed at the builder `block`, without its `!` and with
-    each underscore read as a hyphen, `time-iteration`; None where none is
+    each underscore read as a hyphen, `euler-root`; None where none is
     typed. The word is read from the typing record of the builder's method
     component (`explicit.method_entry`), which `places.typings` resolves to
     the builder's place."""
@@ -586,7 +593,7 @@ def _exact(value):
 # sentence before it
 _DOMAIN = TypeParameter(
     "X",
-    "It is the domain of the represented function, whose coordinates are those of the place in "
+    "It is the domain of the represented function, whose coordinates are those of the task in "
     "their declared order.",
 )
 _CODOMAIN = TypeParameter("Y", "It is the set of the represented function's values.")
@@ -612,7 +619,7 @@ register(
             compatibility=(
                 "The family reads an authored table `evaluate(knots, values, x)`, the policy "
                 "pairs `!egm` selects at the closing Evaluation of its builder, where a grid is "
-                "refused, or its own nodes on the grid of its place, the default product over the "
+                "refused, or its own nodes on the grid of its task, the default product over the "
                 "function's coordinates where no grid is written. An optional grid beside a "
                 "table discretizes the coordinates at which the table is evaluated, written as a "
                 "name or as a tuple of names in the order of the grid's coordinates, and has "
@@ -664,7 +671,7 @@ register(
             compatibility=(
                 "The family reads the same data as `!Linear`: an authored table, the policy "
                 "pairs of an `!egm` builder's closing Evaluation, where a grid is refused, or "
-                "its own nodes on the grid of its place. Numerical use needs at least two finite "
+                "its own nodes on the grid of its task. Numerical use needs at least two finite "
                 "strictly increasing nodes with aligned finite values; evaluation outside the "
                 "node interval is refused."
             ),

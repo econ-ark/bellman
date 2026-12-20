@@ -17,7 +17,7 @@
     "inputs": {
       "applications/portfolio-choice/declaration/stages/cons/cons.bl": "e60110b0b964ce482812c558922bc7aa6eaaf14421e2e162b9f87cc7b120a667",
       "applications/portfolio-choice/declaration/calibration/portfolio.yml": "939c9c4f380a5924a22634073e6989df99df35a511a23337ca25191cedbfef4a",
-      "applications/portfolio-choice/declaration/stages/cons/methods.bl": "44b55712abe6ee2d43cf8a6b5d6b71e4a10da63866d2c62fc939c548dd6e8c09",
+      "applications/portfolio-choice/declaration/stages/cons/methods.bl": "c41b398edf8b053b982106adf42f4303ff62523be92d908d02aa0df1736f535f",
       "applications/portfolio-choice/declaration/settings/cons.yml": "09dfdddc381ac63d8c0acf9f440ee0a4f127c5eaab863c6427ea9aa5c07d1f6c",
       "tutorials/checkout.py": "8ebaaf400631e967eed95ca79363b6645b3a0f6fec4624e03471c94ea3a9996b"
     }
@@ -35,21 +35,21 @@
   },
   "getting-started/04-parameters-methods-and-settings": {
     "path": "tutorials/getting-started/04-parameters-methods-and-settings.ipynb",
-    "sha256": "eb9737252eafeae99d67a197ea5a7d96ca7911f56e11716489514910ba26ac8a",
+    "sha256": "9589e834700752db4d095cc31a5411d684110b21d9fedccb876fbe6c1c7c1934",
     "status": "completed",
     "failures": [],
     "inputs": {
       "applications/cons-port/declaration/stages/cons/cons.bl": "34cf564877c0d7a4ecd5e15dcd55ed776ffe7f649a1cb674d378753b33cdea78",
       "applications/cons-port/declaration/calibration/portfolio.yml": "939c9c4f380a5924a22634073e6989df99df35a511a23337ca25191cedbfef4a",
-      "applications/cons-port/declaration/stages/cons/methods.bl": "7296e2b463ce0dd81cc975d302c99b805be0a0263379de9337abd5f3a7b62165",
-      "applications/cons-port/declaration/stages/cons/methods.vfi.bl": "dddd1e3f4a1c24815b5975b48437c6f2856ba7d0f2d31e5fd45078a76c8df46d",
+      "applications/cons-port/declaration/stages/cons/methods.bl": "36d1a53950988cde072fc487784ae3c8b1ef95779f2bdf7c90a9288fc20c903d",
+      "applications/cons-port/declaration/stages/cons/methods.vfi.bl": "3afdc060395f96b6486b026cd36da1846c4bf7cc9653d65f32471a99ba490fa1",
       "applications/cons-port/declaration/settings/cons.yml": "09dfdddc381ac63d8c0acf9f440ee0a4f127c5eaab863c6427ea9aa5c07d1f6c",
       "tutorials/checkout.py": "8ebaaf400631e967eed95ca79363b6645b3a0f6fec4624e03471c94ea3a9996b"
     }
   },
   "getting-started/05-periods-and-trellises": {
     "path": "tutorials/getting-started/05-periods-and-trellises.ipynb",
-    "sha256": "e17e07140d2719c1e8e52456750ea03d2ca3ab9e185c71d9e15ec0da1eb73df4",
+    "sha256": "bd0c473cda924b11bf4cb16017296b726e91cd12d01264956466b9336ac22e5f",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -63,8 +63,8 @@
       "applications/cons-port/declaration/stages/cons/cons.bl": "34cf564877c0d7a4ecd5e15dcd55ed776ffe7f649a1cb674d378753b33cdea78",
       "applications/cons-port/declaration/stages/disc/disc.bl": "c5aa02e1668b37f167a19a5c12d6ebbcbc5d66e61b854e82635c07f0dc18c09c",
       "applications/cons-port/declaration/calibration/portfolio.yml": "939c9c4f380a5924a22634073e6989df99df35a511a23337ca25191cedbfef4a",
-      "applications/cons-port/declaration/stages/port/methods.bl": "36b70deec058e0e584aa564ebcef9c9ded347921dd744f7c70cd0bd0218e1836",
-      "applications/cons-port/declaration/stages/cons/methods.bl": "7296e2b463ce0dd81cc975d302c99b805be0a0263379de9337abd5f3a7b62165",
+      "applications/cons-port/declaration/stages/port/methods.bl": "51283e8f55c2fe236492e4d6d90811e5f5d4eb606fc3dc9e71d507831b0f306b",
+      "applications/cons-port/declaration/stages/cons/methods.bl": "36d1a53950988cde072fc487784ae3c8b1ef95779f2bdf7c90a9288fc20c903d",
       "applications/cons-port/declaration/stages/disc/methods.bl": "38968c7d91b974e7328be64a0edde9e649c6c6ad3e78e86cc6b94e687b39db05",
       "applications/cons-port/declaration/settings/port_wide.yml": "42a2d818d5399113b9673f1e3fc62698d2e8188fd49494abad38a37fd601bc59",
       "applications/cons-port/declaration/settings/cons_wide.yml": "bdaf3b6673fac56b8de384da7435acfb62390b494df89370e360e4dd6ee07116",
@@ -73,7 +73,7 @@
   },
   "models/benhabib-2019/the-factory-on-benhabib": {
     "path": "tutorials/models/benhabib-2019/the-factory-on-benhabib.ipynb",
-    "sha256": "b46f4acfc20bd79e74679e0d2816c85857eef2e6d64a18505167da7e7dcb98aa",
+    "sha256": "9093cb91e31dd65d387a026cc210dfcd0edb4bbe5cffe1a3f5ee32a43b53dc88",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -105,7 +105,7 @@
   },
   "models/cons-port/02-a-life-cycle-built-backwards": {
     "path": "tutorials/models/cons-port/02-a-life-cycle-built-backwards.ipynb",
-    "sha256": "0c2207326d1406245d79fd9f4b0986791f6eb27aa7ba006e1e38344228dccd14",
+    "sha256": "722084f2dc7d779f33ff2a5d9264277205f6d3e2c0abf5cea1bed9b3d2c8404e",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -113,20 +113,20 @@
       "applications/cons-port/declaration/stages/port/port.bl": "98c25a9c4d3b7c4754a908a78d8368ba0b3dc7c08b35e847498245bcd73d95c2",
       "applications/cons-port/declaration/stages/disc/disc.bl": "c5aa02e1668b37f167a19a5c12d6ebbcbc5d66e61b854e82635c07f0dc18c09c",
       "applications/cons-port/declaration/calibration/portfolio.yml": "939c9c4f380a5924a22634073e6989df99df35a511a23337ca25191cedbfef4a",
-      "applications/cons-port/declaration/stages/cons/methods.bl": "7296e2b463ce0dd81cc975d302c99b805be0a0263379de9337abd5f3a7b62165",
-      "applications/cons-port/declaration/stages/port/methods.bl": "36b70deec058e0e584aa564ebcef9c9ded347921dd744f7c70cd0bd0218e1836",
+      "applications/cons-port/declaration/stages/cons/methods.bl": "36d1a53950988cde072fc487784ae3c8b1ef95779f2bdf7c90a9288fc20c903d",
+      "applications/cons-port/declaration/stages/port/methods.bl": "51283e8f55c2fe236492e4d6d90811e5f5d4eb606fc3dc9e71d507831b0f306b",
       "applications/cons-port/declaration/stages/disc/methods.bl": "38968c7d91b974e7328be64a0edde9e649c6c6ad3e78e86cc6b94e687b39db05",
       "applications/cons-port/declaration/settings/cons_wide.yml": "bdaf3b6673fac56b8de384da7435acfb62390b494df89370e360e4dd6ee07116",
       "applications/cons-port/declaration/settings/port_wide.yml": "42a2d818d5399113b9673f1e3fc62698d2e8188fd49494abad38a37fd601bc59",
       "applications/cons-port/declaration/spec.port-cons.yml": "913b9599063d9f6e5dee69da5fe2dc34a5791bd6cc7d9b29977fffa7ceaed86f",
       "applications/cons-port/declaration/trellis.port-cons.yml": "b7437cc815212f0ba5728510e057caab365297ef5270486d74a880c189541c35",
-      "applications/cons-port/code/cons_port_tool.py": "7ebb7aae2c7ee4c1c709a1f36422187e705bc6a35bc5970e3e9bbd315c1879e6",
+      "applications/cons-port/code/cons_port_tool.py": "d4a81af08cae16a52a267e67f4ac96145de8883d91e430e365291a8860fe1178",
       "tutorials/checkout.py": "8ebaaf400631e967eed95ca79363b6645b3a0f6fec4624e03471c94ea3a9996b"
     }
   },
   "models/cons-port/03-solving-the-two-orders": {
     "path": "tutorials/models/cons-port/03-solving-the-two-orders.ipynb",
-    "sha256": "25f488ba8ff64fa9d1231873d3072e8a404a2af569dd90ac54eb566a21e8f675",
+    "sha256": "9fcfb8547c074a04035053d294dff8094c014700b7a2d49f0816ac6df9cf60eb",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -139,20 +139,20 @@
       "applications/cons-port/declaration/trellis.cons-port.yml": "0d77d967eb153ef50863160376c7b79f654fa2f9400e1abb7c454c328fd1654f",
       "applications/cons-port/declaration/trellis.port-cons-vfi.yml": "234f16f6825f378fb0a838ca495a232ff21b9cff667ae6668309ff4c57f8d7f4",
       "applications/cons-port/declaration/calibration/portfolio.yml": "939c9c4f380a5924a22634073e6989df99df35a511a23337ca25191cedbfef4a",
-      "applications/cons-port/declaration/stages/cons/methods.bl": "7296e2b463ce0dd81cc975d302c99b805be0a0263379de9337abd5f3a7b62165",
-      "applications/cons-port/declaration/stages/port/methods.bl": "36b70deec058e0e584aa564ebcef9c9ded347921dd744f7c70cd0bd0218e1836",
+      "applications/cons-port/declaration/stages/cons/methods.bl": "36d1a53950988cde072fc487784ae3c8b1ef95779f2bdf7c90a9288fc20c903d",
+      "applications/cons-port/declaration/stages/port/methods.bl": "51283e8f55c2fe236492e4d6d90811e5f5d4eb606fc3dc9e71d507831b0f306b",
       "applications/cons-port/declaration/stages/disc/methods.bl": "38968c7d91b974e7328be64a0edde9e649c6c6ad3e78e86cc6b94e687b39db05",
-      "applications/cons-port/declaration/stages/cons/methods.vfi.bl": "dddd1e3f4a1c24815b5975b48437c6f2856ba7d0f2d31e5fd45078a76c8df46d",
+      "applications/cons-port/declaration/stages/cons/methods.vfi.bl": "3afdc060395f96b6486b026cd36da1846c4bf7cc9653d65f32471a99ba490fa1",
       "applications/cons-port/declaration/settings/cons_wide.yml": "bdaf3b6673fac56b8de384da7435acfb62390b494df89370e360e4dd6ee07116",
       "applications/cons-port/declaration/settings/port_wide.yml": "42a2d818d5399113b9673f1e3fc62698d2e8188fd49494abad38a37fd601bc59",
       "applications/cons-port/declaration/settings/cons_vfi.yml": "a6d83aa9bb513aa582a50e8d23afd093f9c648e96fd7430195f2f9ec2c9427b8",
-      "applications/cons-port/code/cons_port_tool.py": "7ebb7aae2c7ee4c1c709a1f36422187e705bc6a35bc5970e3e9bbd315c1879e6",
+      "applications/cons-port/code/cons_port_tool.py": "d4a81af08cae16a52a267e67f4ac96145de8883d91e430e365291a8860fe1178",
       "tutorials/checkout.py": "8ebaaf400631e967eed95ca79363b6645b3a0f6fec4624e03471c94ea3a9996b"
     }
   },
   "topics/branching": {
     "path": "tutorials/topics/branching.ipynb",
-    "sha256": "9acfb6c7eb371fb4fac15a31dc5d637102970a7fbdf9d422275e0c69fb2eee6c",
+    "sha256": "46282eb1ebf7ddf081fd29ee21621a1799af6e265e810c5d2d6fe9239d48b402",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -167,9 +167,9 @@
       "applications/durables/declaration/calibration/durables.yml": "cbe754ceb5e8b38baf73268699c7e1f0f912aeecc62c0747cbfa628e442c5fea",
       "applications/durables/declaration/calibration/wage_schedule.yml": "61730be14faa4ba4bceabece777bf6eb5955499c56d5eccef4206c060b70aaa9",
       "applications/durables/declaration/settings/durables.yml": "e176ae673908bfc8331b68a7aa671b1f7bf15bba445ce83e61b2e7d155e62e42",
-      "applications/durables/declaration/stages/tenure/methods.bl": "750ebb81f76cfac2e5764d2bf72a8d4b5ccf598f9c5800b6649f9267c249a4c9",
-      "applications/durables/declaration/stages/keeper_cons/methods.bl": "d44baba8eea1fc06123ada2af979940fb8aaf1e0ccd8ff13900f5bc65d538698",
-      "applications/durables/declaration/stages/adjuster_cons/methods.bl": "cb4c676cead1439666ab6b0869b654d099883c43b2539f4e16d7ee3c35a6a9c3",
+      "applications/durables/declaration/stages/tenure/methods.bl": "71a23c1bda2e798ab0aebe71dffbb71f46b1632039f9921e82a89c63de2ae9a6",
+      "applications/durables/declaration/stages/keeper_cons/methods.bl": "10b24718881b7ad90f7c414c5ed2eddd5e6aad7770de440aa29250c65386b785",
+      "applications/durables/declaration/stages/adjuster_cons/methods.bl": "0d5a4c37ec00b479b9b776a1ffbb510b02d001b25f8a7cfc64879421cb734d59",
       "applications/durables/declaration/stages/adjuster_cons/methods.interpolation.bl": "e561e8c7cbc1194ac874866a83a7a4903d9ff2318f25d303579ade0d553f8bb3",
       "applications/durables/declaration/stages/bequest/methods.bl": "36203593a2c6d569eff9e0412da097033c3e10b6a8a520869db7b4cb2ef1ca6d",
       "tutorials/topics/stages/plan_choice.bl": "be7d4bcb63c7db3e7e42cbcdb9bbc41e2214b22615c35bd57c12f57af92862f8",
@@ -200,12 +200,12 @@
   },
   "topics/the-native-mathematics": {
     "path": "tutorials/topics/the-native-mathematics.ipynb",
-    "sha256": "4dc9de2cb2ba9d7dc3d0ed07165f4483b18cee3e7b6fc70b3385ad06f6c0dcff",
+    "sha256": "c8b89b016894b72d22ff51c766c135947b88fbe3f28467eb4b293a4bc3a78b0c",
     "status": "completed",
     "failures": [],
     "inputs": {
       "applications/portfolio-choice/declaration/stages/cons/cons.bl": "e60110b0b964ce482812c558922bc7aa6eaaf14421e2e162b9f87cc7b120a667",
-      "applications/portfolio-choice/declaration/stages/cons/methods.bl": "44b55712abe6ee2d43cf8a6b5d6b71e4a10da63866d2c62fc939c548dd6e8c09",
+      "applications/portfolio-choice/declaration/stages/cons/methods.bl": "c41b398edf8b053b982106adf42f4303ff62523be92d908d02aa0df1736f535f",
       "tutorials/checkout.py": "8ebaaf400631e967eed95ca79363b6645b3a0f6fec4624e03471c94ea3a9996b"
     }
   }

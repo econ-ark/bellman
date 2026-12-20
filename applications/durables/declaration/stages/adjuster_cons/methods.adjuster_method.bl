@@ -11,5 +11,5 @@
 # cntn_to_dcsn gains no line here, so the selection is a file-level line
 # routed by its path; an empty body is refused.
 
-cntn_to_dcsn.method : !vfi    # no form in §4: handler: fues-durables:make_adjuster_vfi, with no settings
+cntn_to_dcsn.method : !valuemax    # no form in §4: handler: fues-durables:make_adjuster_vfi, with no settings
 cntn_to_dcsn.handler : "fues-durables:make_adjuster_vfi"

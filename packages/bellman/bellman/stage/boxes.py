@@ -11,18 +11,19 @@ denotes and its card are `denotations`; the kernels a box applies are
 from __future__ import annotations
 
 import dataclasses
-from types import MappingProxyType
 from typing import NamedTuple
 
 from discopy.frobenius import Box, Bubble
 
 from bellman.display.printed_records import (
+    HandlerSettings,
     Listing,
     ListingEntry,
     Methods,
     NamedListing,
     Obligations,
     Rows,
+    RowUnderFormerKeys,
 )
 from bellman.fold.block_lines import doc_lines, header_wire_sorts, require_stage
 from bellman.graphs.builders_graphs import interior_at
@@ -271,7 +272,9 @@ def _typed_places(stage):
 
 
 def handlers(stage, piece):
-    """Handlers within the boxes or at their nearest enclosing places."""
+    """Handlers within the boxes or at their nearest enclosing places, one row
+    for each task: its `task` and its `handler`, and `settings` where the
+    handler's entry names settings, printed after the program."""
     boxes = (piece,) if isinstance(piece, Box) else piece
     typed = tuple(
         (place, held)
@@ -305,23 +308,37 @@ def handlers(stage, piece):
             )
         for place, held in within:
             target = local if place.block is not None else shared
-            target[place.address] = held.handler
+            target[place.address] = held
         if not within:
-            for name, handler in _handlers_around(stage, box, typed):
+            for name, held in _handlers_around(stage, box, typed):
                 target = shared if name in shared_names else local
-                target[name] = handler
+                target[name] = held
     return Rows(
-        MappingProxyType({"place": address, "handler": handler})
-        for address, handler in (*local.items(), *shared.items())
+        (_handler_row(address, held) for address, held in (*local.items(), *shared.items())),
+        joined={"settings": ("handler", "")},
     )
+
+
+def _handler_row(address, held):
+    """One row of `handlers()`: the task and the handler's program, and the
+    settings its entry names where it names any."""
+    cells = {"task": address, "handler": held.handler}
+    if held.handler_settings:
+        cells["settings"] = HandlerSettings(held)
+    return RowUnderFormerKeys(cells, {"place": "task"})
 
 
 def handlers_around(stage, box):
     """The (place, handler) pairs at the nearest enclosing lines or builder."""
-    return _handlers_around(stage, box, _typed_places(stage))
+    return tuple(
+        (address, held.handler)
+        for address, held in _handlers_around(stage, box, _typed_places(stage))
+    )
 
 
 def _handlers_around(stage, box, typed):
+    """The (place, `Components`) pairs of `typed` naming a handler at the
+    nearest enclosing lines or builder of `box`."""
     if is_primitive_operator(box):
         row = row_of(stage, box)
         addresses = tuple(dict.fromkeys((*row.statements, row.node, row.identity.address)))
@@ -334,7 +351,7 @@ def _handlers_around(stage, box, typed):
     while level:
         keys = {(piece_identity(address), None) for address in level}
         found = tuple(
-            (place.address, held.handler)
+            (place.address, held)
             for place, held in typed
             if held.handler is not None
             and place.kind != "definition"

@@ -167,7 +167,7 @@ The methods of a stage stand in a methods file beside its stage file, a `.bl`
 file that opens with `@methods:` and is read with the stage file as an addition
 to it: a block of the methods file names a block of the stage by its id and
 adds its entries and its lines to that block, and a file-level entry names its
-place by a path. `declaration/stages/benhabib_bellman/methods.bl` holds one
+task by a path. `declaration/stages/benhabib_bellman/methods.bl` holds one
 entry of the legacy's `bellman_methods.yml`, `!egm` on the policy builder, with
 the legacy's handler, `"dolo:egm_backward"`, a placeholder that no callable
 realizes yet, and with the grid of savings `!Cartesian(a=(a_min, a_max, n_a))`,
@@ -196,7 +196,7 @@ methods list binds both.
 
 `declaration/settings/default.yml` holds the legacy's six values. The three
 the grid names, `n_a`, `a_min` and `a_max`, are read at `policy`; `grid_phi`,
-`tol` and `max_iter` are read at no place. The bequest's methods file,
+`tol` and `max_iter` are read at no task. The bequest's methods file,
 `declaration/stages/bequest/methods.bl`, states the derivative of the bequest's
 value, which the endogenous grid step of age 60 reads; the bequest has no
 settings list.

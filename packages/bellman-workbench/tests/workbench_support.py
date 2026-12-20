@@ -142,7 +142,7 @@ CAGETTI_DENARDI = ROOT / "applications/cagetti-denardi-2006"
 RETIREMENT_CHOICE = ROOT / "applications/retirement-choice"
 CONS_PORT = ROOT / "applications/cons-port"
 DURABLES = ROOT / "applications/durables"
-BUFFER_STOCK = ROOT / "applications/buffer-stock"
+BUFFER_STOCK = ROOT / "packages/bellman/tests/fixtures/buffer-stock"
 # The folder of the portfolio-consumption model written the method way, which
 # the tests of units E2 to E4 open (specification 0.6 §9; SE-25), one folder
 # with cons-port since 28 October 2026, and its consumption and portfolio
@@ -1537,9 +1537,8 @@ def pensions_two_templates(target: Path) -> Path:
     two period templates: the working years, periods[4] and periods[5],
     read `period.working.yml`, a copy of `period.pensions.yml` named
     `pension_working_period`, and the other periods `period.pensions.yml`
-    (unit G2), and without the stages' additions (`without_additions`),
-    since the service does not accept the job for a folder that holds one
-    (decision S7-W5). Answers the copy."""
+    (unit G2), and without the stages' additions (`without_additions`).
+    Answers the copy."""
     folder = without_additions(pensions_copy(target, PENSIONS_WORKING_YEARS))
     declaration = folder / "declaration"
     period = (declaration / "period.pensions.yml").read_text(encoding="utf-8")
@@ -1799,11 +1798,10 @@ def demonstration_folder(tmp_path_factory) -> Path:
 
 @pytest.fixture(scope="session")
 def buffer_stock_folder(tmp_path_factory) -> Path:
-    """A copy of `applications/buffer-stock/`, whose one stage file states
-    the maximization alone and which no source binds: the addition beside
-    it, `declaration/stages/buffer_stock/methods.bl`, is named by no recipe
-    or trellis file, since the folder holds none. A fresh git repository
-    with one commit, made once per session."""
+    """A copy of `packages/bellman/tests/fixtures/buffer-stock/`, the folder
+    of the stage `buffer_stock`, which stands with the package's tests since
+    the application `buffer-stock` states three other models. A fresh git
+    repository with one commit, made once per session."""
     return repository_copy(BUFFER_STOCK, tmp_path_factory.mktemp("buffer") / "buffer-stock")
 
 
@@ -1824,8 +1822,10 @@ def without_additions(folder: Path) -> Path:
     """`folder`, a model folder, with its additions taken out: every
     `methods*.bl` under `declaration/stages/` deleted and the methods list
     of every row of every recipe `declaration/spec*.yml` emptied, so that
-    the Matsya job `Build declaration`, which the service does not accept
-    for a folder that holds an addition (decision S7-W5), reads the folder.
+    a test of the Matsya job `Build declaration` sends the files of the
+    stages, the periods, the trellis and the recipe alone. The job also
+    sends a folder's additions
+    (`test_item_4_build_declaration_sends_the_additions_of_a_recipe`).
     Answers `folder`."""
     declaration = folder / "declaration"
     for addition in sorted(declaration.glob("stages/*/methods*.bl")):
@@ -1840,8 +1840,7 @@ def without_additions(folder: Path) -> Path:
 def matsya_durables(tmp_path) -> Path:
     """A copy of `applications/durables/` without its additions
     (`without_additions`), a fresh git repository with one commit, made for
-    each test of the Matsya job that takes it, since the service does not
-    accept the job for a folder that holds an addition (decision S7-W5)."""
+    each test of the Matsya job that takes it."""
     target = tmp_path / "durables"
     shutil.copytree(DURABLES, target, ignore=shutil.ignore_patterns("__pycache__"))
     return init_repository(without_additions(target))

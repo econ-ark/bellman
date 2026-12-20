@@ -1,0 +1,51 @@
+@stage: mortality
+
+Lab := {1, …, 54}
+Age := {0, …, 74}
+
+ρ : ℝ
+b : ℝ
+ξ : ℝ
+ψ_tab : Age → [0,1]
+
+fate : {survive, die}
+fate(_age) ~ Categorical((ψ_tab[_age], 1 - ψ_tab[_age]))
+
+φ(x : ℝ₊) := b*(x + ξ)^(1-ρ)/(1-ρ)
+
+[id=arvl_to_dcsn, (s_m : Lab, a_m : ℝ₊) : !arvl -> (s_md : Lab, a_md : ℝ₊) : !dcsn] {
+    # from: "Stage `mortality`: arrival and decision hold $(s_{-1},a_{-1})$."
+    s_md = s_m
+    a_md = a_m
+}
+
+[id=dcsn_to_cntn, (s_md, a_md, fate, age) : !dcsn -> ()] {
+    # from: "Nature draws survival or death and the household chooses nothing, so this is a branching stage whose label is a shock."
+    # from: "In `mortality` the household survives with probability $\psi_j$ and dies with probability $1-\psi_j$, a two-label law with probabilities $(\psi_j,1-\psi_j)$ read from a supplied table at current age [§ Mortality and bequests]; $\psi_{74}=0$ [§ Age and the terminal condition]."
+    [label=survive, () -> (s_srv : Lab, a_srv : ℝ₊) : !cntn] {
+        # from: "The survive branch continues with $(s_{-1},a_{-1})$; the die branch records the bequeathed assets $a_{-1}$, pays the warm-glow utility $\phi(a_{-1})$ and ends the problem [§ Mortality and bequests]."
+        # from: "In `mortality` both branches keep assets unchanged, and the survive branch keeps $s_{-1}$ [§ Mortality and bequests]."
+        s_srv = s_md
+        a_srv = a_md
+    }
+    [label=die, () -> (a_die : ℝ₊, fate_rec : {survive, die}) : !cntn] {
+        # from: "The survive branch continues with $(s_{-1},a_{-1})$; the die branch records the bequeathed assets $a_{-1}$, pays the warm-glow utility $\phi(a_{-1})$ and ends the problem [§ Mortality and bequests]."
+        # from: "In `mortality` both branches keep assets unchanged, and the survive branch keeps $s_{-1}$ [§ Mortality and bequests]."
+        a_die = a_md
+        fate_rec = fate(age)
+    }
+}
+
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+    # from: "In `mortality` the household survives with probability $\psi_j$ and dies with probability $1-\psi_j$, a two-label law with probabilities $(\psi_j,1-\psi_j)$ read from a supplied table at current age [§ Mortality and bequests]; $\psi_{74}=0$ [§ Age and the terminal condition]."
+    # from: "The survive branch continues with $(s_{-1},a_{-1})$; the die branch records the bequeathed assets $a_{-1}$, pays the warm-glow utility $\phi(a_{-1})$ and ends the problem [§ Mortality and bequests]."
+    # from: "Here $u(c)=c^{1-\rho}/(1-\rho)$ and $\phi(a)=b(a+\xi)^{1-\rho}/(1-\rho)$ [§ Preferences and numerical information]; $\beta$ applies once between years [§ Consumption and saving]."
+    # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."
+    V = E_{fate}((V[>], φ(a_md))[fate])
+}
+
+[id=dcsn_to_arvl, (V, age) : !dcsn -> (V[<] : ℝ @ !vlu, age) : !arvl] {
+    # from: "Stage `mortality`: arrival and decision hold $(s_{-1},a_{-1})$."
+    # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."
+    V[<] = V
+}

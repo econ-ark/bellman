@@ -937,7 +937,7 @@ def grid_sentence(perch):
     if perch is None:
         return "none"
     if perch == "output":
-        return "on the states of the perch at which the function the place holds stands"
+        return "on the states of the perch at which the function the task holds stands"
     return f"on the states of the {PERCH_WORD[perch]} perch"
 
 

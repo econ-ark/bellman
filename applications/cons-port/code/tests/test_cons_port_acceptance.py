@@ -337,7 +337,7 @@ def test_a_method_choice_on_consumption_rebinds_the_six_consumption_occurrences(
     choice = load_trellis(str(DECLARATION / "trellis.port-cons-vfi.yml"))
     switched = specify_trellis(choice, orders["port-cons"])
     assert sorted(changed_positions(orders["port-cons"], switched)) == [(h, "cons") for h in range(6)]
-    assert "!vfi" in str(switched["periods"][0]["stages"]["cons"].methods)
+    assert "!valuemax" in str(switched["periods"][0]["stages"]["cons"].methods)
     assert "!egm" in str(orders["port-cons"]["periods"][0]["stages"]["cons"].methods)
 
 

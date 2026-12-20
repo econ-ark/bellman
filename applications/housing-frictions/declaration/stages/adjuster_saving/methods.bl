@@ -19,7 +19,7 @@ n_m : ℕ          :: ["number of points of the grid of total resources"]
 m_min : ℝ₊₊      :: ["lower bound of the grid of total resources"]
 m_max : ℝ₊₊      :: ["upper bound of the grid of total resources"]
 
-policy.method : !time_iteration
+policy.method : !euler_root
 policy.grid : !Cartesian(m=(m_min, m_max, n_m))
 
 [id=cntn_to_dcsn

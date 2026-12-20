@@ -60,5 +60,5 @@ p_max : Xp           :: ["upper bound of the pension-balance grid"]
     D_{p}V[<] = s*D_{p_d}V + (1 - s)*𝑑𝑏(a + p)       :: [id=marginal_pension]
 }
 
-policy.method : !max
+policy.method : !argmax
 policy.handler : "fues-retirement:dcsn_mover"

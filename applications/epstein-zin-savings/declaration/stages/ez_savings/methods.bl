@@ -32,7 +32,7 @@ dcsn_to_cntn.method : !monte_carlo(n_paths=n_sim, seed=sim_seed)
 policy.objective.E_Ψ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes)
 policy.evaluate.method : !Linear
 
-[id=cntn_to_dcsn, method : !vfi(n_c=n_c)
+[id=cntn_to_dcsn, method : !valuemax(n_c=n_c)
     | cntn_to_dcsn.grid : !Cartesian(m_d=(m_min, m_max, n_m))
     | E_Ψ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes)
     | evaluate[V].method : !pchip

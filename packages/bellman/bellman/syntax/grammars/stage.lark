@@ -17,7 +17,8 @@
 // `policy.method : !egm(tol=tol_v)`, `evaluate[V[<]].grid : !Cartesian(…)`,
 // written inside a header bracket, in a group that `|` opens, or at file
 // level; a handler binding names, by a quoted string, the program that
-// realizes the operator, `policy.handler : "cons-port:egm"`; a !-word
+// realizes the operator, `policy.handler : "cons-port:egm"`, and may name
+// the settings that program reads in parentheses after the string; a !-word
 // carries keyword arguments in parentheses.
 
 ?start: file
@@ -183,8 +184,11 @@ quoted_tag: STAGE_STRING
 // `evaluate[V[<]].grid : !Cartesian(k=(k_min, k_max, n_k))`
 typing_entry: subject_path typing
 // the handler binding of a place: the program that realizes the
-// operator, named by a quoted string, `policy.handler : "cons-port:egm"`
-binding: subject_path _COLON STAGE_STRING
+// operator, named by a quoted string, `policy.handler : "cons-port:egm"`;
+// the settings the program reads follow the string in the form of a
+// !-word's keyword arguments, the program's own name for an argument and a
+// declared setting, `E_ψ_ξ.handler : "hark:income"(PermShkCount=n_ψ_nodes)`
+binding: subject_path _COLON STAGE_STRING arguments?
 signature: side "->" side
 // a side is parenthesized in general; a single coordinate may stand
 // bare (V : !dcsn -> …)

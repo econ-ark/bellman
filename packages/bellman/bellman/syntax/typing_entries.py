@@ -44,7 +44,7 @@ class TypingEntry(NamedTuple):
 
 def typing_entries(text, origin=None):
     """Every typing entry and handler binding of the `.bl` text `text`, by
-    the address `<place>.<component>` it types, in textual order: a
+    the address `<task>.<component>` it types, in textual order: a
     file-level entry by its own path, and an entry of a block's header by
     the block's address before its path, the block's own address or a nested
     block's label removed from the path's front where the path writes it
@@ -71,13 +71,13 @@ def typing_entries(text, origin=None):
 
 
 def write_typing_entry(text, origin, place, component, value):
-    """The `.bl` text `text` with the `component` of the place `place` typed
-    as `value`, the value's text as an author writes it, `!vfi`,
+    """The `.bl` text `text` with the `component` of the task `place` typed
+    as `value`, the value's text as an author writes it, `!valuemax`,
     `!Cartesian(a=(a_min, a_max, n_a))` or `"cons-port:egm"`: where the text
     types the component, the entry's value replaced, its subject, the
     spacing around its colon, a trailing annotation and every other
     character of the text kept; otherwise the entry appended at file level
-    by the full path, `<place>.<component> : <value>`, on a line of its own.
+    by the full path, `<task>.<component> : <value>`, on a line of its own.
     The text answered is parsed again, so that a value the grammar does not
     read is refused with the parser's refusal and nothing stands written.
     Refused with a ValueError where the entry's place in the text is
@@ -125,7 +125,9 @@ def _entry(text, typing, span):
     subject = to_source(typing.subject)
     if span is None:
         if isinstance(typing, T.Handler):
-            return TypingEntry(subject, f'"{typing.program}"', None)
+            settings = ", ".join(to_source(keyword) for keyword in typing.settings)
+            written = f"({settings})" if settings else ""
+            return TypingEntry(subject, f'"{typing.program}"{written}', None)
         return TypingEntry(subject, to_source(typing.classifiers[0]), None)
     start, end = _offsets(text, span)
     _, _, rest = text[start:end].partition(":")

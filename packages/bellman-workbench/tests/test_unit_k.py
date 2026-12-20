@@ -1101,7 +1101,7 @@ def test_task_10_the_methods_tab_offers_at_policy_the_tags_the_package_admits_th
     `!pchip` chosen at the Evaluation replaces `!Linear` in its entry of the
     addition on disk, no other line changing, and the row then shows the
     word chosen. The test chooses at the Evaluation, where the package
-    accepts the word: `!time_iteration` chosen at `policy` keeps the savings
+    accepts the word: `!euler_root` chosen at `policy` keeps the savings
     grid the block types for `!egm`, whose factor `a` names no coordinate of
     the policy's function, and the next binding refuses it under
     `grid-coordinate`."""

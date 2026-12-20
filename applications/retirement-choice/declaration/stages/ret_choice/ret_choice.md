@@ -213,8 +213,8 @@ maximum and a numerical routine needs a stated tie-break rule.
 ## Numerical method
 
 The methods file `declaration/stages/ret_choice/methods.bl` types the policy
-builder with the method `!max`, the maximum over the two branch values, by
-the file-level entry `policy.method : !max`, and binds the routine of the
+builder with the method `!argmax`, the maximum over the two branch values, by
+the file-level entry `policy.method : !argmax`, and binds the routine of the
 FUES retirement example that compares them as its handler,
 `policy.handler : "fues-retirement:dcsn_mover"`; its block `cntn_to_dcsn`
 appends the derivative line, which the decision value builder's Evaluation

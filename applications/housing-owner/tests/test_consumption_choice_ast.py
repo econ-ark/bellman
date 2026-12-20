@@ -83,9 +83,8 @@ _SOURCE = _TESTS.parent / "declaration" / "stages" / "consumption_choice" / "con
 
 _AST = parsed(_SOURCE)
 _ITEMS = _AST.items
-# the methods file beside the stage file, an addition to it: a metadata line,
-# the three settings of the grid, declared with their sets, and the two blocks
-# named by the builders' ids
+# the methods file beside the stage file, an addition to it: a metadata line
+# and the two blocks named by the builders' ids
 _ADDITION = parsed(_SOURCE.parent / "methods.bl")
 _ADDITION_ITEMS = _ADDITION.items
 
@@ -332,22 +331,19 @@ def test_block_policy_optimality():
 
 
 def test_addition_policy_block_header():
-    # [id=policy, policy.method : !egm | policy.grid : !Cartesian(a_nxt=(a_min, a_max, n_a))]
+    # [id=policy, policy.method : !egm]
     # The block of the methods file that adds to the policy builder: its
-    # two typing entries, by the absolute path, type the builder's method
-    # component with the endogenous grid method and its grid component with
-    # one factor on the continuation savings a_nxt, the bounds and the count
-    # the declared settings by name; the block carries no signature. The
-    # file: its metadata line, the three settings and the two blocks.
+    # one typing entry, by the absolute path, types the builder's method
+    # component with the endogenous grid method; the block carries no
+    # signature. The file: its metadata line and the two blocks. It names
+    # no grid and declares no setting.
     kinds = [type(it).__name__ for it in _ADDITION_ITEMS]
-    assert kinds == ["Metadata"] + ["Declare"] * 3 + ["Block"] * 2
+    assert kinds == ["Metadata"] + ["Block"] * 2
     egm = block(_ADDITION_ITEMS, "policy")
     assert egm.tag == _ann(
         KeyValue("id", "policy"),
         Typer(Declaration(Path([Segment("policy"), Segment("method")]),
-                          [Method(Word("egm"))])),
-        Typer(Declaration(Path([Segment("policy"), Segment("grid")]), [Grid(Cartesian([
-            Spaced("a_nxt", Name("a_min"), Name("a_max"), Name("n_a"))]))])))
+                          [Method(Word("egm"))])))
     assert len(egm.body) == 3
 
 

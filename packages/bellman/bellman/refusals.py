@@ -250,7 +250,7 @@ RULES = (
     # The item is a form the construction rules read.
     "readable-form",
     # A component of an operator's signature, its method, its grid or its
-    # handler, is typed by one entry: two entries at one place, an entry for
+    # handler, is typed by one entry: two entries at one task, an entry for
     # the whole of an Evaluation beside one for an object it stores, or a
     # stage-wide or block-wide operator head beside one of its occurrences,
     # are refused naming both.
@@ -259,7 +259,7 @@ RULES = (
     # is differentiated by a method, and a definition by `D` is an authored
     # expression or a handler's.
     "no-method-for-derivative",
-    # A method word stands at a place of a kind its row of the catalogue
+    # A method word stands at a task of a kind its row of the catalogue
     # admits, a function representation at a `!node` line, at an Evaluation
     # or an `evaluate` occurrence or at a declared function, and never at
     # another line or at a correspondence, a quadrature at an expectation, a
@@ -270,7 +270,13 @@ RULES = (
     # its tuples and nested words: a number that a method reads is a setting
     # the methods file declares, whose value the settings file holds.
     "method-setting-declared",
-    # A function representation's family accepts the data its place
+    # Each setting written in parentheses after a handler's program,
+    # `"hark:income"(PermShkCount=n_ψ_nodes)`, is the name of a setting the
+    # methods file declares, whose value the settings file holds: a number, a
+    # quoted text, a tuple, a !-word or an expression in its place is
+    # refused. The program's own name for the argument is not checked.
+    "handler-setting-declared",
+    # A function representation's family accepts the data its task
     # supplies, chosen in the order of an authored table, the policy pairs of
     # an `!egm` builder's closing Evaluation, a complete authored expression
     # with an explicit kernel, and the family's own nodes; missing data
@@ -290,12 +296,12 @@ RULES = (
     # line that reads an input of the builder's header, a value input or its
     # derivative or a control at which a value builder's declared lines are
     # read, states a relation or applies an operator on its right side is
-    # refused naming `!egm` or `!time_iteration`, a line that defines or reads
+    # refused naming `!egm` or `!euler_root`, a line that defines or reads
     # a variable at another perch, the candidate `c[>]` or the identification
     # `c = c[>]`, naming `!egm`, and a block that writes no output with the
     # line `<output> = <expression>` to write; each refusal stands at the line
     # at fault, and at the typing entry where no line is. A complete block of
-    # such lines under `!egm` or `!time_iteration`, appended by an addition or
+    # such lines under `!egm` or `!euler_root`, appended by an addition or
     # written in the stage file, is refused, naming `!explicit`.
     "explicit-solution",
     # Over the files of a stage, a component is typed once, whether by an
@@ -317,21 +323,21 @@ RULES = (
     # name the stage file gives itself, and a metadata line of another key
     # agrees with the stage file's line of that key.
     "metadata-mismatch",
-    # Every factor of a grid names a coordinate of the function the place
+    # Every factor of a grid names a coordinate of the function the task
     # holds, a control of the builder for a feasible factor or a shock for a
     # quadrature factor; a coordinate no factor names takes the default, the
     # product over the coordinates of that function, as every coordinate does
-    # where the place writes no grid entry; a method that reads no grid has
-    # none written at its place, and a representation fitted from the pairs
+    # where the task writes no grid entry; a method that reads no grid has
+    # none written at its task, and a representation fitted from the pairs
     # the endogenous grid method computes has no grid of its own at the
     # Evaluation of the builder that method solves, since its nodes are the
     # endogenous points of the pairs. A grid constructor stands only at the
-    # places its record admits, `!Fibred` only where the occurrence's domain
+    # tasks its record admits, `!Fibred` only where the occurrence's domain
     # is its base's states followed by its fibre's controls; the base of
     # `!Fibred` is `!Points` or a `!Cartesian` term on the states, and its
     # fibre a
     # `!Cartesian` term of feasible-control factors; each declared point of
-    # `!Points` has one coordinate for each coordinate of the place.
+    # `!Points` has one coordinate for each coordinate of the task.
     "grid-coordinate",
     # Every name a factor of a grid writes is a setting the methods file
     # declares, a node set the stage defines or an expectation operator of
@@ -838,7 +844,7 @@ CONDITIONS = (
     # the condition under which the construction of a bound method satisfies
     # the builder's declared line, named by the method's row of the method
     # table, listed by `stage.obligations()` and checked by nothing
-    "egm-eligibility",
+    "euler-eligibility",
     "marginal-reading",
     # the conditions a function representation owes
     # (`stage/representations.py`): that it is evaluated where
@@ -856,12 +862,18 @@ CONDITIONS = (
 # sentence that states it; a card prints one by its name and its sentence,
 # since it holds no term.
 METHOD_CONDITIONS = {
-    "egm-eligibility": (
-        "the construction satisfies the declared line where the continuation value 𝑉≻ is "
+    "euler-eligibility": (
+        "the method's equations give the maximizer of the declared line where the "
+        "declared objective is concave and continuously differentiable in the control "
+        "inside the set from which the control is chosen; at a bound of that set the "
+        "method's equation holds only with its complementarity condition; in a "
+        "consumption and saving stage this is so where the continuation value 𝑉≻ is "
         "concave and continuously differentiable above the savings bound, with a positive "
-        "right derivative at the bound, finite or infinite; an infinite derivative gives "
-        "zero consumption as the interpolation endpoint, outside a strictly positive "
-        "consumption domain"
+        "right derivative at the bound, finite or infinite; where that derivative is "
+        "infinite, consumption tends to zero at the bound, a point outside a strictly "
+        "positive consumption domain; where it is finite, the constraint binds below some "
+        "level of resources, and the method's equation holds there only with its "
+        "complementarity condition"
     ),
     "marginal-reading": (
         "the right side of each derivative line equals the derivative, in the named "

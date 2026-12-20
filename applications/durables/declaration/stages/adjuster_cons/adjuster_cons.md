@@ -206,7 +206,7 @@ its joint `solve` statement `policy.choice` is read as one Aggregation whose rul
 is the residual system with the two unknowns `c` and `h_choice`, and the
 derivative line stands at the Evaluation of the decision value builder, beside
 the value's representation. The stage reaches the specified version, and
-`stage.methods` prints the components its places carry:
+`stage.methods` prints the components its tasks carry:
 
 ```text
 ElaboratedStage('adjuster_cons', specified)

@@ -739,7 +739,9 @@ def _classifier_text(classifier):
 def _entry_text(entry):
     """An entry of a header as written, `method : !egm`, `id=policy`."""
     if isinstance(entry, T.Typer) and isinstance(entry.typing, T.Handler):
-        return f'{to_source(entry.typing.subject)} : "{entry.typing.program}"'
+        settings = ", ".join(to_source(keyword) for keyword in entry.typing.settings)
+        written = f"({settings})" if settings else ""
+        return f'{to_source(entry.typing.subject)} : "{entry.typing.program}"{written}'
     if isinstance(entry, T.Typer) and isinstance(entry.typing, T.Declaration):
         return f"{to_source(entry.typing.subject)} : {to_source(entry.typing.classifiers[0])}"
     if isinstance(entry, T.KeyValue):

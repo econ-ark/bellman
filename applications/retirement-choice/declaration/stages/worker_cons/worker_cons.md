@@ -236,7 +236,7 @@ file's block are one realization of it. In the methodized stage, the stage
 that methodization gives, they are the lines of the policy block, and the
 maximization stays in the block as a documentation line marked `!doc`; the
 stage records the condition under which they reach it as the obligation
-`egm-eligibility`, which nothing checks.
+`euler-eligibility`, which nothing checks.
 
 The first statement of that block inverts the first-order
 condition. It is written as an inequality, which defines candidate

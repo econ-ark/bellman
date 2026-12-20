@@ -44,7 +44,7 @@ CHOICES = ("argmax", "solve", "upper_env")
 # names as the methods under which a relation, an input read or an operator
 # is written
 SOLVING_METHODS = (
-    "!egm or !time_iteration, whose block reads the continuation value and states what the "
+    "!egm or !euler_root, whose block reads the continuation value and states what the "
     "policy satisfies"
 )
 
@@ -154,7 +154,7 @@ def explicit_faults(stage, block):
     complete formula-only block. A line marked `!doc` is passed over, so the
     lines read are those a solution method's addition appends, where one
     appends lines, and the stage file's lines otherwise; the stage file's
-    lines are read for an `!egm` or `!time_iteration` builder alone, since
+    lines are read for an `!egm` or `!euler_root` builder alone, since
     `check_addition` refuses an `!explicit` builder with no appended line."""
     box = next((held for held in blocks_of(stage) if held.name == block), None)
     if box is None:
@@ -212,7 +212,7 @@ def _defining_fault(ctx, block, perch, core, where):
             f"{where} states a relation rather than defining one name by an expression; a "
             "relation the output satisfies is solved by a method that computes the solution; "
             f"write the line under {SOLVING_METHODS}",
-            "Write the line as `<name> = <expression>`, or type !egm or !time_iteration on "
+            "Write the line as `<name> = <expression>`, or type !egm or !euler_root on "
             "the builder for a block that states the relation",
         )
     symbol = core.lhs.symbol
@@ -302,7 +302,7 @@ def formula_only(stage, block):
     complete formula-only block: every output defined by a line `output =
     expression` that reads no input of the header, states no relation,
     applies no operator and defines and reads no field at another perch.
-    Such a block under `!egm` or `!time_iteration` is the block of
+    Such a block under `!egm` or `!euler_root` is the block of
     `!explicit`."""
     return not explicit_faults(stage, block)
 

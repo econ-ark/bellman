@@ -4,4 +4,4 @@
 # entry over the files of a stage, so the package refuses this line and names
 # the bracket of egm.bl beside it (`declared-twice`).
 
-policy.method : !vfi
+policy.method : !valuemax

@@ -1,0 +1,20 @@
+@methods: consumption_choice
+# A grid of savings for the owner's consumption-choice stage under the
+# endogenous grid method, with the settings that the grid reads: an addition
+# to the stage file of the housing-owner application, kept beside the tests
+# of the package. No application holds it. A model's files name no
+# technique, write no grid and declare no setting, and a program that solves
+# the stage chooses its own. The file is bound together with the model's
+# methods file of that method. The grid entry names the
+# coordinate it discretizes, a_nxt, and writes no factor for the other two
+# coordinates of the continuation perch, H_c in XH and y_c in Y, which take
+# the default. Every setting the grid reads is declared with its set, the
+# bounds as points of Xa, the set the stage declares for a_nxt. Their values
+# are recorded in settings.yml, beside this file.
+
+n_a : ℕ        :: ["number of points of the savings grid"]
+a_min : Xa     :: ["lower bound of the savings grid"]
+a_max : Xa     :: ["upper bound of the savings grid"]
+
+[id=policy | policy.grid : !Cartesian(a_nxt=(a_min, a_max, n_a))] {
+}

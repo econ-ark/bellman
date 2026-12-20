@@ -13,6 +13,7 @@ from application_files import (
     BUFFER_STOCK_METHODS,
     BUFFER_STOCK_PAGE,
     BUFFER_STOCK_SETTINGS,
+    BUFFER_STOCK_TECHNIQUES,
     CONS_CALIBRATION,
     CONS_METHODS,
     CONS_PORT,
@@ -39,7 +40,7 @@ MATPLOTLIB_FOLDER.mkdir(exist_ok=True)
 os.environ.setdefault("MPLCONFIGDIR", str(MATPLOTLIB_FOLDER))
 
 
-from stage_builders import corpus_stage, read_only_stage, stage_from_text  # noqa: E402
+from stage_builders import corpus_stage, origin_of, read_only_stage, stage_from_text  # noqa: E402
 from stage_texts import (  # noqa: E402
     ARGMAX_DOC_LINE,
     ARGMAX_LINE,
@@ -51,6 +52,7 @@ from stage_texts import (  # noqa: E402
     MPC_ADDITION,
     WORKER_CONS_ENVELOPE,
     buffer_stock_text,
+    buffer_stock_text_without_derivative_lines,
     changed,
     cons_text_with_policy_lines,
     perfect_foresight_text,
@@ -165,6 +167,15 @@ def buffer_stock():
     # not one of the eight corpus stages of `CORPUS`, so no stored text of its
     # graphs describes it
     return read_only_stage(BUFFER_STOCK_FILE)
+
+
+@pytest.fixture(scope="session")
+def buffer_stock_without_derivative_lines():
+    """The symbolic stage of the buffer-stock stage file without its two
+    derivative lines, for a test whose addition writes such lines."""
+    return stage_from_text(
+        buffer_stock_text_without_derivative_lines(), origin_of(BUFFER_STOCK_FILE)
+    )
 
 
 @pytest.fixture(scope="session")
@@ -326,20 +337,23 @@ def buffer_stock_application(derived_parameter_stages):
 
     def stage(calibration):
         declared = derived_parameter_stages.buffer_stock()
-        methodized = methodize(declared, ROOT / BUFFER_STOCK_METHODS)
+        methodized = methodize(
+            declared, [ROOT / BUFFER_STOCK_METHODS, ROOT / BUFFER_STOCK_TECHNIQUES]
+        )
         calibrated = calibrate(methodized, {"calibration": calibration})
         return configure(calibrated, ROOT / BUFFER_STOCK_SETTINGS)
 
     return types.SimpleNamespace(
-        # `stage(calibration)`: the buffer-stock stage with its methods file
+        # `stage(calibration)`: the buffer-stock stage with its two additions
         # read into it, calibrated by `calibration` and configured by its
         # settings file
         stage=stage,
         # the baseline calibration of the stage
         calibration=derived_parameter_stages.buffer_stock_calibration,
-        # the methods file, the settings file and the example page, as paths
-        # in the repository
+        # the methods file, the file of techniques, the settings file and the
+        # example page, as paths in the repository
         methods=BUFFER_STOCK_METHODS,
+        techniques=BUFFER_STOCK_TECHNIQUES,
         settings=BUFFER_STOCK_SETTINGS,
         page=BUFFER_STOCK_PAGE,
     )

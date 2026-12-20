@@ -925,12 +925,15 @@ def setting_names(term, *, declared=()):
     of a feasible factor, where they are names; the node set of a listed
     factor and the declared points of `!Points`, each a setting a methods
     file declares, a set the stage defines or, for a listed factor, an
-    expectation operator, told apart by the reader; and those of the base
-    and the fibre of `!Fibred`. For a grid expression, only an unmarked
+    expectation operator, told apart by the reader; those of the base
+    and the fibre of `!Fibred`; and the settings a handler's entry names
+    after its program. For a grid expression, only an unmarked
     operand in `declared` can be a setting."""
     if isinstance(term, Components):
         for held in (term.method, term.grid):
             yield from setting_names(held, declared=declared)
+        for keyword in term.handler_settings:
+            yield from setting_names(keyword.value, declared=declared)
     elif isinstance(term, T.Word):
         for keyword in term.arguments:
             yield from setting_names(keyword.value, declared=declared)
@@ -978,18 +981,33 @@ def grid_factors(grid):
     return ()
 
 
+def handler_text(program, settings=()):
+    """A handler's program as its entry writes it, `"cons-port:egm"`, with
+    the settings the entry names in parentheses where it names any,
+    `"hark:income"(PermShkCount=n_ψ_nodes)`."""
+    return f'"{program}"{handler_settings_text(settings)}'
+
+
+def handler_settings_text(settings):
+    """The settings a handler's entry names, in parentheses as the entry
+    writes them after its program, `(PermShkCount=n_ψ_nodes)`; the empty
+    text where it names none."""
+    return f"({', '.join(to_source(keyword) for keyword in settings)})" if settings else ""
+
+
 def typing_text(record):
     """A typing record as an entry of the stage, `policy.method : !egm`,
     `policy.handler : "cons-port:egm"`: the place and the component, the
     absolute spelling of a subject the union may have read relative to its
-    block, and the method word, the grid or the program."""
+    block, and the method word, the grid or the program with the settings
+    its entry names."""
     subject = f"{record.identity.address}.{record.identity.field}"
     value = record.equations[0]
     if isinstance(value, T.Word):
         return f"{subject} : {to_source(T.Method(value))}"
     if isinstance(value, T.grid):
         return f"{subject} : {to_source(T.Grid(value))}"
-    return f'{subject} : "{value}"'
+    return f"{subject} : {handler_text(value, record.equations[1:])}"
 
 
 def derived_parameter_text(record):
@@ -1011,7 +1029,7 @@ def entry_position(address):
     return file or None, int(line), int(column)
 
 
-def refuse_at_entry(stage, address, record, rule, message, *, write=None, kind="place"):
+def refuse_at_entry(stage, address, record, rule, message, *, write=None, kind="task"):
     """The refusal under `rule` of what the typing record `record` types at
     `address`, a place of `stage` or, where `kind` is `builder`, a builder:
     the sentence `message` after the stage and the address, positioned at
@@ -1036,28 +1054,33 @@ def refuse_at_entry(stage, address, record, rule, message, *, write=None, kind="
 
 @dataclasses.dataclass(frozen=True, eq=False, repr=False)
 class Components(Record):
-    """The components typed at one place of a stage: `method`, the method component, the
-    `Word` of the typing entry `<place>.method : !egm(tol=tol_v)` with its
+    """The components typed at one task of a stage: `method`, the method component, the
+    `Word` of the typing entry `<task>.method : !egm(tol=tol_v)` with its
     keyword arguments; `grid`, the grid component, the one outer grid term of
-    `<place>.grid : !Cartesian(a=(a_min, a_max, n_a))`, `!Points(nodes=P)` or
+    `<task>.grid : !Cartesian(a=(a_min, a_max, n_a))`, `!Points(nodes=P)` or
     `!Fibred(base=…, fibre=…)`, a `Cartesian`, a `PointGrid` or a `Fibred`;
     and `handler`, the
-    program the binding `<place>.handler : "cons-port:egm"` names, which
-    realizes the operator and is no classifier. Each is None where the place
-    carries no entry for it; a place carries at least one. Where the method
+    program the binding `<task>.handler : "cons-port:egm"` names, which
+    realizes the operator and is no classifier. Each is None where the task
+    carries no entry for it; a task carries at least one. `handler_settings`
+    holds the settings written in parentheses after the program's name,
+    `"hark:income"(PermShkCount=n_ψ_nodes)`, as keywords: the program's own
+    name for an argument and the setting it reads; empty where the entry
+    names none. Where the method
     is a function representation, `source` is the data it reads, one word of
     `representations.DATA_SOURCES`, `table`, `pairs`, `expression` or `own
     nodes`, and None elsewhere; `generated_from` is the address of the entry
     a generated method comes from, `policy.method` for the closed form at
     the Evaluation of an `!explicit` builder, and None for an authored one.
     The record is read from the typing records of the definitions table and
-    stored nowhere else (`stage.places`)."""
+    stored nowhere else (`stage.tasks`)."""
 
     method: object = None
     grid: object = None
     handler: str | None = None
     source: str | None = None
     generated_from: str | None = None
+    handler_settings: tuple = ()
 
     def __post_init__(self):
         if self.method is not None and not isinstance(self.method, T.Word):
@@ -1067,6 +1090,18 @@ class Components(Record):
         if self.handler is not None and (not isinstance(self.handler, str) or not self.handler):
             raise TypeError(
                 f"Components.handler must be a program name or None; got {self.handler!r}"
+            )
+        if not isinstance(self.handler_settings, tuple) or not all(
+            isinstance(keyword, T.Keyword) for keyword in self.handler_settings
+        ):
+            raise TypeError(
+                "Components.handler_settings must be a tuple of keywords; "
+                f"got {self.handler_settings!r}"
+            )
+        if self.handler_settings and self.handler is None:
+            raise TypeError(
+                "Components.handler_settings are the settings of a handler, "
+                "and the record holds none"
             )
         for name in ("source", "generated_from"):
             value = getattr(self, name)
@@ -1085,11 +1120,22 @@ class Components(Record):
         return f"!{self.method.name}" if self.method is not None else ""
 
     @property
+    def handler_setting_names(self):
+        """The settings the handler's entry names, by the program's own name
+        for each argument, `{"PermShkCount": "n_ψ_nodes"}`, in written order;
+        empty where the entry names none."""
+        return {
+            keyword.key: keyword.value.name
+            for keyword in self.handler_settings
+            if isinstance(keyword.value, T.Name)
+        }
+
+    @property
     def parts(self):
         """The printed parts, in order: the method word with its arguments,
         followed for a generated method by the entry it is generated from,
-        `generated from policy.method`, the grid and the handler in quotes,
-        each where present."""
+        `generated from policy.method`, the grid and the handler in quotes
+        with the settings its entry names, each where present."""
         parts = []
         if self.method is not None:
             parts.append(to_source(T.Method(self.method)))
@@ -1098,7 +1144,7 @@ class Components(Record):
         if self.grid is not None:
             parts.append(to_source(T.Grid(self.grid)))
         if self.handler is not None:
-            parts.append(f'"{self.handler}"')
+            parts.append(handler_text(self.handler, self.handler_settings))
         return tuple(parts)
 
     def __str__(self):

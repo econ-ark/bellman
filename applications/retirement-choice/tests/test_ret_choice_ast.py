@@ -160,7 +160,7 @@ def test_choice_value_and_marginal_are_tuple_selections():
 
 
 def test_choice_addition_types_the_policy_with_the_maximum():
-    # The methods file of the choice stage: `policy.method : !max` and
+    # The methods file of the choice stage: `policy.method : !argmax` and
     # `policy.handler : "fues-retirement:dcsn_mover"`, two file-level entries
     # routed by their paths to the block `policy`, which gains no line, and
     # then the block `cntn_to_dcsn` with the derivative line, named by the
@@ -170,7 +170,7 @@ def test_choice_addition_types_the_policy_with_the_maximum():
     check(items[0], Metadata("methods", "ret_choice"), "methods.items[0]")
     check(items[1],
           Declare(Declaration(Path([Segment("policy"), Segment("method")]),
-                              [Method(Word("max"))]), None),
+                              [Method(Word("argmax"))]), None),
           "methods.items[1]")
     check(items[2],
           Declare(Handler(Path([Segment("policy"), Segment("handler")]),

@@ -195,7 +195,7 @@ occurrence, as an addition to it, and `configure_trellis` binds its settings.
 The stage files state the model alone: the derivative lines of the values and,
 for the two consumption stages, the steps of the endogenous grid method stand
 in the methods files, each line appended to the block of the stage it belongs
-to, and the method words, grids and handlers at the places they type.
+to, and the method words, grids and handlers at the tasks they type.
 
 ## What the stage files do not state
 

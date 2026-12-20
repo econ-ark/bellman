@@ -1,0 +1,17 @@
+!trellis
+name: artificial_restrained_consumer
+# One period of the model with an artificial borrowing constraint: the restrained consumer.
+# Joined to itself, the period is the stationary model: the savings `a` with which a period ends are the capital
+# `k` with which the next begins. A trellis of one period has no pair of periods for the package to join, so it
+# keeps no inter-period mapping; the mapping below records the join that the model's Rosetta stone assumes. The
+# stage takes the methods file of the endogenous grid method; `models.yml` names the file of each other method.
+periods:
+  - stages:
+      artificial:
+        stage: stages/artificial/artificial.bl
+        calibration: calibration/artificial.restrained_consumer.yml
+        settings: {}
+        methods: stages/artificial/methods.egm.bl
+    connectors: []
+inter_connectors:
+  - {a: k}

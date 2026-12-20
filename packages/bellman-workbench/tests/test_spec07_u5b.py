@@ -103,9 +103,9 @@ def test_item_2_a_method_chosen_in_the_tab_is_written_into_the_addition(tmp_path
     assert bound(folder, root, RECIPE, CONS).stage.methods["arvl_to_dcsn"].word == "!histogram"
 
     disc = bound(folder, root, RECIPE, "declaration/stages/disc/disc.bl")
-    assert recipe.write_method(folder, disc.record, "disc", "cntn_to_dcsn", "", "!vfi").saved
+    assert recipe.write_method(folder, disc.record, "disc", "cntn_to_dcsn", "", "!valuemax").saved
     text = (root / "declaration/stages/disc/methods.bl").read_text(encoding="utf-8")
-    assert text.endswith("cntn_to_dcsn.method : !vfi\n")
+    assert text.endswith("cntn_to_dcsn.method : !valuemax\n")
     refused = recipe.write_method(folder, disc.record, "disc", "arvl_to_dcsn", "!deterministic", "!nothing")
     assert (refused.saved, refused.reason) == (False, "!nothing is no word of the method table")
 

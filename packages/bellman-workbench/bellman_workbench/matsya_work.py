@@ -117,23 +117,19 @@ CHOICES = (SAVE, SAVED_VERSION, DISPLAYED_TEXT)
 # the names under which the service reads a file of `declaration/`, as the
 # client's `declaration_name` and the service's `allowed_declaration_name`
 # admit them: a stage file `stages/<key>/<key>.bl` as `<key>.bl`; a period
-# file, a stage's methods file and a calibration or settings file under its
-# path; the selected recipe as `spec.yml` and its trellis file as
+# file, a stage's methods addition `stages/<key>/methods.bl` or
+# `stages/<key>/methods.<variant>.bl` and a calibration or settings file
+# under its path; the selected recipe as `spec.yml` and its trellis file as
 # `trellis.yml`
 _KEY = r"[a-zA-Z0-9][a-zA-Z0-9_-]*"
 _NAME = r"[a-z0-9][a-z0-9_-]*"
 _STAGE = re.compile(rf"stages/({_KEY})/\1\.bl")
 _KEPT = re.compile(
-    rf"period(?:\.{_NAME})?\.yml|stages/{_KEY}/methods\.yml|(?:calibration|settings)/{_NAME}\.yml"
+    rf"period(?:\.{_NAME})?\.yml|stages/{_KEY}/methods(?:\.{_NAME})?\.bl"
+    rf"|(?:calibration|settings)/{_NAME}\.yml"
 )
 RECIPE_NAME = "spec.yml"
 TRELLIS_NAME = "trellis.yml"
-
-# the one sentence that makes the job unavailable where the source selects
-# an addition, which the service does not read yet
-ADDITION_UNSENT = (
-    "the service does not read a methods addition yet, so Build declaration cannot send {}"
-)
 
 # the folder of a model's programs, among them the code that writes values
 # into the syntactic trellis (the page Model directory layout)
@@ -452,10 +448,9 @@ def prepare(
     buffer the guarded save refuses, a source the package refuses to read,
     a source named without its extension where both its `.yml` and its
     `.yaml` files stand, a file the source reads outside the folder's
-    `declaration/`, and a file the service reads under no name. A source
-    whose files hold an addition (`model.is_addition_file`) prepares
-    nothing and answers one sentence that names them (`ADDITION_UNSENT`),
-    whatever the buffers hold, since the service reads no addition yet."""
+    `declaration/`, and a file the service reads under no name. A stage's
+    methods addition is sent under its path, `stages/<key>/methods.bl` or
+    `stages/<key>/methods.<variant>.bl`."""
     files, texts, rewritten, missing = [], {}, [], []
     differences = {}
     if source is not None:
@@ -479,9 +474,6 @@ def prepare(
         except recipe._REFUSALS as error:
             subject = str((folder.root / source.path).resolve())
             return Prepared(None, None, (model.sentence(model.diagnostic_of(error, "read", subject)),))
-        additions = [recipe.relative(folder, path) for path in paths if model.is_addition_file(path)]
-        if additions:
-            return Prepared(None, None, (ADDITION_UNSENT.format(", ".join(additions)),))
         named = {recipe.relative(folder, path) for path in paths}
         differences = {path: text for path, text in differences.items() if path in named}
         if differences and choice not in CHOICES:

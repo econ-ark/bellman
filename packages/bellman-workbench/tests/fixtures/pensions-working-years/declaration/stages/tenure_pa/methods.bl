@@ -10,7 +10,7 @@ w_max : ℝ₊           :: ["upper bound of the grid of cash on hand"]
 n_paths : ℕ          :: ["number of simulated households"]
 seed : ℕ             :: ["seed of the simulation"]
 
-policy.method : !max
+policy.method : !argmax
 cntn_to_dcsn.evaluate.method : !Linear
 cntn_to_dcsn.evaluate.grid : !Cartesian(w_d=(w_min, w_max, n_w))
 dcsn_to_cntn.method : !monte_carlo(n_paths=n_paths, seed=seed)

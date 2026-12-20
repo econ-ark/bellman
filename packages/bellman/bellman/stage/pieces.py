@@ -1565,11 +1565,11 @@ def _declared_sets(stage, arguments):
 
 class BoundMethods(Methods):
     """The components typed within one piece of a version, the `Methods`
-    record every level's `methods` answers, printed one line to a place. A
-    place's components are read by the place as written,
+    record every level's `methods` answers, printed one line to a task. A
+    task's components are read by the task as written,
     `methods["policy"]`, `methods["dcsn_to_arvl.evaluate[V[<]]"]`, or by the
-    name of the box that realizes the place, `methods["policy:Evaluation"]`,
-    where one place is typed at that box (`components_bound_at`). Every
+    name of the box that realizes the task, `methods["policy:Evaluation"]`,
+    where one task is typed at that box (`components_bound_at`). Every
     entry is read from the typing records of the version and none is
     copied.
 
@@ -1579,8 +1579,8 @@ class BoundMethods(Methods):
         super().__init__(entries)
         self._version = version
 
-    def __getitem__(self, place):
-        return components_bound_at(self._version, self._entries, place)
+    def __getitem__(self, task):
+        return components_bound_at(self._version, self._entries, task)
 
 
 def components_bound_at(stage, bound, place):
@@ -1601,7 +1601,7 @@ def components_bound_at(stage, bound, place):
     )
     if not isinstance(place, str):
         raise KeyError(
-            f"stage {stage.name!r}: a place is read by its address as written or by the name of "
+            f"stage {stage.name!r}: a task is read by its address as written or by the name of "
             f"the box that realizes it, not by {type(place).__name__}; {held}"
         )
     by_address = places_by_address(stage)
@@ -1614,7 +1614,7 @@ def components_bound_at(stage, bound, place):
         return bound[found[0]]
     if found:
         raise KeyError(
-            f"stage {stage.name!r}: the box {place!r} realizes {len(found)} typed places, "
+            f"stage {stage.name!r}: the box {place!r} realizes {len(found)} typed tasks, "
             f"{', '.join(found)}; read one by its address"
         )
     raise KeyError(f"stage {stage.name!r}: no component is typed at {place!r}; {held}")
@@ -1748,7 +1748,7 @@ class Settings(_NamedRecords):
     declares, in declaration order, then the names the settings step bound
     that no file declares, in binding order.
     `stage.settings["n_a"]` prints as one line, `n_a = 800 : ℕ`, with the
-    places whose components read the setting after it and, where the grid
+    tasks whose components read the setting after it and, where the grid
     typed there reads the setting, as a bound or a count of one of its
     factors or as the declared points of `!Points`, the grid's outer word,
     and its `value` is the bound value, which `stage.settings.n_a`
@@ -1801,7 +1801,7 @@ class Settings(_NamedRecords):
     def list(self):
         """The settings as a table, one row for each method that reads a
         setting, with `name`, the declared set under `set`, `value`, `read
-        at`, `by` and `grid`, the outer word of the place's grid where the
+        at`, `by` and `grid`, the outer word of the task's grid where the
         grid reads the setting, as a bound or a count of one of its factors
         or as the declared points of `!Points`; a setting no method reads has
         one row with the last three empty.

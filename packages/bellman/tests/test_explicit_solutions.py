@@ -33,7 +33,7 @@ from bellman.stage.binding_verbs import methodize
 # the solution methods whose block reads the continuation value, which a
 # refusal of a line of an explicit block names as the methods under which
 # such a line is written
-CONTINUATION_VALUE_METHODS = "!egm or !time_iteration, whose block reads the continuation value"
+CONTINUATION_VALUE_METHODS = "!egm or !euler_root, whose block reads the continuation value"
 
 
 # each addition appended to the stage that the fixture of the first column
@@ -121,7 +121,7 @@ EXPLICIT_REFUSALS = [
     # function; the buffer-stock stage has two shocks. The block also writes
     # minimum human wealth h_min[<], which the addition sets to zero.
     pytest.param(
-        "buffer_stock",
+        "buffer_stock_without_derivative_lines",
         "[id=dcsn_to_arvl, dcsn_to_arvl.method : !explicit] {\n"
         "    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * 𝑢(R*k/(Γ*ψ) + ξ))    :: [id=closed]\n"
         "    h_min[<] = 0    :: [id=closed_bound]\n}\n",
@@ -166,10 +166,10 @@ ITERATING_METHODS = [
         id="egm",
     ),
     pytest.param(
-        "!time_iteration",
+        "!euler_root",
         "cons_port_portfolio_stage",
         CONS_PORT / "stages" / "port" / "methods.bl",
-        id="time-iteration",
+        id="euler-root",
     ),
 ]
 
@@ -177,7 +177,7 @@ ITERATING_METHODS = [
 @pytest.fixture(scope="module")
 def cons_port_portfolio_stage():
     """The symbolic portfolio stage of the cons-port application, whose
-    methods file solves its policy builder by `!time_iteration`."""
+    methods file solves its policy builder by `!euler_root`."""
     return stage_from_file(CONS_PORT / "stages" / "port" / "port.bl")
 
 

@@ -1,0 +1,30 @@
+@stage: entry
+
+Lab := {1, …, 54}
+Age := {0, …, 74}
+
+[id=arvl_to_dcsn, (s_lag : Lab, a_lag : ℝ₊) : !arvl -> (s_e : Lab, a_e : ℝ₊) : !dcsn] {
+    # from: "Stage `entry`: arrival, decision and continuation all hold $(s_{-1},a_{-1})$, last year's label and nonnegative assets; the stage passes the state through and chooses nothing [§ Entry]."
+    # from: "`entry` is the identity on $(s_{-1},a_{-1})$ [§ Entry]."
+    s_e = s_lag
+    a_e = a_lag
+}
+
+[id=dcsn_to_cntn, (s_e, a_e) : !dcsn -> (s_en : Lab, a_en : ℝ₊) : !cntn] {
+    # from: "Stage `entry`: arrival, decision and continuation all hold $(s_{-1},a_{-1})$, last year's label and nonnegative assets; the stage passes the state through and chooses nothing [§ Entry]."
+    # from: "`entry` is the identity on $(s_{-1},a_{-1})$ [§ Entry]."
+    s_en = s_e
+    a_en = a_e
+}
+
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+    # from: "Stage `entry`: arrival, decision and continuation all hold $(s_{-1},a_{-1})$, last year's label and nonnegative assets; the stage passes the state through and chooses nothing [§ Entry]."
+    # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."
+    V = V[>]
+}
+
+[id=dcsn_to_arvl, (V, age) : !dcsn -> (V[<] : ℝ @ !vlu, age) : !arvl] {
+    # from: "Stage `entry`: arrival, decision and continuation all hold $(s_{-1},a_{-1})$, last year's label and nonnegative assets; the stage passes the state through and chooses nothing [§ Entry]."
+    # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."
+    V[<] = V
+}

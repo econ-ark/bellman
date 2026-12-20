@@ -1,0 +1,10 @@
+@methods: buffer_stock
+# The buffer-stock stage solved as its maximization is declared, an
+# alternative to methods.bl and to methods.euler_root.bl beside this file:
+# !valuemax gives the maximized value at the decision value builder, and
+# !argmax the maximizing consumption at the policy builder. Both read the
+# stage file's own lines, so the file writes no equation. It names no grid,
+# no numerical technique and no setting.
+
+cntn_to_dcsn.method : !valuemax
+policy.method : !argmax

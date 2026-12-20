@@ -13,7 +13,7 @@ OUTPUT = ROOT / "docs/_assets/home-model"
 MODELS = {
     "housing": ("housing-frictions", "house_choice", 11, 24),
     "pensions": ("pension-retirement", "retire_choice", 6, 15),
-    "buffer-stock": ("buffer-stock", "buffer_stock", 26, 32),
+    "buffer-stock": ("buffer-stock", "natural", 41, 47),
 }
 
 

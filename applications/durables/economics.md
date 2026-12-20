@@ -240,7 +240,7 @@ periods read rows 21 through 71.
 
 `declaration/stages/keeper_cons/methods.bl`, `declaration/stages/adjuster_cons/methods.bl` and
 `declaration/stages/tenure/methods.bl`, the methods files beside the stage files, are additions
-to them: each types the routines of the replication code at the places of the stage, with the
+to them: each types the routines of the replication code at the tasks of the stage, with the
 settings they read as keyword arguments and declares those settings with their sets, and
 `declaration/settings/durables.yml` supplies the values. The two consumption stages' files also
 write the endogenous grid lines on the policy builder, whose stage files state the maximizations

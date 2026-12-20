@@ -1,0 +1,7 @@
+!trellis
+name: household_annual_ages
+periods:
+  - {template: period.last_year.yml, repeat: 1}
+  - {template: period.year.yml, repeat: 74}
+inter_connectors:
+  - {s_out: s_lag, a_out: a_lag}

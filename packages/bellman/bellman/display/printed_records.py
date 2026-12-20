@@ -12,11 +12,14 @@ content takes outside a sheet; the stage sheet, written in
 from __future__ import annotations
 
 import dataclasses
+import os
+import warnings
 from collections import namedtuple
 from collections.abc import Mapping
+from types import MappingProxyType
 
 from bellman.display import sheets
-from bellman.native.records import Refusal
+from bellman.native.records import Refusal, handler_settings_text, handler_text
 from bellman.refusals import ConstructionError, Diagnostic
 from bellman.syntax import layout
 from bellman.syntax import terms as T
@@ -141,6 +144,45 @@ class Methods(_PrintedMapping):
 # --- the tables, the listings and the conditions ---
 
 
+# The folder of the package, so that a warning stands at the line of the read
+# outside the package.
+_PACKAGE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "")
+
+
+class RowUnderFormerKeys(Mapping):
+    """A read-only row that also answers the former name of a key. `former`
+    maps each former key to the key that holds its cell; a read by a former
+    key warns, at the line of the read outside the package, that the key is
+    a former name. The row lists and prints its present keys alone."""
+
+    def __init__(self, cells, former):
+        self._cells = MappingProxyType(dict(cells))
+        self._former = MappingProxyType(dict(former))
+
+    def __getitem__(self, key):
+        present = self._former.get(key)
+        if present is not None:
+            # binding_verbs reads this module through the stage
+            from bellman.stage.binding_verbs import former_name
+
+            warnings.warn(
+                former_name(f"the key {key!r} of this row", repr(present)),
+                FutureWarning,
+                skip_file_prefixes=(_PACKAGE,),
+            )
+            key = present
+        return self._cells[key]
+
+    def __iter__(self):
+        return iter(self._cells)
+
+    def __len__(self):
+        return len(self._cells)
+
+    def __repr__(self):
+        return repr(dict(self._cells))
+
+
 class Rows(tuple):
     """A tuple of read-only rows displayed as a table, with retained terms
     written as source. `heads` may supply a displayed heading different from
@@ -160,10 +202,11 @@ class Rows(tuple):
 
     def _printed(self, row, key):
         """The cell `row` prints under `key`: its own cell, then the cell of
-        each key joined to that column, after the sign where both hold text."""
+        each key joined to that column, after the sign where both hold text;
+        a row without a joined key prints nothing for it."""
         text = _cell(row[key])
         for other, (column, sign) in self._joined.items():
-            joined = _cell(row[other]) if column == key else ""
+            joined = _cell(row.get(other)) if column == key else ""
             if joined:
                 text = f"{text}{sign}{joined}" if text else joined
         return text
@@ -185,6 +228,35 @@ class Rows(tuple):
         )
 
     __repr__ = __str__
+
+
+class HandlerSettings(Mapping):
+    """The settings a handler's entry names, as a read-only mapping from the
+    program's own name for each argument to the setting it reads, in written
+    order (`Components.handler_setting_names`). It prints as the entry writes
+    the settings after its program, `(PermShkCount=n_ψ_nodes)`, so that a row
+    of `handlers()` prints them after the program.
+
+    See `docs/Bellman-Sym/API/stage/03-build.md` §6."""
+
+    def __init__(self, components):
+        self._names = MappingProxyType(dict(components.handler_setting_names))
+        self._keywords = tuple(components.handler_settings)
+
+    def __getitem__(self, key):
+        return self._names[key]
+
+    def __iter__(self):
+        return iter(self._names)
+
+    def __len__(self):
+        return len(self._names)
+
+    def __str__(self):
+        return handler_settings_text(self._keywords)
+
+    def __repr__(self):
+        return repr(dict(self._names))
 
 
 def _cell(value):
@@ -461,7 +533,8 @@ def component_entries(components):
     its text, the object the place names after it in brackets where the
     place is one object of an Evaluation, `dcsn_to_arvl.evaluate[V[<]]`. A
     generated method is followed by the entry it is generated from,
-    `!closed_form  generated from policy.method`."""
+    `!closed_form  generated from policy.method`, and a handler by the
+    settings its entry names, `"hark:income"(PermShkCount=n_ψ_nodes)`."""
     entries = []
     for address, held in components:
         suffix = "  " + address[address.index("[") :] if "[" in address else ""
@@ -475,8 +548,23 @@ def component_entries(components):
         if held.grid is not None:
             entries.append(("grid", sheets.SetsLine(to_source(T.Grid(held.grid)) + suffix)))
         if held.handler is not None:
-            entries.append(("handler", sheets.SetsLine(f'"{held.handler}"' + suffix)))
+            entries.extend(_handler_entries(held, suffix))
     return entries
+
+
+def _handler_entries(held, suffix):
+    """The entries of the handler typed at a place: its program with the
+    settings its entry names (`handler_text`), on one line where the line
+    fits beside the label column of a signature, and otherwise with the
+    settings on a line of their own below the program, so that no break
+    divides them inside their parentheses."""
+    text = handler_text(held.handler, held.handler_settings) + suffix
+    if not held.handler_settings or layout.LABEL_COLUMN + len(text) <= layout.WIDTH:
+        return [("handler", sheets.SetsLine(text))]
+    return [
+        ("handler", sheets.SetsLine(handler_text(held.handler))),
+        ("", sheets.SetsLine(handler_settings_text(held.handler_settings) + suffix)),
+    ]
 
 
 def _bundle_lines(group):

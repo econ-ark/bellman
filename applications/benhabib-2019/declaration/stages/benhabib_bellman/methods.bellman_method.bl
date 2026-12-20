@@ -2,7 +2,7 @@
 # A second methods file of the within-life stage, which the recipe does not
 # name: an author who names it after methods.bl in the stage's methods list
 # binds both, in that order. It carries the two entries of the legacy
-# registry that methods.bl leaves out and that have a place once methods.bl
+# registry that methods.bl leaves out and whose tasks exist once methods.bl
 # is read: the linear reading of the consumption function at the policy
 # builder's Evaluation, whose knots the endogenous grid method computes, and
 # the analytic inverse at the node InvEuler, which methods.bl appends. Both

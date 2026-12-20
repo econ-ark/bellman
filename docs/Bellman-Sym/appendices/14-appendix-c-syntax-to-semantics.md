@@ -418,7 +418,7 @@ conventions of spelling: they say how the language reads the perch type of a
 listing, `!arvl`, `!dcsn` or `!cntn`, and the perch type places the listing
 ([Kinds and sorts §5](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md#5-variables-and-the-objects-of-a-stage), Step 2).
 Sets written for the
-same name at several places are intersected as described in §2.4. Where one
+same name at several tasks are intersected as described in §2.4. Where one
 block writes a variable and another reads it, the set written must lie in the
 set read (§2.4).
 
@@ -484,7 +484,7 @@ reading block declares the narrower set, and the stage is refused under
 `set-mismatch`. The package does not yet check the inclusion where it
 cannot decide it, as with an endpoint that names a parameter, or where the
 control stands on the left side of a line marked `!doc` (§5.3). A variable declared on a set
-with category codes (§2.1) is declared on that set at every place that
+with category codes (§2.1) is declared on that set at every task that
 writes a set for it, and another set at one of them is refused under
 `category-codes`.
 
@@ -1138,7 +1138,7 @@ the choice of level is the methods file's, and it does not change what the
 block denotes. Every mathematical operation remains present at its appropriate detail,
 including within an unmarked equation. Only `!node` creates a separately
 authored node; a method's convenience does not create a
-new authored equation or place.
+new authored equation or task.
 
 **The result of an occurrence.** An occurrence of an operation inside an
 unmarked equation, `E_{η}(V[>])` in the line `V = 𝑢(c) + E_{η}(V[>])` of a
@@ -1261,7 +1261,7 @@ way: it uses the ordinary limit of difference quotients, and it records no
 differentiability condition at a line that reads a derivative
 (§5.3). `stage.obligations()` lists differentiability only for a derivative
 line, under `marginal-reading`, and for a policy builder under the
-endogenous grid method, under `egm-eligibility`. A derivative line (§2.2), `D_{w}V = 𝑑𝑢(c)` in the
+endogenous grid method, under `euler-eligibility`. A derivative line (§2.2), `D_{w}V = 𝑑𝑢(c)` in the
 value builder's block of the stage file, or the same line in the block of
 the methods file that names the builder's block by its id,
 `[id=cntn_to_dcsn]`, states the derivative of the value the builder
@@ -1305,7 +1305,8 @@ before methodization, keeps the maximization as the operation of its policy
 builder ([Methods](../../bellman-calculus/06-Methods.md) §9).
 The rows reach it only under a condition that the stage records and nothing
 checks, listed by `stage.obligations()` under the method table's name for
-it. The condition `egm-eligibility` requires the continuation value function
+it. In a consumption and saving stage such as this one, the condition
+`euler-eligibility` requires the continuation value function
 $v_\succ$ to be concave and continuously differentiable above the savings limit. The positive marginal value
 as savings approach the limit from above may be finite or infinite.
 With a finite limit, the complementarity condition in §4.5 can imply a
@@ -1313,7 +1314,7 @@ range of resources over which consumption equals resources. With infinite
 marginal value and CRRA utility, candidate consumption tends to zero at
 the limit (§4.6). The package
 does not yet record such a condition for another solution method: under
-`!time_iteration` or `!explicit` the method's lines stand in place of the
+`!euler_root` or `!explicit` the method's lines stand in place of the
 maximization, and `stage.obligations()` lists no condition under which they
 compute its policy (§5.3).
 
@@ -1484,12 +1485,12 @@ undetermined.
 builder, an Aggregation whose rule holds the relation with the system's
 unknowns on both sides, reached by one `solve` occurrence at its first
 statement that holds the system's unknowns, so that a method attached to the
-policy block addresses the system as one place. The package does not yet
+policy block addresses the system as one task. The package does not yet
 record this occurrence on every system (§5.3). On the first-order condition
-`𝑑𝑢(c) = D_{a}V[>] ⟂ m_d - c >= 0`, the example of this paragraph, no place
-`policy.solve` exists, a root finder has no place at which to be typed, and
+`𝑑𝑢(c) = D_{a}V[>] ⟂ m_d - c >= 0`, the example of this paragraph, no task
+`policy.solve` exists, a root finder has no task at which to be typed, and
 a solution method is typed at the policy builder, as
-`policy.method : !time_iteration` is. The rule of
+`policy.method : !euler_root` is. The rule of
 the operation is the conjunction, over the system's statements, of each
 statement read at the decision state $x$: every function at the coordinates
 of its own perch, every continuation coordinate replaced by the matching
@@ -2408,7 +2409,7 @@ $\bar w = f(0) = \mathit{du}^{-1}(\beta\,\mathit{dv}_\succ(0))$.
    written in a stage file, it is stated here, on this page, and the stage
    records no condition for it. Where the endogenous grid method is typed
    on the policy builder, `stage.obligations()` lists the condition
-   `egm-eligibility` (R8) as an unchecked condition. Hypothesis (H2)
+   `euler-eligibility` (R8) as an unchecked condition. Hypothesis (H2)
    here specializes that condition to a finite positive derivative at zero.
 5. The inequality statement without its clause agrees with $\pi^\ast$ on
    $\varphi(\mathbb R_+) = [\bar w, \infty)$, the image of its grid, and
@@ -2469,7 +2470,7 @@ $f(0)>0$. With a closed savings constraint and the stated
 complementarity condition, $\pi(w)=w$ for $0<w\leq f(0)$.
 The interior Euler equation alone omits this segment. In the
 [normalized buffer-stock model](../../examples/buffer-stock/buffer_stock.md#natural-borrowing-constraint),
-the stationary borrowing limit is zero and marginal continuation value
+at its baseline calibration, the stationary borrowing limit is zero and marginal continuation value
 tends to infinity as saving falls to zero. The candidate consumption and
 its implied resources both tend to zero. For every positive resource level
 the optimal saving is strictly positive.
@@ -2478,10 +2479,11 @@ the optimal saving is strictly positive.
 endogenous grid method computes $(\varphi(a_j),f(a_j))$
 ([Carroll 2006](https://doi.org/10.1016/j.econlet.2005.09.013), §2.2).
 Interpolation approximates the policy between these points. Evaluation
-outside their range requires an additional rule. In the buffer-stock
-application the default savings grid begins above zero. The methods file
-specifies interpolation at `policy.evaluate` and gives no rule below the
-first implied resource level. The limiting pair $(0,0)$ is a possible
+outside their range requires an additional rule. The methods file of
+the endogenous grid method in the buffer-stock application names no grid
+and no interpolation. A savings grid that begins above zero, with
+interpolation at `policy.evaluate`, gives no rule below the first implied
+resource level. The limiting pair $(0,0)$ is a possible
 interpolation endpoint outside the positive consumption domain.
 The segment $c=w$ belongs to the declared relation only when the file
 writes one of the three Kuhn–Tucker spellings of §4.5. Otherwise the
@@ -2675,7 +2677,7 @@ its §2 and how a card is read in its §5.
 | §2.1. The value bound to a parameter lies in its declared set, also where that set is a set of extended reals, `ℝ̄`, `ℝ_{-∞}`, `ℝ_{+∞}` or `ℝ_{±∞}`. See also [Symbol conventions](../reference/symbols-conventions.md) §9.2 and [The layering steps](../API/stage/09-binding-verbs.md) §2. | Parameterization decides the membership of a number in a set of extended reals: a finite number lies in every such set, and an infinity in the sets that hold it, so that `inf` is refused for `ℝ_{-∞}`. A value that is no number, a string or the floating-point value NaN (not a number), is still bound there, and `stage.obligations()` lists its membership as the condition `calibration-domain-membership`, which stays required. In an interval whose bound is an expectation over a shock, such as `(0, E_{y}(y))`, it binds any number in the same way. | `@stage: t`<br>`x : ℝ_{-∞}`<br>`stage.bind({"x": float("nan")})` |
 | §2.1, §2.5, R7. In `D_{c}(𝑢)` the subscript names a formal argument of the function that is differentiated. See also [Equation parsing rules](12-equation-parsing-rules.md) §5. | A subscript that names no formal argument of the function is read without a refusal: the text is read, although `𝑢` has the one argument `c` and the file declares no `x`. | `@stage: t`<br>`𝑢(c : ℝ₊₊) := c^2`<br>`𝑑𝑢 := D_{x}(𝑢)` |
 | §2.1. The law of a shock gives probability only to values in the declared set of the shock, so a normal law of positive variance is not declared on a strictly positive set. See also [Equation parsing rules](12-equation-parsing-rules.md) §4. | The package reads the stage and records the requirement as the condition `law-support`, which `stage.obligations()` lists as required. Parameterization decides the condition for a truncated lognormal law, and leaves it required for a normal, a lognormal and a uniform law. | `@stage: t`<br>`y : ℝ₊₊`<br>`y ~ N(0, 1)`<br>`[id=arvl_to_dcsn, (k : ℝ, y) : !arvl -> (m : ℝ) : !dcsn] { m = k + y }` |
-| §2.1, §2.3. The words `if`, `then` and `else` are no names also as the id of a line's annotation, `:: [id=if]`, as they are none as the id of a block. | The package reads a line annotated `:: [id=if]` and gives the line the place `arvl_to_dcsn.if`. A methods file cannot address that place: the entry `arvl_to_dcsn.if.method : …` is refused under `syntax`, with the sentence that `if` is no name. The id of a block, `[id=if, …]`, is refused under `syntax`. | `@stage: t`<br>`[id=arvl_to_dcsn, (k : ℝ) : !arvl -> (m : ℝ) : !dcsn] {`<br>`m = k :: [id=if]`<br>`}` |
+| §2.1, §2.3. The words `if`, `then` and `else` are no names also as the id of a line's annotation, `:: [id=if]`, as they are none as the id of a block. | The package reads a line annotated `:: [id=if]` and gives the line the task `arvl_to_dcsn.if`. A methods file cannot address that task: the entry `arvl_to_dcsn.if.method : …` is refused under `syntax`, with the sentence that `if` is no name. The id of a block, `[id=if, …]`, is refused under `syntax`. | `@stage: t`<br>`[id=arvl_to_dcsn, (k : ℝ) : !arvl -> (m : ℝ) : !dcsn] {`<br>`m = k :: [id=if]`<br>`}` |
 | §2.2, §2.4. Where one block writes a variable and another reads it, the set written lies in the set read. See also [Symbol conventions](../reference/symbols-conventions.md) §9.3, [Stages](../01-stage.md) §2 and [Perch tagging rules](13-perch-tagging-rules.md) §2. | The package refuses under `set-mismatch` only an inclusion that it decides to fail. Where it cannot decide the inclusion, as with an endpoint that names a parameter, it reads the stage, records no condition, leaves the variable with no declared set, and binds a calibration at which the inclusion fails, as the first text shows at `ā = 5`. Where the block that writes a control also holds a line marked `!doc` with the control on its left side, it compares no sets for the control: the second text is read, and without its `!doc` line it is refused under `set-mismatch`. | `@stage: t`<br>`ā : ℝ₊₊`<br>`[id=arvl_to_dcsn, (x : ℝ) : !arvl -> (y : [0, ā]) : !dcsn] { y = x }`<br>`[id=dcsn_to_cntn, (y : [0, 1]) : !dcsn -> (w : ℝ) : !cntn] { w = y }`<br>`stage.bind({"ā": 5.0})`<br><br>`@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : ℝ) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = c + V[>] }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊ @ !ctrl) : !dcsn] {`<br>`c = m/2 :: [id=half, !doc]`<br>`c = argmax_{cp}(cp + V[>])`<br>`}` |
 | §2.3, R1, R10. A clause after `⟂` and the declaration of a multiplier are written in a policy block and in no other block. | The package reads both in a block of any kind. A clause after a line of a value block or of a forward block is read and enters no rule and no condition of the builder. A multiplier declared there is recorded as a multiplier at the continuation perch, no observable set is formed, and a value line that reads it keeps it free in its rule: for the text the card prints `𝑉∼(m) = 𝑐∼(m) + 𝑉≻(𝑔≻(m, 𝑐∼(m))) + ν≻`. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {`<br>`ν[>] : ℝ₊ ⟂ a >= 0`<br>`V = c + V[>] + ν[>] ⟂ m - c >= 0`<br>`}` |
 | §2.4. The declared set of a name is the intersection of the sets written for it. See also [Symbol conventions](../reference/symbols-conventions.md) §9.2 and [Perch tagging rules](13-perch-tagging-rules.md) §2. | The package computes the intersection of sets that are written identically, of the sets `ℝ`, `ℝ₊` and `ℝ₊₊`, and of intervals whose endpoints are numbers or infinity. For other sets, such as a named set beside the set that defines it, or an interval with an endpoint that names a parameter, it records the variable with no set and refuses nothing, and the stage loses the condition `range-compatibility` of the line that writes the variable. | `@stage: t`<br>`Xp := ℝ₊`<br>`[id=arvl_to_dcsn, (x : ℝ) : !arvl -> (y : Xp) : !dcsn] { y = x }`<br>`[id=dcsn_to_cntn, (y : ℝ₊) : !dcsn -> (w : ℝ) : !cntn] { w = y }` |
@@ -2695,9 +2697,9 @@ its §2 and how a card is read in its §5.
 | R7. The body of a feasibility correspondence may be a finite set of integers, written as an integer range `{0, …, J}` or as a list `{0, 1}`. See also [Constraints](../10-constraints.md) §1. | Written alone as the body, either is refused under `not-constructed`. As a factor of a product, `{0, …, 3} × ℝ`, either is read. | `@stage: t`<br>`Γ(x : ℝ₊₊) := {0, …, 3}` |
 | R7. `solve_{c}(r_1, …, r_k)` denotes the relation of the feasible unknowns that satisfy every residual equation. | For one unknown with two or more residuals the line is read without a refusal, the rule of its operation holds no residual, and the output of the operation is recorded as `UNRESOLVED[policy.1:Aggregation; solve relation]`. With the one residual `c - 1/2` the card prints `r₁ = c − 1/2` and `c = solve_{c}(r₁)`. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { c = solve_{c}(c - 1/2, c - 1/3) }` |
 | R8, §4.6. An authored `c = evaluate(w[>], c[>], w)` with exact candidate and coordinate maps denotes evaluation of the relation that the candidate line and the coordinate line determine. With tabulated pairs it evaluates the interpolating representation that the methods file types at the line. | The package holds no definition of `evaluate`. The line is read, the rule of its operation prints `UNRESOLVED[evaluate; mathematical definition]`, and `stage.obligations()` lists the condition `external-callable-signature-and-provider` for `evaluate`. The printed rule and the condition are the same where the methods file types a representation such as `!Linear` at `policy.evaluate`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`<br>`m[>] = a + c[>]`<br>`c = evaluate(m[>], c[>], m)`<br>`}` |
-| R8. Differentiability of a value at the point where a line reads its derivative is a condition that the stage records, including points at which a locally Lipschitz value function may have a kink. | The package defines the derivative as the limit of the difference quotients, a single number, and a line that reads `D_{a}V[>]` records no condition. `stage.obligations()` lists differentiability only under `marginal-reading`, for a derivative line, and under `egm-eligibility`, for a policy builder under `!egm`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`<br>`m[>] = a + c[>]`<br>`c = c[>]`<br>`}` |
-| R8. The lines of a solution method compute the policy of the declared maximization only under a condition, which the stage records under the method table's name for it. | In the method table only `!egm` names such a condition, `egm-eligibility`. Under `!time_iteration` or `!explicit` the lines of the method stand in place of the maximization in `stage.builder`, and `stage.obligations()` lists no condition under which they compute its policy. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = c + V[>] }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { c = argmax_{c}(c + V[>]) }`<br>`@methods: t`<br>`[id=policy, method : !explicit] { c = m/2 }`<br>`stage.bind({}).bind(methods)` |
-| R10. A system of candidate statements is reached by one `solve` occurrence at its first statement, so that a method addresses the system as one place. | The package records the occurrence on some systems only. Where the first statement is `𝑑𝑢(c) = D_{a}V[>] ⟂ m - c >= 0`, as in the text, or `2*D_{a}V[>] = 𝑑𝑢(c) ⟂ m - c >= 0`, the block has no place `policy.solve`, and an entry that types a root finder there is refused under `name-in-scope`. Where the first statement is `𝑑𝑢(c) - D_{a}V[>] = 0 ⟂ m - c >= 0`, the block has the place. | `@stage: t`<br>`𝑑𝑢(c : ℝ₊₊) := c^(-2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { 𝑑𝑢(c) = D_{a}V[>] ⟂ m - c >= 0 }`<br>`@methods: t`<br>`policy.solve.method : !root_find`<br>`stage.bind({}).bind(methods)` |
+| R8. Differentiability of a value at the point where a line reads its derivative is a condition that the stage records, including points at which a locally Lipschitz value function may have a kink. | The package defines the derivative as the limit of the difference quotients, a single number, and a line that reads `D_{a}V[>]` records no condition. `stage.obligations()` lists differentiability only under `marginal-reading`, for a derivative line, and under `euler-eligibility`, for a policy builder under `!egm` or `!euler_root`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`<br>`m[>] = a + c[>]`<br>`c = c[>]`<br>`}` |
+| R8. The lines of a solution method compute the policy of the declared maximization only under a condition, which the stage records under the method table's name for it. | In the method table `!egm` and `!euler_root` name such a condition, `euler-eligibility`. Under `!explicit` the lines of the method stand in place of the maximization in `stage.builder`, and `stage.obligations()` lists no condition under which they compute its policy. | `@stage: t`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn] { V = c + V[>] }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { c = argmax_{c}(c + V[>]) }`<br>`@methods: t`<br>`[id=policy, method : !explicit] { c = m/2 }`<br>`stage.bind({}).bind(methods)` |
+| R10. A system of candidate statements is reached by one `solve` occurrence at its first statement, so that a method addresses the system as one task. | The package records the occurrence on some systems only. Where the first statement is `𝑑𝑢(c) = D_{a}V[>] ⟂ m - c >= 0`, as in the text, or `2*D_{a}V[>] = 𝑑𝑢(c) ⟂ m - c >= 0`, the block has no task `policy.solve`, and an entry that types a root finder there is refused under `name-in-scope`. Where the first statement is `𝑑𝑢(c) - D_{a}V[>] = 0 ⟂ m - c >= 0`, the block has the task. | `@stage: t`<br>`𝑑𝑢(c : ℝ₊₊) := c^(-2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { 𝑑𝑢(c) = D_{a}V[>] ⟂ m - c >= 0 }`<br>`@methods: t`<br>`policy.solve.method : !root_find`<br>`stage.bind({}).bind(methods)` |
 | R10. The bound of a clause is written with `>=` or `<=`. | A clause with one bound and a strict sign is read as the clause with the weak sign: the card prints the sign as written, and the Kuhn–Tucker conditions that the package forms from the clause are those of the weak sign. A strict sign in a clause with two bounds is refused under `readable-form`. | `@stage: t`<br>`𝑑𝑢(c : ℝ₊₊) := c^(-2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] { 𝑑𝑢(c) = D_{a}V[>] ⟂ m - c > 0 }` |
 | R12. An authored `upper_env` denotes the upper envelope of R12: at each decision state, the control of a candidate that attains the greatest candidate value. | The package holds no definition of `upper_env` and checks none of its arguments. The line is read with no value candidate among its arguments, as in the text, and with one argument or four, and a method such as `!FUES` is typed at `policy.upper_env`. The rule of the line prints `UNRESOLVED[upper_env; mathematical definition]`, and `stage.obligations()` lists `external-callable-signature-and-provider` for `upper_env`. | `@stage: t`<br>`𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)`<br>`[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] { a = m - c }`<br>`[id=policy, (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {`<br>`c[>] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])`<br>`m[>] = a + c[>]`<br>`c = upper_env(m[>], c[>])`<br>`}` |
 | §5.2. A setting bound before a calibration lies in its declared set at the values that the calibration binds, a calibration that replaces an earlier one included. See also [Methodization](../04-methodization.md) §7 and [The layering steps](../API/stage/09-binding-verbs.md) §3. | `stage.bind` binds the settings after the calibration, and settingization then refuses a value outside its set under `setting-outside-set`. Two routes bind a setting first: the functions `configure` and `calibrate` of `bellman.stage.binding_verbs` applied in that order, and `configure_trellis` before `calibrate_trellis`. Each admits a value whose set names a parameter while no calibration is bound, and the calibration bound afterwards judges no setting, so that the value stays bound outside its set. The text holds the stage file and the methods file of such a stage, for the settings `tol_s: 5.0` and the calibration `R: 1.04`. | `@stage: t`<br>`R : ℝ₊₊`<br>`[id=arvl_to_dcsn, (k : ℝ) : !arvl -> (m : ℝ) : !dcsn] { m = R*k }`<br>`@methods: t`<br>`tol_s : (0, R)`<br>`arvl_to_dcsn.method : !deterministic` |

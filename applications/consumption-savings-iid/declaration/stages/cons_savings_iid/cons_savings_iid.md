@@ -159,14 +159,13 @@ where the inputs are known and where the output is used.
 ```
 
 The methods file names the endogenous grid method, `!egm`, as the policy
-builder's method, with its grid of savings beside it, and appends three
+builder's method and appends three
 lines to the policy block, which compute the policy in place of the
 maximization when the stage is solved; the maximization remains the
 stage's statement of the choice.
 
 ```bl
-[id=policy, method : !egm
-    | policy.grid : !Cartesian(a=(a_min, a_max, n_a))] {
+[id=policy, method : !egm] {
     c[>] = 𝑑𝑢𝑖𝑛𝑣(β*D_{a}V[>])       :: [id=InvEuler]
     w[>] = a + c[>]                 :: [id=g_cntn_to_dcsn]
     c[~] = c[>]                     :: [id=cons_choice]
@@ -198,5 +197,5 @@ pairs `(w[>], c[>])` at the decision state; a root-finding method solves
 the identification pointwise instead. Neither the interpolation nor the
 inversion of the endogenous grid is written as an equation, for the same
 reason that the representation of `V` on its grid is not: the lines name
-the mathematical statements, and the method words of the methods file name
+the mathematical statements, and the program that solves the stage chooses
 the devices that realize them.

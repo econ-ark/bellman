@@ -6,7 +6,7 @@ entry inside the place of another handler."""
 import warnings
 
 import pytest
-from application_files import CONS_PORT, ROOT
+from application_files import BUFFER_STOCK_DECLARATION, CONS_PORT, ROOT
 from stage_builders import methodized_by
 from two_sets import one_row_by_default
 
@@ -14,7 +14,7 @@ from bellman.stage import MakeStage, elaborate_stage, load_stage
 
 PORT = CONS_PORT / "stages/port/port.bl"
 PORT_CALIBRATION = CONS_PORT / "calibration/portfolio.yml"
-BUFFER_STOCK = ROOT / "applications/buffer-stock/declaration"
+BUFFER_STOCK = ROOT / BUFFER_STOCK_DECLARATION
 
 
 def methodized(stage_file, calibration, entries):
@@ -28,7 +28,7 @@ def methodized(stage_file, calibration, entries):
 
 def listed(rows):
     """The rows of a listing of `handlers()` as `(place, handler)` pairs."""
-    return [(row["place"], row["handler"]) for row in rows]
+    return [(row["task"], row["handler"]) for row in rows]
 
 
 @pytest.fixture(scope="module")
@@ -53,6 +53,16 @@ def test_the_builders_list_each_place_naming_a_handler_in_both_builders_graphs(
         ("policy", "example:policy"),
         ("dcsn_to_cntn", "example:forward"),
     ]
+
+
+def test_a_row_of_handlers_answers_its_former_key_with_one_warning(port_with_three_handlers):
+    row = port_with_three_handlers.builder.handlers()[0]
+    with pytest.warns(FutureWarning) as caught:
+        former = row["place"]
+    assert [str(warning.message) for warning in caught] == [
+        "the key 'place' of this row is a former name, which a later release removes; write 'task'"
+    ]
+    assert former == row["task"] and list(row) == ["task", "handler"]
 
 
 def test_one_builder_lists_only_the_handlers_named_at_it_and_inside_it(
@@ -189,7 +199,7 @@ def test_a_handler_inside_the_place_of_a_handler_binds_with_one_warning_naming_b
     text = str(warning.message)
     assert f"(address {address!r})" in text
     assert f"the handler entry at `{inner}` stands inside `{outer}`" in text
-    assert f"the handler at `{outer}` computes everything inside its place" in text
+    assert f"the handler at `{outer}` computes everything inside its task" in text
     assert f"the entry at `{inner}` is kept as written" in text
     assert f"(address '{outer}.handler')" in text.split("outer entry: ")[1]
 

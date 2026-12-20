@@ -16,4 +16,6 @@ type: concept
 
 # Handler
 
-A **handler** is the program that computes an [[operator]] of a [[stage]], with everything inside that operator. A methods file, the [[addition]] to the stage file, names the handler at the operator's place, with or without a [[methods|method]] word: `policy.handler : "cons-port:egm"`. The method and the [[grid]] are components of the operator's [[signature|signature]]; the handler is a named program beside them. [Handlers](../Bellman-Sym/04a-handlers.md) states the entry's rules, the parts it covers, its [[settings]], its inputs and results, and the requirements on an adapter, the code converting inputs and results for another toolkit.
+A **handler** is a program that computes an [[operator]] of a [[stage]], including the computations inside that operator. One handler can perform several [[task|tasks]]. For example, an expectation handler may evaluate the function at the shock values and sum the weighted results.
+
+A methods file, the [[addition]] to the stage file, names the handler at the operator's task, with or without a [[methods|method]] word: `policy.handler : "cons-port:egm"`. The method and the [[grid]] are components of the operator's [[signature|signature]]; the handler is a named program beside them. [Handlers](../Bellman-Sym/04a-handlers.md) states the entry's rules, the parts it covers, its [[settings]], its inputs and results, and the requirements on an adapter, the code converting inputs and results for another toolkit.

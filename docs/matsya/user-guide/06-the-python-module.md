@@ -53,7 +53,7 @@ proposed-model/
     └── stages/<key>/
         ├── <key>.bl          each available stage file, <key> its name without the extension
         ├── <key>.md          the writer's note, when it leaves something open, beside a single stage
-        └── methods.yml       a stage's methods file, when the job wrote one
+        └── methods.bl        a stage's methods addition, or methods.<variant>.bl, when the job wrote one
 ```
 
 With several stages, the writer's note stands as `declaration/notes.md`. A note that reads `none` leaves nothing open and is not written, and a record without model prose, such as that of a job that stopped in preparation with questions, writes no `economics.md`. A folder that holds anything is refused before any request unless `--overwrite` is given, which replaces the files of the same names and leaves the others. A record that names a file the client would write outside the folder is refused, and nothing is written.

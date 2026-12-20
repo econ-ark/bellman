@@ -1,4 +1,4 @@
-"""Keep the homepage's media script and omit documentation scripts."""
+"""Keep the homepage's own script and omit documentation scripts."""
 
 import re
 

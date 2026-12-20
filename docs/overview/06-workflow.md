@@ -36,7 +36,7 @@ For one stage, `MakeStage(load_stage(path))` holds the stage under one name thro
 | Stage files (`.bl`) | Declarations, functions, shock laws and equations. |
 | Period YAML | Which stage occurrences a period contains and the connectors between them. |
 | Trellis YAML, or a trellis assembled in Python as in [Periods and trellis](04-periods-and-trellis.md) | Which periods the model has, each written out or a period template repeated, and which outputs supply the next period’s inputs. |
-| Methods file (`methods.bl` beside the stage file) | The methods, grids and handlers typed at the places of the stage, the lines a solution method brings, and the settings they read, declared with their sets. |
+| Methods file (`methods.bl` beside the stage file) | The methods, grids and handlers typed at the tasks of the stage, the lines a solution method brings, and the settings they read, declared with their sets. |
 | Settings YAML | Numerical options, among them the bounds and numbers of points of the approximation grids. |
 | Calibration YAML | Economic parameter values. |
 | Recipe YAML (`spec.yml`) | The path of the trellis file and of each stage's file, from the recipe's folder; for each stage and each of the three kinds, the ordered files and slots that supply it, and the periods a file or a stage applies to. |

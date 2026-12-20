@@ -36,7 +36,10 @@ jobs:
   test:
     # at a push to a branch or at a pull request, and never at a tag or a run by hand
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch')
-    runs-on: ubuntu-22.04
+    # GitHub's image, unless the repository's variable RUNS_ON lists, as JSON, the labels of a self-hosted runner,
+    # which then takes the job. Only a private repository sets the variable: in a public one, the code of a pull
+    # request from a fork would run on that runner.
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-22.04"') }}
     defaults:
       run:
         working-directory: packages/bellman-desktop
@@ -74,7 +77,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest, windows-latest, ubuntu-22.04]
-    runs-on: ${{ matrix.os }}
+    # GitHub's image of each system, except that the build on macOS runs on the self-hosted runner whose labels the
+    # repository's variable RUNS_ON_MACOS lists, as JSON, where a private repository sets that variable
+    runs-on: ${{ matrix.os == 'macos-latest' && fromJSON(vars.RUNS_ON_MACOS || '"macos-latest"') || matrix.os }}
     defaults:
       run:
         working-directory: packages/bellman-desktop
@@ -200,7 +205,8 @@ jobs:
     # at the push of a tag desktop-v* alone, once the three builds have passed
     if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: build
-    runs-on: ubuntu-22.04
+    # GitHub's image, or the self-hosted runner that the variable RUNS_ON names, as in the job test
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-22.04"') }}
     # the one job whose token may write: it creates the release and attaches the files
     permissions:
       contents: write

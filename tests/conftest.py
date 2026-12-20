@@ -18,7 +18,6 @@ from application_files import ROOT  # noqa: E402
 from shared_stage_fixtures import (  # noqa: E402
     bound_port_cons_trellis,
     buffer_stock,
-    buffer_stock_application,
     cache_folder,
     catalogue_entries,
     cons,
@@ -57,7 +56,6 @@ from two_sets import (  # noqa: E402
 __all__ = [
     "bound_port_cons_trellis",
     "buffer_stock",
-    "buffer_stock_application",
     "cache_folder",
     "catalogue_entries",
     "cons",

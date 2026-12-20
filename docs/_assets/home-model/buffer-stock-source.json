@@ -1,163 +1,271 @@
 {
-  "path": "applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl",
-  "sha256": "ddbdef784b4e6101cf7040917310e7714273cc1e975e6a903a0d72011f4fcb2e",
-  "text": "@stage: buffer_stock\n\nXm := ℝ\nXa := ℝ\n\nβ : (0,1)        :: [\"discount factor\"]\nρ : (1, inf)     :: [\"coefficient of relative risk aversion, greater than one\"]\nR : ℝ₊₊          :: [\"gross interest rate\"]\nΓ : ℝ₊₊          :: [\"deterministic permanent income growth factor\"]\nσ_ψ : ℝ₊         :: [\"standard deviation of the log permanent shock\"]\nσ_ξ : ℝ₊         :: [\"standard deviation of the log transitory shock, conditional on a positive draw\"]\np_zero : (0,1)   :: [\"probability ℘ of a zero transitory draw\"]\nμ_ξ := -log(1 - p_zero) - σ_ξ^2/2   :: [\"log-mean of the positive transitory draw, at which E[ξ] = 1\"]\n\nψ : ℝ₊₊\nψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)\nξ : ℝ₊\nξ ~ Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_ξ, σ_ξ)))\n\n𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)         :: [id=util]\n𝑑𝑢(c : ℝ₊₊) := c^(-ρ)               :: [id=marg_util]\n𝑑𝑢𝑖𝑛𝑣(v : ℝ₊₊) := v^(-1/ρ)     :: [id=inv_marg_util]\n\nΓ_c(x : Xm) := {c : ℝ₊₊ | c < x + h_min[>]}   :: [id=feasible_consumption]\n\n[id=arvl_to_dcsn, (k : Xa, ψ, ξ) : !arvl -> (m : Xm) : !dcsn] {\n    m = R*k/(Γ*ψ) + ξ               :: [id=market_resources]\n}\n\n[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {\n    a = m - c                       :: [id=savings]\n}\n\n[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n    V = 𝑢(c) + β*V[>]               :: [id=value]\n    h_min = h_min[>]                 :: [id=minimum_human_wealth]\n}\n\n[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {\n    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)     :: [id=value]\n    h_min[<] = if σ_ψ > 0 then 0 else Γ*h_min/R :: [id=borrowing_bound]\n}\n\n[id=policy, (V[>] : ℝ @ !vlu, h_min[>]) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {\n    c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[>])     :: [id=optimality]\n}\n",
+  "path": "applications/buffer-stock/declaration/stages/natural/natural.bl",
+  "sha256": "7f88cbea55a1a37d6be6630e8777ea9cf3cf8e8ae00080d5c6e56a0c13f2bdfc",
+  "text": "@stage: natural\n\nXm := ℝ\nXa := ℝ\n\nβ     : ℝ₊₊          :: [\"discount factor of the type\"]\nℒ     : (0,1]        :: [\"probability of surviving into the next period, perpetual youth\"]\nϱ     : (1, inf)     :: [\"coefficient of relative risk aversion, greater than one as in Buffer Stock Theory\"]\nR     : ℝ₊₊          :: [\"gross return on assets, earned by survivors, with no annuity market\"]\n𝒢     : ℝ₊₊          :: [\"growth factor of permanent income\"]\nμ_ψ   : ℝ            :: [\"location of log ψ before truncation, set so that E[ψ] = 1\"]\ns_ψ   : ℝ₊₊          :: [\"scale of log ψ before truncation\"]\n# ψ's floor is positive and otherwise free. The constraint is the natural one, a > −h_min[>], where h_min[>] is\n# the present value of the least future income on the path of lowest permanent shocks. The stage takes it in and\n# adds the least income of its own period, ξ_u. At ξ_u = 0, the paper's baseline, h_min = 0 at any growth of\n# permanent income: the present value of nothing. Where ξ_u is positive, growth at ψ's floor below the return,\n# 𝒢*ψ_min < R, is the condition for that present value to stay bounded as the horizon recedes.\nψ_min  : ℝ₊₊          :: [\"the lower bound of ψ, strictly positive\"]\nψ_max  : ℝ₊₊          :: [\"the upper bound of ψ, finite\"]\nμ_θ   : ℝ            :: [\"location of log θ before truncation, set so that E[θ] = 1\"]\ns_θ   : ℝ₊₊          :: [\"scale of log θ before truncation\"]\nθ_min  : ℝ₊₊          :: [\"the lower bound of θ, strictly positive\"]\nθ_max  : ℝ₊₊          :: [\"the upper bound of θ, finite\"]\np_zero : (0,1)       :: [\"probability ℘ of the unemployment event, positive\"]\nξ_u   : ℝ₊ @ [0, ξ_u_sup)   :: [\"income ξ_u while unemployed, as a ratio to permanent income, below the lowest employed income\"]\n\nξ_u_sup   : ℝ₊₊ := θ_min/(1 - p_zero*(1 - θ_min))   :: [\"the bound of ξ_u: below it the unemployment income is the lowest income\"]\nξ_scale   : ℝ₊₊ := (1 - p_zero*ξ_u)/(1 - p_zero)   :: [\"the employed draw's scale in ξ, (1 − ℘ξ_u)/(1 − ℘), so that E[ξ] = 1\"]\nμ_ξ       : ℝ   := μ_θ + log(ξ_scale)   :: [\"location of log ξ's employed component before truncation\"]\nξ_emp_min : ℝ₊₊ := θ_min*ξ_scale      :: [\"the lower bound of ξ's employed component\"]\nξ_emp_max : ℝ₊₊ := θ_max*ξ_scale      :: [\"the upper bound of ξ's employed component\"]\n\nψ : ℝ₊₊\nψ ~ TruncatedLogNormal(μ_ψ, s_ψ, ψ_min, ψ_max)   :: [\"permanent shock, E[ψ] = 1\"]\nξ : ℝ₊\nξ ~ Mixture((p_zero, ξ_u), (1 - p_zero, TruncatedLogNormal(μ_ξ, s_θ, ξ_emp_min, ξ_emp_max)))   :: [\"transitory income, E[ξ] = 1: ξ_u when unemployed, with probability p_zero, else θ(1 − ℘ξ_u)/(1 − ℘); independent of ψ\"]\n\n𝑢(c : ℝ₊₊) := c^(1-ϱ)/(1-ϱ)       :: [id=util]\n𝒞(x : Xm) := (0, x + h_min[>])   :: [id=feasible, \"consumption below resources plus h_min[>]: a > −h_min[>]\"]\n\n[id=arvl_to_dcsn, (k : Xa, ψ, ξ) : !arvl -> (m : Xm) : !dcsn] {\n    m = R*k/(𝒢*ψ) + ξ                                   :: [id=market_resources, \"a survivor's resources; k is last period's a\"]\n}\n\n[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {\n    a = m - c                         :: [id=savings]\n}\n\n[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn\n    -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n    V     = 𝑢(c) + β*ℒ*V[>]          :: [id=value]\n    h_min = ξ_u + h_min[>]           :: [id=minimum_human_wealth, \"the least income of the period, ξ_u, added\"]\n}\n\n[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {\n    V[<]     = E_{ψ,ξ}((𝒢*ψ)^(1-ϱ) * V)               :: [id=value]\n    h_min[<] = (𝒢*ψ_min/R)*h_min                      :: [id=minimum_human_wealth, \"on the path of lowest ψ\"]\n}\n\n[id=policy, (V[>] : ℝ @ !vlu, h_min[>]) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {\n    c = argmax_{cp : 𝒞(m)}(𝑢(cp) + β*ℒ*V[>])   :: [id=optimality]\n}\n",
   "display": {
     "types": [
       {
-        "line": 20,
-        "from": 41,
-        "to": 44
+        "line": 38,
+        "from": 39,
+        "to": 42
       },
       {
-        "line": 21,
-        "from": 42,
-        "to": 45
+        "line": 39,
+        "from": 38,
+        "to": 41
       },
       {
-        "line": 22,
-        "from": 40,
-        "to": 43
+        "line": 39,
+        "from": 49,
+        "to": 109
       },
       {
-        "line": 24,
-        "from": 50,
-        "to": 53
-      },
-      {
-        "line": 26,
+        "line": 41,
         "from": 1,
         "to": 4
       },
       {
-        "line": 26,
+        "line": 41,
         "from": 16,
         "to": 60
       },
       {
-        "line": 27,
-        "from": 40,
-        "to": 43
+        "line": 42,
+        "from": 61,
+        "to": 64
       },
       {
-        "line": 30,
+        "line": 42,
+        "from": 80,
+        "to": 128
+      },
+      {
+        "line": 45,
         "from": 1,
         "to": 4
       },
       {
-        "line": 30,
+        "line": 45,
         "from": 16,
         "to": 66
       },
       {
-        "line": 31,
-        "from": 40,
-        "to": 43
+        "line": 46,
+        "from": 42,
+        "to": 45
       },
       {
-        "line": 34,
-        "from": 1,
-        "to": 4
+        "line": 51,
+        "from": 42,
+        "to": 45
       },
       {
-        "line": 34,
-        "from": 16,
-        "to": 129
-      },
-      {
-        "line": 35,
+        "line": 52,
         "from": 41,
         "to": 44
       },
       {
-        "line": 36,
-        "from": 41,
-        "to": 44
+        "line": 52,
+        "from": 64,
+        "to": 110
       },
       {
-        "line": 39,
+        "line": 55,
         "from": 1,
         "to": 4
       },
       {
-        "line": 39,
+        "line": 55,
         "from": 16,
         "to": 95
       },
       {
-        "line": 40,
-        "from": 44,
-        "to": 47
+        "line": 56,
+        "from": 59,
+        "to": 62
       },
       {
-        "line": 41,
-        "from": 52,
-        "to": 55
+        "line": 57,
+        "from": 59,
+        "to": 62
       },
       {
-        "line": 44,
+        "line": 57,
+        "from": 82,
+        "to": 109
+      },
+      {
+        "line": 60,
         "from": 1,
         "to": 4
       },
       {
-        "line": 44,
+        "line": 60,
         "from": 10,
         "to": 76
       },
       {
-        "line": 45,
-        "from": 54,
-        "to": 57
+        "line": 61,
+        "from": 53,
+        "to": 56
       }
     ],
     "notes": [
       {
         "line": 6,
-        "from": 21,
-        "to": 38,
-        "text": "\"discount factor\""
+        "from": 25,
+        "to": 54,
+        "text": "\"discount factor of the type\""
       },
       {
         "line": 7,
-        "from": 21,
-        "to": 78,
-        "text": "\"coefficient of relative risk aversion, greater than one\""
+        "from": 25,
+        "to": 89,
+        "text": "\"probability of surviving into the next period, perpetual youth\""
       },
       {
         "line": 8,
-        "from": 21,
-        "to": 42,
-        "text": "\"gross interest rate\""
+        "from": 25,
+        "to": 108,
+        "text": "\"coefficient of relative risk aversion, greater than one as in Buffer Stock Theory\""
       },
       {
         "line": 9,
-        "from": 21,
-        "to": 67,
-        "text": "\"deterministic permanent income growth factor\""
+        "from": 25,
+        "to": 94,
+        "text": "\"gross return on assets, earned by survivors, with no annuity market\""
       },
       {
         "line": 10,
-        "from": 21,
-        "to": 68,
-        "text": "\"standard deviation of the log permanent shock\""
+        "from": 26,
+        "to": 61,
+        "text": "\"growth factor of permanent income\""
       },
       {
         "line": 11,
-        "from": 21,
-        "to": 101,
-        "text": "\"standard deviation of the log transitory shock, conditional on a positive draw\""
+        "from": 25,
+        "to": 84,
+        "text": "\"location of log ψ before truncation, set so that E[ψ] = 1\""
       },
       {
         "line": 12,
-        "from": 21,
-        "to": 62,
-        "text": "\"probability ℘ of a zero transitory draw\""
+        "from": 25,
+        "to": 59,
+        "text": "\"scale of log ψ before truncation\""
       },
       {
-        "line": 13,
-        "from": 40,
-        "to": 101,
-        "text": "\"log-mean of the positive transitory draw, at which E[ξ] = 1\""
+        "line": 18,
+        "from": 26,
+        "to": 67,
+        "text": "\"the lower bound of ψ, strictly positive\""
+      },
+      {
+        "line": 19,
+        "from": 26,
+        "to": 56,
+        "text": "\"the upper bound of ψ, finite\""
+      },
+      {
+        "line": 20,
+        "from": 25,
+        "to": 84,
+        "text": "\"location of log θ before truncation, set so that E[θ] = 1\""
+      },
+      {
+        "line": 21,
+        "from": 25,
+        "to": 59,
+        "text": "\"scale of log θ before truncation\""
+      },
+      {
+        "line": 22,
+        "from": 26,
+        "to": 67,
+        "text": "\"the lower bound of θ, strictly positive\""
+      },
+      {
+        "line": 23,
+        "from": 26,
+        "to": 56,
+        "text": "\"the upper bound of θ, finite\""
+      },
+      {
+        "line": 24,
+        "from": 25,
+        "to": 76,
+        "text": "\"probability ℘ of the unemployment event, positive\""
+      },
+      {
+        "line": 25,
+        "from": 32,
+        "to": 127,
+        "text": "\"income ξ_u while unemployed, as a ratio to permanent income, below the lowest employed income\""
+      },
+      {
+        "line": 27,
+        "from": 56,
+        "to": 129,
+        "text": "\"the bound of ξ_u: below it the unemployment income is the lowest income\""
+      },
+      {
+        "line": 28,
+        "from": 55,
+        "to": 125,
+        "text": "\"the employed draw's scale in ξ, (1 − ℘ξ_u)/(1 − ℘), so that E[ξ] = 1\""
+      },
+      {
+        "line": 29,
+        "from": 44,
+        "to": 102,
+        "text": "\"location of log ξ's employed component before truncation\""
+      },
+      {
+        "line": 30,
+        "from": 42,
+        "to": 85,
+        "text": "\"the lower bound of ξ's employed component\""
+      },
+      {
+        "line": 31,
+        "from": 42,
+        "to": 85,
+        "text": "\"the upper bound of ξ's employed component\""
+      },
+      {
+        "line": 34,
+        "from": 53,
+        "to": 80,
+        "text": "\"permanent shock, E[ψ] = 1\""
+      },
+      {
+        "line": 36,
+        "from": 99,
+        "to": 218,
+        "text": "\"transitory income, E[ξ] = 1: ξ_u when unemployed, with probability p_zero, else θ(1 − ℘ξ_u)/(1 − ℘); independent of ψ\""
+      },
+      {
+        "line": 39,
+        "from": 51,
+        "to": 109,
+        "text": "\"consumption below resources plus h_min[>]: a > −h_min[>]\""
+      },
+      {
+        "line": 42,
+        "from": 82,
+        "to": 128,
+        "text": "\"a survivor's resources; k is last period's a\""
+      },
+      {
+        "line": 52,
+        "from": 66,
+        "to": 110,
+        "text": "\"the least income of the period, ξ_u, added\""
+      },
+      {
+        "line": 57,
+        "from": 84,
+        "to": 109,
+        "text": "\"on the path of lowest ψ\""
       }
     ],
     "native_sha256": {
@@ -167,9 +275,9 @@
   },
   "excerpts": {
     "forward": {
-      "start_line": 26,
-      "end_line": 32,
-      "text": "[id=arvl_to_dcsn, (k : Xa, ψ, ξ) : !arvl -> (m : Xm) : !dcsn] {\n    m = R*k/(Γ*ψ) + ξ               :: [id=market_resources]\n}\n\n[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {\n    a = m - c                       :: [id=savings]\n}\n"
+      "start_line": 41,
+      "end_line": 47,
+      "text": "[id=arvl_to_dcsn, (k : Xa, ψ, ξ) : !arvl -> (m : Xm) : !dcsn] {\n    m = R*k/(𝒢*ψ) + ξ                                   :: [id=market_resources, \"a survivor's resources; k is last period's a\"]\n}\n\n[id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : Xa) : !cntn] {\n    a = m - c                         :: [id=savings]\n}\n"
     }
   }
 }

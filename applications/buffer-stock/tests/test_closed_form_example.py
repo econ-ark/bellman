@@ -17,7 +17,10 @@ from bellman.refusals import ConstructionError
 from bellman.stage import TransitionMatrix, elaborate_stage, load_stage
 
 APPLICATION = Path(__file__).resolve().parents[1]
-DECLARATION = APPLICATION / "declaration"
+# the folder of the stage, which the package keeps with its tests
+DECLARATION = (
+    APPLICATION.parents[1] / "packages/bellman/tests/fixtures/buffer-stock/declaration"
+)
 sys.path.insert(0, str(APPLICATION / "notebooks"))
 
 import closed_form_example as example  # noqa: E402
@@ -27,11 +30,12 @@ RUN = {"run": "buffer-stock finite continuation"}
 
 @pytest.fixture(scope="module")
 def specified():
-    """The buffer-stock stage, its calibration, methods and settings bound."""
+    """The buffer-stock stage with its calibration and its methods file bound,
+    and no setting, since the model's files declare none."""
     stage = elaborate_stage(load_stage(str(DECLARATION / "stages/buffer_stock/buffer_stock.bl")))
     stage = stage.bind(DECLARATION / "calibration/buffer_stock.yml")
     stage = stage.bind(DECLARATION / "stages/buffer_stock/methods.bl")
-    return stage.bind(DECLARATION / "settings/buffer_stock.yml")
+    return stage.bind({"settings": {}})
 
 
 @pytest.fixture(scope="module")

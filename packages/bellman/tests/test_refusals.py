@@ -916,7 +916,7 @@ def test_a_call_with_nothing_supplied_is_refused_at_its_read_naming_the_key_that
     [
         pytest.param(
             "declared-twice",
-            ("m.bl", 2, 29, 2, 49, "policy.policy.method"),
+            ("m.bl", 2, 29, 2, 54, "policy.policy.method"),
             "m.bl",
             "policy.method",
             id="declared-twice",

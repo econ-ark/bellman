@@ -83,8 +83,11 @@ segment     = Segment(identifier name, selector* selectors)
                                               -- evaluate[V], evaluate[D_{k}V[<]]
 selector   += Term(expr at)                   -- a marked table key or a term
                                               -- in the subject of a typing entry
-typer      += Handler(subject subject, string program)
-                                              -- policy.handler : "cons-port:egm"
+typer      += Handler(subject subject, string program, keyword* settings)
+                                              -- policy.handler : "cons-port:egm", or with the
+                                              -- settings the program reads, each the program's
+                                              -- own name for an argument and a declared
+                                              -- setting, "hark:solve"(aXtraCount=n_a)
 classifier += Method(word m)                  -- policy.method : !egm(tol=tol_v)
 classifier += Grid(grid g)                    -- policy.grid : !Cartesian(a=(a_min, a_max, n_a)),
                                               -- !Points(nodes=P) or !Fibred(base=…, fibre=…)

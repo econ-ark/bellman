@@ -6,12 +6,14 @@ The rows of the methods that name no representation family stand in
 `stage/method_rows.py`; each function representation is a family of the
 registry of `stage/representations.py`, which reads those rows, and this
 table stands above both. A hyphenated word, `gauss-hermite`, is written in a
-stage file with an underscore, `!gauss_hermite`; no other alias exists.
+stage file with an underscore, `!gauss_hermite`. A former name of a row,
+`vfi` for `valuemax`, reads the row that `FORMER_NAMES` of
+`stage/method_rows.py` gives it; no other alias exists.
 """
 
 from collections.abc import Mapping
 
-from bellman.stage.method_rows import ROWS_AFTER, ROWS_BEFORE, family_row
+from bellman.stage.method_rows import FORMER_NAMES, ROWS_AFTER, ROWS_BEFORE, family_row
 from bellman.stage.representations import families
 
 # --- the rows read by their words ---
@@ -20,11 +22,23 @@ from bellman.stage.representations import families
 def row_of(word):
     """The row of the catalogue for a method word as written, without its
     `!`: the row of that tag, or of the tag with each underscore read as a
-    hyphen, `gauss-hermite` for `gauss_hermite`; None where no row
-    holds it, and for None."""
+    hyphen, `gauss-hermite` for `gauss_hermite`, a former name read as the
+    row of `FORMER_NAMES`; None where no row holds it, and for None."""
     if not isinstance(word, str):
         return None
-    return METHOD_TYPES.get(word) or METHOD_TYPES.get(word.replace("_", "-"))
+    for tag in (word, word.replace("_", "-")):
+        row = METHOD_TYPES.get(FORMER_NAMES.get(tag, tag))
+        if row is not None:
+            return row
+    return None
+
+
+def row_tag(word):
+    """The tag of the row that a method word names, as `row_of` reads the
+    word: `euler-root` for `euler_root` and for the former name
+    `time_iteration`; None where no row holds it."""
+    row = row_of(word)
+    return None if row is None else row._tag
 
 
 def is_solution_method(word):

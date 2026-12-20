@@ -818,7 +818,8 @@ def test_each_occurrence_of_the_buffer_stock_pension_trellis_holds_the_methods_o
     buffer_stock_elaborated,
 ):
     stages = [buffer_stock_elaborated["periods"][h]["stages"]["buffer_stock"] for h in range(6)]
-    assert stages[0].methods["cntn_to_dcsn"].word == "!vfi" and "policy" not in stages[0].methods
+    assert stages[0].methods["cntn_to_dcsn"].word == "!valuemax"
+    assert "policy" not in stages[0].methods
     assert all(
         stage.methods["policy"].word == "!egm" and "cntn_to_dcsn" not in stage.methods
         for stage in stages[1:]
@@ -963,7 +964,7 @@ def test_every_derivative_that_a_line_of_a_cons_port_file_reads_is_stated(
         pytest.param(
             "trellis.port-cons-vfi.yml",
             "cntn_to_dcsn",
-            "!vfi",
+            "!valuemax",
             id="the trellis file with value function iteration",
         ),
         pytest.param(

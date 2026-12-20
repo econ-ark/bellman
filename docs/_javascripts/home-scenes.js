@@ -53,14 +53,4 @@
   restoreModel();
   addEventListener('pageshow', restoreModel);
   home.querySelector('.home-model-tabs').hidden = false;
-
-  // The globe behind the features: its script and data load when the section comes near.
-  const media = home.querySelector('[data-home-media]');
-  if (!media || !('IntersectionObserver' in window) || !('ResizeObserver' in window)) return;
-  const approach = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return;
-    approach.disconnect();
-    import('./home-globe.js?v=20261127b').then(({mountGlobe}) => mountGlobe(media)).catch(() => {});
-  }, {rootMargin: '800px 0px'});
-  approach.observe(media);
 })();

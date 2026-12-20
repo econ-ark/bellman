@@ -771,8 +771,10 @@ def _typing_definitions(term, ctx, spans):
                 segments = tuple(T.Segment(name, ()) for name in scope) + segments
             place = path_text(T.Path(segments[:-1]))
             component = segments[-1].name
+            # the settings a handler's entry names stand after its program
+            settings = ()
             if isinstance(typing, T.Handler):
-                value = typing.program
+                value, settings = typing.program, tuple(typing.settings)
             else:
                 classifier = typing.classifiers[0]
                 value = classifier.m if isinstance(classifier, T.Method) else classifier.g
@@ -801,7 +803,7 @@ def _typing_definitions(term, ctx, spans):
                     identity,
                     kind="typing",
                     coordinates=(),
-                    equations=(value,),
+                    equations=(value, *settings),
                     tags=(to_source(path),),
                     address=written,
                 )

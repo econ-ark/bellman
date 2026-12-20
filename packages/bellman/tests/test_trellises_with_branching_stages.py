@@ -338,10 +338,10 @@ def test_the_worker_of_the_retirement_registry_names_handlers_for_its_policy_par
     assert worker.methods["policy"].word == "!egm"
     assert worker.methods["policy"].handler is None
     assert tuple(worker.builder["policy"].handlers()) == (
-        {"place": "policy.InvEuler", "handler": "asva:make_egm_1d"},
-        {"place": "policy.endoggrid", "handler": "asva:make_egm_1d"},
-        {"place": "policy.cand_value", "handler": "asva:make_egm_1d"},
-        {"place": "policy.upper_env", "handler": "dcsmm:EGM_UE"},
+        {"task": "policy.InvEuler", "handler": "asva:make_egm_1d"},
+        {"task": "policy.endoggrid", "handler": "asva:make_egm_1d"},
+        {"task": "policy.cand_value", "handler": "asva:make_egm_1d"},
+        {"task": "policy.upper_env", "handler": "dcsmm:EGM_UE"},
     )
 
 

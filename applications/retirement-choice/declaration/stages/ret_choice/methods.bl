@@ -11,7 +11,7 @@
 # labeled work and retire, takes nothing: the union keeps it as the stage file
 # writes it.
 
-policy.method : !max
+policy.method : !argmax
 policy.handler : "fues-retirement:dcsn_mover"
 
 [id=cntn_to_dcsn] {

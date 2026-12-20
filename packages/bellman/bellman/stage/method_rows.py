@@ -138,7 +138,7 @@ _NODES_PER_SHOCK = {
         required=True,
         description=(
             "The number of quadrature nodes for the shock named after `n_`, one keyword for each "
-            "shock the expectation at the place integrates."
+            "shock the expectation at the task integrates."
         ),
     )
 }
@@ -155,11 +155,11 @@ _THE_GRID = "bellman-calculus/06-Methods.md#5-the-grid-as-the-discretized-domain
 # prints the parameter's name in the sentence before it
 _GRID_STATES = TypeParameter(
     "X",
-    "It is the set of states on which the method's grid lies; the place and the method's row "
+    "It is the set of states on which the method's grid lies; the task and the method's row "
     "determine it.",
 )
 _SHOCKS = TypeParameter(
-    "Z", "It stands for the shocks that the expectation at the place integrates."
+    "Z", "It stands for the shocks that the expectation at the task integrates."
 )
 
 # the sentence of a method no handler of the package or of an application
@@ -184,7 +184,7 @@ ROWS_BEFORE = dict(
             "egm",
             ("builder", ("operator", "argmax")),
             block=True,
-            condition="egm-eligibility",
+            condition="euler-eligibility",
             grid=CONTINUATION,
             text=EntryText(
                 meaning=(
@@ -198,8 +198,8 @@ ROWS_BEFORE = dict(
                     "stand in place of the declared lines, which stay in the block marked `!doc`. "
                     "A representation at the builder's closing Evaluation reads the pairs it "
                     "selects and takes no grid there. A block of explicit formulas that reads no "
-                    "value input is refused, naming `!explicit`. The condition `egm-eligibility` "
-                    "is listed among the obligations and checked by nothing."
+                    "value input is refused, naming `!explicit`. The condition "
+                    "`euler-eligibility` is listed among the obligations and checked by nothing."
                 ),
                 example=("policy.method : !egm\npolicy.grid : !Cartesian(a=(a_min, a_max, n_a))"),
                 example_meaning=(
@@ -213,16 +213,17 @@ ROWS_BEFORE = dict(
                 ),
                 definition=_METHODIZED_STAGE,
                 type_parameters=(_GRID_STATES,),
-                related=("explicit", "time-iteration", "vfi", "Linear"),
+                related=("explicit", "euler-root", "valuemax", "Linear"),
             ),
         ),
-        # value function iteration on the backward decision builder, its
-        # grid on the states of the decision perch and, where written, a
-        # feasible factor for the control it searches over; `n_c`, the
-        # number of candidate levels of the search, named as the
-        # applications' settings name it
+        # the maximized value of the backward decision builder, its grid on
+        # the states of the decision perch and, where written, a feasible
+        # factor for the control it searches over; `n_c`, the number of
+        # candidate levels of the search, named as the applications'
+        # settings name it; the literature's value function iteration
+        # applies the method once in each period
         _method_type(
-            "vfi",
+            "valuemax",
             ("builder",),
             keywords={
                 "tol": MethodOption(
@@ -242,20 +243,23 @@ ROWS_BEFORE = dict(
             grid=OUTPUT_PERCH,
             text=EntryText(
                 meaning=(
-                    "In value function iteration, the value of a backward builder is updated by "
-                    "maximizing over the control at each point of its grid, given the "
-                    "continuation value."
+                    "The value of a backward builder is the maximum of the declared objective "
+                    "over the control at each point of its grid, given the continuation value. "
+                    "The literature's value function iteration applies the method once in "
+                    "each period."
                 ),
                 compatibility=(
                     "Its grid lies on the states of the builder's output perch and may write a "
                     "feasible factor for the control it searches over; where no grid is written "
                     "the default product over those states stands. The values of `tol` and "
-                    "`n_c` are checked at settingization."
+                    "`n_c` are checked at settingization. A methods file may still write the "
+                    "former name `!vfi`, which reads this row; its binding then warns and "
+                    "names `!valuemax`."
                 ),
-                example="cntn_to_dcsn.method : !vfi(n_c=n_c)",
+                example="cntn_to_dcsn.method : !valuemax(n_c=n_c)",
                 example_meaning=(
-                    "The decision value builder is solved by value function iteration, comparing "
-                    "`n_c` candidate levels of the control at each point."
+                    "The value of the decision value builder is the maximum over the control, "
+                    "found by comparing `n_c` candidate levels of the control at each point."
                 ),
                 implementation=(
                     "Application handlers realize it, such as `cons-port:share_search`; the "
@@ -263,33 +267,40 @@ ROWS_BEFORE = dict(
                 ),
                 definition=_METHOD_TYPE,
                 type_parameters=(_GRID_STATES,),
-                related=("egm", "time-iteration", "max"),
+                related=("egm", "euler-root", "argmax"),
             ),
         ),
-        # time iteration solves the first-order condition a method's lines
-        # write, which read the continuation value's derivative, on the grid
-        # of the decision states
+        # the control that solves the Euler equation a method's lines write,
+        # which read the continuation value's derivative, on the grid of the
+        # decision states; the literature calls the method time iteration
         _method_type(
-            "time-iteration",
+            "euler-root",
             ("builder", "node", ("operator", "solve")),
             block=True,
+            condition="euler-eligibility",
             grid=OUTPUT_PERCH,
             text=EntryText(
                 meaning=(
-                    "In time iteration, the policy is updated by solving, at each point of its "
-                    "grid, the first-order condition the method's lines write, which reads the "
-                    "derivative of the continuation value."
+                    "The policy solves, at each point of its grid, the Euler equation that the "
+                    "method's lines write, which reads the derivative of the continuation value. "
+                    "The literature calls the method time iteration. It is used inside a stage, "
+                    "and no calendar time is thought of as elapsing during the solution of a "
+                    "stage, so the name says what is solved."
                 ),
                 compatibility=(
                     "Its grid lies on the states of the output perch, or takes the default "
                     "product over them. On a builder its block's lines stand in place of the "
-                    "declared lines, which stay in the block marked `!doc`. A block of explicit formulas that reads no value input is "
-                    "refused, naming `!explicit`."
+                    "declared lines, which stay in the block marked `!doc`. A block of explicit "
+                    "formulas that reads no value input is refused, naming `!explicit`. The "
+                    "condition `euler-eligibility` is listed among the obligations and checked "
+                    "by nothing. A methods file may still write the former name "
+                    "`!time_iteration`, which reads this row; its binding then warns and "
+                    "names `!euler_root`."
                 ),
-                example="policy.method : !time_iteration",
+                example="policy.method : !euler_root",
                 example_meaning=(
-                    "The policy builder is solved by time iteration on the first-order condition "
-                    "its appended lines state."
+                    "The policy of the policy builder solves the Euler equation that its "
+                    "appended lines state."
                 ),
                 implementation=(
                     "Application handlers realize it, such as `cons-port:share_search`; the "
@@ -343,7 +354,7 @@ ROWS_BEFORE = dict(
                     "establishes an evaluator and no optimality."
                 ),
                 definition=_METHODIZED_STAGE,
-                related=("closed-form", "egm", "time-iteration"),
+                related=("closed-form", "egm", "euler-root"),
             ),
         ),
     )
@@ -660,33 +671,27 @@ ROWS_AFTER = dict(
                 related=("deterministic", "gauss-hermite"),
             ),
         ),
+        # the maximizing control of the declared objective, a choice among a
+        # finite set of alternatives included
         _method_type(
-            "max",
-            ("builder", ("operator", "argmax")),
-            text=EntryText(
-                meaning="The method selects maximizing controls and names no search rule.",
-                compatibility="The method stands at a builder or an `argmax` and takes no grid.",
-                example="policy.method : !max",
-                example_meaning="The policy is the maximizing control the handler selects.",
-                implementation=_NO_IMPLEMENTATION,
-                definition=_METHOD_TYPE,
-                related=("discrete-choice", "golden_section", "vfi"),
-            ),
-        ),
-        _method_type(
-            "discrete-choice",
+            "argmax",
             ("builder", ("operator", "argmax")),
             text=EntryText(
                 meaning=(
-                    "The method compares discrete alternatives to select the maximizing one and "
-                    "names no further rule."
+                    "The policy is the maximizing control of the declared objective, a choice "
+                    "among a finite set of alternatives included. The method names no search "
+                    "rule."
                 ),
-                compatibility="The method stands at a builder or an `argmax` and takes no grid.",
-                example="policy.method : !discrete_choice",
-                example_meaning="The policy selects the alternative of highest value.",
+                compatibility=(
+                    "The method stands at a builder or an `argmax` and takes no grid. A methods "
+                    "file may still write the former names `!max` and `!discrete_choice`, which "
+                    "read this row; the binding then warns and names `!argmax`."
+                ),
+                example="policy.method : !argmax",
+                example_meaning="The policy is the maximizing control the handler selects.",
                 implementation=_NO_IMPLEMENTATION,
                 definition=_METHOD_TYPE,
-                related=("max",),
+                related=("golden_section", "valuemax"),
             ),
         ),
         _method_type(
@@ -712,7 +717,7 @@ ROWS_AFTER = dict(
                 ),
                 implementation=_NO_IMPLEMENTATION,
                 definition=_METHOD_TYPE,
-                related=("scipy-bounded", "max"),
+                related=("scipy-bounded", "argmax"),
             ),
         ),
         _method_type(
@@ -731,7 +736,7 @@ ROWS_AFTER = dict(
                 ),
                 implementation=_NO_IMPLEMENTATION,
                 definition=_METHOD_TYPE,
-                related=("golden_section", "max"),
+                related=("golden_section", "argmax"),
             ),
         ),
         # a root finder on a grid of the states of the perch at which the
@@ -758,7 +763,7 @@ ROWS_AFTER = dict(
                 implementation=_NO_IMPLEMENTATION,
                 definition=_METHOD_TYPE,
                 type_parameters=(_GRID_STATES,),
-                related=("newton", "time-iteration"),
+                related=("newton", "euler-root"),
             ),
         ),
         _method_type(
@@ -826,6 +831,19 @@ ROWS_AFTER = dict(
 )
 
 
+# the former names of rows, each with the tag of the row that holds its
+# method; a methods file that writes a former name binds that row, with a
+# warning (`places.warn_of_former_names`)
+FORMER_NAMES = MappingProxyType(
+    {
+        "vfi": "valuemax",
+        "max": "argmax",
+        "discrete-choice": "argmax",
+        "time-iteration": "euler-root",
+    }
+)
+
+
 # the row of each representation family, by the family, built once for each
 # family that is equal to no family met before
 _FAMILY_ROWS = {}
@@ -856,12 +874,14 @@ def family_row(family):
 def fixed_row(word):
     """The row of `ROWS_BEFORE` or `ROWS_AFTER` for a method word as written,
     without its `!`, or with each underscore read as a hyphen, `gauss-hermite`
-    for `gauss_hermite`; None where neither holds it, and for a word
-    that is no string. A representation family's word names none of these
-    rows (`representations.register`)."""
+    for `gauss_hermite`, a former name read as the row of `FORMER_NAMES`;
+    None where neither holds it, and for a word that is no string. A
+    representation family's word names none of these rows
+    (`representations.register`)."""
     if not isinstance(word, str):
         return None
     for tag in (word, word.replace("_", "-")):
+        tag = FORMER_NAMES.get(tag, tag)
         row = ROWS_BEFORE.get(tag) or ROWS_AFTER.get(tag)
         if row is not None:
             return row

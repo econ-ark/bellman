@@ -35,6 +35,8 @@ An **operation symbol** names an operation in a [[signature]] and has a [[rank]]
 
 The symbol and its interpretation are distinct. A first-order signature can treat an operation solely as a symbol without introducing operator-valued data. This is a choice of signature, not a claim that a mathematical operator can never be a function or an element of a function space. In a specified category, a typed operation may be represented as a morphism.
 
+One operator can give rise to several [[task|tasks]]. For example, a solver may compute an expectation by evaluating a function at a finite set of points and summing the weighted values. These numerical tasks can vary while the expectation in the formal Bellman calculus term stays the same.
+
 ## Primitive and composite operations
 
 An operation is **primitive relative to a signature** when it is taken as a generator. It is **composite** when it is expressed using other operations. A whole builder can be primitive in a coarse signature and have a composite expansion in a finer one. Calling a transition-induced operation “induced” describes how its meaning is supplied; it does not by itself determine whether the chosen signature treats it as primitive.
