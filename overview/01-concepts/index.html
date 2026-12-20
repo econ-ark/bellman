@@ -1464,6 +1464,8 @@
       
         
       
+        
+      
     
     
     
@@ -1606,6 +1608,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2369,7 +2399,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5532,6 +5562,8 @@
       
         
       
+        
+      
     
     
     
@@ -7243,6 +7275,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8748,7 +8808,7 @@
 <h2 id="3-layers-of-meaning-and-computational-representation">3 Layers of meaning and computational representation<a class="headerlink" href="#3-layers-of-meaning-and-computational-representation" title="Permanent link">&para;</a></h2>
 <h3 id="31-specifying-a-stage">3.1 Specifying a stage<a class="headerlink" href="#31-specifying-a-stage" title="Permanent link">&para;</a></h3>
 <p>The semantic graph denotes the mathematical operations required to solve and simulate the model, and a numerical implementation must approximate them. Bellman-SYM lets you declare the numerical assumptions explicitly as <strong>methods</strong>, such as linear interpolation, Monte Carlo simulation and the endogenous grid method.<sup id="fnref:carroll"><a class="footnote-ref" href="#fn:carroll">1</a></sup> Because the theory of the stage is written first and the methods are declared separately, the same stage can be implemented in different toolkits and with different numerical approaches, and each implementation can be checked against the mathematical model that it approximates.</p>
-<p>Each method is declared in a methods file and attached to a place in the stage: to a whole block, as the endogenous grid method is attached to the policy block; to an operation inside a block, as a quadrature rule is attached to an expectation; or to a named function that is to be stored, as linear interpolation is. The numerical options of a method, such as the size of a grid, are its <strong>settings</strong>, whose values are supplied separately.</p>
+<p>Each method is declared in a methods file and attached to a task in the stage: to a whole block, as the endogenous grid method is attached to the policy block; to an operation inside a block, as a quadrature rule is attached to an expectation; or to a named function that is to be stored, as linear interpolation is. The numerical options of a method, such as the size of a grid, are its <strong>settings</strong>, whose values are supplied separately.</p>
 <p>Settings are distinct from the model's <strong>parameters</strong>, the exogenous inputs to its theoretical description. Parameter values are also supplied separately from the symbolic model, so that the theoretical model, its calibration and its numerical approximation remain distinct, each written in a file of its own:</p>
 <table>
 <thead>

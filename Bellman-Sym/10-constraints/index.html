@@ -1325,6 +1325,8 @@
       
         
       
+        
+      
     
     
     
@@ -1467,6 +1469,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2454,7 +2484,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5617,6 +5647,8 @@
       
         
       
+        
+      
     
     
     
@@ -7328,6 +7360,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8419,10 +8479,10 @@
 <p>A <strong>fixed bound</strong> does not depend on the state. A portfolio share lies in <span class="arithmatex">\([0,1]\)</span>; investment is nonnegative; a labor supply lies in <span class="arithmatex">\([0,1]\)</span>. Such a bound is the control's declared set, written in the signature of the block where the control is introduced, for example <code>ς : [0,1] @ !ctrl</code> or <code>i : ℝ₊ @ !ctrl</code>. Nothing further is written, because the set is the constraint. Declarations, roles such as <code>!ctrl</code> and annotations <code>:: [id=…]</code> are read as in <a href="../01-stage/">Stages</a> §2, <a href="../reference/symbols-conventions/">Symbol conventions</a> and <a href="../appendices/12-equation-parsing-rules/">Equation parsing rules</a> §1; <code>[&gt;]</code> marks a variable at the continuation <strong>perch</strong>, the node reached after the stage’s actions and shocks (<a href="../01-stage/">Stages</a> §1).</p>
 <p>A <strong>state-dependent bound</strong> is a feasibility correspondence, a function from states to sets, which the notation of the <a href="../../bellman-calculus/">Bellman calculus</a> writes <span class="arithmatex">\(\Gamma\)</span>. It is defined at the top of the file by a function definition whose body is a set rather than a formula, and it is named in the binder of the <strong>maximization statement</strong> of the <strong>policy block</strong>, the block of a stage that states how the control is chosen; the maximization statement names the control as a maximizer of its objective over its feasible set, and §4 states, for each spelling, whether it forms an operation. A statement marked <code>!doc</code> is a documentation line: it states a rule and forms no operation. A correspondence is not written as the type of a control: controls keep plain declared sets, and the loading software reads the feasible set from the maximization statement. It compares the feasible set with the control's declared set. Where it cannot show that the first lies within the second, it refuses nothing and records the condition <code>range-compatibility</code>, that the policy takes its values in the declared set. It leaves that condition undecided, also after parameterization. For the correspondence <code>Γ(x : ℝ₊₊) := [0, x]</code> and a control declared on <code>ℝ₊₊</code>, the card of the policy builder (§4) prints the condition under the heading <code>Conditions</code> as <code>𝑐∼(m_d) ∈ ℝ₊₊</code>. The loading software records the same condition where no point of the feasible set lies in the declared set. The author therefore writes a feasible set that lies within the control's declared set.</p>
 <p>In the maximization statement the binder introduces a bound variable, local to the statement, that ranges over the feasible set: <code>argmax_{cp : Γ(w, h)}</code> binds <code>cp</code> to <span class="arithmatex">\(\Gamma(w,h)\)</span>, the feasible set at the state <span class="arithmatex">\((w, h)\)</span> of §5.2, with the same colon that types a declaration. When the bound is fixed the bare binder suffices, <code>argmax_{i}(…)</code>, because the control's declared set is its feasible set.</p>
-<p>A feasibility correspondence may read a <a href="../01-stage/#31-values-sent-backward">continuation constant</a>, a value that the stage takes in at its continuation perch and that depends on no state. The buffer-stock stage, <code>applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl</code>, bounds saving below by the borrowing bound, minus minimum human wealth <code>-h_min[&gt;]</code>, and so gives consumption room up to resources <code>m</code> plus <code>h_min[&gt;]</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Γ_c(x : Xm) := {c : ℝ₊₊ | c &lt; x + h_min[&gt;]}   :: [id=feasible_consumption]
+<p>A feasibility correspondence may read a <a href="../01-stage/#31-values-sent-backward">continuation constant</a>, a value that the stage takes in at its continuation perch and that depends on no state. The buffer-stock stage with the natural borrowing constraint, <code>applications/buffer-stock/declaration/stages/natural/natural.bl</code>, bounds saving below by the borrowing bound, minus minimum human wealth <code>-h_min[&gt;]</code>, and so gives consumption room up to resources <code>m</code> plus <code>h_min[&gt;]</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>𝒞(x : Xm) := (0, x + h_min[&gt;])   :: [id=feasible, "consumption below resources plus h_min[&gt;]: a &gt; −h_min[&gt;]"]
 </code></pre></div>
-<p>Its policy block uses the binder <code>argmax_{cp : Γ_c(m)}</code> and lists <code>h_min[&gt;]</code> in its header. The constant may instead be an argument of the correspondence, <code>Γ_c(x : Xm, h : ℝ₊) := {c : ℝ₊₊ | c &lt; x + h}</code> with the binder <code>argmax_{cp : Γ_c(m, h_min[&gt;])}</code>, and the policy header lists it in the same way. The correspondence may read only variables known before the choice. A variable computed from the choice is refused in the feasible set under <a href="../reference/refusals/#policy-feasibility"><code>policy-feasibility</code></a>, even when the dependence passes through another equation.</p>
+<p>Its policy block uses the binder <code>argmax_{cp : 𝒞(m)}</code> and lists <code>h_min[&gt;]</code> in its header. The constant may instead be an argument of the correspondence, written as an interval or as a set comprehension, <code>𝒞(x : Xm, h : ℝ₊) := {c : ℝ₊₊ | c &lt; x + h}</code>, with the binder <code>argmax_{cp : 𝒞(m, h_min[&gt;])}</code>, and the policy header lists it in the same way. The correspondence may read only variables known before the choice. A variable computed from the choice is refused in the feasible set under <a href="../reference/refusals/#policy-feasibility"><code>policy-feasibility</code></a>, even when the dependence passes through another equation.</p>
 <p>The comparison in the body of a correspondence is the author's statement of the model. With <code>&lt;</code> the feasible set excludes its bound, and with <code>&lt;=</code> it includes the bound. The two sets differ only at the bound, and the difference can matter: over a set that excludes its bound, the objective may have no maximizer. The package reads both forms as written and does not check that a maximizer exists, so the author chooses the form under which the maximization problem of the model is well posed.</p>
 <p>A feasible set for a pair of jointly chosen controls may be a product:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Γ(z : ℝ₊) := [0, z] × ℝ₊
@@ -8508,7 +8568,7 @@ The statement <code>core</code> is an equality or an inequality; on an inequalit
 </details>
 <h2 id="4-three-spellings-of-one-condition">4 Three spellings of one condition<a class="headerlink" href="#4-three-spellings-of-one-condition" title="Permanent link">&para;</a></h2>
 <p>The <strong>endogenous grid method</strong> (Carroll 2006, §2.2) inverts the interior Euler equation on a grid of the continuation state, the state after the decision is taken (<a href="../../bellman-calculus/03-Stages%20and%20perches/">Stages and perches</a> §1). In the running example the continuation state is the saving <span class="arithmatex">\(a\)</span>, with declared set <code>Xa</code>, and the <strong>law of motion</strong> <span class="arithmatex">\(g_\succ\)</span>, the map from the decision state and the control to the continuation state, is <span class="arithmatex">\(a = m_d - c\)</span>. Inverting the interior Euler equation <span class="arithmatex">\(u'(c) = V_\succ'(a)\)</span> at each saving gives the <strong>candidate at each saving</strong>, written <code>c[&gt;]</code> in the policy block, <span class="arithmatex">\(c_\succ(a) = (u')^{-1}(V_\succ'(a))\)</span> (Carroll's equation 17), and the budget gives the <strong>cash on hand at each saving</strong>, which <code>m_d[&gt;]</code> denotes, <span class="arithmatex">\(m_{d\succ}(a) = a + c_\succ(a)\)</span> (his equation 18), written in the file by the <strong>grid line</strong> <code>m_d[&gt;] = a + c[&gt;]</code>; a card prints them <code>𝑐≻</code> and <code>𝑚_d≻</code>. The names <code>c[&gt;]</code> and <code>m_d[&gt;]</code> are <strong>auxiliary variables</strong>: a line of the block defines each of them, no header lists them and no declaration introduces them, and the package prints their role as <code>!aux</code> (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2). The candidate <code>c[&gt;]</code> is therefore not the control <code>c</code>. Where the candidate line has no clause, both are functions of the saving alone (<a href="../appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> R8); with the clause of §4.3 they are correspondences of the saving alone, <code>𝑐≻ : (a : Xa) ⇉ ℝ₊₊</code> and <code>𝑚_d≻ : (a : Xa) ⇉ Xm</code>, the double arrow marking a correspondence, each taking several values at zero saving; with the multiplier of §4.2 they are functions of the saving and the multiplier. Write <span class="arithmatex">\(\bar m = (u')^{-1}(V_\succ'(0))\)</span> for the interior value at zero saving. The <strong>image</strong> <span class="arithmatex">\(m_{d\succ}(X_a)\)</span> is the set of cash on hand that some saving reaches; under the hypotheses of <a href="../appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a> §4.5 it is <span class="arithmatex">\([\bar m, \infty)\)</span>.</p>
-<p>The policy block's lines are read into the <strong>policy builder</strong>, the operator the block denotes, whose printed <strong>card</strong> lists its operations under the heading <code>Operations</code>, one entry each: the entry's number and its key: the id of the line it realizes followed by its kind, as in <code>InvEuler:Aggregation</code>, or the kind alone, as in <code>Pullback</code> and <code>Evaluation</code>, for an operation that no line of the block forms; the functions it reads after <code>in:</code> and those it writes after <code>out:</code>; and its rule after <code>rule:</code>, with a note at the right margin: <code>on …</code> names the set on which the rule holds, and <code>at …</code> names the points at which a relation is read, as <code>at m_d = 𝑚_d≻(a), a ∈ Xa</code> for the identification. Under the heading <code>Source</code> the card gives the lines of the file its operations come from (<a href="../API/stage/05-piece/">A piece</a> §1). An operation of a policy builder is of one of five kinds, each a row of <a href="../reference/operations/">Operations</a>: a <a href="../reference/operations/#pullback">Pullback</a> composes a function with a map, such as a continuation function with the law of motion; an <a href="../reference/operations/#aggregation">Aggregation</a> applies a pointwise map, or holds the relation its line writes, with the unknown on both sides where the line puts it there; an <a href="../reference/operations/#expectation">Expectation</a> integrates over a shock; an <a href="../reference/operations/#argmax">Argmax</a> maximizes an objective over the feasible set; and the <a href="../reference/operations/#evaluation">Evaluation</a> is the identity into the declared set of functions for the policy, the place at which a numerical method stores its representation of the policy. The three spellings share the header of the policy block and its maximization statement. The second and the third mark that statement <code>!doc</code>, as below, so that it is a documentation line stating what their operations are meant to reach, which the operations neither confirm nor check; the first writes it without the mark, as the operation itself (§4.1):</p>
+<p>The policy block's lines are read into the <strong>policy builder</strong>, the operator the block denotes, whose printed <strong>card</strong> lists its operations under the heading <code>Operations</code>, one entry each: the entry's number and its key: the id of the line it realizes followed by its kind, as in <code>InvEuler:Aggregation</code>, or the kind alone, as in <code>Pullback</code> and <code>Evaluation</code>, for an operation that no line of the block forms; the functions it reads after <code>in:</code> and those it writes after <code>out:</code>; and its rule after <code>rule:</code>, with a note at the right margin: <code>on …</code> names the set on which the rule holds, and <code>at …</code> names the points at which a relation is read, as <code>at m_d = 𝑚_d≻(a), a ∈ Xa</code> for the identification. Under the heading <code>Source</code> the card gives the lines of the file its operations come from (<a href="../API/stage/05-piece/">A piece</a> §1). An operation of a policy builder is of one of five kinds, each a row of <a href="../reference/operations/">Operations</a>: a <a href="../reference/operations/#pullback">Pullback</a> composes a function with a map, such as a continuation function with the law of motion; an <a href="../reference/operations/#aggregation">Aggregation</a> applies a pointwise map, or holds the relation its line writes, with the unknown on both sides where the line puts it there; an <a href="../reference/operations/#expectation">Expectation</a> integrates over a shock; an <a href="../reference/operations/#argmax">Argmax</a> maximizes an objective over the feasible set; and the <a href="../reference/operations/#evaluation">Evaluation</a> is the identity into the declared set of functions for the policy, the task at which a numerical method stores its representation of the policy. The three spellings share the header of the policy block and its maximization statement. The second and the third mark that statement <code>!doc</code>, as below, so that it is a documentation line stating what their operations are meant to reach, which the operations neither confirm nor check; the first writes it without the mark, as the operation itself (§4.1):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>[id=policy, (V[&gt;] : [-inf, inf) @ !vlu) : !cntn -&gt; (c : ℝ₊₊ @ !ctrl) : !dcsn] {
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>    c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[&gt;])   :: [id=optimality, !doc]
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    …
@@ -8693,33 +8753,42 @@ c(m_d) = m_d \quad \text{for } 0 &lt; m_d \le \bar m, \qquad c\bigl(a + (u')^{-1
 <a id="__codelineno-17-32" name="__codelineno-17-32" href="#__codelineno-17-32"></a>Conditions
 <a id="__codelineno-17-33" name="__codelineno-17-33" href="#__codelineno-17-33"></a>  grid:Aggregation   𝑚_d≻(a) ∈ Xm
 <a id="__codelineno-17-34" name="__codelineno-17-34" href="#__codelineno-17-34"></a>  policy.optimality  ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
-<a id="__codelineno-17-35" name="__codelineno-17-35" href="#__codelineno-17-35"></a>  policy             egm-eligibility: the construction satisfies the declared
-<a id="__codelineno-17-36" name="__codelineno-17-36" href="#__codelineno-17-36"></a>                       line where the continuation value 𝑉≻ is concave and
-<a id="__codelineno-17-37" name="__codelineno-17-37" href="#__codelineno-17-37"></a>                       continuously differentiable above the savings bound,
-<a id="__codelineno-17-38" name="__codelineno-17-38" href="#__codelineno-17-38"></a>                       with a positive right derivative at the bound, finite
-<a id="__codelineno-17-39" name="__codelineno-17-39" href="#__codelineno-17-39"></a>                       or infinite; an infinite derivative gives zero
-<a id="__codelineno-17-40" name="__codelineno-17-40" href="#__codelineno-17-40"></a>                       consumption as the interpolation endpoint, outside a
-<a id="__codelineno-17-41" name="__codelineno-17-41" href="#__codelineno-17-41"></a>                       strictly positive consumption domain   [required]
-<a id="__codelineno-17-42" name="__codelineno-17-42" href="#__codelineno-17-42"></a>
-<a id="__codelineno-17-43" name="__codelineno-17-43" href="#__codelineno-17-43"></a>Method
-<a id="__codelineno-17-44" name="__codelineno-17-44" href="#__codelineno-17-44"></a>  !egm   !Cartesian(a=(a_min, a_max, n_a))   "cons-port:egm"            policy
-<a id="__codelineno-17-45" name="__codelineno-17-45" href="#__codelineno-17-45"></a>──────────────────────────────────────────────────────────────────────────────
-<a id="__codelineno-17-46" name="__codelineno-17-46" href="#__codelineno-17-46"></a>Source  cons.bl
-<a id="__codelineno-17-47" name="__codelineno-17-47" href="#__codelineno-17-47"></a>  30  c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[&gt;])  :: [id=optimality]
-<a id="__codelineno-17-48" name="__codelineno-17-48" href="#__codelineno-17-48"></a>
-<a id="__codelineno-17-49" name="__codelineno-17-49" href="#__codelineno-17-49"></a>Source  methods.bl
-<a id="__codelineno-17-50" name="__codelineno-17-50" href="#__codelineno-17-50"></a>  29  c[&gt;]   &lt;= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;]) ⟂ a &gt;= 0          :: [id=InvEuler]
-<a id="__codelineno-17-51" name="__codelineno-17-51" href="#__codelineno-17-51"></a>  30  m_d[&gt;] = a + c[&gt;]                            :: [id=grid]
-<a id="__codelineno-17-52" name="__codelineno-17-52" href="#__codelineno-17-52"></a>  31  c      = c[&gt;]                                :: [id=identification]
-<a id="__codelineno-17-53" name="__codelineno-17-53" href="#__codelineno-17-53"></a>
-<a id="__codelineno-17-54" name="__codelineno-17-54" href="#__codelineno-17-54"></a>Definitions referenced
-<a id="__codelineno-17-55" name="__codelineno-17-55" href="#__codelineno-17-55"></a>  Xm     cons:set:Xm
-<a id="__codelineno-17-56" name="__codelineno-17-56" href="#__codelineno-17-56"></a>  Xa     cons:set:Xa
-<a id="__codelineno-17-57" name="__codelineno-17-57" href="#__codelineno-17-57"></a>  𝑢      cons:function:𝑢
-<a id="__codelineno-17-58" name="__codelineno-17-58" href="#__codelineno-17-58"></a>  Γ      cons:correspondence:Γ
-<a id="__codelineno-17-59" name="__codelineno-17-59" href="#__codelineno-17-59"></a>  𝑑𝑢𝑖𝑛𝑣  cons:function:𝑑𝑢𝑖𝑛𝑣  methods.bl:19
-<a id="__codelineno-17-60" name="__codelineno-17-60" href="#__codelineno-17-60"></a>  𝑔≻     cons:g:dcsn_to_cntn
-<a id="__codelineno-17-61" name="__codelineno-17-61" href="#__codelineno-17-61"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<a id="__codelineno-17-35" name="__codelineno-17-35" href="#__codelineno-17-35"></a>  policy             euler-eligibility: the method's equations give the
+<a id="__codelineno-17-36" name="__codelineno-17-36" href="#__codelineno-17-36"></a>                       maximizer of the declared line where the declared
+<a id="__codelineno-17-37" name="__codelineno-17-37" href="#__codelineno-17-37"></a>                       objective is concave and continuously differentiable in
+<a id="__codelineno-17-38" name="__codelineno-17-38" href="#__codelineno-17-38"></a>                       the control inside the set from which the control is
+<a id="__codelineno-17-39" name="__codelineno-17-39" href="#__codelineno-17-39"></a>                       chosen; at a bound of that set the method's equation
+<a id="__codelineno-17-40" name="__codelineno-17-40" href="#__codelineno-17-40"></a>                       holds only with its complementarity condition; in a
+<a id="__codelineno-17-41" name="__codelineno-17-41" href="#__codelineno-17-41"></a>                       consumption and saving stage this is so where the
+<a id="__codelineno-17-42" name="__codelineno-17-42" href="#__codelineno-17-42"></a>                       continuation value 𝑉≻ is concave and continuously
+<a id="__codelineno-17-43" name="__codelineno-17-43" href="#__codelineno-17-43"></a>                       differentiable above the savings bound, with a positive
+<a id="__codelineno-17-44" name="__codelineno-17-44" href="#__codelineno-17-44"></a>                       right derivative at the bound, finite or infinite;
+<a id="__codelineno-17-45" name="__codelineno-17-45" href="#__codelineno-17-45"></a>                       where that derivative is infinite, consumption tends to
+<a id="__codelineno-17-46" name="__codelineno-17-46" href="#__codelineno-17-46"></a>                       zero at the bound, a point outside a strictly positive
+<a id="__codelineno-17-47" name="__codelineno-17-47" href="#__codelineno-17-47"></a>                       consumption domain; where it is finite, the constraint
+<a id="__codelineno-17-48" name="__codelineno-17-48" href="#__codelineno-17-48"></a>                       binds below some level of resources, and the method's
+<a id="__codelineno-17-49" name="__codelineno-17-49" href="#__codelineno-17-49"></a>                       equation holds there only with its complementarity
+<a id="__codelineno-17-50" name="__codelineno-17-50" href="#__codelineno-17-50"></a>                       condition   [required]
+<a id="__codelineno-17-51" name="__codelineno-17-51" href="#__codelineno-17-51"></a>
+<a id="__codelineno-17-52" name="__codelineno-17-52" href="#__codelineno-17-52"></a>Method
+<a id="__codelineno-17-53" name="__codelineno-17-53" href="#__codelineno-17-53"></a>  !egm   !Cartesian(a=(a_min, a_max, n_a))   "cons-port:egm"            policy
+<a id="__codelineno-17-54" name="__codelineno-17-54" href="#__codelineno-17-54"></a>──────────────────────────────────────────────────────────────────────────────
+<a id="__codelineno-17-55" name="__codelineno-17-55" href="#__codelineno-17-55"></a>Source  cons.bl
+<a id="__codelineno-17-56" name="__codelineno-17-56" href="#__codelineno-17-56"></a>  30  c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[&gt;])  :: [id=optimality]
+<a id="__codelineno-17-57" name="__codelineno-17-57" href="#__codelineno-17-57"></a>
+<a id="__codelineno-17-58" name="__codelineno-17-58" href="#__codelineno-17-58"></a>Source  methods.bl
+<a id="__codelineno-17-59" name="__codelineno-17-59" href="#__codelineno-17-59"></a>  29  c[&gt;]   &lt;= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;]) ⟂ a &gt;= 0          :: [id=InvEuler]
+<a id="__codelineno-17-60" name="__codelineno-17-60" href="#__codelineno-17-60"></a>  30  m_d[&gt;] = a + c[&gt;]                            :: [id=grid]
+<a id="__codelineno-17-61" name="__codelineno-17-61" href="#__codelineno-17-61"></a>  31  c      = c[&gt;]                                :: [id=identification]
+<a id="__codelineno-17-62" name="__codelineno-17-62" href="#__codelineno-17-62"></a>
+<a id="__codelineno-17-63" name="__codelineno-17-63" href="#__codelineno-17-63"></a>Definitions referenced
+<a id="__codelineno-17-64" name="__codelineno-17-64" href="#__codelineno-17-64"></a>  Xm     cons:set:Xm
+<a id="__codelineno-17-65" name="__codelineno-17-65" href="#__codelineno-17-65"></a>  Xa     cons:set:Xa
+<a id="__codelineno-17-66" name="__codelineno-17-66" href="#__codelineno-17-66"></a>  𝑢      cons:function:𝑢
+<a id="__codelineno-17-67" name="__codelineno-17-67" href="#__codelineno-17-67"></a>  Γ      cons:correspondence:Γ
+<a id="__codelineno-17-68" name="__codelineno-17-68" href="#__codelineno-17-68"></a>  𝑑𝑢𝑖𝑛𝑣  cons:function:𝑑𝑢𝑖𝑛𝑣  methods.bl:19
+<a id="__codelineno-17-69" name="__codelineno-17-69" href="#__codelineno-17-69"></a>  𝑔≻     cons:g:dcsn_to_cntn
+<a id="__codelineno-17-70" name="__codelineno-17-70" href="#__codelineno-17-70"></a>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 </code></pre></div>
 <p>The card writes each rule at the saving. The maximization stays in the block as a documentation line, printed under <code>Declared</code>, and its condition stands under <code>Conditions</code> with the label <code>policy.optimality</code>: the objective <code>𝑢(cp) + V[&gt;]</code> is defined, since utility is not infinite where the continuation value is minus infinity. Three answers beside the card show the correspondences. The card of the first entry, <code>cons.dcsn.builder.policy["InvEuler:Aggregation"].math</code>, gives its output as <code>𝑐≻ : (a : Xa) ⇉ ℝ₊₊</code>, and the card of the second gives <code>𝑚_d≻ : (a : Xa) ⇉ Xm</code>. The query <code>signature()</code>, which answers an operation's inputs and outputs with their sets, gives as the output of the identification the set of policies <span class="arithmatex">\(f\)</span> with <span class="arithmatex">\(f(a + x) = x\)</span> for every saving <span class="arithmatex">\(a\)</span> and every value <span class="arithmatex">\(x\)</span> admitted there, the relation over the pairs each saving admits. The loading software checks the second line, the grid line, against the law of motion: it solves <span class="arithmatex">\(a = m_d - c\)</span> for the decision coordinate, <span class="arithmatex">\(m_d = a + c\)</span>, puts the candidate in place of the control, and compares the result with the line. A line that does not agree, such as <code>m_d[&gt;] = a + 2*c[&gt;]</code>, is refused under the rule <code>grid-line-consistency</code>, and the refusal names the line as written and the law solved for the coordinate.</p>
 <p><strong>Without the clause</strong> the candidate line is read as the equality selection, <span class="arithmatex">\(c_\succ(a) = (u')^{-1}(V_\succ'(a))\)</span> at every saving, the part of the relation of §2 with <span class="arithmatex">\(\mu = 0\)</span>, and is no spelling of the Kuhn–Tucker condition. The identification then states the policy on the image <span class="arithmatex">\(m_{d\succ}(X_a)\)</span>; below it, where the constraint binds, it states nothing.</p>

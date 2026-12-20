@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1465,6 +1467,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2228,7 +2258,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5617,6 +5647,8 @@
       
         
       
+        
+      
     
     
     
@@ -7328,6 +7360,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8438,7 +8498,7 @@
 <a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>}
 </code></pre></div>
 <p>Here <code>a</code>, <code>a_d</code>, and <code>a[&gt;]</code> are assets at three information contexts. The transition equations state that their values agree in this stage. The stage writes no derivative line: its two backward lines are a scaling and an identity of the value, whose state passes unchanged, so the derivative of the value passes through them, and a stage before this one that reads <code>D_{a}V[&gt;]</code> of its continuation receives the derivative of the discounted value. No letters of a name establish a derivative; the derivative of a value is read by the term <code>D_{a}V[&gt;]</code>, which applies the operator <code>D</code> to the declared value in the named coordinate (§4).</p>
-<p>The block identifier <code>cntn_to_dcsn</code> provides an address. Renaming it changes references such as the path of a place in a methods file, but does not change multiplication by <code>β</code>. In a model with a separate discounting stage, do not insert a second discount factor into the beta-free consumption equations.</p>
+<p>The block identifier <code>cntn_to_dcsn</code> provides an address. Renaming it changes references such as the path of a task in a methods file, but does not change multiplication by <code>β</code>. In a model with a separate discounting stage, do not insert a second discount factor into the beta-free consumption equations.</p>
 <p><a id="2-fields-functions-and-spaces"></a></p>
 <h2 id="2-variables-functions-and-spaces">2 Variables, functions, and spaces<a class="headerlink" href="#2-variables-functions-and-spaces" title="Permanent link">&para;</a></h2>
 <p>A <strong>variable</strong> is a state, a control, a value, a <a href="../../10-constraints/">multiplier</a> or an auxiliary variable at a perch, or a shock on a transition. An <strong>auxiliary variable</strong> is a name that an equation of a block defines, that no block header lists and that no declaration introduces, such as the candidate <code>c[&gt;]</code> that the lines of the endogenous grid method define; the package prints its role as <code>!aux</code>, and the candidate is not the control <code>c</code> (<a href="../../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2). A <strong>representing function</strong> gives the value of a variable at its stated coordinates. A variable’s declared set describes the values it may take.</p>
@@ -8547,7 +8607,7 @@
 <p>Expectation and maximization subscripts bind their integration and choice variables. The derivative subscript selects a declared formal argument of the function, or a state coordinate of the perch at which a value is read; it does not create a new local stage variable. An ordinary underscore is part of a name. Thus <code>E_{θ}(V[&gt;])</code> specifies integration over a shock, while <code>μ_θ</code> is simply a chosen parameter name. The operation forms are listed in <a href="../forms/">Expression forms</a>.</p>
 <h2 id="5-equations-and-nodes">5 Equations and nodes<a class="headerlink" href="#5-equations-and-nodes" title="Permanent link">&para;</a></h2>
 <p>A <strong>block</strong> is an authored typed header and body. Its identifier provides an address, and its header and statements declare the variables and equations. A <strong>builder</strong> is the operator a block denotes. Within a block, <code>!node</code> marks a line as an authored node, a computation kept as a unit of its own that a method can address; in a backward block it forms a <a href="../../../wiki/sub_builder/">sub-builder</a> of the block's builder. An expectation nested inside an equation remains a mathematical operation whether or not its containing statement is marked.</p>
-<p>Conventional labels such as <code>value</code>, <code>marginal</code>, <code>InvEuler</code>, and <code>cons_choice</code> can make a file readable. They do not select mathematical rules. Likewise, calling a block <code>policy</code> does not insert optimization. A methods file can type a method at an operator occurrence of a line with an id, which needs no <code>!node</code>; <a href="../../04-methodization/">Methodization</a> §2 lists the places a methods file names.</p>
+<p>Conventional labels such as <code>value</code>, <code>marginal</code>, <code>InvEuler</code>, and <code>cons_choice</code> can make a file readable. They do not select mathematical rules. Likewise, calling a block <code>policy</code> does not insert optimization. A methods file can type a method at an operator occurrence of a line with an id, which needs no <code>!node</code>; <a href="../../04-methodization/">Methodization</a> §2 lists the tasks a methods file names.</p>
 <p>An unmarked explicit intermediate equation may be substituted while preserving all outputs and dependencies. An implicit equation instead defines a relation. For candidate state coordinates <span class="arithmatex">\(H(s)\)</span> and controls <span class="arithmatex">\(U(s)\)</span> indexed by <span class="arithmatex">\(s\)</span>, the pairs <span class="arithmatex">\((H(s),U(s))\)</span> define one control on the image of <span class="arithmatex">\(H\)</span> exactly when equal coordinates imply equal controls. Measurability, coverage of the intended state domain, and optimality remain separate conditions. <a href="../../appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a> applies this distinction to the endogenous grid method.</p>
 <h2 id="6-branches-and-collections">6 Branches and collections<a class="headerlink" href="#6-branches-and-collections" title="Permanent link">&para;</a></h2>
 <p>For a finite nonempty set of alternatives, a branch can have its own state coordinates and continuation value. A branch state can be described as a pair <span class="arithmatex">\((j,x_j)\)</span>, where <span class="arithmatex">\(j\)</span> labels an alternative and <span class="arithmatex">\(x_j\)</span> belongs to its state domain. When the domains differ, retaining the label is necessary to interpret the coordinates. When every alternative shares a domain <span class="arithmatex">\(X\)</span>, these pairs belong to the product of the alternative set and <span class="arithmatex">\(X\)</span>.</p>

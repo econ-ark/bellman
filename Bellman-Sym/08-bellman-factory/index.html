@@ -1325,6 +1325,8 @@
       
         
       
+        
+      
     
     
     
@@ -1467,6 +1469,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2443,7 +2473,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5606,6 +5636,8 @@
       
         
       
+        
+      
     
     
     
@@ -7317,6 +7349,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8699,7 +8759,7 @@ its stage variables and supplies both income tables as stage parameters.</p>
 </code></pre></div>
 <p><a id="5-what-each-call-prints"></a></p>
 <h2 id="5-printed-results">5 Printed results<a class="headerlink" href="#5-printed-results" title="Permanent link">&para;</a></h2>
-<p>The names <code>registry</code>, <code>recipe</code>, <code>syntactic</code>, <code>three</code>, <code>elaborated</code> and <code>model</code> are those of §§3 and 4. The record of the adjuster at the terminal period holds the stage's origin, its three merged mappings and its provenance. The settings mapping has thirty-nine entries, of which six are printed. The record's own <code>methods</code> list holds the additions the recipe names, each as its text with its origin, since the elaborator reads them with the stage text; the methods are printed here as the methodized stage prints them, by place, with the word, the grid and the handler typed there:</p>
+<p>The names <code>registry</code>, <code>recipe</code>, <code>syntactic</code>, <code>three</code>, <code>elaborated</code> and <code>model</code> are those of §§3 and 4. The record of the adjuster at the terminal period holds the stage's origin, its three merged mappings and its provenance. The settings mapping has thirty-nine entries, of which six are printed. The record's own <code>methods</code> list holds the additions the recipe names, each as its text with its origin, since the elaborator reads them with the stage text; the methods are printed here as the methodized stage prints them, by task, with the word, the grid and the handler typed there:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">record</span> <span class="o">=</span> <span class="n">syntactic</span><span class="p">[</span><span class="s2">"periods"</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">"stages"</span><span class="p">][</span><span class="s2">"adjuster_cons"</span><span class="p">]</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">record</span><span class="p">[</span><span class="s2">"stage"</span><span class="p">][</span><span class="s2">"origin"</span><span class="p">])</span>
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"calibration:"</span><span class="p">,</span> <span class="n">record</span><span class="p">[</span><span class="s2">"calibration"</span><span class="p">])</span>
@@ -8729,7 +8789,7 @@ its stage variables and supplies both income tables as stage parameters.</p>
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>                  'source': 'calibration/durables'},
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>                 {'bound': False, 'names': [], 'slot': 'fill'}],
 <a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a> 'methods': [{'path': 'applications/durables/declaration/stages/adjuster_cons/methods.bl',
-<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>              'sha256': 'cb4c676cead1439666ab6b0869b654d099883c43b2539f4e16d7ee3c35a6a9c3',
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>              'sha256': '0d5a4c37ec00b479b9b776a1ffbb510b02d001b25f8a7cfc64879421cb734d59',
 <a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>              'source': 'stages/adjuster_cons/methods.bl'},
 <a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>             {'path': 'applications/durables/declaration/stages/adjuster_cons/methods.interpolation.bl',
 <a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>              'sha256': 'e561e8c7cbc1194ac874866a83a7a4903d9ff2318f25d303579ade0d553f8bb3',
@@ -8772,7 +8832,7 @@ its stage variables and supplies both income tables as stage parameters.</p>
 <a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>configure_trellis: bound 7, copied 0; the adjuster is now ElaboratedStage('adjuster_cons', specified)
 <a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>calibrate_trellis again: bound 0, copied 7
 </code></pre></div>
-<p>After the three trellis verbs, <code>par</code> shows each parameter's value, <code>methods</code> the method bound at each place, and the bequest of the terminal period, a stage like the others, shows its seven values:</p>
+<p>After the three trellis verbs, <code>par</code> shows each parameter's value, <code>methods</code> the method bound at each task, and the bequest of the terminal period, a stage like the others, shows its seven values:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">adjuster</span> <span class="o">=</span> <span class="n">model</span><span class="p">[</span><span class="s2">"periods"</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">"stages"</span><span class="p">][</span><span class="s2">"adjuster_cons"</span><span class="p">]</span>
 <a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">adjuster</span><span class="o">.</span><span class="n">par</span><span class="p">)</span>
 <a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="nb">print</span><span class="p">()</span>
@@ -8822,7 +8882,7 @@ its stage variables and supplies both income tables as stage parameters.</p>
 <a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>  'source': 'calibration/durables'},
 <a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a> {'bound': True, 'names': ('β',), 'slot': 'fill'}]
 </code></pre></div>
-<p>A change of methods names other files in a stage's methods list (§3.3). The adjuster's folder holds an alternative addition, <code>methods.adjuster_method.bl</code>, the nested method of the paper: value function iteration, <a href="../reference/methods/#vfi"><code>!vfi</code></a>, with the routine of the replication code as its handler, on the adjuster's backward decision builder <code>cntn_to_dcsn</code>. It replaces <code>methods.interpolation.bl</code> in the recipe. The whole builder's handler then covers the value and its derivative. The methods files of a record are read with the stage text when the occurrence is constructed, so the change is a change of construction: <code>elaborate_trellis(chosen, model)</code> constructs the adjuster's stage occurrences anew, every period's, and takes the keeper's and the bequest's from the trellis given, and the verbs then bind the values and the settings the records hold; <code>methodize_trellis</code> on a trellis whose records name other methods files than its occurrences were constructed with refuses them under <code>record-shape</code>, since no verb binds a selection. A second recipe would write <code>methods: {all: [stages/adjuster_cons/methods.bl, stages/adjuster_cons/methods.adjuster_method.bl]}</code> in the adjuster's entry; the registry holds none, so the listing makes the same change in the syntactic trellis, where every adjustment is made (§1), by changing the second file in the adjuster's methods list at each period:</p>
+<p>A change of methods names other files in a stage's methods list (§3.3). The adjuster's folder holds an alternative addition, <code>methods.adjuster_method.bl</code>, the nested method of the paper, which the paper calls value function iteration: <a href="../reference/methods/#valuemax"><code>!valuemax</code></a>, with the routine of the replication code as its handler, on the adjuster's backward decision builder <code>cntn_to_dcsn</code>. It replaces <code>methods.interpolation.bl</code> in the recipe. The whole builder's handler then covers the value and its derivative. The methods files of a record are read with the stage text when the occurrence is constructed, so the change is a change of construction: <code>elaborate_trellis(chosen, model)</code> constructs the adjuster's stage occurrences anew, every period's, and takes the keeper's and the bequest's from the trellis given, and the verbs then bind the values and the settings the records hold; <code>methodize_trellis</code> on a trellis whose records name other methods files than its occurrences were constructed with refuses them under <code>record-shape</code>, since no verb binds a selection. A second recipe would write <code>methods: {all: [stages/adjuster_cons/methods.bl, stages/adjuster_cons/methods.adjuster_method.bl]}</code> in the adjuster's entry; the registry holds none, so the listing makes the same change in the syntactic trellis, where every adjustment is made (§1), by changing the second file in the adjuster's methods list at each period:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>
 <a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="n">second</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">registry</span><span class="si">}</span><span class="s2">/stages/adjuster_cons/methods.adjuster_method.bl"</span>
@@ -8835,9 +8895,9 @@ its stage variables and supplies both income tables as stage parameters.</p>
 <a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">switched</span><span class="p">[</span><span class="s2">"periods"</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s2">"stages"</span><span class="p">][</span><span class="s2">"adjuster_cons"</span><span class="p">]</span><span class="o">.</span><span class="n">methods</span><span class="p">[</span><span class="s2">"cntn_to_dcsn"</span><span class="p">])</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>[(0, 'adjuster_cons'), (1, 'adjuster_cons'), (2, 'adjuster_cons')]
-<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>!vfi   "fues-durables:make_adjuster_vfi"
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>!valuemax   "fues-durables:make_adjuster_vfi"
 </code></pre></div>
-<p><code>changed_positions(model, switched)</code> names the adjuster's positions and no other, and the adjuster's decision builder now carries <code>!vfi</code> with its handler beside the endogenous grid method on its policy builder.</p>
+<p><code>changed_positions(model, switched)</code> names the adjuster's positions and no other, and the adjuster's decision builder now carries <code>!valuemax</code> with its handler beside the endogenous grid method on its policy builder.</p>
 <p>A fill key that no receiving stage declares and no <code>registry</code> block admits is refused under the rule <code>fill-names-nothing</code>. The refusal names the slot, the key, the receiving stages with the names they declare, and what may be written; here <code>beta</code> is written for β. This listing prints the rule alone, so its result remains short:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="k">try</span><span class="p">:</span>
 <a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>    <span class="n">load_recipe</span><span class="p">(</span><span class="n">registry</span><span class="p">,</span> <span class="n">recipe</span><span class="p">,</span> <span class="n">fill</span><span class="o">=</span><span class="p">{</span><span class="s2">"calibration"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"beta"</span><span class="p">:</span> <span class="mf">0.93</span><span class="p">}})</span>

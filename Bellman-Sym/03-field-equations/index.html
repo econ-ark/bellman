@@ -1325,6 +1325,8 @@
       
         
       
+        
+      
     
     
     
@@ -1569,6 +1571,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2332,7 +2362,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5495,6 +5525,8 @@
       
         
       
+        
+      
     
     
     
@@ -7206,6 +7238,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8252,7 +8312,7 @@ u'(m_d)\geq H'_+(0).
 <p>In §1's <code>dcsn_to_cntn</code> block, replace the savings equation by:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>a = m_d - c    :: [id=savings, !node]
 </code></pre></div>
-<p>The <code>!node</code> requests a <strong>computation boundary</strong>, a statement to inspect or realize as a unit. The mark names the savings computation <code>dcsn_to_cntn.savings</code>. The stage lists that node and its evaluation in <code>stage.places()</code>. An unmarked intermediate expression is substituted into the statements that use it and has no separate existence to which a method could attach. Savings remains the output of the budget equation. The forward builder pushes the measure through the law of motion, with the subtraction retained in that law. <a href="../04-methodization/">Methodization</a> describes the methods a place accepts.</p>
+<p>The <code>!node</code> requests a <strong>computation boundary</strong>, a statement to inspect or realize as a unit. The mark names the savings computation <code>dcsn_to_cntn.savings</code>. The stage lists that node and its evaluation in <code>stage.tasks()</code>. An unmarked intermediate expression is substituted into the statements that use it and has no separate existence to which a method could attach. Savings remains the output of the budget equation. The forward builder pushes the measure through the law of motion, with the subtraction retained in that law. <a href="../04-methodization/">Methodization</a> describes the methods a task accepts.</p>
 <p>A statement marked <code>!doc</code> contributes documentation and no defining equation: no operation reads it. Removing an equation this way can change the model or leave an output undefined. In the methodized stage of §1, each line of the stage file that a solution method's lines replace stays in its block as such a documentation line (<a href="../../bellman-calculus/06-Methods/">Methods</a> §9). Use the two marks separately: their combined meaning is not specified. An <code>id</code> without either mark supplies an address and changes neither the equation nor its mathematical status.</p>
 <h2 id="5-expectations">5 Expectations<a class="headerlink" href="#5-expectations" title="Permanent link">&para;</a></h2>
 <p>The separate consumption stage has no shock because resources are already observed. In <a href="../01-stage/#4-a-complete-stage-file">the income-and-consumption stage</a>, the backward equation <code>V[&lt;] = E_{y}(V)</code> instead integrates decision value over income, conditional on arrival information. The income law is explicitly conditional and constant given earlier information; the expected value must be integrable. Income affects value through resources, so that dependence remains after the transition is substituted.</p>

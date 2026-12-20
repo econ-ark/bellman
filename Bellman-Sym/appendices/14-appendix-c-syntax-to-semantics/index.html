@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1465,6 +1467,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2228,7 +2258,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5888,6 +5918,8 @@
       
         
       
+        
+      
     
     
     
@@ -7579,6 +7611,34 @@
     
   
     Syntax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
   
 
     
@@ -9350,7 +9410,7 @@ conventions of spelling: they say how the language reads the perch type of a
 listing, <code>!arvl</code>, <code>!dcsn</code> or <code>!cntn</code>, and the perch type places the listing
 (<a href="../../../bellman-calculus/APPX-D-KINDS-AND-SORTS/#5-variables-and-the-objects-of-a-stage">Kinds and sorts §5</a>, Step 2).
 Sets written for the
-same name at several places are intersected as described in §2.4. Where one
+same name at several tasks are intersected as described in §2.4. Where one
 block writes a variable and another reads it, the set written must lie in the
 set read (§2.4).</p>
 <p>The second line of the block is a <strong>derivative line</strong>: its left side is the
@@ -9409,7 +9469,7 @@ reading block declares the narrower set, and the stage is refused under
 <code>set-mismatch</code>. The package does not yet check the inclusion where it
 cannot decide it, as with an endpoint that names a parameter, or where the
 control stands on the left side of a line marked <code>!doc</code> (§5.3). A variable declared on a set
-with category codes (§2.1) is declared on that set at every place that
+with category codes (§2.1) is declared on that set at every task that
 writes a set for it, and another set at one of them is refused under
 <code>category-codes</code>.</p>
 <p>Two assertions that cannot both hold, such as two perches for one variable
@@ -10036,7 +10096,7 @@ the choice of level is the methods file's, and it does not change what the
 block denotes. Every mathematical operation remains present at its appropriate detail,
 including within an unmarked equation. Only <code>!node</code> creates a separately
 authored node; a method's convenience does not create a
-new authored equation or place.</p>
+new authored equation or task.</p>
 <p><strong>The result of an occurrence.</strong> An occurrence of an operation inside an
 unmarked equation, <code>E_{η}(V[&gt;])</code> in the line <code>V = 𝑢(c) + E_{η}(V[&gt;])</code> of a
 backward block whose header lists the control <code>c</code>, receives a function of the arguments the
@@ -10149,7 +10209,7 @@ way: it uses the ordinary limit of difference quotients, and it records no
 differentiability condition at a line that reads a derivative
 (§5.3). <code>stage.obligations()</code> lists differentiability only for a derivative
 line, under <code>marginal-reading</code>, and for a policy builder under the
-endogenous grid method, under <code>egm-eligibility</code>. A derivative line (§2.2), <code>D_{w}V = 𝑑𝑢(c)</code> in the
+endogenous grid method, under <code>euler-eligibility</code>. A derivative line (§2.2), <code>D_{w}V = 𝑑𝑢(c)</code> in the
 value builder's block of the stage file, or the same line in the block of
 the methods file that names the builder's block by its id,
 <code>[id=cntn_to_dcsn]</code>, states the derivative of the value the builder
@@ -10191,7 +10251,8 @@ before methodization, keeps the maximization as the operation of its policy
 builder (<a href="../../../bellman-calculus/06-Methods/">Methods</a> §9).
 The rows reach it only under a condition that the stage records and nothing
 checks, listed by <code>stage.obligations()</code> under the method table's name for
-it. The condition <code>egm-eligibility</code> requires the continuation value function
+it. In a consumption and saving stage such as this one, the condition
+<code>euler-eligibility</code> requires the continuation value function
 <span class="arithmatex">\(v_\succ\)</span> to be concave and continuously differentiable above the savings limit. The positive marginal value
 as savings approach the limit from above may be finite or infinite.
 With a finite limit, the complementarity condition in §4.5 can imply a
@@ -10199,7 +10260,7 @@ range of resources over which consumption equals resources. With infinite
 marginal value and CRRA utility, candidate consumption tends to zero at
 the limit (§4.6). The package
 does not yet record such a condition for another solution method: under
-<code>!time_iteration</code> or <code>!explicit</code> the method's lines stand in place of the
+<code>!euler_root</code> or <code>!explicit</code> the method's lines stand in place of the
 maximization, and <code>stage.obligations()</code> lists no condition under which they
 compute its policy (§5.3).</p>
 <p><strong>Derivative lines of the methods file.</strong> Where the stage file writes no
@@ -10357,12 +10418,12 @@ undetermined.</p>
 builder, an Aggregation whose rule holds the relation with the system's
 unknowns on both sides, reached by one <code>solve</code> occurrence at its first
 statement that holds the system's unknowns, so that a method attached to the
-policy block addresses the system as one place. The package does not yet
+policy block addresses the system as one task. The package does not yet
 record this occurrence on every system (§5.3). On the first-order condition
-<code>𝑑𝑢(c) = D_{a}V[&gt;] ⟂ m_d - c &gt;= 0</code>, the example of this paragraph, no place
-<code>policy.solve</code> exists, a root finder has no place at which to be typed, and
+<code>𝑑𝑢(c) = D_{a}V[&gt;] ⟂ m_d - c &gt;= 0</code>, the example of this paragraph, no task
+<code>policy.solve</code> exists, a root finder has no task at which to be typed, and
 a solution method is typed at the policy builder, as
-<code>policy.method : !time_iteration</code> is. The rule of
+<code>policy.method : !euler_root</code> is. The rule of
 the operation is the conjunction, over the system's statements, of each
 statement read at the decision state <span class="arithmatex">\(x\)</span>: every function at the coordinates
 of its own perch, every continuation coordinate replaced by the matching
@@ -11198,7 +11259,7 @@ nonincreasing, <span class="arithmatex">\(\mathit{dv}_\succ(0)\)</span> being th
    written in a stage file, it is stated here, on this page, and the stage
    records no condition for it. Where the endogenous grid method is typed
    on the policy builder, <code>stage.obligations()</code> lists the condition
-   <code>egm-eligibility</code> (R8) as an unchecked condition. Hypothesis (H2)
+   <code>euler-eligibility</code> (R8) as an unchecked condition. Hypothesis (H2)
    here specializes that condition to a finite positive derivative at zero.</li>
 <li>The inequality statement without its clause agrees with <span class="arithmatex">\(\pi^\ast\)</span> on
    <span class="arithmatex">\(\varphi(\mathbb R_+) = [\bar w, \infty)\)</span>, the image of its grid, and
@@ -11254,7 +11315,7 @@ names of the aliases.</p>
 complementarity condition, <span class="arithmatex">\(\pi(w)=w\)</span> for <span class="arithmatex">\(0&lt;w\leq f(0)\)</span>.
 The interior Euler equation alone omits this segment. In the
 <a href="../../../examples/buffer-stock/buffer_stock/#natural-borrowing-constraint">normalized buffer-stock model</a>,
-the stationary borrowing limit is zero and marginal continuation value
+at its baseline calibration, the stationary borrowing limit is zero and marginal continuation value
 tends to infinity as saving falls to zero. The candidate consumption and
 its implied resources both tend to zero. For every positive resource level
 the optimal saving is strictly positive.</p>
@@ -11262,10 +11323,11 @@ the optimal saving is strictly positive.</p>
 endogenous grid method computes <span class="arithmatex">\((\varphi(a_j),f(a_j))\)</span>
 (<a href="https://doi.org/10.1016/j.econlet.2005.09.013">Carroll 2006</a>, §2.2).
 Interpolation approximates the policy between these points. Evaluation
-outside their range requires an additional rule. In the buffer-stock
-application the default savings grid begins above zero. The methods file
-specifies interpolation at <code>policy.evaluate</code> and gives no rule below the
-first implied resource level. The limiting pair <span class="arithmatex">\((0,0)\)</span> is a possible
+outside their range requires an additional rule. The methods file of
+the endogenous grid method in the buffer-stock application names no grid
+and no interpolation. A savings grid that begins above zero, with
+interpolation at <code>policy.evaluate</code>, gives no rule below the first implied
+resource level. The limiting pair <span class="arithmatex">\((0,0)\)</span> is a possible
 interpolation endpoint outside the positive consumption domain.
 The segment <span class="arithmatex">\(c=w\)</span> belongs to the declared relation only when the file
 writes one of the three Kuhn–Tucker spellings of §4.5. Otherwise the
@@ -11531,7 +11593,7 @@ its §2 and how a card is read in its §5.</p>
 </tr>
 <tr>
 <td>§2.1, §2.3. The words <code>if</code>, <code>then</code> and <code>else</code> are no names also as the id of a line's annotation, <code>:: [id=if]</code>, as they are none as the id of a block.</td>
-<td>The package reads a line annotated <code>:: [id=if]</code> and gives the line the place <code>arvl_to_dcsn.if</code>. A methods file cannot address that place: the entry <code>arvl_to_dcsn.if.method : …</code> is refused under <code>syntax</code>, with the sentence that <code>if</code> is no name. The id of a block, <code>[id=if, …]</code>, is refused under <code>syntax</code>.</td>
+<td>The package reads a line annotated <code>:: [id=if]</code> and gives the line the task <code>arvl_to_dcsn.if</code>. A methods file cannot address that task: the entry <code>arvl_to_dcsn.if.method : …</code> is refused under <code>syntax</code>, with the sentence that <code>if</code> is no name. The id of a block, <code>[id=if, …]</code>, is refused under <code>syntax</code>.</td>
 <td><code>@stage: t</code><br><code>[id=arvl_to_dcsn, (k : ℝ) : !arvl -&gt; (m : ℝ) : !dcsn] {</code><br><code>m = k :: [id=if]</code><br><code>}</code></td>
 </tr>
 <tr>
@@ -11631,17 +11693,17 @@ its §2 and how a card is read in its §5.</p>
 </tr>
 <tr>
 <td>R8. Differentiability of a value at the point where a line reads its derivative is a condition that the stage records, including points at which a locally Lipschitz value function may have a kink.</td>
-<td>The package defines the derivative as the limit of the difference quotients, a single number, and a line that reads <code>D_{a}V[&gt;]</code> records no condition. <code>stage.obligations()</code> lists differentiability only under <code>marginal-reading</code>, for a derivative line, and under <code>egm-eligibility</code>, for a policy builder under <code>!egm</code>.</td>
+<td>The package defines the derivative as the limit of the difference quotients, a single number, and a line that reads <code>D_{a}V[&gt;]</code> records no condition. <code>stage.obligations()</code> lists differentiability only under <code>marginal-reading</code>, for a derivative line, and under <code>euler-eligibility</code>, for a policy builder under <code>!egm</code> or <code>!euler_root</code>.</td>
 <td><code>@stage: t</code><br><code>𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/2)</code><br><code>[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -&gt; (a : ℝ₊) : !cntn] { a = m - c }</code><br><code>[id=policy, (V[&gt;] : ℝ @ !vlu) : !cntn -&gt; (c : ℝ₊₊ @ !ctrl) : !dcsn] {</code><br><code>c[&gt;] = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[&gt;])</code><br><code>m[&gt;] = a + c[&gt;]</code><br><code>c = c[&gt;]</code><br><code>}</code></td>
 </tr>
 <tr>
 <td>R8. The lines of a solution method compute the policy of the declared maximization only under a condition, which the stage records under the method table's name for it.</td>
-<td>In the method table only <code>!egm</code> names such a condition, <code>egm-eligibility</code>. Under <code>!time_iteration</code> or <code>!explicit</code> the lines of the method stand in place of the maximization in <code>stage.builder</code>, and <code>stage.obligations()</code> lists no condition under which they compute its policy.</td>
+<td>In the method table <code>!egm</code> and <code>!euler_root</code> name such a condition, <code>euler-eligibility</code>. Under <code>!explicit</code> the lines of the method stand in place of the maximization in <code>stage.builder</code>, and <code>stage.obligations()</code> lists no condition under which they compute its policy.</td>
 <td><code>@stage: t</code><br><code>[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -&gt; (a : ℝ₊) : !cntn] { a = m - c }</code><br><code>[id=cntn_to_dcsn, (V[&gt;] : ℝ @ !vlu, c) : !cntn -&gt; (V : ℝ @ !vlu) : !dcsn] { V = c + V[&gt;] }</code><br><code>[id=policy, (V[&gt;] : ℝ @ !vlu) : !cntn -&gt; (c : ℝ₊₊ @ !ctrl) : !dcsn] { c = argmax_{c}(c + V[&gt;]) }</code><br><code>@methods: t</code><br><code>[id=policy, method : !explicit] { c = m/2 }</code><br><code>stage.bind({}).bind(methods)</code></td>
 </tr>
 <tr>
-<td>R10. A system of candidate statements is reached by one <code>solve</code> occurrence at its first statement, so that a method addresses the system as one place.</td>
-<td>The package records the occurrence on some systems only. Where the first statement is <code>𝑑𝑢(c) = D_{a}V[&gt;] ⟂ m - c &gt;= 0</code>, as in the text, or <code>2*D_{a}V[&gt;] = 𝑑𝑢(c) ⟂ m - c &gt;= 0</code>, the block has no place <code>policy.solve</code>, and an entry that types a root finder there is refused under <code>name-in-scope</code>. Where the first statement is <code>𝑑𝑢(c) - D_{a}V[&gt;] = 0 ⟂ m - c &gt;= 0</code>, the block has the place.</td>
+<td>R10. A system of candidate statements is reached by one <code>solve</code> occurrence at its first statement, so that a method addresses the system as one task.</td>
+<td>The package records the occurrence on some systems only. Where the first statement is <code>𝑑𝑢(c) = D_{a}V[&gt;] ⟂ m - c &gt;= 0</code>, as in the text, or <code>2*D_{a}V[&gt;] = 𝑑𝑢(c) ⟂ m - c &gt;= 0</code>, the block has no task <code>policy.solve</code>, and an entry that types a root finder there is refused under <code>name-in-scope</code>. Where the first statement is <code>𝑑𝑢(c) - D_{a}V[&gt;] = 0 ⟂ m - c &gt;= 0</code>, the block has the task.</td>
 <td><code>@stage: t</code><br><code>𝑑𝑢(c : ℝ₊₊) := c^(-2)</code><br><code>[id=dcsn_to_cntn, (m : ℝ₊, c : !ctrl @ ℝ₊₊) : !dcsn -&gt; (a : ℝ₊) : !cntn] { a = m - c }</code><br><code>[id=policy, (V[&gt;] : ℝ @ !vlu) : !cntn -&gt; (c : ℝ₊₊ @ !ctrl) : !dcsn] { 𝑑𝑢(c) = D_{a}V[&gt;] ⟂ m - c &gt;= 0 }</code><br><code>@methods: t</code><br><code>policy.solve.method : !root_find</code><br><code>stage.bind({}).bind(methods)</code></td>
 </tr>
 <tr>

@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1465,6 +1467,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2345,7 +2375,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5508,6 +5538,8 @@
       
         
       
+        
+      
     
     
     
@@ -7219,6 +7251,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8209,7 +8269,7 @@
 <p><strong>Builds on</strong> — <a href="../01-the-stage/">The stage</a>: the object <code>stage</code> below; <a href="../02-initial/">The initial diagrams</a>: the blocks these graphs read as operators.
 <strong>Used by</strong> — <a href="../04-builder/">A builder</a> and <a href="../05-piece/">A piece</a>: what a builder and an operator inside it answer.
 <strong>Formal account</strong> — <a href="../../../../bellman-calculus/05-Operators%20and%20builders/">Operators and builders</a>: the operators these graphs denote.
-<strong>See also</strong> — <a href="../../">API</a> §2.4: every path of the stage object in one table; <a href="../../../04a-handlers/">Handlers</a>: the programs named at operator places and their cover of the parts.</p>
+<strong>See also</strong> — <a href="../../">API</a> §2.4: every path of the stage object in one table; <a href="../../../04a-handlers/">Handlers</a>: the programs named at operator tasks and their cover of the parts.</p>
 </details>
 <p>A <strong>builders graph</strong> holds the <a href="../../../01-stage/#3-builder-blocks">blocks</a> of one direction as the operators they denote, one box per block. That box is the block’s <strong>builder</strong>. A backward builder acts on value functions. A forward builder’s card shows the update of an individual’s state variables (<code>!var → !var</code>) and the induced map of their joint finite measures (<code>!measure → !measure</code>). The block and its builder share the block's id and are two objects, so that a request about the block, <code>stage.initial.backward["cntn_to_dcsn"]</code>, and one about the builder, <code>stage.builder["cntn_to_dcsn"]</code>, are different requests. Reaching a builder neither solves nor simulates anything; it answers what the operator is.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">elaborate_stage</span><span class="p">,</span> <span class="n">load_stage</span>
@@ -8228,7 +8288,7 @@
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>dcsn_to_arvl   dcsn → arvl, bwd
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>policy         policy, bwd
 </code></pre></div>
-<p>The short form counts the builders. <code>view()</code> prints one line for each builder, the forward builders first: the id of the block; the pair, written <code>source → target</code>, or for the policy builder its key, <code>policy</code>; and the word of the builder's direction, <code>fwd</code> for a forward builder and <code>bwd</code> for a backward one. <code>list()</code> answers that listing itself, a mapping from the id of each block to the pair and the direction word, which <code>stage.list()</code> shows under <code>builder</code> (<a href="../01-the-stage/">The stage</a> §4); <code>methods</code> answers the methods bound within the builders of both graphs (<a href="../07-methods/">Methods and places</a> §3). The policy block joins the same two perches as the block <code>cntn_to_dcsn</code>, reading at the continuation perch and writing the controls at the decision perch, so the policy builder is read by a key of its own, the word <code>"policy"</code>: <code>stage.builder["policy"]</code> and the attribute <code>stage.builder.policy</code> answer the same builder, and the pair <code>("cntn", "dcsn")</code> reads the decision builder alone.</p>
+<p>The short form counts the builders. <code>view()</code> prints one line for each builder, the forward builders first: the id of the block; the pair, written <code>source → target</code>, or for the policy builder its key, <code>policy</code>; and the word of the builder's direction, <code>fwd</code> for a forward builder and <code>bwd</code> for a backward one. <code>list()</code> answers that listing itself, a mapping from the id of each block to the pair and the direction word, which <code>stage.list()</code> shows under <code>builder</code> (<a href="../01-the-stage/">The stage</a> §4); <code>methods</code> answers the methods bound within the builders of both graphs (<a href="../07-methods/">Methods and tasks</a> §3). The policy block joins the same two perches as the block <code>cntn_to_dcsn</code>, reading at the continuation perch and writing the controls at the decision perch, so the policy builder is read by a key of its own, the word <code>"policy"</code>: <code>stage.builder["policy"]</code> and the attribute <code>stage.builder.policy</code> answer the same builder, and the pair <code>("cntn", "dcsn")</code> reads the decision builder alone.</p>
 <p>In the notation of the calculus, the five builders of the consumption stage are these; <span class="arithmatex">\(\mathbb T_{\succ,\pi}\)</span> is the decision operator at a policy <span class="arithmatex">\(\pi\)</span> (<a href="../04-builder/">A builder</a> §1).</p>
 <table>
 <thead>
@@ -8386,7 +8446,7 @@
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>BuildersGraph('cons', 'forward')
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>Builder('cons', 'cntn_to_dcsn')
 </code></pre></div>
-<p>The short form of a graph names the builders graph and its direction. A builders graph answers <code>list()</code>, its builders in order of application with the functions or measures each writes; <code>signature()</code>, the functions or measures it reads and those it writes, each with its type; <code>.math</code>, its printed record, the operator the graph denotes with the builders within it; <code>diagram()</code>, its drawing, a <code>Drawing</code>; <code>obligations()</code>, the conditions its builders own together with those of the whole stage, each with its status; <code>methods</code>, the methods bound within it, which on this symbolic version are none (<a href="../07-methods/">Methods and places</a> §3); and <code>graph</code>, the DisCoPy hypergraph, an object of the diagram library the package keeps its graphs in (<a href="../02-initial/">The initial diagrams</a> §2).</p>
+<p>The short form of a graph names the builders graph and its direction. A builders graph answers <code>list()</code>, its builders in order of application with the functions or measures each writes; <code>signature()</code>, the functions or measures it reads and those it writes, each with its type; <code>.math</code>, its printed record, the operator the graph denotes with the builders within it; <code>diagram()</code>, its drawing, a <code>Drawing</code>; <code>obligations()</code>, the conditions its builders own together with those of the whole stage, each with its status; <code>methods</code>, the methods bound within it, which on this symbolic version are none (<a href="../07-methods/">Methods and tasks</a> §3); and <code>graph</code>, the DisCoPy hypergraph, an object of the diagram library the package keeps its graphs in (<a href="../02-initial/">The initial diagrams</a> §2).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="o">.</span><span class="n">list</span><span class="p">())</span>
 <a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="o">.</span><span class="n">signature</span><span class="p">())</span>
 <a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="nb">print</span><span class="p">()</span>
@@ -8639,7 +8699,7 @@
 <a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>sub-builder  12 boxes
 <a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>primitive    19 boxes
 </code></pre></div>
-<p>A box that a grain merges exists only at that grain, so it is not reached from the stored graph's boxes but from the graph or the builder opened at that grain. A derivative line adds no box: in the buffer-stock stage <code>applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl</code>, whose value line and derivative line at the arrival perch each take an expectation, the expectation of the value is the one expectation box of the arrival builder, and the derivative line is recorded at that builder's evaluation. The consumption stage declares no shock, so none of its boxes is merged.</p>
+<p>A box that a grain merges exists only at that grain, so it is not reached from the stored graph's boxes but from the graph or the builder opened at that grain. A derivative line adds no box: in the buffer-stock stage <code>applications/buffer-stock/declaration/stages/natural/natural.bl</code> methodized by its file <code>methods.egm.bl</code>, whose value line and derivative line at the arrival perch each take an expectation, the expectation of the value is the one expectation box of the arrival builder, and the derivative line is recorded at that builder's evaluation. The consumption stage declares no shock, so none of its boxes is merged.</p>
 <p>Reaching a piece resolves its pair, its perch path or its name against the stored graphs and stores nothing, so the box returned is the box the stored graph holds. Opening a finer grain builds fresh boxes, equal to the stored ones but not the same objects:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">stored</span>  <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">bwd</span><span class="p">[</span><span class="s2">"pullback"</span><span class="p">]</span><span class="o">.</span><span class="n">box</span>
 <a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="n">again</span>   <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"cntn_to_dcsn"</span><span class="p">][</span><span class="s2">"pullback"</span><span class="p">]</span><span class="o">.</span><span class="n">box</span>
@@ -8678,8 +8738,8 @@
 <a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>cod_wires  (2, 3)
 </code></pre></div>
 <h2 id="6-handlers-of-the-graphs">6 Handlers of the graphs<a class="headerlink" href="#6-handlers-of-the-graphs" title="Permanent link">&para;</a></h2>
-<p><code>stage.builder.handlers()</code> lists the handler entries of both builders graphs, one row per named place. A <strong>handler</strong> is the program computing an operator and everything inside it (<a href="../../../04a-handlers/">Handlers</a>). <code>stage.builder.bwd.handlers()</code> limits the listing to the backward graph; <code>stage.builder.fwd.handlers()</code> limits it to the forward graph. Each answer is a <code>Rows</code> listing with columns <code>place</code> and <code>handler</code>, the address and the program name as the methods file writes them. Before any handler is named, the listing is empty and prints <code>none</code>.</p>
-<p>The read computes its answer from the stage's places and entries; no graph keeps a second copy. A handler named at a definition belongs to no builder and is absent from these listings. The graphs of <code>stage.initial</code> answer the same read for the operator places their boxes hold. <a href="../04-builder/">A builder</a> §7 and <a href="../05-piece/">A piece</a> §7 describe the read on a smaller piece.</p>
+<p><code>stage.builder.handlers()</code> lists the handler entries of both builders graphs, one row per named task. A <strong>handler</strong> is the program computing an operator and everything inside it (<a href="../../../04a-handlers/">Handlers</a>). <code>stage.builder.bwd.handlers()</code> limits the listing to the backward graph; <code>stage.builder.fwd.handlers()</code> limits it to the forward graph. Each answer is a <code>Rows</code> listing with columns <code>task</code> and <code>handler</code>, the address and the program name as the methods file writes them. Where the handler's entry names settings (<a href="../../../04a-handlers/">Handlers</a> §3), the row also holds <code>settings</code>, the mapping from the program's own name for each argument to the setting it reads, and the <code>handler</code> column prints the settings after the program, <code>hark:BufferStockConsumerType.solve(CubicBool=policy_interpolation)</code>. Before any handler is named, the listing is empty and prints <code>none</code>.</p>
+<p>The read computes its answer from the stage's tasks and entries; no graph keeps a second copy. A handler named at a definition belongs to no builder and is absent from these listings. The graphs of <code>stage.initial</code> answer the same read for the operator tasks their boxes hold. <a href="../04-builder/">A builder</a> §7 and <a href="../05-piece/">A piece</a> §7 describe the read on a smaller piece.</p>
 
 
 

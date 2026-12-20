@@ -1320,6 +1320,8 @@
       
         
       
+        
+      
     
     
     
@@ -1462,6 +1464,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2225,7 +2255,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5395,6 +5425,8 @@
       
         
       
+        
+      
     
     
     
@@ -6438,10 +6470,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#places-of-a-method" class="md-nav__link">
+  <a href="#the-tasks-of-a-stage" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Places of a method
+        The tasks of a stage
       
     </span>
   </a>
@@ -7155,6 +7187,34 @@
     
   
     Syntax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
   
 
     
@@ -7986,10 +8046,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#places-of-a-method" class="md-nav__link">
+  <a href="#the-tasks-of-a-stage" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Places of a method
+        The tasks of a stage
       
     </span>
   </a>
@@ -8103,35 +8163,37 @@
 
 <h1 id="methodization">Methodization<a class="headerlink" href="#methodization" title="Permanent link">&para;</a></h1>
 <p><strong>Methodization</strong> binds numerical methods to the operators of a <a href="../stage/">stage</a>. A <a href="../../Bellman-Sym/reference/methods/">method</a> names a technique and is a label on the <a href="../operator/">operator</a> it serves, beside the operator's <a href="../signature/">inputs and outputs</a>, written as a typing of the operator's name; a <a href="../handler/">handler</a> identifies the routine that performs it; the <a href="../settings/">settings</a> are the declared names whose values the methods read. None supplies a missing model equation or proves that a computed policy is optimal.</p>
-<p>The methods of a stage are written in its methods file, the <a href="../addition/">addition</a> to the stage file: a <code>.bl</code> file read by the stage grammar and unioned with the stage file before elaboration. The buffer-stock addition binds the endogenous grid method on the policy <a href="../builder/">builder</a>, with the method's grid of savings, and piecewise linear interpolation on the Evaluation that stores the policy:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>@methods: buffer_stock
+<p>The methods of a stage are written in its methods file, the <a href="../addition/">addition</a> to the stage file: a <code>.bl</code> file read by the stage grammar and unioned with the stage file before elaboration. An addition to the buffer-stock stage <code>natural</code> that binds the endogenous grid method on the policy <a href="../builder/">builder</a>, with a grid of savings for the method, and piecewise linear interpolation on the Evaluation that stores the policy, reads as follows. The application's own methods file, <code>methods.egm.bl</code>, holds the method, marginal utility and its inverse, the three lines and the two derivative lines that the method reads, and no technique, since the model's files name none:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>@methods: natural
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>n_a : ℕ              :: ["number of points of the savings grid"]
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>extra_grid : ℝ₊     :: ["distance from the borrowing bound to the first savings point"]
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>a_max : Xa           :: ["upper bound of the savings grid"]
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>[id=policy, policy.method : !egm | policy.grid : !Cartesian(a=(extra_grid - h_min[&gt;], a_max, n_a))
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    | policy.evaluate.method : !Linear] {
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    c[&gt;] = (β*D_{a}V[&gt;])^(-1/ρ)       :: [id=InvEuler]
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    m[&gt;] = a + c[&gt;]                 :: [id=g_cntn_to_dcsn]
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    c[~] = c[&gt;]                     :: [id=cons_choice]
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>}
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/ϱ)        :: [id=inv_marg_util]
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>[id=policy, policy.method : !egm | policy.grid : !Cartesian(a=(extra_grid - h_min[&gt;], a_max, n_a))
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    | policy.evaluate.method : !Linear] {
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    c[&gt;] = 𝑑𝑢𝑖𝑛𝑣(β*ℒ*D_{a}V[&gt;])     :: [id=InvEuler]
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    m[&gt;] = a + c[&gt;]                 :: [id=endoggrid]
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    c[~] = c[&gt;]                     :: [id=cons_choice]
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>}
 </code></pre></div>
-<p>The method stands on the policy builder, <code>policy</code>: the block of the addition names the stage's block by its <code>id</code>, its entry <code>policy.method : !egm</code> types the builder's method component, its entry <code>policy.grid : !Cartesian(a=(extra_grid - h_min[&gt;], a_max, n_a))</code> types the builder's <a href="../grid/">grid</a> component, whose lower bound is the difference between the numerical offset <code>extra_grid</code> and incoming minimum human wealth <code>h_min[&gt;]</code>, the group <code>| policy.evaluate.method : !Linear</code> types the Evaluation inside the block by its absolute path, and its three lines are the rows by which the method computes the policy in the methodized stage, the stage that methodization makes, where the stage file's maximization stays in the policy block as a documentation line marked <code>!doc</code> (<a href="../addition/">addition</a> §3). The first two lines define auxiliary variables, which no header lists and no declaration introduces (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2): candidate consumption <code>c[&gt;]</code> at the savings <code>a</code>, which is not the control, and the market resources <code>m[&gt;]</code> implied by those savings and that consumption. The third line identifies the control <code>c[~]</code>, consumption at the decision perch, with the candidate: at the resources <code>m[&gt;]</code> the policy takes the value <code>c[&gt;]</code>, so that the consumption policy is a function of resources. <code>stage.methods["policy"]</code> answers the method by the place it binds at. A handler is written as a binding in the same form, <code>policy.handler : "cons-port:egm"</code>, with or without a method word. The settings the entries name are declared in the addition with their domains and valued in the settings file.</p>
+<p>The method stands on the policy builder, <code>policy</code>: the block of the addition names the stage's block by its <code>id</code>, its entry <code>policy.method : !egm</code> types the builder's method component, its entry <code>policy.grid : !Cartesian(a=(extra_grid - h_min[&gt;], a_max, n_a))</code> types the builder's <a href="../grid/">grid</a> component, whose lower bound is the difference between the numerical offset <code>extra_grid</code> and incoming minimum human wealth <code>h_min[&gt;]</code>, the group <code>| policy.evaluate.method : !Linear</code> types the Evaluation inside the block by its absolute path, and its three lines are the rows by which the method computes the policy in the methodized stage, the stage that methodization makes, where the stage file's maximization stays in the policy block as a documentation line marked <code>!doc</code> (<a href="../addition/">addition</a> §3). The definition of <code>𝑑𝑢𝑖𝑛𝑣</code> at file level is the inverse of marginal utility, which the first line calls and the stage file does not define. The first two lines define auxiliary variables, which no header lists and no declaration introduces (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2): candidate consumption <code>c[&gt;]</code> at the savings <code>a</code>, which is not the control, and the market resources <code>m[&gt;]</code> implied by those savings and that consumption. The third line identifies the control <code>c[~]</code>, consumption at the decision perch, with the candidate: at the resources <code>m[&gt;]</code> the policy takes the value <code>c[&gt;]</code>, so that the consumption policy is a function of resources. <code>stage.methods["policy"]</code> answers the method by the place it binds at. A handler is written as a binding in the same form, <code>policy.handler : "cons-port:egm"</code>, with or without a method word. The settings the entries name are declared in the addition with their domains and valued in the settings file.</p>
 <p><a id="where-a-method-stands"></a></p>
-<h2 id="places-of-a-method">Places of a method<a class="headerlink" href="#places-of-a-method" title="Permanent link">&para;</a></h2>
-<p>A method type states the kinds of place it admits and the keyword arguments it reads (<a href="../../Bellman-Sym/reference/methods/">method types</a>). A place is what <code>stage.places()</code> lists: a whole builder; the <a href="../../Bellman-Sym/reference/operations/#evaluation">Evaluation</a> that closes a builder, where a representation of what it stores stands; a line marked <code>!node</code> or any other <a href="../statement/">statement</a> with an id; a function the <a href="../stage/">stage file</a> defines; or one occurrence of an operator inside a line. The path written before <code>.method</code> names it:</p>
+<h2 id="the-tasks-of-a-stage">The tasks of a stage<a class="headerlink" href="#the-tasks-of-a-stage" title="Permanent link">&para;</a></h2>
+<p>A method type states the kinds of <a href="../task/">tasks</a> it admits and the keyword arguments it reads (<a href="../../Bellman-Sym/reference/methods/">method types</a>). The path before <code>.method</code> identifies the computation. The table shows paths for a builder, its <a href="../../Bellman-Sym/reference/operations/#evaluation">Evaluation</a>, a named <a href="../statement/">statement</a>, an operator within a line and a declared function.</p>
 <table>
 <thead>
 <tr>
 <th>Path</th>
-<th>Place</th>
+<th>Task</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Block id, <code>policy</code></td>
-<td>The builder the block denotes, where a solution method such as <code>!egm</code> or <code>!vfi</code> stands.</td>
+<td>The builder the block denotes, where a solution method such as <code>!egm</code> or <code>!valuemax</code> stands.</td>
 </tr>
 <tr>
 <td>Block id and <code>evaluate</code>, <code>cntn_to_dcsn.evaluate</code></td>
@@ -8155,9 +8217,9 @@
 </tr>
 </tbody>
 </table>
-<p><code>stage.places()</code> lists the places of a stage with the kind of each. A <a href="../term_address/">term address</a> can be inspectable without admitting a method; the derivative operator <code>D</code> admits none. Interpolation or an upper-envelope routine does not create an authored equation. The constrained part of the policy must be declared, as the clause on the candidate line of the consumption stage's methods file declares the corner, or an added numerical boundary segment identified as an extension outside the interior equality (<a href="../../Bellman-Sym/10-constraints/">Constraints</a> §4.3).</p>
+<p><code>stage.tasks()</code> lists the addresses and kinds the stage exposes. A solver may perform further tasks within each computation. A <a href="../term_address/">term address</a> can be inspectable without admitting a method; the derivative operator <code>D</code> admits none. Interpolation or an upper-envelope routine does not create an authored equation. The constrained part of the policy must be declared, as the clause on the candidate line of the consumption stage's methods file declares the corner, or an added numerical boundary segment identified as an extension outside the interior equality (<a href="../../Bellman-Sym/10-constraints/">Constraints</a> §4.3).</p>
 <h2 id="specification-contract">Specification contract<a class="headerlink" href="#specification-contract" title="Permanent link">&para;</a></h2>
-<p>For one stage the call is <code>stage.bind(methods_source)</code>, the second of the three <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">layering steps</a>, taken once the stage holds its parameters. It returns the methodized stage, elaborated anew from the union of the stage file with its additions, which carries the method and grid components and the handlers the additions type; the stage it is called on, a stage as declared, is left unchanged. In a <a href="../trellis/">trellis</a>, <code>elaborate_trellis</code> reads at every position the additions the <a href="../spec_factory/">recipe</a> names for the <a href="../stage/">stage occurrence</a>, in order, with the stage text, and <code>methodize_trellis</code> binds nothing more. A component typed by two files with different content is refused, an unknown method word and an unresolved path are refused, and a method at a place of a kind it does not admit is refused naming the place.</p>
+<p>For one stage the call is <code>stage.bind(methods_source)</code>, the second of the three <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">layering steps</a>, taken once the stage holds its parameters. It returns the methodized stage, elaborated anew from the union of the stage file with its additions, which carries the method and grid components and the handlers the additions type; the stage it is called on, a stage as declared, is left unchanged. In a <a href="../trellis/">trellis</a>, <code>elaborate_trellis</code> reads at every position the additions the <a href="../spec_factory/">recipe</a> names for the <a href="../stage/">stage occurrence</a>, in order, with the stage text, and <code>methodize_trellis</code> binds nothing more. A component typed by two files with different content is refused, an unknown method word and an unresolved path are refused, and a method at a task of a kind it does not admit is refused naming the task.</p>
 <p>The entry <a href="../specified_stage/">specified stage</a> states the order of the bindings. The <a href="../spec_factory/">specification factory</a> states how the recipe combines its sources, and it creates no mathematical object. Whether a handler can carry a method out requires checks of the implementation in addition to the declared contract. See <a href="../../Bellman-Sym/04-methodization/">Methodization</a> and <a href="../../Bellman-Sym/API/factory/stage-factory/">Stage functions</a>.</p>
 
 

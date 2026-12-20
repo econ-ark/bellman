@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1465,6 +1467,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2434,7 +2464,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5597,6 +5627,8 @@
       
         
       
+        
+      
     
     
     
@@ -7308,6 +7340,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8419,7 +8479,7 @@
 </code></pre></div>
 <p>Each verb takes the elaborated trellis and the syntactic trellis it is to be bound with, and returns a new elaborated trellis. For each period <code>h</code> and key, it reads the mapping of its own kind, <code>syntactic["periods"][h]["stages"][key]["calibration"]</code> for <code>calibrate_trellis</code>, and binds it to the stage occurrence at the same key of the elaborated trellis, as the layering step of that kind binds one stage (<a href="../../stage/09-binding-verbs/">The layering steps</a>), where that mapping differs from what the stage occurrence holds: for calibration, in a value at a name the stage declares, compared by numeric equality; for settings, in any value. <code>methodize_trellis</code> binds nothing: the additions a record names under <code>methods</code> are read with the stage text when the occurrence is constructed (<a href="../../../08-bellman-factory/">The Bellman factory</a> §6), so it copies each stage occurrence whose record names the additions it was constructed with, by their paths and the digests of their texts, and refuses one whose record names others under <code>record-shape</code>, the change being a construction, made by <code>elaborate_trellis(syntactic, elaborated)</code> or <code>specify_trellis(syntactic, elaborated)</code> (§3, §4.1). The trellis verb binds once for each distinct stage occurrence and mapping and places a copy of the result, equal to what the binding gives there, at the other positions of that pair (<a href="../../../08-bellman-factory/">The Bellman factory</a> §6). A stage occurrence whose mapping is unchanged is copied, as is one at a key where the syntactic trellis itself holds a stage object, a period built by hand. The verbs are applied in the order calibrate, methodize, configure; <code>configure_trellis</code> is defined on methodized stage occurrences, since the settings are read against the methods that name them.</p>
 <p>A parameter name that two or more stages of one period declare names one parameter of the period, shared by those stages, and the same spelling in another period is another parameter (<a href="../../../06-period/">Periods</a> §5). The elaboration reconciles the declarations of such a parameter in each period: sets that are one set agree, and sets the package reads, a real set or an interval with numeric endpoints, agree in their intersection, so that <code>ℝ₊</code> in one stage and <code>ℝ₊₊</code> in another make the parameter's set <code>ℝ₊₊</code>; two sets whose intersection is empty, or is not one the package reads, are refused under <code>period-parameter-agreement</code>, with the period, the parameter, the stages and their declarations named, and no value establishes such an intersection. <code>calibrate_trellis</code> then supplies the parameter once for the period: the value the sources of the declaring stages give it, after the precedence among each stage's own sources, which the stages whose own sources do not supply it take as well; two sources that give it two values, and a value that lies outside the set a declaring stage writes, are refused under the same rule, with the period, the parameter, the stages and their sources named, and the refusal names the stage occurrence and the kind in its notes as the refusal of a binding does (§4.1). A stage occurrence placed by hand keeps its own calibration, which counts among the values the period's sources give.</p>
-<p>Three properties hold of the trellis verbs. The sources are merged before a verb binds, so no verb resolves precedence, and a verb refuses a source that values fewer names than the stage requires. The last binding stands: calibrating a version twice gives the bindings of calibrating it once with the second source, its methods and settings kept, and the same for configuring; a stage occurrence whose additions changed is constructed anew with them by <code>elaborate_trellis(syntactic, elaborated)</code>, then calibrated and configured with the values and the settings its record holds. Calibration and configuration change no graph: the <a href="../../../../wiki/semgraph/">semgraphs</a>, the semantic graphs, of a stage occurrence after <code>calibrate_trellis</code> and <code>configure_trellis</code> equal those of the occurrence that <code>elaborate_trellis</code> constructed. <a href="../../../../bellman-calculus/APPX-G-FUNCTIONAL-PROGRAMMING/">Appendix G</a> §7 states the three bindings, with their sources held fixed, as maps from stage versions to stage versions. A verb's refusals are those of the layering step of its kind: a calibration that values fewer names than the stage declares, a method word that is unknown or a path that names no place, a settings source that lacks a name an attached method reads.</p>
+<p>Three properties hold of the trellis verbs. The sources are merged before a verb binds, so no verb resolves precedence, and a verb refuses a source that values fewer names than the stage requires. The last binding stands: calibrating a version twice gives the bindings of calibrating it once with the second source, its methods and settings kept, and the same for configuring; a stage occurrence whose additions changed is constructed anew with them by <code>elaborate_trellis(syntactic, elaborated)</code>, then calibrated and configured with the values and the settings its record holds. Calibration and configuration change no graph: the <a href="../../../../wiki/semgraph/">semgraphs</a>, the semantic graphs, of a stage occurrence after <code>calibrate_trellis</code> and <code>configure_trellis</code> equal those of the occurrence that <code>elaborate_trellis</code> constructed. <a href="../../../../bellman-calculus/APPX-G-FUNCTIONAL-PROGRAMMING/">Appendix G</a> §7 states the three bindings, with their sources held fixed, as maps from stage versions to stage versions. A verb's refusals are those of the layering step of its kind: a calibration that values fewer names than the stage declares, a method word that is unknown or a path that names no task, a settings source that lacks a name an attached method reads.</p>
 <h3 id="41-specify_trellis">4.1 specify_trellis<a class="headerlink" href="#41-specify_trellis" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">bellman</span><span class="o">.</span><span class="n">trellis</span><span class="o">.</span><span class="n">specify_trellis</span><span class="p">(</span><span class="n">syntactic</span><span class="p">,</span> <span class="n">previous</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">kinds</span><span class="o">=</span><span class="p">(</span><span class="s2">"calibration"</span><span class="p">,</span> <span class="s2">"settings"</span><span class="p">,</span> <span class="s2">"methods"</span><span class="p">))</span>
 </code></pre></div>

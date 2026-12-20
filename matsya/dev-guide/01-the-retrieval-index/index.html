@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5386,6 +5416,8 @@
       
         
       
+        
+      
     
     
     
@@ -7097,6 +7129,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -7873,10 +7933,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-the-state-on-9-october-2026" class="md-nav__link">
+  <a href="#10-the-state-on-18-december-2026" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10 The state on 9 October 2026
+        10 The state on 18 December 2026
       
     </span>
   </a>
@@ -8171,10 +8231,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-the-state-on-9-october-2026" class="md-nav__link">
+  <a href="#10-the-state-on-18-december-2026" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10 The state on 9 October 2026
+        10 The state on 18 December 2026
       
     </span>
   </a>
@@ -8317,8 +8377,8 @@
 </table>
 <p>The installed package declares only <code>matsya-serve</code> under <code>[project.scripts]</code> in <code>packages/matsya/pyproject.toml</code>. Operators run the compiler, index builder and bundle script with Python from their deployment files; these scripts and the source list are maintained separately from the installed package. The scripts use the package's shared retrieval functions. The embedding library, sentence-transformers, is installed only with the optional dependency group <code>retrieval</code>.</p>
 <h2 id="2-the-list-of-indexed-sources">2 The list of indexed sources<a class="headerlink" href="#2-the-list-of-indexed-sources" title="Permanent link">&para;</a></h2>
-<p>The authoritative list is the operator's reviewed <code>source-selection.json</code>, updated on 9 October 2026 and maintained with the deployment files. It has six top-level keys: <code>sources</code>, 814 entries; <code>omissions</code>, 118 files left out with a reason each; <code>review_inputs</code>, the six index and status files that were read when the list was reviewed, among them the literature collection's index and the project's specification status table, whose SHA-256 digests the compiler requires unchanged; <code>expected_counts</code> per collection; <code>schema_version</code>; and <code>selection_date</code>. Each source has the fields <code>corpus</code> (its <a href="../../../wiki/matsya_collection/">collection</a>), <code>source_id</code>, <code>path</code>, <code>authority</code>, <code>access</code> (the access class, <code>public</code>, <code>private</code> or <code>article</code>, which with the collection decides who may read a passage; the repository allows <code>public</code> and <code>private</code>, the literature <code>private</code>, the articles <code>article</code>, HARK and Buffer Stock Theory <code>public</code>) and <code>model_prompt</code>, and may have <code>title</code>, <code>version</code>, <code>source_cluster</code> (a label by which a job leaves a paper's own files out of its search, <a href="../../../bellman-calculus/catalogues/">the guide's first page</a> §2), <code>source_root</code> and <code>expected_sha256</code>. Operators keep a readable copy of this reviewed list with the deployment files.</p>
-<p>The 814 sources are 197 files of this repository (150 Markdown pages, 34 stage files, 13 notebooks), 153 Markdown texts of the private literature collection, 230 journal articles (220 Markdown texts read from the literature checkout and 10 PDFs read from this repository), 209 files of HARK (74 Python, 67 notebooks, 37 reStructuredText, 16 Markdown, 15 YAML) and 25 files of Buffer Stock Theory (24 LaTeX, 1 PDF). The mark <code>model_prompt</code> is true for 52 repository files only; it restricts no message, and a job or a turn may place in a language model's message the passages of every collection the user's grants allow, the mark staying recorded in the list and the index. The <code>authority</code> label records the standing of a source in the project, in one of twelve values (<code>primary</code>, <code>secondary</code>, <code>canonical</code>, <code>discovery</code>, <code>implementation</code>, <code>documentation</code>, <code>example</code>, <code>extract</code>, <code>synthesis</code>, <code>synthesis-unreviewed</code>, <code>development</code> and <code>terms</code>); it is stored with every passage and returned with every result, and the ranking does not read it.</p>
+<p>The operator maintains the reviewed list in <code>source-selection.json</code> with the deployment files. The list dated 18 December 2026 names 889 sources and 168 omissions. Its six top-level keys are <code>sources</code>, the files selected for indexing; <code>omissions</code>, the files left out with a reason each; <code>review_inputs</code>, the six index and status files that were read when the list was reviewed, among them the literature collection's index and the project's specification status table, whose SHA-256 digests the compiler requires unchanged; <code>expected_counts</code> per collection; <code>schema_version</code>; and <code>selection_date</code>. Each source has the fields <code>corpus</code> (its <a href="../../../wiki/matsya_collection/">collection</a>), <code>source_id</code>, <code>path</code>, <code>authority</code>, <code>access</code> (the access class, <code>public</code>, <code>private</code> or <code>article</code>, which with the collection decides who may read a passage; the repository allows <code>public</code> and <code>private</code>, the literature <code>private</code>, the articles <code>article</code>, HARK and Buffer Stock Theory <code>public</code>) and <code>model_prompt</code>, and may have <code>title</code>, <code>version</code>, <code>source_cluster</code> (a label by which a job leaves a paper's own files out of its search, <a href="../../../Bellman-Sym/API/factory/">the guide's first page</a> §2), <code>source_root</code> and <code>expected_sha256</code>. Operators keep a readable copy of this reviewed list with the deployment files.</p>
+<p>In the selection of 9 October 2026, the 814 sources were 197 files of this repository (150 Markdown pages, 34 stage files, 13 notebooks), 153 Markdown texts of the private literature collection, 230 journal articles (220 Markdown texts read from the literature checkout and 10 PDFs read from this repository), 209 files of HARK (74 Python, 67 notebooks, 37 reStructuredText, 16 Markdown, 15 YAML) and 25 files of Buffer Stock Theory (24 LaTeX, 1 PDF). In that selection, 52 repository files carried the mark <code>model_prompt</code>; it restricts no message, and a job or a turn may place in a language model's message the passages of every collection the user's grants allow, the mark staying recorded in the list and the index. The <code>authority</code> label records the standing of a source in the project, in one of twelve values (<code>primary</code>, <code>secondary</code>, <code>canonical</code>, <code>discovery</code>, <code>implementation</code>, <code>documentation</code>, <code>example</code>, <code>extract</code>, <code>synthesis</code>, <code>synthesis-unreviewed</code>, <code>development</code> and <code>terms</code>); it is stored with every passage and returned with every result, and the ranking does not read it.</p>
 <h2 id="3-the-compiler">3 The compiler<a class="headerlink" href="#3-the-compiler" title="Permanent link">&para;</a></h2>
 <p><code>compile_retrieval_manifest.py</code> reads the list (<code>--selection</code>, by default <code>config/source-selection.json</code> beside <code>scripts/</code>), the checkout of this repository (<code>--repository-root</code>, by default the repository the script is in), the private literature checkout given by <code>--literature-root</code>, and the HARK and Buffer Stock Theory checkouts (<code>--hark-root</code>, <code>--buffer-stock-root</code>) when their files are selected, and writes one JSON manifest to <code>--output</code>. Before reading the list it refuses two roots that are the same folder, an output path inside a source root, and a checkout of this repository with changed or untracked files. It refuses the list when any review input's digest differs from the recorded value, so a changed review input requires the list to be reviewed again. For each entry it refuses an unknown collection, an unsafe path, an access class the collection does not allow, a file of the internal folder outside <code>dev-docs/</code>, a <code>model_prompt</code> mark on a file under <code>tutorials/</code>, on a stage file under <code>applications/</code> or on any file of the literature, articles, HARK and Buffer Stock Theory collections, a missing digest for a file of another checkout, and a missing version for a HARK or Buffer Stock Theory file. It requires that each file exists in its root, that a HARK or Buffer Stock Theory file's version equals the checkout's commit and the file is tracked by Git, that a stage file elaborates without error, and that a file's digest equals <code>expected_sha256</code> where one is recorded. After the entries it checks the omissions and the expected counts, reads each checkout's commit again, and writes the manifest through a temporary file: <code>{schema_version, corpus_revisions, sources, dependencies}</code>, where <code>corpus_revisions</code> records the commit of the checkout for the repository, HARK and Buffer Stock Theory and, for the literature and the articles, a SHA-256 of the collection's selected entries, and <code>dependencies</code> lists the Econometrica PDFs from which the article texts were made, whose presence and digest <code>verify_dependencies</code> of <code>retrieval/manifest.py</code> checks without indexing them. The manifest holds paths, digests and versions, never the text of a source.</p>
 <h2 id="4-extraction">4 Extraction<a class="headerlink" href="#4-extraction" title="Permanent link">&para;</a></h2>
@@ -8353,8 +8413,8 @@
 <p><code>matsya-serve</code> refuses to start unless six environment variables are set: <code>MATSYA_CONFIGURATIONS_ROOT</code>, the folder of the published configurations; <code>MATSYA_INDEX_ROOT</code>, the index folder; <code>MATSYA_EMBEDDING_MODEL_PATH</code>, the embedding model's folder; <code>MATSYA_DB_PATH</code>, the token database; <code>MATSYA_ITERATION_DB_PATH</code>, the job database; and <code>MATSYA_COLLECTION_GRANTS_FILE</code>, the grant file. Two more variables are optional: <code>MATSYA_CONFIG_ADMIN_GRANTS_FILE</code>, the administrator grant file, whose absence grants no administrator permission, and <code>MATSYA_PERSONAL_KEYS</code>, whose value <code>accept</code> alone lets the service accept a personal Anthropic key. The application's start-up, <code>create_app</code> of <code>api.py</code>, builds an <code>ActiveIndexManager</code>, whose method <code>current</code> reads <code>active.json</code> at every call and loads a newly activated snapshot without a restart, and whose method <code>at_digest</code> opens an older snapshot so that a passage cited before an activation can still be fetched, and keeps each snapshot it has opened by its digest, so that successive reads of one stored snapshot do not hash its files again. A stored snapshot whose record names the service's embedding model is opened as a <code>RetrievalIndex</code>, which can be searched, so that a turn of conversation mode that names an earlier snapshot by <code>index_digest</code> searches it (<a href="../02-what-matsya-reads/">Messages to the language models</a> §8); one built with another embedding model is opened as a <code>PassageSnapshot</code>, which answers <code>fetch</code>, <code>related</code> and <code>read</code> but no search, since the service cannot embed a query with that model, and in it the reading controller makes no initial search and answers a search request <code>unsupported</code> with the reason <code>no_search</code>. A job takes the index once at its start and keeps it for all its cycles. The service accepts as the active index a snapshot of schema 2 built by the program's extractor, parser and graph policy, or a snapshot of schema 1 built by extractor version 3, the form of the active index until the rebuild of 9 October 2026 (§10). When the four optional variables naming the source checkouts are set, <code>MATSYA_REPOSITORY_ROOT</code> and <code>MATSYA_LITERATURE_ROOT</code> (together, or neither), <code>MATSYA_HARK_ROOT</code> and <code>MATSYA_BUFFER_STOCK_ROOT</code>, read in <code>create_app</code>, the service verifies the index on loading: a snapshot of schema 2 by extracting, parsing and resolving every source again, as <code>verify_candidate</code> does, and the snapshot of schema 1 by the digests of its source files alone, since no extractor of version 3 remains. On a server they are unset and the service checks the snapshot's own digests only.</p>
 <p>A snapshot answers two operations from its graph records, <code>related</code> and <code>read</code> of <code>PassageSnapshot</code>, so that a stored snapshot opened by its digest answers them as the active index does; both read the snapshot's database alone, and a snapshot of schema 1 answers both <code>unsupported</code>. An address is a passage, a document by its collection and path, or a section of it by its identifier, and every address they return carries the snapshot's digest. Unlike <code>fetch</code>, both apply the restriction of a search themselves, to the address and to every document they would name: the permitted pairs of collection and access class, the <code>model_prompt</code> mark and the excluded source clusters; <code>source_clusters</code> lists every source cluster the snapshot's manifest names, so that a caller can exclude them all. <code>related</code> lists, never with their text, the targets of the origin's links and, for each of its usable topic tags, the documents whose page tags include it and the sections outside the origin that hold it, a defining page first; with <code>tag</code>, one tag's candidates; with <code>incoming</code>, the sections whose links name the origin. A target that is not both available and permitted is left out before the candidates are ordered and counted, so that a caller cannot tell an absent target from a forbidden one, and an absent and a forbidden address both answer <code>unavailable</code>. <code>read</code> returns a passage, or the passages of a document or a section in source order, as many as fit within a number of characters, each with its permitted links and its usable topic tags. Both return a continuation position, <code>next_position</code>, while candidates or passages remain. No route of the service answers them directly; the reading controller of a job or of a turn calls them. In a job, the Matsya handlers do not receive the index itself: they receive the reading controller, which the processor builds over the snapshot the job holds, and it alone calls <code>search</code>, <code>related</code> and <code>read</code>, to make an invocation's initial search and to answer the requests of the Model-prose-writer and Prose-to-Bellman-Sym, always within the collections the job's principal may read and with the job's source clusters excluded (<a href="../02-what-matsya-reads/">Messages to the language models</a> §5). In a turn of conversation mode, which the route <code>POST /v1/sessions/{session_id}/turns</code> starts, the turn runner builds the controller over the turn's snapshot and binds it to the collections the person asking may read; the controller then calls <code>search</code>, <code>related</code> and <code>read</code> for the conversation role within the collections this person may read, and excludes no source cluster, since a turn writes no declaration (<a href="../02-what-matsya-reads/">Messages to the language models</a> §8).</p>
 <p>The operator runs <code>retrieval_bundle.py</code> with Python. Its <code>export</code> command takes <code>--index-root</code>, <code>--model-path</code> and <code>--output-root</code> and copies <code>active.json</code>, the three snapshot files and the whole embedding model folder into a new private folder with <code>release.json</code> (the index digest, the embedding model's identity and its files' digest), verifies the copy and prints <code>Verified source-free Matsya bundle: &lt;digest&gt;</code>; its <code>verify</code> command takes <code>--bundle-root</code> and <code>--expected-digest</code> and checks a copy without any source checkout, and runs the structural check of §7 on the copied snapshot, so that a copy whose graph records were altered is refused even when its digests were written again. The bundle contains the extracted passage text, private literature included, so it may be copied only into the service account's private storage.</p>
-<h2 id="10-the-state-on-9-october-2026">10 The state on 9 October 2026<a class="headerlink" href="#10-the-state-on-9-october-2026" title="Permanent link">&para;</a></h2>
-<p>The active index was rebuilt on 9 October 2026 (digest beginning <code>f120df55da75</code>) from the reviewed list of 814 files, by the extractor at version 4 into a snapshot of schema 2 with the documents, sections, links and tag memberships that the reading operations answer from: 57,636 passages, 7,678 sections, 6,868 links of which 2,820 are available in the index, and 617 tag memberships. It passed the 41 private checks and the nine public ones before activation. The snapshot of 5 October (digest beginning <code>482de81015fa</code>), built from the earlier list of 1,295 files by the extractor at version 3, was deleted the same day; earlier snapshots are kept from the next rebuild on. The bundle of the new index is exported and verified and waits for the deployment.</p>
+<h2 id="10-the-state-on-18-december-2026">10 The state on 18 December 2026<a class="headerlink" href="#10-the-state-on-18-december-2026" title="Permanent link">&para;</a></h2>
+<p>The active index was rebuilt on 18 December 2026 (digest beginning <code>b4ce8d5dd7f2</code>) from the reviewed list of 889 files, by the extractor at version 4 into a snapshot of schema 2 with the documents, sections, links and tag memberships that the reading operations answer from: 58,530 passages, 8,388 sections, 8,492 links of which 4,388 are available in the index, and 637 tag memberships. It passed the 33 private checks, the ten public ones among them, before activation. The snapshot of 9 October 2026 (digest beginning <code>f120df55da75</code>), built from the earlier list of 814 files, is kept beside the active one, so that a citation made under that index is still read by its digest.</p>
 
 
 

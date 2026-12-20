@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -3201,10 +3231,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-a-method-and-its-place" class="md-nav__link">
+  <a href="#1-a-method-and-its-task" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 A method and its place
+        1 A method and its task
       
     </span>
   </a>
@@ -5559,6 +5589,8 @@
       
         
       
+        
+      
     
     
     
@@ -7270,6 +7302,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8081,10 +8141,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-a-method-and-its-place" class="md-nav__link">
+  <a href="#1-a-method-and-its-task" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1 A method and its place
+        1 A method and its task
       
     </span>
   </a>
@@ -8278,7 +8338,7 @@
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../05-Operators%20and%20builders/">Operators and builders</a>: the operations and builders whose signatures the components extend; <a href="../APPX-C-STAGE-TERM/">The stage term</a>: the many-sorted signature of a stage; <a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> §1.2: the derivative term; Bellman-SYM's <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Appendix C</a>: the interpretation rules that fix the meaning of each operation.
 <strong>Formal account</strong> — <a href="../APPX-G-FUNCTIONAL-PROGRAMMING/">Functional programming</a> §§5, 7 and 8: the term category, the binding maps with the two erasures, and the numerical realization; <a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §§3 to 5: the classifier, the settings with their admissible set, and the grids as a kind of their own.
-<strong>Used by</strong> — <a href="../../Bellman-Sym/04a-handlers/">Handlers</a>: the programs named at operator places and the rules for their entries; <a href="../../Bellman-Sym/04-methodization/">Methodization</a>: what the economist writes in a methods file; <a href="../../Bellman-Sym/reference/methods/">Method types</a>: the catalogue of method words with the keyword arguments each reads; the wiki entries <a href="../../wiki/methods/">methods</a>, <a href="../../wiki/grid/">grid</a>, <a href="../../wiki/addition/">addition</a> and <a href="../../wiki/settings/">settings</a>.</p>
+<strong>Used by</strong> — <a href="../../Bellman-Sym/04a-handlers/">Handlers</a>: the programs named at operator tasks and the rules for their entries; <a href="../../Bellman-Sym/04-methodization/">Methodization</a>: what the economist writes in a methods file; <a href="../../Bellman-Sym/reference/methods/">Method types</a>: the catalogue of method words with the keyword arguments each reads; the wiki entries <a href="../../wiki/methods/">methods</a>, <a href="../../wiki/grid/">grid</a>, <a href="../../wiki/addition/">addition</a> and <a href="../../wiki/settings/">settings</a>.</p>
 </details>
 <details class="note">
 <summary>Key terminology</summary>
@@ -8345,8 +8405,10 @@
 </tbody>
 </table>
 </details>
-<h2 id="1-a-method-and-its-place">1 A method and its place<a class="headerlink" href="#1-a-method-and-its-place" title="Permanent link">&para;</a></h2>
-<p>A stage file states a model: its variables, their laws of motion, its values and its maximization (<a href="../03-Stages%20and%20perches/">Stages and perches</a>). Computing the model requires choices the model does not make: how an expectation over a shock is integrated, how a function is stored between the points at which it is computed, how a maximization is carried out. A <strong>method</strong> is one such choice, named by a word. The word <code>!gauss_hermite</code> integrates an expectation by Gauss–Hermite quadrature, <code>!Linear</code> stores a function by piecewise linear interpolation, and <code>!egm</code> computes the policy by the endogenous grid method. A method serves one <strong>operator</strong> of the stage, an operation such as an expectation or an evaluation, or a builder composed of such operations (<a href="../05-Operators%20and%20builders/">Operators and builders</a> §6). The methods file attaches it to that operator, or to one of the two further places of §4, a line that the author names and marks <code>!node</code> or a declared function (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6), and to nothing else: not to a variable, and not to a side of a block header, whose perch word types the states and values listed on it (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5).</p>
+<h2 id="1-a-method-and-its-task">1 A method and its task<a class="headerlink" href="#1-a-method-and-its-task" title="Permanent link">&para;</a></h2>
+<p>An <strong>operator</strong> in the formal Bellman calculus term denotes a mathematical map. A <strong><a href="../../wiki/task/">task</a></strong> is a computation a solver is asked to perform. One operator can give rise to several tasks, depending on the numerical procedure.</p>
+<p>For example, the <a href="../APPX-G-FUNCTIONAL-PROGRAMMING/#81-the-arrival-expectation">arrival expectation</a> maps a decision value function to an arrival value function. At a given arrival state, a solver using quadrature evaluates the decision value at the states reached under the selected shocks. A further task takes the resulting values and weights and returns their weighted sum. This task is itself a map in the numerical procedure. The formal term contains the expectation, with no separate occurrence for that summation.</p>
+<p>A stage file states a model: its variables, their laws of motion, its values and its maximization (<a href="../03-Stages%20and%20perches/">Stages and perches</a>). Computing the model requires choices the model does not make: how an expectation over a shock is integrated, how a function is stored between the points at which it is computed, how a maximization is carried out. A <strong>method</strong> is one such choice, named by a word. The word <code>!gauss_hermite</code> integrates an expectation by Gauss–Hermite quadrature, <code>!Linear</code> stores a function by piecewise linear interpolation, and <code>!egm</code> computes the policy by the endogenous grid method. A method serves one <strong>operator</strong> of the stage, an operation such as an expectation or an evaluation, or a builder composed of such operations (<a href="../05-Operators%20and%20builders/">Operators and builders</a> §6). The methods file attaches it to that operator, or to one of the two further tasks of §4, a line that the author names and marks <code>!node</code> or a declared function (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6), and to nothing else: not to a variable, and not to a side of a block header, whose perch word types the states and values listed on it (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5).</p>
 <p>The economist writes the method in a methods file, an <a href="../../wiki/addition/">addition</a> to the stage file, as a typing of the operator's method component, <code>policy.method : !egm</code>, and the operator's grid beside it, <code>policy.grid : !Cartesian(a=(a_min, a_max, n_a))</code>; the Bellman-SYM page on methodization gives the written forms. This page gives the mathematics of the two entries: the signature of an operator with its components (§2), how such operators compose (§3), what a method is (§4) and what a grid is (§5), where the settings and the handler stand (§§6, 7), how the model is recovered from the methodized stage (§8), what a solution method changes in a stage (§9), and what no method may do (§10).</p>
 <p>A method is not an argument of its operator. Two methods at one operator read the same inputs and write the same outputs, and they differ in the numbers they produce. Piecewise linear interpolation of <span class="arithmatex">\(x^2\)</span> on the grid <span class="arithmatex">\(\{0, \tfrac12, 1\}\)</span> gives <span class="arithmatex">\(\tfrac18\)</span> at <span class="arithmatex">\(x = \tfrac14\)</span>, where the function is <span class="arithmatex">\(\tfrac1{16}\)</span>; on the grid <span class="arithmatex">\(\{0, \tfrac14, \tfrac12, \tfrac34, 1\}\)</span> it gives <span class="arithmatex">\(\tfrac1{16}\)</span>, since <span class="arithmatex">\(\tfrac14\)</span> is then a node, and a cubic interpolant on the first grid gives a third number. The stored function changes with the method and the grid, while its domain and codomain, <span class="arithmatex">\(\mathbb R \to \mathbb R\)</span>, do not.</p>
 <h2 id="2-the-signature-with-its-components">2 The signature with its components<a class="headerlink" href="#2-the-signature-with-its-components" title="Permanent link">&para;</a></h2>
@@ -8366,12 +8428,12 @@
 <p>Which methods an operator admits depends on its operation kind. A quadrature rule is admitted at an expectation, an interpolant at the Evaluation that stores a builder's result, a solution method such as the endogenous grid method at the policy builder, a root finder at a maximization written as a first-order condition, and a discretization of a law at the expectation that integrates against it. The derivative operator <code>D</code> admits no method, because the language differentiates nothing (§10).</p>
 <p>Formally, <span class="arithmatex">\(\mathrm{Method}\)</span> is a family of sets indexed by the operation kinds: <span class="arithmatex">\(\mathrm{Method}(\kappa)\)</span> is the set of the methods admitted at an operator of operation kind <span class="arithmatex">\(\kappa\)</span>, and the method component of an operator <span class="arithmatex">\(\omega\)</span> of operation kind <span class="arithmatex">\(\kappa\)</span> is a member of <span class="arithmatex">\(\mathrm{Method}(\kappa)\)</span> or the identity label. The set in which the label lies depends on the operator it labels, which is all that a <strong>dependent type</strong> means here: the type system of the calculus has no dependent function types and is no dependent type theory (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §1). The family is indexed by the operators through their operation kinds: the labels a method assignment may place on a generator <span class="arithmatex">\(\omega\)</span> of operation kind <span class="arithmatex">\(\kappa\)</span> are those of <span class="arithmatex">\(\mathrm{Method}(\kappa)\)</span> and the identity label, the <strong>fiber</strong> of the family over <span class="arithmatex">\(\omega\)</span>, in the sense in which a family of sets indexed by a set is displayed as a map onto the index set, each set standing over its index (Jacobs 1999, §1.1, pp. 20–21).<sup id="fnref:jacobs"><a class="footnote-ref" href="#fn:jacobs">2</a></sup> A method is a member of the fiber, written by its word with keyword arguments: <code>!gauss_hermite(n_ψ=n_ψ_nodes, n_ξ=n_ξ_nodes)</code> is a member of <span class="arithmatex">\(\mathrm{Method}(\mathrm{Expectation})\)</span> at an expectation over two shocks, <code>!Linear(extrapolate=extrap_policy)</code> a member of <span class="arithmatex">\(\mathrm{Method}(\mathrm{Evaluation})\)</span>, and <code>!egm</code> a member of the set at the policy builder. The value after each equals sign in these words is the name of a setting that the methods file declares, as in <code>extrap_policy : {0, 1}</code>. In a methods file the method word is the type that the entry writes after its colon (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §§2 and 6), and the entry asserts that the operator has that method. The catalogue of method words with the operation kinds each admits is the Bellman-SYM reference page on method types. Methods have no subtyping: no method stands for another.</p>
 <p>Every argument of a method word is a <strong>keyword argument</strong>, written <code>key=value</code>, whose value is the name of a declared setting (§6), a quoted string, or a word with its own arguments. No number is written in a method's entry, as none is written in a grid's (§5): every number that a method reads is a declared setting, which the entry names and to which the settings file gives a value. Two versions of a stage that differ only in such a number therefore have one method assignment and differ in their configuration. The catalogue row lists the keywords the package reads, each with the set in which its value lies; a further keyword is read by the handler that computes the method (§7), so that an argument a handler needs can be written without a change to the language. What a method does outside its grid, such as extrapolation or clamping at the bounds, is a keyword argument of the method word and no part of the grid.</p>
-<p>A method does one of three things to the stage, according to the operator it stands on. A <strong>representation</strong>, such as <code>!Linear</code>, <code>!pchip</code> or <code>!closed_form</code>, stores a function from the data its family accepts, among them its values on the grid its grid component names (§5): at the Evaluation that closes a builder, one entry for everything the Evaluation stores or one entry per stored object, <code>evaluate[V[&lt;]].method</code> and <code>evaluate[D_{k}V[&lt;]].method</code>, each with its own grid; or at a line marked <code>!node</code>, a computation inside a block that the author names so that a method can stand on it; or at a declared function. A <strong>solution method</strong>, such as <code>!egm</code>, stands on a builder and supplies the lines by which the builder is computed (§9); <code>!vfi</code> is a solution method that supplies no lines. A method of an <strong>operator of a line</strong> fixes how that operation is computed: a quadrature or a discretization of a law at an expectation, <code>!gauss_hermite</code> or <code>!tauchen</code>, and a root finder or a search at a maximization.</p>
+<p>A method does one of three things to the stage, according to the operator it stands on. A <strong>representation</strong>, such as <code>!Linear</code>, <code>!pchip</code> or <code>!closed_form</code>, stores a function from the data its family accepts, among them its values on the grid its grid component names (§5): at the Evaluation that closes a builder, one entry for everything the Evaluation stores or one entry per stored object, <code>evaluate[V[&lt;]].method</code> and <code>evaluate[D_{k}V[&lt;]].method</code>, each with its own grid; or at a line marked <code>!node</code>, a computation inside a block that the author names so that a method can stand on it; or at a declared function. A <strong>solution method</strong>, such as <code>!egm</code>, stands on a builder and supplies the lines by which the builder is computed (§9); <code>!valuemax</code> is a solution method that supplies no lines. A method of an <strong>operator of a line</strong> fixes how that operation is computed: a quadrature or a discretization of a law at an expectation, <code>!gauss_hermite</code> or <code>!tauchen</code>, and a root finder or a search at a maximization.</p>
 <h2 id="5-the-grid-as-the-discretized-domain">5 The grid as the discretized domain<a class="headerlink" href="#5-the-grid-as-the-discretized-domain" title="Permanent link">&para;</a></h2>
 <p>A <strong>grid</strong> is the finite set of points of a function's domain at which a method computes and stores the function; between the points the representation supplies the values. The grid is written as its own component of the operator's signature, the discretized domain, by the entry <code>policy.grid : !Cartesian(a=(a_min, a_max, n_a))</code>: the grid word <code>!Cartesian</code> names a product of one node set per coordinate, keyed by the coordinate's name, and a factor is a triple of declared settings, the lower bound, the upper bound and the count, with an optional spacing word, or a declared node set, or the expectation operator whose quadrature nodes the coordinate takes, or, for a control, its feasible set with a count. The wiki entry <a href="../../wiki/grid/">grid</a> lists the four shapes of a factor with their spellings. Two further grid words stand in the same entry. <code>!Points(nodes=P)</code> is the finite set of the declared points <code>P</code>, each written in the domain's declared coordinate order, and <code>!Points</code> alone is the empty grid. <code>!Fibred(base=…, fibre=!Cartesian(c=(Γ_c, n_c)))</code> pairs each state of a finite base grid with the finite grid of the control's feasible set at that state, so that its points lie in the graph of the feasible set, the feasible pairs of state and control. Each grid word may carry <code>require=</code> with one predicate word, or a tuple of them, among <code>!Empty</code>, <code>!Cartesian</code>, <code>!NonCartesian</code> and <code>!UniformCartesian</code>: properties the resulting grid must have, not further components. No number stands in the entry: the bounds, the counts and the points of <code>!Points</code> are settings declared in the methods file (§6), or the points are a finite set the stage defines.</p>
-<p>A grid's coordinates follow the arguments of the function held at its place, in declared order, including shock coordinates where present. Omitting a grid entry supplies no numerical bounds, counts or nodes. A partial entry leaves omitted coordinates in the function's domain. The endogenous grid method uses continuation-state coordinates for its solution grid, the predetermined end-of-period assets from which policy pairs are generated (Carroll 2006, §2.2, p. 315).<sup id="fnref:carroll"><a class="footnote-ref" href="#fn:carroll">3</a></sup> An interpolant built from those pairs uses their decision-state nodes, not another independent policy grid. An authored <code>evaluate(knots, values, x)</code> instead reads its supplied table. Each representation family records the data sources it accepts, and the stage selects one in this order: an authored table; the policy pairs of <code>!egm</code> at the closing Evaluation of its builder, for a family that accepts them, where a representation grid is refused; a complete authored expression, which <code>!closed_form</code> reads without a grid and which the Evaluation of an <code>!explicit</code> builder takes where no entry names another representation; and otherwise the values of the function sampled on the representation's own grid. <code>stage.methods[place].source</code> names the selected source.</p>
+<p>A grid's coordinates follow the arguments of the function held at its task, in declared order, including shock coordinates where present. Omitting a grid entry supplies no numerical bounds, counts or nodes. A partial entry leaves omitted coordinates in the function's domain. The endogenous grid method uses continuation-state coordinates for its solution grid, the predetermined end-of-period assets from which policy pairs are generated (Carroll 2006, §2.2, p. 315).<sup id="fnref:carroll"><a class="footnote-ref" href="#fn:carroll">3</a></sup> An interpolant built from those pairs uses their decision-state nodes, not another independent policy grid. An authored <code>evaluate(knots, values, x)</code> instead reads its supplied table. Each representation family records the data sources it accepts, and the stage selects one in this order: an authored table; the policy pairs of <code>!egm</code> at the closing Evaluation of its builder, for a family that accepts them, where a representation grid is refused; a complete authored expression, which <code>!closed_form</code> reads without a grid and which the Evaluation of an <code>!explicit</code> builder takes where no entry names another representation; and otherwise the values of the function sampled on the representation's own grid. <code>stage.methods[task].source</code> names the selected source.</p>
 <p>A grid is a numerical object and no part of the model. A discrete set that belongs to the economics, such as the set of housing sizes an individual chooses among, is the declared set of a variable, written in the stage file, and the scalars that define it are parameters (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §§4 and 5; the catalogue <a href="../catalogues/parameters-settings/">Parameters and settings</a>); a grid approximates a continuous domain and names settings.</p>
-<p>When settingization binds the settings, the package checks each bound pair ordered and inside the coordinate's declared set, each count at least two, each node set strictly increasing, each declared point's shape, finite coordinates and, where it is decided, membership of the declared sets, and each written requirement that the bound values decide. Numerical construction establishes the remaining requirements and the feasible grids of <code>!Fibred</code> before the grid is used and reports a requirement it cannot establish; a builder’s <code>kernels(inputs=values).grids</code> holds the constructed grid of each place or that report.</p>
+<p>When settingization binds the settings, the package checks each bound pair ordered and inside the coordinate's declared set, each count at least two, each node set strictly increasing, each declared point's shape, finite coordinates and, where it is decided, membership of the declared sets, and each written requirement that the bound values decide. Numerical construction establishes the remaining requirements and the feasible grids of <code>!Fibred</code> before the grid is used and reports a requirement it cannot establish; a builder’s <code>kernels(inputs=values).grids</code> holds the constructed grid of each task or that report.</p>
 <p>A grid bound may add or subtract a supplied scalar continuation constant and a scalar setting. The buffer-stock stage declares savings on <code>Xa := ℝ</code>. Given resources <code>m</code> and incoming minimum human wealth <code>h_min[&gt;]</code>, feasible savings satisfy <code>-h_min[&gt;] &lt; a &lt; m</code>. The method places its first numerical evaluation point at <code>extra_grid - h_min[&gt;]</code>. Grid construction checks the supplied constant. Accuracy and coverage of the region the distribution visits require separate numerical checks.</p>
 <p>Formally, a grid on a domain <span class="arithmatex">\(X\)</span> is a finite subset <span class="arithmatex">\(G \subseteq X\)</span> with its inclusion <span class="arithmatex">\(\iota : G \to X\)</span>. Fix admitted functions <span class="arithmatex">\(\mathcal F\subseteq\mathbb R^X\)</span> and nodal data <span class="arithmatex">\(\mathcal A\subseteq\mathbb R^G\)</span> such that restriction <span class="arithmatex">\(r(f)=f\circ\iota\)</span> maps <span class="arithmatex">\(\mathcal F\)</span> into <span class="arithmatex">\(\mathcal A\)</span>. An interpolating representation supplies <span class="arithmatex">\(s:\mathcal A\to\mathcal F\)</span> reproducing those data,</p>
 <div class="arithmatex">\[
@@ -8402,18 +8464,18 @@ U_a(S \sqcup A) = S .
 \]</div>
 <p>The union is associative with the empty addition as its unit, and <span class="arithmatex">\(S\)</span> stands as its leftmost operand, so several additions apply in the order the recipe of the stage's trellis lists them (<a href="../../wiki/spec_factory/">specification factory</a>) and <span class="arithmatex">\(U_a\)</span> removes them together. <span class="arithmatex">\(U_a\)</span> removes what <span class="arithmatex">\(U_m\)</span> keeps: the derivative lines, the rows of a solution method, the declared settings and any coordinate an addition appends to a signature. The stage of <span class="arithmatex">\(U_a(S \sqcup A)\)</span> is the stage as declared of §9.</p>
 <h2 id="9-the-methodized-stage">9 The methodized stage<a class="headerlink" href="#9-the-methodized-stage" title="Permanent link">&para;</a></h2>
-<p>A solution method computes a builder by lines of its own. In the buffer-stock example the decision state is resources m and the continuation state is savings a. The endogenous grid method gives candidate consumption 𝑐≻(a) from the inverted Euler equation and implied decision resources 𝑚≻(a) = a + 𝑐≻(a) from the budget. Its final line relates the decision policy to the candidate at the corresponding arguments, 𝑐∼(𝑚≻(a)) = 𝑐≻(a). The line determines the policy on the set of implied resources 𝑚≻(A), where A is the set of savings. The policy is single-valued there exactly when two savings levels with the same implied resources have the same candidate; a strictly increasing 𝑚≻, as when 𝑐≻ is nondecreasing, suffices. At resources outside that set the lines state nothing: the declared maximization determines the policy there, and an extension such as interpolation, a numerical method, approximates it. Whether the policy so identified is optimal is the separate condition <code>egm-eligibility</code>.</p>
+<p>A solution method computes a builder by lines of its own. In the buffer-stock example the decision state is resources m and the continuation state is savings a. The endogenous grid method gives candidate consumption 𝑐≻(a) from the inverted Euler equation and implied decision resources 𝑚≻(a) = a + 𝑐≻(a) from the budget. Its final line relates the decision policy to the candidate at the corresponding arguments, 𝑐∼(𝑚≻(a)) = 𝑐≻(a). The line determines the policy on the set of implied resources 𝑚≻(A), where A is the set of savings. The policy is single-valued there exactly when two savings levels with the same implied resources have the same candidate; a strictly increasing 𝑚≻, as when 𝑐≻ is nondecreasing, suffices. At resources outside that set the lines state nothing: the declared maximization determines the policy there, and an extension such as interpolation, a numerical method, approximates it. Whether the policy so identified is optimal is the separate condition <code>euler-eligibility</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>[id=policy, policy.method : !egm | policy.grid : !Cartesian(a=(extra_grid - h_min[&gt;], a_max, n_a))
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    | policy.evaluate.method : !Linear] {
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    c[&gt;] = (β*D_{a}V[&gt;])^(-1/ρ)       :: [id=InvEuler]
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    m[&gt;] = a + c[&gt;]                 :: [id=g_cntn_to_dcsn]
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    c[&gt;] = 𝑑𝑢𝑖𝑛𝑣(β*ℒ*D_{a}V[&gt;])     :: [id=InvEuler]
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    m[&gt;] = a + c[&gt;]                 :: [id=endoggrid]
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    c[~] = c[&gt;]                     :: [id=cons_choice]
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>}
 </code></pre></div>
-<p>The first line is the inverted Euler equation: <code>(β*D_{a}V[&gt;])^(-1/ρ)</code> is the inverse <code>𝑑𝑢𝑖𝑛𝑣</code> of the marginal utility <code>𝑑𝑢</code> the stage defines, applied to the discounted marginal continuation value and written out. The lower bound of the grid is the bound that §5 explains. The candidate <code>c[&gt;]</code> is an auxiliary variable: a line of the method defines the candidate, no header lists it and no declaration introduces it, and the candidate is not the control <code>c</code> (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2). The method’s three lines take the place of the maximization <code>c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[&gt;])</code> the stage file declares, with <code>Γ_c(m)</code> the feasible set of consumption at resources <code>m</code>.</p>
+<p>The first line is the inverted Euler equation: <code>𝑑𝑢𝑖𝑛𝑣</code> is the inverse of the marginal utility <code>𝑑𝑢</code>, and the methods file defines both, applied to the marginal continuation value discounted by β and by the probability of survival ℒ. The lower bound of the grid is the bound that §5 explains. The candidate <code>c[&gt;]</code> is an auxiliary variable: a line of the method defines the candidate, no header lists it and no declaration introduces it, and the candidate is not the control <code>c</code> (<a href="../APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2). The method’s three lines take the place of the maximization <code>c = argmax_{cp : 𝒞(m)}(𝑢(cp) + β*ℒ*V[&gt;])</code> the stage file declares, with <code>𝒞(m)</code> the feasible set of consumption at resources <code>m</code>.</p>
 <p>The stage file <span class="arithmatex">\(S\)</span> and the methods file <span class="arithmatex">\(A\)</span> determine two stages. The <strong>stage as declared</strong> is the stage of <span class="arithmatex">\(S\)</span>, and the <strong>methodized stage</strong> is the stage of the union <span class="arithmatex">\(S \sqcup A\)</span> of §8. Each is a stage in the full sense, with its own variables, blocks and graphs, and the methodized stage is read without reference to the stage as declared. In the methodized stage the <strong>rows</strong> of an addition's block whose method component holds a solution method are the lines by which that block is computed. Each line of that block in the stage file, a derivative line excepted, stays in the block as a documentation line, marked <code>!doc</code> (<a href="../../wiki/statement/">statement</a>): it states the rule that the rows compute, and no operation reads it. The names that the rows write, <code>c[&gt;]</code> and <code>m[&gt;]</code>, are variables of the methodized stage at the continuation perch, with the role auxiliary. They stand inside the policy block and no header lists them, so they are coordinates of no state and of no value of the stage.</p>
-<p>A derivative line, <code>D_{m}V = 𝑑𝑢(c)</code>, is a line of its block in either file: it states a property of the value the model defines, the envelope condition, true under the conditions of §10, and defines no new variable; the author may write it in the stage file or in the methods file, where derivatives are read, and it adds no step of computation. A solution method that supplies no rows, <code>!vfi</code>, leaves the lines of the stage file as the lines of the block. Where a block's method component holds no solution method, an appended line is an authored line of the block, and a second definition of a variable is refused. Methodization changes nothing in the stage as declared: the methodized stage is a second stage, and the erasure of the addition recovers the term of the first from the term of the second, since <span class="arithmatex">\(U_a(S \sqcup A) = S\)</span> (§8).</p>
-<p>The condition under which the method's lines compute the maximization, the first-order condition being necessary and sufficient and the envelope condition holding, is an <strong>obligation</strong>: the stage lists it, under <code>egm-eligibility</code>, and checks nothing. Under that condition the policy builder of the methodized stage denotes, on the set of implied resources, the operation that the policy block of the stage as declared states; without it the two builders need not denote the same operator. Whether two methods compute the same policy is a separate proposition with its own conditions, and no component of a signature claims it.</p>
+<p>A derivative line, <code>D_{m}V = 𝑑𝑢(c)</code>, is a line of its block in either file: it states a property of the value the model defines, the envelope condition, true under the conditions of §10, and defines no new variable; the author may write it in the stage file or in the methods file, where derivatives are read, and it adds no step of computation. A solution method that supplies no rows, <code>!valuemax</code>, leaves the lines of the stage file as the lines of the block. Where a block's method component holds no solution method, an appended line is an authored line of the block, and a second definition of a variable is refused. Methodization changes nothing in the stage as declared: the methodized stage is a second stage, and the erasure of the addition recovers the term of the first from the term of the second, since <span class="arithmatex">\(U_a(S \sqcup A) = S\)</span> (§8).</p>
+<p>The condition under which the method's lines compute the maximization, the first-order condition being necessary and sufficient and the envelope condition holding, is an <strong>obligation</strong>: the stage lists it, under <code>euler-eligibility</code>, and checks nothing. Under that condition the policy builder of the methodized stage denotes, on the set of implied resources, the operation that the policy block of the stage as declared states; without it the two builders need not denote the same operator. Whether two methods compute the same policy is a separate proposition with its own conditions, and no component of a signature claims it.</p>
 <h2 id="10-nothing-is-differentiated">10 Nothing is differentiated<a class="headerlink" href="#10-nothing-is-differentiated" title="Permanent link">&para;</a></h2>
 <p>The language differentiates no expression: no derivative rule is attached to any operation kind, the derivative operator <code>D</code> admits no method, and the only analytic statement of a derivative is a line the author writes. The derivative of a value is read by the <strong>derivative term</strong>, <code>D_{a}V[&gt;]</code>, the derivative operator applied to the value function in the coordinate of its subscript (<a href="../04-fields%2C%20functions%20and%20types/">Variables, functions and types</a> §1.2), and it is stated by a <strong>derivative line</strong>, <code>D_{m}V = 𝑑𝑢(c)</code>, the envelope condition of the decision value. A row of a method that reads a derivative term declares a reading and nothing more.</p>
 <p>Two facts about stored numbers are not differentiation of an expression. At numerical realization, a handler that meets a derivative term no line states evaluates it through the representation the methods file fixed for that value, reading the slope of the stored interpolant, which for piecewise linear interpolation is a step function. Where a value passes through a builder whose lines are identities, expectations or scalings of the value it reads, the realization applies the same linear map to the stored derivative values, so that the envelope line of the decision value serves the stage before it; for an expectation this asserts that the derivative of the expectation is the expectation of the derivative, which holds under a dominating bound. The condition under which a stated derivative line holds, that the value is differentiable and the envelope theorem applies, is an obligation the stage lists under <code>marginal-reading</code> and checks nothing; the exchange of the derivative and the expectation is a condition recorded under the name <code>differentiation-under-the-integral</code> for the arrival builder it concerns, and no stage lists it yet. Where the law of motion between two perches is not the identity in the differentiated coordinate, the author writes the derivative line with the law's factor, as the buffer-stock arrival builder writes <code>D_{k}V[&lt;] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)</code>, with <code>Γ</code> the growth factor of permanent income.</p>

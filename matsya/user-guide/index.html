@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5386,6 +5416,8 @@
       
         
       
+        
+      
     
     
     
@@ -7097,6 +7129,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8052,7 +8112,7 @@
 </div>
 <h2 id="1-the-three-parts">1 The three parts<a class="headerlink" href="#1-the-three-parts" title="Permanent link">&para;</a></h2>
 <p><strong>matsya-client</strong> is the command <code>bellman-matsya</code> and the Python module <code>bellman_matsya</code>, installed on your machine from the package <code>bellman-matsya-client</code>. It is a program: it holds no language model and makes no decision about economics. It sends your requests to the service with your <strong>Matsya token</strong>, the password-less identifier, <code>msy_</code> followed by 32 hexadecimal characters, that the service's administrator gives you and that the service checks on every request; it waits for a job and prints its progress; it writes the files a job produced into a folder in the layout the project's applications use; and it composes the job's report from the job's record (§2). Everything it prints or writes is either the service's answer or a fixed sentence. The Matsya token is required for every request. Anthropic, the provider of the service's language models, charges each language-model call of a job or a question to the account that an <strong>Anthropic API key</strong> identifies. By default that key is the <strong>service key</strong>, the service's own Anthropic API key, which stays on the server. A registered holder of a Matsya token may also give the client a <strong>personal Anthropic key</strong>, an Anthropic API key of their own, so that the language-model calls of the jobs and questions they start are charged to their own Anthropic account; the personal key is an optional addition to the Matsya token, never a substitute for it, and is added only after the Matsya token has been configured (<a href="02-working-from-the-command-line/">Working with Matsya from the command line</a> §1.1).</p>
-<p><strong>matsya-architect</strong> is the job side of the service. One <strong>job</strong> begins with preparation, done once: from the <strong>source material</strong>, the text of a session or a file submitted on its own, the Model-prose-writer restates the model in prose; the prose-source-judge compares that prose with its source and records any disagreement for the user to assess. Prose-to-Bellman-Sym then writes the initial declaration, and the elaborator checks its stage files. Each subsequent iteration reads the latest elaborated semantic object back into prose, writes one new declaration from that prose, elaborates it, and compares it with the preceding elaborated semantic object. The job ends <code>converged</code> when those adjacent elaborated semantic objects are equivalent. The judges' reports, block quotations and writer's note remain available for the user to assess; none decides convergence. If the comparison differs, another iteration may run within the allowed limit. A job also ends earlier when its stage files cannot be repaired, or when a limit on reading or language-model text is reached. A question the job cannot settle ends it; your reply starts a new job. The question reaches the session only when the job has a session and you added no entry while it ran, including a question to matsya-master; otherwise it remains in the job's record, and you start the next attempt by submitting again. A job runs on the server for minutes and is charged by its <strong>language-model tokens</strong>, the pieces of text that the provider counts in every message and answer.</p>
+<p><strong>matsya-architect</strong> is the job side of the service. One <strong>job</strong> begins with preparation, done once: from the <strong>source material</strong>, the text of a session or a file submitted on its own, the Model-prose-writer restates the model in prose; when the configuration enables prose judgments, the prose-source-judge compares that prose with its source and records any disagreement for the user to assess. Prose-to-Bellman-Sym then writes the initial declaration, and the elaborator checks its stage files. Each subsequent iteration reads the latest elaborated semantic object back into prose, writes one new declaration from that prose, elaborates it, and compares it with the preceding elaborated semantic object. The job ends <code>converged</code> when those adjacent elaborated semantic objects are equivalent. The judges' reports, block quotations and writer's note remain available for the user to assess; none decides convergence. If the comparison differs, another iteration may run within the allowed limit. A job also ends earlier when its stage files cannot be repaired, or when a limit on reading or language-model text is reached. A question the job cannot settle ends it; your reply starts a new job. The question reaches the session only when the job has a session and you added no entry while it ran, including a question to matsya-master; otherwise it remains in the job's record, and you start the next attempt by submitting again. A job runs on the server for minutes and is charged by its <strong>language-model tokens</strong>, the pieces of text that the provider counts in every message and answer.</p>
 <p><strong>matsya-master</strong> is the conversation side of the service. It answers one question at a time, asked in a session, from four things: the passages of the retrieval index that your Matsya token may read, the project's documentation and the literature among them; the session's text; the outputs of the session's jobs; and, when the question names a stage file of your own, what the <a href="01-the-roles-and-the-work-of-a-job/">elaborator</a>, the program that checks stage files, makes of it. Its answers quote their sources and cite them. It writes no stage file itself. When you ask it to build, it submits a job to matsya-architect from the session, and tells you so by the job's label.</p>
 <table>
 <thead>

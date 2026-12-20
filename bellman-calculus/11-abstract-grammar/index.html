@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5504,6 +5534,8 @@
       
         
       
+        
+      
     
     
     
@@ -7215,6 +7247,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8293,7 +8353,7 @@ N\equiv\langle\mathrm{TRELLIS},\langle P_0,\ldots,P_{H-1}\rangle,
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>subject    += Path(segment* segments)                         -- (stage) the path of a component
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>segment     = Segment(identifier name, selector* selectors)   -- (stage) a name with its selectors
 <a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>selector   += Term(expr at)                                   -- (stage) a term as a selector
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>typer      += Handler(subject subject, string program)        -- (stage) the handler binding
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>typer      += Handler(subject subject, string program, keyword* settings)  -- (stage) the handler binding, with its settings
 <a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>classifier += Method(word m)                                  -- (stage) the method component
 <a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>classifier += Grid(grid g)                                    -- (stage) the grid component
 <a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>grid        = Cartesian(factor* factors, identifier* require) -- (stage) at most one factor per coordinate
@@ -8309,13 +8369,13 @@ N\equiv\langle\mathrm{TRELLIS},\langle P_0,\ldots,P_{H-1}\rangle,
 <li>A path has at least one segment and ends in <code>method</code>, <code>grid</code> or <code>handler</code>. Each keyword occurs once in its word.</li>
 <li>Method arguments use <code>Name</code>, <code>Literal</code>, <code>Quoted</code>, <code>Values</code> or <code>Nested</code>; binding refuses a number at any depth and requires each bare name to be a declared setting.</li>
 <li>A <code>Cartesian</code> grid has at least one factor and no repeated coordinate. Factor order carries no meaning.</li>
-<li>A factor's scalar argument is a setting name or a sum or difference of one supplied scalar continuation constant and one declared scalar setting, in the written order, as in <code>extra_grid - h_min[&gt;]</code>. The constant must be an external continuation input listed in the block that owns the place. The grammar also parses numbers, which binding refuses. Counts and bounds retain their numerical requirements.</li>
+<li>A factor's scalar argument is a setting name or a sum or difference of one supplied scalar continuation constant and one declared scalar setting, in the written order, as in <code>extra_grid - h_min[&gt;]</code>. The constant must be an external continuation input listed in the block that owns the task. The grammar also parses numbers, which binding refuses. Counts and bounds retain their numerical requirements.</li>
 <li>A spacing is a word with optional keyword arguments. A <code>PointGrid</code> without <code>nodes</code> is the empty grid.</li>
 <li><code>require</code> lists predicate words, singly or in a tuple, without arguments and in written order. In <code>Cartesian</code>, a <code>require=</code> value of another shape is a factor for a coordinate named <code>require</code>.</li>
 </ul>
 <p><strong>Keys.</strong> <code>segments</code> are the names from the block to the component, each with the selectors that name the object an Evaluation stores (<code>evaluate[V]</code>, <code>evaluate[D_{k}V[&lt;]]</code>); <code>m</code> is the method word with its keyword arguments, read by the catalogue of methods; <code>g</code> is the grid; <code>program</code> is the handler's name as the quoted string writes it; <code>factors</code> are the factors of a <code>!Cartesian</code> grid, each keyed by the coordinate it covers; the <code>nodes</code> of a <code>PointGrid</code> is the name of the declared points; <code>base</code> is the grid of the states and <code>fibre</code> the grid of the control at each of them; <code>require</code> holds the names of the predicate words written after it, among <code>!Empty</code>, <code>!Cartesian</code>, <code>!NonCartesian</code> and <code>!UniformCartesian</code>. Of these ASDL fields, the <code>nodes</code> of a <code>PointGrid</code>, <code>base</code>, <code>fibre</code> and <code>require</code> are also written as the keyword arguments of the grid words, <code>!Points(nodes=P)</code>, <code>!Fibred(base=…, fibre=…)</code> and <code>require=!UniformCartesian</code>; the others are not keys to write in a file.</p>
 <p><strong>Head.</strong> Inside a header, an entry is one entry of the block's annotation, whatever group it is written in; at file level it is a declaration whose subject is a dotted path. The <code>!</code> marks a word, the dot joins the segments of a path, <code>=</code> joins a keyword to its value, and a quoted string names a handler.</p>
-<p><strong>Denotes.</strong> The method and the grid are the classifier components of the operator's signature, read by the numerical semantics and by nothing in the exact semantics; the handler is a binding beside the term. A grid denotes a finite set of points of the domain of its place: for <code>Cartesian</code>, the product of one node set per coordinate; for <code>PointGrid</code>, the finite support of the declared points, empty when none are named; for <code>Fibred</code>, the pairs of each base state with the grid points of the control's feasible set at that state. A predicate word of <code>require</code> is a condition on that set and no component of the signature. <a href="../06-Methods/">Methods</a> gives the account, the grid in §5.</p>
+<p><strong>Denotes.</strong> The method and the grid are the classifier components of the operator's signature, read by the numerical semantics and by nothing in the exact semantics; the handler is a binding beside the term. A grid denotes a finite set of points of the domain of its task: for <code>Cartesian</code>, the product of one node set per coordinate; for <code>PointGrid</code>, the finite support of the declared points, empty when none are named; for <code>Fibred</code>, the pairs of each base state with the grid points of the control's feasible set at that state. A predicate word of <code>require</code> is a condition on that set and no component of the signature. <a href="../06-Methods/">Methods</a> gives the account, the grid in §5.</p>
 <p><strong>Status.</strong> The grammar parses these entries and lowers them to the constructors above. A grid is one outer grid word, <code>!Cartesian</code>, <code>!Points</code> or <code>!Fibred</code>; the words <code>!TensorUnion</code>, <code>!Image</code> and <code>!Smolyak</code> are reserved by name for grids that are not built, and the loading code refuses them, as it refuses any other word. Which words are admitted at which operator, at which places each grid word may stand, which keywords each reads, whether a factor's name is a node set or an expectation operator, whether the <code>base</code> of <code>!Fibred</code> is <code>!Points</code> or a <code>!Cartesian</code> term without feasible-control factors and its <code>fibre</code> a <code>!Cartesian</code> term of feasible-control factors, and whether each predicate word is known and consistent with the others are judged when the entries bind, not by this grammar box.</p>
 </details>
 <p><a id="see-also"></a></p>

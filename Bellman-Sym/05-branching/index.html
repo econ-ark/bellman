@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://bellman.io/Bellman-Sym/05-branching/">
       
       
-        <link rel="prev" href="../04a-handlers/">
+        <link rel="prev" href="../04b-solution-methods/">
       
       
         <link rel="next" href="../06-period/">
@@ -1325,6 +1325,8 @@
       
         
       
+        
+      
     
     
     
@@ -1467,6 +1469,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2343,7 +2373,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5506,6 +5536,8 @@
       
         
       
+        
+      
     
     
     
@@ -7217,6 +7249,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8217,10 +8277,10 @@
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    d = argmax_{d}(V_w[&gt;] - δ, V_r[&gt;])        :: [id=choice]
 <a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>}
 </code></pre></div>
-<p>The derivative of the choice value in assets is not written in the stage file. It stands in the stage's methods file, <code>applications/retirement-choice/declaration/stages/ret_choice/methods.bl</code>, an <strong>addition</strong> to the stage file: a <code>.bl</code> file that opens with <code>@methods:</code> and that the package reads with the stage file (<a href="../04-methodization/">Methodization</a>). Its block <code>cntn_to_dcsn</code> names the decision value block of the stage by its id and appends the derivative line to it, and its two file-level entries type the policy builder with the method <code>!max</code> and its handler; the whole file, with its comment, is quoted in <a href="../../examples/retirement/retirement_choice/#31-the-choice-between-work-and-retirement">the retirement example</a> §3.1:</p>
+<p>The derivative of the choice value in assets is not written in the stage file. It stands in the stage's methods file, <code>applications/retirement-choice/declaration/stages/ret_choice/methods.bl</code>, an <strong>addition</strong> to the stage file: a <code>.bl</code> file that opens with <code>@methods:</code> and that the package reads with the stage file (<a href="../04-methodization/">Methodization</a>). Its block <code>cntn_to_dcsn</code> names the decision value block of the stage by its id and appends the derivative line to it, and its two file-level entries type the policy builder with the method <code>!argmax</code> and its handler; the whole file, with its comment, is quoted in <a href="../../examples/retirement/retirement_choice/#31-the-choice-between-work-and-retirement">the retirement example</a> §3.1:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>@methods: ret_choice
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>policy.method : !max
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>policy.method : !argmax
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>policy.handler : "fues-retirement:dcsn_mover"
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>[id=cntn_to_dcsn] {
@@ -8272,7 +8332,7 @@
 <p>The branch identity must remain unambiguous throughout this matching. Distinct names alone do not prove that all declared joins are compatible, and shared domains alone do not identify a successor. Do not infer a branch route merely from the order of the stages in the period file.</p>
 <p>Whether retirement is absorbing is determined by the subsequent stages and inter-period connections. The choice stage alone does not prevent a future return to work. <a href="../07-trellis/#2-inter-period-connectors">Trellises</a> explains how the retired continuation can remain connected to retired stages across periods.</p>
 <h2 id="6-numerical-methods">6 Numerical methods<a class="headerlink" href="#6-numerical-methods" title="Permanent link">&para;</a></h2>
-<p>A method is typed at a place of a branching stage as at any other: a builder, a line marked <code>!node</code>, or an operator occurrence, each named by its path (<a href="../04-methodization/">Methodization</a> §2). The methods file of §1 types the policy builder, <code>policy.method : !max</code>, with its handler. A method for the maximization alone is typed at its operator instead: <code>argmax.method</code>, written at file level, types every <code>argmax</code> of the stage, and <code>policy.choice.argmax.method</code> the one in the line <code>choice</code>. The two are not written together, since both paths reach the same operator and a component is typed once at a place (<code>component-typed-twice</code>). A line inside a branch is named under its branch's label, as the line <code>cash_on_hand</code> of the branch <code>keep</code> in the tenure stage of the durables application is named <code>dcsn_to_cntn.keep.cash_on_hand</code>; the branch lines of §1 carry no id and are named by no path. Typing a method at an operator occurrence of a line does not make the line a <code>!node</code>.</p>
+<p>A method is typed at a task of a branching stage as at any other: a builder, a line marked <code>!node</code>, or an operator occurrence, each named by its path (<a href="../04-methodization/">Methodization</a> §2). The methods file of §1 types the policy builder, <code>policy.method : !argmax</code>, with its handler. A method for the maximization alone is typed at its operator instead: <code>argmax.method</code>, written at file level, types every <code>argmax</code> of the stage, and <code>policy.choice.argmax.method</code> the one in the line <code>choice</code>. The two are not written together, since both paths reach the same operator and a component is typed once at a task (<code>component-typed-twice</code>). A line inside a branch is named under its branch's label, as the line <code>cash_on_hand</code> of the branch <code>keep</code> in the tenure stage of the durables application is named <code>dcsn_to_cntn.keep.cash_on_hand</code>; the branch lines of §1 carry no id and are named by no path. Typing a method at an operator occurrence of a line does not make the line a <code>!node</code>.</p>
 <p>Neither the discrete control nor its labels create an <code>upper_env</code> equation. If a continuous-choice algorithm generates several candidates per branch, its candidate-selection and interpolation requirements must be stated in that algorithm's mathematical and numerical contracts; see <a href="../04-methodization/#8-writing-a-methods-file-for-your-model">Methodization</a>.</p>
 
 
@@ -8312,7 +8372,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../04a-handlers/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Handlers">
+          <a href="../04b-solution-methods/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Solution methods">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -8322,7 +8382,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Handlers
+                Solution methods
               </div>
             </div>
           </a>

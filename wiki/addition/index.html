@@ -1320,6 +1320,8 @@
       
         
       
+        
+      
     
     
     
@@ -1462,6 +1464,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2225,7 +2255,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5395,6 +5425,8 @@
       
         
       
+        
+      
     
     
     
@@ -7186,6 +7218,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../term_address/" class="md-nav__link">
         
   
@@ -8135,36 +8195,47 @@
 <strong>Used by</strong> — <a href="../../Bellman-Sym/04-methodization/">Methodization</a>: the written form; <a href="../../Bellman-Sym/08-bellman-factory/">The Bellman factory</a>: the recipe that names the additions of each stage occurrence.</p>
 </details>
 <h2 id="1-the-form">1 The form<a class="headerlink" href="#1-the-form" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>@methods: buffer_stock
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>@methods: natural
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>n_a : ℕ              :: ["number of points of the savings grid"]
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>extra_grid : ℝ₊     :: ["distance from the borrowing bound to the first savings point"]
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>a_max : Xa           :: ["upper bound of the savings grid"]
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>n_k : ℕ              :: ["number of points of the asset grid"]
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>k_min : Xa           :: ["lower bound of the asset grid"]
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>k_max : Xa           :: ["upper bound of the asset grid"]
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>n_ψ_nodes : ℕ        :: ["quadrature nodes of the permanent shock"]
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>n_ξ_nodes : ℕ        :: ["quadrature nodes of the transitory shock"]
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>𝑑𝑢(c : ℝ₊₊) := c^(-ϱ)        :: [id=marg_util]
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>𝑑𝑢𝑖𝑛𝑣(x : ℝ₊₊) := x^(-1/ϱ)   :: [id=inv_marg_util]
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>[id=policy, policy.method : !egm] {
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    c[&gt;] = 𝑑𝑢𝑖𝑛𝑣(β*ℒ*D_{a}V[&gt;])     :: [id=InvEuler]
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    m[&gt;] = a + c[&gt;]                 :: [id=endoggrid]
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    c[~] = c[&gt;]                     :: [id=cons_choice]
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>}
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>[id=policy, policy.method : !egm | policy.grid : !Cartesian(a=(extra_grid - h_min[&gt;], a_max, n_a))
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    | policy.evaluate.method : !Linear] {
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    c[&gt;] = (β*D_{a}V[&gt;])^(-1/ρ)       :: [id=InvEuler]
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    m[&gt;] = a + c[&gt;]                 :: [id=g_cntn_to_dcsn]
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    c[~] = c[&gt;]                     :: [id=cons_choice]
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>}
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>[id=cntn_to_dcsn] {
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    D_{m}V = 𝑑𝑢(c)                                  :: [id=marginal]
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>}
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>[id=dcsn_to_arvl
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    | E_ψ_ξ.method : !gauss_hermite(n_ψ=n_ψ_nodes, n_ξ=n_ξ_nodes)
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>    | evaluate.method : !Linear
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>    | evaluate.grid : !Cartesian(k=(k_min, k_max, n_k))] {
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>    D_{k}V[&lt;] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)    :: [id=marginal]
-<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>}
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>[id=cntn_to_dcsn] {
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    D_{m}V = 𝑑𝑢(c)   :: [id=marginal]
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>}
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>[id=dcsn_to_arvl] {
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    D_{k}V[&lt;] = E_{ψ,ξ}(R * (𝒢*ψ)^(-ϱ) * D_{m}V)   :: [id=marginal]
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>}
 </code></pre></div>
-<p>The file is the methods file of the buffer-stock stage, <code>applications/buffer-stock/declaration/stages/buffer_stock/methods.bl</code>, with its comment lines left out; the stage declares the savings <code>a</code> and the assets <code>k</code> on the set <code>Xa</code>, and its permanent income growth factor is <code>Γ</code>. The first group of a bracket holds the block's own entries, its <code>id</code> and, where the author writes it there, the typing of the block's own method; each later group, opened by <code>|</code>, holds one typing entry, either of a component of the block itself by its absolute path, <code>policy.grid</code>, or of an <a href="../operator/">operator</a> inside the block, by its absolute path, <code>policy.evaluate.method</code> for the <a href="../../Bellman-Sym/reference/operations/#evaluation">Evaluation</a> that stores the policy <a href="../builder/">builder's</a> result, or by a path relative to the block, <code>evaluate.method</code> and <code>E_ψ_ξ.method</code> in the block <code>dcsn_to_arvl</code>, for its Evaluation and for the expectation of its line. A typing entry at file level carries the full path, <code>policy.evaluate.method : !Linear</code>, and the union attaches it to the node the path names. A <a href="../handler/">handler</a> is written as a binding in the same way, <code>policy.handler : "cons-port:egm"</code>, with or without a method word. The file declares each setting it reads with its domain (<a href="../settings/">settings</a>). A mark in the spelling of a name gives the <a href="../perch/">perch</a> type of the <a href="../field/">variable</a> it names, by a convention of spelling: <code>V[&gt;]</code> is the value at the continuation perch, <code>V[&lt;]</code> at the arrival perch, and <code>c[~]</code> the consumption at the decision perch, the same variable as <code>c</code>. The method’s candidate <code>c[&gt;]</code> is an auxiliary variable, which the line <code>InvEuler</code> defines, and not the control: it is consumption at the continuation savings <code>a</code> (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2). The auxiliary variable <code>m[&gt;]</code> is the market resources implied by those savings and that candidate consumption, and its representing function is the function 𝑚≻ of savings. Market resources <code>m</code> are the decision state, and the consumption policy is a function of resources.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>@methods: natural
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>n_a : ℕ              :: ["number of points of the savings grid"]
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>extra_grid : ℝ₊     :: ["distance from the borrowing bound to the first savings point"]
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>a_max : Xa           :: ["upper bound of the savings grid"]
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>n_k : ℕ              :: ["number of points of the asset grid"]
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>k_min : Xa           :: ["lower bound of the asset grid"]
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>k_max : Xa           :: ["upper bound of the asset grid"]
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>n_ψ_nodes : ℕ        :: ["quadrature nodes of the permanent shock"]
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>n_ξ_nodes : ℕ        :: ["quadrature nodes of the transitory shock"]
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>[id=policy | policy.grid : !Cartesian(a=(extra_grid - h_min[&gt;], a_max, n_a))
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    | policy.evaluate.method : !Linear] {
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>}
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>[id=dcsn_to_arvl
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    | E_ψ_ξ.method : !quadrature(n_ψ=n_ψ_nodes, n_ξ=n_ξ_nodes)
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>    | evaluate.method : !Linear
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>    | evaluate.grid : !Cartesian(k=(k_min, k_max, n_k))] {
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>}
+</code></pre></div>
+<p>The first file is the methods file of the endogenous grid method of the buffer-stock stage <code>natural</code>, <code>methods.egm.bl</code> in <code>applications/buffer-stock/declaration/stages/natural/</code>. The second is a file of numerical techniques for the same stage, written here as an example, since the model's files name no technique; the two are bound together. The stage declares the savings <code>a</code> and the assets <code>k</code> on the set <code>Xa</code>, and its permanent income growth factor is <code>𝒢</code>. The first group of a bracket holds the block's own entries, its <code>id</code> and, where the author writes it there, the typing of the block's own method; each later group, opened by <code>|</code>, holds one typing entry, either of a component of the block itself by its absolute path, <code>policy.grid</code>, or of an <a href="../operator/">operator</a> inside the block, by its absolute path, <code>policy.evaluate.method</code> for the <a href="../../Bellman-Sym/reference/operations/#evaluation">Evaluation</a> that stores the policy <a href="../builder/">builder's</a> result, or by a path relative to the block, <code>evaluate.method</code> and <code>E_ψ_ξ.method</code> in the block <code>dcsn_to_arvl</code>, for its Evaluation and for the expectation of its line. A typing entry at file level carries the full path, <code>policy.evaluate.method : !Linear</code>, and the union attaches it to the node the path names. A <a href="../handler/">handler</a> is written as a binding in the same way, <code>policy.handler : "cons-port:egm"</code>, with or without a method word. The file declares each setting it reads with its domain (<a href="../settings/">settings</a>). A mark in the spelling of a name gives the <a href="../perch/">perch</a> type of the <a href="../field/">variable</a> it names, by a convention of spelling: <code>V[&gt;]</code> is the value at the continuation perch, <code>V[&lt;]</code> at the arrival perch, and <code>c[~]</code> the consumption at the decision perch, the same variable as <code>c</code>. The method’s candidate <code>c[&gt;]</code> is an auxiliary variable, which the line <code>InvEuler</code> defines, and not the control: it is consumption at the continuation savings <code>a</code> (<a href="../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2). The auxiliary variable <code>m[&gt;]</code> is the market resources implied by those savings and that candidate consumption, and its representing function is the function 𝑚≻ of savings. Market resources <code>m</code> are the decision state, and the consumption policy is a function of resources.</p>
 <h2 id="2-the-rules-of-the-union">2 The rules of the union<a class="headerlink" href="#2-the-rules-of-the-union" title="Permanent link">&para;</a></h2>
 <p>The union is defined on the syntax trees and knows no word of the vocabulary: it merges structure, and the elaborator reads the merged term afterwards as if everything had been written in the stage file.</p>
 <ol>
@@ -8173,14 +8244,14 @@
 <li><strong>Signatures coordinate by coordinate.</strong> Within a stage the variable names determine the signature: a coordinate of the addition with the name of a coordinate of the stage is that coordinate, the stage's typing is kept, and a differing type is refused. A coordinate is appended by a partial signature whose arrow says the side: <code>() -&gt; (h : ℝ₊ @ !ctrl) : !dcsn</code> appends an output, a control (the role word <code>!ctrl</code>) chosen at the decision perch (the perch word <code>!dcsn</code>), and <code>(z : ℝ) : !cntn -&gt; ()</code> appends an input at the continuation perch. A derivative is never appended as a variable: it is read by the derivative term, <code>D_{m}V</code>, and stated by a line. A side of a <a href="../backward_builder/">backward block</a>'s header, the inputs before the arrow or the outputs after it, admits a value variable or a control and no state, since a state of a perch is a coordinate of the functions the block writes and no input of its own.</li>
 <li><strong>Bodies appended.</strong> The lines of the addition stand after the lines of the stage's block; a line id written in both files is refused.</li>
 <li><strong>File-level items appended.</strong> Declarations, definitions and laws of the addition are appended; a name defined in both files with different content is refused.</li>
-<li><strong>Files in order.</strong> A <a href="../stage/">stage occurrence</a>, one use of a stage file at one position of a <a href="../trellis/">trellis</a>, takes the additions its <a href="../spec_factory/">recipe</a> names, applied in that order; the union is associative, and the stage file unioned with no addition is the stage file. A change of selection, <code>!egm</code> at one occurrence and <code>!vfi</code> at another, is written by naming another file in the recipe, never inside the union.</li>
+<li><strong>Files in order.</strong> A <a href="../stage/">stage occurrence</a>, one use of a stage file at one position of a <a href="../trellis/">trellis</a>, takes the additions its <a href="../spec_factory/">recipe</a> names, applied in that order; the union is associative, and the stage file unioned with no addition is the stage file. A change of selection, <code>!egm</code> at one occurrence and <code>!valuemax</code> at another, is written by naming another file in the recipe, never inside the union.</li>
 <li><strong>Provenance kept.</strong> Every item keeps the file and position it was written at, so that the tables of <a href="../parameters/">parameters</a> and settings and the erasure are defined, and a card quotes each line under the name of the file it was written in.</li>
 </ol>
 <p><a id="3-the-two-levels"></a></p>
 <h2 id="3-the-methodized-stage">3 The methodized stage<a class="headerlink" href="#3-the-methodized-stage" title="Permanent link">&para;</a></h2>
 <p>The stage file and its additions determine two stages (<a href="../../bellman-calculus/06-Methods/">Methods</a> §9). The <strong>stage as declared</strong> is the stage of the stage file alone; in the package it is the stage object before methodization. The <strong>methodized stage</strong> is the stage of the union, the new stage that methodization returns. It is a stage in the full sense, with its own variables, blocks and graphs, and it is read without reference to the stage as declared, which methodization leaves unchanged.</p>
-<p>Where a block's method component holds a solution method and the addition supplies its <strong>rows</strong>, the lines by which the method computes the builder, the rows are the lines of that block in the methodized stage. Each line of the stage file that they replace stays in the block as a documentation line, marked <code>!doc</code> (<a href="../statement/">statement</a>): it states the rule that the rows compute, and no operation reads it. In the buffer-stock stage the three lines of the endogenous grid method above compute the policy, and the maximization <code>c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[&gt;])</code>, where <code>Γ_c(m)</code> is the feasible set of consumption at resources <code>m</code>, stays in the policy block as its documentation line. The condition under which these rows compute the maximization is an obligation, which <code>stage.obligations()</code> lists under <code>egm-eligibility</code> and the package does not check.</p>
-<p>A derivative line is a line of its block in either file and is never a documentation line. One that the stage file writes stands in both stages; one that the addition appends stands in the methodized stage alone, recorded at its builder's Evaluation, since the stage as declared holds the stage file's lines alone. A solution method without rows, <code>!vfi</code>, leaves the lines of the stage file as the lines of the block. Where the component holds no solution method, an appended line is an authored line of the block, and a second definition of a variable is refused. Removing every item whose provenance is the addition returns the stage file: the erasure of the addition of <a href="../../bellman-calculus/06-Methods/">Methods</a> §8.</p>
+<p>Where a block's method component holds a solution method and the addition supplies its <strong>rows</strong>, the lines by which the method computes the builder, the rows are the lines of that block in the methodized stage. Each line of the stage file that they replace stays in the block as a documentation line, marked <code>!doc</code> (<a href="../statement/">statement</a>): it states the rule that the rows compute, and no operation reads it. In the buffer-stock stage the three lines of the endogenous grid method above compute the policy, and the maximization <code>c = argmax_{cp : 𝒞(m)}(𝑢(cp) + β*ℒ*V[&gt;])</code>, where <code>𝒞(m)</code> is the feasible set of consumption at resources <code>m</code>, stays in the policy block as its documentation line. The condition under which these rows compute the maximization is an obligation, which <code>stage.obligations()</code> lists under <code>euler-eligibility</code> and the package does not check.</p>
+<p>A derivative line is a line of its block in either file and is never a documentation line. One that the stage file writes stands in both stages; one that the addition appends, as the two derivative lines of the first file of §1 are, stands in the methodized stage alone, recorded at its builder's Evaluation, since the stage as declared holds the stage file's lines alone. A solution method without rows, <code>!valuemax</code>, leaves the lines of the stage file as the lines of the block. Where the component holds no solution method, an appended line is an authored line of the block, and a second definition of a variable is refused. Removing every item whose provenance is the addition returns the stage file: the erasure of the addition of <a href="../../bellman-calculus/06-Methods/">Methods</a> §8.</p>
 
 
 

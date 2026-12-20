@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5386,6 +5416,8 @@
       
         
       
+        
+      
     
     
     
@@ -7097,6 +7129,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8164,12 +8224,12 @@
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../../../bellman-calculus/catalogues/">Matsya developer guide</a> §1, which identifies the program and the contents of a configuration.
+<p><strong>Builds on</strong> — <a href="../../../Bellman-Sym/API/factory/">Matsya developer guide</a> §1, which identifies the program and the contents of a configuration.
 <strong>See also</strong> — <a href="../02-what-matsya-reads/">Messages to the language models</a>, for the instruction texts, settings and saved guides; <a href="../../user-guide/05-the-command-reference/">The command reference</a> §9 and <a href="../../user-guide/04-the-service-by-http/">Reaching the service by HTTP</a> §8, the commands and routes of publication and selection.</p>
 </details>
 <p><a id="1-what-is-selected"></a></p>
 <h2 id="1-configurations-and-the-default">1 Configurations and the default<a class="headerlink" href="#1-configurations-and-the-default" title="Permanent link">&para;</a></h2>
-<p>A <strong>configuration</strong> is a checked folder containing the instruction texts, settings, Matsya handlers, saved guides and <code>manifest.json</code> described in <a href="../../../bellman-calculus/catalogues/">the developer guide</a> §1. Its <strong>version</strong> is the human-readable value in the manifest. Its <strong>configuration ID</strong> is the SHA-256 digest of that manifest: a value that identifies the exact list of files and their digests. A published configuration is retained without modification, so an ID continues to name the same contents; a changed file produces a different ID.</p>
+<p>A <strong>configuration</strong> is a checked folder containing the instruction texts, settings, Matsya handlers, saved guides and <code>manifest.json</code> described in <a href="../../../Bellman-Sym/API/factory/">the developer guide</a> §1. Its <strong>version</strong> is the human-readable value in the manifest. Its <strong>configuration ID</strong> is the SHA-256 digest of that manifest: a value that identifies the exact list of files and their digests. A published configuration is retained without modification, so an ID continues to name the same contents; a changed file produces a different ID.</p>
 <p>The <strong>default configuration</strong> is the published ID the service selects when a request names no ID. A configuration ID is a selector, not a credential. A <strong>Matsya token</strong> authorizes a person's access to the service; the client must supply one whether or not a request names a configuration ID. Publishing configurations and changing the default require a separate administrator permission: the service reads a service-owned JSON file, named by <code>MATSYA_CONFIG_ADMIN_GRANTS_FILE</code>, with exactly one <code>principal_ids</code> array of the principal IDs allowed to do both, and reads it again at every such request, so that the operator grants or revokes the permission by replacing the file. An absent or invalid file grants the permission to no one.</p>
 <p>The service keeps the published folders under <code>MATSYA_CONFIGURATIONS_ROOT</code>, each under its ID, and the register of selectable IDs, the default and the publication and default-change events in its job database. At a start whose register holds no default, the service installs the folder <code>MATSYA_CONFIGURATION</code> names under its ID and makes it the first default; at every start it moves an unlisted folder under the root aside and refuses to start without a registered, checked default. The retrieval index is a separate service input. Publishing a configuration does not rebuild or transfer it, and changing documents in a repository does not update the index or the saved guides already inside a published configuration.</p>
 <h2 id="2-prepare-and-publish-a-candidate">2 Prepare and publish a candidate<a class="headerlink" href="#2-prepare-and-publish-a-candidate" title="Permanent link">&para;</a></h2>
@@ -8183,8 +8243,8 @@
 <p>A job request accepts an optional <code>configuration_id</code>. The client exposes it as <code>--configuration-id &lt;id&gt;</code> on <code>bellman-matsya job submit</code> and <code>bellman-matsya project submit</code>, and as the argument <code>configuration_id</code> of <code>submit_job</code>, <code>start_job</code> and <code>project.submit</code>. The same option is available on <code>bellman-matsya ask</code> and the Python <code>ask</code> for a conversation turn. When the ID is absent, the service uses its default; a user does not need a configuration ID for ordinary work. A malformed ID is refused with 422 and an unpublished one with 404, without creating work.</p>
 <p>At submission, the service resolves the selected or default ID and stores it with the job in the transaction that accepts the request, before the job is queued, so that a concurrent change of the default and a submission take one definite order; a job that later fails or is cancelled keeps the ID. The worker reads the stored ID and loads that exact retained folder, verifying its manifest, even if the default changes while the job waits; it never takes the folder from the request or the then-current default, and a damaged folder fails the job with <code>configuration_refused</code> rather than falling back. The request's cycle limit is checked against the selected folder's settings. Job status and results return the resolved ID, so a locally saved record identifies what ran; the record's <code>versions.configuration.manifest_sha256</code> equals it. A conversation turn likewise selects a configuration, which must enable the conversation role, else the question is refused with 422 and nothing is appended; a job the turn starts inherits its ID. If a job asks for more input, the continued attempt begun by the user's reply inherits that job's ID. A repeated <code>delivery_id</code> with the same question and selector returns the first turn and its ID even after the default has changed; a repeated <code>delivery_id</code> with another question or selector is refused with 409. Search requests still use the retrieval index and need no configuration selector.</p>
 <h2 id="4-save-and-compare-results">4 Save and compare results<a class="headerlink" href="#4-save-and-compare-results" title="Permanent link">&para;</a></h2>
-<p>Run each candidate on the same directly submitted source text, target and other fixed inputs. A queued job built from a session can read entries added after submission, so a session revision does not fix its source for a controlled comparison. Each job's status carries three digests beside its configuration ID: <code>request_sha256</code>, the digest of the accepted request without the configuration ID, fixed at acceptance; <code>source_sha256</code>, the digest of the source text the job reads, fixed at acceptance for a directly supplied source and when the job starts for a session's text, a description stripped of surrounding whitespace and a paper unchanged; and <code>index_digest</code>, the digest of the retrieval index the job selected when it began. Each is <code>null</code> until fixed. Hold access grants, the index, saved guides, package code, comparator and token ceilings fixed across candidates; changing any of those requires a new comparison of both candidates under the new common inputs. Record a changed provider model in a candidate's settings explicitly.</p>
-<p><code>bellman-matsya job export &lt;job&gt; &lt;folder&gt; [--overwrite]</code>, or <code>export_job(job, folder, overwrite=...)</code>, saves the full job response as <code>job.json</code>, including its configuration ID and any status or error when no model files were produced. It refuses to replace an existing file unless <code>--overwrite</code> is given; <code>--json</code> prints the full response while saving it. The existing <code>bellman-matsya job files &lt;job&gt; &lt;folder&gt; --all-iterates</code> command saves available model files and the iteration record when a result exists. For a controlled pair of jobs, submit the same source text directly (<code>--no-session</code> of <code>bellman-matsya job submit</code>), target and source-cluster exclusions to each configuration; a session may change before a queued job begins. Organize exported records by source case and configuration ID.</p>
+<p>Run each candidate on the same directly submitted source text, target and other fixed inputs. For a session submission, <code>reviewed_through</code> fixes the source at acceptance. Without it, the job can read entries added while it is queued. Each job's status carries three digests beside its configuration ID: <code>request_sha256</code>, the digest of the accepted request without the configuration ID, fixed at acceptance; <code>source_sha256</code>, the digest of the source text the job reads, fixed at acceptance for a directly supplied source or a session submitted with <code>reviewed_through</code>, and otherwise when the job starts, a description stripped of surrounding whitespace and a paper unchanged; and <code>index_digest</code>, the digest of the retrieval index the job selected when it began. Each is <code>null</code> until fixed. Hold access grants, the index, saved guides, package code, comparator and token ceilings fixed across candidates; changing any of those requires a new comparison of both candidates under the new common inputs. Record a changed provider model in a candidate's settings explicitly.</p>
+<p><code>bellman-matsya job export &lt;job&gt; &lt;folder&gt; [--overwrite]</code>, or <code>export_job(job, folder, overwrite=...)</code>, saves the full job response as <code>job.json</code>, including its configuration ID and any status or error when no model files were produced. It refuses to replace an existing file unless <code>--overwrite</code> is given; <code>--json</code> prints the full response while saving it. The existing <code>bellman-matsya job files &lt;job&gt; &lt;folder&gt; --all-iterates</code> command saves available model files and the iteration record when a result exists. For a controlled pair of jobs, submit the same source text directly (<code>--no-session</code> of <code>bellman-matsya job submit</code>), target and source-cluster exclusions to each configuration. Organize exported records by source case and configuration ID.</p>
 <p>The paired check reads two exported <code>job.json</code> files, their local configuration snapshots and the source as it was submitted, and sends no request:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>meaning-map-config-pair<span class="w"> </span>records/case-1/&lt;id<span class="w"> </span>A&gt;/trial-1/job.json<span class="w"> </span>records/case-1/&lt;id<span class="w"> </span>B&gt;/trial-1/job.json<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>snapshots/&lt;id<span class="w"> </span>A&gt;<span class="w"> </span>snapshots/&lt;id<span class="w"> </span>B&gt;<span class="w"> </span><span class="se">\</span>

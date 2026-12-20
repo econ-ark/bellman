@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1465,6 +1467,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2373,7 +2403,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5536,6 +5566,8 @@
       
         
       
+        
+      
     
     
     
@@ -7247,6 +7279,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8391,7 +8451,7 @@
 <tr>
 <td><code>bindings</code></td>
 <td>record of three mappings</td>
-<td>the calibration and the settings of this version, each <code>None</code> until bound, and <code>families</code>, the record of each representation family that the typing entries of the version name, by its word, as the record stood when the version was made; the methods of a version are no binding but the components of its signatures, read from the typing entries of the definitions table (<a href="../07-methods/">Methods and places</a>)</td>
+<td>the calibration and the settings of this version, each <code>None</code> until bound, and <code>families</code>, the record of each representation family that the typing entries of the version name, by its word, as the record stood when the version was made; the methods of a version are no binding but the components of its signatures, read from the typing entries of the definitions table (<a href="../07-methods/">Methods and tasks</a>)</td>
 </tr>
 <tr>
 <td><code>provenance</code></td>
@@ -8671,7 +8731,7 @@
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>['bindings', 'builders', 'definitions', 'derived', 'diagnostics', 'initial_diagrams', 'metadata', 'name', 'obligations', 'package_version', 'provenance', 'schema', 'version']
 </code></pre></div>
-<p>The package holds one schema, <code>bellman/display/stage-encoding-2.8.schema.json</code>, whose identifier ends in <code>/stage-encoding/2.8</code>; it describes the whole document, and the package's tests validate the document of every application stage against it. Under <code>derived</code> stand the answers the denotations give, each node with a kind spelled <code>&lt;namespace&gt;.&lt;Kind&gt;</code>, such as <code>records.Wire</code> or <code>terms.Sym</code>, in one of the five namespaces the schema lists, <code>terms</code>, <code>semantic</code>, <code>records</code>, <code>predicates</code> and <code>methods</code>. A namespace is a name of the schema and names no module of the package, so the modules may be rearranged without changing a document. The methods stand within the pieces where they are bound, with the values of the settings they name on a version that holds its settings, and the source text is not encoded. One record of the definitions table, the law of motion of <code>dcsn_to_cntn</code>, as the encoding writes it:</p>
+<p>The package holds one schema, <code>bellman/display/stage-encoding-2.8.schema.json</code>, whose identifier ends in <code>/stage-encoding/2.8</code>; it describes the whole document, and the package's tests validate the document of every application stage against it. Under <code>derived</code> stand the answers the denotations give, each node with a kind spelled <code>&lt;namespace&gt;.&lt;Kind&gt;</code>, such as <code>records.Wire</code> or <code>terms.Sym</code>, in one of the five namespaces the schema lists, <code>terms</code>, <code>semantic</code>, <code>records</code>, <code>predicates</code> and <code>methods</code>. A namespace is a name of the schema and names no module of the package, so the modules may be rearranged without changing a document. The methods stand within the pieces where they are bound, with the values of the settings they name on a version that holds its settings, and the source text is not encoded. A handler whose entry names settings is written with <code>handler_settings</code>, the mapping from the program's own name for each argument to the setting it reads, <code>{"CubicBool": "policy_interpolation"}</code>; a handler without settings is written without the key. One record of the definitions table, the law of motion of <code>dcsn_to_cntn</code>, as the encoding writes it:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>
 <a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="n">held</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">encoding</span><span class="p">()[</span><span class="s2">"definitions"</span><span class="p">]</span>

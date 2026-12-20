@@ -972,10 +972,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-the-place-of-a-method" class="md-nav__link">
+  <a href="#4-the-task-of-a-method" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4 The place of a method
+        4 The task of a method
       
     </span>
   </a>
@@ -1425,6 +1425,8 @@
       
         
       
+        
+      
     
     
     
@@ -1567,6 +1569,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2330,7 +2360,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5493,6 +5523,8 @@
       
         
       
+        
+      
     
     
     
@@ -7204,6 +7236,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8048,10 +8108,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-the-place-of-a-method" class="md-nav__link">
+  <a href="#4-the-task-of-a-method" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4 The place of a method
+        4 The task of a method
       
     </span>
   </a>
@@ -8147,7 +8207,7 @@
 <summary>Relationship with other documents</summary>
 <p><strong>Builds on</strong> — <a href="../02-stage/">The stage</a>: perches, variables and blocks.
 <strong>Formal account</strong> — <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">From source to semantics</a>: the interpretation of stage equations at a policy.
-<strong>Used by</strong> — <a href="../../Bellman-Sym/04-methodization/">Methodization</a>: how a methods file names a place of the stage.</p>
+<strong>Used by</strong> — <a href="../../Bellman-Sym/04-methodization/">Methodization</a>: how a methods file names a task of the stage.</p>
 </details>
 <p>We use the consumption stage <code>applications/portfolio-choice/declaration/stages/cons/cons.bl</code>. The decision state <span class="arithmatex">\(\mathrm m_d\)</span>, cash on hand, lies in <span class="arithmatex">\(\mathsf X_m = \mathbb R_{++}\)</span>, and saving <span class="arithmatex">\(\mathrm a\)</span> lies in <span class="arithmatex">\(\mathsf X_a = \mathbb R_+\)</span>. A consumption value <span class="arithmatex">\(\mathrm c\)</span> is feasible at <span class="arithmatex">\(\mathrm m_d\)</span> when <span class="arithmatex">\(\mathrm c \in \Gamma(\mathrm m_d) = (0, \mathrm m_d]\)</span>. The law of motion is <span class="arithmatex">\(g_\succ(\mathrm m_d, \mathrm c) = \mathrm m_d - \mathrm c\)</span>, utility is <span class="arithmatex">\(u\)</span>, and the continuation value function is <span class="arithmatex">\(V_\succ : \mathsf X_a \to [-\infty, \infty)\)</span>. A policy is a measurable function <span class="arithmatex">\(c : \mathsf X_m \to \mathbb R_{++}\)</span> with <span class="arithmatex">\(c(\mathrm m_d) \in \Gamma(\mathrm m_d)\)</span> for every <span class="arithmatex">\(\mathrm m_d\)</span>. Roman <span class="arithmatex">\(\mathrm c\)</span> is a consumption value and italic <span class="arithmatex">\(c\)</span> is a policy.</p>
 <h2 id="1-a-value-function-at-a-policy">1 A value function at a policy<a class="headerlink" href="#1-a-value-function-at-a-policy" title="Permanent link">&para;</a></h2>
@@ -8168,16 +8228,16 @@
 <h2 id="3-evaluation">3 Evaluation<a class="headerlink" href="#3-evaluation" title="Permanent link">&para;</a></h2>
 <p><strong>Evaluation</strong> takes the defining expression for a named output, such as <span class="arithmatex">\(x \mapsto f(g(h(x, l(x))))\)</span>, and returns a function <span class="arithmatex">\(p\)</span> with <span class="arithmatex">\(p(x)\)</span> equal to the expression at every <span class="arithmatex">\(x\)</span>. In the exact mathematics <span class="arithmatex">\(p\)</span> is the expression computed at each <span class="arithmatex">\(x\)</span>, and evaluation changes nothing. Numerically, <span class="arithmatex">\(p\)</span> may be an approximation, such as an interpolant of the expression's values on a grid. The approximation is a different function, with mathematics of its own, which the stage does not describe: the stage records the method, its options and what it requires.</p>
 <p><a id="4-where-a-method-stands"></a></p>
-<h2 id="4-the-place-of-a-method">4 The place of a method<a class="headerlink" href="#4-the-place-of-a-method" title="Permanent link">&para;</a></h2>
-<p>A methods file, the <code>.bl</code> file beside the stage file that the package reads with it, types numerical methods at places of the stage (<a href="../../Bellman-Sym/04-methodization/">Methodization</a>). The smooth-ambiguity savings stage's file, <code>applications/smooth-ambiguity-savings/declaration/stages/sa_savings/methods.bl</code>, writes among its entries, in the bracket of its block <code>cntn_to_dcsn</code>:</p>
+<h2 id="4-the-task-of-a-method">4 The task of a method<a class="headerlink" href="#4-the-task-of-a-method" title="Permanent link">&para;</a></h2>
+<p>A methods file, the <code>.bl</code> file beside the stage file that the package reads with it, types numerical methods at tasks of the stage (<a href="../../Bellman-Sym/04-methodization/">Methodization</a>). The smooth-ambiguity savings stage's file, <code>applications/smooth-ambiguity-savings/declaration/stages/sa_savings/methods.bl</code>, writes among its entries, in the bracket of its block <code>cntn_to_dcsn</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>    | risk_ce.E_Ψ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes)
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>    | risk_ce.evaluate.method : !Linear
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    | risk_ce.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_m), ν=E_ν)
 </code></pre></div>
-<p>A method that computes an operation stands on the operator. Gauss–Hermite quadrature is a rule for one integral against a normal or lognormal distribution, and <code>risk_ce.E_Ψ</code> names the expectation in the line <code>risk_ce</code>. A method that stores a function stands where a function has a name: <code>!Linear</code> holds <span class="arithmatex">\(CE\)</span> by its values on a grid and reads it between them by linear interpolation, and <code>risk_ce.evaluate</code> names the Evaluation of the line that returns <span class="arithmatex">\(CE\)</span>. The grid is the place's own entry, <code>!Cartesian</code>, a product of one set of points per coordinate: the resources <code>m_d</code> from a lower bound to an upper bound with a count, the three names declared settings, and the ambiguity coordinate <code>ν</code> on the quadrature nodes of the expectation <code>E_ν</code>. A method of one kind is refused at a place of the other. Quadrature says how the expectation inside the line is computed and says nothing about how <span class="arithmatex">\(CE\)</span> is held, so the package refuses it on the line itself. An entry <code>risk_ce.method : !gauss_hermite(n_Ψ=n_Ψ_nodes)</code> in that bracket is refused under the rule <code>method-admission</code>, and the refusal names the line of the methods file and says: “the entry <code>cntn_to_dcsn.risk_ce.method : !gauss_hermite(n_Ψ=n_Ψ_nodes)</code> types <code>cntn_to_dcsn.risk_ce</code>, a place of the kind node, with <code>!gauss_hermite</code>, whose row of the catalogue admits operator E; write the word at a place of a kind it admits, or a word that admits this place”.</p>
+<p>A method that computes an operation stands on the operator. Gauss–Hermite quadrature is a rule for one integral against a normal or lognormal distribution, and <code>risk_ce.E_Ψ</code> names the expectation in the line <code>risk_ce</code>. A method that stores a function stands where a function has a name: <code>!Linear</code> holds <span class="arithmatex">\(CE\)</span> by its values on a grid and reads it between them by linear interpolation, and <code>risk_ce.evaluate</code> names the Evaluation of the line that returns <span class="arithmatex">\(CE\)</span>. The grid is the task's own entry, <code>!Cartesian</code>, a product of one set of points per coordinate: the resources <code>m_d</code> from a lower bound to an upper bound with a count, the three names declared settings, and the ambiguity coordinate <code>ν</code> on the quadrature nodes of the expectation <code>E_ν</code>. A method of one kind is refused at a task of the other. Quadrature says how the expectation inside the line is computed and says nothing about how <span class="arithmatex">\(CE\)</span> is held, so the package refuses it on the line itself. An entry <code>risk_ce.method : !gauss_hermite(n_Ψ=n_Ψ_nodes)</code> in that bracket is refused under the rule <code>method-admission</code>, and the refusal names the line of the methods file and says: “the entry <code>cntn_to_dcsn.risk_ce.method : !gauss_hermite(n_Ψ=n_Ψ_nodes)</code> types <code>cntn_to_dcsn.risk_ce</code>, a task of the kind node, with <code>!gauss_hermite</code>, whose row of the catalogue admits operator E; write the word at a task of a kind it admits, or a word that admits this task”.</p>
 <p>A keyword argument a method requires is written beside its word, its value the name of a declared setting, and <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">settingization</a> refuses a value outside the setting's declared set.</p>
-<p>The places a stage admits are its own answer, <code>stage.places()</code>, with the kind of each. A method for storing a function can be assigned to a named intermediate result, a declared function or a builder’s output. For a builder’s output, it stands at the <a href="../../Bellman-Sym/reference/operations/#evaluation">Evaluation</a> that closes the builder, which the methods file names by the builder's id: <code>policy.evaluate</code> for the policy function, and <code>cntn_to_dcsn.evaluate</code> for a value function and the derivative of it that a derivative line states together, or <code>cntn_to_dcsn.evaluate[V]</code> and <code>cntn_to_dcsn.evaluate[D_{m_d}V]</code> for each apart. A method that computes an operation admits the operator. A function that the file does not name, such as <span class="arithmatex">\(V_\succ \circ g_\succ\)</span>, is no place at all: an author who wants it stored writes it on a line of its own and marks the line <code>!node</code>.</p>
+<p><code>stage.tasks()</code> lists the addresses and kinds of <a href="../../wiki/task/">tasks</a> that the stage exposes. A method for storing a function can be assigned to a named intermediate result, a declared function or a builder’s output. For a builder’s output, it stands at the <a href="../../Bellman-Sym/reference/operations/#evaluation">Evaluation</a> that closes the builder, which the methods file names by the builder's id: <code>policy.evaluate</code> for the policy function, and <code>cntn_to_dcsn.evaluate</code> for a value function and the derivative of it that a derivative line states together, or <code>cntn_to_dcsn.evaluate[V]</code> and <code>cntn_to_dcsn.evaluate[D_{m_d}V]</code> for each apart. A solver can evaluate an unnamed function such as <span class="arithmatex">\(V_\succ \circ g_\succ\)</span> internally. To give the storage of that function a separate address, write the function on a line of its own and mark the line <code>!node</code>.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <p>Hernández-Lerma, O., Laura-Guarachi, L. R., Mendoza-Palacios, S. and González-Sánchez, D. (2022). <em>An Introduction to Optimal Control Theory: The Dynamic Programming Approach</em>. Springer. Remark 2.19.</p>
 <p>Sargent, T. J. and Stachurski, J. (2025). <em>Dynamic Programming, Volume II: General States</em>. Chapter 1, equations (1.16) and (1.18).</p>

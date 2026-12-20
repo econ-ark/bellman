@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://bellman.io/wiki/term_address/">
       
       
-        <link rel="prev" href="../syntax/">
+        <link rel="prev" href="../task/">
       
       
         <link rel="next" href="../term_json_encoding/">
@@ -1320,6 +1320,8 @@
       
         
       
+        
+      
     
     
     
@@ -1462,6 +1464,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2225,7 +2255,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5395,6 +5425,8 @@
       
         
       
+        
+      
     
     
     
@@ -7103,6 +7135,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -7166,10 +7226,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#inspection-and-places" class="md-nav__link">
+  <a href="#inspection-and-tasks" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Inspection and places
+        Inspection and tasks
       
     </span>
   </a>
@@ -7975,10 +8035,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#inspection-and-places" class="md-nav__link">
+  <a href="#inspection-and-tasks" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Inspection and places
+        Inspection and tasks
       
     </span>
   </a>
@@ -8116,10 +8176,10 @@
 </tbody>
 </table>
 <p>Explicit ids survive changes that would shift ordinal positions, but no address is invariant under arbitrary source edits. Construction diagnostics use the address to look up a <a href="../source_span/">source span</a>, or report the address alone when positions are unavailable.</p>
-<h2 id="inspection-and-places">Inspection and places<a class="headerlink" href="#inspection-and-places" title="Permanent link">&para;</a></h2>
+<h2 id="inspection-and-tasks">Inspection and tasks<a class="headerlink" href="#inspection-and-tasks" title="Permanent link">&para;</a></h2>
 <p>An address does not imply that its item is a separate graph box or a place a methods file can type. An alias can remain inspectable after substitution. Supported implicit <a href="../statement/">statements</a> and named <a href="../operator/">operator</a> occurrences can receive methods without <code>!node</code>; an authored node needs an explicit id for method attachment. Positional statement addresses support records and diagnostics, not stable user bindings.</p>
-<p>The entry <a href="../methodization/">methodization</a> states the places a methods file can type: a whole <a href="../builder/">builder</a>; the Evaluation that closes a builder, where a representation of what it stores stands; a named statement marked <code>!node</code>; a function the stage file defines; the name of an operator, which stands for every occurrence of the operator in a block or in the stage; and one occurrence of the operator in one line. A name and one of its occurrences cannot both be typed: the package refuses the two entries together under the rule <code>component-typed-twice</code>. A place names an existing computation and creates no equation.</p>
-<p>A <a href="../term_json_encoding/">decoder</a>'s path such as <code>items[3].d.subject</code> locates a defect inside an encoded value. It is a descriptive structural path, not a term address or a promise of JSONPath-standard conformance. See <a href="../../Bellman-Sym/API/stage/07-methods/">Methods and places</a>.</p>
+<p>The entry <a href="../methodization/">methodization</a> describes the addresses a methods file can use for a whole <a href="../builder/">builder</a>; the Evaluation that closes a builder, where a representation of what it stores stands; a named statement marked <code>!node</code>; a function the stage file defines; the name of an operator, which stands for every occurrence of the operator in a block or in the stage; and one occurrence of the operator in one line. A name and one of its occurrences cannot both be typed: the package refuses the two entries together under the rule <code>component-typed-twice</code>. An address names a <a href="../task/">task</a>. Naming a task adds no equation.</p>
+<p>A <a href="../term_json_encoding/">decoder</a>'s path such as <code>items[3].d.subject</code> locates a defect inside an encoded value. It is a descriptive structural path, not a term address or a promise of JSONPath-standard conformance. See <a href="../../Bellman-Sym/API/stage/07-methods/">Methods and tasks</a>.</p>
 
 
 
@@ -8158,7 +8218,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../syntax/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Syntax">
+          <a href="../task/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Task">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -8168,7 +8228,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Syntax
+                Task
               </div>
             </div>
           </a>

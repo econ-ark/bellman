@@ -1320,6 +1320,8 @@
       
         
       
+        
+      
     
     
     
@@ -1462,6 +1464,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2225,7 +2255,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5395,6 +5425,8 @@
       
         
       
+        
+      
     
     
     
@@ -7186,6 +7218,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../term_address/" class="md-nav__link">
         
   
@@ -8136,7 +8196,7 @@
 <h2 id="source-and-retained-model">Source and retained model<a class="headerlink" href="#source-and-retained-model" title="Permanent link">&para;</a></h2>
 <p><a href="../sym/">Bellman-SYM</a> stage equations are authored in <code>.bl</code> stage files. Parsing produces a temporary <strong>parsed AST</strong> (abstract syntax tree); construction interprets that syntax into the retained <a href="../semgraph/">semgraph</a> (semantic graph) and discards the parsed AST. The graph retains authored equations, values, typed operations and definitions. It is not a source string interpreted a second time.</p>
 <p>The <a href="../semgraph/">semgraph</a> entry defines the four graphs of a stage, the two initial diagrams, whose wires are the initial wires of the declared names, of type <code>!object</code>, and the two builders graphs, on functions backward and on measures forward, with their grains and <a href="../semgraph/">value bundles</a>; a stage reaches them as <code>stage.initial.backward</code>, <code>stage.initial.forward</code>, <code>stage.builder.bwd</code> and <code>stage.builder.fwd</code>. Derived interpretations require sufficient state information, conditional distributions and analytic assumptions; an implicit relation remains a relation until a valid selection is supplied.</p>
-<p>Typed composition alone does not prove an equation-preserving functor. Equal denotation also does not erase authored names and the places at which methods attach, or recover a unique source spelling. See <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Syntax to semantics</a> and <a href="../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing/">Equation boundaries and indexing</a>.</p>
+<p>Typed composition alone does not prove an equation-preserving functor. Equal denotation also does not erase authored names and the tasks at which methods attach, or recover a unique source spelling. See <a href="../../Bellman-Sym/appendices/14-appendix-c-syntax-to-semantics/">Syntax to semantics</a> and <a href="../../Bellman-Sym/appendices/15-appendix-d-node-tag-and-field-indexing/">Equation boundaries and indexing</a>.</p>
 <p>The <a href="../abstract_decision_process/">abstract dynamic program (ADP)</a> and <a href="../recursive_decision_process/">recursive decision process (RDP)</a> supply useful mathematical descriptions of policy and value updates. They are not identical to the whole stored representation or every <a href="../sort/">sort</a> of the <a href="../bellman_algebra/">Bellman algebra</a>.</p>
 
 

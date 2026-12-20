@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5386,6 +5416,8 @@
       
         
       
+        
+      
     
     
     
@@ -7097,6 +7129,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8135,7 +8195,7 @@
 <h2 id="2-the-path-of-one-job">2 The path of one job<a class="headerlink" href="#2-the-path-of-one-job" title="Permanent link">&para;</a></h2>
 <p>A job of architect mode starts from a request to <code>POST /v1/model-iterations</code>, which contains a source, either <code>{"kind": "description", "text": ...}</code> or a paper as its text in Markdown or LaTeX, <code>{"kind": "paper", "text": ...}</code>, and the job's <code>target</code>, the level of a declaration the job returns, <code>stage</code>, <code>period</code>, <code>trellis</code> or <code>recipe</code>, without which the request is refused; and may contain <code>max_cycles</code> (the cycle limit, at most <code>cycle_maximum</code>), <code>starting_declaration</code> (file names with their texts, elaborated in place of the Bellman-SYM writer's first call), <code>model_key</code> and <code>source_cluster</code> (two labels; a source whose <code>source_cluster</code> in the list of indexed sources equals either is left out of the job's searches and requests, so that the paper's own text is not retrieved for it, and without them every clustered source is left out), <code>formulation</code> (the one formulation of the model to write when the source states several), <code>session</code> (a named conversation with Matsya, a record of numbered entries, whose entries up to the session's revision when the job starts the job takes as its source, an answer of Matsya among them only when the user accepted it; a job of a session continues the session's earlier job, whose identity it records) and <code>force</code> (write even when preparation ends with open questions). The service's function for this route checks the request against the configuration's <code>cycle_maximum</code>, writes a job to the job database and passes it to the job runner, which runs at most two jobs at the same time. The caller receives a job identity and reads the job's state, its label (the session's name, the job's target, the version of the session's text the job was built from, the job's number in the session and its state), its progress and its result from <code>GET /v1/model-iterations/{job_id}</code>, and may cancel a queued or running job with <code>POST /v1/model-iterations/{job_id}/cancel</code>: a queued job never runs, and a running job stops before its next call of a language model, a call already sent finishing and being charged, and ends <code>cancelled</code>.</p>
 <p>The job runner calls the processor, <code>ModelProcessor.process</code> in <code>processor.py</code>. The processor checks the request again, loads and checks the configuration folder, turns the source into a <code>Source</code> record through the Matsya handler <code>normalize_source</code>, builds the job's language-model token ledger, the account of the tokens charged to each call, from the settings' <code>ceilings</code>, takes the retrieval index once for the whole job, builds the job frame from the texts, the guides, the settings, the function that sends a message to the provider, the job's record as begun by the processor, the job runner's progress callback, the index and the source, and calls the Matsya handler <code>cycle</code>. From here on the configuration's code runs the job and the program only answers its calls.</p>
-<p>The Matsya handler <code>cycle</code> runs preparation first: the source preparer writes the description <span class="arithmatex">\(M\)</span> from the source material <span class="arithmatex">\(P\)</span>, and the judge compares <span class="arithmatex">\(M\)</span> with <span class="arithmatex">\(P\)</span>. The Bellman-SYM writer then writes the initial stage files <span class="arithmatex">\(D\)</span> from <span class="arithmatex">\(M\)</span>, and the elaborator constructs <span class="arithmatex">\(E\)</span> from <span class="arithmatex">\(D\)</span>. Numbered iteration 1 writes <span class="arithmatex">\(M'\)</span> from the dossier of <span class="arithmatex">\(E\)</span>, reports any difference between <span class="arithmatex">\(M\)</span> and <span class="arithmatex">\(M'\)</span>, writes <span class="arithmatex">\(D'\)</span> from <span class="arithmatex">\(M'\)</span>, elaborates it to <span class="arithmatex">\(E'\)</span>, and compares <span class="arithmatex">\(E\)</span> with <span class="arithmatex">\(E'\)</span>. If they differ, iteration 2 begins from <span class="arithmatex">\(E'\)</span> and produces <span class="arithmatex">\(M''\)</span>, <span class="arithmatex">\(D''\)</span> and <span class="arithmatex">\(E''\)</span>; it compares <span class="arithmatex">\(E'\)</span> with <span class="arithmatex">\(E''\)</span>. The cycle limit counts these numbered iterations, not the initial writing. The elaborator's refusal is sent back to the Bellman-SYM writer for repair within a writing step. A failed iteration that produces no new elaborated object has no equality verdict. For a stage target, the comparator reads one elaborated stage; for a period, trellis or recipe target, it reads the stages and their joins. The prose judges, the <code># from:</code> quotations and the writer's note remain diagnostic records; none decides convergence. The job record keeps each language-model call as a digest and token counts, together with the configuration version and the identities of the pages and passages each message held. A call that would exceed a role's or job's token ceiling is refused before it is sent, and the processor ends the job <code>not_converged</code> with the reason <code>token_ceiling_reached</code>.</p>
+<p>The Matsya handler <code>cycle</code> runs preparation first: the source preparer writes the description <span class="arithmatex">\(M\)</span> from the source material <span class="arithmatex">\(P\)</span>, and the judge compares <span class="arithmatex">\(M\)</span> with <span class="arithmatex">\(P\)</span> when <code>judge_rounds</code> is positive. The Bellman-SYM writer then writes the initial stage files <span class="arithmatex">\(D\)</span> from <span class="arithmatex">\(M\)</span>, and the elaborator constructs <span class="arithmatex">\(E\)</span> from <span class="arithmatex">\(D\)</span>. Numbered iteration 1 writes <span class="arithmatex">\(M'\)</span> from the dossier of <span class="arithmatex">\(E\)</span>, reports any difference between <span class="arithmatex">\(M\)</span> and <span class="arithmatex">\(M'\)</span>, writes <span class="arithmatex">\(D'\)</span> from <span class="arithmatex">\(M'\)</span>, elaborates it to <span class="arithmatex">\(E'\)</span>, and compares <span class="arithmatex">\(E\)</span> with <span class="arithmatex">\(E'\)</span>. If they differ, iteration 2 begins from <span class="arithmatex">\(E'\)</span> and produces <span class="arithmatex">\(M''\)</span>, <span class="arithmatex">\(D''\)</span> and <span class="arithmatex">\(E''\)</span>; it compares <span class="arithmatex">\(E'\)</span> with <span class="arithmatex">\(E''\)</span>. The cycle limit counts these numbered iterations, not the initial writing. The elaborator's refusal is sent back to the Bellman-SYM writer for repair within a writing step. A failed iteration that produces no new elaborated object has no equality verdict. For a stage target, the comparator reads one elaborated stage; for a period, trellis or recipe target, it reads the stages and their joins. The prose judges, the <code># from:</code> quotations and the writer's note remain diagnostic records; none decides convergence. The job record keeps each language-model call as a digest and token counts, together with the configuration version and the identities of the pages and passages each message held. A call that would exceed a role's or job's token ceiling is refused before it is sent, and the processor ends the job <code>not_converged</code> with the reason <code>token_ceiling_reached</code>.</p>
 <p>The source material <span class="arithmatex">\(P\)</span> (SourceMaterial) is prepared into the description <span class="arithmatex">\(M\)</span> (BellmanStageProse); <span class="arithmatex">\(M\)</span> is declared in the stage files <span class="arithmatex">\(D\)</span> (BellmanSYMDeclaration); and their elaboration is the elaborated semantic object <span class="arithmatex">\(E\)</span> (ElaboratedSemanticObject). Each later prose, declaration and elaboration is one application of the same maps to the preceding elaborated object. Four roles and two programs compute these maps. A role's adopted name is its key in the program; the two programs keep their function names and state the adopted name in their docstrings.</p>
 <table>
 <thead>
@@ -8234,7 +8294,7 @@
 </tr>
 <tr>
 <td>Where are the service modes, a job, the configuration and deployment explained?</td>
-<td><a href="../../bellman-calculus/catalogues/">The guide’s first page</a> §§1–2, <a href="03-matsya-handlers/">The Matsya handlers</a> §§1–3 and <a href="01-the-retrieval-index/">The retrieval index</a> §9</td>
+<td><a href="../../Bellman-Sym/API/factory/">The guide’s first page</a> §§1–2, <a href="03-matsya-handlers/">The Matsya handlers</a> §§1–3 and <a href="01-the-retrieval-index/">The retrieval index</a> §9</td>
 </tr>
 </tbody>
 </table>

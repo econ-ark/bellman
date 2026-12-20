@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5565,6 +5595,8 @@
       
         
       
+        
+      
     
     
     
@@ -7276,6 +7308,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8365,7 +8425,7 @@ Q_t(a) = \max_{0 &lt; c \le Ra + y} \bigl\{ \log c + \beta\, \mathcal W_{t+1}(Ra
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    d = argmax_{d}(V_w[&gt;] - δ, V_r[&gt;])        :: [id=choice]
 <a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>}
 </code></pre></div>
-<p>Its methods file, <code>applications/retirement-choice/declaration/stages/ret_choice/methods.bl</code>, is an <strong>addition</strong> to the stage file: a <code>.bl</code> file that opens with <code>@methods:</code> and that the package reads with the stage file, whose blocks name blocks of the stage by their ids and add their entries and their lines to them, and whose file-level entries type a place by its path (§6). It types the policy builder with the method <code>!max</code> and its handler, and appends the derivative line to the decision value block:</p>
+<p>Its methods file, <code>applications/retirement-choice/declaration/stages/ret_choice/methods.bl</code>, is an <strong>addition</strong> to the stage file: a <code>.bl</code> file that opens with <code>@methods:</code> and that the package reads with the stage file, whose blocks name blocks of the stage by their ids and add their entries and their lines to them, and whose file-level entries type a task by its path (§6). It types the policy builder with the method <code>!argmax</code> and its handler, and appends the derivative line to the decision value block:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>@methods: ret_choice
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a># The methods of the choice between work and retirement, written as an
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a># addition to ret_choice.bl beside this file: the discrete maximum on the
@@ -8379,7 +8439,7 @@ Q_t(a) = \max_{0 &lt; c \le Ra + y} \bigl\{ \log c + \beta\, \mathcal W_{t+1}(Ra
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a># labeled work and retire, takes nothing: the union keeps it as the stage file
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a># writes it.
 <a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>policy.method : !max
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>policy.method : !argmax
 <a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>policy.handler : "fues-retirement:dcsn_mover"
 <a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
 <a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>[id=cntn_to_dcsn] {
@@ -8439,7 +8499,7 @@ Q_t(a) = \max_{0 &lt; c \le Ra + y} \bigl\{ \log c + \beta\, \mathcal W_{t+1}(Ra
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a># methods file also adds the derivative lines of the decision and arrival
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a># values, and one linear representation of the arrival value and its stated
 <a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a># derivative on the asset grid. The four settings the file reads are declared
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a># at the top with their sets. Each grid is its own typing entry at its place, one factor
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a># at the top with their sets. Each grid is its own typing entry at its task, one factor
 <a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a># keyed by its coordinate: the savings b, the continuation state on which
 <a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a># !egm builds its grid and which the policy builder's signature does not
 <a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a># list, and the assets a_w at the arrival builder's Evaluation, both on the
@@ -8521,7 +8581,7 @@ Q_t(a) = \max_{0 &lt; c \le Ra + y} \bigl\{ \log c + \beta\, \mathcal W_{t+1}(Ra
 <a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a># value; and the linear representation of the arrival value and of its stated
 <a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a># derivative on the asset grid, each named at its own Evaluation. The three
 <a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a># settings the file reads are declared at the top with their sets. Each grid
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a># is its own typing entry at its place, one factor keyed by its coordinate:
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a># is its own typing entry at its task, one factor keyed by its coordinate:
 <a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a># the savings b_ret, the continuation state on which !egm builds its grid,
 <a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a># and the assets a_ret at each of the two Evaluations of the arrival builder.
 <a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>#
@@ -8727,7 +8787,7 @@ the terminal treatment or the consumption declarations requires an economic
 decision, not a different connector spelling. The nonterminal connections
 preserve the route that keeps a retiree retired.</p>
 <h2 id="6-methods">6 Methods<a class="headerlink" href="#6-methods" title="Permanent link">&para;</a></h2>
-<p>A methods file is an addition to a stage file: a <code>.bl</code> file that opens with <code>@methods:</code> and the stage's name, which the package reads with the stage file (<a href="../../../Bellman-Sym/04-methodization/">Methodization</a>). A block of the methods file names a block of the stage by its id and adds to it. A typing entry in its bracket types a component of the builder's signature: <code>method : !egm</code> the method, <code>grid : !Cartesian(b=(a_min, a_max, n_a))</code> the grid, one factor for each coordinate it discretizes, keyed by the coordinate's name, with the lower bound, the upper bound and the count as declared settings, and a handler entry names the program computing its operator, written as a quoted string (<a href="../../../Bellman-Sym/04a-handlers/">Handlers</a>). The worker's file names <code>asva:make_egm_1d</code> at each of its three candidate lines and <code>dcsmm:EGM_UE</code> at <code>upper_env</code>; the retiree's file names <code>asva:make_egm_1d</code> at the whole policy builder. An entry whose path names an operator of the block, <code>upper_env.method : !FUES(m_bar=m_bar)</code>, types that operator, and a keyword argument of a method word names a setting by its name. The block's lines are appended to the stage block's lines; where the block's method is a solution method, as <code>!egm</code> is, its lines are the lines of the block in the methodized stage, and the stage block's maximization stays in the block as a documentation line marked <code>!doc</code>. A file-level entry with a full path, <code>policy.method : !max</code>, types the place the path names, and an Evaluation that stores a value and its stated derivative takes one entry for both, <code>evaluate.method</code>, or one for each stored object, <code>evaluate[V[&lt;]].method</code> and <code>evaluate[D_{a_ret}V[&lt;]].method</code>, as the worker's and the retiree's files write them. Every setting a grid or a method reads is declared at the top of the file with its set, <code>n_a : ℕ</code>, and valued by the settings file of §7. The four methods files are quoted in §3 and §5.</p>
+<p>A methods file is an addition to a stage file: a <code>.bl</code> file that opens with <code>@methods:</code> and the stage's name, which the package reads with the stage file (<a href="../../../Bellman-Sym/04-methodization/">Methodization</a>). A block of the methods file names a block of the stage by its id and adds to it. A typing entry in its bracket types a component of the builder's signature: <code>method : !egm</code> the method, <code>grid : !Cartesian(b=(a_min, a_max, n_a))</code> the grid, one factor for each coordinate it discretizes, keyed by the coordinate's name, with the lower bound, the upper bound and the count as declared settings, and a handler entry names the program computing its operator, written as a quoted string (<a href="../../../Bellman-Sym/04a-handlers/">Handlers</a>). The worker's file names <code>asva:make_egm_1d</code> at each of its three candidate lines and <code>dcsmm:EGM_UE</code> at <code>upper_env</code>; the retiree's file names <code>asva:make_egm_1d</code> at the whole policy builder. An entry whose path names an operator of the block, <code>upper_env.method : !FUES(m_bar=m_bar)</code>, types that operator, and a keyword argument of a method word names a setting by its name. The block's lines are appended to the stage block's lines; where the block's method is a solution method, as <code>!egm</code> is, its lines are the lines of the block in the methodized stage, and the stage block's maximization stays in the block as a documentation line marked <code>!doc</code>. A file-level entry with a full path, <code>policy.method : !argmax</code>, types the place the path names, and an Evaluation that stores a value and its stated derivative takes one entry for both, <code>evaluate.method</code>, or one for each stored object, <code>evaluate[V[&lt;]].method</code> and <code>evaluate[D_{a_ret}V[&lt;]].method</code>, as the worker's and the retiree's files write them. Every setting a grid or a method reads is declared at the top of the file with its set, <code>n_a : ℕ</code>, and valued by the settings file of §7. The four methods files are quoted in §3 and §5.</p>
 <p>The recipe names each stage's methods file in the stage's methods list, and <code>elaborate_trellis</code> reads it with the stage file at every occurrence of the stage, so that the trellis holds the methods without a layering step. Each trellis verb returns a new trellis and leaves the trellis it is called on unchanged, and <code>methodize_trellis</code> binds nothing, since each occurrence already holds its methods. In the trellis that <code>calibrate_trellis</code>, <code>methodize_trellis</code> and <code>configure_trellis</code> return, called in that order, the occurrences of the terminal period print as</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>ret_choice      ElaboratedStage('ret_choice', specified)
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>worker_cons     ElaboratedStage('worker_cons', specified)
@@ -8742,12 +8802,12 @@ preserve the route that keeps a retiree retired.</p>
 <a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>policy.cand_value       "asva:make_egm_1d"
 <a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>policy.upper_env        !FUES(m_bar=m_bar)   "dcsmm:EGM_UE"
 </code></pre></div>
-<p>one row for each place that carries a component: the Evaluation of the arrival value builder, which represents the arrival value and its stated derivative alike by linear interpolation on the asset grid; the policy builder, solved by the endogenous grid method on the grid of savings <code>b</code>; its three candidate lines, computed by <code>asva:make_egm_1d</code>; and the operator <code>upper_env</code> of its line <code>envelope</code>, the fast upper envelope scan with its threshold <code>m_bar</code>. The retiree's file names the two stored objects of its arrival Evaluation separately, which say the same here, and its methods print as</p>
+<p>one row for each task that carries a component: the Evaluation of the arrival value builder, which represents the arrival value and its stated derivative alike by linear interpolation on the asset grid; the policy builder, solved by the endogenous grid method on the grid of savings <code>b</code>; its three candidate lines, computed by <code>asva:make_egm_1d</code>; and the operator <code>upper_env</code> of its line <code>envelope</code>, the fast upper envelope scan with its threshold <code>m_bar</code>. The retiree's file names the two stored objects of its arrival Evaluation separately, which say the same here, and its methods print as</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>dcsn_to_arvl.evaluate[V[&lt;]]            !Linear   !Cartesian(a_ret=(a_ret_min, a_ret_max, n_a_ret))   "dcsmm:interp_as_3"
 <a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>dcsn_to_arvl.evaluate[D_{a_ret}V[&lt;]]   !Linear   !Cartesian(a_ret=(a_ret_min, a_ret_max, n_a_ret))   "dcsmm:interp_as_3"
 <a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>policy                                 !egm   !Cartesian(b_ret=(a_ret_min, a_ret_max, n_a_ret))   "asva:make_egm_1d"
 </code></pre></div>
-<p>The settings a stage reads print beside the places that read them, <code>str(stage.settings)</code> of the worker's stage:</p>
+<p>The settings a stage reads print beside the tasks that read them, <code>str(stage.settings)</code> of the worker's stage:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>name       set  value  read at                by       grid
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>n_a        ℕ    3000   dcsn_to_arvl.evaluate  !Linear  !Cartesian
 <a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>n_a        ℕ    3000   policy                 !egm     !Cartesian
@@ -8760,7 +8820,7 @@ preserve the route that keeps a retiree retired.</p>
 <a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>a_ret_min       1e-10
 <a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>a_ret_max       500
 </code></pre></div>
-<p>The three settings of the retiree's grid stand in the same settings file and are read at no place of the worker's stage, so they print with no place.</p>
+<p>The three settings of the retiree's grid stand in the same settings file and are read at no task of the worker's stage, so they print with no task.</p>
 <h2 id="7-calibration-and-settings">7 Calibration and settings<a class="headerlink" href="#7-calibration-and-settings" title="Permanent link">&para;</a></h2>
 <p>The calibration is <code>applications/retirement-choice/declaration/calibration/retirement.yml</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># The benchmark calibration of the FUES retirement example, which reports the</span>

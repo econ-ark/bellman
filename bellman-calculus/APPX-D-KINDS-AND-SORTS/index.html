@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5548,6 +5578,8 @@
       
         
       
+        
+      
     
     
     
@@ -7259,6 +7291,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8908,7 +8968,7 @@ g_\succ(x,\pi(x),\eta)\in\mathsf X_\succ\text{ almost surely for every }x\in E\}
 <p><strong>Methods and grids.</strong> An <strong>occurrence</strong> is an operator at its place in the stage: one box of the semantic graph of the stage and a member of the carrier of <code>Operator</code>, which denotes a partial map on representing-function tuples or measures. Supplied constants may select the forward map. It is a builder, named by the identifier of its block, as <code>policy</code> names the policy builder, or an operation inside a builder. The method and the grid are two classifiers of <code>Operator</code> (D6), defined on the occurrences, and their values are <strong>labels</strong>, with the discrete order.</p>
 <p>A <strong>typing entry</strong> of a methods file, whose type is a method word or a grid word, places one occurrence in a class and declares no object: <code>policy.method : !egm</code> asserts that the occurrence <code>policy</code> has the method label <code>!egm</code>. The pair of the two values is the label of the occurrence. A classifier whose entries do not name an occurrence gives it a value that names nothing, and the pair of two such values is the <strong>identity label</strong> (<a href="../06-Methods/">Methods</a> §2 states one exception).</p>
 <p>A label changes no rank, and erasing the labels of a term returns the term (<a href="../06-Methods/">Methods</a> §§3 and 8). A method word names a member of <code>Method</code>. A grid word names a member of <code>Grid</code> at a configuration and at any supplied constant it reads. The labels admitted at an occurrence are those of its operation kind (<a href="../06-Methods/">Methods</a> §4), a value of a third classifier and no kind in the sense of D3.</p>
-<p>The language also admits a method, with a grid where the method reads one, at two further places (<a href="../06-Methods/">Methods</a> §§4 and 5). The first is a <strong>line marked <code>!node</code></strong>, a line of a block to which the author gives a name and the mark <code>!node</code>, so that the function the line computes is stored at an Evaluation of its own (<a href="../06-Methods/">Methods</a> §4); a line with an identifier and no such mark admits no method. The account takes the computation that such a line states as an operator at its place and a member of <code>Operator</code>, and the two classifiers are defined on it as on an occurrence.</p>
+<p>The language also admits a method, with a grid where the method reads one, at two further tasks (<a href="../06-Methods/">Methods</a> §§4 and 5). The first is a <strong>line marked <code>!node</code></strong>, a line of a block to which the author gives a name and the mark <code>!node</code>, so that the function the line computes is stored at an Evaluation of its own (<a href="../06-Methods/">Methods</a> §4); a line with an identifier and no such mark admits no method. The account takes the computation that such a line states as an operator at its task and a member of <code>Operator</code>, and the two classifiers are defined on it as on an occurrence.</p>
 <p>The second is a <strong>declared function</strong>, a member of <code>Function</code> that a line of a file defines, as <code>𝑢</code> in the table of §5, Step 6. A declared function is no occurrence, and a classifier is defined on part of one kind (D6), so two further classifiers, defined on the declared functions, give the method and the grid of a declared function. Their values lie among the same labels, with the same identity label.</p>
 <p><strong>The versions of a stage.</strong> A stage is <strong>bound</strong> by three layering steps: parameterization binds a calibration, methodization binds a methods file, and settingization binds a configuration. A <strong>version</strong> here describes the stage at given bindings; it does not imply a copied object (<a href="../APPX-G-FUNCTIONAL-PROGRAMMING/">Functional programming</a> §7). The wiki calls the stage as constructed the <a href="../../wiki/symbolic_stage/">symbolic stage</a> and the stage with the three bindings the <a href="../../wiki/specified_stage/">specified stage</a>. The layering steps of a stage are taken in that order, and the trellis factory binds in that order too (<a href="../APPX-G-FUNCTIONAL-PROGRAMMING/">Functional programming</a> §7). The <strong>reference approximation</strong> of an operator is the numerical algorithm that its term determines once every setting has a value (<a href="../APPX-G-FUNCTIONAL-PROGRAMMING/">Functional programming</a> §8).</p>
 <table>
@@ -8935,7 +8995,7 @@ g_\succ(x,\pi(x),\eta)\in\mathsf X_\succ\text{ almost surely for every }x\in E\}
 </tr>
 <tr>
 <td>methodized</td>
-<td>a methods file <span class="arithmatex">\(m\)</span> that types a method at one place at least, with <span class="arithmatex">\(\bar\theta\in\Theta'_m\)</span>: a label on each occurrence</td>
+<td>a methods file <span class="arithmatex">\(m\)</span> that types a method at one task at least, with <span class="arithmatex">\(\bar\theta\in\Theta'_m\)</span>: a label on each occurrence</td>
 <td>the same operator; where a method supplies the lines by which a builder is computed, those lines denote the declared builder under the condition that the stage lists (<a href="../06-Methods/">Methods</a> §9)</td>
 <td>the same operator</td>
 </tr>
@@ -8947,7 +9007,7 @@ g_\succ(x,\pi(x),\eta)\in\mathsf X_\succ\text{ almost surely for every }x\in E\}
 </tr>
 </tbody>
 </table>
-<p>The computed operators also need <strong>handlers</strong>, the programs that compute the methods, which are no part of a term and are named by entries that type nothing (<a href="../06-Methods/">Methods</a> §7). A stage is methodized when its methods file types a method at one place at least, that is, when one of its typing entries has a method word as its type, at an occurrence, at a line with an identifier or at a declared function. A methods file that types grids alone, names handlers alone, or does both leaves the stage at the version it had. No row asserts that an approximation is close to the operator it approximates (<a href="../10-semi-conjugacy/">Semi-conjugacy</a> §3).</p>
+<p>The computed operators also need <strong>handlers</strong>, the programs that compute the methods, which are no part of a term and are named by entries that type nothing (<a href="../06-Methods/">Methods</a> §7). A stage is methodized when its methods file types a method at one task at least, that is, when one of its typing entries has a method word as its type, at an occurrence, at a line with an identifier or at a declared function. A methods file that types grids alone, names handlers alone, or does both leaves the stage at the version it had. No row asserts that an approximation is close to the operator it approximates (<a href="../10-semi-conjugacy/">Semi-conjugacy</a> §3).</p>
 <p><strong>Periods and the trellis.</strong> A <strong>period</strong> contains stages joined by connections. A <strong>trellis</strong> is a diagram of periods joined by connections (<a href="../08-periods-and-trellis/">Periods and the trellis</a>). A period's parameter vector has one coordinate for each declared parameter name; two stages of that period declaring the same name share that coordinate. Their declared sets must agree wherever the language can decide agreement. The admissible parameter set imposes all their conditions. In a general trellis, the same name in different periods gives separate coordinates. A modular model instead reuses each declaration's recorded calibration sources and operator family as <a href="../APPX-H-MODULARITY/">Modularity</a> defines. Methods and settings are outside that condition; the package permits nonmodular positional bindings.</p>
 <p>A connection adds an edge from the earlier stage's continuation state to the later stage's arrival state. It pairs state coordinates to define a map <span class="arithmatex">\(\varphi\)</span> in that direction and pairs variables of value type in the backward direction. A supplied input's declared set must lie in its recipient's set. Its dependence must also satisfy what the recipient requires; in particular, a constant requirement needs a constant supplier. The connection still uses the later stage's arrival perch when that perch is identified with decision in a degenerate stage.</p>
 <p>Where the coordinate pairing satisfies the later state's joint restrictions, the forward connection is the deterministic kernel at <span class="arithmatex">\(\varphi(x)\)</span>. The backward connection takes each supplied representing function <span class="arithmatex">\(f\)</span> to <span class="arithmatex">\(f\circ\varphi\)</span>, defined on the preimage of its domain, or keeps a supplied constant. All required variables must be paired. The initial joint arrival law must give the first period's admissible arrival set mass one; separate coordinate conditions do not establish that joint condition. The terminal tuple is supplied when the model is realized, outside its trellis declaration.</p>

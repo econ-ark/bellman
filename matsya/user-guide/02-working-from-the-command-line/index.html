@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5386,6 +5416,8 @@
       
         
       
+        
+      
     
     
     
@@ -7097,6 +7129,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8260,11 +8320,11 @@
 <h1 id="working-with-matsya-from-the-command-line">Working with Matsya from the command line<a class="headerlink" href="#working-with-matsya-from-the-command-line" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>This page follows one piece of work through the command <code>bellman-matsya</code>, from installation to the folder of stage files, with the commands as you type them and what each prints. The command is matsya-client of <a href="../../../bellman-calculus/catalogues/">Matsya in three parts</a>: a program that sends your requests to the service and writes what comes back. Service commands take <code>--json</code> to print the service's answer unchanged; project commands use it to print an answer assembled from the project folder and the service. The bare <code>bellman-matsya</code> command, <code>configure</code> and <code>docs</code> have no JSON form. <code>bellman-matsya &lt;command&gt; --help</code> lists a command's options.</p>
+<p>This page follows one piece of work through the command <code>bellman-matsya</code>, from installation to the folder of stage files, with the commands as you type them and what each prints. The command is matsya-client of <a href="../../../Bellman-Sym/API/factory/">Matsya in three parts</a>: a program that sends your requests to the service and writes what comes back. Service commands take <code>--json</code> to print the service's answer unchanged; project commands use it to print an answer assembled from the project folder and the service. The bare <code>bellman-matsya</code> command, <code>configure</code> and <code>docs</code> have no JSON form. <code>bellman-matsya &lt;command&gt; --help</code> lists a command's options.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../../../bellman-calculus/catalogues/">Matsya in three parts</a>, which defines the three parts and the words session, job, turn, version, label and target, and <a href="../01-the-roles-and-the-work-of-a-job/">The roles and the work of a job</a>, which names the roles whose steps <code>bellman-matsya job wait</code> prints.
+<p><strong>Builds on</strong> — <a href="../../../Bellman-Sym/API/factory/">Matsya in three parts</a>, which defines the three parts and the words session, job, turn, version, label and target, and <a href="../01-the-roles-and-the-work-of-a-job/">The roles and the work of a job</a>, which names the roles whose steps <code>bellman-matsya job wait</code> prints.
 <strong>Continued by</strong> — <a href="../03-working-on-a-project-folder/">Working on a project folder</a>, the same work done in a model's own folder, which remembers the model's session.
 <strong>See also</strong> — <a href="../05-the-command-reference/">The command reference</a>, every option, printed line, exit status and JSON field of the commands this page uses; <a href="../../../Bellman-Sym/01-stage/">Stages</a> and <a href="../../../Bellman-Sym/10-constraints/">Constraints</a> in the language guide, for reading the stage files a job writes.
 <strong>Explained for developers in</strong> — the <a href="../../dev-guide/">Matsya developer guide</a>.</p>
@@ -8283,7 +8343,7 @@
 <p><code>configure</code>, run without an option, asks only for the Matsya token, then saves it in <code>~/.config/bellman-matsya/config.toml</code> without contacting the service. It retains a custom service address already saved in that file; otherwise the client uses its built-in address. This file survives a package upgrade. <code>BELLMAN_MATSYA_TOKEN</code> and <code>BELLMAN_MATSYA_SERVER</code> override saved values, so remove outdated values before configuring a new Matsya token. The earlier <code>~/.config/matsya/config.toml</code> and <code>MATSYA_TOKEN</code> or <code>MATSYA_SERVER</code> variables are not read. At the first use with neither a Bellman configuration file nor <code>BELLMAN_MATSYA_TOKEN</code>, the command prints two lines directing an assistant to <code>bellman-matsya docs --all</code>; an upgrade with an existing configuration file does not print them. <code>index</code> checks access and prints the digest of the retrieval index, the embedding model, and the ID and version of the service's default configuration. A refused request or connection error needs correction before a job is submitted. The command does not print the Matsya token in its later output.</p>
 <p>An earlier <code>.matsya/project.json</code> is not read by this client. Keep your authored <code>economics.md</code> and <code>declaration/</code>, then run <code>bellman-matsya project init</code> in the model folder to create a Bellman session and its <code>.bellman-matsya/</code> metadata. <a href="../03-working-on-a-project-folder/">Working on a project folder</a> gives the remaining steps.</p>
 <h3 id="11-your-own-anthropic-api-key">1.1 Your own Anthropic API key<a class="headerlink" href="#11-your-own-anthropic-api-key" title="Permanent link">&para;</a></h3>
-<p>Once the Matsya token is saved and <code>bellman-matsya index</code> has succeeded, you may add a <strong>personal Anthropic key</strong>, an Anthropic API key of your own, so that the language-model calls of the jobs and questions you start are charged to your own Anthropic account in place of the service's account (<a href="../../../bellman-calculus/catalogues/">Matsya in three parts</a> §1). The key is optional and never replaces the Matsya token, which is still sent with every request. The whole procedure, in its fixed order, is:</p>
+<p>Once the Matsya token is saved and <code>bellman-matsya index</code> has succeeded, you may add a <strong>personal Anthropic key</strong>, an Anthropic API key of your own, so that the language-model calls of the jobs and questions you start are charged to your own Anthropic account in place of the service's account (<a href="../../../Bellman-Sym/API/factory/">Matsya in three parts</a> §1). The key is optional and never replaces the Matsya token, which is still sent with every request. The whole procedure, in its fixed order, is:</p>
 <ol>
 <li>The service's administrator registers you and gives you a Matsya token.</li>
 <li><code>bellman-matsya configure</code> saves the token, and <code>bellman-matsya index</code> checks it against the service.</li>
@@ -8300,16 +8360,16 @@
 </code></pre></div>
 <p>Every command that contacts the service checks the selected key first and, for a key with the fault described above, prints one sentence that names the variable or the saved file and the remedy, and exits with status 1 (<a href="../05-the-command-reference/">The command reference</a> §2.2). The client sends the key in the header <code>Bellman-Matsya-Anthropic-Key</code>, beside the Matsya token, with three kinds of request alone: the submission of a job, by <code>job submit</code> or <code>project submit</code>; a question, by <code>ask</code>; and a reply of the kind <code>user</code>, the default, that names a question with <code>session add --replies-to</code>, which may start a job's next attempt (§3). Every other request, such as those of <code>index</code>, <code>search</code>, <code>job status</code>, <code>job wait</code>, <code>job export</code> and <code>session show</code>, is sent with the Matsya token alone, and the key never appears in a request's body, in a session's entries or in anything the client prints. Because the service keeps no key, a reply that would start the next attempt of a job run with a personal key must include a key again; without one, the service refuses the reply and leaves the session as it was.</p>
 <p>The client sends the key only to an HTTPS address, or to a service on your own machine at an <code>http</code> address whose host is written <code>localhost</code>, <code>127.0.0.1</code> or <code>::1</code>. The address <code>http://45.55.225.169:8710</code> uses plain HTTP and therefore cannot receive a key: while a key is selected, <code>job submit</code>, <code>project submit</code>, <code>ask</code> and <code>session add --replies-to</code> are refused there before their first request, so that no session, entry, job or turn is created, with the sentence <code>Error: A personal Anthropic key is sent only over HTTPS or to localhost, 127.0.0.1 or ::1, and the service address is http://45.55.225.169:8710; use an HTTPS address, or stop selecting the key: unset BELLMAN_MATSYA_ANTHROPIC_KEY, run bellman-matsya configure --clear-anthropic-key, or omit anthropic_api_key.</code> and status 1. The client never sends such a request without the key, so your work never runs under the service's key in place of yours, while commands that send no key, such as <code>index</code>, <code>search</code> and <code>job status</code>, work at that address as before. The service, for its part, accepts a personal key only when its operator has enabled personal keys, which the service at that address has not done. Until the service's administrator announces an HTTPS address, a personal key can therefore be used only with a service on your own machine or through an encrypted tunnel, such as an SSH tunnel, to a loopback address.</p>
-<p>A personal key changes the account that is charged, not the bounds on what a job or a question may use. Every configuration recorded since 9 October 2026, the service's default among them, bounds all the language-model calls of one job by 3,000,000 input tokens and 300,000 output tokens, and those of one turn by 600,000 input tokens and 60,000 output tokens; a call that would pass a bound is not made, and the job or the turn ends with the reason <code>token_ceiling_reached</code> (<a href="../../dev-guide/02-what-matsya-reads/">Messages to the language models</a> §4). Anthropic charges each call at its prices for the language model that the role names, and the record of each job and turn reports under <code>usage</code> the tokens charged.</p>
-<p>The client and the service report in three places which key the service uses for a piece of work. <code>bellman-matsya</code> alone prints, after its line on the Matsya token, one line that says which key the next job, question or reply will use, and never the key (<a href="../05-the-command-reference/">The command reference</a> §2.1). The service records for each job and turn the field <code>credential_source</code>, <code>client</code> when its calls were made with your key and <code>service</code> when they were made with the service's key, and never the key or any part of it. A command that sent your key prints <code>Credential: your Anthropic API key</code> when the service reports <code>client</code> for the new job, turn or attempt, and <code>job status</code> and <code>job wait</code> print the same line for such a job; when the service reports <code>service</code>, or reports nothing, as a service built before personal keys does, the command prints its usual lines, then <code>Error: the service at &lt;address&gt; accepted &lt;job or turn&gt; &lt;id&gt; under its own Anthropic key, not yours.</code>, for a job also <code>Cancel it with: bellman-matsya job cancel &lt;id&gt;</code>, and exits with status 1. If Anthropic refuses the key, a job fails with the code <code>provider_rejected_credential</code>, and a turn ends <code>incomplete</code> with that reason, after one request and with no request under another key. When the work's <code>credential_source</code> is <code>client</code>, save a valid key with <code>bellman-matsya configure --set-anthropic-key</code> or remove it with <code>--clear-anthropic-key</code>; when it is <code>service</code>, the service's own key was refused, and the service's administrator should be told.</p>
+<p>A personal key changes which account pays for the calls. The same limits apply with either key. Under the default configuration, all calls for one job together may use up to 3,000,000 input tokens and 300,000 output tokens. One conversation turn may use up to 1,500,000 input tokens and 160,000 output tokens across all calls. Each call of the conversation role allows up to 900,000 characters for the whole message, including the session, guides and retrieved passages, and 64,000 output tokens for reasoning and the answer together. If a call would exceed a token ceiling, Matsya skips the call and ends the job or turn with the reason <code>token_ceiling_reached</code> (<a href="../../dev-guide/02-what-matsya-reads/">Messages to the language models</a> §4). Anthropic charges each call at its prices for the language model that the role names, and the record of each job and turn reports under <code>usage</code> the tokens charged.</p>
+<p>The client and the service report in three places which key the service uses for a piece of work. <code>bellman-matsya</code> alone prints, after its line on the Matsya token, one line that says which key the next job, question or reply will use, and never the key (<a href="../05-the-command-reference/">The command reference</a> §2.1). The service records for each job and turn the field <code>credential_source</code>, <code>client</code> when its calls were made with your key and <code>service</code> when they were made with the service's key, and never the key or any part of it. A command that sent your key prints <code>Credential: your Anthropic API key</code> when the service reports <code>client</code> for the new job, turn or attempt, and <code>job status</code> and <code>job wait</code> print the same line for such a job; when the service reports <code>service</code>, or reports nothing, as a service built before personal keys does, the command prints its usual lines, then <code>Error: the service at &lt;address&gt; accepted &lt;job or turn&gt; &lt;id&gt; under its own Anthropic key, not yours.</code>, for a job also <code>Cancel it with: bellman-matsya job cancel &lt;id&gt;</code>, and exits with status 1. If Anthropic rejects the primary service key as invalid or reports insufficient credit, Matsya uses the administrator's backup key when one is configured. Both service keys are reported as <code>service</code>. A request made with your personal key uses only your key. A final credential rejection is reported as <code>provider_rejected_credential</code> for a failed job or an incomplete turn. When the work's <code>credential_source</code> is <code>client</code>, save a valid key with <code>bellman-matsya configure --set-anthropic-key</code> or remove it with <code>--clear-anthropic-key</code>; when it is <code>service</code>, the service's own key was refused, and the service's administrator should be told.</p>
 <h2 id="2-a-job-from-a-description">2 A job from a description<a class="headerlink" href="#2-a-job-from-a-description" title="Permanent link">&para;</a></h2>
 <p>Write the model's description in a Markdown file, with the state variables, the controls, the constraints, the shocks, the timing and the objective in prose and displayed equations. Then:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>bellman-matsya job submit model.md --target stage
 </code></pre></div>
-<p>The option <code>--target</code> names the job's target, what the job is to return, <code>stage</code>, <code>period</code>, <code>trellis</code> or <code>recipe</code>, as <a href="../../../bellman-calculus/catalogues/">Matsya in three parts</a> §2 defines them; the command refuses a submission that names none, before any request. The command creates a session named <code>model</code>, after the file, appends the file's text to it as entry 1, and starts a job from that session. It prints the session's identifier and name, the entry's number, the job's identifier and its state <code>queued</code>, and two lines: how to follow the job, and how to see the session, where the job's questions and your replies are kept. <code>--name "Household with firms"</code> gives the session another name; <code>--max-cycles 2</code> permits two iterations after the initial declaration, hence at most three declarations and their elaborated semantic objects; <code>--no-session</code> submits the file as the job's source with no session, in which case the job's questions stand in its record only.</p>
+<p>The option <code>--target</code> names the job's target, what the job is to return, <code>stage</code>, <code>period</code>, <code>trellis</code> or <code>recipe</code>, as <a href="../../../Bellman-Sym/API/factory/">Matsya in three parts</a> §2 defines them; the command refuses a submission that names none, before any request. The command creates a session named <code>model</code>, after the file, appends the file's text to it as entry 1, and starts a job from that session. It prints the session's identifier and name, the entry's number, the job's identifier and its state <code>queued</code>, and two lines: how to follow the job, and how to see the session, where the job's questions and your replies are kept. <code>--name "Household with firms"</code> gives the session another name; <code>--max-cycles 2</code> permits two iterations after the initial declaration, hence at most three declarations and their elaborated semantic objects; <code>--no-session</code> submits the file as the job's source with no session, in which case the job's questions stand in its record only.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>bellman-matsya job wait &lt;job&gt;
 </code></pre></div>
-<p>The command polls the job and prints a line whenever its step or iteration changes, naming the step and the role that computes it, among the roles of <a href="../01-the-roles-and-the-work-of-a-job/">The roles and the work of a job</a> §1: <code>preparation</code> (the Model-prose-writer and the prose-source-judge), <code>writing</code> (Prose-to-Bellman-Sym and elaboration, first for the initial declaration and then once per iteration), <code>prose_writing</code> (Semantics-to-Prose) and <code>judging</code> (the prose-roundtrip-judge). The program compares adjacent elaborated semantic objects after writing. When the job ends it prints the final state and its reason: <code>converged</code>; <code>not_converged</code>, with the reason, such as the cycle limit reached; <code>needs_input</code>, with the numbered questions and a sentence that says whether they stand in the session; or <code>failed</code>, with its code. <code>bellman-matsya job status &lt;job&gt;</code> prints the same without waiting.</p>
+<p>The command polls the job and prints a line whenever its step or iteration changes, naming the step and the role that computes it, among the roles of <a href="../01-the-roles-and-the-work-of-a-job/">The roles and the work of a job</a> §1: <code>preparation</code> (the Model-prose-writer, and the prose-source-judge when enabled), <code>writing</code> (Prose-to-Bellman-Sym and elaboration, first for the initial declaration and then once per iteration), <code>prose_writing</code> (Semantics-to-Prose) and <code>judging</code> (the prose-roundtrip-judge when enabled). The program compares adjacent elaborated semantic objects after writing. When the job ends it prints the final state and its reason: <code>converged</code>; <code>not_converged</code>, with the reason, such as the cycle limit reached; <code>needs_input</code>, with the numbered questions and a sentence that says whether they stand in the session; or <code>failed</code>, with its code. <code>bellman-matsya job status &lt;job&gt;</code> prints the same without waiting.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>bellman-matsya job files &lt;job&gt; proposed-model
 </code></pre></div>
 <p>The command writes the job's products into the folder, which must be new or empty: the available stage files under <code>declaration/stages/&lt;key&gt;/&lt;key&gt;.bl</code>, the writer's note, when it leaves something open, beside a single stage as <code>&lt;key&gt;.md</code> and otherwise as <code>declaration/notes.md</code>, any period, trellis, calibration, settings or methods file under <code>declaration/</code> by its name, the prose paired with those files as <code>economics.md</code>, the report as <code>report.md</code>, and the record the service returned as <code>record.json</code>. Run it for a <code>not_converged</code> job too: it saves any work the job produced, while the report says why the checks did not conclude. If no declaration file was produced, the folder contains only the prose, report and record that exist. The report states the job's label, its final state and reason, the iterations run, what each judge found, whether the adjacent elaborated semantic objects are equivalent, the questions and the language-model tokens charged. <code>--all-iterates</code> adds <code>iterates/initial/</code> and one <code>iterates/cycle-&lt;n&gt;/</code> folder per iteration, with each declaration and its input prose, plus the complete record.</p>
@@ -8322,6 +8382,7 @@
 <h2 id="4-asking-questions-in-a-session">4 Asking questions in a session<a class="headerlink" href="#4-asking-questions-in-a-session" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>bellman-matsya ask &lt;session&gt; "Which equation characterizes the optimal consumption choice in this model?"
 </code></pre></div>
+<p>A question may contain up to 8,000 characters. For a long paper, add the text with <code>bellman-matsya session add &lt;session&gt; paper.md --kind paper</code>, then ask a question about the paper. The complete message, including the session and the material Matsya adds, must fit the limit in §1.1. A longer message is not sent, and the turn ends with the reason <code>prompt_too_long</code>.</p>
 <p>matsya-master answers from the retrieval index, the session's text and the outputs of the session's jobs. The command waits for the turn and prints, when the answer read a job's outputs, the line <code>Answer from</code> with the label and identifier of the job it used; then the answer; then the citations, each with the passage's path or the output's address, the heading, the page where the index records one, and the quoted sentence. Questions that end in a request for more information from you are printed as such. <code>--stage-file &lt;path&gt;</code> attaches a stage file of your own to the question; the service elaborates it and the answer reads its dossier (<a href="../01-the-roles-and-the-work-of-a-job/">The roles and the work of a job</a> §1).</p>
 <p>A session may hold nothing but questions and answers, created with <code>bellman-matsya session new "a name"</code> and fed with <code>bellman-matsya session add &lt;session&gt; notes.md</code>; and a question may be asked in the session <code>bellman-matsya job submit</code> created, in which case, once the job has ended with a record, the answer reads that job's outputs.</p>
 <h2 id="5-asking-matsya-master-to-submit-a-job">5 Asking matsya-master to submit a job<a class="headerlink" href="#5-asking-matsya-master-to-submit-a-job" title="Permanent link">&para;</a></h2>
@@ -8333,7 +8394,7 @@
 <p>Each submission from a session is a new job with the next number, and the session lists them with their labels:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>bellman-matsya session show &lt;session&gt;
 </code></pre></div>
-<p>matsya-master discusses the session's selected job or, when none is selected, the latest job that <a href="../../../bellman-calculus/catalogues/">Matsya in three parts</a> §3 names; the questions you ask after that job ended do not change which job it is. To discuss another job of the session that holds a record, select it; to stop a queued or running job, cancel it:</p>
+<p>matsya-master discusses the session's selected job or, when none is selected, the latest job that <a href="../../../Bellman-Sym/API/factory/">Matsya in three parts</a> §3 names; the questions you ask after that job ended do not change which job it is. To discuss another job of the session that holds a record, select it; to stop a queued or running job, cancel it:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>bellman-matsya session select &lt;session&gt; &lt;job&gt;
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>bellman-matsya job cancel &lt;job&gt;
 </code></pre></div>

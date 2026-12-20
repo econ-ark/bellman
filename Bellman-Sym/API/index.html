@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1465,6 +1467,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2230,7 +2260,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5393,6 +5423,8 @@
       
         
       
+        
+      
     
     
     
@@ -7104,6 +7136,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8178,7 +8238,7 @@
 </tr>
 <tr>
 <td>The stage object</td>
-<td><a href="stage/01-the-stage/">The stage</a>, <a href="stage/01a-variables-and-functions/">Variables and functions</a>, <a href="stage/02-initial/">The initial diagrams</a>, <a href="stage/03-build/">The builders graphs</a>, <a href="stage/04-builder/">A builder</a>, <a href="stage/05-piece/">A piece</a>, <a href="stage/06-par-and-settings/">Parameters and settings</a>, <a href="stage/07-methods/">Methods and places</a>, <a href="stage/08-definitions/">The definitions table</a>, <a href="stage/09-binding-verbs/">The layering steps</a>: one page per level of the object.</td>
+<td><a href="stage/01-the-stage/">The stage</a>, <a href="stage/01a-variables-and-functions/">Variables and functions</a>, <a href="stage/02-initial/">The initial diagrams</a>, <a href="stage/03-build/">The builders graphs</a>, <a href="stage/04-builder/">A builder</a>, <a href="stage/05-piece/">A piece</a>, <a href="stage/06-par-and-settings/">Parameters and settings</a>, <a href="stage/07-methods/">Methods and tasks</a>, <a href="stage/08-definitions/">The definitions table</a>, <a href="stage/09-binding-verbs/">The layering steps</a>: one page per level of the object.</td>
 </tr>
 </tbody>
 </table>
@@ -8232,7 +8292,7 @@
 </tr>
 <tr>
 <td><a id="bellman-stage-make-sem-ontology"></a><code>bellman.stage.make_sem_ontology(term, spans)</code></td>
-<td>The <code>ElaboratedStage</code> of the stage that <code>term</code>, the parsed AST of a stage file or of its union with its additions, describes, with the span table <code>spans</code> of its parse, or None for a decoded term: the stage with the attributes <code>construction.stage_fields</code> constructs, which states the pipeline and its refusals, read by <code>levels.construct</code>, with every typing entry resolved to its place (<code>places.typings</code>) and the components checked against the catalogue's rows (<code>components.check_components</code>), so that an entry that names no place, types a component twice, omits a keyword its row requires or writes a grid the place does not admit is refused where the stage is made.</td>
+<td>The <code>ElaboratedStage</code> of the stage that <code>term</code>, the parsed AST of a stage file or of its union with its additions, describes, with the span table <code>spans</code> of its parse, or None for a decoded term: the stage with the attributes <code>construction.stage_fields</code> constructs, which states the pipeline and its refusals, read by <code>levels.construct</code>, with every typing entry resolved to its task (<code>places.typings</code>) and the components checked against the catalogue's rows (<code>components.check_components</code>), so that an entry that names no task, types a component twice, omits a keyword its row requires or writes a grid the task does not admit is refused where the stage is made.</td>
 <td><code>ElaboratedStage</code></td>
 <td><code>make_sem_ontology(*parse_with_spans(text))</code>: <code>ElaboratedStage('cons', symbolic)</code></td>
 <td><code>stage/elaborated.py</code>, <code>make_sem_ontology</code></td>
@@ -8274,23 +8334,30 @@
 </tr>
 <tr>
 <td><a id="bellman-stage-admitted-methods"></a><code>bellman.stage.admitted_methods(stage, address)</code></td>
-<td>The method words of the catalogue, in its order, that a typing entry may name at the place <code>address</code>, each spelled as a <code>.bl</code> entry writes it, <code>!gauss_hermite</code> for the catalogue's <code>gauss-hermite</code>: each method whose row admits the kind of the place, save a function representation at a line not marked <code>!node</code> or at a correspondence; none at the derivative operator.</td>
+<td>The method words of the catalogue, in its order, that a typing entry may name at the task <code>address</code>, each spelled as a <code>.bl</code> entry writes it, <code>!gauss_hermite</code> for the catalogue's <code>gauss-hermite</code>: each method whose row admits the kind of the task, save a function representation at a line not marked <code>!node</code> or at a correspondence; none at the derivative operator.</td>
 <td><code>tuple</code></td>
-<td><code>admitted_methods(elaborate_stage(record), "arvl_to_dcsn")</code>: <code>('!egm', '!vfi', '!time_iteration', '!explicit', '!deterministic', '!histog…</code></td>
+<td><code>admitted_methods(elaborate_stage(record), "arvl_to_dcsn")</code>: <code>('!egm', '!valuemax', '!euler_root', '!explicit', '!deterministic', '!histo…</code></td>
 <td><code>stage/places.py</code>, <code>admitted_methods</code></td>
 </tr>
 <tr>
+<td><a id="bellman-stage-alternatives"></a><code>bellman.stage.alternatives(path)</code></td>
+<td>The alternatives of the stage whose stage file stands at <code>path</code>, an <code>Alternatives</code>: for each solution method of <code>SOLUTION_METHODS</code>, the methods files beside the stage file that name it, each with the task at which it names the method and with the answer whether the stage file with that file declares the equations that the method requires; and the methods files there that name no solution method.</td>
+<td><code>Alternatives</code></td>
+<td><code>alternatives("applications/buffer-stock/declaration/stages/natural/natural.bl")</code>: <code>Alternatives('natural', eligible=('!valuemax', '!argmax', '!euler_root', '!…</code></td>
+<td><code>factory/alternatives.py</code>, <code>alternatives</code></td>
+</tr>
+<tr>
 <td><a id="bellman-stage-typing-entries"></a><code>bellman.stage.typing_entries(text)</code></td>
-<td>Every typing entry and handler binding of the <code>.bl</code> text <code>text</code>, by the address <code>&lt;place&gt;.&lt;component&gt;</code> it types, in textual order: a file-level entry by its own path, and an entry of a block's header by the block's address before its path, the block's own address or a nested block's label removed from the path's front where the path writes it (the union's rule 7).</td>
+<td>Every typing entry and handler binding of the <code>.bl</code> text <code>text</code>, by the address <code>&lt;task&gt;.&lt;component&gt;</code> it types, in textual order: a file-level entry by its own path, and an entry of a block's header by the block's address before its path, the block's own address or a nested block's label removed from the path's front where the path writes it (the union's rule 7).</td>
 <td><code>dict</code></td>
 <td><code>typing_entries(addition, "applications/portfolio-choice/declaration/stages/cons/methods.bl")</code>: <code>{'policy.method': TypingEntry(subject='method', value='!egm', span=SourceSp…</code></td>
 <td><code>syntax/typing_entries.py</code>, <code>typing_entries</code></td>
 </tr>
 <tr>
 <td><a id="bellman-stage-write-typing-entry"></a><code>bellman.stage.write_typing_entry(text, origin, place, component, value)</code></td>
-<td>The <code>.bl</code> text <code>text</code> with the <code>component</code> of the place <code>place</code> typed as <code>value</code>, the value's text as an author writes it, <code>!vfi</code>, <code>!Cartesian(a=(a_min, a_max, n_a))</code> or <code>"cons-port:egm"</code>: where the text types the component, the entry's value replaced, its subject, the spacing around its colon, a trailing annotation and every other character of the text kept; otherwise the entry appended at file level by the full path, <code>&lt;place&gt;.&lt;component&gt; : &lt;value&gt;</code>, on a line of its own.</td>
+<td>The <code>.bl</code> text <code>text</code> with the <code>component</code> of the task <code>place</code> typed as <code>value</code>, the value's text as an author writes it, <code>!valuemax</code>, <code>!Cartesian(a=(a_min, a_max, n_a))</code> or <code>"cons-port:egm"</code>: where the text types the component, the entry's value replaced, its subject, the spacing around its colon, a trailing annotation and every other character of the text kept; otherwise the entry appended at file level by the full path, <code>&lt;task&gt;.&lt;component&gt; : &lt;value&gt;</code>, on a line of its own.</td>
 <td><code>str</code></td>
-<td><code>write_typing_entry(addition, "applications/portfolio-choice/declaration/stages/cons/methods.bl", "policy", "method", "!vfi")</code>: <code>@methods: cons …</code></td>
+<td><code>write_typing_entry(addition, "applications/portfolio-choice/declaration/stages/cons/methods.bl", "policy", "method", "!valuemax")</code>: <code>@methods: cons …</code></td>
 <td><code>syntax/typing_entries.py</code>, <code>write_typing_entry</code></td>
 </tr>
 <tr>
@@ -8995,7 +9062,7 @@
 </tr>
 <tr>
 <td><a id="stage-methods"></a><code>stage.methods</code></td>
-<td>The components typed at the places of this version, by place, as a read-only mapping, <code>methods["policy"]</code>: the method word with its arguments, the grid and the handler the typing entries at the place give it.</td>
+<td>The components typed at the tasks of this version, by task, as a read-only mapping, <code>methods["policy"]</code>: the method word with its arguments, the grid and the handler the typing entries at the task give it.</td>
 <td><code>BoundMethods</code></td>
 <td><code>arvl_to_dcsn !deterministic …</code></td>
 <td><code>stage/elaborated.py</code>, <code>ElaboratedStage.methods</code></td>
@@ -9085,11 +9152,11 @@
 <td><code>stage/encoding.py</code>, <code>encoding</code></td>
 </tr>
 <tr>
-<td><a id="stage-places"></a><code>stage.places()</code></td>
-<td>The places of the stage as read-only address and kind rows, the listing <code>stage.places()</code> prints, bound as the method <code>places</code> of the stage.</td>
+<td><a id="stage-tasks"></a><code>stage.tasks()</code></td>
+<td>The tasks of the stage as read-only address and kind rows, the listing <code>stage.tasks()</code> prints, bound as the method <code>tasks</code> of the stage.</td>
 <td><code>Rows</code></td>
 <td><code>address kind …</code></td>
-<td><code>stage/places.py</code>, <code>places</code></td>
+<td><code>stage/places.py</code>, <code>tasks</code></td>
 </tr>
 <tr>
 <td><a id="stage-bind-source"></a><code>stage.bind(source)</code></td>
@@ -9508,7 +9575,7 @@
 <td><a id="stage-initial-backward-handlers"></a><code>stage.initial.backward.handlers()</code></td>
 <td>The handler entries within this graph.</td>
 <td><code>Rows</code></td>
-<td><code>place handler …</code></td>
+<td><code>task handler …</code></td>
 <td><code>stage/pieces.py</code>, <code>GraphHandle.handlers</code></td>
 </tr>
 <tr>
@@ -9592,7 +9659,7 @@
 <td><a id="stage-builder-handlers"></a><code>stage.builder.handlers()</code></td>
 <td>The handler entries of both builders graphs.</td>
 <td><code>Rows</code></td>
-<td><code>place handler …</code></td>
+<td><code>task handler …</code></td>
 <td><code>stage/pieces.py</code>, <code>BuilderPairs.handlers</code></td>
 </tr>
 <tr>
@@ -9851,7 +9918,7 @@
 <td><a id="stage-builder-bwd-handlers"></a><code>stage.builder.bwd.handlers()</code></td>
 <td>The handler entries within this graph.</td>
 <td><code>Rows</code></td>
-<td><code>place handler …</code></td>
+<td><code>task handler …</code></td>
 <td><code>stage/pieces.py</code>, <code>GraphHandle.handlers</code></td>
 </tr>
 <tr>
@@ -9949,7 +10016,7 @@
 <td><a id="stage-builder-fwd-handlers"></a><code>stage.builder.fwd.handlers()</code></td>
 <td>The handler entries within this graph.</td>
 <td><code>Rows</code></td>
-<td><code>place handler …</code></td>
+<td><code>task handler …</code></td>
 <td><code>stage/pieces.py</code>, <code>GraphHandle.handlers</code></td>
 </tr>
 <tr>
@@ -10068,7 +10135,7 @@
 <td><a id="stage-builder-cntn-to-dcsn-handlers"></a><code>stage.builder["cntn_to_dcsn"].handlers()</code></td>
 <td>The handlers within this builder or covering this sub-builder.</td>
 <td><code>Rows</code></td>
-<td><code>place handler …</code></td>
+<td><code>task handler …</code></td>
 <td><code>stage/pieces.py</code>, <code>BubbleHandle.handlers</code></td>
 </tr>
 <tr>
@@ -10194,7 +10261,7 @@
 <td><a id="stage-builder-arvl-to-dcsn-shocks-dist-tree"></a><code>stage.builder["arvl_to_dcsn"].shocks["ψ"].dist.tree</code></td>
 <td>The tree of a law that one declaration states alone, the law whose record <code>math</code> is the record of that declaration: the right side of the line as nested nodes, each the triple of a name (a family, an operation, <code>exp</code> or <code>Mixture</code>), its arguments as the package prints them, and their numbers at the values of the parameters that the stage holds.</td>
 <td><code>tuple</code></td>
-<td><code>('LogNormal', ('-σ_ψ^2/2', 'σ_ψ'), (None, None))</code></td>
+<td><code>('Truncated', ('LogNormal(μ_ψ, s_ψ)', 'ψ_min', 'ψ_max'), (('LogNormal', ('μ…</code></td>
 <td><code>stage/objects.py</code>, <code>MeasureReading.tree</code></td>
 </tr>
 <tr>
@@ -10311,7 +10378,7 @@
 </tr>
 <tr>
 <td><a id="stage-settings-name"></a><code>stage.settings[name]</code></td>
-<td>One setting of a version, <code>stage.settings["n_a"]</code>: its <code>name</code>; its <code>domain</code>, the set its declaration in the methods file names, None for a setting no file declares; its bound <code>value</code>, or <code>unbound</code> where no settings source has valued it; and <code>readers</code>, the triples of the place that reads it, the method word there and the outer word of the grid typed at that place where the grid reads the setting, as a bound or a count of one of its factors or as its declared points, <code>("policy", "!egm", "!Cartesian")</code>, the word empty otherwise, <code>("dcsn_to_arvl.E_ψ_ξ", "!gauss_hermite", "")</code>; <code>readers</code> is empty for a setting no component names.</td>
+<td>One setting of a version, <code>stage.settings["n_a"]</code>: its <code>name</code>; its <code>domain</code>, the set its declaration in the methods file names, None for a setting no file declares; its bound <code>value</code>, or <code>unbound</code> where no settings source has valued it; and <code>readers</code>, the triples of the task that reads it, the method word there and the outer word of the grid typed at that task where the grid reads the setting, as a bound or a count of one of its factors or as its declared points, <code>("policy", "!egm", "!Cartesian")</code>, the word empty otherwise, <code>("dcsn_to_arvl.E_ψ_ξ", "!gauss_hermite", "")</code>; where a handler's entry names the setting and no method or grid of the task does, the handler's program in quotes stands for the word; <code>readers</code> is empty for a setting no component names.</td>
 <td><code>Setting</code></td>
 <td><code>["n_a"]</code>: <code>n_a = 800 : ℕ, read at policy by !egm for its grid !Cartesian</code></td>
 <td><code>stage/pieces.py</code>, <code>Settings.__getitem__</code></td>
@@ -10325,7 +10392,7 @@
 </tr>
 <tr>
 <td><a id="stage-settings-list"></a><code>stage.settings.list()</code></td>
-<td>The settings as a table, one row for each method that reads a setting, with <code>name</code>, the declared set under <code>set</code>, <code>value</code>, <code>read at</code>, <code>by</code> and <code>grid</code>, the outer word of the place's grid where the grid reads the setting, as a bound or a count of one of its factors or as the declared points of <code>!Points</code>; a setting no method reads has one row with the last three empty.</td>
+<td>The settings as a table, one row for each method that reads a setting, with <code>name</code>, the declared set under <code>set</code>, <code>value</code>, <code>read at</code>, <code>by</code> and <code>grid</code>, the outer word of the task's grid where the grid reads the setting, as a bound or a count of one of its factors or as the declared points of <code>!Points</code>; a setting no method reads has one row with the last three empty.</td>
 <td><code>Rows</code></td>
 <td><code>name set value read at by grid …</code></td>
 <td><code>stage/pieces.py</code>, <code>Settings.list</code></td>
@@ -10338,8 +10405,8 @@
 <td><code>stage/pieces.py</code>, <code>Settings.view</code></td>
 </tr>
 <tr>
-<td><a id="stage-methods-place"></a><code>stage.methods[place]</code></td>
-<td>The components typed at one place of a stage: <code>method</code>, the method component, the <code>Word</code> of the typing entry <code>&lt;place&gt;.method : !egm(tol=tol_v)</code> with its keyword arguments; <code>grid</code>, the grid component, the one outer grid term of <code>&lt;place&gt;.grid : !Cartesian(a=(a_min, a_max, n_a))</code>, <code>!Points(nodes=P)</code> or <code>!Fibred(base=…, fibre=…)</code>, a <code>Cartesian</code>, a <code>PointGrid</code> or a <code>Fibred</code>; and <code>handler</code>, the program the binding <code>&lt;place&gt;.handler : "cons-port:egm"</code> names, which realizes the operator and is no classifier.</td>
+<td><a id="stage-methods-task"></a><code>stage.methods[task]</code></td>
+<td>The components typed at one task of a stage: <code>method</code>, the method component, the <code>Word</code> of the typing entry <code>&lt;task&gt;.method : !egm(tol=tol_v)</code> with its keyword arguments; <code>grid</code>, the grid component, the one outer grid term of <code>&lt;task&gt;.grid : !Cartesian(a=(a_min, a_max, n_a))</code>, <code>!Points(nodes=P)</code> or <code>!Fibred(base=…, fibre=…)</code>, a <code>Cartesian</code>, a <code>PointGrid</code> or a <code>Fibred</code>; and <code>handler</code>, the program the binding <code>&lt;task&gt;.handler : "cons-port:egm"</code> names, which realizes the operator and is no classifier.</td>
 <td><code>Components</code></td>
 <td><code>["policy"]</code>: <code>!egm !Cartesian(a=(a_min, a_max, n_a)) "cons-port:egm"</code></td>
 <td><code>stage/pieces.py</code>, <code>BoundMethods.__getitem__</code></td>

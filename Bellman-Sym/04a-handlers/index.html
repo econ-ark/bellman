@@ -16,7 +16,7 @@
         <link rel="prev" href="../04-methodization/">
       
       
-        <link rel="next" href="../05-branching/">
+        <link rel="next" href="../04b-solution-methods/">
       
       
         
@@ -1325,6 +1325,8 @@
       
         
       
+        
+      
     
     
     
@@ -1599,6 +1601,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2354,7 +2384,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5517,6 +5547,8 @@
       
         
       
+        
+      
     
     
     
@@ -7228,6 +7260,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8204,16 +8264,16 @@
 <h1 id="handlers">Handlers<a class="headerlink" href="#handlers" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">Summary</p>
-<p>A <strong>handler</strong> is the program that computes an operator of a stage, with everything inside that operator. A methods file names the handler at the operator's place. A builder may have one handler, or separate handlers for its parts; a handler named inside another handler's place binds with a warning. The package records these names and answers which handler covers a piece, but imports and calls no handler.</p>
+<p>A <strong>handler</strong> is the program that computes an operator of a stage, with everything inside that operator. A methods file names the handler at the operator's task. A builder may have one handler, or separate handlers for its parts; a handler named inside another handler's task binds with a warning. The package records these names and answers which handler covers a piece, but imports and calls no handler.</p>
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../04-methodization/">Methodization</a>: the methods file, its places, method words, grids and settings.
+<p><strong>Builds on</strong> — <a href="../04-methodization/">Methodization</a>: the methods file, its tasks, method words, grids and settings.
 <strong>Formal account</strong> — <a href="../../bellman-calculus/06-Methods/">Methods</a> §7 and <a href="../../bellman-calculus/APPX-B-INITIAL-ALGEBRA/">Appendix B</a> §5: a numerical routine and its agreement with the operator it computes.
 <strong>Used by</strong> — <a href="../API/stage/03-build/">The builders graphs</a> §6, <a href="../API/stage/04-builder/">A builder</a> §7 and <a href="../API/stage/05-piece/">A piece</a> §7: the read <code>handlers()</code>; <a href="../../asva/">Asva</a> §3: numerical routines named by applications.</p>
 </details>
 <h2 id="1-a-handler-and-its-entry">1 A handler and its entry<a class="headerlink" href="#1-a-handler-and-its-entry" title="Permanent link">&para;</a></h2>
-<p>A <strong>place</strong> is an address at which a methods file writes an entry, as <code>stage.places()</code> lists them. A handler belongs to the place of an <a href="../../wiki/operator/">operator</a>, not to a method. Its entry is a path ending in <code>handler</code>, a colon and a quoted string:</p>
+<p>A <a href="../../wiki/task/">task</a> is a computation a solver is asked to perform. A handler for an <a href="../../wiki/operator/">operator</a> can perform several tasks internally. To name a handler, use the task’s address from <a href="../API/stage/07-methods/"><code>stage.tasks()</code></a>, append <code>.handler</code> and give the quoted program name.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>policy.handler : "cons-port:share_search"
 </code></pre></div>
 <p>Inside a block's bracket the path may be relative to that block. The following entry names the same handler:</p>
@@ -8222,9 +8282,9 @@
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>}
 </code></pre></div>
 <p>An entry may stand at a <a href="../../wiki/builder/">builder</a>, a line, an operation or a definition, with or without a method word. A derivative operator alone takes no handler. At an <a href="../reference/operations/#evaluation">Evaluation</a>, which stores a function, separate entries may name handlers for separate stored objects, such as <code>cntn_to_dcsn.evaluate[V]</code> and <code>cntn_to_dcsn.evaluate[D_{k}V]</code>.</p>
-<p>By convention a name has two parts, a package and a function, joined by a colon. The package may be an installed toolkit, application code or an adapter. A name can be a key in a solving program's table of routines, or a record of another toolkit's procedure. The package checks no form of the name; the function part names a callable where the code has one. <code>stage.methods["policy"].handler</code> returns the name written at <code>policy</code> (<a href="../API/stage/07-methods/">Methods and places</a> §2).</p>
+<p>By convention a name has two parts, a package and a function, joined by a colon. The package may be an installed toolkit, application code or an adapter. A name can be a key in a solving program's table of routines, or a record of another toolkit's procedure. The package checks no form of the name; the function part names a callable where the code has one. <code>stage.methods["policy"].handler</code> returns the name written at <code>policy</code> (<a href="../API/stage/07-methods/">Methods and tasks</a> §2).</p>
 <h2 id="2-handlers-of-a-builder-and-its-parts">2 Handlers of a builder and its parts<a class="headerlink" href="#2-handlers-of-a-builder-and-its-parts" title="Permanent link">&para;</a></h2>
-<p>A handler <strong>covers</strong> its place and everything inside it. A builder's handler computes every line and operation of the builder; a line's handler computes every operation of that line. Name no handler inside a place that already names one: choose one of two forms.</p>
+<p>A handler <strong>covers</strong> its task and everything inside it. A builder's handler computes every line and operation of the builder; a line's handler computes every operation of that line. Name no handler inside a task that already names one: choose one of two forms.</p>
 <p><strong>One handler for a builder.</strong> The consumption stage of cons-port, under <code>methods.vfi.bl</code>, names <code>cons-port:consumption_search</code> at <code>cntn_to_dcsn</code>. The representation at <code>cntn_to_dcsn.evaluate</code> has a method and a grid, but no handler of its own. The builder's handler reads those entries.</p>
 <p><strong>Separate handlers for parts.</strong> The worker's consumption stage of retirement-choice names no handler at <code>policy</code>. The three lines constructing candidates name <code>asva:make_egm_1d</code>; the upper envelope names <code>dcsmm:EGM_UE</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>[id=policy, method : !egm | grid : !Cartesian(b=(a_min, a_max, n_a))
@@ -8247,31 +8307,44 @@
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">/stages/port/methods.bl"</span><span class="p">)</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">handlers</span><span class="p">())</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>place               handler
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>task                handler
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>cntn_to_dcsn.E_Ψ_θ  cons-port:gauss_hermite
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>policy              cons-port:share_search
 </code></pre></div>
 <p>For the consumption stage with <code>methods.vfi.bl</code>, the same read gives:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>place         handler
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>task         handler
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cntn_to_dcsn  cons-port:consumption_search
 </code></pre></div>
 <p><code>handlers()</code> also answers on one graph, one builder and one operation. A piece answers entries within it; if it has none, it answers the entry at the line or builder around it. A piece without a handler within or around it answers an empty listing. Definitions lie outside builders: their handlers remain available through <code>stage.methods["&lt;definition&gt;"].handler</code> and are absent from the builders' listing.</p>
-<p>A place can refer to several pieces. An address without a builder, such as <code>E_Ψ_θ</code>, can name expectations in two builders, each covered by its own handler. One box of the <a href="../../wiki/semgraph/">semgraph</a> can also realize two lines, each with its own handler; the box then answers both entries. Separate stored objects of one Evaluation can likewise have different handlers.</p>
-<p>The cover records the assignments in the methods file. The handler's documentation records everything its program computes, which can extend beyond its named place. A method without a handler is left to the solving program; an absent entry has no prescribed computational meaning. Different valid assignments for one operator should produce results agreeing to the stated accuracy of their methods; the package checks no such numerical agreement.</p>
-<p><strong>A handler inside another handler's place.</strong> A methods file that names a handler inside a place already naming one still binds, with a warning:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>UserWarning: the handler entry at `policy.E_Ψ_θ` stands inside `policy`, which names a handler; the handler at `policy` computes everything inside its place, and the entry at `policy.E_Ψ_θ` is kept as written
+<p>A task can refer to several pieces. An address without a builder, such as <code>E_Ψ_θ</code>, can name expectations in two builders, each covered by its own handler. One box of the <a href="../../wiki/semgraph/">semgraph</a> can also realize two lines, each with its own handler; the box then answers both entries. Separate stored objects of one Evaluation can likewise have different handlers.</p>
+<p>The cover records the assignments in the methods file. The handler's documentation records everything its program computes, which can extend beyond its named task. A method without a handler is left to the solving program; an absent entry has no prescribed computational meaning. Different valid assignments for one operator should produce results agreeing to the stated accuracy of their methods; the package checks no such numerical agreement.</p>
+<p><strong>A handler inside another handler's task.</strong> A methods file that names a handler inside a task already naming one still binds, with a warning:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>UserWarning: the handler entry at `policy.E_Ψ_θ` stands inside `policy`, which names a handler; the handler at `policy` computes everything inside its task, and the entry at `policy.E_Ψ_θ` is kept as written
 </code></pre></div>
 <p>The outer handler computes that part. The inner entry stays as written: the builder's listing holds both entries, and the inner operation answers its own entry. The warning also gives the positions of the two entries in the methods file. Removing one of the two entries ends the warning.</p>
 <h2 id="3-settings-read-by-a-handler">3 Settings read by a handler<a class="headerlink" href="#3-settings-read-by-a-handler" title="Permanent link">&para;</a></h2>
-<p>Every numerical option read by a handler is a declared <a href="../../wiki/settings/">setting</a>. A method's keyword argument names the setting, for example <code>!gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)</code>. Two places may use the same method with different settings. A keyword argument that the package does not read is kept for the handler (<a href="../04-methodization/">Methodization</a> §3.1).</p>
-<p>Entries inside a handler's place may type methods, grids and settings. Those entries configure the handler; they name no further handler. A handler's treatment of each kind of covered entry is documented as in §5.</p>
+<p>Every value read by a handler is a declared <a href="../../wiki/settings/">setting</a>. A handler's entry names the settings its program reads, in parentheses after the program's name:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>n_ψ_nodes : ℕ        :: ["points of the permanent shock"]
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>n_ξ_nodes : ℕ        :: ["points of the transitory shock"]
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>E_ψ_ξ.handler : "hark:construct_lognormal_income_process_unemployment"(PermShkCount=n_ψ_nodes, TranShkCount=n_ξ_nodes)
+</code></pre></div>
+<p>Left of each <code>=</code> stands the program's own name for an argument. The package keeps that name and checks nothing about it. Right of each <code>=</code> stands a setting that the methods file declares, whose value stands in the settings file. A number or a quoted text in its place is refused, so that a methods file holds no value and stays the same along a ladder of settings.</p>
+<p>A choice that a program makes inside its task is a setting of that handler, declared on a set of words:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>policy_interpolation : {linear, cubic}   :: ["interpolation of the consumption function"]
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>policy.handler : "hark:BufferStockConsumerType.solve"(CubicBool=policy_interpolation)
+</code></pre></div>
+<p><code>stage.methods[task].handler_setting_names</code> returns the pairs written at a task, and the list of the stage's settings names the handler as the reader of each (<a href="../API/stage/06-par-and-settings/">Parameters and settings</a> §2). The same pairs stand in three other answers. A builder's <code>signature()</code> prints them after the handler's program, or on the line below the program where the two do not fit on one line. A row of <code>handlers()</code> holds them under <code>settings</code> and prints them after the program (<a href="../API/stage/03-build/">The builders graphs</a> §6). The encoding writes them under <code>handler_settings</code> (<a href="../API/stage/01-the-stage/">The stage</a> §5). An entry without parentheses names no setting, and each of these answers then names the program alone.</p>
+<p>A method's keyword argument also names a setting, for example <code>!gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)</code>. Two tasks may use the same method with different settings. A keyword argument that the package does not read is kept for the handler (<a href="../04-methodization/">Methodization</a> §3.1).</p>
+<p>Entries inside a handler's task may type methods, grids and settings. Those entries configure the handler; they name no further handler. A handler's treatment of each kind of covered entry is documented as in §5.</p>
 <h2 id="4-inputs-and-result">4 Inputs and result<a class="headerlink" href="#4-inputs-and-result" title="Permanent link">&para;</a></h2>
 <p>A handler reads five things from its operator and stage:</p>
 <ol>
 <li>The objects of <code>signature().inputs</code>: functions at a backward operator and distributions at a forward operator.</li>
 <li>The builder's record of <a href="../API/stage/04-builder/#5-the-kernels-of-a-builder">kernels</a>, <code>kernels()</code>: each operation's rule, with the inputs and outputs it reads and writes.</li>
-<li>The grid at each covered place.</li>
-<li>The settings named at each covered place, including any random seed.</li>
+<li>The grid at each covered task.</li>
+<li>The settings named at each covered task, including any random seed.</li>
 <li>The parameter values.</li>
 </ol>
 <p>A handler of a whole operator returns one object for each member of <code>signature().outputs</code>, on that output's declared set: a function at a backward operator or a distribution at a forward operator. The <a href="../../wiki/signature/">signature</a> states the mathematical objects; the handler chooses their Python representation. No common Python argument list is prescribed.</p>
@@ -8317,7 +8390,7 @@
 </tr>
 </tbody>
 </table>
-<p>For each kind of entry inside its place, the handler's documentation states which of four treatments applies:</p>
+<p>For each kind of entry inside its task, the handler's documentation states which of four treatments applies:</p>
 <table>
 <thead>
 <tr>
@@ -8336,7 +8409,7 @@
 </tr>
 <tr>
 <td>The handler cannot compute the part</td>
-<td>The handler cannot stand at the surrounding place. Name handlers for the parts instead.</td>
+<td>The handler cannot stand at the surrounding task. Name handlers for the parts instead.</td>
 </tr>
 <tr>
 <td>The handler has no such part</td>
@@ -8346,9 +8419,9 @@
 </table>
 <p>The methods file records none of these treatments. The handler's documentation also records toolkit versions, conversions, any factors applied outside the call and the evidence for agreement with the operator. A methods file specifies no factorization of an operator for a toolkit.</p>
 <h2 id="6-toolkits-solving-a-whole-model">6 Toolkits solving a whole model<a class="headerlink" href="#6-toolkits-solving-a-whole-model" title="Permanent link">&para;</a></h2>
-<p>A routine solving a whole model stands at no place of a stage and takes no handler entry. Supply its results to the trellis with <a href="../API/factory/trellis-factory/#10-numerical-supply"><code>supply_trellis</code></a>, as <code>applications/buffer-stock/code/hark_rosetta_buffer_stock.py</code> does for HARK. The stage handler computes one operator; iteration over stages or periods belongs to the program solving the model.</p>
+<p>A routine solving a whole model stands at no task of a stage and takes no handler entry. Supply its results to the trellis with <a href="../API/factory/trellis-factory/#10-numerical-supply"><code>supply_trellis</code></a>, as <code>applications/buffer-stock/code/hark_rosetta_buffer_stock_theory.py</code> does for HARK. The stage handler computes one operator; iteration over stages or periods belongs to the program solving the model.</p>
 <h2 id="7-checks-of-the-package">7 Checks of the package<a class="headerlink" href="#7-checks-of-the-package" title="Permanent link">&para;</a></h2>
-<p>The package checks the written form of the entry, its place and its relation to other entries (<a href="../reference/refusals/">Refusals</a>). A path must end in <code>handler</code> and name an admitted place. An entry inside a block names no other block. Two entries reaching the same piece through different addresses are refused. A handler entry inside another handler's place is bound with a warning (§2). A derivative operator alone admits no entry.</p>
+<p>The package checks the written form of the entry, its task and its relation to other entries (<a href="../reference/refusals/">Refusals</a>). A path must end in <code>handler</code> and name an admitted task. An entry inside a block names no other block. Two entries reaching the same piece through different addresses are refused. A handler entry inside another handler's task is bound with a warning (§2). A derivative operator alone admits no entry.</p>
 <p>The quoted name must be nonempty; an empty name raises <code>TypeError</code>. No package-and-function naming form is enforced. The package does not import a named program, verify its existence, call it, check the limits of §5 or compare numerical results. Those checks belong to the solving program and to the handler's documented evidence.</p>
 
 
@@ -8405,13 +8478,13 @@
         
         
           
-          <a href="../05-branching/" class="md-footer__link md-footer__link--next" aria-label="Next: Branching">
+          <a href="../04b-solution-methods/" class="md-footer__link md-footer__link--next" aria-label="Next: Solution methods">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Branching
+                Solution methods
               </div>
             </div>
             <div class="md-footer__button md-icon">

@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1465,6 +1467,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2228,7 +2258,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5534,6 +5564,8 @@
       
         
       
+        
+      
     
     
     
@@ -7245,6 +7277,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8264,7 +8324,7 @@
 <!-- reference-table -->
 
 <h3 id="21-objects-of-a-stage">2.1 Objects of a stage<a class="headerlink" href="#21-objects-of-a-stage" title="Permanent link">&para;</a></h3>
-<p>Each line stands in a file of the repository and is quoted without its annotation, the part of a line after <code>::</code>. The files are <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl</code>, <code>applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl</code> and <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/methods.egm.bl</code>. A record is named by its module, as a path under <code>packages/bellman/bellman/</code>, and its class. The expression in the last column is written for the stage that the file states; where the line stands in a methods file, the expression is written for the methodized stage, the stage with that file bound as its methods.</p>
+<p>Each line stands in a file of the repository and is quoted without its annotation, the part of a line after <code>::</code>. The files are <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl</code>, <code>applications/buffer-stock/declaration/stages/natural/natural.bl</code> and <code>applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/methods.egm.bl</code>. A record is named by its module, as a path under <code>packages/bellman/bellman/</code>, and its class. The expression in the last column is written for the stage that the file states; where the line stands in a methods file, the expression is written for the methodized stage, the stage with that file bound as its methods.</p>
 <table>
 <thead>
 <tr>
@@ -8287,11 +8347,11 @@
 </tr>
 <tr>
 <td><a id="shock"></a>shock</td>
-<td>A random variable whose law the file states on a line of its own, <code>ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)</code>; it belongs to no perch.</td>
-<td><code>ψ : ℝ₊₊</code><br>in <code>buffer_stock.bl</code></td>
-<td><code>ℝ₊₊</code>: a set. The law is no part of the type.</td>
+<td>A random variable whose distribution the file states on a line of its own, <code>ψ ~ TruncatedLogNormal(μ_ψ, s_ψ, ψ_min, ψ_max)</code>; it belongs to no perch.</td>
+<td><code>ψ : ℝ₊₊</code><br>in <code>natural.bl</code></td>
+<td><code>ℝ₊₊</code>: a set. The distribution is no part of the type.</td>
 <td><code>native/records.py</code>: <code>Sort</code></td>
-<td><code>stage.variables()["buffer_stock:shck:ψ"]</code></td>
+<td><code>stage.variables()["natural:shck:ψ"]</code></td>
 </tr>
 <tr>
 <td><a id="parameter"></a>parameter</td>

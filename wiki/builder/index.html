@@ -1320,6 +1320,8 @@
       
         
       
+        
+      
     
     
     
@@ -1462,6 +1464,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2225,7 +2255,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5395,6 +5425,8 @@
       
         
       
+        
+      
     
     
     
@@ -7241,6 +7273,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../term_address/" class="md-nav__link">
         
   
@@ -8356,9 +8416,9 @@ grains.</p>
 <h2 id="block-stage-and-routine">Block, stage and routine<a class="headerlink" href="#block-stage-and-routine" title="Permanent link">&para;</a></h2>
 <p>A builder is not its block, which is text; not a stage, which composes
 the builders of its edges; and not a numerical routine. A method attaches to
-a place, and a place may be a declared function, an evaluated output, a builder or an operator
-occurrence, but attaching one neither supplies a routine nor runs it
-(<a href="../methodization/">methodization</a>). The <a href="../bellman_operator/">Bellman operator</a> of a stage is
+a <a href="../task/">task</a>, such as computing a builder’s result or storing a function.
+A single operator can require several tasks. Attaching a method leaves
+execution to the solver (<a href="../methodization/">methodization</a>). The <a href="../bellman_operator/">Bellman operator</a> of a stage is
 the composite <span class="arithmatex">\(\mathbb T\)</span>, not any one of its builders.</p>
 <h2 id="its-kernels">Its kernels<a class="headerlink" href="#its-kernels" title="Permanent link">&para;</a></h2>
 <p><code>kernels()</code> on a builder answers one record that refers to no stage: each
@@ -8366,7 +8426,7 @@ operation in the order of application, with the plain Python function its
 <a href="../operator/#kernels">kernel</a> compiles to, or its printed relation where its rule is no explicit
 function, the names of the function's arguments and outputs, the
 parameters with the values the <a href="../calibration/">calibration</a> binds, and, once the <a href="../settings/">settings</a>
-are bound, the <a href="../grid/">grid</a> of each place within the builder that types one,
+are bound, the <a href="../grid/">grid</a> of each task within the builder that types one,
 constructed at their values. A numerical operator is
 constructed from such records without access to the stage
 (<a href="../../Bellman-Sym/API/stage/04-builder/">A builder</a> §5).</p>

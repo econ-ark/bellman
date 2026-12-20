@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1465,6 +1467,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2334,7 +2364,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5497,6 +5527,8 @@
       
         
       
+        
+      
     
     
     
@@ -7208,6 +7240,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8191,17 +8251,17 @@
 </details>
 <h2 id="1-written-names">1 Written names<a class="headerlink" href="#1-written-names" title="Permanent link">&para;</a></h2>
 <p>A <strong>perch</strong> is a named node of the stage with an associated information set: the arrival, decision and continuation perches are <code>stage.arvl</code>, <code>stage.dcsn</code> and <code>stage.cntn</code> (<a href="../../../../wiki/perch/">Perch</a>). A variable is read at its perch by its name: <code>stage.cntn["V"]</code> reads the value at the continuation perch, and <code>stage.dcsn["V"]</code> the value at the decision perch. Both reads give read-only views. A key may also carry the mark of its perch as the stage file writes the name, so that <code>stage.cntn["V[&gt;]"]</code> reads the same variable; these pages write the key without the mark. In a stage file <code>[&gt;]</code> marks continuation, <code>[~]</code> marks decision and <code>[&lt;]</code> marks arrival, and <code>stage.dcsn["m[~]"]</code> reads the decision state. A mark is a convention of spelling: the perch at which a name is read states where its variable stands.</p>
-<p>The examples read the buffer-stock stage, <code>applications/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl</code>, held under one name by <code>MakeStage</code> and bound by its three <strong>layering steps</strong> in their order, parameterization, methodization and settingization (<a href="../09-binding-verbs/">The layering steps</a>). Each step makes a further <strong>level</strong> of the stage. Every read on <code>stage</code> answers the settingized level, the level made last, and the declared level, <code>stage.declared</code>, stays as it was elaborated.</p>
+<p>The examples read the buffer-stock stage with the natural borrowing constraint, <code>applications/buffer-stock/declaration/stages/natural/natural.bl</code>, held under one name by <code>MakeStage</code> and bound by its three <strong>layering steps</strong> in their order, parameterization, methodization and settingization (<a href="../09-binding-verbs/">The layering steps</a>). The model's files declare no setting, so settingization binds the empty mapping <code>{}</code>. Each step makes a further <strong>level</strong> of the stage. Every read on <code>stage</code> answers the settingized level, the level made last, and the declared level, <code>stage.declared</code>, stays as it was elaborated.</p>
 <p>The stage also reads a variable by the name that the stage file writes, mark included, and answers the address that the read at the perch answers: <code>stage["V[&lt;]"]</code> equals <code>stage.arvl["V"]</code>, and <code>stage["a"]</code> reads savings at continuation, which the file writes without a mark. The stage reads every variable by its name with the mark of its own perch as well. Savings stand at continuation, so that <code>stage["a[&gt;]"]</code> equals <code>stage["a"]</code>, and consumption stands at decision, so that <code>stage["c[~]"]</code> equals <code>stage["c"]</code>. A name with the mark of another perch is another variable or none: the discounting stage of the portfolio-choice application writes <code>a</code> at arrival and <code>a[&gt;]</code> at continuation, and each key reads its own variable.</p>
 <p>A block may keep a variable unchanged, and the variable then stands at more than one perch under one name (<a href="../../../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2). The file types a name where a block header lists it with its set or its type, as <code>age : Ages @ !vlu @ !cnst</code>, and the name without a mark is read at that perch. The mortality stage of the life-cycle application types <code>age</code> at continuation, and each backward block keeps it, so that <code>stage["age"]</code> equals <code>stage["age[&gt;]"]</code>, and <code>stage["age[~]"]</code> and <code>stage["age[&lt;]"]</code> read it at decision and at arrival. Where a file types one name for two variables, one of them at decision, the name is read at decision. These pages write the read at the perch, which states where the variable stands.</p>
 <p>The stage refuses a key that names no variable: a name with the mark of a perch at which no variable of that name stands, as <code>stage["c[&lt;]"]</code>; a name without the mark that the file writes on it at every perch; and a name that the file types for two variables, at arrival and at continuation, and for none at decision. A parameter is refused as well, and is read at <code>stage.par["β"]</code>. A shock, which stands at an edge and at no perch, is refused at the stage and at every perch, and is read at the forward builder that draws it, <code>stage.builder["arvl_to_dcsn"].shocks["ψ"]</code> (<a href="../04-builder/">A builder</a> §1). Each refusal of a declared name names the read to write instead:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">MakeStage</span><span class="p">,</span> <span class="n">load_stage</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">folder</span> <span class="o">=</span> <span class="s2">"applications/buffer-stock/declaration/"</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">MakeStage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="s2">"stages/buffer_stock/buffer_stock.bl"</span><span class="p">))</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="s2">"calibration/buffer_stock.yml"</span><span class="p">)</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="s2">"stages/buffer_stock/methods.bl"</span><span class="p">)</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="s2">"settings/buffer_stock.yml"</span><span class="p">)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">stage</span> <span class="o">=</span> <span class="n">MakeStage</span><span class="p">(</span><span class="n">load_stage</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="s2">"stages/natural/natural.bl"</span><span class="p">))</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="s2">"calibration/natural.baseline.yml"</span><span class="p">)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="s2">"stages/natural/methods.egm.bl"</span><span class="p">)</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">({})</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">value</span> <span class="o">=</span> <span class="n">stage</span><span class="o">.</span><span class="n">cntn</span><span class="p">[</span><span class="s2">"V"</span><span class="p">]</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">stage</span><span class="p">))</span>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">value</span> <span class="o">==</span> <span class="n">stage</span><span class="o">.</span><span class="n">cntn</span><span class="p">[</span><span class="s2">"V[&gt;]"</span><span class="p">])</span>
@@ -8212,14 +8272,14 @@
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="k">except</span> <span class="ne">KeyError</span> <span class="k">as</span> <span class="n">refusal</span><span class="p">:</span>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">refusal</span><span class="o">.</span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>MakeStage('buffer_stock', settingized)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>MakeStage('natural', settingized)
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ObjectHandle True
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>True True
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>stage 'buffer_stock': 'c[&lt;]' names no variable at arrival; 'c' is read at decision as stage["c"], at continuation as stage["c[&gt;]"]; stage.variables() lists every declared name
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>stage 'buffer_stock': a variable is read at its own perch by its name, with or without the mark of that perch; 'ψ' names no variable at arrival, whose variables are V, h_min, k; 'ψ' is a shock, which stands at an edge and not at a perch, and is read at the forward builder that draws it, stage.builder["arvl_to_dcsn"].shocks["ψ"]; stage.variables() lists every declared name
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>stage 'natural': 'c[&lt;]' names no variable at arrival; 'c' is read at decision as stage["c"], at continuation as stage["c[&gt;]"]; stage.variables() lists every declared name
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>stage 'natural': a variable is read at its own perch by its name, with or without the mark of that perch; 'ψ' names no variable at arrival, whose variables are V, h_min, k; 'ψ' is a shock, which stands at an edge and not at a perch, and is read at the forward builder that draws it, stage.builder["arvl_to_dcsn"].shocks["ψ"]; stage.variables() lists every declared name
 </code></pre></div>
 <p>Within a perch, a name belongs to a declaration of the stage file or, on the methodized stage, to a name that a line of the methods file writes. Two perches can use one name for different variables: <code>stage.cntn["V"]</code> and <code>stage.dcsn["V"]</code> are the values at continuation and at decision, which the stage file writes as <code>V[&gt;]</code> and <code>V</code>. Each function has its own ordered arguments and codomain, and a function attached at one perch can return a value in the state space of another perch. In the mathematical notation, italic letters denote functions and roman letters denote population variables.</p>
-<p>In buffer stock, <code>stage.cntn["h_min"]</code> reads incoming minimum human wealth, a constant at the continuation perch; <code>check_inputs</code> and <code>supply</code> take its value under the key <code>stage.cntn["h_min"].func</code>. Minimum human wealth at decision equals its continuation input, by the line <code>h_min = h_min[&gt;]</code>, and is read as <code>stage.dcsn["h_min"]</code>; at arrival it is read as <code>stage.arvl["h_min"]</code>. The borrowing bound on savings is −<code>h_min[&gt;]</code>, minus incoming minimum human wealth, as the feasible set of consumption <code>Γ_c(x : Xm) := {c : ℝ₊₊ | c &lt; x + h_min[&gt;]}</code> of the stage file states.</p>
+<p>In buffer stock, <code>stage["h_min[&gt;]"]</code> reads incoming minimum human wealth, a constant at the continuation perch; <code>check_inputs</code> and <code>supply</code> take its value under the key <code>stage["h_min[&gt;]"].func</code>. Minimum human wealth at decision adds the income while unemployed to its continuation input, by the line <code>h_min = ξ_u + h_min[&gt;]</code>, and is read as <code>stage["h_min"]</code>; at arrival it is read as <code>stage["h_min[&lt;]"]</code>. The borrowing bound on savings is −<code>h_min[&gt;]</code>, minus incoming minimum human wealth, as the feasible set of consumption <code>𝒞(x : Xm) := (0, x + h_min[&gt;])</code> of the stage file states.</p>
 <p><code>stage.variables()</code> lists every declared name, the shocks among them, and also the declarations without a wire in an initial diagram, such as a multiplier that a block declares in its body. Use the definitions table for an authored function such as utility and the parameter table for a parameter. <a href="../01-the-stage/">The stage</a> · <a href="../08-definitions/">The definitions table</a> · <a href="../06-par-and-settings/">Parameters and settings</a></p>
 <p>A perch lists its own variables: <code>stage.cntn.list()</code> prints each variable of the continuation perch with its role, the state first, then the status of each function, <code>never supplied</code> until <code>supply</code> fills it, and last the shocks drawn before the perch. On the methodized stage the auxiliary variables that the lines of the methods file write stand among them (§2).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">cntn</span><span class="o">.</span><span class="n">list</span><span class="p">())</span>
@@ -8279,9 +8339,9 @@
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>𝑉≻ : (a : Xa) → ℝ
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>V_{\succ} : (a : Xa) \to  \mathbb{R}
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>['a≻']
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>buffer_stock:cntn:V
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>buffer_stock:var:cntn:V
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>buffer_stock:function:cntn:V
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>natural:cntn:V
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>natural:var:cntn:V
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>natural:function:cntn:V
 </code></pre></div>
 <p>A state coordinate has no representing function, and <code>stage.cntn["a"].func</code> is refused. The perch itself answers the joint law of its states, <code>stage.cntn.dist</code>, the measure of the perch. Where a forward builder of the stage writes that measure, its <code>.math</code> prints the rule of the push-forward that gives it, here the law of motion at the policy carrying the measure at decision forward; the measure at arrival is an input of the stage and prints no rule. The reading <code>.dist</code> of a state is the law of that state alone, the marginal, on its coordinate, of the measure of its perch (<a href="../../../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §6). Savings is the one state of the continuation perch, so its law is the whole measure:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">cntn</span><span class="o">.</span><span class="n">dist</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
@@ -8329,16 +8389,16 @@
 </tr>
 </tbody>
 </table>
-<p>Three reads on this page need the methods file, and so the methodized stage: <code>stage.cntn["c"]</code> and <code>stage.cntn["m"]</code>, which read the names <code>c[&gt;]</code> and <code>m[&gt;]</code> that the lines of the endogenous grid method write, and <code>stage.dcsn["V"].d["m"]</code>, which reads the derivative line <code>D_{m}V = 𝑑𝑢(c)</code> that the methods file adds (§3). The stage reads the first two as <code>stage["c[&gt;]"]</code> and <code>stage["m[&gt;]"]</code>, which differ from the control <code>stage["c"]</code> and the decision state <code>stage["m"]</code>. On the declared level, <code>stage.declared</code>, the first two are refused with a <code>KeyError</code>, and the <code>.math</code> of the third with an <code>AttributeError</code>. The names <code>c[&gt;]</code> and <code>m[&gt;]</code> are <strong>auxiliary variables</strong>: a line of the methods file defines each, no block header lists it and no declaration introduces it (<a href="../../../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2). The methods file introduces <code>m[&gt;]</code> on its second line, <code>m[&gt;] = a + c[&gt;]</code>, and evaluating 𝑚≻ at a saving gives a value in the decision state space. <a href="../../../04-methodization/">Buffer-stock method</a></p>
+<p>Two reads of variables on this page need the methods file, and so the methodized stage: <code>stage.cntn["c"]</code> and <code>stage.cntn["m"]</code>, which read the names <code>c[&gt;]</code> and <code>m[&gt;]</code> that the lines of the endogenous grid method write. The stage reads them as <code>stage["c[&gt;]"]</code> and <code>stage["m[&gt;]"]</code>, which differ from the control <code>stage["c"]</code> and the decision state <code>stage["m"]</code>. On the declared level, <code>stage.declared</code>, both are refused with a <code>KeyError</code>. The derivative <code>stage.dcsn["V"].d["m"]</code> needs the methodized stage too, since the derivative line <code>D_{m}V = 𝑑𝑢(c)</code> that it reads stands in the methods file (§3): on the declared level the read answers the address, and its <code>.math</code> is refused, since no line of the stage file states the derivative. The names <code>c[&gt;]</code> and <code>m[&gt;]</code> are <strong>auxiliary variables</strong>: a line of the methods file defines each, no block header lists it and no declaration introduces it (<a href="../../../../bellman-calculus/APPX-D-KINDS-AND-SORTS/">Kinds and sorts</a> §5, Step 2). The methods file introduces <code>m[&gt;]</code> on its second line, <code>m[&gt;] = a + c[&gt;]</code>, and evaluating 𝑚≻ at a saving gives a value in the decision state space. <a href="../../../04-methodization/">Buffer-stock method</a></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">cntn</span><span class="p">[</span><span class="s2">"c"</span><span class="p">]</span><span class="o">.</span><span class="n">func</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">cntn</span><span class="p">[</span><span class="s2">"m"</span><span class="p">]</span><span class="o">.</span><span class="n">func</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">dcsn</span><span class="p">[</span><span class="s2">"c"</span><span class="p">]</span><span class="o">.</span><span class="n">func</span><span class="o">.</span><span class="n">math</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>𝑐≻ : (a : Xa) → ℝ₊₊
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>𝑐≻(a) = (β · D_{a}𝑉≻(a))^(−1/ρ)
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>𝑐≻(a) = 𝑑𝑢𝑖𝑛𝑣(β · ℒ · D_{a}𝑉≻(a))
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>𝑚≻ : (a : Xa) → Xm
 <a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>𝑚≻(a) = a + 𝑐≻(a)
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>𝑐∼ : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ Γ_c(m)
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>𝑐∼ : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ 𝒞(m)
 <a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>𝑐∼(m) = 𝑐≻(a)                                             at m = 𝑚≻(a), a ∈ Xa
 </code></pre></div>
 <p>The rule printed under the policy is the method's identification line, <code>c[~] = c[&gt;]</code>: the policy at the implied cash on hand <code>m = 𝑚≻(a)</code> of each saving <code>a</code> in <code>Xa</code> equals the candidate there, and the rule names the decision state <code>m</code> as the argument of the policy. The function of an auxiliary name takes as its codomain the declared set of the variable of the same name at another perch: <code>𝑐≻</code> takes <code>ℝ₊₊</code> from the control <code>c</code>, and <code>𝑚≻</code> takes <code>Xm</code> from the state <code>m</code>. The population variable of an auxiliary name, <code>stage.cntn["c"].var.math</code>, prints <code>UNRESOLVED[c; result set]</code> in place of a set, since no declaration gives the auxiliary variable itself a set.</p>
@@ -8353,7 +8413,7 @@
 <a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>  input 𝑉≻ in a, and no line states it, so it is supplied with the input.
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>  [required]
 </code></pre></div>
-<p><code>stage.dcsn["V"].d["m"].math.sympy</code> gives the decision equation with 𝑉∼ differentiated in its own argument m. The arrival equation reads this marginal value at the resources given by the transition, and the factor from differentiating the transition stands in the authored arrival line, <code>D_{k}V[&lt;] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)</code>.</p>
+<p><code>stage.dcsn["V"].d["m"].math.sympy</code> gives the decision equation with 𝑉∼ differentiated in its own argument m. The arrival equation reads this marginal value at the resources given by the transition, and the factor from differentiating the transition stands in the authored arrival line, <code>D_{k}V[&lt;] = E_{ψ,ξ}(R * (𝒢*ψ)^(-ϱ) * D_{m}V)</code>.</p>
 <h2 id="4-symbolic-rules">4 Symbolic rules<a class="headerlink" href="#4-symbolic-rules" title="Permanent link">&para;</a></h2>
 <p><code>.latex</code> renders a signature or a retained rule independently of the numerical results, and <code>.disp</code> gives the symbol of a reading alone, in LaTeX and in SymPy: the italic 𝑉≻ for the function, the roman V≻ for the population variable and the derivative of the function for a derivative. The <code>symbolic</code> installation extra supplies SymPy for <code>.sympy</code> reads. An unsupported symbolic form raises <code>NotImplementedError</code>, as the SymPy symbol of a measure does.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">for</span> <span class="n">reading</span> <span class="ow">in</span> <span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">func</span><span class="p">,</span> <span class="n">value</span><span class="o">.</span><span class="n">var</span><span class="p">,</span> <span class="n">value</span><span class="o">.</span><span class="n">d</span><span class="p">[</span><span class="s2">"a"</span><span class="p">]):</span>
@@ -8391,10 +8451,10 @@
 <a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">stage</span><span class="o">.</span><span class="n">builder</span><span class="p">[</span><span class="s2">"cntn_to_dcsn"</span><span class="p">]</span><span class="o">.</span><span class="n">signature</span><span class="p">()</span><span class="o">.</span><span class="n">outputs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">rules</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">sympy</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>V_succ(a)
-<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>(Eq(V, V_succ*β + u(c)),)
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>Eq(V_sim(m), β*V_succ(g(m, c_sim(m))) + u(c_sim(m)))
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>(Eq(V, V_succ*(L*β) + u(c)),)
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>Eq(V_sim(m), (L*β)*V_succ(g(m, c_sim(m))) + u(c_sim(m)))
 </code></pre></div>
-<p>The authored utility function is available as <code>stage.definitions["buffer_stock:function:𝑢"].sympy[0]</code>. Where a methods file gives decision value by an explicit expression, as the <code>!explicit</code> method of the perfect-foresight application does, the expression is a line of the block <code>cntn_to_dcsn</code> of the methodized stage, and its kernel is the aggregator <code>stage.builder["cntn_to_dcsn"].G</code>, whose component <code>G["V"]</code> is the kernel of the value alone (<a href="../05-piece/">A piece</a> §2). <a href="../08-definitions/">The definitions table</a> · <a href="../04-builder/">A builder</a></p>
+<p>The authored utility function is available as <code>stage.definitions["natural:function:𝑢"].sympy[0]</code>. Where a methods file gives decision value by an explicit expression, as the <code>!explicit</code> method of the perfect-foresight application does, the expression is a line of the block <code>cntn_to_dcsn</code> of the methodized stage, and its kernel is the aggregator <code>stage.builder["cntn_to_dcsn"].G</code>, whose component <code>G["V"]</code> is the kernel of the value alone (<a href="../05-piece/">A piece</a> §2). <a href="../08-definitions/">The definitions table</a> · <a href="../04-builder/">A builder</a></p>
 <h2 id="5-numerical-reads">5 Numerical reads<a class="headerlink" href="#5-numerical-reads" title="Permanent link">&para;</a></h2>
 <p><code>supply</code> attaches numerical objects to a stage that holds its parameters, its methods and its settings, each object under the reading it fills; on <code>stage</code> that stage is the settingized level, and <code>supply</code> returns the object it is called on (<a href="../../../11-solutions-at-the-perches/">Solutions at the perches</a> §1). A numerical read then calls the reading:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">continuation</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">a</span><span class="p">)</span>

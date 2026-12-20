@@ -1447,6 +1447,8 @@
       
         
       
+        
+      
     
     
     
@@ -1589,6 +1591,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2352,7 +2382,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5515,6 +5545,8 @@
       
         
       
+        
+      
     
     
     
@@ -7226,6 +7258,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8242,7 +8302,7 @@
 </tbody>
 </table>
 </details>
-<p>The <a href="../03-language/">buffer-stock stage</a> describes an individual who arrives with assets <code>k</code>, observes market resources <code>m</code> after two income shocks, and chooses consumption <code>c</code>, leaving savings <code>a = m - c</code>. The stage file declares the consumption choice. The accompanying <code>methods.bl</code> specifies the endogenous grid method, which computes candidate consumption and implied resources from savings, and adds equations for the derivatives of decision and arrival value. The derivative of continuation value with respect to savings, <code>D_{a}V[&gt;]</code>, is an input to the method.</p>
+<p>The <a href="../03-language/">buffer-stock stage</a> describes an individual who arrives with assets <code>k</code>, observes market resources <code>m</code> after two income shocks, and chooses consumption <code>c</code>, leaving savings <code>a = m - c</code>. The stage file declares the consumption choice. The accompanying <code>methods.egm.bl</code> specifies the endogenous grid method, which computes candidate consumption and implied resources from savings, and states the equations for the derivatives of decision and arrival value. The derivative of continuation value with respect to savings, <code>D_{a}V[&gt;]</code>, is an input to the method.</p>
 <p><a id="1-what-elaboration-builds"></a></p>
 <h2 id="1-the-elaborated-stage">1 The elaborated stage<a class="headerlink" href="#1-the-elaborated-stage" title="Permanent link">&para;</a></h2>
 <p><strong>Elaboration</strong> reads the stage file and constructs one object, the <strong>stage object</strong>. The object is a <strong>stage occurrence</strong>: the file elaborated at one position of a <a href="../../wiki/period/">period</a>, with its own parameter values, methods and settings. One file may be elaborated at several positions, and each occurrence is a separate object. In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated declarations share operators and calibration sources; their continuation inputs, methods and settings may differ. Separate object identity does not imply different mathematics. The position is an address, not an input to the stage. The file is parsed once, and the parsed syntax tree is discarded once the object is constructed: everything the rest of this page describes is read from the object, never from the text again.</p>
@@ -8256,23 +8316,23 @@
 <p>An <strong>initial diagram</strong> has one box per block of one direction. Each wire has type <code>!object</code> and identifies the declaration shared by the boxes it connects. The forward diagram is supplied with the arrival assets <code>k[&lt;]</code> and the two shocks, and produces the continuation assets <code>a[&gt;]</code>. The backward diagram takes continuation value <code>V[&gt;]</code> and minimum human wealth <code>h_min[&gt;]</code> and produces their arrival counterparts and the policy <code>c</code>.</p>
 <p>Consumption is written by the policy block, and no wire carries it to another block. The decision block and the saving block list <code>c</code> among their inputs, but a control that a block lists among its inputs is a <strong>coordinate</strong>, the variable its lines are written in. Neither block has an input wire for it, and the <code>Signature</code> section of each block's card, which lists the wires, does not list it.</p>
 <p>The two diagrams are read separately. The forward one is not supplied with the continuation value, the backward one is not supplied with the arrival state, and neither computes what the other computes.</p>
-<p>The buffer-stock stage takes in minimum human wealth as a constant. Its decision block states <code>h_min = h_min[&gt;]</code> and its arrival block computes <code>h_min[&lt;]</code>. The initial diagram records these variables. The backward builders graph carries their constant representing functions. The <strong>representing function</strong> of a variable gives the variable's value at the states of its perch on which that value depends (<a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/">Variables and functions</a> §2); the representing function of a constant takes no argument. The policy uses the negative of incoming minimum human wealth as the lower limit on savings. <a href="../../examples/buffer-stock/buffer_stock/">The running example</a> states the complete equations.</p>
+<p>The buffer-stock stage takes in minimum human wealth as a constant. Its decision block states <code>h_min = ξ_u + h_min[&gt;]</code>, adding the income while unemployed, and its arrival block computes <code>h_min[&lt;]</code>. The initial diagram records these variables. The backward builders graph carries their constant representing functions. The <strong>representing function</strong> of a variable gives the variable's value at the states of its perch on which that value depends (<a href="../../Bellman-Sym/API/stage/01a-variables-and-functions/">Variables and functions</a> §2); the representing function of a constant takes no argument. The policy uses the negative of incoming minimum human wealth as the lower limit on savings. <a href="../../examples/buffer-stock/buffer_stock/">The running example</a> states the complete equations.</p>
 <h2 id="4-the-backward-builders">4 The backward builders<a class="headerlink" href="#4-the-backward-builders" title="Permanent link">&para;</a></h2>
-<p>In the <strong>backward builders graph</strong> every wire carries a function and every box is an operator on functions. At the <strong>builder grain</strong> each block is one box, its <a href="../../wiki/builder/">builder</a>, the operator the block denotes. The decision builder takes the continuation value function <code>𝑉≻</code> and returns the decision value <code>𝑉∼</code>; the arrival builder takes <code>𝑉∼</code> and returns the arrival value <code>𝑉≺</code>; the policy builder takes the representing functions of <code>V[&gt;]</code> and the constant <code>h_min[&gt;]</code>, which its maximization and feasibility correspondence read, and returns the policy <code>𝑐∼</code>. The two derivative lines of <code>methods.bl</code>, each appended to the block of the value builder that writes the value, state the derivative of the decision value in resources, <code>D_{m}V = 𝑑𝑢(c)</code>, and the derivative of the arrival value in assets, with the factor of the law of motion; methodization records each at the Evaluation of the builder that writes the value, and neither adds a box (§6).</p>
+<p>In the <strong>backward builders graph</strong> every wire carries a function and every box is an operator on functions. At the <strong>builder grain</strong> each block is one box, its <a href="../../wiki/builder/">builder</a>, the operator the block denotes. The decision builder takes the continuation value function <code>𝑉≻</code> and returns the decision value <code>𝑉∼</code>; the arrival builder takes <code>𝑉∼</code> and returns the arrival value <code>𝑉≺</code>; the policy builder takes the representing functions of <code>V[&gt;]</code> and the constant <code>h_min[&gt;]</code>, which its maximization and feasibility correspondence read, and returns the policy <code>𝑐∼</code>. The two derivative lines of <code>methods.egm.bl</code>, each appended to the block of the value builder that writes the value, state the derivative of the decision value in resources, <code>D_{m}V = 𝑑𝑢(c)</code>, and the derivative of the arrival value in assets, with the factor of the law of motion; methodization records each at the Evaluation of the builder that writes the value, and neither adds a box (§6).</p>
 <p>The decision builder is a <strong>builder at a policy</strong>. Its equations are written in the control, and the policy <code>𝑐∼</code> stands in place of the control wherever it appears, in the law of motion and in the aggregator, so each policy gives one operator, all with the same inputs and outputs. The policy is no input wire of the decision builder: it is a name the builder's operations refer to, and its type is printed once, on the output of the policy builder.</p>
 <p>A <strong>grain</strong> chooses which boxes are opened without changing what the graph represents. At the <strong>primitive grain</strong> each builder is opened into its <strong>primitive operators</strong>, the finest boxes the construction makes. A value statement becomes a chain of boxes of a few kinds. The <strong>pullback</strong> composes the continuation function with the block's law of motion, so that the continuation value <code>𝑉≻</code> becomes <code>𝑉≻ ∘ 𝑔≻</code>, the law named with the mark of its edge. The <strong>expectation</strong> integrates over the shocks the distribution declarations name. The <strong>aggregation</strong> applies the block's <code>𝐺</code> at each point. The <strong>evaluation</strong> returns the result unchanged, as the function representing the named output on its declared domain. Arithmetic, parameters and named functions are not boxes: they are part of the rule of the box that applies them. In the policy block, the maximization becomes a pullback of the continuation value along the law of motion, an aggregation that forms the choice value, an argmax and the evaluation. Once the methods file's block <code>policy</code> brings the lines of the endogenous grid method (§6), the operative policy builder's operations are those lines instead: the inverted Euler equation and the line that gives resources become one aggregation on functions of savings, and the line <code>c[~] = c[&gt;]</code> becomes a pullback of the policy along the map from savings to resources, a relation that the policy must satisfy at the resources that map reaches.</p>
 <p>Read the decision builder from the top. The pullback gives the continuation value at savings, a function of resources and consumption; the aggregation adds current utility to the discounted continuation value, which is the choice value</p>
 <div class="arithmatex">\[
 Q(m,c)=u(c)+\beta\,W(m-c),
 \]</div>
-<p>where <span class="arithmatex">\(W\)</span> is the continuation function on the wire <code>𝑉≻</code>. With the policy in place of the control, <code>c = 𝑐∼(m)</code>, this is the decision value <code>𝑉∼</code>, which the evaluation returns under its name. On the arrival builder the pullback reads the decision value at <code>R*k/(Γ*ψ) + ξ</code>, an aggregation applies the map the value statement writes inside its expectation, and the expectation integrates over <code>ψ</code> and <code>ξ</code>; the derivative line of the arrival value in <code>methods.bl</code>, appended to the arrival builder's block, <code>D_{k}V[&lt;] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)</code>, keeps the factor <code>R/(Γ*ψ)</code> of the law <code>m = R*k/(Γ*ψ) + ξ</code>. <a href="../../Bellman-Sym/09-from-syntax-to-formal-problem-definition/">From syntax to a mathematical problem</a> writes the same equations with their state arguments explicit.</p>
+<p>where <span class="arithmatex">\(W\)</span> is the continuation function on the wire <code>𝑉≻</code>. With the policy in place of the control, <code>c = 𝑐∼(m)</code>, this is the decision value <code>𝑉∼</code>, which the evaluation returns under its name. On the arrival builder the pullback reads the decision value at <code>R*k/(𝒢*ψ) + ξ</code>, an aggregation applies the map the value statement writes inside its expectation, and the expectation integrates over <code>ψ</code> and <code>ξ</code>; the derivative line of the arrival value that <code>methods.egm.bl</code> appends to the arrival builder's block, <code>D_{k}V[&lt;] = E_{ψ,ξ}(R * (𝒢*ψ)^(-ϱ) * D_{m}V)</code>, keeps the factor <code>R/(𝒢*ψ)</code> of the law of motion <code>m = R*k/(𝒢*ψ) + ξ</code>. <a href="../../Bellman-Sym/09-from-syntax-to-formal-problem-definition/">From syntax to a mathematical problem</a> writes the same equations with their state arguments explicit.</p>
 <p>The Bellman equation needs analytic conditions that the construction does not establish: that each expectation is finite, that the maximum is attained and that a measurable maximizer exists. The stage lists the first among its <strong>obligations</strong>, the conditions it states, each under its name with its formula or sentence, and a mark where the declarations or the calibration settle one; it states nothing about the second or the third.</p>
 <h2 id="5-the-forward-builders">5 The forward builders<a class="headerlink" href="#5-the-forward-builders" title="Permanent link">&para;</a></h2>
 <p>A forward builder gives the update of individual states (<code>!var → !var</code>) and the induced map on their joint distribution (<code>!measure → !measure</code>). The <strong>forward builders graph</strong> draws the measure wires. The population measure at a perch may have any finite mass. Each shock law is a probability measure. Only the two forward blocks appear. The <strong>shock draw</strong> extends a measure over the states by the distribution of a shock, giving the joint measure of the states and the shock; this stage has two, one for <code>ψ</code> and one for <code>ξ</code>. The <strong>push-forward</strong> carries the joint measure through the law of motion <code>m = R*k/(Γ*ψ) + ξ</code>.</p>
 <p>The second forward builder is one push-forward at the policy: it carries the decision measure through <code>a = m − 𝑐∼(m)</code> to the continuation measure <code>μ≻</code>, referring to the policy as the decision builder does, and no wire joins it to the policy builder. The forward graph can therefore be evaluated only once a policy has been chosen, by the backward graph or by the user. At a fixed policy, averaging a function under the resulting state distribution gives the same integral as averaging its conditional transition expectation under the initial distribution. <a href="../../bellman-calculus/05-Operators%20and%20builders/">Operators and builders</a> states this identity for integrable functions.</p>
 <p>Write <span class="arithmatex">\(\pi\)</span> for the consumption policy. For individual <span class="arithmatex">\(i\)</span> in a simulation, it gives normalized consumption <span class="arithmatex">\(c_i=\pi(m_i)\)</span> at observed normalized resources <span class="arithmatex">\(m_i\)</span>. Across individuals, the distribution of normalized resources and the policy determine the distribution of normalized consumption. Consumption in levels is <span class="arithmatex">\(C_i=P_i\pi(m_i)\)</span>, where <span class="arithmatex">\(P_i\)</span> is the same individual’s permanent income. Its distribution therefore depends on the joint distribution of <span class="arithmatex">\(m_i\)</span> and <span class="arithmatex">\(P_i\)</span>.</p>
 <h2 id="6-specifying-the-stage">6 Specifying the stage<a class="headerlink" href="#6-specifying-the-stage" title="Permanent link">&para;</a></h2>
-<p>Three layering steps <strong>specify</strong> a stage. <strong>Parameterization</strong> supplies a value for every declared parameter. <strong>Methodization</strong> types a numerical method at a <strong>place</strong> of the stage, the written address of one of its operators: a block, a named statement, an operator occurrence such as the expectation <code>E_ψ_ξ</code>, a definition, or the <a href="../../Bellman-Sym/reference/operations/#evaluation">Evaluation</a> that closes a builder, such as <code>policy.evaluate</code>, where a representation is written. <strong>Settingization</strong> supplies the <a href="../../wiki/settings/">settings</a> the attached methods read, such as the size of a grid. For one stage, the examples make the stage by <code>MakeStage(load_stage(path))</code>, which holds it under one name, and take the three <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">steps</a> in that order, each by one call <code>stage.bind(source)</code>: each step keeps the next <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">level</a> of the stage, parameterized, methodized or settingized, and changes no level. A step is taken once, and other values, methods or settings are bound on a new <code>MakeStage</code> (<a href="../../Bellman-Sym/API/stage/09-binding-verbs/">The layering steps</a>). The equations keep the names of the parameters, so the parameterized level keeps the symbolic equations of the declared level, and a sweep over <code>β</code> binds each value on a new <code>MakeStage</code>. The buffer-stock methods file, <code>methods.bl</code> beside the stage file, names the endogenous grid method on the policy builder and appends the method's three lines to the policy block under the method <code>!egm</code>. In the <strong>methodized stage</strong>, the level that methodization keeps, the three lines of the method are therefore the lines of the policy block, and the maximization stays in the block as a documentation line marked <code>!doc</code>, which no operation reads (<a href="../../bellman-calculus/06-Methods/">Methods</a> §9). The methods file also appends one derivative line to each of the decision and arrival builders' blocks, which is recorded at that builder's Evaluation as the stated derivative of the value. The stage lists the condition under which the method's lines give the policy the maximization defines, <code>egm-eligibility</code>, and the reading of each derivative line, <code>marginal-reading</code>, among its obligations, and checks neither.</p>
+<p>Three layering steps <strong>specify</strong> a stage. <strong>Parameterization</strong> supplies a value for every declared parameter. <strong>Methodization</strong> specifies a method for a <a href="../../wiki/task/">task</a>, a computation the solver is asked to perform. The methods file uses the task’s address, such as <code>E_ψ_ξ</code> for an expectation or <code>policy.evaluate</code> for the <a href="../../Bellman-Sym/reference/operations/#evaluation">Evaluation</a> that stores the policy. <strong>Settingization</strong> supplies the <a href="../../wiki/settings/">settings</a> the attached methods read, such as the size of a grid. For one stage, the examples make the stage by <code>MakeStage(load_stage(path))</code>, which holds it under one name, and take the three <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">steps</a> in that order, each by one call <code>stage.bind(source)</code>: each step keeps the next <a href="../../Bellman-Sym/API/stage/09-binding-verbs/">level</a> of the stage, parameterized, methodized or settingized, and changes no level. A step is taken once, and other values, methods or settings are bound on a new <code>MakeStage</code> (<a href="../../Bellman-Sym/API/stage/09-binding-verbs/">The layering steps</a>). The equations keep the names of the parameters, so the parameterized level keeps the symbolic equations of the declared level, and a sweep over <code>β</code> binds each value on a new <code>MakeStage</code>. The buffer-stock methods file of the endogenous grid method, <code>methods.egm.bl</code> beside the stage file, names that method on the policy builder and appends the method's three lines to the policy block under the method <code>!egm</code>. In the <strong>methodized stage</strong>, the level that methodization keeps, the three lines of the method are therefore the lines of the policy block, and the maximization stays in the block as a documentation line marked <code>!doc</code>, which no operation reads (<a href="../../bellman-calculus/06-Methods/">Methods</a> §9). The methods file appends one derivative line to each of the decision and arrival builders' blocks, which is recorded at that builder's Evaluation as the stated derivative of the value. The stage lists the condition under which the method's lines give the policy the maximization defines, <code>euler-eligibility</code>, and the reading of each derivative line, <code>marginal-reading</code>, among its obligations, and checks neither.</p>
 <p>For a trellis, the three trellis verbs retain the order of the layers, binding every stage occurrence from the mappings its record holds (<a href="../06-workflow/">Workflow</a> §1). A <strong>specified stage</strong> is the result: constructed, with its parameters, its methods and its settings bound. #specification</p>
 <p><a id="7-what-a-specified-stage-is-not"></a></p>
 <h2 id="7-numerical-requirements">7 Numerical requirements<a class="headerlink" href="#7-numerical-requirements" title="Permanent link">&para;</a></h2>

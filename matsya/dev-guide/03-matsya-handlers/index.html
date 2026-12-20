@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5386,6 +5416,8 @@
       
         
       
+        
+      
     
     
     
@@ -7097,6 +7129,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8208,7 +8268,7 @@
 </div>
 <details class="info">
 <summary>Relationship with other documents</summary>
-<p><strong>Builds on</strong> — <a href="../../../bellman-calculus/catalogues/">the guide's first page</a> §§1–2: the program and the configuration folder, the frame and the job frame, the training pass, the slots and the roles, the dossier; <a href="../02-what-matsya-reads/">Messages to the language models</a>: the texts, pages and settings the Matsya handlers assemble into messages.
+<p><strong>Builds on</strong> — <a href="../../../Bellman-Sym/API/factory/">the guide's first page</a> §§1–2: the program and the configuration folder, the frame and the job frame, the training pass, the slots and the roles, the dossier; <a href="../02-what-matsya-reads/">Messages to the language models</a>: the texts, pages and settings the Matsya handlers assemble into messages.
 <strong>Function signatures</strong> — §2 lists the names and ordered parameters that the program checks. A training pass can revise the Matsya handlers’ code within those fixed signatures.
 <strong>See also</strong> — <a href="../../user-guide/07-collections-and-weights/">Collections and weights</a> §6, for the searches a job and a turn make; <a href="../02-what-matsya-reads/">Messages to the language models</a> §§5 and 8, for reading requests and the message of a turn. The job’s record and its two views are described in §3.</p>
 </details>
@@ -8278,7 +8338,7 @@
 </tr>
 <tr>
 <td><code>writer_references(frame, index, excluded)</code></td>
-<td>makes the initial search of an invocation through the reading controller, which it receives as <code>index</code>: the query the invocation was bound with, at most <code>retrieval_passage_limit</code> passages, which the controller restricts to the collections the job's principal may read, requiring no mark <code>model_prompt</code>, with the source clusters excluded; <code>excluded</code> may add clusters to that exclusion; returns an empty list without an index, with a limit of 0 or without a query</td>
+<td>makes the initial search of an invocation through the reading controller, which it receives as <code>index</code>: the query the invocation was bound with, up to four passages within <code>retrieval_passage_limit</code>, which the controller restricts to the collections the job's principal may read, requiring no mark <code>model_prompt</code>, with the source clusters excluded; <code>excluded</code> may add clusters to that exclusion; returns an empty list without an index, with a limit of 0 or without a query</td>
 <td>none</td>
 </tr>
 <tr>
@@ -8304,7 +8364,7 @@
 <p>For each numbered iteration, <code>prose_write</code> reads the dossier of the preceding elaborated semantic object and produces new prose. The judge compares that prose with the prepared <span class="arithmatex">\(M\)</span> for a diagnostic report. <code>write</code> then writes one new declaration from the new prose and elaborates it. <code>compare</code> checks this elaborated semantic object against the preceding one. Thus iteration 1 is <span class="arithmatex">\(E \to M' \to D' \to E'\)</span> and compares <span class="arithmatex">\(E\)</span> with <span class="arithmatex">\(E'\)</span>. If they differ, iteration 2 is <span class="arithmatex">\(E' \to M'' \to D'' \to E''\)</span> and compares <span class="arithmatex">\(E'\)</span> with <span class="arithmatex">\(E''\)</span>. It does not repeat <code>write(M)</code> or produce an extra <span class="arithmatex">\(E'''\)</span> in iteration 2. A successful comparison ends the job <code>converged</code> with the reason <code>semantic_fixed_point</code>; otherwise the next iteration begins from the latest <span class="arithmatex">\(E\)</span>, up to the cycle limit. <code>citations</code> checks the declaration's quotations against the prose from which that declaration was written, and <code>unresolved_note</code> checks its writer's note. Those results and both prose judges' reports remain available for review; none decides convergence.</p>
 <p>A writing whose last answer requests material after its allowed request rounds ends <code>not_converged</code> with <code>request_rounds_exhausted</code>. If an iteration cannot produce an elaborated semantic object, it records no comparison for that iteration; the latest successful writing remains available. A call refused at a language-model token ceiling ends <code>not_converged</code> with <code>token_ceiling_reached</code>, retaining the calls and writings recorded so far. A cancellation stops before the next language-model call, after any call already sent finishes.</p>
 <p>Inside <code>prepare</code> and <code>write</code>, every call to a role goes through <code>_requests</code>. Each message holds the cached prefix (the instruction text and the guide pages the settings name), then the reading controller's parts (the retrieved passages, the addresses the role may request with its remaining allowances, and the material its requests added with their outcomes, each item once), then the task's input, the formulation, the job's target and, for the writer, the structure the description states, and any correction feedback, which stand in every message of the invocation. <code>_requests</code> examines each answer for the request form before the role's own parsers; a request is answered by the controller, which consumes a request round and no ordinary round, and the role is called again with the result; the first ordinary answer goes to the role's parsers and consumes one of <code>preparer_rounds</code> or <code>writer_rounds</code>. When the role answers with a request and no request round, or no ordinary round, remains, the controller executes nothing and <code>_requests</code> returns <code>None</code>, which ends the invocation with <code>request_rounds_exhausted</code>.</p>
-<p>The writer returns the files of the job's target and no other, which the job frame's <code>elaborate_files(files, target)</code> checks: for a stage, one stage file <code>&lt;key&gt;.bl</code> and the note <code>note.md</code>, elaborated as one text; for a period, the stage files and <code>period.yml</code>, elaborated as a trellis of that period repeated twice and then held, printed and compared as its one period; for a trellis, the stage files, a period file for each period template, <code>period.yml</code> or <code>period.&lt;name&gt;.yml</code>, and <code>trellis.yml</code>, elaborated as a trellis; and for a recipe, the files of a trellis, the recipe <code>spec.yml</code>, a methods file <code>stages/&lt;key&gt;/methods.yml</code> for each stage the description says how to solve, <code>calibration/&lt;model&gt;.yml</code> and <code>settings/&lt;model&gt;.yml</code>, written into a temporary folder in the model folder's layout and read by the Bellman factory's <code>load_recipe</code> with no fill, then elaborated and bound by <code>specify_trellis</code> with the kinds of binding the recipe holds, so that a calibration whose slot <code>$fill</code> stands unbound, or a stage without a methods file, is checked for what it holds. A recipe is held, printed and compared as the trellis of its elaborated stages, since its methods, calibration and settings are read from files and not written back into prose. A converged job's <code>artifacts</code> place each stage file under <code>declaration/stages/&lt;key&gt;/</code> and every other file but the note under <code>declaration/</code> at the path its name writes, which puts a recipe's methods files in their stages' folders.</p>
+<p>The writer returns the files of the job's target and no other, which the job frame's <code>elaborate_files(files, target)</code> checks: for a stage, one stage file <code>&lt;key&gt;.bl</code> and the note <code>note.md</code>, elaborated as one text; for a period, the stage files and <code>period.yml</code>, elaborated as a trellis of that period repeated twice and then held, printed and compared as its one period; for a trellis, the stage files, a period file for each period template, <code>period.yml</code> or <code>period.&lt;name&gt;.yml</code>, and <code>trellis.yml</code>, elaborated as a trellis; and for a recipe, the files of a trellis, the recipe <code>spec.yml</code>, a methods addition <code>stages/&lt;key&gt;/methods.bl</code> for each stage the description says how to solve, <code>calibration/&lt;model&gt;.yml</code> and <code>settings/&lt;model&gt;.yml</code>, written into a temporary folder in the model folder's layout and read by the Bellman factory's <code>load_recipe</code> with no fill, then elaborated and bound by <code>specify_trellis</code> with the kinds of binding the recipe holds, so that a calibration whose slot <code>$fill</code> stands unbound, or a stage without a methods addition, is checked for what it holds. A recipe is held, printed and compared as the trellis of its elaborated stages. The lines that a methods addition adds to a stage are lines of the elaborated stage and are compared; a choice of method, a calibration value and a setting are not compared. A converged job's <code>artifacts</code> place each stage file under <code>declaration/stages/&lt;key&gt;/</code> and every other file but the note under <code>declaration/</code> at the path its name writes, which puts a recipe's methods additions in their stages' folders.</p>
 <p>The <code>initial_writing</code> record holds the first declaration's rounds, files, citations and digest. Each numbered cycle holds its prose writing, judging, one declaration writing, comparison, citation check and writer's-note check. The job runner reports <code>preparation</code>, <code>writing</code>, <code>prose_writing</code> and <code>judging</code>; initial writing uses cycle 0. Every language-model call is recorded with its role, message digest and length, answer digest, token counts and any provider failure. The job runner's progress callback raises <code>JobCancelled</code> before the next call when cancellation was requested, so a call already sent finishes and no further one starts. The processor records under <code>reading</code> the identities of the guide pages and index passages each call received, the searches it made and the outcome of requests; the record holds no message text.</p>
 <p>The job store keeps this record whole, and <code>GET /v1/model-iterations/{job_id}</code> returns one of two views. The default products view holds the schema, target, structure, status, reason, prepared prose (<code>description</code>), questions, paper checks and <code>cycles_run</code>, the count of numbered iterations. <code>available_writing</code> holds the latest nonempty parsed files, their cycle number (0 for the initial declaration), and the prose from which they were written; <code>last_cycle</code> holds the final numbered iteration's files, judging and adjacent comparison, which may be absent if that iteration stopped early. <code>last_completed_comparison</code> identifies the latest pair actually compared by left and right cycle numbers, even when the final iteration stopped before comparison. <code>reading</code> is reduced to index and guide digests, and <code>usage</code> to calls and tokens charged. The full view, <code>view=full</code>, holds <code>initial_writing</code> and all numbered cycles for examination or training. <code>products_view</code> in <code>processor.py</code> derives the default view from that record.</p>
 <p>For a period, trellis or recipe, the elaboration bridge reads Bellman's selected connections once from the stage occurrences already constructed. The dossier names the resolved stage and state name at each selected connection, including connections between periods. Its digest records the ordered stage occurrences, those connections and the effective parameter values in each period. The deterministic comparison checks the connections and effective values under one matching of the stage occurrences and their names. A connection or route that Bellman cannot certify, including a backward value type that does not match, is returned as a refusal before the two declarations can compare equal. A complete recipe uses the trellis returned after its requested bindings have been applied. If <code>$fill</code> still leaves a parameter without a value in a period, the digest and dossier distinguish known source values from bound values and name the unresolved period. Matching partial recipes can compare equal as declarations; the missing value remains unbound.</p>

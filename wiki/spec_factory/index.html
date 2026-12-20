@@ -1320,6 +1320,8 @@
       
         
       
+        
+      
     
     
     
@@ -1462,6 +1464,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2225,7 +2255,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5395,6 +5425,8 @@
       
         
       
+        
+      
     
     
     
@@ -7186,6 +7218,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../term_address/" class="md-nav__link">
         
   
@@ -8129,7 +8189,7 @@
 <p>In a <a href="../../bellman-calculus/APPX-H-MODULARITY/">modular model</a>, repeated declarations share their operators and calibration sources. Their supplied inputs may differ, and methods and settings remain separate numerical choices. A stage occurrence's position is an address in the trellis, not an input to its equations. Recipe ranges remain available for all three bindings. Choosing different calibration sources by position can define a model outside this modularity condition; methods and settings do not affect the condition.</p>
 <h2 id="source-composition">Source composition<a class="headerlink" href="#source-composition" title="Permanent link">&para;</a></h2>
 <p>Mappings merge recursively, and later scalars and ordinary lists replace earlier values. A methods list is not merged: the <code>.bl</code> additions it names are unioned with the stage file in the order written, so that the whole list is the stage occurrence's selection. This preserves omitted bindings without asserting a general categorical or algebraic theorem about arbitrary merge inputs.</p>
-<p>Source names are relative to the registry directory. A parent source is read before its child's entries; parent cycles are rejected and recursion is limited. These rules resolve data, leaving the checks of method places and of <a href="../parameters/">parameter</a> and setting completeness to the stage operations. The current reference specifies path resolution and accepted wrappers in detail.</p>
+<p>Source names are relative to the registry directory. A parent source is read before its child's entries; parent cycles are rejected and recursion is limited. These rules resolve data, leaving the checks of tasks and of <a href="../parameters/">parameter</a> and setting completeness to the stage operations. The current reference specifies path resolution and accepted wrappers in detail.</p>
 <h2 id="recipe-slots">Recipe slots<a class="headerlink" href="#recipe-slots" title="Permanent link">&para;</a></h2>
 <p>A <strong>slot</strong> is a named place in a recipe source list, such as <code>$fill</code>, whose value is supplied with the keyword <code>fill=</code> of <code>load_recipe</code>; the value is the <strong>fill</strong>, a mapping. A slot affects only the source lists in which it is named, so one fill can be reused at several addresses.</p>
 <p><code>load_recipe</code> is one step of the <strong>Bellman factory</strong>, the part of the package from the files to the specified trellis; a <strong>sweep</strong> is a family of fills, one expression over them, such as <code>[assemble_trellis(directory, recipe, fill=f) for f in fills]</code>, with <code>assemble_trellis</code> of <code>bellman.trellis</code>.</p>

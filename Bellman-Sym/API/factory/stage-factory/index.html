@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1465,6 +1467,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2351,7 +2381,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5514,6 +5544,8 @@
       
         
       
+        
+      
     
     
     
@@ -7225,6 +7257,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8243,10 +8303,10 @@
 <h2 id="3-methodization">3 Methodization<a class="headerlink" href="#3-methodization" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">additions</span><span class="p">)</span>
 </code></pre></div>
-<p><code>additions</code> is the path of a <code>.bl</code> methods file, the addition beside the stage file, or a list of such paths applied in the order given; an addition may also be a mapping <code>{"text": text, "origin": origin}</code> holding its text (<a href="../../../04-methodization/">Methodization</a>). <code>bind</code> reads a source of this form as the methods, and takes it once the stage holds its parameters (<a href="../../stage/09-binding-verbs/">The layering steps</a> §1.1). The step reads the additions with the stage file's tree, elaborates the stage anew from their union and returns a new stage, the methodized stage, and leaves the stage it is called on unchanged; on a <code>MakeStage</code> the call keeps the methodized stage as the methodized level. The methodized stage's read-only <code>methods</code> is keyed by the place at which each method is kept: the entry <code>policy.method : !egm</code> is kept on the policy builder, <code>policy</code>; a representation, <code>cntn_to_dcsn.evaluate.method : !Linear</code>, at the Evaluation it names; and a handler, <code>policy.handler : "cons-port:egm"</code>, beside the method of its place (<a href="../../stage/07-methods/">Methods and places</a>). The additions of the call are the whole selection of the stage, and a change of methods is made on a new <code>MakeStage</code> (<a href="../../stage/09-binding-verbs/">The layering steps</a> §1.2). A component typed by two of the additions is refused under <code>declared-twice</code>, the refusal naming both files. A record assembled by hand takes its additions from <code>load_stage(path, additions)</code> (§2.1).</p>
-<p>An authored <a href="../../../01-stage/#3-builder-blocks">block</a> describes a typed computation, and a method binds only at a place the stage holds: a builder, a line marked <code>!node</code>, an operator written in a line, a declared function, or the Evaluation that closes the policy builder or a backward value builder, at which a representation is written (<a href="../../stage/07-methods/">Methods and places</a> §1). A statement marked <code>!node</code> is a place of its own, and its computation a <a href="../../../../wiki/sub_builder/">sub-builder</a>. An inspection address or a nested mathematical operation alone creates no place. <a href="../../../appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a> §§3 and 6 tells an authored node from an operator occurrence inside an equation and states how an address names each.</p>
-<p>An operator written in a line receives a method by its path from the block, <code>E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)</code> in the header of the block <code>cntn_to_dcsn</code>, without an added <code>!node</code>; a <code>!node</code> place requires its own authored identifier. These paths select computations without turning every containing statement into an authored node.</p>
-<p>A component typed twice, a method word the catalogue lacks and a path that names no place are refused, the refusal naming the entry and, for a path, the stage's places. No method word supplies a missing equation.</p>
+<p><code>additions</code> is the path of a <code>.bl</code> methods file, the addition beside the stage file, or a list of such paths applied in the order given; an addition may also be a mapping <code>{"text": text, "origin": origin}</code> holding its text (<a href="../../../04-methodization/">Methodization</a>). <code>bind</code> reads a source of this form as the methods, and takes it once the stage holds its parameters (<a href="../../stage/09-binding-verbs/">The layering steps</a> §1.1). The step reads the additions with the stage file's tree, elaborates the stage anew from their union and returns a new stage, the methodized stage, and leaves the stage it is called on unchanged; on a <code>MakeStage</code> the call keeps the methodized stage as the methodized level. The methodized stage's read-only <code>methods</code> is keyed by the task at which each method is kept: the entry <code>policy.method : !egm</code> is kept on the policy builder, <code>policy</code>; a representation, <code>cntn_to_dcsn.evaluate.method : !Linear</code>, at the Evaluation it names; and a handler, <code>policy.handler : "cons-port:egm"</code>, beside the method of its task (<a href="../../stage/07-methods/">Methods and tasks</a>). The additions of the call are the whole selection of the stage, and a change of methods is made on a new <code>MakeStage</code> (<a href="../../stage/09-binding-verbs/">The layering steps</a> §1.2). A component typed by two of the additions is refused under <code>declared-twice</code>, the refusal naming both files. A record assembled by hand takes its additions from <code>load_stage(path, additions)</code> (§2.1).</p>
+<p>An authored <a href="../../../01-stage/#3-builder-blocks">block</a> describes a typed computation, and a methods file can name a <a href="../../../../wiki/task/">task</a> associated with a builder, a line marked <code>!node</code>, an operator written in a line, a declared function, or the Evaluation that closes the policy builder or a backward value builder, at which a representation is written (<a href="../../stage/07-methods/">Methods and tasks</a> §1). A statement marked <code>!node</code> gives its computation an address of its own and defines a <a href="../../../../wiki/sub_builder/">sub-builder</a>. A solver may carry out other tasks internally. <a href="../../../appendices/15-appendix-d-node-tag-and-field-indexing/">Appendix D</a> §§3 and 6 tells an authored node from an operator occurrence inside an equation and states how an address names each.</p>
+<p>An operator written in a line receives a method by its path from the block, <code>E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)</code> in the header of the block <code>cntn_to_dcsn</code>, without an added <code>!node</code>; a <code>!node</code> task requires its own authored identifier. These paths select computations without turning every containing statement into an authored node.</p>
+<p>A component typed twice, a method word the catalogue lacks and a path that names no task are refused, the refusal naming the entry and, for a path, the stage's tasks. No method word supplies a missing equation.</p>
 <h2 id="4-parameterization-and-settingization">4 Parameterization and settingization<a class="headerlink" href="#4-parameterization-and-settingization" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">calibration_source</span><span class="p">)</span>   <span class="c1"># before the methods</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">stage</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">settings_source</span><span class="p">)</span>      <span class="c1"># after the methods</span>
@@ -8254,7 +8314,7 @@
 <p>Each source is a path or a mapping. Each step returns a new stage holding its binding and leaves the stage it is called on unchanged; on a <code>MakeStage</code> the call keeps that stage as the parameterized or the settingized level, parameterization before methodization and settingization after it. Parameterization requires a value for every declared parameter, in the parameter's declared set, and stores them in the <code>calibration</code> binding, leaving the parameter names symbolic in the equations; extra names in a shared source are not bound, and a value for a <a href="../../../../wiki/parameters/">derived parameter</a>, which parameterization evaluates from its definition, is refused. Retained conditions on the parameters alone are decided at the values: a false condition refuses, a true one is established with the values as evidence, and an undecided one remains required. Settingization requires a value in its source for every setting the methods files declare and for every setting an attached method references, names in nested grids or mappings included, and stores the values in the <code>settings</code> binding; the method records keep the authored setting names. Where the methods step took the empty list, settingization binds the values as names no declaration holds (<a href="../../stage/09-binding-verbs/">The layering steps</a> §3).</p>
 <p>The steps are taken in the order parameterization, methodization, settingization, each once, on a <code>MakeStage</code> as on an <code>ElaboratedStage</code>, and other values are bound on a new <code>MakeStage</code> (<a href="../../stage/09-binding-verbs/">The layering steps</a> §1.2). A parameterized or a settingized version keeps the graphs of the version it came from, which are frozen records that no step changes. Mathematical domains remain declarations of the model; numerical grids and tolerances belong to the selected methods and settings.</p>
 <h2 id="5-inspecting-a-stage">5 Inspecting a stage<a class="headerlink" href="#5-inspecting-a-stage" title="Permanent link">&para;</a></h2>
-<p>An <code>ElaboratedStage</code> has seven attributes, <code>name</code>, <code>metadata</code>, <code>definitions</code>, <code>initial</code>, <code>_builders</code>, <code>bindings</code> and <code>provenance</code>, the fifth the stored record of the builders graphs that <code>stage.builder</code> reads, and answers questions through them and through its own methods; <a href="../../stage/01-the-stage/">The stage</a> and the pages after it state each with its printed form. <code>par</code> lists the declared parameters with their sets and, once calibrated, their values, and <code>par["ρ"]</code> answers one of them, whose <code>.value</code> is the bound value; <code>settings</code> lists each setting value with the place that reads it and the method that reads it, and <code>settings["n_a"]</code> answers one of them; <code>methods</code> prints the method bound at each place, and <code>methods["policy"]</code> answers the one bound at the place the methods file writes; <code>places()</code> lists the addresses that can receive a method; <code>obligations()</code> lists the conditions the construction states, each with its status; each of the stage's four graphs answers <code>diagram()</code> with a drawing, <code>stage.builder.bwd.diagram()</code> for the backward builders; and <code>print(stage)</code> prints the stage's sheet, its printed view (<a href="../../stage/01-the-stage/">The stage</a> §3). <code>bindings</code> holds the calibration and the settings, which <code>par</code> and <code>settings</code> read, and the record of each representation family the methods name; <code>methods</code> reads the typing entries of the definitions table; and <code>provenance</code> holds the origin, the text and the digest of the file, the source of each binding, the version of the package and the digests of its grammar files, and on a bound version the operation that made it, its source and, under <code>parent</code>, the provenance of the version it was made from, together with the stage occurrence's position and the ordered sources of its record when it stands in a trellis. Every projection is read-only; a version is never adjusted in place.</p>
+<p>An <code>ElaboratedStage</code> has seven attributes, <code>name</code>, <code>metadata</code>, <code>definitions</code>, <code>initial</code>, <code>_builders</code>, <code>bindings</code> and <code>provenance</code>, the fifth the stored record of the builders graphs that <code>stage.builder</code> reads, and answers questions through them and through its own methods; <a href="../../stage/01-the-stage/">The stage</a> and the pages after it state each with its printed form. <code>par</code> lists the declared parameters with their sets and, once calibrated, their values, and <code>par["ρ"]</code> answers one of them, whose <code>.value</code> is the bound value; <code>settings</code> lists each setting value with the task that reads it and the method that reads it, and <code>settings["n_a"]</code> answers one of them; <code>methods</code> prints the method bound at each task, and <code>methods["policy"]</code> answers the one bound at the task the methods file writes; <code>tasks()</code> lists the addresses that can receive a method; <code>obligations()</code> lists the conditions the construction states, each with its status; each of the stage's four graphs answers <code>diagram()</code> with a drawing, <code>stage.builder.bwd.diagram()</code> for the backward builders; and <code>print(stage)</code> prints the stage's sheet, its printed view (<a href="../../stage/01-the-stage/">The stage</a> §3). <code>bindings</code> holds the calibration and the settings, which <code>par</code> and <code>settings</code> read, and the record of each representation family the methods name; <code>methods</code> reads the typing entries of the definitions table; and <code>provenance</code> holds the origin, the text and the digest of the file, the source of each binding, the version of the package and the digests of its grammar files, and on a bound version the operation that made it, its source and, under <code>parent</code>, the provenance of the version it was made from, together with the stage occurrence's position and the ordered sources of its record when it stands in a trellis. Every projection is read-only; a version is never adjusted in place.</p>
 
 
 

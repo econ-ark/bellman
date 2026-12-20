@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5545,6 +5575,8 @@
       
         
       
+        
+      
     
     
     
@@ -7256,6 +7288,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8260,7 +8320,7 @@
 <h1 id="consumption-savings-with-iid-shocks">Consumption-Savings with IID Shocks<a class="headerlink" href="#consumption-savings-with-iid-shocks" title="Permanent link">&para;</a></h1>
 <div class="admonition note">
 <p class="admonition-title">Source</p>
-<p>Application folder: <a href="https://github.com/econ-ark/bellman/tree/main/applications/consumption-savings-iid"><code>applications/consumption-savings-iid/</code></a>, which holds the model's stage file, <code>declaration/stages/cons_savings_iid/cons_savings_iid.bl</code>, beside it its methods file, <code>methods.bl</code>, an addition to the stage file, and its settings file, <code>declaration/settings/cons_savings_iid.yml</code>, in the layout of <a href="../../../Bellman-Sym/reference/model-directory-layout/">Model directory layout</a>. The YAML files shown on this page are the model's earlier dolo-plus form, which is no longer in the repository.</p>
+<p>Application folder: <a href="https://github.com/econ-ark/bellman/tree/main/applications/consumption-savings-iid"><code>applications/consumption-savings-iid/</code></a>, which holds the model's stage file, <code>declaration/stages/cons_savings_iid/cons_savings_iid.bl</code>, beside it its methods file, <code>methods.bl</code>, an addition to the stage file, in the layout of <a href="../../../Bellman-Sym/reference/model-directory-layout/">Model directory layout</a>. The file of the numerical techniques and the settings file are no part of the model or of the application: they stand with the package's tests, in <code>packages/bellman/tests/additions/consumption-savings-iid/</code>. The YAML files shown on this page are the model's earlier dolo-plus form, which is no longer in the repository.</p>
 </div>
 <p><strong>A single-stage consumption–savings model solved by EGM.</strong></p>
 <p>This example is a complete model in a single stage, which contains both the expectation over income and the maximization over consumption; its methods file selects the endogenous grid method (EGM) for the solution.</p>
@@ -8315,7 +8375,7 @@ V_\prec(b) = \mathbb{E}_y \left[ \max_{0 &lt; c \le w} \left\{ u(c) + \beta V_\s
 <li><strong>Decision → Continuation</strong>: Consumption choice, <code>a = w - c</code></li>
 </ul>
 <h2 id="files">Files<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
-<p>The application folder holds the stage file, its note and its methods file in the stage's folder, the settings file under <code>declaration/settings/</code>, and the structural test:</p>
+<p>The application folder holds the stage file, its note and its methods file in the stage's folder, and the structural test; the file of numerical techniques and the settings file stand with the package's tests:</p>
 <table>
 <thead>
 <tr>
@@ -8334,11 +8394,15 @@ V_\prec(b) = \mathbb{E}_y \left[ \max_{0 &lt; c \le w} \left\{ u(c) + \beta V_\s
 </tr>
 <tr>
 <td><code>declaration/stages/cons_savings_iid/methods.bl</code></td>
-<td>The methods file, an addition to the stage file: the endogenous grid method on the policy builder with its grid of savings and the method's three lines, the inverse Euler line giving candidate consumption at each savings point, the endogenous grid of cash on hand and the identification of consumption at decision with the candidate, the derivative lines of the two value builders, and, after the blocks, the linear reading of the consumption function, the closed-form inverse of the marginal utility, Gauss–Hermite quadrature at the two expectations over income, and the representations of the arrival value and of its derivative on the grid of the arrival assets</td>
+<td>The methods file, an addition to the stage file: the endogenous grid method on the policy builder and the method's three lines, the inverse Euler line giving candidate consumption at each savings point, the endogenous grid of cash on hand and the identification of consumption at decision with the candidate, and the derivative lines of the two value builders</td>
 </tr>
 <tr>
-<td><code>declaration/settings/cons_savings_iid.yml</code></td>
-<td>The settings file: the values of the settings the methods file declares, the grid of savings, the grid of the arrival assets and the quadrature nodes</td>
+<td><code>packages/bellman/tests/additions/consumption-savings-iid/methods.techniques.bl</code></td>
+<td>The file of numerical techniques, a second addition to the stage file, bound after the methods file: the settings, declared with their sets, the grid of savings, the linear reading of the consumption function, the closed-form inverse of the marginal utility, Gauss–Hermite quadrature at the two expectations over income, and the representations of the arrival value and of its derivative on the grid of the arrival assets</td>
+</tr>
+<tr>
+<td><code>packages/bellman/tests/additions/consumption-savings-iid/settings.yml</code></td>
+<td>The settings file: the values of the settings the file of numerical techniques declares, the grid of savings, the grid of the arrival assets and the quadrature nodes</td>
 </tr>
 <tr>
 <td><code>tests/test_cons_savings_iid_ast.py</code></td>

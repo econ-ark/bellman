@@ -1323,6 +1323,8 @@
       
         
       
+        
+      
     
     
     
@@ -1465,6 +1467,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2228,7 +2258,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5540,6 +5570,8 @@
       
         
       
+        
+      
     
     
     
@@ -7251,6 +7283,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8268,7 +8328,7 @@
 <p>A shock may be declared on the functions from a finite index set to the reals, <code>ε : I_J → ℝ</code> with <code>I_J := {0, …, J}</code> (<a href="../symbols-conventions/#921-finite-indexed-data">Symbols and conventions</a>), so that ε has one real component <code>ε[i]</code> for each member i of <code>I_J</code>. A call of <code>LogNormal</code>, <code>Uniform</code>, <code>TruncatedNormal</code>, <code>TruncatedLogNormal</code> or <code>TypeIExtremeValue</code> with real arguments is then the law of each component, and the declaration denotes the finite product of that law over the index set, printed <code>⊗_{i ∈ I_J} TypeIExtremeValue(0, 1)</code> for <code>ε ~ TypeIExtremeValue(0, 1)</code>; its measure, the second object, is the product of the scalar measures. The product of probability measures P_i on ℝ, one for each i in <code>I_J</code>, is the probability measure on the functions e from <code>I_J</code> to ℝ that gives the set of the functions with e(i) in B_i for every i the probability P_0(B_0) · P_1(B_1) · … · P_J(B_J). The components are therefore independent draws of one law, not copies of one draw, conditionally on the arguments the law reads, such as a parent shock η in <code>ε ~ TypeIExtremeValue(η, 1)</code>, and the sentence of <code>joint-distribution-factorization</code> states it: <code>the components of ε are independent, each with the law TypeIExtremeValue(0, 1)</code>, or <code>conditionally independent given η</code> for the law with the parent. <code>N</code> on such a shock is the joint normal law of its components, written <code>ε ~ N(μ_ε, Σ_ε)</code> with a mean <code>μ_ε : I_J → ℝ</code> and a covariance matrix <code>Σ_ε : I_J × I_J → ℝ</code>; it is not a product, and it denotes the law as written alone, as a <code>Mixture</code> on such a shock does. A distribution written with <code>Normal</code>, <code>PointMass</code>, an operation or <code>exp</code> is also kept as written on such a shock, and the package states no product for it. An author who wants independent components writes one of the five families above, such as <code>TruncatedNormal(μ, σ, l, u)</code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">The second argument</p>
-<p><code>N(μ, v)</code> takes the variance, not the standard deviation: <code>sa_savings.bl</code> writes <code>ν ~ N(κ_1, σ_ν^2)</code>. <code>LogNormal(μ, σ)</code> takes the mean and the standard deviation of the logarithm of the draw, so <code>μ</code> is not the mean of the draw: <code>buffer_stock.bl</code> writes <code>ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)</code>, whose mean is one. <code>TruncatedNormal(μ, σ, l, u)</code> takes the mean and the standard deviation of the normal law before the truncation to [l, u], so that <code>σ</code> is a standard deviation, not a variance as in <code>N</code>, and neither <code>μ</code> nor <code>σ</code> is the mean or the standard deviation of the draw. <code>TruncatedLogNormal(μ, σ, l, u)</code> takes the mean and the standard deviation of the logarithm, as <code>LogNormal</code> does, and its two endpoints in the draw's own units, so that <code>TruncatedLogNormal(μ, σ, 0, inf)</code> is <code>LogNormal(μ, σ)</code> and a bound stated as k standard deviations of the logarithm is written <code>exp(μ + k·σ)</code>. <code>TypeIExtremeValue(μ, s)</code> takes a location and a scale, and the mean of the draw is μ + γs, γ ≈ 0.5772 being Euler's constant. A numerical routine written in another convention needs its arguments converted.</p>
+<p><code>N(μ, v)</code> takes the variance, not the standard deviation: <code>sa_savings.bl</code> writes <code>ν ~ N(κ_1, σ_ν^2)</code>. <code>LogNormal(μ, σ)</code> takes the mean and the standard deviation of the logarithm of the draw, so <code>μ</code> is not the mean of the draw: <code>ez_savings.bl</code> writes <code>Ψ ~ LogNormal(μ_Ψ, σ_Ψ)</code>, whose mean is exp(μ_Ψ + σ_Ψ²/2). <code>TruncatedNormal(μ, σ, l, u)</code> takes the mean and the standard deviation of the normal law before the truncation to [l, u], so that <code>σ</code> is a standard deviation, not a variance as in <code>N</code>, and neither <code>μ</code> nor <code>σ</code> is the mean or the standard deviation of the draw. <code>TruncatedLogNormal(μ, σ, l, u)</code> takes the mean and the standard deviation of the logarithm, as <code>LogNormal</code> does, and its two endpoints in the draw's own units, so that <code>TruncatedLogNormal(μ, σ, 0, inf)</code> is <code>LogNormal(μ, σ)</code> and a bound stated as k standard deviations of the logarithm is written <code>exp(μ + k·σ)</code>. <code>TypeIExtremeValue(μ, s)</code> takes a location and a scale, and the mean of the draw is μ + γs, γ ≈ 0.5772 being Euler's constant. A numerical routine written in another convention needs its arguments converted.</p>
 </div>
 <h3 id="11-laws-with-local-arguments">1.1 Laws with local arguments<a class="headerlink" href="#11-laws-with-local-arguments" title="Permanent link">&para;</a></h3>
 <p>The declaration <code>y(_age) ~ LogNormal(μ_tab[_age], σ_y)</code> gives the shock a local argument. The right side may also call a declared function, as in <code>LogNormal(μ_fn(_age), σ_y)</code>. Leading underscores are allowed in the law's argument names and their occurrences within the right side.</p>
@@ -8353,7 +8413,7 @@
 <p>Each node is a triple.</p>
 <ul>
 <li>The first entry is a name: a family, an operation, <code>exp</code> or <code>Mixture</code>.</li>
-<li>The second entry gives each argument as the package prints it. The file's <code>-(σ_ψ^2)/2</code> prints as <code>-σ_ψ^2/2</code>.</li>
+<li>The second entry gives each argument as the package prints it. The line <code>ψ ~ TruncatedLogNormal(μ_ψ, s_ψ, ψ_min, ψ_max)</code> of <code>natural.bl</code> gives the node <code>Truncated</code>, whose arguments print as <code>LogNormal(μ_ψ, s_ψ)</code>, <code>ψ_min</code> and <code>ψ_max</code>.</li>
 <li>The third entry gives, for each argument, its number, or its node where the argument is a distribution. For a component of a mixture it gives the pair of the number of the weight and the node of the component.</li>
 </ul>
 <p>A number is <code>None</code> where the argument is not arithmetic on numbers and on parameters that have values. A parameter before the parameters are bound, an argument that reads a state or a shock, and a call of a function such as <code>exp(-0.005)</code> each give <code>None</code>. For <code>ψ ~ Truncated(LogNormal(0, 0.1), ψ_min, ψ_max)</code> the read gives <code>('Truncated', ('LogNormal(0, 0.1)', 'ψ_min', 'ψ_max'), (('LogNormal', ('0', '0.1'), (0.0, 0.1)), None, None))</code> on a stage whose parameters are not bound.</p>
@@ -8611,7 +8671,7 @@
 <p>The package reads each of these right sides and refuses none of them under <code>readable-form</code>.</p>
 <ul>
 <li>A right side whose name the table of §2 lacks: <code>Invariant(…)</code>, <code>Density(…)</code>, or a name that the file declares. <code>exp</code> applied to such a call, as in <code>ψ ~ exp(Invariant(1))</code>, is read in the same way. Inside an operation the same call is refused (§3.1, item 7). The package builds the stage and keeps the declaration as written, and <code>stage.builder.fwd</code> holds the refusal under <code>not-constructed</code> described above. <code>exp</code> applied to a number alone, as in <code>ψ ~ exp(σ_ψ)</code>, is read in the same way.</li>
-<li>A number or a parameter as a component of a mixture: <code>Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_ξ, σ_ξ)))</code> and <code>Mixture((0.5, ψ_min), (0.5, ψ_max))</code>.</li>
+<li>A number or a parameter as a component of a mixture: <code>Mixture((p_zero, ξ_u), (1 - p_zero, TruncatedLogNormal(μ_ξ, s_θ, ξ_emp_min, ξ_emp_max)))</code> and <code>Mixture((0.5, ψ_min), (0.5, ψ_max))</code>.</li>
 <li>The old spellings of §1.3, <code>TypeIExtremeValue</code>, and the families of labels and of chains: <code>Bernoulli</code>, <code>Categorical</code>, <code>DiscreteMarkov</code> and <code>MarkovChain</code>.</li>
 <li><code>N(μ, 0)</code> and <code>LogNormal(μ, 0)</code>, which the package reads as point masses.</li>
 </ul>

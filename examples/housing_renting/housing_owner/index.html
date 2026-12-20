@@ -1318,6 +1318,8 @@
       
         
       
+        
+      
     
     
     
@@ -1460,6 +1462,34 @@
     
   
     Handlers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Bellman-Sym/04b-solution-methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solution methods
   
 
     
@@ -2223,7 +2253,7 @@
   <span class="md-ellipsis">
     
   
-    Methods and places
+    Methods and tasks
   
 
     
@@ -5678,6 +5708,8 @@
       
         
       
+        
+      
     
     
     
@@ -7389,6 +7421,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../wiki/task/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../wiki/term_address/" class="md-nav__link">
         
   
@@ -8601,16 +8661,15 @@ $$</p>
 <li><span class="arithmatex">\((w, H_\text{nxt}, y) \xrightarrow{c} (a_\text{nxt}, H_\text{nxt}, y)\)</span>: consumption, <span class="arithmatex">\(a_\text{nxt} = w - c\)</span></li>
 </ul>
 <h2 id="4-files">4 Files<a class="headerlink" href="#4-files" title="Permanent link">&para;</a></h2>
-<p>The application folder holds each stage file with its methods file and its note in the stage's folder, the settings file of the consumption stage's exogenous grid of savings, a note that cites the paper the model follows and the structural tests. The methods file of the consumption stage types the policy builder with the endogenous grid method and its grid of savings and writes the method's lines; the methods file of the housing stage appends the derivative lines of its two values and types no method:</p>
+<p>The application folder holds each stage file with its methods file and its note in the stage's folder, a note that cites the paper the model follows and the structural tests. The methods file of the consumption stage types the policy builder with the endogenous grid method and writes the method's lines; the methods file of the housing stage appends the derivative lines of its two values and types no method. The consumption stage's exogenous grid of savings, in a file of numerical techniques, and the settings file that gives the grid's bounds and its count are no part of the model or of the application: they stand with the package's tests, in <code>packages/bellman/tests/additions/housing-owner/</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>applications/housing-owner/
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>├── README.md
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>├── declaration/
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>│   ├── settings/                  housing-owner.yml
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>│   └── stages/
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>│       ├── housing_choice/        housing_choice.bl  methods.bl  housing_choice.md
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>│       └── consumption_choice/    consumption_choice.bl  methods.bl  consumption_choice.md
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>├── reference/                     README.md
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>└── tests/                         test_housing_choice_ast.py  test_consumption_choice_ast.py
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>│   └── stages/
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>│       ├── housing_choice/        housing_choice.bl  methods.bl  housing_choice.md
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>│       └── consumption_choice/    consumption_choice.bl  methods.bl  consumption_choice.md
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>├── reference/                     README.md
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>└── tests/                         test_housing_choice_ast.py  test_consumption_choice_ast.py
 </code></pre></div>
 <p>The listings below are taken from the earlier dolo-plus folder, which held the model in YAML files:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>housing_owner_only_doloplus/
@@ -8800,7 +8859,7 @@ valued.</p>
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">Resources counted twice</p>
-<p>As written, this historical sketch counts two resources twice. On the own branch, <code>w_own = a + H</code> already includes the house, and the owner housing stage of §9.4 adds <code>H</code> again in <code>w_oc = w_own + H - (1 + phi*(H_choice != H))*H_choice</code>. On the rent branch, <code>a = (1+r)*b + z_vals[y]</code> already includes the return and income, and <code>w_rent = (1+r)*a + H</code> applies the return a second time. The <a href="../../../bellman-calculus/catalogues/">tenure-choice model</a> adds each once: its own branch passes the assets to the owner housing stage, which adds the return, income and the house, and its rent branch forms <span class="arithmatex">\((1+r)a + z[y] + H\)</span> once.</p>
+<p>As written, this historical sketch counts two resources twice. On the own branch, <code>w_own = a + H</code> already includes the house, and the owner housing stage of §9.4 adds <code>H</code> again in <code>w_oc = w_own + H - (1 + phi*(H_choice != H))*H_choice</code>. On the rent branch, <code>a = (1+r)*b + z_vals[y]</code> already includes the return and income, and <code>w_rent = (1+r)*a + H</code> applies the return a second time. The <a href="../../../Bellman-Sym/API/factory/">tenure-choice model</a> adds each once: its own branch passes the assets to the owner housing stage, which adds the return, income and the house, and its rent branch forms <span class="arithmatex">\((1+r)a + z[y] + H\)</span> once.</p>
 </div>
 <p>The intermediate cash-on-hand variables have distinct names (<code>w_own</code>, <code>w_oc</code>, <code>w_rent</code>, <code>w_rc</code>) in this historical example. Current stage files may reuse a local name across stages; a connection selects the particular writing and reading occurrences.</p>
 <h3 id="93-tenure-choice">9.3 Tenure choice<a class="headerlink" href="#93-tenure-choice" title="Permanent link">&para;</a></h3>
