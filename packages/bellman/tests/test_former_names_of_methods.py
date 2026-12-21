@@ -1,4 +1,4 @@
-"""The former names of the solution methods: the row that each reads, the
+"""The former names of the methods of a builder: the row that each reads, the
 stage that an entry under a former name gives, and the warning of its
 binding."""
 
@@ -19,8 +19,9 @@ FORMER_ENTRIES = pytest.mark.parametrize(
         ("tenure", "policy", "!max", "!argmax"),
         ("tenure", "policy", "!discrete_choice", "!argmax"),
         ("cons", "policy", "!time_iteration", "!euler_root"),
+        ("cons", "arvl_to_dcsn", "!histogram", "!transition_matrix"),
     ],
-    ids=("vfi", "max", "discrete-choice", "time-iteration"),
+    ids=("vfi", "max", "discrete-choice", "time-iteration", "histogram"),
 )
 
 
@@ -31,8 +32,9 @@ FORMER_ENTRIES = pytest.mark.parametrize(
         ("!max", "!argmax"),
         ("!discrete_choice", "!argmax"),
         ("!time_iteration", "!euler-root"),
+        ("!histogram", "!transition-matrix"),
     ],
-    ids=("vfi", "max", "discrete-choice", "time-iteration"),
+    ids=("vfi", "max", "discrete-choice", "time-iteration", "histogram"),
 )
 def test_a_former_name_reads_the_row_of_its_revised_name_and_is_no_row_itself(former, revised):
     assert method_types[former] is method_types[revised]

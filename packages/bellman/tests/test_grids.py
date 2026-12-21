@@ -21,6 +21,7 @@ from stage_texts import (
     GRID_VALUES,
     SAVINGS_GRID_SETTINGS,
     SAVINGS_GRID_VALUES,
+    TWO_NODES_CALIBRATION,
     TWO_STATE_GRID_STAGE,
     ZERO_DRAW_PROBABILITY_LINE,
     buffer_stock_methods_text,
@@ -37,6 +38,7 @@ from bellman.stage.binding_verbs import calibrate, configure, methodize
 from bellman.stage.grids import RealizedGrid, same_grid
 from bellman.stage.representations import supports_equal
 from bellman.stage.sources import load_settings
+from bellman.trellis import elaborate_trellis, specify_trellis
 
 # The stage texts of the grid stage are `GRID_STAGE` and
 # `TWO_STATE_GRID_STAGE`; the fixture `grid_stage_with_one_addition` unions one
@@ -1282,3 +1284,95 @@ def test_before_a_calibration_the_construction_reports_a_listed_point_it_cannot_
     stage = configure(stage, THREE_LISTED_VALUES)
     report = stage.builder["cntn", "dcsn"].kernels().grids["cntn_to_dcsn"]
     assert "its node m = 0.5 is not decidably inside the declared set Xm" in report.reason
+
+
+def two_nodes_recipe_of(stage_text, methods):
+    """A trellis of one period holding a record of `stage_text` with the
+    methods files `methods` and the values of the two-nodes stage."""
+    record = {
+        "stage": {"text": stage_text, "origin": "two_nodes.bl"},
+        "calibration": dict(TWO_NODES_CALIBRATION),
+        "methods": methods,
+        "settings": dict(TWO_NODES_VALUES),
+    }
+    return {
+        "periods": [{"stages": {"two_nodes": record}, "connectors": []}],
+        "inter_connectors": [],
+    }
+
+
+TWO_NODES_METHODS_FILE = {"text": TWO_NODES_SETTINGS, "origin": "methods.bl"}
+
+
+@pytest.mark.parametrize(
+    "stage_text",
+    [
+        TWO_NODES_STAGE_TEXT,
+        changed(
+            TWO_NODES,
+            (
+                "[id=cntn_to_dcsn, (V[>]",
+                "[id=cntn_to_dcsn, method : !valuemax(tol=tol_v), (V[>]",
+            ),
+        ),
+    ],
+    ids=["with-grid-entries", "method-entry-alone"],
+)
+def test_a_trellis_reads_a_method_keyword_that_the_methods_file_declares(stage_text):
+    recipe = two_nodes_recipe_of(stage_text, [TWO_NODES_METHODS_FILE])
+    elaborated = elaborate_trellis(recipe)["periods"][0]["stages"]["two_nodes"]
+    specified = specify_trellis(recipe)["periods"][0]["stages"]["two_nodes"]
+    assert repr(elaborated) == "Stage('two_nodes', declared)"
+    assert specified.settings["tol_v"].value == TWO_NODES_VALUES["tol_v"]
+
+
+@pytest.mark.parametrize(
+    ("stage_text", "methods"),
+    [
+        (TWO_NODES_STAGE_TEXT.replace("tol=tol_v", "tol=tol_w"), [TWO_NODES_METHODS_FILE]),
+        (TWO_NODES_STAGE_TEXT, []),
+    ],
+    ids=["misspelt", "no-methods-file"],
+)
+def test_a_method_keyword_that_no_methods_file_declares_is_refused_at_the_methods_step(
+    stage_text, methods
+):
+    recipe = two_nodes_recipe_of(stage_text, methods)
+    elaborated = elaborate_trellis(recipe)["periods"][0]["stages"]["two_nodes"]
+    assert repr(elaborated) == "Stage('two_nodes', declared)"
+    with pytest.raises(ConstructionError) as refused:
+        specify_trellis(recipe)
+    assert refused.value.rule == "name-in-scope"
+    assert "Binding kind: methods" in refused.value.__notes__
+
+
+def two_nodes_with_a_handler_reading(setting):
+    """The two-nodes stage text whose builder `cntn_to_dcsn` names a handler
+    that reads `setting`."""
+    return changed(
+        TWO_NODES,
+        (
+            "[id=cntn_to_dcsn, (V[>]",
+            f'[id=cntn_to_dcsn, handler : "prog:solve"(Tol={setting}), (V[>]',
+        ),
+    )
+
+
+def test_a_trellis_reads_a_handler_setting_that_the_methods_file_declares():
+    stage_text = two_nodes_with_a_handler_reading("tol_v")
+    recipe = two_nodes_recipe_of(stage_text, [TWO_NODES_METHODS_FILE])
+    elaborated = elaborate_trellis(recipe)["periods"][0]["stages"]["two_nodes"]
+    specified = specify_trellis(recipe)["periods"][0]["stages"]["two_nodes"]
+    assert repr(elaborated) == "Stage('two_nodes', declared)"
+    assert specified.methods["cntn_to_dcsn"].handler_setting_names == {"Tol": "tol_v"}
+
+
+def test_a_handler_setting_that_no_methods_file_declares_is_refused_at_the_methods_step():
+    stage_text = two_nodes_with_a_handler_reading("tol_w")
+    recipe = two_nodes_recipe_of(stage_text, [TWO_NODES_METHODS_FILE])
+    elaborated = elaborate_trellis(recipe)["periods"][0]["stages"]["two_nodes"]
+    assert repr(elaborated) == "Stage('two_nodes', declared)"
+    with pytest.raises(ConstructionError) as refused:
+        specify_trellis(recipe)
+    assert refused.value.rule == "name-in-scope"
+    assert "Binding kind: methods" in refused.value.__notes__

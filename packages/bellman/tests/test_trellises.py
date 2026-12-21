@@ -22,11 +22,14 @@ from bellman.stage import elaborate_stage, load_stage
 from bellman.trellis import (
     accrete,
     assemble_trellis,
+    calibrate_trellis,
     changed_positions,
+    configure_trellis,
     connection_report,
     elaborate_trellis,
     load_recipe,
     load_trellis,
+    methodize_trellis,
     respecify_trellis,
     specify_trellis,
 )
@@ -306,13 +309,9 @@ def respecified_shared_beta(shared_beta_registry, shared_beta_trellis):
 
 
 @pytest.fixture(scope="module")
-def retained_after_refusal(shared_beta_registry, shared_beta_trellis):
-    """The recipe of SHARED_BETA_REGISTRY whose discounting stage's slot gives
-    β = 0.5, and its trellis specified for the methods and settings alone."""
-    _, specified = shared_beta_trellis
-    # the slot's β = 0.5 disagrees with the two-node stage's 0.96
-    requested = load_recipe(shared_beta_registry, "spec.yml", disc_fill={"β": 0.5})
-    return requested, specify_trellis(requested, specified, ["methods", "settings"])
+def conflicting_shared_beta(shared_beta_registry):
+    """The recipe with β = 0.5 for disc and β = 0.96 for two_nodes."""
+    return load_recipe(shared_beta_registry, "spec.yml", disc_fill={"β": 0.5})
 
 
 @pytest.fixture(scope="module")
@@ -477,13 +476,17 @@ def test_elaborate_trellis_constructs_each_stage_text_once_for_the_durables_posi
 
 
 @pytest.mark.complete_set
-def test_the_elaborated_durables_occurrences_print_as_methods_versions_and_the_bequest_as_symbolic(
+def test_durables_occurrences_print_the_level_reached_even_where_bequest_selects_no_method(
     durables_without_tenure,
 ):
     elaborated, _ = durables_without_tenure
     for _, key, _, stage in positions(elaborated):
-        status = "symbolic" if key == "bequest" else "methods"
-        assert repr(stage) == f"ElaboratedStage({key!r}, {status})"
+        assert repr(stage) == f"Stage({key!r}, declared)"
+    recipe = load_recipe(DURABLES, DURABLES_RECIPE_WITHOUT_TENURE)
+    methodized = specify_trellis(recipe, None, ("calibration", "methods"))
+    for _, key, _, stage in positions(methodized):
+        assert repr(stage) == f"Stage({key!r}, methodized)"
+        assert bool(stage.methodized.methods) == (key != "bequest")
 
 
 @pytest.mark.complete_set
@@ -504,7 +507,7 @@ def test_every_durables_occurrence_has_the_graphs_definitions_and_bindings_of_th
     elaborated, _ = durables_without_tenure
     terminal = elaborated["periods"][0]["stages"]
     for _, key, _, stage in positions(elaborated):
-        assert differing_graph_triples(stage, terminal[key]) == []
+        assert differing_graph_triples(stage.declared, terminal[key].declared) == []
         assert without_addresses(stage.definitions) == without_addresses(terminal[key].definitions)
         assert stage.bindings == terminal[key].bindings
 
@@ -630,7 +633,9 @@ def test_a_record_elaborates_to_the_graphs_of_the_stage_of_its_file(
     records_and_a_placed_stage, cons
 ):
     _, elaborated = records_and_a_placed_stage
-    assert differing_graph_triples(elaborated["periods"][0]["stages"]["first"], cons) == []
+    assert (
+        differing_graph_triples(elaborated["periods"][0]["stages"]["first"].declared, cons) == []
+    )
 
 
 def test_elaborate_trellis_keeps_the_other_entries_of_a_trellis_and_a_copy_of_its_registry(
@@ -670,8 +675,8 @@ def test_elaborate_trellis_refuses_three_periods_with_one_inter_period_mapping(c
     )
 
 
-def test_elaborate_trellis_copies_from_a_previous_trellis_only_the_occurrence_of_an_unchanged_file(
-    cons_record, corpus_path
+def test_elaborate_trellis_with_a_previous_trellis_constructs_only_the_changed_stage_file(
+    cons_record, corpus_path, monkeypatch
 ):
     syntactic = {
         "periods": [
@@ -681,13 +686,15 @@ def test_elaborate_trellis_copies_from_a_previous_trellis_only_the_occurrence_of
         "inter_connectors": [{"a": "m"}],
     }
     elaborated = elaborate_trellis(syntactic)
-    # the previous trellis holds a version bound by hand at the terminal
-    # period
-    held = elaborated["periods"][0]["stages"]["cons"].bind({"ρ": 2.0})
-    previous = {
-        **elaborated,
-        "periods": [{"stages": {"cons": held}, "connectors": []}, elaborated["periods"][1]],
+    parameterized = {
+        **syntactic,
+        "periods": [
+            {**period, "stages": {"cons": {**cons_record, "calibration": {"ρ": 2.0}}}}
+            for period in syntactic["periods"]
+        ],
     }
+    previous = calibrate_trellis(elaborated, parameterized)
+    held = previous["periods"][0]["stages"]["cons"]
     # the changed file halves the law of motion and writes the grid line as
     # the halved law solved for m_d
     text = (
@@ -704,10 +711,22 @@ def test_elaborate_trellis_copies_from_a_previous_trellis_only_the_occurrence_of
         "provenance": {},
     }
     periods = [syntactic["periods"][0], {"stages": {"cons": changed}, "connectors": []}]
-    again = elaborate_trellis({**syntactic, "periods": periods}, previous)
+    revised = {**syntactic, "periods": periods}
+    from_scratch = elaborate_trellis(revised)
+    constructed = []
+    construct = trellis_module.construct_stage
+
+    def counted(text, origin, additions=()):
+        constructed.append(text)
+        return construct(text, origin, additions)
+
+    monkeypatch.setattr(trellis_module, "construct_stage", counted)
+    again = elaborate_trellis(revised, previous)
+    assert constructed == [text]
+    assert again == from_scratch
     kept, made = (again["periods"][h]["stages"]["cons"] for h in (0, 1))
-    assert kept == held and kept is not held
-    assert repr(made) == "ElaboratedStage('cons', symbolic)"
+    assert kept.declared == held.declared and kept.declared is not held.declared
+    assert repr(kept) == repr(made) == "Stage('cons', declared)"
     assert made.provenance["sha256"] != cons_record["provenance"]["sha256"]
 
 
@@ -907,39 +926,57 @@ def test_respecify_trellis_after_a_change_of_a_shared_parameter_answers_what_spe
 
 
 def test_specify_trellis_with_a_previous_trellis_refuses_two_values_of_a_shared_parameter(
-    shared_beta_trellis, retained_after_refusal
+    shared_beta_trellis, conflicting_shared_beta
 ):
     _, specified = shared_beta_trellis
-    requested, _ = retained_after_refusal
     with pytest.raises(FactoryError) as refused:
-        specify_trellis(requested, specified)
-    assert refused.value.rule == "period-parameter-agreement"
+        specify_trellis(conflicting_shared_beta, specified)
+    assert (refused.value.rule, refused.value.address) == (
+        "period-parameter-agreement",
+        "periods[0]",
+    )
+    assert refused.value.written == "β: 0.96 (calibration/main, $fill); 0.5 ($disc_fill)"
     assert refused.value.__notes__ == [
         "Stage occurrence: periods[0].stages['disc']",
         "Binding kind: calibration",
     ]
 
 
-def test_the_methods_and_settings_bound_after_a_refused_calibration_keep_every_occurrence(
-    shared_beta_trellis, retained_after_refusal
+def test_repeating_the_methods_and_settings_after_a_refused_calibration_keeps_the_provenance(
+    shared_beta_trellis, conflicting_shared_beta
 ):
-    _, specified = shared_beta_trellis
-    _, retained = retained_after_refusal
+    before, specified = shared_beta_trellis
+    original = {(h, key): stage.provenance for h, key, _, stage in positions(specified)}
+    with pytest.raises(FactoryError) as refused:
+        respecify_trellis(specified, before, conflicting_shared_beta)
+    assert (refused.value.rule, refused.value.address) == (
+        "period-parameter-agreement",
+        "periods[0]",
+    )
+    assert refused.value.written == "β: 0.96 (calibration/main, $fill); 0.5 ($disc_fill)"
+    assert refused.value.__notes__ == [
+        "Stage occurrence: periods[0].stages['disc']",
+        "Binding kind: calibration",
+    ]
+    methodized = methodize_trellis(specified, conflicting_shared_beta)
+    retained = configure_trellis(methodized, conflicting_shared_beta)
     assert changed_positions(specified, retained) == []
+    assert {(h, key): stage.provenance for h, key, _, stage in positions(specified)} == original
+    assert {(h, key): stage.provenance for h, key, _, stage in positions(retained)} == original
 
 
 def test_already_bound_tells_the_values_kept_after_a_refused_calibration_from_those_requested(
-    retained_after_refusal,
+    shared_beta_trellis, conflicting_shared_beta
 ):
-    requested, retained = retained_after_refusal
-    for h, period in enumerate(retained["periods"]):
-        for key, stage in period["stages"].items():
-            assert stage.par["β"].value == 0.96
-            calibration = requested["periods"][h]["stages"][key]["calibration"]
-            assert not already_bound(stage, "calibration", calibration) or key == "two_nodes"
-    disc = retained["periods"][0]["stages"]["disc"]
-    calibration = requested["periods"][0]["stages"]["disc"]["calibration"]
-    assert not already_bound(disc, "calibration", calibration)
+    before, specified = shared_beta_trellis
+    with pytest.raises(FactoryError):
+        respecify_trellis(specified, before, conflicting_shared_beta)
+    methodized = methodize_trellis(specified, conflicting_shared_beta)
+    retained = configure_trellis(methodized, conflicting_shared_beta)
+    for h, key, _, stage in positions(retained):
+        calibration = conflicting_shared_beta["periods"][h]["stages"][key]["calibration"]
+        assert stage.par["β"].value == 0.96
+        assert already_bound(stage, "calibration", calibration) == (key == "two_nodes")
 
 
 def test_two_declared_sets_whose_intersection_the_package_does_not_read_are_refused(tmp_path):

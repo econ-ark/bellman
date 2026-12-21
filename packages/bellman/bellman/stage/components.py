@@ -32,6 +32,7 @@ from bellman.stage.grids import (
     factor_form_of,
     grid_domain,
     grid_expression_operands,
+    grid_setting_pending,
     parameters_read_at,
     place_row,
     point_in_declared_set,
@@ -52,7 +53,7 @@ from bellman.syntax.vocabulary import spelled_name
 # --- the components at binding ---
 
 
-def check_components(stage):
+def check_components(stage, *, occupied_names=None):
     """The check of the components typed at every place of `stage` against
     the rows of the catalogue, made where the stage is constructed and
     where an addition is read into it: first the compiled kernel of each
@@ -64,22 +65,25 @@ def check_components(stage):
     every function representation (`representation_checks.check_sources`).
     Each refusal stands at the position of the entry, with the place as its
     address. A row is the one the version reads
-    (`representations.bound_row`)."""
+    (`representations.bound_row`). At declaration, `occupied_names` holds
+    the names unavailable to a later setting. None checks a complete union."""
     _check_explicit_kernels(stage)
     for place, held, records in _typed_places(stage):
         row = bound_row(stage, held.method.name) if held.method is not None else None
         # a generated method, the closed form at an `!explicit` builder's
         # Evaluation, has no entry and writes no keyword
         if row is not None and "method" in records:
-            _check_keywords(stage, place, held, row, records["method"])
+            _check_keywords(stage, place, held, row, records["method"], occupied_names)
         if held.handler_settings:
-            _check_handler_settings(stage, place, held, records["handler"])
+            _check_handler_settings(stage, place, held, records["handler"], occupied_names)
         if held.grid is not None:
             assigned = assigned_components(stage, place, held)
             assigned_row = (
                 bound_row(stage, assigned.method.name) if assigned.method is not None else None
             )
-            _check_grid(stage, place, assigned, assigned_row, records["grid"])
+            _check_grid(
+                stage, place, assigned, assigned_row, records["grid"], occupied_names
+            )
     check_sources(stage)
 
 
@@ -159,9 +163,11 @@ def _typed_places(stage):
     )
 
 
-def _check_keywords(stage, place, held, row, record):
+def _check_keywords(stage, place, held, row, record, occupied_names):
     """The check that every keyword the row requires is written, and that no
-    argument of the word is a number or an undeclared name, at every depth."""
+    argument of the word is a number or an undeclared name, at every depth.
+    At declaration, a name outside `occupied_names` waits for the methods
+    step (`grid_setting_pending`)."""
     declared = setting_sets(stage)
     for argument in _word_arguments(held.method):
         if isinstance(argument, T.Literal):
@@ -177,7 +183,11 @@ def _check_keywords(stage, place, held, row, record):
                 "setting's name in place of the number, and give the number in the "
                 "settings file",
             )
-        if isinstance(argument, T.Name) and argument.name not in declared:
+        if (
+            isinstance(argument, T.Name)
+            and argument.name not in declared
+            and not grid_setting_pending(argument.name, occupied_names)
+        ):
             refuse_at_entry(
                 stage,
                 place.address,
@@ -210,12 +220,14 @@ def _check_keywords(stage, place, held, row, record):
         )
 
 
-def _check_handler_settings(stage, place, held, record):
+def _check_handler_settings(stage, place, held, record, occupied_names):
     """The check that each setting written after a handler's program is the
     name of a setting a methods file declares. A number, a quoted text, a
     tuple, a !-word or an expression in its place is refused, and so is a
     name that no methods file declares. The program's own name for the
-    argument, left of the `=`, is not checked."""
+    argument, left of the `=`, is not checked. At declaration, a name
+    outside `occupied_names` waits for the methods step
+    (`grid_setting_pending`)."""
     declared = setting_sets(stage)
     for keyword in held.handler_settings:
         value = keyword.value
@@ -232,7 +244,9 @@ def _check_handler_settings(stage, place, held, record):
                 f"setting's name after `{keyword.key}=`, and give the value in the "
                 "settings file",
             )
-        if value.name not in declared:
+        if value.name not in declared and not grid_setting_pending(
+            value.name, occupied_names
+        ):
             refuse_at_entry(
                 stage,
                 place.address,
@@ -244,7 +258,7 @@ def _check_handler_settings(stage, place, held, record):
             )
 
 
-def _check_grid(stage, place, held, row, record):
+def _check_grid(stage, place, held, row, record, occupied_names):
     """The checks before configuration of the grid of `held` at `place`, under
     `grid-coordinate`, `grid-setting-declared` and the grid constructors."""
     # an entry that names no method word binds its grid as the discretized
@@ -260,12 +274,14 @@ def _check_grid(stage, place, held, row, record):
             f"method on the states of a perch and by a handler; remove the grid entry",
             write=f"Remove the grid entry of `{place.address}`",
         )
-    check_grid_at_binding(stage, place, held, row, record)
+    check_grid_at_binding(
+        stage, place, held, row, record, occupied_names=occupied_names
+    )
     for box in place.boxes:
         _check_grid_coordinates(
             stage, place, record, held.grid, grid_domain(stage, box, place.block, row)
         )
-    _check_grid_names(stage, place, record, held.grid)
+    _check_grid_names(stage, place, record, held.grid, occupied_names)
 
 
 def _check_grid_coordinates(stage, place, record, grid, domain):
@@ -320,7 +336,7 @@ def _check_grid_coordinates(stage, place, record, grid, domain):
             )
 
 
-def _check_grid_names(stage, place, record, grid):
+def _check_grid_names(stage, place, record, grid, occupied_names):
     """The rule `grid-setting-declared`: every name a factor writes is a
     declared setting, a defined node set or an expectation, never a number."""
     declared = set(setting_sets(stage))
@@ -339,7 +355,12 @@ def _check_grid_names(stage, place, record, grid):
     for factor in grid_factors(grid):
         for argument in _factor_arguments(factor):
             if isinstance(argument, T.ExpressionArgument):
-                if grid_expression_operands(stage, place, argument) is None:
+                if (
+                    grid_expression_operands(
+                        stage, place, argument, occupied_names=occupied_names
+                    )
+                    is None
+                ):
                     refuse(
                         factor,
                         f"writes the expression {to_source(argument)}",
@@ -355,7 +376,9 @@ def _check_grid_names(stage, place, record, grid):
                     "a bound and a count are settings declared in the methods file and valued "
                     "in the settings file; write the setting's name",
                 )
-            if argument.name not in declared:
+            if argument.name not in declared and not grid_setting_pending(
+                argument.name, occupied_names
+            ):
                 refuse(
                     factor,
                     f"names {argument.name!r}, which no methods file declares as a setting",
@@ -364,7 +387,12 @@ def _check_grid_names(stage, place, record, grid):
                 )
         if isinstance(factor, T.Listed):
             nodes = factor.nodes
-            if not (nodes in defined or nodes in expectations or nodes in declared):
+            if not (
+                nodes in defined
+                or nodes in expectations
+                or nodes in declared
+                or grid_setting_pending(nodes, occupied_names)
+            ):
                 refuse(
                     factor,
                     f"names {nodes!r}, which is no setting the methods file declares, no set the "

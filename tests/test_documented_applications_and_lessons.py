@@ -12,7 +12,7 @@ import yaml
 from stage_builders import closed_form_check
 
 from bellman.refusals import ConstructionError
-from bellman.stage import MakeStage
+from bellman.stage import Stage
 
 # --- the buffer-stock model with the natural borrowing constraint ---
 
@@ -48,7 +48,7 @@ def natural_stage(text_of):
             "settings": {},
             "methods": [],
         }
-        made = MakeStage(record)
+        made = Stage(record)
         made.bind({"calibration": calibration})
         made.bind({"text": text_of(NATURAL_METHODS["egm"]), "origin": NATURAL_METHODS["egm"]})
         made.bind({})
@@ -70,7 +70,7 @@ def test_the_files_of_the_natural_stage_make_a_settingized_stage_at_each_calibra
 ):
     """The stage file, the methods file of the endogenous grid method and
     each calibration file of the stage `natural` make a settingized stage."""
-    assert repr(natural_stage(natural_calibration(name))) == "MakeStage('natural', settingized)"
+    assert repr(natural_stage(natural_calibration(name))) == "Stage('natural', settingized)"
 
 
 def test_the_stage_lists_its_five_derived_parameters_last(natural_stage, natural_calibration):
@@ -333,15 +333,17 @@ def lesson_cells(text_of):
 
 
 def calibrating_cell(cells):
-    """The index of the first code cell of `cells` that hands `MakeStage` a
-    record with the calibration `portfolio.yml`; two later cells each make a
-    stage of their own by `MakeStage` and calibrate it, for the refused
-    addition and for the second methods file."""
+    """The index of the first code cell of `cells` that hands `Stage` a
+    record with the calibration `portfolio.yml`. The cell is found by the
+    text `Stage(`, which a cell written with the former name of the class
+    also holds. Two later cells each make a stage of their own by `Stage`
+    and calibrate it, for the refused addition and for the second methods
+    file."""
     return next(
         index
         for index, cell in enumerate(cells)
         if cell["cell_type"] == "code"
-        and "MakeStage" in "".join(cell["source"])
+        and "Stage(" in "".join(cell["source"])
         and "calibration/portfolio.yml" in "".join(cell["source"])
     )
 
@@ -350,7 +352,7 @@ def test_lesson_04_introduces_the_stage_calibrated_by_one_call_after_the_symboli
     lesson_cells,
 ):
     """In lesson 04 the cell that makes and calibrates a stage in one call, by
-    `MakeStage` on a record holding a calibration, stands after the cell that
+    `Stage` on a record holding a calibration, stands after the cell that
     constructs the symbolic `cons_described`, and
     after a sentence that names the symbolic stage."""
     constructed = [cell.get("id") for cell in lesson_cells].index("l4-c-describes-stage")

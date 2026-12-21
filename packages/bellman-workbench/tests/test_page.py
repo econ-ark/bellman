@@ -2342,7 +2342,7 @@ def test_amd_mi_001_item_5_the_legend_lists_what_the_graph_holds_and_the_selecti
             "(all) => all.map((swatch) => swatch.dataset.level)"
         ) == ["builder", "operator", "output", "operator"]
         assert tab.locator(".bl-legend-swatch[style]").count() == 0
-        assert tab.locator(".bl-legend-places").text_content() == "PlaceMethodHandlercntn_to_dcsn.evaluate!Linearcons-port:_make_interppolicy!egmcons-port:egm"
+        assert tab.locator(".bl-legend-places").text_content() == "TaskMethodHandlercntn_to_dcsn.evaluate!Linearcons-port:_make_interppolicy!egmcons-port:egm"
         assert [text for text, _, _ in groups["marks"]] == ["Handler's boxes", "at 𝑐∼", "𝑔≺, 𝑔≻"]
         # the tags of the legend: the two methods of the table of the places
         assert set(tab.locator(".bl-legend-method").all_text_contents()) == {"!egm", "!Linear"}

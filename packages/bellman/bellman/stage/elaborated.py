@@ -15,8 +15,10 @@ import dataclasses
 from collections.abc import Mapping
 from types import MappingProxyType
 
+from bellman.fold.block_lines import _distribution_subjects, fields_of
 from bellman.native.frozen import check_frozen_mapping, freeze
 from bellman.native.hypergraphs import comparison_answered_once, freeze_native
+from bellman.native.identity import RESERVED_TAILS
 from bellman.native.records import (
     Bindings,
     Builders,
@@ -61,6 +63,7 @@ from bellman.stage.places import (
     warn_of_nested_handlers,
 )
 from bellman.stage.results import discard, result_record, supply
+from bellman.syntax.union import file_definition_names
 from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, DECISION
 
 
@@ -355,12 +358,14 @@ class ElaboratedStage(StageVersion):
         # record that prints its path and its digest and holds its six keys, so
         # that a bare `stage.provenance` does not print the stage file.
         for attribute in _MAPPINGS:
-            frozen = freeze(_frozen_mapping_of(getattr(self, attribute)))
-            object.__setattr__(
-                self,
-                attribute,
-                Provenance(frozen) if attribute == "provenance" else Metadata(frozen),
-            )
+            held = getattr(self, attribute)
+            frozen = freeze(_frozen_mapping_of(held))
+            if attribute == "provenance":
+                single = isinstance(held, Provenance) and held._single_in_trellis
+                record = Provenance(frozen, _single_in_trellis=single)
+            else:
+                record = Metadata(frozen)
+            object.__setattr__(self, attribute, record)
 
 
 def make_sem_ontology(term, spans):
@@ -377,11 +382,32 @@ def make_sem_ontology(term, spans):
     handler entry inside the task of another handler is bound with a warning
     (`places.warn_of_nested_handlers`), and so is a method entry that writes a
     former name (`places.warn_of_former_names`)."""
+    return checked_stage(term, spans, pending_settings=False)
+
+
+def checked_stage(term, spans, *, pending_settings):
+    """Construct the level and check its entries at the given step. With
+    `pending_settings`, a setting that a grid, a method entry or a handler
+    entry reads may still be declared by a methods file, unless the stage
+    file already uses its name, and the methods step checks it. A handler
+    entry inside the task of another handler is bound with a warning, once
+    for each construction (`places.warn_of_nested_handlers`), and so is a
+    method entry that writes a former name (`places.warn_of_former_names`)."""
     stage = ElaboratedStage(**construct(ElaboratedStage, term, spans))
-    resolved = typings(stage, spans)
-    warn_of_nested_handlers(stage, resolved, spans)
-    warn_of_former_names(stage, resolved, spans)
-    check_components(stage)
+    entries = typings(stage, spans)
+    warn_of_nested_handlers(stage, entries, spans)
+    warn_of_former_names(stage, entries, spans)
+    occupied_names = None
+    if pending_settings and any(
+        entry.component in ("grid", "method", "handler") for entry in entries
+    ):
+        fields, _ = fields_of(stage)
+        # A law declares each of its shocks even when no builder draws it.
+        shocks = {name for subjects in _distribution_subjects(stage) for name in subjects}
+        occupied_names = file_definition_names(term).union(
+            RESERVED_TAILS, shocks, (identity.field for identity in fields)
+        )
+    check_components(stage, occupied_names=occupied_names)
     return stage
 
 

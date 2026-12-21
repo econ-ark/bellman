@@ -1,0 +1,14 @@
+# Parameter values for the tests of the model's structure.
+calibration:
+  β: 0.96
+  ρ: 2.0
+  r_f: 0.02
+  r_p: 0.04
+  μ_w: 0.0
+  σ_w: 0.1
+  χ_s: 0.1
+  w_R: 1.0
+  δ: 1.0
+  s: 0.98
+  θ: 1.0
+  K: 1.0

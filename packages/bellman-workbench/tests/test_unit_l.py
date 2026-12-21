@@ -2717,8 +2717,8 @@ def test_task_17_one_undo_per_gesture_in_every_file_and_new_stage_saved_and_pars
 
 # The stage files of the pension model whose Methods tabs defects 8 and 9
 # of the UX simulation name, with their additions; the names the package's
-# refusal of `!monte_carlo` chosen at `arvl_to_dcsn` of `renter_cons` gives,
-# whose entry then writes no `n_paths`, by which the refusal is read and
+# refusal of `!closed_form` chosen at the Evaluation of `renter_cons` gives,
+# whose grid a closed form does not read, by which the refusal is read and
 # not by its wording; and the rows of the Methods tab shown, each as
 # its target, the words its select offers, the word it shows and the
 # method bound as the row prints it (unit L, Task 18).
@@ -2726,7 +2726,7 @@ RENTER_CONS = "declaration/stages/renter_cons/renter_cons.bl"
 RENTER_CONS_METHODS = "declaration/stages/renter_cons/methods.bl"
 TENURE_PA = "declaration/stages/tenure_pa/tenure_pa.bl"
 TENURE_PA_METHODS = "declaration/stages/tenure_pa/methods.bl"
-MONTE_CARLO_NAMES = ("renter_cons", "arvl_to_dcsn.method : !monte_carlo", "n_paths")
+CLOSED_FORM_NAMES = ("renter_cons", "cntn_to_dcsn.evaluate", "!closed_form")
 METHOD_ROWS_JS = r"""
 () => Array.from(document.querySelectorAll('.bl-values[data-tab="Methods"] .bl-values-row'),
   (row) => {
@@ -2753,9 +2753,9 @@ def test_task_18_the_methods_tab_offers_what_the_block_admits_and_empties_when_r
     each with the word bound there. The row `arvl_to_dcsn`, a forward
     identity block, offers the words the package admits there,
     `admitted_methods` of `bellman.stage`, `!monte_carlo` among them.
-    `!monte_carlo` chosen there is written into the addition in place of
-    `!deterministic`, and the package refuses it, since the entry writes no
-    `n_paths`: the stage then binds no method, so that the tab has no row,
+    `!closed_form` chosen at the Evaluation is written into the addition in
+    place of `!Linear`, and the package refuses it, since a closed form reads
+    no grid: the stage then binds no method, so that the tab has no row,
     and the sentence stands in the list under the error mark. `tenure_pa.bl`,
     a branching stage, bound as `periods[1] / tenure_pa` shows the four
     places of its addition, each with a choice among the words the package
@@ -2772,7 +2772,7 @@ def test_task_18_the_methods_tab_offers_what_the_block_admits_and_empties_when_r
         "policy.optimality.argmax": "!root_find",
     }
     methods = (copy / RENTER_CONS_METHODS).read_text(encoding="utf-8")
-    entry = "arvl_to_dcsn.method : !deterministic\n"
+    entry = "cntn_to_dcsn.evaluate.method : !Linear\n"
     assert methods.count(entry) == 1
     context, tab = new_tab(browser)
     try:
@@ -2804,26 +2804,33 @@ def test_task_18_the_methods_tab_offers_what_the_block_admits_and_empties_when_r
         }
         assert rows["arvl_to_dcsn"]["offers"] == list(forward)
 
-        # a choice the block admits and the package refuses binds no method
-        choice = '.bl-values-row[data-name="arvl_to_dcsn"] select.bl-values-method'
-        tab.locator(choice).select_option("!monte_carlo")
+        # a choice the Evaluation admits and the package refuses binds no
+        # method
+        choice = '.bl-values-row[data-name="cntn_to_dcsn.evaluate"] select.bl-values-method'
+        tab.locator(choice).select_option("!closed_form")
         wait_until(
             lambda: (copy / RENTER_CONS_METHODS).read_text(encoding="utf-8")
-            == methods.replace(entry, entry.replace("!deterministic", "!monte_carlo")),
+            == methods.replace(entry, entry.replace("!Linear", "!closed_form")),
             30.0,
-            "!monte_carlo written for arvl_to_dcsn",
+            "!closed_form written for cntn_to_dcsn.evaluate",
         )
 
         wait_until(
             lambda: not tab.evaluate(METHOD_ROWS_JS), 120.0, "the tab of renter_cons emptied"
         )
         lines = error_lines(tab)
-        refused = trellis.show_trellis(
-            model.open_folder(copy), recipe.Source("recipe", PENSIONS_RECIPE)
-        ).refusal
-        assert refused is not None and any(key == "renter_cons" for _, key in refused.occurrences)
+        # the calibration of this model is refused at `shocks`, so its trellis
+        # stays at the declared level and reads no methods file: the refusal
+        # is read at the methods step of the occurrence that the page binds
+        folder, source = model.open_folder(copy), recipe.Source("recipe", PENSIONS_RECIPE)
+        found = recipe.find_occurrence(folder, source, RENTER_CONS, (1, "renter_cons"))
+        text = (copy / RENTER_CONS).read_text(encoding="utf-8")
+        levels = model.elaborate_buffer(text, found.origin).levels
+        (refused,) = recipe.bind_occurrence(levels, found).failures
+        assert refused.operation == "methodize"
+        assert any(key == "renter_cons" for _, key in refused.occurrences)
         sentence = model.sentence(refused).replace(str(copy.resolve()) + "/", "")
-        assert all(name in sentence for name in MONTE_CARLO_NAMES)
+        assert all(name in sentence for name in CLOSED_FORM_NAMES)
         assert [line[0] for line in lines].count(sentence) == 1, lines
 
         # the branching stage's rows, each with its choices, and no sentence
@@ -5071,7 +5078,7 @@ ROLE_HOVERS = {
 VALUE_HEADS = {
     "Parameters": ["Parameter", "Set", "Value"],
     "Settings": ["Setting", "Set", "Value"],
-    "Methods": ["Target", "Method", "Bound"],
+    "Methods": ["Task", "Method", "Bound"],
 }
 
 

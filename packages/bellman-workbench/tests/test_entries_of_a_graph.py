@@ -1,11 +1,12 @@
 """The entries record of a drawn builders graph, `model.graph_entries`, on
 stages of a copy of cons-port bound through `trellis.port-cons-vfi.yml`,
-each with the methods text the test writes."""
+each with the methods text the test writes, and on the stage of the
+fixture `handler_settings_folder`, whose handler entries name settings."""
 
 import json
 import shutil
 
-from workbench_support import CONS_PORT
+from workbench_support import BUFFER_STOCK_TRELLIS, CONS_PORT
 
 from bellman_workbench import model, recipe
 
@@ -18,7 +19,7 @@ m_min : Xm
 m_max : Xm
 n_c : ℕ
 
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.handler : "cons-port:consumption_search"
 cntn_to_dcsn.grid : !Cartesian(c=(Γ, n_c))
 cntn_to_dcsn.evaluate.method : !Linear
@@ -32,7 +33,7 @@ m_min : Xm
 m_max : Xm
 n_c : ℕ
 
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.handler : "cons-port:consumption_search"
 cntn_to_dcsn.grid : !Cartesian(c=(Γ, n_c))
 cntn_to_dcsn.evaluate.grid : !Cartesian(m=(m_min, m_max, n_m, !expmult))
@@ -49,7 +50,7 @@ n_θ_nodes : ℕ
 n_sim : ℕ
 sim_seed : ℕ
 
-[id=policy, policy.method : !time_iteration
+[id=policy, policy.method : !euler_root
     | policy.handler : "cons-port:share_search"
     | policy.grid : !Cartesian(ς=(Γ_ς, n_ς))
     | E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)] {
@@ -78,7 +79,7 @@ n_θ_nodes : ℕ
 n_sim : ℕ
 sim_seed : ℕ
 
-[id=policy, policy.method : !time_iteration
+[id=policy, policy.method : !euler_root
     | policy.grid : !Cartesian(ς=(Γ_ς, n_ς))] {
     ς = solve_{ς}(E_{Ψ,θ}(D_{w}V[>]*(Ψ - R)))       :: [id=euler]
 }
@@ -98,10 +99,14 @@ dcsn_to_cntn.method : !monte_carlo(n_paths=n_sim, seed=sim_seed)
 def _records(tmp_path, stage, methods_file, text):
     folder = shutil.copytree(CONS_PORT, tmp_path / "cons-port")
     (folder / f"declaration/stages/{stage}/{methods_file}").write_text(text, encoding="utf-8")
+    return _records_in(folder, stage, TRELLIS)
+
+
+def _records_in(folder, stage, trellis):
     opened = model.open_folder(folder)
     stage_file = f"declaration/stages/{stage}/{stage}.bl"
     found = recipe.find_occurrence(
-        opened, recipe.Source("trellis", TRELLIS), stage_file, wanted=(0, stage)
+        opened, recipe.Source("trellis", trellis), stage_file, wanted=(0, stage)
     )
     elaboration = model.elaborate_buffer(
         (folder / stage_file).read_text(encoding="utf-8"), found.origin
@@ -134,10 +139,33 @@ def test_the_handler_of_cntn_to_dcsn_covers_its_three_boxes_and_its_evaluation_e
         "cntn_to_dcsn:Aggregation",
         "cntn_to_dcsn:Evaluation",
     ]
+    [own] = builder["open"]
+    assert own["handlers"] == [{"handler": "cons-port:consumption_search", "at": None}]
     [evaluate] = pieces["cntn_to_dcsn:Evaluation"]["open"]
     assert evaluate["place"] == "cntn_to_dcsn.evaluate"
     assert evaluate["handlers"] == [
         {"handler": "cons-port:consumption_search", "at": "cntn_to_dcsn"}
+    ]
+
+
+def test_a_handler_entry_that_names_settings_lists_them_at_its_task_and_on_its_handler_row(
+    handler_settings_folder,
+):
+    records, _ = _records_in(handler_settings_folder, "buffer_stock", BUFFER_STOCK_TRELLIS)
+    [expectation] = records["backward"]["pieces"]["dcsn_to_arvl.value:Expectation:1"]["open"]
+    [row] = expectation["handlers"]
+    assert expectation["place"] == "dcsn_to_arvl.value.E_ψ_ξ"
+    assert [(held["name"], held["value"]) for held in expectation["settings"]] == [
+        ("n_ψ_nodes", "7"),
+        ("n_ξ_nodes", "5"),
+    ]
+    assert (row["handler"], row["at"]) == (
+        "hark:construct_lognormal_income_process_unemployment",
+        None,
+    )
+    assert [(held["argument"], held["name"], held["value"]) for held in row["settings"]] == [
+        ("PermShkCount", "n_ψ_nodes", "7"),
+        ("TranShkCount", "n_ξ_nodes", "5"),
     ]
 
 

@@ -17,6 +17,7 @@ from application_files import (
     DURABLES_RECIPE_WITHOUT_TENURE,
     PENSION,
     PERFECT_FORESIGHT_CALIBRATION,
+    PERFECT_FORESIGHT_ORIGIN,
     RETIREMENT,
     ROOT,
 )
@@ -25,11 +26,17 @@ from stage_texts import changed
 from trellises import ADDED_REGISTRY_FILES, BEQUEST_CONNECTOR
 
 import bellman.factory.trellis as trellis_module
-from bellman.factory.trellis import copy_trellis, positions
+from bellman.factory.elaboration import latest_level
+from bellman.factory.trellis import copy_trellis, positions, written_bindings
 from bellman.native.versions import stored
-from bellman.refusal_examples import REGISTRY_FILES, write_registry
+from bellman.refusal_examples import (
+    EXPLICIT_POLICY,
+    PERFECT_FORESIGHT,
+    REGISTRY_FILES,
+    write_registry,
+)
 from bellman.refusals import ConstructionError, FactoryError
-from bellman.stage import PopulationSample, TransitionMatrix, elaborate_stage, load_stage
+from bellman.stage import PopulationSample, Stage, TransitionMatrix, load_stage
 from bellman.stage.binding_verbs import calibrate, configure
 from bellman.stage.kernels import kernel_of
 from bellman.trellis import (
@@ -131,7 +138,7 @@ def stage_bound_by_hand(registry, key, settings):
     methods = [folder / "methods.bl"]
     if key == "adjuster_cons":
         methods.append(folder / "methods.interpolation.bl")
-    stage = elaborate_stage(load_stage(folder / f"{key}.bl"))
+    stage = Stage(load_stage(folder / f"{key}.bl"))
     return stage.bind(str(registry / "calibration/durables.yml")).bind(methods).bind(settings)
 
 
@@ -267,16 +274,11 @@ def durables_steps(cut_durables):
 
 @pytest.fixture(scope="module")
 def refilled_durables(cut_durables, durables_steps):
-    """The specified durables trellis and that trellis bound again from the
-    recipe with a fill, after calibrate_trellis and after configure_trellis."""
+    """The durables trellis before and after the fill of β and n_a."""
     fill = {"calibration": {"β": 0.93}, "settings": {"n_a": 500}}
-    syntactic = load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE, fill=fill)
-    calibrated = calibrate_trellis(durables_steps["specified"], syntactic)
-    return {
-        "specified": durables_steps["specified"],
-        "recalibrated": calibrated,
-        "reconfigured": configure_trellis(calibrated, syntactic),
-    }
+    filled = load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE, fill=fill)
+    specified = durables_steps["specified"]
+    return specified, respecify_trellis(specified, durables_steps["syntactic"], filled)
 
 
 @pytest.fixture(scope="module")
@@ -319,7 +321,7 @@ def syntactic_cases(cut_durables):
 def both_routes(syntactic_cases):
     """`both_routes(case)`: the trellises of specify_trellis and of the three
     verbs for `case`, and the number of stage occurrences each route copies."""
-    copy = trellis_module.copy_native
+    copy = trellis_module.copy_levels
 
     @functools.cache
     def routes(case):
@@ -330,8 +332,8 @@ def both_routes(syntactic_cases):
             # each copy of a stage occurrence is counted by its stage's name
             patch.setattr(
                 trellis_module,
-                "copy_native",
-                lambda stage: copies.append(stage.name) or copy(stage),
+                "copy_levels",
+                lambda levels: copies.append(levels["declared"].name) or copy(levels),
             )
             specified = specify_trellis(syntactic, previous)
             once = len(copies)
@@ -351,11 +353,10 @@ def port_cons_records():
 
 
 @pytest.fixture(scope="module")
-def port_cons_methodized_and_configured(port_cons_records):
-    """The trellis that elaborate_trellis, methodize_trellis and
-    configure_trellis answer, in that order, for `port_cons_records`."""
+def port_cons_bound_by_the_verbs(port_cons_records):
+    """The port-cons trellis after the three layering steps."""
     trellis = elaborate_trellis(port_cons_records)
-    for verb in (methodize_trellis, configure_trellis):
+    for verb in TRELLIS_VERBS:
         trellis = verb(trellis, port_cons_records)
     return trellis
 
@@ -413,16 +414,14 @@ def list_valued_registry(tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def other_selection(tmp_path_factory, two_nodes_trellis):
+def other_selection(two_nodes_registry, two_nodes_trellis):
     """The syntactic trellis of the small registry naming methods.other.bl, and
     the trellis that specify_trellis answers for it from the small trellis."""
     spec = ADDED_REGISTRY_FILES["spec.yml"].replace(
         "stages/two_nodes/methods.bl", "stages/two_nodes/methods.other.bl"
     )
-    folder = write_registry(
-        tmp_path_factory.mktemp("switched"), {**ADDED_REGISTRY_FILES, "spec.yml": spec}
-    )
-    switched = load_recipe(folder, "spec.yml")
+    file = (two_nodes_registry / "spec.yml").resolve()
+    switched = load_recipe(two_nodes_registry, "spec.yml", {str(file): spec})
     return switched, specify_trellis(switched, two_nodes_trellis)
 
 
@@ -483,22 +482,21 @@ def test_the_bound_adjuster_holds_the_values_of_the_calibration_file(durables_st
     }
 
 
-@pytest.mark.parametrize(
-    ("before", "after"),
-    [
-        pytest.param(
-            "specified", "recalibrated", id="calibrate_trellis-and-the-bequest-declares-no-beta"
-        ),
-        pytest.param(
-            "recalibrated", "reconfigured", id="configure_trellis-and-the-bequest-has-no-settings"
-        ),
-    ],
-)
+def changed_bindings(before, after, kind):
+    """The positions whose latest bindings of `kind` differ."""
+    return [
+        (new.h, new.key)
+        for old, new in zip(positions(before), positions(after), strict=True)
+        if getattr(old.stage.bindings, kind) != getattr(new.stage.bindings, kind)
+    ]
+
+
+@pytest.mark.parametrize("kind", ["calibration", "settings"])
 def test_a_fill_of_beta_and_n_a_binds_again_every_stage_occurrence_but_the_bequest(
-    refilled_durables, before, after
+    refilled_durables, kind
 ):
-    changed = changed_positions(refilled_durables[before], refilled_durables[after])
-    assert changed == [
+    before, after = refilled_durables
+    assert changed_bindings(before, after, kind) == [
         (h, key) for h in range(PERIODS) for key in ("keeper_cons", "adjuster_cons")
     ]
 
@@ -506,21 +504,22 @@ def test_a_fill_of_beta_and_n_a_binds_again_every_stage_occurrence_but_the_beque
 def test_a_fill_keeps_the_graphs_and_the_definitions_of_every_stage_occurrence(
     refilled_durables,
 ):
-    specified, reconfigured = refilled_durables["specified"], refilled_durables["reconfigured"]
-    # The fill binds the keeper and the adjuster again, so that the
-    # comparison below is about new versions.
+    specified, reconfigured = refilled_durables
     assert changed_positions(specified, reconfigured) == [
-        (h, key) for h in range(PERIODS) for key in ("keeper_cons", "adjuster_cons")
+        (place.h, place.key) for place in positions(specified)
     ]
     for (_, _, _, old), (_, _, _, new) in zip(positions(specified), positions(reconfigured)):
-        assert differing_graph_triples(old, new) == [] and old.definitions == new.definitions
+        assert (
+            differing_graph_triples(old.settingized, new.settingized) == []
+            and old.definitions == new.definitions
+        )
 
 
 def test_a_fill_changes_the_parameter_values_of_a_kernel_and_neither_its_code_nor_a_compiled_one(
     cut_durables, durables_steps
 ):
     specified = durables_steps["specified"]
-    adjuster = specified["periods"][0]["stages"]["adjuster_cons"]
+    adjuster = specified["periods"][0]["stages"]["adjuster_cons"].settingized
     aggregation = kernel_of(adjuster, "cntn_to_dcsn:Aggregation").func.compiled
     values = kernel_of(adjuster, "cntn_to_dcsn:Aggregation").parameter_values
     # the arguments of the kernel: the inputs of its block's header, V[>] =
@@ -531,10 +530,10 @@ def test_a_fill_changes_the_parameter_values_of_a_kernel_and_neither_its_code_no
     before = float(aggregation(*point, *values)[0])
     fill = {"calibration": {"β": 0.93}, "settings": {"n_a": 500}}
     syntactic = load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE, fill=fill)
-    refilled = configure_trellis(calibrate_trellis(specified, syntactic), syntactic)
+    refilled = respecify_trellis(specified, durables_steps["syntactic"], syntactic)
     assert float(aggregation(*point, *values)[0]) == before
     changed = kernel_of(
-        refilled["periods"][0]["stages"]["adjuster_cons"], "cntn_to_dcsn:Aggregation"
+        refilled["periods"][0]["stages"]["adjuster_cons"].settingized, "cntn_to_dcsn:Aggregation"
     )
     assert changed.python == kernel_of(adjuster, "cntn_to_dcsn:Aggregation").python
     after = float(aggregation(*point, *changed.parameter_values)[0])
@@ -554,10 +553,12 @@ def test_a_fill_binds_again_only_the_stage_occurrences_that_declare_the_paramete
     cut_durables, durables_steps, fill, bound
 ):
     specified = durables_steps["specified"]
-    filled = calibrate_trellis(
-        specified, load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE, fill=fill)
+    filled = respecify_trellis(
+        specified,
+        durables_steps["syntactic"],
+        load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE, fill=fill),
     )
-    assert changed_positions(specified, filled) == bound
+    assert changed_bindings(specified, filled, "calibration") == bound
 
 
 def test_the_adjuster_takes_vfi_at_its_decision_builder_and_keeps_egm_at_its_policy(
@@ -593,7 +594,7 @@ def test_the_adjuster_made_anew_with_vfi_is_specified_with_its_earlier_calibrati
     pairs = zip(durables_with_vfi["periods"], durables_steps["specified"]["periods"])
     for period, earlier in pairs:
         adjuster = period["stages"]["adjuster_cons"]
-        assert repr(adjuster) == "ElaboratedStage('adjuster_cons', specified)"
+        assert repr(adjuster) == "Stage('adjuster_cons', settingized)"
         assert dict(adjuster.bindings.calibration) == dict(
             earlier["stages"]["adjuster_cons"].bindings.calibration
         )
@@ -607,25 +608,30 @@ def test_assemble_trellis_of_the_recipe_with_vfi_holds_the_methods_bindings_and_
     for (_, _, _, made), (_, _, _, again) in pairs:
         assert tuple(made.methods.items()) == tuple(again.methods.items())
         assert made.bindings == again.bindings
-        assert differing_graph_triples(made, again) == []
+        assert differing_graph_triples(made.settingized, again.settingized) == []
 
 
 def test_the_verbs_leave_the_trellis_that_they_bind_from_unchanged(
     cut_durables, durables_steps, refilled_durables, durables_with_vfi
 ):
     specified = durables_steps["specified"]
-    with_tau = calibrate_trellis(
-        specified, load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE, fill={"τ": 0.2})
+    with_tau = respecify_trellis(
+        specified,
+        durables_steps["syntactic"],
+        load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE, fill={"τ": 0.2}),
     )
-    with_theta = calibrate_trellis(
-        specified, load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE, fill={"θ": 2.0})
+    with_theta = respecify_trellis(
+        specified,
+        durables_steps["syntactic"],
+        load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE, fill={"θ": 2.0}),
     )
-    # Each of the four bindings gives new versions at the positions of the
-    # stages that it concerns, so that the comparison below is about verbs
-    # that bound something.
-    assert changed_positions(specified, with_tau) == [(h, "adjuster_cons") for h in range(PERIODS)]
-    assert changed_positions(specified, with_theta) == [(0, "bequest")]
-    refilled = refilled_durables["reconfigured"]["periods"][0]["stages"]["adjuster_cons"]
+    # Each fill renews all occurrences. Only the stages declaring the
+    # filled parameter have different calibration bindings.
+    assert changed_bindings(specified, with_tau, "calibration") == [
+        (h, "adjuster_cons") for h in range(PERIODS)
+    ]
+    assert changed_bindings(specified, with_theta, "calibration") == [(0, "bequest")]
+    refilled = refilled_durables[1]["periods"][0]["stages"]["adjuster_cons"]
     assert refilled.bindings.calibration["β"] == 0.93
     assert changed_positions(specified, durables_with_vfi) == [
         (h, "adjuster_cons") for h in range(PERIODS)
@@ -659,7 +665,7 @@ def test_periods_accreted_from_stages_bound_one_by_one_equal_those_of_the_assemb
         assert period["connectors"] == model["periods"][h]["connectors"]
         for key, by_hand in period["stages"].items():
             assembled = model["periods"][h]["stages"][key]
-            assert differing_graph_triples(by_hand, assembled) == []
+            assert differing_graph_triples(by_hand.settingized, assembled.settingized) == []
             assert without_addresses(by_hand.definitions) == without_addresses(
                 assembled.definitions
             )
@@ -701,45 +707,43 @@ def test_specify_trellis_copies_each_stage_occurrence_once_and_the_verbs_three_t
 
 
 @pytest.mark.parametrize(
-    ("case", "previous", "bound"),
+    ("case", "count"),
     [
-        pytest.param("durables-given-again", "durables", [], id="durables-given-again"),
-        pytest.param(
-            "retirement-choice-given-again",
-            "retirement-choice",
-            [],
-            id="retirement-choice-given-again",
-        ),
-        pytest.param(
-            "benhabib-2019-given-again", "benhabib-2019", [], id="benhabib-2019-given-again"
-        ),
-        pytest.param(
-            "durables-refilled",
-            "durables",
-            [(h, key) for h in range(PERIODS) for key in ("keeper_cons", "adjuster_cons")],
-            id="durables-fill-of-beta-and-n_a",
-        ),
-        pytest.param(
-            "durables-with-vfi",
-            "durables",
-            [(h, "adjuster_cons") for h in range(PERIODS)],
-            id="durables-recipe-with-vfi",
-        ),
+        ("durables-given-again", 0),
+        ("retirement-choice-given-again", 0),
+        ("benhabib-2019-given-again", 0),
+        ("durables-refilled", 0),
+        ("durables-with-vfi", 1),
     ],
 )
-def test_specify_trellis_with_a_previous_trellis_binds_anew_only_the_changed_records(
-    both_routes, case, previous, bound
+def test_specify_trellis_reuses_each_unchanged_construction_of_the_previous_trellis(
+    both_routes, syntactic_cases, case, count, monkeypatch
 ):
-    assert changed_positions(both_routes(previous)[0], both_routes(case)[0]) == bound
+    syntactic, previous_case = syntactic_cases[case]
+    previous = both_routes(previous_case)[0]
+    expected = specify_trellis(syntactic)
+    constructions = []
+    construct = trellis_module.construct_stage
+
+    def counted(text, origin, additions=()):
+        constructions.append((text, additions))
+        return construct(text, origin, additions)
+
+    monkeypatch.setattr(trellis_module, "construct_stage", counted)
+    assert specify_trellis(syntactic, previous) == expected
+    assert len(constructions) == count
+    assert all(additions for _, additions in constructions)
 
 
 def test_assemble_trellis_answers_specify_trellis_of_its_recipe_with_one_copy_of_each_occurrence(
     cut_durables, both_routes, monkeypatch
 ):
     specified = both_routes("durables")[0]
-    copies, copy = [], trellis_module.copy_native
+    copies, copy = [], trellis_module.copy_levels
     monkeypatch.setattr(
-        trellis_module, "copy_native", lambda stage: copies.append(stage.name) or copy(stage)
+        trellis_module,
+        "copy_levels",
+        lambda levels: copies.append(levels["declared"].name) or copy(levels),
     )
     assembled = assemble_trellis(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE)
     assert assembled == specified and len(copies) == TWO_STAGE_OCCURRENCES
@@ -793,13 +797,13 @@ def test_specify_trellis_raises_the_refusal_of_the_verbs_naming_the_occurrence_a
 
 @pytest.mark.parametrize(
     "kinds",
-    [("methods", "settings"), ("settings", "methods")],
-    ids=["methods-then-settings", "settings-then-methods"],
+    [("calibration", "methods", "settings"), ("settings", "methods", "calibration")],
+    ids=["in-layer-order", "in-reverse-order"],
 )
 def test_specify_trellis_binds_the_kinds_it_is_given_in_the_order_of_the_verbs(
-    port_cons_records, port_cons_methodized_and_configured, kinds
+    port_cons_records, port_cons_bound_by_the_verbs, kinds
 ):
-    expected = port_cons_methodized_and_configured
+    expected = port_cons_bound_by_the_verbs
     assert specify_trellis(port_cons_records, kinds=kinds) == expected
 
 
@@ -808,6 +812,161 @@ def test_specify_trellis_refuses_a_kind_that_is_none_of_calibration_methods_and_
 ):
     with pytest.raises(ValueError, match="one of calibration, methods, settings"):
         specify_trellis(port_cons_records, kinds=("methods", "solution"))
+
+
+def with_grid_size(syntactic, value):
+    # `n_a` at `value` in the records of the adjuster and in no other record,
+    # so that the keeper takes the setting from its period
+    def settings(key, record):
+        held = {name: number for name, number in record["settings"].items() if name != "n_a"}
+        return {**held, "n_a": value} if key == "adjuster_cons" else held
+
+    periods = [
+        {
+            **period,
+            "stages": {
+                key: {**record, "settings": settings(key, record)}
+                for key, record in period["stages"].items()
+            },
+        }
+        for period in syntactic["periods"]
+    ]
+    return {**syntactic, "periods": periods}
+
+
+def test_respecify_trellis_binds_anew_a_stage_whose_period_supplies_another_setting(cut_durables):
+    recipe = load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE)
+    before, after = with_grid_size(recipe, 300), with_grid_size(recipe, 250)
+    again = respecify_trellis(specify_trellis(before), before, after)
+    assert again["periods"][1]["stages"]["keeper_cons"].settings["n_a"].value == 250
+    anew = specify_trellis(after)
+    assert all(a.stage == b.stage for a, b in zip(positions(again), positions(anew)))
+
+
+@pytest.mark.parametrize(
+    ("kind", "stage_text", "methods_text"),
+    [
+        ("calibration", "@stage: shared\nx : {domain}\n", "@methods: shared\n"),
+        ("settings", "@stage: shared\n", "@methods: shared\nx : {domain}\n"),
+    ],
+    ids=["calibration", "settings"],
+)
+@pytest.mark.parametrize(
+    ("domain", "original", "replacement"),
+    [
+        pytest.param("ℝ", 1, 1.0, id="integer-to-float"),
+        pytest.param("ℝ", 0.0, -0.0, id="signed-zero"),
+        pytest.param("ℝ × ℝ", [1, 0.0], [1.0, -0.0], id="pair"),
+    ],
+)
+def test_respecify_preserves_the_representation_of_a_period_supplied_value(
+    kind, stage_text, methods_text, domain, original, replacement
+):
+    receiver = {
+        "stage": {"origin": "shared.bl", "text": stage_text.format(domain=domain)},
+        "calibration": {},
+        "methods": [{"origin": "methods.bl", "text": methods_text.format(domain=domain)}],
+        "settings": {},
+    }
+    supplier = {**receiver, kind: {kind: {"x": original}}}
+    before = {
+        "periods": [{"stages": {"receiver": receiver, "supplier": supplier}, "connectors": []}],
+        "inter_connectors": [],
+    }
+    after = deepcopy(before)
+    after["periods"][0]["stages"]["supplier"][kind][kind]["x"] = replacement
+    specified = specify_trellis(before)
+    updated = respecify_trellis(specified, before, after)["periods"][0]["stages"]["receiver"]
+    fresh = specify_trellis(after)["periods"][0]["stages"]["receiver"]
+    bound = as_plain_containers(getattr(updated.bindings, kind)["x"])
+    newly_bound = as_plain_containers(getattr(fresh.bindings, kind)["x"])
+    assert repr(bound) == repr(replacement) == repr(newly_bound)
+    assert updated.provenance["sources"][kind] == fresh.provenance["sources"][kind]
+
+
+@pytest.fixture(scope="module")
+def shared_indexed_sources():
+    """A period sharing an indexed parameter and an indexed setting."""
+    receiver = {
+        "stage": {"origin": "shared.bl", "text": "@stage: shared\nr : {0, 1} ⊂ ℤ → ℝ\n"},
+        "calibration": {},
+        "methods": [{"origin": "methods.bl", "text": "@methods: shared\nn : {0, 1} ⊂ ℤ → ℝ\n"}],
+        "settings": {},
+    }
+    supplier = {**receiver, "calibration": {"r": {0: 2, 1: 3}}, "settings": {"n": {0: 4, 1: 5}}}
+    recipe = {
+        "periods": [{"stages": {"receiver": receiver, "supplier": supplier}, "connectors": []}],
+        "inter_connectors": [],
+    }
+    return recipe, specify_trellis(recipe)
+
+
+def test_respecify_trellis_preserves_the_key_order_of_a_period_supplied_setting(
+    shared_indexed_sources,
+):
+    before, specified = shared_indexed_sources
+    after = deepcopy(before)
+    after["periods"][0]["stages"]["supplier"]["settings"]["n"] = {1: 5, 0: 4}
+    updated = respecify_trellis(specified, before, after)
+    fresh = specify_trellis(after)
+    for key in ("receiver", "supplier"):
+        held = updated["periods"][0]["stages"][key]
+        expected = fresh["periods"][0]["stages"][key]
+        assert tuple(held.settings["n"].value.items()) == ((1, 5), (0, 4))
+        assert tuple(held.settings["n"].value.items()) == tuple(
+            expected.settings["n"].value.items()
+        )
+
+
+def test_respecify_trellis_keeps_a_stage_with_the_same_indexed_inputs_after_a_label_edit(
+    shared_indexed_sources,
+):
+    before, specified = shared_indexed_sources
+    after = deepcopy(before)
+    after["periods"][0]["stages"]["supplier"]["label"] = "new label"
+    updated = respecify_trellis(specified, before, after)
+    receiver = updated["periods"][0]["stages"]["receiver"]
+    assert receiver.par["r"].value == (2, 3)
+    assert receiver is specified["periods"][0]["stages"]["receiver"]
+
+
+def test_respecify_trellis_keeps_the_receiver_of_a_reordered_shared_indexed_parameter(
+    shared_indexed_sources,
+):
+    before, specified = shared_indexed_sources
+    after = deepcopy(before)
+    after["periods"][0]["stages"]["supplier"]["calibration"]["r"] = {1: 3, 0: 2}
+    receiver = respecify_trellis(specified, before, after)["periods"][0]["stages"]["receiver"]
+    assert receiver is specified["periods"][0]["stages"]["receiver"]
+    assert receiver.par["r"].value == (2, 3)
+
+
+def test_changed_positions_lists_the_receiver_and_the_supplier_of_a_reordered_shared_setting(
+    shared_indexed_sources,
+):
+    before, specified = shared_indexed_sources
+    after = deepcopy(before)
+    after["periods"][0]["stages"]["supplier"]["settings"]["n"] = {1: 5, 0: 4}
+    updated = respecify_trellis(specified, before, after)
+    assert changed_positions(specified, updated) == [(0, "receiver"), (0, "supplier")]
+
+
+def test_respecify_trellis_after_a_fill_constructs_no_text_again(cut_durables, monkeypatch):
+    before = load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE)
+    model = specify_trellis(before)
+    fill = {"calibration": {"β": 0.93}}
+    filled = load_recipe(cut_durables, DURABLES_RECIPE_WITHOUT_TENURE, fill=fill)
+    constructed = []
+    construct = trellis_module.construct_stage
+
+    def counted(text, origin, additions=()):
+        constructed.append(origin)
+        return construct(text, origin, additions)
+
+    monkeypatch.setattr(trellis_module, "construct_stage", counted)
+    again = respecify_trellis(model, before, filled)
+    assert again["periods"][0]["stages"]["keeper_cons"].par["β"].value == 0.93
+    assert constructed == []
 
 
 # the two edits of the recipe of the portfolio-consumption application, by
@@ -822,6 +981,38 @@ EDITS = {
 def test_respecify_trellis_answers_byte_for_byte_what_specify_trellis_answers(respecified, edit):
     syntactic, again = respecified(edit)
     assert pickled(again) == pickled(specify_trellis(syntactic))
+
+
+# the rewritings of a value that the supplier of `shared_indexed_sources`
+# shares, by id: the layer, the name, the value before and the value after
+REWRITINGS = {
+    "list-to-mapping-in-index-order": ("calibration", "r", [2, 3], {0: 2, 1: 3}),
+    "list-to-mapping-in-another-order": ("calibration", "r", [2, 3], {1: 3, 0: 2}),
+    "mapping-reordered": ("calibration", "r", {0: 2, 1: 3}, {1: 3, 0: 2}),
+    "integer-to-float": ("calibration", "r", [1, 3], [1.0, 3]),
+    "setting-reordered": ("settings", "n", {0: 4, 1: 5}, {1: 5, 0: 4}),
+}
+
+
+@pytest.mark.parametrize(
+    ("kind", "name", "written", "rewritten"), list(REWRITINGS.values()), ids=list(REWRITINGS)
+)
+def test_respecify_trellis_equals_specify_trellis_for_each_rewriting_of_a_shared_value(
+    shared_indexed_sources, kind, name, written, rewritten
+):
+    recipe, _ = shared_indexed_sources
+    before, after = deepcopy(recipe), deepcopy(recipe)
+    before["periods"][0]["stages"]["supplier"][kind][name] = written
+    after["periods"][0]["stages"]["supplier"][kind][name] = rewritten
+    again = respecify_trellis(specify_trellis(before), before, after)
+    fresh = specify_trellis(after)
+    assert again == fresh
+    held = [(p.key, written_bindings(latest_level(p.stage))) for p in positions(again)]
+    made = [(p.key, written_bindings(latest_level(p.stage))) for p in positions(fresh)]
+    assert repr(held) == repr(made)
+    assert [latest_level(p.stage).provenance for p in positions(again)] == [
+        latest_level(p.stage).provenance for p in positions(fresh)
+    ]
 
 
 @pytest.mark.parametrize(("edit", "key"), list(EDITS.values()), ids=list(EDITS))
@@ -860,7 +1051,10 @@ def test_respecify_trellis_refuses_a_changed_methods_file_as_specify_trellis_ref
         whole.value.__notes__,
     )
     occurrences = ", ".join(f"periods[{h}].stages['cons']" for h in range(len(before["periods"])))
-    assert alone.value.__notes__ == ["Affected stage occurrences: " + occurrences]
+    assert alone.value.__notes__ == [
+        "Affected stage occurrences: " + occurrences,
+        "Binding kind: methods",
+    ]
 
 
 def test_respecify_trellis_refuses_two_syntactic_trellises_that_differ_in_a_connector(
@@ -878,9 +1072,9 @@ def test_respecify_trellis_refuses_a_trellis_bound_under_other_kinds_than_it_is_
     port_cons_recipe,
 ):
     before, _ = port_cons_recipe
-    methods_and_settings = specify_trellis(before, kinds=("methods", "settings"))
+    methodized = specify_trellis(before, kinds=("calibration", "methods"))
     with pytest.raises(FactoryError) as refused:
-        respecify_trellis(methods_and_settings, before, edited(before, with_cons_settings_changed))
+        respecify_trellis(methodized, before, edited(before, with_cons_settings_changed))
     assert (refused.value.rule, refused.value.address) == (
         "record-shape",
         "periods[0].stages['port']",
@@ -890,7 +1084,7 @@ def test_respecify_trellis_refuses_a_trellis_bound_under_other_kinds_than_it_is_
 def test_configure_trellis_specifies_each_position_with_the_settings_of_its_record(small_steps):
     specified = small_steps["specified"]
     assert [repr(stage) for _, _, _, stage in positions(specified)] == [
-        "ElaboratedStage('two_nodes', specified)"
+        "Stage('two_nodes', settingized)"
     ] * 3
     assert dict(specified["periods"][0]["stages"]["two_nodes"].bindings.settings) == {"n_k": 10}
 
@@ -904,13 +1098,6 @@ def test_the_specified_version_records_the_ordered_sources_of_its_calibration(sm
         "calibration/terminal",
         "terminal",
     ]
-
-
-def test_configure_trellis_binds_the_settings_of_an_elaborated_trellis_with_no_calibration(
-    two_nodes_recipe, small_steps
-):
-    alone = configure_trellis(small_steps["elaborated"], two_nodes_recipe)
-    assert dict(alone["periods"][0]["stages"]["two_nodes"].bindings.settings) == {"n_k": 10}
 
 
 def test_a_verb_places_a_new_object_at_a_position_that_it_does_not_bind(
@@ -965,15 +1152,20 @@ def test_a_verb_refuses_a_first_argument_that_holds_records(two_nodes_recipe):
 
 
 def test_a_version_bound_from_a_fill_records_which_of_its_slots_are_bound(
-    two_nodes_registry, two_nodes_trellis
+    two_nodes_registry, two_nodes_recipe, two_nodes_trellis
 ):
-    filled = load_recipe(two_nodes_registry, "spec.yml", fill={"β": 0.9})
-    recalibrated = calibrate_trellis(two_nodes_trellis, filled)
-    lists = recalibrated["periods"][1]["stages"]["two_nodes"].provenance["source_lists"]
+    filled = load_recipe(two_nodes_registry, "spec.yml", terminal={"β": 0.9})
+    recalibrated = respecify_trellis(two_nodes_trellis, two_nodes_recipe, filled)
+    lists = recalibrated["periods"][0]["stages"]["two_nodes"].provenance["source_lists"]
     assert [
         (entry.get("source", entry.get("slot")), entry.get("bound"))
         for entry in lists["calibration"]
-    ] == [("calibration/main", None), ("fill", True)]
+    ] == [
+        ("calibration/main", None),
+        ("fill", False),
+        ("calibration/terminal", None),
+        ("terminal", True),
+    ]
     assert [entry["bound"] for entry in lists["settings"] if "slot" in entry] == [False]
 
 
@@ -988,18 +1180,22 @@ def test_a_list_valued_parameter_is_bound_again_only_when_a_fill_changes_its_ent
 ):
     directory, model = list_valued_registry
     same = load_recipe(directory, "spec.yml", fill={"w": [1.0, 2.0]})
-    assert changed_positions(model, calibrate_trellis(model, same)) == []
+    before = load_recipe(directory, "spec.yml")
+    assert changed_bindings(model, respecify_trellis(model, before, same), "calibration") == []
     other = load_recipe(directory, "spec.yml", fill={"w": [1.0, 3.0]})
-    assert len(changed_positions(model, calibrate_trellis(model, other))) == 3
+    assert (
+        len(changed_bindings(model, respecify_trellis(model, before, other), "calibration")) == 3
+    )
 
 
-def test_methodize_trellis_refuses_other_methods_files_and_accepts_the_occurrence_made_with_them(
-    two_nodes_trellis, other_selection
+def test_methodize_trellis_reads_the_selected_file_and_accepts_the_same_source_again(
+    small_steps, other_selection
 ):
     switched, rebuilt = other_selection
-    with pytest.raises(FactoryError) as refused:
-        methodize_trellis(two_nodes_trellis, switched)
-    assert refused.value.rule == "record-shape" and "other additions" in refused.value.message
+    methodized = methodize_trellis(small_steps["calibrated"], switched)
+    assert [place.stage.methods["cntn_to_dcsn"].handler for place in positions(methodized)] == [
+        "test:other"
+    ] * 3
     assert changed_positions(rebuilt, methodize_trellis(rebuilt, switched)) == []
 
 
@@ -1008,8 +1204,8 @@ def test_an_occurrence_made_anew_with_another_methods_file_differs_only_in_its_h
 ):
     _, rebuilt = other_selection
     for (_, _, _, old), (_, _, _, new) in zip(positions(two_nodes_trellis), positions(rebuilt)):
-        assert repr(new) == "ElaboratedStage('two_nodes', specified)"
-        assert differing_graph_triples(old, new) == []
+        assert repr(new) == "Stage('two_nodes', settingized)"
+        assert differing_graph_triples(old.settingized, new.settingized) == []
         assert dict(new.bindings.calibration) == dict(old.bindings.calibration)
         assert dict(new.bindings.settings) == dict(old.bindings.settings)
         handlers = (old.methods["cntn_to_dcsn"].handler, new.methods["cntn_to_dcsn"].handler)
@@ -1017,11 +1213,22 @@ def test_an_occurrence_made_anew_with_another_methods_file_differs_only_in_its_h
         assert dict(new.provenance["position"]) == dict(old.provenance["position"])
 
 
-def test_specify_trellis_given_again_the_trellis_made_with_another_methods_file_binds_nothing(
+def test_specify_trellis_reuses_the_construction_of_the_changed_methods_file(
     other_selection,
+    monkeypatch,
 ):
     switched, rebuilt = other_selection
-    assert changed_positions(rebuilt, specify_trellis(switched, rebuilt)) == []
+    without_previous = specify_trellis(switched)
+    constructions = []
+    construct = trellis_module.construct_stage
+
+    def counted(*args, **kwargs):
+        constructions.append(args[1])
+        return construct(*args, **kwargs)
+
+    monkeypatch.setattr(trellis_module, "construct_stage", counted)
+    assert specify_trellis(switched, rebuilt) == without_previous
+    assert constructions == []
 
 
 @pytest.mark.parametrize(
@@ -1068,8 +1275,8 @@ def test_each_position_that_a_trellis_verb_binds_equals_the_operator_applied_the
     trellis = trellis_before(syntactic, kind)
     bound = trellis_verb(trellis, syntactic)
     for h, key, _, stage in positions(trellis):
-        alone = operator(stage, records[h, key][kind])
-        held = bound["periods"][h]["stages"][key]
+        alone = operator(latest_level(stage), records[h, key][kind])
+        held = latest_level(bound["periods"][h]["stages"][key])
         written = (printed_provenance_and_bindings(held), printed_provenance_and_bindings(alone))
         assert held == alone and written[0] == written[1], (kind, h)
 
@@ -1079,7 +1286,9 @@ def test_each_stage_occurrence_bound_by_the_trellis_verbs_holds_builders_of_its_
     counted_verbs, variant
 ):
     specified = counted_verbs(variant, variant)["specified"]
-    builders = {id(stored(stage, "_builders")) for _, _, _, stage in positions(specified)}
+    builders = {
+        id(stored(stage.settingized, "_builders")) for _, _, _, stage in positions(specified)
+    }
     assert len(builders) == 3
 
 
@@ -1106,9 +1315,8 @@ def test_binding_a_stage_object_placed_at_two_positions_keeps_what_its_math_retu
         ],
         "inter_connectors": [{}],
     }
-    # the occurrence as the record constructs it, its methods file read and
-    # nothing bound
-    stage = elaborate_stage({**first, "calibration": {}, "settings": {}})
+    # Both positions hold the same Stage before calibration.
+    stage = elaborate_trellis(small)["periods"][0]["stages"]["two_nodes"]
     denotation = stage.math
     held = {
         "periods": [{"stages": {"two_nodes": stage}, "connectors": []}] * 2,
@@ -1151,8 +1359,22 @@ def test_a_verb_reads_each_record_at_its_position_whatever_the_order_of_the_keys
     ]
 
 
-def test_shared_trellises_receive_their_own_supplied_continuation(perfect_foresight_explicit):
-    stage = perfect_foresight_explicit.bind(PERFECT_FORESIGHT_CALIBRATION).bind({})
+@pytest.fixture(scope="module")
+def perfect_foresight_stage():
+    """The settingized perfect-foresight Stage with its explicit policy."""
+    stage = Stage(
+        {
+            "stage": {"text": PERFECT_FORESIGHT, "origin": PERFECT_FORESIGHT_ORIGIN},
+            "calibration": PERFECT_FORESIGHT_CALIBRATION,
+            "methods": [{"text": EXPLICIT_POLICY, "origin": "explicit_policy.bl"}],
+            "settings": {},
+        }
+    )
+    return stage.bind({})
+
+
+def test_shared_trellises_receive_their_own_supplied_continuation(perfect_foresight_stage):
+    stage = perfect_foresight_stage
     base = accrete({"periods": [], "inter_connectors": []}, {"stages": {"cons": stage}})
     position = (0, "cons", stage.cntn["V"].func)
     second = accrete(base, {"stages": {"cons": stage}})
@@ -1165,9 +1387,9 @@ def test_shared_trellises_receive_their_own_supplied_continuation(perfect_foresi
 
 
 def test_discard_selects_one_occurrence_and_preserves_the_input_trellis(
-    perfect_foresight_explicit,
+    perfect_foresight_stage,
 ):
-    stage = perfect_foresight_explicit.bind(PERFECT_FORESIGHT_CALIBRATION).bind({})
+    stage = perfect_foresight_stage
     period = {"stages": {"cons": stage}}
     base = accrete(accrete({"periods": [], "inter_connectors": []}, period), period)
     value = stage.cntn["V"].func
@@ -1183,8 +1405,8 @@ def test_discard_selects_one_occurrence_and_preserves_the_input_trellis(
     assert original["periods"][0]["stages"]["cons"].cntn["V"].func(-2) == 2
 
 
-def test_a_trellis_revision_requires_new_attachments(perfect_foresight_explicit):
-    stage = perfect_foresight_explicit.bind(PERFECT_FORESIGHT_CALIBRATION).bind({})
+def test_a_trellis_revision_requires_new_attachments(perfect_foresight_stage):
+    stage = perfect_foresight_stage
     empty = {"periods": [], "inter_connectors": []}
     period = {"stages": {"cons": stage}}
     before = supply_trellis(accrete(empty, period), {(0, "cons", stage.cntn["V"].func): abs})
@@ -1210,8 +1432,8 @@ def test_a_call_with_nothing_supplied_at_a_trellis_position_names_supply_trellis
     )
 
 
-def test_an_occurrence_keeps_its_results_after_edits_to_the_trellis(perfect_foresight_explicit):
-    stage = perfect_foresight_explicit.bind(PERFECT_FORESIGHT_CALIBRATION).bind({})
+def test_an_occurrence_keeps_its_results_after_edits_to_the_trellis(perfect_foresight_stage):
+    stage = perfect_foresight_stage
     base = accrete({"periods": [], "inter_connectors": []}, {"stages": {"cons": stage}})
     sample = PopulationSample([2.0], ("first",), 0, (1.0,))
     matrix = TransitionMatrix(

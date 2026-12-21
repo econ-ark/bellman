@@ -11,7 +11,14 @@ from types import MappingProxyType
 import pytest
 from application_files import CORPUS, ROOT
 from stage_builders import stage_from_text
-from stage_texts import branching_text, changed, corpus_text, two_nodes_text_with_changes
+from stage_texts import (
+    GRID_STAGE,
+    KEPT_BOUND,
+    branching_text,
+    changed,
+    corpus_text,
+    two_nodes_text_with_changes,
+)
 from two_sets import REFUSAL_CATALOGUE_GROUP, one_row_by_default
 
 from bellman import refusal_catalogue
@@ -27,8 +34,9 @@ from bellman.refusals import (
     NotConstructed,
     TargetError,
 )
+from bellman.stage import Stage
 from bellman.stage.binding_verbs import configure
-from bellman.trellis import load_trellis, specify_trellis
+from bellman.trellis import load_trellis, methodize_trellis, specify_trellis
 
 # the tests of this module run in one process of a run with -n, which computes
 # the catalogue of refusals once for the tests that read it
@@ -1057,6 +1065,113 @@ def test_after_a_refused_configuration_a_file_without_a_value_is_refused_naming_
         None,
         None,
     )
+
+
+GRID_WITH_VALUEMAX = GRID_STAGE + "cntn_to_dcsn.method : !valuemax\n"
+GRID_WITH_JOINT_SHOCK = GRID_WITH_VALUEMAX + "(y,z) ~ N((0,0),((1,0),(0,1)))\n"
+
+
+@pytest.mark.parametrize(
+    ("stage_text", "grid_entry", "address", "phrase"),
+    [
+        pytest.param(
+            GRID_WITH_VALUEMAX,
+            "cntn_to_dcsn.grid : !Points(nodes=Γ_c)",
+            "cntn_to_dcsn",
+            "names 'Γ_c' as its points",
+            id="correspondence",
+        ),
+        pytest.param(
+            GRID_WITH_VALUEMAX,
+            "cntn_to_dcsn.grid : !Cartesian(m=(B, hi, n))",
+            "cntn_to_dcsn",
+            "names 'B'",
+            id="set-as-bound",
+        ),
+        pytest.param(
+            GRID_WITH_VALUEMAX + "r : ℝ\n",
+            "cntn_to_dcsn.grid : !Cartesian(m=r)",
+            "cntn_to_dcsn",
+            "names 'r'",
+            id="parameter-as-nodes",
+        ),
+        pytest.param(
+            GRID_WITH_VALUEMAX,
+            "cntn_to_dcsn.grid : !Points(nodes=c)",
+            "cntn_to_dcsn",
+            "names 'c' as its points",
+            id="header-field",
+        ),
+        pytest.param(
+            KEPT_BOUND.replace("[id=policy, (W[>])", "[id=policy, (W[>], L)"),
+            "policy.grid : !Cartesian(m=(L + Γ_c, hi, n))",
+            "policy",
+            "writes the expression L + Γ_c",
+            id="expression",
+        ),
+        pytest.param(
+            GRID_WITH_VALUEMAX + "y ~ N(0, 1)\n",
+            "cntn_to_dcsn.grid : !Cartesian(m=(y, hi, n))",
+            "cntn_to_dcsn",
+            "the factor m=(y, hi, n) of the grid names 'y'",
+            id="undrawn-shock",
+        ),
+        pytest.param(
+            GRID_WITH_JOINT_SHOCK,
+            "cntn_to_dcsn.grid : !Cartesian(m=y)",
+            "cntn_to_dcsn",
+            "the factor m=y of the grid names 'y'",
+            id="joint-shock-first",
+        ),
+        pytest.param(
+            GRID_WITH_JOINT_SHOCK,
+            "cntn_to_dcsn.grid : !Points(nodes=z)",
+            "cntn_to_dcsn",
+            "names 'z' as its points",
+            id="joint-shock-second",
+        ),
+    ],
+)
+def test_a_declared_grid_refuses_a_name_that_cannot_become_a_setting(
+    stage_text, grid_entry, address, phrase
+):
+    record = {
+        "stage": {"text": stage_text + grid_entry + "\n", "origin": "stage.bl"},
+        "calibration": {},
+        "methods": [],
+        "settings": {},
+    }
+    syntactic = {"periods": [{"stages": {"t": record}, "connectors": []}], "inter_connectors": []}
+    with pytest.raises(ConstructionError) as standalone:
+        Stage(record)
+    with pytest.raises(ConstructionError) as occurrence:
+        specify_trellis(syntactic, kinds=())
+    for refusal in (standalone.value, occurrence.value):
+        assert (refusal.rule, refusal.address) == ("grid-setting-declared", address)
+        assert phrase in refusal.message
+
+
+def test_an_empty_methods_step_requires_the_settings_named_by_the_declared_grid():
+    record = {
+        "stage": {"text": text_of(EXAMPLES["setting-outside-set"]), "origin": "t.bl"},
+        "calibration": {},
+        "methods": [],
+        "settings": {},
+    }
+    syntactic = {"periods": [{"stages": {"t": record}, "connectors": []}], "inter_connectors": []}
+    stage = Stage(record).bind({})
+    calibrated = specify_trellis(syntactic, None, ("calibration",))
+    with pytest.raises(ConstructionError) as standalone:
+        stage.bind([])
+    with pytest.raises(ConstructionError) as occurrence:
+        methodize_trellis(calibrated, syntactic)
+    for refusal in (standalone.value, occurrence.value):
+        assert (refusal.rule, refusal.address) == ("grid-setting-declared", "policy")
+        assert "the factor a=(a_min, a_max, n_a) of the grid names 'a_min'" in refusal.message
+    assert occurrence.value.__notes__ == [
+        "Affected stage occurrences: periods[0].stages['t']",
+        "Binding kind: methods",
+    ]
 
 
 def test_a_trellis_record_whose_setting_lies_outside_its_set_is_refused_naming_its_key(

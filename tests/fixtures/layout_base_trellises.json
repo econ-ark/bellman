@@ -40,20 +40,20 @@
  },
  "packages/bellman/tests/copied_files/branching/examples/cagetti-denardi-2006/registry/spec.yml": {
   "*": "89bc0271382918502c447eab18a4abdf03d42d0765ec97d7caa44ecc63038efd",
-  "entrepreneur_ageing": "3dce3eb44423a590ec39545083aa4078347a1bde7c74e3f223c54944ebef9ff6",
-  "entrepreneur_death": "1222803bf1d3416487da494b90e1596e9015e1ef683ab9eab05255122d747e2f",
+  "entrepreneur_ageing": "fdb1e5528d3b60428ce84c5605b2d27a110b056c282af10816b83d7c73141799",
+  "entrepreneur_death": "2f4e402403225edad199b1163c00683ccd796e479a1d89c4b696bd103dcd3527",
   "old_choice": "50b853f858412bd8bf7c10b81cad90e9c19a9f0f280fea37290ad494d782306c",
-  "old_entrepreneur": "f33d12572f43deec24ba6ba5c61af95be58cb7bddb916312db99de7f171725ed",
-  "retiree": "912d13ed5b6a947c615f9ebbe1effe25b1186ff52c8caf2f988be8603ad3086e",
-  "retiree_death": "67d719965b7fae66dc96a9671b5f19afc2380db8a932d890abb51515193816a1",
+  "old_entrepreneur": "f9061fd31327b672279677a372fcfff287b40bed71d69397500c4d81021c585f",
+  "retiree": "56321d3574a2a23fa146fbf8bd233729bde3fca73d34163fb09032a40597c65e",
+  "retiree_death": "372c8a212fcabc12b7fb6bff01a4fe5194f2150811e14e079f2f65bbce4ad1d4",
   "terminal_old_entrepreneur": "7b754da67f07d1b6597cc7db9fe90235bb743a4b616fb1fa11eda0b7eb4d969c",
   "terminal_retiree": "1bc3812dc000b761a914766520fb70cc385c48fce102dd3d9c87baf1de6290d6",
   "terminal_worker": "df008e71ebae5568aed3e12034cd4b3b8d576b677ef8d72ecd713da6e8b30b8e",
   "terminal_young_entrepreneur": "9e206874c3f20efa7e48c192c77dd1356a0a5bfddf73c514cca36a2d6cd7236f",
-  "worker": "a1616f71b402ad577c34ff9b61bc817cee671e2d98858effdfc49d478be44483",
-  "worker_ageing": "e236048da10f4a91f7cd5f9cc90ed50a3d86a3f41dbe963558f8c649711ab2ff",
+  "worker": "a697512d1d7ebe656a14848c6abd61dc922674d764a16452c52eca13543b0c2d",
+  "worker_ageing": "d6290249a6607485199462ae1ac6addf6366d5dfbe715130fd2f283ac98ad53f",
   "young_choice": "1a6d77994dd54ac984ebe95738af4fb531b737ebe9d0ff436c0c749586d924bc",
-  "young_entrepreneur": "76522ce23840bd8c92c6933bb06b9043804e4400a87a483f8dc1e5569809e894"
+  "young_entrepreneur": "7fe230889cd69e45977da4ef872424c31731b11ae393872002ed614d185e7a09"
  },
  "packages/bellman/tests/copied_files/de-la-croix-pommeret-2021/spec.yml": {
   "*": "5ab5a540f2198d215d3e64fcbf9194c3f2b612c7ab4d39715cba85c6dd31e44e",

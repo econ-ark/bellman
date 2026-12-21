@@ -15,7 +15,7 @@ from bellman.stage.grains import graph_of
 from bellman.stage.input_requirements import check_input_values, continuation_inputs
 from bellman.stage.levels import layers_held
 from bellman.stage.objects import _address, refuse_supplied, supplied_object
-from bellman.stage.sources import LAYERS
+from bellman.stage.sources import LAYERS, TRELLIS_FUNCTIONS
 
 
 @dataclass(frozen=True, eq=False)
@@ -131,15 +131,20 @@ def carry_results(origin, target, trellis, checked, verb):
     `verb` is the operation called, which a refusal names."""
     held = origin._attachments
     if held:
-        check = held.get("check")
-        if check is not None and check not in checked:
-            change = check(trellis)
-            if change is not None:
-                refuse_supplied(origin, verb, f"Cannot reuse this run after a change to {change}.")
-            checked.add(check)
+        check_trellis_results(origin, trellis, checked, verb)
         target._attachments.update(record=held["record"], objects=held["objects"])
         if "discarded" in held:
             target._attachments["discarded"] = held["discarded"]
+
+
+def check_trellis_results(stage, trellis, checked, verb):
+    """Check a supplied run once against the current trellis occurrences."""
+    check = stage._attachments.get("check")
+    if check is not None and check not in checked:
+        change = check(trellis)
+        if change is not None:
+            refuse_supplied(stage, verb, f"Cannot reuse this run after a change to {change}.")
+        checked.add(check)
 
 
 def has_results(stage):
@@ -162,9 +167,10 @@ def require_same_run(stage, record, verb):
 def _require_bindings(stage, verb):
     """Refuse a stage that does not hold its three layers
     (`levels.layers_held`), naming each layer missing with the call that
-    binds it, in the order the layers are bound. A stage that holds its
-    settings takes no further layer by `bind`, so its sentence names
-    `MakeStage(record)`."""
+    binds it, in the order the layers are bound: `stage.bind`, and the
+    trellis function of the layer (`TRELLIS_FUNCTIONS`) for a level that
+    records a trellis position. A stage that holds its settings takes no
+    further layer by `bind`, so its sentence names `Stage(record)`."""
     held = layers_held(stage)
     missing = [layer for layer in LAYERS if layer not in held]
     if not missing:
@@ -178,9 +184,15 @@ def _require_bindings(stage, verb):
             stage,
             verb,
             f"{message} its {' and its '.join(missing)}, and no layer is bound after its "
-            "settings; write MakeStage(record), which binds the sources of a record in order.",
+            "settings; write Stage(record), which binds the sources of a record in order.",
         )
-    calls = [f"its {layer} (stage = stage.bind({layer}))" for layer in missing]
+    if stage.provenance.get("position") is not None:
+        calls = [
+            f"its {layer} (write {TRELLIS_FUNCTIONS[layer]}(trellis, syntactic))"
+            for layer in missing
+        ]
+    else:
+        calls = [f"its {layer} (stage = stage.bind({layer}))" for layer in missing]
     refuse_supplied(stage, verb, f"{message} {' and '.join(calls)}.")
 
 

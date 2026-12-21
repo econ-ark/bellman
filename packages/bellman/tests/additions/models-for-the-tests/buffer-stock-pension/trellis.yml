@@ -10,10 +10,10 @@ name: buffer_stock_pension
 periods:
   - stages:
       buffer_stock: {stage: stage/buffer_stock.bl, label: last_working,
-                     methods: [additions/pension.bl, additions/vfi.bl]}
+                     calibration: calibration.yml, methods: [additions/pension.bl, additions/vfi.bl]}
   - stages:
       buffer_stock: {stage: stage/buffer_stock.bl,
-                     methods: [additions/pension.bl, additions/egm.bl]}
+                     calibration: calibration.yml, methods: [additions/pension.bl, additions/egm.bl]}
     repeat: 5
 # Savings become next period's assets and the carried balance next period's
 # balance; the terminal boundary data V[>] of periods[0] is a function of (a, q).

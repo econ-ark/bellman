@@ -32,19 +32,30 @@ These actions edit the source in the editor. Check **Problems**, then save the f
 
 ## 4 Change parameter values and methods
 
-Open the stage as an occurrence of the recipe you intend to change. In **Inspector**, use the relevant tab to find the source for that occurrence.
+Open the stage at the occurrence you want to change in the selected recipe or trellis file. In **Inspector**, use the relevant tab to find the source for that occurrence.
 
 | Tab | What you can edit |
 |---|---|
 | **Parameters** | Enter a value in an editable row and press **Enter**. The source is a calibration file. The stage’s declaration gives the parameter’s allowed set. |
 | **Settings** | Enter a value of the kind the settings file expects and press **Enter**. For example, keep an integer setting as an integer. |
-| **Methods** | Where a YAML entry has a picker, choose a method from the choices admitted for that computation. Open the methods file in the editor to change options such as a grid. |
+| **Methods** | Choose a method from the list in the row for the [task](../wiki/task.md). Each editable row offers the methods the package admits at that task. Open the methods file in the editor to change options such as a grid. |
 
-Confirming a row writes its source file without pressing **Save** in the editor. Save or discard any unsaved edits to that file before using the row. If the tab names no source, open the recipe and use its **Recipe** tab or edit its text to attach the appropriate file. [Model directory layout](../Bellman-Sym/reference/model-directory-layout.md) · [Methodization](../Bellman-Sym/04-methodization.md)
+Workbench saves an accepted change in these rows immediately. Save or discard unsaved edits to the row’s file first. A change of methods file also requires the recipe, trellis file or period file containing the `methods` entry to have no unsaved edits. If a tab names no source, use the **Recipe** tab or edit the file that lists the stage’s sources. [Model directory layout](../Bellman-Sym/reference/model-directory-layout.md) · [Methodization](../Bellman-Sym/04-methodization.md)
 
-A `.bl` file whose first nonblank line is `@methods:` followed by the stage name is a [methods addition](../wiki/addition.md). Workbench opens it as text and lists additions kept beside their stage files in the **Recipe** tab’s methods choices. When the recipe selects an addition, the package reads it with the stage. The **Methods** tab displays any methods it binds as text. To change the addition, edit and save the file itself. Matsya’s **Build declaration** sends each addition the recipe selects with the recipe's other files.
+A `.bl` file whose first nonblank line is `@methods:` followed by the stage name is a [methods addition](../wiki/addition.md). Workbench opens it as text and lists additions kept beside their stage files in the **Recipe** tab’s methods choices. When the recipe selects an addition, the package reads it with the stage. Matsya’s **Build declaration** sends each addition the recipe selects with the recipe's other files.
 
-To trace an executable routine, follow the method's source link in **Methods** and check the handler named there. In a stage's graph, a gear marks a place with a bound method: press it to read the method, its grid, its settings and its handler, and follow the place's name to the entry in the methods file. The method file or addition gives the declaration you need to trace its implementation.
+A [solution method](../Bellman-Sym/04b-solution-methods.md) may require its own equations. Workbench can select another methods file for the same task by changing the `methods` entry in the recipe, trellis file or period file. Check every occurrence that uses the entry, since the entire new file applies to each one. Other choices change only a method word, as when `!pchip` replaces `!Linear` and keeps its arguments, or add a missing method entry. A choice refused by **Methods** writes nothing. Look in **Problems** for the reason. [Bellman Workbench](../overview/07-workbench.md#2-the-two-panes) §2 gives the five cases.
+
+The stage `natural` of `applications/buffer-stock` has three methods files beside `natural.bl`, named `methods.argmax.bl`, `methods.euler_root.bl` and `methods.egm.bl`. The folder has four trellis files and no recipe, so there is no **Recipe** tab. Open a disposable copy of the folder in Workbench.
+
+1. In **Files**, choose `declaration/trellis.natural.baseline.yml`. Line 14 names the file for the endogenous grid method, `methods: stages/natural/methods.egm.bl`.
+2. Double-click the card `natural` in **Trellis** and open **Inspector → Methods**. The row `policy` shows `!egm`.
+3. Choose `!argmax` in that row. Workbench rewrites line 14 to `methods: stages/natural/methods.argmax.bl` and changes no other character of any file. The row then shows `!argmax`.
+4. Choose **Operator** from **Graph** and **Backward** from **Direction**, switch on **Operative builders** at the foot of the graph, and open the builder `policy` by its chevron. The builder now holds the operations of the line `optimality`, the maximization that `natural.bl` declares, in place of those of the endogenous grid method.
+
+Choosing `!euler_root` in the same row changes line 14 to `methods: stages/natural/methods.euler_root.bl`. Choosing `!egm` again restores the original trellis file. All three methods files remain unchanged. Workbench refuses `!explicit` because this method requires equations of its own and no methods file beside `natural.bl` gives `!explicit` at `policy`.
+
+To trace a program, follow the source link in **Methods** and check the handler named there. With **Operative builders** on, a gear marks a task with a method or grid. Press the gear to see the task’s entries, including any settings its handler names. Follow the task’s name to the entry in the methods file. **Details** also shows the handler’s arguments at the task where the handler is declared ([Inspect a model](03-inspect-a-model.md) §3).
 
 ## 5 Undo and save
 

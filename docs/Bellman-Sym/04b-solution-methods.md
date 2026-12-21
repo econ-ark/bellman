@@ -146,44 +146,6 @@ The stage file of the application declares only the abstract problem, the Bellma
 
 A stage's folder may hold several methods files, each with the equations of one method, and a recipe names the file that an occurrence of the stage takes ([Methodization](04-methodization.md) §6). One stage solved under two of its eligible methods tests the declared equations against each other, since both results approach the same solution as the numerical resources grow.
 
-### 3.1 The alternatives of a stage
-
-The methods files beside a stage file are the **alternatives** of the stage. A methods file belongs to the stage when it stands in the folder of the stage file and its first line names the stage, as `@methods: natural` does. The function `alternatives` reads the stage file and those files, and lists each solution method with the file that names it, the task at which the file names it, and whether the stage is eligible for the method. No list of the alternatives is written anywhere: each methods file already says which stage it adds to and which method it names.
-
-```python
-from bellman.stage import alternatives
-
-listed = alternatives("applications/buffer-stock/declaration/stages/natural/natural.bl")
-print(listed)
-print(listed.eligible)
-```
-
-```text
-Stage natural: alternatives by method
-
-!valuemax               no file                eligible      the stage file declares the maximization at `policy.optimality`
-!argmax      at policy  methods.argmax.bl      eligible      the stage file declares the maximization at `policy.optimality`
-!euler_root  at policy  methods.euler_root.bl  eligible      methods.euler_root.bl writes 1 line of the method in the block `policy`; the derivative lines stand at `cntn_to_dcsn.marginal`, `dcsn_to_arvl.marginal`
-!egm         at policy  methods.egm.bl         eligible      methods.egm.bl writes 3 lines of the method in the block `policy`; the derivative lines stand at `cntn_to_dcsn.marginal`, `dcsn_to_arvl.marginal`
-!explicit               no file                not eligible  no methods file beside the stage file names the method
-('!valuemax', '!argmax', '!euler_root', '!egm')
-```
-
-`listed["!egm"].files` holds the files that are bound for that method, and `listed.additions` the methods files of the folder that name no solution method, such as a file of handler entries. The folder of the stage `natural` holds none, so the listing prints no line for them. An alternative is judged on the stage file and its own file alone.
-
-The test is of the lines that the files write, since an entry binds without the equations of its method: `policy.method : !egm` binds with none of the three lines of §2.3, and `policy.method : !euler_root` binds with no Euler equation. The function binds nothing and refuses no file.
-
-**Table: the lines that make a stage eligible.** A row is one method or one pair of methods.
-
-| Method | The stage is eligible where |
-|---|---|
-| `!valuemax`, `!argmax` | A file declares a maximization, `c = argmax_{…}(…)` |
-| `!euler_root` | The block of the method holds lines, or the stage file writes the Euler equation, and a file holds a derivative line |
-| `!egm` | The block of the method holds lines, or the stage file writes the inverted Euler equation, a line `c[>] = …` that reads a derivative of a value, and a file holds a derivative line |
-| `!explicit` | The block of the method holds lines |
-
-The test is of the presence of the lines, not of their content: it does not derive the Euler equation from the declared maximization. It reads the files of one stage. The derivative that an Euler equation reads is the derivative of the continuation value, and the stage's own derivative lines state it where the stage is joined to itself, as the buffer-stock stage is. In a period of several stages the stage that follows states it, and the function does not follow the join.
-
 ## 4 The condition of the two methods that work from the Euler equation
 
 The equations of `!euler_root` and of `!egm` give the solution of the declared problem only under a condition, which the package names `euler-eligibility`:
@@ -220,5 +182,5 @@ An entry under a former name binds as its row does and stays as written, and its
 - **Admission.** A method typed at a task that its row does not admit is refused ([Methodization](04-methodization.md) §2). `!valuemax` stands at a whole builder, so an entry that types it at the Evaluation that closes a builder is refused.
 - **A block of formulas under an Euler-based method.** A block that defines every output by an expression and reads no value input is refused under `!egm` or `!euler_root`, and the refusal names `!explicit`.
 - **The condition.** `euler-eligibility` is listed and checked by nothing.
-- **Eligibility.** `alternatives` reports the methods for which a stage is eligible (§3.1), and no binding refuses an entry whose method's equations are not declared.
+- **Eligibility.** An entry `!egm` or `!euler_root` binds whether or not the equations of its method are declared. An entry `!explicit` is refused where no methods file writes the lines of its block ([`explicit-solution`](reference/refusals.md#explicit-solution)).
 - **No solution.** The package solves nothing. A handler computes a builder under its method ([Handlers](04a-handlers.md)).

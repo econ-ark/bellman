@@ -23,6 +23,7 @@ from two_sets import (  # noqa: E402, F401  (the hooks, found here by pytest)
 )
 from workbench_support import (  # noqa: E402, F401  (the fixtures, found here by pytest)
     browser,
+    buffer_stock_application,
     buffer_stock_folder,
     cache_folder,
     cagetti_folder,
@@ -35,6 +36,7 @@ from workbench_support import (  # noqa: E402, F401  (the fixtures, found here b
     durables_folder,
     entrepreneur_death,
     git_identity,
+    handler_settings_folder,
     lifecycle_folder,
     matsya_durables,
     matsya_stub,

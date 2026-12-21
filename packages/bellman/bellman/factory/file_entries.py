@@ -25,6 +25,7 @@ from bellman.factory.connections import (
     _connection_index,
     trellis_selection,
 )
+from bellman.factory.elaboration import at_latest_levels
 from bellman.factory.joins import _state_fields, unjoined_fields
 from bellman.factory.loading import _text_path, period_and_repeat
 from bellman.stage.sources import TagPreservingLoader
@@ -1044,6 +1045,7 @@ def connector_entry(trellis, writing, reading, texts=None, *, selection=None, re
     other stage keys; `text` is then the fully qualified spelling that was
     not written. An existing source key is never replaced by extension:
     `source-authored` names its mapping even when its target is unresolved."""
+    trellis = at_latest_levels(trellis)
     (h, key, field), (h2, key2, field2) = writing, reading
     if h2 not in (h, h - 1) or (h2 == h and key2 == key):
         return ConnectorEntry(None, None, (), None, "not-adjacent", None, None)

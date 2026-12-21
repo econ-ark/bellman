@@ -71,6 +71,7 @@ from typing import NamedTuple
 
 from filelock import FileLock, Timeout
 
+from bellman.factory.elaboration import latest_level
 from bellman.stage import graph_refusal
 from bellman.syntax.vocabulary import CONTINUATION, VALUE_ROLES, WRITTEN_MARK
 from bellman.trellis import entry_value, replace_entry
@@ -220,7 +221,8 @@ def _terminal_inputs(shown: trellis.TrellisShown) -> tuple[str, ...]:
         for component in route.components
     }
     inputs = []
-    for key, stage in periods[0]["stages"].items():
+    for key, occurrence in periods[0]["stages"].items():
+        stage = latest_level(occurrence)
         if graph_refusal(stage, "builders", "backward") is not None:
             continue
         for wire in stage.builder.bwd.signature().inputs:

@@ -844,10 +844,10 @@ class Bindings(Record):
 
 def binding_call(layer, settled=False):
     """The call that binds `layer` to a stage that lacks it, as a hint
-    writes it: `stage = stage.bind(<layer>)`, and `stage = MakeStage(record)`
+    writes it: `stage = stage.bind(<layer>)`, and `stage = Stage(record)`
     for a stage that is `settled`, one that holds its settings, since `bind`
     adds no layer after the settings."""
-    return "stage = MakeStage(record)" if settled else f"stage = stage.bind({layer})"
+    return "stage = Stage(record)" if settled else f"stage = stage.bind({layer})"
 
 
 def _calibration_lines(calibration, settled):
@@ -1330,6 +1330,8 @@ class Provenance(_ReadOnlyEntries):
     See `docs/Bellman-Sym/API/stage/01-the-stage.md` §2."""
 
     entries: object
+    # A single level placed by hand is bound before entering the trellis.
+    _single_in_trellis: bool = dataclasses.field(default=False, compare=False, repr=False)
 
     def __str__(self):
         if not self.entries:

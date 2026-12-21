@@ -64,6 +64,7 @@ from bellman.stage.levels import (
 from bellman.stage.places import typings, warn_of_former_names, warn_of_nested_handlers
 from bellman.stage.sources import (
     LAYERS,
+    TRELLIS_FUNCTIONS,
     layers_shown,
     load_calibration,
     load_settings,
@@ -79,6 +80,26 @@ from bellman.typing.sets import _interval_in_interval, endpoints
 from bellman.typing.typed_expressions import predicate_text
 
 # --- the layering call ---
+
+
+def refuse_trellis_step(stage):
+    """Name the trellis function for the next layer of a stored occurrence.
+    A level that takes no layer by `bind` (`_takes_no_layer`) is left to the
+    sentence with which `bind` refuses it."""
+    position = stage.provenance.get("position")
+    if position is None:
+        return
+    held = layers_held(stage)
+    if _takes_no_layer(stage, held):
+        return
+    due = next(layer for layer in LAYERS if layer not in held)
+    h, key = position["h"], position["key"]
+    raise ValueError(
+        f"stage {stage.name!r} stands at periods[{h}].stages[{key!r}] "
+        f"of a trellis, where bind takes no step; write {TRELLIS_FUNCTIONS[due]}(trellis, "
+        f"syntactic) to bind the {due} of an occurrence made from a record, or "
+        "copy.copy(stage) for a stage outside the trellis"
+    )
 
 
 def bind(stage, source, *, files=None):
@@ -111,6 +132,8 @@ def bind(stage, source, *, files=None):
             "bind requires an ElaboratedStage, the "
             "stage elaborate_stage and make_sem_ontology return"
         )
+    if stage.provenance._single_in_trellis:
+        refuse_trellis_step(stage)
     held = layers_held(stage)
     closed = _takes_no_layer(stage, held)
     if closed:
@@ -136,7 +159,7 @@ def bind(stage, source, *, files=None):
             raise ValueError(
                 f"stage {stage.name!r}: the settings come next, and the flat mapping holds the "
                 f"parameter{'s' if len(named) > 1 else ''} {', '.join(map(repr, named))}; write "
-                "the settings under a section `settings:`, or MakeStage(record) to bind other "
+                "the settings under a section `settings:`, or Stage(record) to bind other "
                 "parameter values"
             )
     return configured_version(stage, source, files=files)
@@ -167,12 +190,12 @@ def _takes_no_layer(stage, held):
     if not missing:
         return (
             f"stage {stage.name!r} holds its parameters, its methods and its settings, and "
-            "each layer is bound once; write MakeStage(record) to bind another source"
+            "each layer is bound once; write Stage(record) to bind another source"
         )
     if "settings" in held:
         return (
             f"stage {stage.name!r} holds its settings and lacks its {' and its '.join(missing)}; "
-            "no layer is bound after the settings; write MakeStage(record), which binds the "
+            "no layer is bound after the settings; write Stage(record), which binds the "
             "sources of a record in order"
         )
     return None
@@ -199,7 +222,7 @@ def _misplaced(stage, due, shown, held):
     if not later:
         return (
             f"stage {stage.name!r} holds its {kept[-1]}, and each layer is bound once; the "
-            f"{due} come next; write MakeStage(record) to bind another source"
+            f"{due} come next; write Stage(record) to bind another source"
         )
     if due == "methods":
         first = "stage.bind(methods) first, or stage.bind([]) where the stage has no methods file"
@@ -294,6 +317,16 @@ def methodize(stage, additions):
     warn_of_nested_handlers(fresh, resolved, unioned.spans)
     warn_of_former_names(fresh, resolved, unioned.spans)
     check_components(fresh)
+    return methodized_on(stage, fresh, read)
+
+
+def methodized_on(stage, fresh, read):
+    """The methods of the construction `fresh` with the bindings of `stage`."""
+    if not isinstance(stage, StageVersion):
+        raise TypeError(
+            "methodize requires an ElaboratedStage, the "
+            "stage elaborate_stage and make_sem_ontology return"
+        )
     bound = replace_stage(
         fresh,
         bindings=replace(
@@ -310,6 +343,11 @@ def methodize(stage, additions):
     if bound.bindings.settings is not None:
         _check_declared_settings(bound, bound.bindings.settings, ())
         check_bound_values(bound, bound.bindings.settings)
+    return replace_stage(bound, provenance=methods_provenance(stage, read))
+
+
+def methods_provenance(stage, read):
+    """The provenance of the methods read together with the stage file."""
     # the source is described as every binding source is, by its path or
     # origin and the digest of the loaded mapping, and the additions are
     # held with their texts, from which the tree is made again
@@ -324,7 +362,7 @@ def methodize(stage, additions):
             "additions": addition_records(read),
         }
     )
-    return replace_stage(bound, provenance=_provenance_record(provenance))
+    return _provenance_record(provenance)
 
 
 def configure(stage, settings_source: Union[str, Path, dict]):
@@ -377,6 +415,8 @@ def former_method(operator, module, owner):
 
     @functools.wraps(operator)
     def method(stage, *arguments, **named):
+        if stage.provenance._single_in_trellis:
+            refuse_trellis_step(stage)
         warnings.warn(bind_in_place_of(operator), FutureWarning, stacklevel=2)
         return operator(stage, *arguments, **named)
 
@@ -422,8 +462,8 @@ def _derived_parameters(stage):
 
 
 def _provenance_record(provenance):
-    """The provenance a binding records, held as the record a stage holds."""
-    return Provenance(freeze(dict(provenance)))
+    """The provenance record of a binding from its freshly frozen mapping."""
+    return Provenance(provenance)
 
 
 def configured_version(stage, settings_source, *, files=None):

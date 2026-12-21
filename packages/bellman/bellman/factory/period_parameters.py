@@ -15,6 +15,7 @@ import math
 from collections.abc import Mapping
 from typing import NamedTuple
 
+from bellman.factory.elaboration import latest_level
 from bellman.factory.loading import SOURCE_READERS, plain_python
 from bellman.fold.block_lines import parameter_sets, setting_sets
 from bellman.native.identity import Identity
@@ -66,6 +67,7 @@ def shared_parameters(stages, address="periods[?]", file=None):
     (`sets.meet`). Refused under `period-parameter-agreement`, at
     `address`, where two declarations meet in no nonempty set the package
     reads; a refusal names `file`, the trellis file, where one is given."""
+    stages = {key: latest_level(stage) for key, stage in stages.items()}
     declared = {}
     kinds = {}
     for key, stage in stages.items():
@@ -194,6 +196,7 @@ def period_calibrations(found, by_period, file=None):
     `shared_parameters` refuses the declarations; a refusal of a value
     carries the notes `Stage occurrence: <address>` and `Binding kind:
     calibration`."""
+    found, by_period = _period_levels(found, by_period)
     return _period_values(found, by_period, file, "calibration")
 
 
@@ -210,7 +213,19 @@ def period_settings(found, by_period, file=None):
     among them holds; two suppliers whose values differ are refused under
     `period-parameter-agreement`, the refusal carrying the notes `Stage
     occurrence: <address>` and `Binding kind: settings`."""
+    found, by_period = _period_levels(found, by_period)
     return _period_values(found, by_period, file, "settings")
+
+
+def _period_levels(found, by_period):
+    """The records and placed stages with each stage read at its latest
+    level."""
+    positions = [(h, key, address, latest_level(record)) for h, key, address, record in found]
+    stages = {
+        h: {key: latest_level(stage) for key, stage in period.items()}
+        for h, period in by_period.items()
+    }
+    return positions, stages
 
 
 def _period_values(found, by_period, file, kind):

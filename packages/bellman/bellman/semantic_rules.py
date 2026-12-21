@@ -2723,10 +2723,11 @@ SEMANTIC_RULES = (
 # Each rule that the package does not yet check and that no section 2.1 to
 # 2.5 and no rule R1 to R12 states: the two rules of the bindings, which
 # section 5.2 of the page states beside the Methodization page, the page of
-# the layering steps and the wiki's entry on settings. `stage.bind` binds the
-# settings after the calibration, each once, so that both cases arise only
-# where an operator of `stage/binding_verbs.py` is applied in another order
-# or again: as a function, or by the trellis functions.
+# the layering steps and the wiki's entry on settings. `stage.bind` and the
+# trellis functions bind the settings after the calibration, each once, and
+# refuse another order and a second source, so that both cases arise only
+# where a function of `stage/binding_verbs.py` is applied to one level in
+# another order or again.
 UNCHECKED_ELSEWHERE = (
     UncheckedElsewhere(
         sections=("5.2",),
@@ -2735,17 +2736,18 @@ UNCHECKED_ELSEWHERE = (
             "calibration binds, a calibration that replaces an earlier one included."
         ),
         see_also=(
-            ("Bellman-Sym/04-methodization.md", "7"),
+            ("Bellman-Sym/04-methodization.md", "4"),
             ("Bellman-Sym/API/stage/09-binding-verbs.md", "3"),
         ),
         package_today=(
-            "`stage.bind` binds the settings after the calibration, and settingization then "
-            "refuses a value outside its set under `setting-outside-set`. Two routes bind a "
-            "setting first: the functions `configure` and `calibrate` of "
-            "`bellman.stage.binding_verbs` applied in that order, and `configure_trellis` "
-            "before `calibrate_trellis`. Each admits a value whose set "
-            "names a parameter while no calibration is bound, and the calibration bound "
-            "afterwards judges no setting, so that the value stays bound outside its set. The "
+            "`stage.bind` and `configure_trellis` bind the settings after the calibration, "
+            "and settingization then refuses a value outside its set under "
+            "`setting-outside-set`; `configure_trellis` before `calibrate_trellis` is refused. "
+            "One route binds a setting first: the functions `configure` and `calibrate` of "
+            "`bellman.stage.binding_verbs` applied to one level in that order. That route "
+            "admits a value whose set names a parameter while no calibration is bound, and the "
+            "calibration bound afterwards judges no setting, so that the value stays bound "
+            "outside its set. The "
             "text holds the stage file and the methods file of such a stage, for the settings "
             "`tol_s: 5.0` and the calibration `R: 1.04`."
         ),
@@ -2770,16 +2772,16 @@ UNCHECKED_ELSEWHERE = (
         ),
         package_today=(
             "Settingization decides the membership at the calibration that is bound, and "
-            "refuses a bound outside the set there under `grid-bounds`. `stage.bind` binds each "
-            "layer once. A second call of the function `calibrate` of "
-            "`bellman.stage.binding_verbs` or of `calibrate_trellis` replaces "
-            "the calibration and judges no bound of a grid again, so that the bound stays "
-            "outside the set of its coordinate. The text holds the stage file and the methods "
-            "file of such a stage: the settings `k_min: 1.0` and `k_max: 2.0` are bound under "
-            "the calibration `k_lo: 0.0`, which the calibration `k_lo: 1.5` then replaces. "
-            "Before a calibration is bound, the function `configure` and "
-            "`configure_trellis` refuse every bound on a coordinate whose set names a "
-            "parameter, as not decidably inside the declared set."
+            "refuses a bound outside the set there under `grid-bounds`. `stage.bind` and "
+            "`calibrate_trellis` bind each layer once, and a second calibration is refused. A "
+            "second call of the function `calibrate` of `bellman.stage.binding_verbs` on one "
+            "level replaces the calibration and judges no bound of a grid again, so that the "
+            "bound stays outside the set of its coordinate. The text holds the stage file and "
+            "the methods file of such a stage: the settings `k_min: 1.0` and `k_max: 2.0` are "
+            "bound under the calibration `k_lo: 0.0`, which the calibration `k_lo: 1.5` then "
+            "replaces. Before a calibration is bound, the function `configure` refuses every "
+            "bound on a coordinate whose set names a parameter, as not decidably inside the "
+            "declared set."
         ),
         example=(
             "@stage: t\n"

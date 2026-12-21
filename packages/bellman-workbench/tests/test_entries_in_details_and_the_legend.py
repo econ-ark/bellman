@@ -1,17 +1,19 @@
 """The entries of the methods file in Details and in the legend of the stage
 view: the body of Details of a builder and of a box (`PieceView`), and the
 table of the places of the legend (`Legend`), each rendered with Solara on a
-copy of an application whose methods file the test writes."""
+copy of an application whose methods file the test writes, or on the copy
+of the package's buffer-stock folder that a fixture gives."""
 
 import shutil
 
 import solara
-from workbench_support import CONS_PORT, RETIREMENT_CHOICE
+from workbench_support import BUFFER_STOCK_TRELLIS, CONS_PORT, RETIREMENT_CHOICE
 
 from bellman_workbench import app, model, recipe
 
 TRELLIS = recipe.Source("trellis", "declaration/trellis.port-cons-vfi.yml")
 SPEC = recipe.Source("recipe", "declaration/spec.yml")
+BUFFER_STOCK_SOURCE = recipe.Source("trellis", BUFFER_STOCK_TRELLIS)
 
 CONS_METHODS = """@methods: cons
 
@@ -20,7 +22,7 @@ m_min : Xm
 m_max : Xm
 n_c : ℕ
 
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.handler : "cons-port:consumption_search"
 cntn_to_dcsn.grid : !Cartesian(c=(Γ, n_c))
 cntn_to_dcsn.evaluate.method : !Linear
@@ -42,7 +44,7 @@ n_θ_nodes : ℕ
 n_sim : ℕ
 sim_seed : ℕ
 
-[id=policy, policy.method : !time_iteration
+[id=policy, policy.method : !euler_root
     | policy.handler : "cons-port:share_search"
     | policy.grid : !Cartesian(ς=(Γ_ς, n_ς))
     | E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)] {
@@ -95,6 +97,11 @@ def _bound(tmp_path, application, source, stage, methods_file, text):
     with its collection and its entries as `ViewRegion` gives them."""
     folder = shutil.copytree(application, tmp_path / application.name)
     (folder / f"declaration/stages/{stage}/{methods_file}").write_text(text, encoding="utf-8")
+    return _bound_in(folder, source, stage)
+
+
+def _bound_in(folder, source, stage):
+    """The stage `stage` of the folder `folder` as `_bound` gives it."""
     opened = model.open_folder(folder)
     stage_file = f"declaration/stages/{stage}/{stage}.bl"
     found = recipe.find_occurrence(opened, source, stage_file)
@@ -160,13 +167,19 @@ def _legend(collection, entries, graph_id):
     return box
 
 
+def _table_element(root):
+    """The legend's table of places, or None where the legend has none."""
+    tables = [widget for widget, _ in _walk(root) if "bl-legend-places" in _classes(widget)]
+    return tables[0] if tables else None
+
+
 def _table(root):
     """The lines of the legend's table, each the texts of its cells joined
     by one space, and the cells of the column Method."""
-    tables = [widget for widget, _ in _walk(root) if "bl-legend-places" in _classes(widget)]
-    if not tables:
+    table = _table_element(root)
+    if table is None:
         return [], []
-    cells = [child for child in tables[0].children if not isinstance(child, str)]
+    cells = [child for child in table.children if not isinstance(child, str)]
     width = 3 if any("bl-legend-handler" in _classes(cell) for cell in cells) else 2
     lines = [
         " ".join(text for cell in cells[start : start + width] for text in _texts(cell))
@@ -196,7 +209,7 @@ def test_details_of_the_builder_cntn_to_dcsn_print_thirteen_lines_with_each_fact
         "Outputs 𝑉∼ : (m : Xm) → ℝ",
         "At 𝑐∼ : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ Γ(m)",
         "Rule 𝑉∼(m) = 𝑢(𝑐∼(m)) + 𝑉≻(𝑔≻(m, 𝑐∼(m)))",
-        "Method !vfi",
+        "Method !valuemax",
         "Grid !Cartesian(c=(Γ, n_c))",
         "Settings n_c = 200",
         "Handler cons-port: consumption_search",
@@ -205,6 +218,19 @@ def test_details_of_the_builder_cntn_to_dcsn_print_thirteen_lines_with_each_fact
         "Grid !Cartesian(m=(m_min, m_max, n_m, !expmult))",
         "Settings m_min = 0.01 m_max = 2000.0 n_m = 64000",
         "Handler named at cntn_to_dcsn",
+    ]
+
+
+def test_details_of_a_builder_print_the_arguments_of_its_handler_and_the_values_they_read(
+    handler_settings_folder,
+):
+    stage, collection, entries = _bound_in(
+        handler_settings_folder, BUFFER_STOCK_SOURCE, "buffer_stock"
+    )
+    lines = _body_lines(_details(stage, collection, entries, "policy___group___"))
+    assert [line for line in lines if line.startswith(("Settings", "Handler"))] == [
+        "Settings policy_interpolation = 'linear'",
+        "Handler hark: BufferStockConsumerType.solve (CubicBool=policy_interpolation)",
     ]
 
 
@@ -248,12 +274,38 @@ def test_the_legend_table_of_port_prints_each_form_of_a_handler_cell(tmp_path):
     )
     lines, _ = _table(_legend(collection, entries, "backward"))
     assert lines == [
-        "Place Method Handler",
+        "Task Method Handler",
         "cntn_to_dcsn.E_Ψ_θ !gauss_hermite cons-port: gauss_hermite",
         "cntn_to_dcsn.evaluate !Linear none named",
-        "policy !time_iteration cons-port: share_search",
+        "policy !euler_root cons-port: share_search",
         "policy.E_Ψ_θ !gauss_hermite named at policy",
     ]
+
+
+def test_the_legend_cell_of_a_handler_prints_its_arguments_and_the_values_they_read(
+    handler_settings_folder,
+):
+    _, collection, entries = _bound_in(
+        handler_settings_folder, BUFFER_STOCK_SOURCE, "buffer_stock"
+    )
+    lines, _ = _table(_legend(collection, entries, "backward"))
+    assert lines == [
+        "Task Method Handler",
+        "dcsn_to_arvl.value.E_ψ_ξ hark: construct_lognormal_income_process_unemployment"
+        " (PermShkCount=n_ψ_nodes, TranShkCount=n_ξ_nodes) n_ψ_nodes = 7 n_ξ_nodes = 5",
+        "policy hark: BufferStockConsumerType.solve (CubicBool=policy_interpolation)"
+        " policy_interpolation = 'linear'",
+    ]
+
+
+def test_the_legend_table_has_two_columns_where_its_graph_names_no_handler(
+    buffer_stock_folder, handler_settings_folder
+):
+    tables = []
+    for folder in (buffer_stock_folder, handler_settings_folder):
+        _, collection, entries = _bound_in(folder, BUFFER_STOCK_SOURCE, "buffer_stock")
+        tables.append(_table_element(_legend(collection, entries, "backward")))
+    assert ["bl-two-columns" in _classes(table) for table in tables] == [True, False]
 
 
 def test_the_legend_prints_no_table_without_an_entry_and_no_handler_parts_without_a_handler(
@@ -266,7 +318,7 @@ def test_the_legend_prints_no_table_without_an_entry_and_no_handler_parts_withou
     backward = _legend(collection, entries, "backward")
     lines, _ = _table(backward)
     assert forward == []
-    assert lines == ["Place Method", "cntn_to_dcsn !vfi", "cntn_to_dcsn.evaluate !Linear"]
+    assert lines == ["Task Method", "cntn_to_dcsn !valuemax", "cntn_to_dcsn.evaluate !Linear"]
     assert _marks(backward) == ["at 𝑐∼ At a policy", "𝑔≻ Law of motion"]
 
 

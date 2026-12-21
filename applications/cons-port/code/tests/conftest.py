@@ -124,6 +124,8 @@ def corrected_vfi(ending):
     text = text.replace('"cons-port:gauss_hermite_reference"', '"cons-port:gauss_hermite"')
     for period in model["periods"]:
         stages = period["stages"]
-        stages["port"] = methodize(stages["port"], {"text": text, "origin": str(path) + " (ordinary handlers)"})
+        # methodize applies to one level: the settingized level of the occurrence
+        stages["port"] = methodize(stages["port"].settingized,
+                                   {"text": text, "origin": str(path) + " (ordinary handlers)"})
     terminal = tool.terminal_value(ending, TERMINAL["a"])
     return model, tool.solve_trellis(model, {"V[>]": terminal}), terminal

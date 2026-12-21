@@ -198,6 +198,10 @@ def _encode(value, frames, tables):
                 for f in fields(value)
             },
         )
+    if isinstance(value, R.Provenance):
+        # the mark of a single level placed in a trellis is no entry of the
+        # provenance
+        return _node(value, {"entries": _encode(value.entries, frames, tables)})
     if is_dataclass(value) and not isinstance(value, type):
         return _node(
             value, {f.name: _encode(getattr(value, f.name), frames, tables) for f in fields(value)}

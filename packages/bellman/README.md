@@ -53,7 +53,7 @@ import semgraph`.
 |---|---|
 | read a stage file into its record, and construct the stage | `load_stage`; `elaborate_stage`, `elaborate_text`, `make_sem_ontology` |
 | answer the spans of a text | `source_spans` |
-| keep the levels of one stage, declared, parameterized, methodized and settingized, under one name | `MakeStage` |
+| keep the levels of one stage, declared, parameterized, methodized and settingized, under one name | `Stage` |
 | name the class of a stage and the method table, and answer the methods of that table a target admits under their placement rules | `ElaboratedStage`; `method_types`; `admitted_methods` |
 | name the two records that `stage.supply` attaches beside functions: observations of a population variable, and the matrix of a forward builder on its grids | `PopulationSample`, `TransitionMatrix` |
 | locate the typing entries of a `.bl` text, and write one entry into the text | `typing_entries`, `write_typing_entry` |
@@ -102,7 +102,7 @@ states.
 ## 2 From a stage file to a stage
 
 The composition a reader follows first is `elaborate_stage(load_stage(path))`,
-followed by the three layering steps, each one call of `bind`, which `MakeStage`
+followed by the three layering steps, each one call of `bind`, which `Stage`
 takes in their order:
 
 1. `load_stage` (`factory/loading.py`) reads the file into its **source
@@ -130,14 +130,14 @@ takes in their order:
    each bind one layer; `methodize` returns the methodized stage, elaborated
    anew from the stage file and its methods files. A source given by its
    path is read by `stage/sources.py`.
-5. `MakeStage` (`factory/elaboration.py`) holds one stage under one name
+5. `Stage` (`factory/elaboration.py`) holds one stage under one name
    through its four **levels**, declared, parameterized, methodized and
-   settingized, each a stage version. `stage = MakeStage(load_stage(path))`
+   settingized, each a stage version. `stage = Stage(load_stage(path))`
    keeps `elaborate_stage(record, bind=False)` as the declared level, and each
-   step, `stage.bind(x)`, calls `bind` on the level made last, keeps the
-   stage that call returns as the next level and returns the `MakeStage`;
-   every other read goes to the level made last
-   ([The layering steps](../../docs/Bellman-Sym/API/stage/09-binding-verbs.md)).
+   step, `stage.bind(x)`, calls `bind` on the latest level, keeps the stage
+   that call returns as the next level and returns the `Stage`; every other
+   read goes to the latest level. A trellis holds one `Stage` at each key
+   ([The stage](../../docs/Bellman-Sym/API/stage/01-the-stage.md) §1).
 
 A **block** is an authored group of typed lines of the stage file, and the
 **builder** it denotes is the operator its lines state, on value functions
@@ -162,8 +162,9 @@ the method targets.
 The Bellman factory, in `factory/`, makes the same calls for every stage of a
 trellis. It reads files into a **syntactic trellis**, the model as written: a
 dictionary of periods whose stages are source records. `elaborate_trellis`
-returns the **elaborated trellis**, the same dictionary with a stage version
-at every key, and the three trellis verbs bind it. A **stage occurrence** is a
+returns the **elaborated trellis**, the same dictionary with a `Stage` at
+every key, at its declared level, and the three trellis verbs take the three
+layering steps at every key, in order. A **stage occurrence** is a
 stage file elaborated at one position of a trellis.
 
 The position records an

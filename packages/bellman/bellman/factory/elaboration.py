@@ -1,6 +1,6 @@
 """The construction of a stage from its source record, the mapping
 `load_stage` returns, or from a text and its origin; the span table of a
-text; and `MakeStage`, one stage through its four levels.
+text; and `Stage`, one stage through its four levels.
 
 The methods of a record are its additions, the `.bl` methods files of the
 stage, each as its text and its origin.
@@ -24,6 +24,9 @@ from bellman.native.provenance import grammar_versions, source_description
 from bellman.native.versions import replace_stage
 from bellman.refusals import ConstructionError, FactoryError
 from bellman.stage.binding_verbs import (
+    TRELLIS_FUNCTIONS as TRELLIS_FUNCTIONS,
+)
+from bellman.stage.binding_verbs import (
     bind_in_place_of,
     calibrate,
     configure,
@@ -31,9 +34,10 @@ from bellman.stage.binding_verbs import (
     former_name,
     methodize,
     refusal_of_layer,
+    refuse_trellis_step,
 )
 from bellman.stage.construction import placed_declarations
-from bellman.stage.elaborated import make_sem_ontology
+from bellman.stage.elaborated import checked_stage, make_sem_ontology
 from bellman.stage.levels import (
     addition_records,
     methods_location,
@@ -82,23 +86,26 @@ def elaborate_stage(record, *, bind=True):
         )
     source = stage_text_of(record)
     additions = source.additions if bind else ()
-    version = stage_occurrence(
-        record,
-        construct_stage(source.text, source.origin, additions),
-        address="record",
-        version_record=grammar_versions(),
-        with_additions=bind,
-    )
+    version = _initial_level(record, source, additions, with_additions=bind)
     if bind:
         # each source the record supplies, by its operator, and the settings
         # by the inner form of `configure`; an empty source binds nothing
         if record["calibration"]:
             version = calibrate(version, record["calibration"])
         if record["settings"]:
-            version = configured_version(
-                version, record["settings"], files=settings_files(record)
-            )
+            version = configured_version(version, record["settings"], files=settings_files(record))
     return copy_native(version)
+
+
+def _initial_level(record, source, additions, *, with_additions):
+    """The constructed level with the provenance of the supplied record."""
+    return stage_occurrence(
+        record,
+        construct_stage(source.text, source.origin, additions),
+        address="record",
+        version_record=grammar_versions(),
+        with_additions=with_additions,
+    )
 
 
 def settings_files(record):
@@ -359,17 +366,21 @@ def construct_stage(text, origin, additions=()):
     `Addition`, unioned into it in order, or its refusal: a text the parser
     or the lowering cannot read is refused under `syntax` in its own file,
     the union refuses as `bellman.syntax.union` refuses, and the construction
-    reads the one term (`make_sem_ontology`, through `levels.construct`). An
+    reads the one term. With `additions=None` the declared level awaits
+    the declarations of the settings that its grids, its method entries and
+    its handler entries read, which the methods step checks. An
     exception of no refusal class, a `ValueError` the
     lowering raises on a defect of its own among them, is an internal
     failure and passes through under no rule. The frames of the parser and
     the construction are cleared, so that no refusal holds a parsed AST."""
     parsed = unioned = None
     try:
-        files = [(text, origin), *((each.text, each.origin) for each in additions)]
+        files = [(text, origin), *((each.text, each.origin) for each in (additions or ()))]
         parsed = [_parsed(held_text, held_origin) for held_text, held_origin in files]
         try:
             unioned = union(parsed[0], parsed[1:])
+            if additions is None:
+                return checked_stage(unioned.term, unioned.spans, pending_settings=True)
             return make_sem_ontology(unioned.term, unioned.spans)
         except ConstructionError as error:
             if error.file is None:
@@ -481,14 +492,15 @@ _LAYER = dict(zip(_LEVELS[1:], LAYERS))
 _FORMER_LEVELS = {"calibrated": "parameterized", "configured": "settingized"}
 
 
-class MakeStage:
+class Stage:
     """One stage through its levels, `declared`, `parameterized`,
     `methodized` and `settingized`: each an `ElaboratedStage`, and each an
     attribute once it is made. The constructor elaborates the stage text of
-    `record`, the mapping `load_stage` or a recipe returns, alone
-    (`elaborate_stage(record, bind=False)`), and then takes the steps of the
-    sources the record holds: every step up to the last one whose source is
-    not empty, each by its operator. `bind` takes the next step: it binds
+    `record`, the mapping `load_stage` or a recipe returns, alone. The
+    settings that its grids, its method entries and its handler entries
+    read are checked at methodization. The constructor then takes
+    every step through the last nonempty source of the record, each by its
+    operator. `bind` takes the next step: it binds
     its source to the latest level (`ElaboratedStage.bind`), keeps the stage
     returned as the next level, so that no level is changed, and returns
     this object. The three steps bind the parameters, the methods and the
@@ -518,20 +530,22 @@ class MakeStage:
             ),
         )
         held = [index for index, (supplied, _) in enumerate(steps) if supplied]
-        levels = [elaborate_stage(record, bind=False)]
+        source = stage_text_of(record)
+        levels = [copy_native(_initial_level(record, source, None, with_additions=False))]
         for _, step in steps[: held[-1] + 1 if held else 0]:
             levels.append(step(levels[-1]))
         object.__setattr__(self, "_levels", dict(zip(_LEVELS, levels)))
 
     def bind(self, source, *, files=None):
-        """Take the next layering step: bind the source to the latest level,
-        as `ElaboratedStage.bind` binds it, keep the stage returned as the
-        next level, and return this object. A source that is refused leaves
-        the levels as they were.
+        """Bind the next layer of a standalone Stage and return the Stage.
 
-        See `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1."""
+        A stored occurrence names the trellis function for its next layer.
+        See `docs/Bellman-Sym/API/stage/09-binding-verbs.md` §1.
+        """
         levels = self._levels
-        made = levels[self._latest()].bind(source, files=files)
+        latest = levels[self._latest()]
+        refuse_trellis_step(latest)
+        made = latest.bind(source, files=files)
         # a new mapping, so that a copy of this object keeps the levels it was
         # copied with
         object.__setattr__(self, "_levels", {**levels, _LEVELS[len(levels)]: made})
@@ -562,13 +576,10 @@ class MakeStage:
         return self._former_step("settings", configure, settings_source)
 
     def _former_step(self, layer, operator, source):
-        """Take the step that binds `layer` under its former name: warn at
-        the line of the call, apply `operator` to the latest level, keep the
-        stage returned as the next level, and return this object. Where
-        another step comes next, or none, the step is refused with the
-        sentence of `bind` for a source of `layer`, and nothing is warned."""
+        """Bind the next layer of a standalone Stage under its former name."""
         levels = self._levels
         latest = levels[self._latest()]
+        refuse_trellis_step(latest)
         refused = refusal_of_layer(latest, layer)
         if refused:
             raise ValueError(refused)
@@ -598,10 +609,17 @@ class MakeStage:
         return next(reversed(self._levels))
 
     def __copy__(self):
-        """A `MakeStage` holding a copy of each level, and so no supplied
-        object, as a copy of a stage holds none."""
+        """A standalone Stage whose copied levels have no position."""
         other = object.__new__(type(self))
-        levels = {name: copy(level) for name, level in self._levels.items()}
+        levels = {}
+        for name, level in self._levels.items():
+            copied = copy(level)
+            if "position" in copied.provenance:
+                provenance = {
+                    key: value for key, value in copied.provenance.items() if key != "position"
+                }
+                copied = replace_stage(copied, provenance=freeze(provenance))
+            levels[name] = copied
         object.__setattr__(other, "_levels", levels)
         return other
 
@@ -630,7 +648,7 @@ class MakeStage:
         )
 
     def __setattr__(self, name, value):
-        raise AttributeError(f"MakeStage.{name} is not assigned: a level is made by bind")
+        raise AttributeError(f"Stage.{name} is not assigned: a level is made by bind")
 
     def __getitem__(self, key):
         """The address of the variable that `key` names on the latest
@@ -644,18 +662,66 @@ class MakeStage:
         """The public names of the latest level and the levels made."""
         return sorted(set(dir(self._levels[self._latest()])) | set(self._levels))
 
+    def __eq__(self, other):
+        if not isinstance(other, Stage):
+            return NotImplemented
+        return self._levels == other._levels
+
+    __hash__ = None
+
     def __repr__(self):
-        """The short form, `MakeStage('cons', parameterized)`: the stage name
+        """The short form, `Stage('cons', parameterized)`: the stage name
         and the level made last."""
         latest = self._latest()
-        return f"MakeStage({self._levels[latest].name!r}, {latest})"
+        return f"Stage({self._levels[latest].name!r}, {latest})"
 
     def __str__(self):
         """The sheet of the latest level."""
         return str(self._levels[self._latest()])
 
 
+# The former name allows objects stored under that name to load.
+MakeStage = Stage
+
+
 def latest_level(stage):
-    """The level made last of a `MakeStage`, and any other object as it is:
+    """The level made last of a `Stage`, and any other object as it is:
     what a function that takes a stage object reads of either."""
-    return stage._levels[stage._latest()] if isinstance(stage, MakeStage) else stage
+    return stage._levels[stage._latest()] if isinstance(stage, Stage) else stage
+
+
+def stage_of_levels(levels) -> Stage:
+    """A stage holding a consecutive sequence of levels beginning with
+    declared."""
+    if not levels:
+        raise ValueError("a stage requires a declared level")
+    for index, name in enumerate(levels):
+        if index >= len(_LEVELS) or name != _LEVELS[index]:
+            raise ValueError(f"stage level {name!r} is out of order")
+    stage = object.__new__(Stage)
+    object.__setattr__(stage, "_levels", dict(levels))
+    return stage
+
+
+def levels_of(stage) -> dict:
+    """A new dictionary of the levels of a stage in the order they were
+    made."""
+    if not isinstance(stage, Stage):
+        raise TypeError(f"levels_of requires a Stage, got {type(stage).__name__}")
+    return dict(stage._levels)
+
+
+def at_latest_levels(value):
+    """A trellis, period or sequence with each stage read at its latest
+    level."""
+    if isinstance(value, Stage):
+        return latest_level(value)
+    if isinstance(value, Mapping):
+        if "periods" in value:
+            return {**value, "periods": [at_latest_levels(period) for period in value["periods"]]}
+        if "stages" in value:
+            stages = {key: latest_level(stage) for key, stage in value["stages"].items()}
+            return {**value, "stages": stages}
+    if isinstance(value, (list, tuple)):
+        return [at_latest_levels(item) for item in value]
+    return value

@@ -21,12 +21,12 @@ topic: [stage-object]
 
 A [method](../../../wiki/methods.md) names a numerical procedure for one operator of a stage, such as the endogenous grid method for the policy builder, a [grid](../../../wiki/grid.md) the points at which the function at the operator is stored, and a [handler](../../../wiki/handler.md) the program computing the operator and everything inside it. The methods file names a task by its path. A path can refer to a [block](../../01-stage.md#3-builder-blocks), the Evaluation that stores its result, an operation within a line, a named line or a definition. The method and the grid are components of the operator's signature and the handler a binding beside them; the signature of a builder prints the three beside the functions it reads and writes, and nothing in the package executes them.
 
-The listings hold the consumption stage under one name, `stage`, by `MakeStage`, and bind it by its three **layering steps**, parameterization, methodization and settingization. Each step makes a further **level** of the stage, and every read on `stage` answers the settingized level, the level made last ([The layering steps](09-binding-verbs.md)).
+The listings hold the consumption stage under one name, `stage`, by a [`Stage`](01-the-stage.md#1-making-a-stage), and bind it by its three **layering steps**, parameterization, methodization and settingization. Each step makes a further **level** of the stage, and every read on `stage` answers the settingized level, the latest level ([The layering steps](09-binding-verbs.md)).
 
 ```python
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
-stage = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+stage = Stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
 stage.bind("applications/portfolio-choice/declaration/calibration/portfolio.yml")
 stage.bind("applications/portfolio-choice/declaration/stages/cons/methods.bl")
 stage.bind("applications/portfolio-choice/declaration/settings/cons.yml")

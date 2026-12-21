@@ -9,6 +9,7 @@ of `pieces` call the rest. The base class of a stage version, `StageVersion`,
 stands in `bellman.native`, since the fold and the construction read it.
 """
 
+import warnings
 from importlib import import_module
 
 # Each public name of a stage and the module that defines it, in the order a
@@ -27,7 +28,7 @@ _EXPORTS = {
     "source_spans": "bellman.factory.elaboration",
     # One stage through its four levels, each an `ElaboratedStage`: the
     # object a modeler keeps under one name while the stage is bound.
-    "MakeStage": "bellman.factory.elaboration",
+    "Stage": "bellman.factory.elaboration",
     "ElaboratedStage": "bellman.stage.elaborated",
     "PopulationSample": "bellman.stage.results",
     "TransitionMatrix": "bellman.stage.results",
@@ -38,9 +39,6 @@ _EXPORTS = {
     # The tags of the catalogue a place admits, which the Methods tab of
     # Bellman Workbench offers there.
     "admitted_methods": "bellman.stage.places",
-    # The methods files beside a stage file, by the solution method each
-    # names, and the solution methods for which the stage is eligible.
-    "alternatives": "bellman.factory.alternatives",
     # The typing entries of a `.bl` text located and written as text, which
     # the Methods tab of Bellman Workbench reads and writes back.
     "typing_entries": "bellman.syntax.typing_entries",
@@ -85,6 +83,8 @@ _EXPORTS = {
     "PERCH_MARK": "bellman.syntax.vocabulary",
 }
 
+_FORMER_NAMES = {"MakeStage": "Stage"}
+
 __all__ = list(_EXPORTS)
 
 
@@ -92,6 +92,12 @@ def __getattr__(name):
     """The public name `name`, read from the module that defines it, which is
     imported on this first use; every other name is refused with an
     AttributeError, so that a submodule is still imported as one."""
+    if name in _FORMER_NAMES:
+        from bellman.stage.binding_verbs import former_name
+
+        present = _FORMER_NAMES[name]
+        warnings.warn(former_name(name, present), FutureWarning, stacklevel=2)
+        name = present
     try:
         module_name = _EXPORTS[name]
     except KeyError:

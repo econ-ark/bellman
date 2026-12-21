@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import yaml
 
-from bellman.stage import MakeStage, alternatives, load_stage
+from bellman.stage import Stage, load_stage
 from bellman.trellis import load_trellis, specify_trellis
 
 FOLDER = Path(__file__).resolve().parents[1]
@@ -26,7 +26,7 @@ CASES = [
 def bound(model, calibration, method):
     """The model's stage with one calibration file and one methods file."""
     entry = MODELS[model]
-    stage = MakeStage(load_stage(str(FOLDER / entry["stage"])))
+    stage = Stage(load_stage(str(FOLDER / entry["stage"])))
     stage.bind(str(FOLDER / entry["calibrations"][calibration]["file"]))
     stage.bind(str(FOLDER / entry["methods"][method]))
     stage.bind({})
@@ -67,18 +67,6 @@ def test_the_manifest_names_every_file_of_the_three_models():
     )
 
 
-@pytest.mark.parametrize("model", MODELS)
-def test_a_stage_is_eligible_for_every_method_and_holds_one_file_for_each(model):
-    listed = alternatives(FOLDER / MODELS[model]["stage"])
-    assert listed.eligible == ("!valuemax", "!argmax", "!euler_root", "!egm")
-    for method in METHODS:
-        assert [Path(file).name for file in listed[f"!{method}"].files] == [
-            f"methods.{method}.bl"
-        ]
-        assert MODELS[model]["methods"][method].endswith(f"/methods.{method}.bl")
-    assert [Path(file).name for file in listed.additions] == []
-
-
 @pytest.mark.parametrize("method", METHODS)
 @pytest.mark.parametrize(("model", "calibration"), CASES)
 def test_a_methods_file_binds_under_the_method_that_it_names(
@@ -92,6 +80,7 @@ def test_a_methods_file_binds_under_the_method_that_it_names(
     }
     assert stage.methods["policy"].grid is None
     assert sorted(stage.settings) == []
+    assert MODELS[model]["methods"][method].endswith(f"/methods.{method}.bl")
 
 
 @pytest.mark.parametrize("model", MODELS)
@@ -251,7 +240,7 @@ def test_the_natural_model_refuses_an_unemployment_income_above_its_bound(tmp_pa
     given["calibration"]["ξ_u"] = 0.8
     refused = tmp_path / "an_unemployment_income_above_the_bound.yml"
     refused.write_text(yaml.safe_dump(given, allow_unicode=True), encoding="utf-8")
-    stage = MakeStage(load_stage(str(FOLDER / entry["stage"])))
+    stage = Stage(load_stage(str(FOLDER / entry["stage"])))
     with pytest.raises(Exception, match="ξ_u"):
         stage.bind(str(refused))
 

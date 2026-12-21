@@ -19,12 +19,12 @@ topic: [stage-object]
 > **Formal account** — [Operators and builders](../../../bellman-calculus/05-Operators%20and%20builders.md): the operators a kind of operation realizes.
 > **See also** — [Operations](../../reference/operations.md): the kinds an operation can be; [API](../index.md) §2.4: every path of the stage object in one table.
 
-The listings hold the consumption stage under one name, `stage`, by `MakeStage`. Its reads answer the declared **level**, the stage of the stage file alone ([The layering steps](09-binding-verbs.md)).
+The listings hold the consumption stage under one name, `stage`, by a [`Stage`](01-the-stage.md#1-making-a-stage). Its reads answer the declared **level**, the stage of the stage file alone ([The layering steps](09-binding-verbs.md)).
 
 ```python
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
-stage = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+stage = Stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
 ```
 
 A variable's address gives access to its representing function and derivatives. For example, `stage.dcsn["V"].d["m_d"]` reads the decision value's derivative in resources, whose rule belongs to the evaluation. [Variables and functions](01a-variables-and-functions.md)
@@ -134,7 +134,7 @@ A forward builder has no `.G`, a backward builder no `.g`, and each refusal name
 
 ```python
 folder = "applications/buffer-stock/declaration/"
-bs = MakeStage(load_stage(folder + "stages/natural/natural.bl"))
+bs = Stage(load_stage(folder + "stages/natural/natural.bl"))
 bs.bind(folder + "calibration/natural.baseline.yml")
 bs.bind(folder + "stages/natural/methods.egm.bl")
 G = bs.builder["cntn_to_dcsn"].G

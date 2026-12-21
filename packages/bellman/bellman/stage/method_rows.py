@@ -567,8 +567,8 @@ ROWS_AFTER = dict(
             ),
         ),
         # the methods of a forward builder represent its measure; a
-        # histogram keeps it on a grid of the states of the builder's output
-        # perch
+        # transition matrix carries it forward on a grid of the states of the
+        # builder's output perch
         _method_type(
             "deterministic",
             ("builder",),
@@ -586,30 +586,35 @@ ROWS_AFTER = dict(
                 ),
                 implementation=_NO_IMPLEMENTATION,
                 definition=_METHOD_TYPE,
-                related=("histogram", "monte-carlo"),
+                related=("transition-matrix", "monte-carlo"),
             ),
         ),
         _method_type(
-            "histogram",
+            "transition-matrix",
             ("builder",),
             kind="representation",
             grid=OUTPUT_PERCH,
             text=EntryText(
                 meaning=(
-                    "The method represents a measure by its masses on a grid of the states of the "
-                    "forward builder's output perch."
+                    "The method pushes a measure forward through a forward builder by a "
+                    "transition matrix, the discretization of the builder's law of motion on a "
+                    "grid of the states of its output perch."
                 ),
                 compatibility=(
-                    "The method stands at a builder; its grid lies on the states of the builder's "
-                    "output perch, or takes the default product over them."
+                    "The method is written at a forward builder, and the package admits the word "
+                    "at every builder. Its grid lies on the states of the builder's output perch, "
+                    "written by the builder's grid entry or taken as the default product over "
+                    "those states. A methods file may still write the former name `!histogram`, "
+                    "which reads this row; its binding then warns and names `!transition_matrix`."
                 ),
                 example=(
-                    "arvl_to_dcsn.method : !histogram\n"
+                    "arvl_to_dcsn.method : !transition_matrix\n"
                     "arvl_to_dcsn.grid : !Cartesian(m=(m_min, m_max, n_m))"
                 ),
                 example_meaning=(
-                    "The measure of the decision states is kept as masses on `n_m` evenly spaced "
-                    "points from `m_min` to `m_max`."
+                    "The measure of the arrival states is pushed forward to the decision states "
+                    "by a transition matrix on `n_m` evenly spaced points from `m_min` to "
+                    "`m_max`."
                 ),
                 implementation=_NO_IMPLEMENTATION,
                 definition=_THE_GRID,
@@ -643,8 +648,8 @@ ROWS_AFTER = dict(
             keywords={
                 "n_paths": MethodOption(
                     "positive integer",
-                    required=True,
                     description="The number of simulated draws or paths.",
+                    omission="handler",
                 ),
                 "seed": MethodOption(
                     "seed",
@@ -658,17 +663,17 @@ ROWS_AFTER = dict(
                     "simulate the forward outcomes of a builder."
                 ),
                 compatibility=(
-                    "The method stands at a builder or an expectation and takes no grid. It "
-                    "requires `n_paths`; the values of its keywords are checked at "
-                    "settingization."
+                    "The method stands at a builder or an expectation and takes no grid. An entry "
+                    "may write the word alone, and the numerical handler then chooses the number "
+                    "of paths. An entry may also name the settings of the number of paths and of "
+                    "the seed, `dcsn_to_cntn.method : !monte_carlo(n_paths=n_sim, "
+                    "seed=sim_seed)`; the values of its keywords are checked at settingization."
                 ),
-                example="dcsn_to_cntn.method : !monte_carlo(n_paths=n_paths)",
-                example_meaning=(
-                    "The forward builder's measure is simulated by `n_paths` random paths."
-                ),
+                example="dcsn_to_cntn.method : !monte_carlo",
+                example_meaning="The forward builder's measure is simulated by random paths.",
                 implementation=_NO_IMPLEMENTATION,
                 definition=_METHOD_TYPE,
-                related=("deterministic", "gauss-hermite"),
+                related=("deterministic", "transition-matrix", "gauss-hermite"),
             ),
         ),
         # the maximizing control of the declared objective, a choice among a
@@ -840,6 +845,7 @@ FORMER_NAMES = MappingProxyType(
         "max": "argmax",
         "discrete-choice": "argmax",
         "time-iteration": "euler-root",
+        "histogram": "transition-matrix",
     }
 )
 

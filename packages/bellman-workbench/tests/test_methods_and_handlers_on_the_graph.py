@@ -41,7 +41,7 @@ m_min : Xm           :: ["lower bound of the grid of resources"]
 m_max : Xm           :: ["upper bound of the grid of resources"]
 n_c : ℕ              :: ["number of candidate levels of consumption"]
 
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.handler : "cons-port:consumption_search"
 cntn_to_dcsn.grid : !Cartesian(c=(Γ, n_c))
 cntn_to_dcsn.evaluate.method : !Linear
@@ -60,7 +60,7 @@ n_θ_nodes : ℕ        :: ["quadrature nodes of the income shock"]
 n_sim : ℕ            :: ["number of simulated paths"]
 sim_seed : ℕ         :: ["seed of the simulation"]
 
-[id=policy, policy.method : !time_iteration
+[id=policy, policy.method : !euler_root
     | policy.handler : "cons-port:share_search"
     | policy.grid : !Cartesian(ς=(Γ_ς, n_ς))
     | E_Ψ_θ.method : !gauss_hermite(n_Ψ=n_Ψ_nodes, n_θ=n_θ_nodes)] {

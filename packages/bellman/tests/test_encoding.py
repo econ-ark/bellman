@@ -755,12 +755,16 @@ def test_the_schema_lists_the_fields_of_each_constructor_of_the_terms_in_order(
 
 
 # what the encoding of a record writes beside the fields of its class, and
-# what it leaves out of them: the four properties of a condition, and the
-# names of the laws a rule holds, which are display text
+# what it leaves out of them: the four properties of a condition; the names
+# of the laws a rule holds, which are display text; and the mark of a single
+# level placed in a trellis, which is no entry of a provenance
 WRITTEN_BESIDE_THE_FIELDS = {
     "records.Condition": ("named_identities", "predicate", "purpose", "family")
 }
-LEFT_OUT_OF_THE_FIELDS = {"records.Rule": ("laws",)}
+LEFT_OUT_OF_THE_FIELDS = {
+    "records.Rule": ("laws",),
+    "records.Provenance": ("_single_in_trellis",),
+}
 
 
 def test_the_schema_lists_the_fields_that_the_encoding_writes_of_each_record_in_order(schema):

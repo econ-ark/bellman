@@ -22,12 +22,12 @@ topic: [stage-object]
 
 A [builder](../../../wiki/builder.md) is one box of a builders graph at the builder grain. Inside it stand the **operations** it applies in order, each a primitive operator such as a pullback, an aggregation or an evaluation; [Operations](../../reference/operations.md) lists the kinds. Where a line of the block is tagged `!node`, marking a named computation of its own, the builder also holds a **sub-builder**, a box that keeps that computation closed.
 
-The listings hold the consumption stage under one name, `stage`, by `MakeStage`. Its reads answer the declared **level**, the stage of the stage file alone, until §2 binds its parameters and its methods ([The layering steps](09-binding-verbs.md)).
+The listings hold the consumption stage under one name, `stage`, by a [`Stage`](01-the-stage.md#1-making-a-stage). Its reads answer the declared **level**, the stage of the stage file alone, until §2 binds its parameters and its methods ([The layering steps](09-binding-verbs.md)).
 
 ```python
-from bellman.stage import MakeStage, elaborate_stage, load_stage
+from bellman.stage import Stage, elaborate_stage, load_stage
 
-stage = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+stage = Stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
 ```
 
 ## 1 Reads of a builder

@@ -10,7 +10,7 @@ from application_files import BUFFER_STOCK_DECLARATION, CONS_PORT, ROOT
 from stage_builders import methodized_by
 from two_sets import one_row_by_default
 
-from bellman.stage import MakeStage, elaborate_stage, load_stage
+from bellman.stage import Stage, elaborate_stage, load_stage
 
 PORT = CONS_PORT / "stages/port/port.bl"
 PORT_CALIBRATION = CONS_PORT / "calibration/portfolio.yml"
@@ -20,7 +20,7 @@ BUFFER_STOCK = ROOT / BUFFER_STOCK_DECLARATION
 def methodized(stage_file, calibration, entries):
     """The stage of `stage_file` with the parameters of `calibration` and the
     methods text `entries` bound."""
-    stage = MakeStage(load_stage(str(stage_file)))
+    stage = Stage(load_stage(str(stage_file)))
     stage.bind(str(calibration))
     stage.bind({"text": entries, "origin": "methods.bl"})
     return stage.methodized

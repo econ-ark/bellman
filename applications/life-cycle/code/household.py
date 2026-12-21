@@ -8,7 +8,7 @@ import yaml
 from bellman.distributions.families import label_weights, number_matrix, numeric_value
 from bellman.factory.recipe import load_recipe
 from bellman.native.records import Refusal
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 from bellman.trellis import (
     calibrate_trellis,
     configure_trellis,
@@ -103,7 +103,7 @@ def consumption_method(stage, values, marginal):
     path = Path(stage.provenance["origin"])
     calibration = {name: parameter.value for name, parameter in stage.par.items() if not parameter.derived}
     settings = {name: setting.value for name, setting in stage.settings.items()}
-    chosen = MakeStage(load_stage(path))
+    chosen = Stage(load_stage(path))
     chosen.bind({"calibration": calibration})
     chosen.bind([path.with_name("methods.envelope.bl"), path.with_name(filename)])
     chosen.bind({"settings": settings})

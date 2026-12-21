@@ -143,6 +143,11 @@ RETIREMENT_CHOICE = ROOT / "applications/retirement-choice"
 CONS_PORT = ROOT / "applications/cons-port"
 DURABLES = ROOT / "applications/durables"
 BUFFER_STOCK = ROOT / "packages/bellman/tests/fixtures/buffer-stock"
+# the trellis file of that folder, relative to a copy of the folder
+BUFFER_STOCK_TRELLIS = "declaration/trellis.yml"
+# the application buffer-stock: three stages, each with one methods file for
+# each of three solution methods, and four trellis files and no recipe
+BUFFER_STOCK_APPLICATION = ROOT / "applications/buffer-stock"
 # The folder of the portfolio-consumption model written the method way, which
 # the tests of units E2 to E4 open (specification 0.6 §9; SE-25), one folder
 # with cons-port since 28 October 2026, and its consumption and portfolio
@@ -575,8 +580,8 @@ def printed_details(expected: tuple) -> tuple:
     graph's direction that ends the head in sentence case, `Forward`, as the
     graph bar's select prints it, a join's head beginning with its kind in
     sentence case, `Join` (the fix wave Q3b of unit Q, item 19; C12), and the
-    states of the row `bound` in Small joined by commas, `methodized,
-    configured` (design pass 13 §3; C8)."""
+    states of the row `bound` in Small joined by commas, `calibrated,
+    methodized, configured` (design pass 13 §3; C8)."""
     head, rows = expected
     head = re.sub(r" (backward|forward)$", lambda found: f" {found[1].capitalize()}", head)
     head = re.sub(r"^join ", "Join ", head)
@@ -604,8 +609,8 @@ DETAILS_HOLDING_JS = """
 """
 
 # Details of the durables model's stage occurrence periods[1]/adjuster_cons
-# selected in the forward trellis graph of `declaration/spec.yml`, whose
-# calibration the package refuses, and which `spec.two-stages.yml` uses
+# selected in the forward trellis graph of `declaration/spec.yml`, with
+# all three layers bound, and which `spec.two-stages.yml` uses
 # too (design pass §2; unit K, Task 3): the head's text, then each row's
 # key with the text of its lines
 ADJUSTER_CONS_DETAILS = (
@@ -1803,6 +1808,43 @@ def buffer_stock_folder(tmp_path_factory) -> Path:
     the application `buffer-stock` states three other models. A fresh git
     repository with one commit, made once per session."""
     return repository_copy(BUFFER_STOCK, tmp_path_factory.mktemp("buffer") / "buffer-stock")
+
+
+# The methods text of the stage `buffer_stock` in which two handler entries
+# name the settings that their programs read, as the package's test
+# `test_handler_settings.py` writes it, and the values that the trellis
+# file of `handler_settings_folder` gives those settings
+HANDLER_SETTINGS_METHODS = (
+    "@methods: buffer_stock\n"
+    "n_ψ_nodes : ℕ\n"
+    "n_ξ_nodes : ℕ\n"
+    "policy_interpolation : {linear, cubic}\n"
+    'policy.handler : "hark:BufferStockConsumerType.solve"(CubicBool=policy_interpolation)\n'
+    'dcsn_to_arvl.value.E_ψ_ξ.handler : "hark:construct_lognormal_income_process_unemployment"'
+    "(PermShkCount=n_ψ_nodes, TranShkCount=n_ξ_nodes)\n"
+)
+HANDLER_SETTINGS_VALUES = "{n_ψ_nodes: 7, n_ξ_nodes: 5, policy_interpolation: linear}"
+
+
+@pytest.fixture(scope="session")
+def handler_settings_folder(tmp_path_factory) -> Path:
+    """A copy of `BUFFER_STOCK` whose methods file holds the text
+    `HANDLER_SETTINGS_METHODS` and whose trellis file values its settings."""
+    folder = shutil.copytree(BUFFER_STOCK, tmp_path_factory.mktemp("handlers") / "buffer-stock")
+    methods = folder / "declaration/stages/buffer_stock/methods.bl"
+    methods.write_text(HANDLER_SETTINGS_METHODS, encoding="utf-8")
+    trellis = folder / BUFFER_STOCK_TRELLIS
+    written = trellis.read_text(encoding="utf-8")
+    valued = written.replace("settings: {}", f"settings: {HANDLER_SETTINGS_VALUES}")
+    trellis.write_text(valued, encoding="utf-8")
+    return folder
+
+
+@pytest.fixture
+def buffer_stock_application(tmp_path) -> Path:
+    """A fresh copy of `applications/buffer-stock/`, a git repository with one
+    commit, for one test that writes its files."""
+    return repository_copy(BUFFER_STOCK_APPLICATION, tmp_path / "buffer-stock")
 
 
 @pytest.fixture
@@ -4450,6 +4492,16 @@ def bound_as_the_recipe_binds(folder: Path, text: str, relpath: str):
     sources = recipe.model_sources(opened)
     found = recipe.find_occurrence(opened, sources[0] if sources else None, relpath)
     return recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found).stage
+
+
+def bound_occurrence(folder, source, relpath: str, position=None):
+    """The `recipe.Bound` of the stage file `relpath` of the opened folder,
+    read from disk and bound as the occurrence `position` of `source`."""
+    from bellman_workbench import model, recipe
+
+    found = recipe.find_occurrence(folder, source, relpath, position)
+    text = (folder.root / relpath).read_text(encoding="utf-8")
+    return recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
 
 
 # The region's viewport: the translation and the scale of React Flow's

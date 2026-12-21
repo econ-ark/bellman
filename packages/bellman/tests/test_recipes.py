@@ -28,7 +28,6 @@ from bellman.stage import elaborate_stage, load_stage
 from bellman.stage.stage_answers import entry_perch
 from bellman.trellis import (
     derivative_missing,
-    elaborate_trellis,
     load_recipe,
     load_trellis,
     specify_trellis,
@@ -121,12 +120,6 @@ def occurrences(trellis):
         for h, period in enumerate(trellis["periods"])
         for key, stage in period["stages"].items()
     ]
-
-
-def versions(trellis):
-    """The version that the short form of each stage occurrence prints, by
-    position `(h, key)`: `symbolic`, `methods` or `specified`."""
-    return {(h, key): repr(stage).split(", ", 1)[1][:-1] for h, key, stage in occurrences(trellis)}
 
 
 def additions_of(stage):
@@ -223,35 +216,36 @@ def buffer_stock_syntactic():
 
 
 @pytest.fixture(scope="module")
-def buffer_stock_elaborated(buffer_stock_syntactic):
-    """The elaborated trellis of `buffer_stock_syntactic`."""
-    return elaborate_trellis(buffer_stock_syntactic)
+def buffer_stock_methodized(buffer_stock_syntactic):
+    """The methodized occurrences of `buffer_stock_syntactic`."""
+    return specify_trellis(buffer_stock_syntactic, None, ("calibration", "methods"))
 
 
 @pytest.fixture(scope="module")
-def buffer_stock_selection(buffer_stock_elaborated):
-    """The selection of the connections of `buffer_stock_elaborated`."""
-    return trellis_selection(buffer_stock_elaborated)
+def buffer_stock_selection(buffer_stock_methodized):
+    """The selection of the connections of `buffer_stock_methodized`."""
+    return trellis_selection(buffer_stock_methodized)
 
 
 @pytest.fixture(scope="module")
-def retirement_choice_elaborated():
-    """The elaborated trellis of the retirement choice with a pension: fifteen
+def retirement_choice_methodized():
+    """The methodized retirement-choice trellis with a pension: fifteen
     periods of three stages, and the terminal stage in the terminal period."""
-    return elaborate_trellis(load_trellis(RETIREMENT_CHOICE_PENSION / "trellis.yml"))
+    syntactic = load_trellis(RETIREMENT_CHOICE_PENSION / "trellis.yml")
+    return specify_trellis(syntactic, None, ("calibration", "methods"))
 
 
 @pytest.fixture(scope="module")
-def retirement_choice_selection(retirement_choice_elaborated):
-    """The selection of the connections of `retirement_choice_elaborated`."""
-    return trellis_selection(retirement_choice_elaborated)
+def retirement_choice_selection(retirement_choice_methodized):
+    """The selection of the connections of `retirement_choice_methodized`."""
+    return trellis_selection(retirement_choice_methodized)
 
 
 @pytest.fixture(scope="module")
-def choice_occurrence(retirement_choice_elaborated):
+def choice_occurrence(retirement_choice_methodized):
     """The occurrence of the choice stage at `periods[1]`, unioned with its
     addition `pension_choice.bl`."""
-    return retirement_choice_elaborated["periods"][1]["stages"]["ret_choice"]
+    return retirement_choice_methodized["periods"][1]["stages"]["ret_choice"]
 
 
 @pytest.fixture(scope="module")
@@ -800,24 +794,26 @@ def test_a_stage_path_that_names_no_stage_file_is_refused_as_load_stage_refuses_
 # The buffer-stock trellis with a pension account
 
 
-def test_each_occurrence_of_the_buffer_stock_pension_trellis_prints_the_version_methods(
-    buffer_stock_elaborated,
+def test_each_occurrence_of_the_buffer_stock_pension_trellis_prints_the_methodized_level(
+    buffer_stock_methodized,
 ):
-    assert versions(buffer_stock_elaborated) == {(h, "buffer_stock"): "methods" for h in range(6)}
+    assert {(h, key): repr(stage) for h, key, stage in occurrences(buffer_stock_methodized)} == {
+        (h, "buffer_stock"): "Stage('buffer_stock', methodized)" for h in range(6)
+    }
 
 
 def test_each_occurrence_of_the_buffer_stock_pension_trellis_holds_its_additions_in_order(
-    buffer_stock_elaborated,
+    buffer_stock_methodized,
 ):
-    stages = [buffer_stock_elaborated["periods"][h]["stages"]["buffer_stock"] for h in range(6)]
+    stages = [buffer_stock_methodized["periods"][h]["stages"]["buffer_stock"] for h in range(6)]
     assert additions_of(stages[0]) == ["pension.bl", "vfi.bl"]
     assert all(additions_of(stage) == ["pension.bl", "egm.bl"] for stage in stages[1:])
 
 
 def test_each_occurrence_of_the_buffer_stock_pension_trellis_holds_the_methods_of_its_additions(
-    buffer_stock_elaborated,
+    buffer_stock_methodized,
 ):
-    stages = [buffer_stock_elaborated["periods"][h]["stages"]["buffer_stock"] for h in range(6)]
+    stages = [buffer_stock_methodized["periods"][h]["stages"]["buffer_stock"] for h in range(6)]
     assert stages[0].methods["cntn_to_dcsn"].word == "!valuemax"
     assert "policy" not in stages[0].methods
     assert all(
@@ -836,9 +832,10 @@ def test_the_inter_period_connector_reaches_the_pension_balance_only_where_its_a
     record = periods[0]["stages"]["buffer_stock"]
     periods[0] = {**periods[0], "stages": {"buffer_stock": {**record, "methods": []}}}
     partial = {**buffer_stock_syntactic, "periods": periods}
+    methodized = specify_trellis(partial, None, ("calibration", "methods"))
     unresolved = [
         diagnostic
-        for diagnostic in trellis_selection(elaborate_trellis(partial)).diagnostics
+        for diagnostic in trellis_selection(methodized).diagnostics
         if diagnostic.rule == "endpoint-unresolved"
     ]
     assert [diagnostic.address for diagnostic in unresolved] == ["inter_connectors[0]"]
@@ -850,29 +847,39 @@ def test_every_route_of_the_buffer_stock_pension_trellis_is_certified(buffer_sto
 
 
 def test_every_derivative_that_a_line_of_the_buffer_stock_pension_trellis_reads_is_stated(
-    buffer_stock_elaborated, buffer_stock_selection
+    buffer_stock_methodized, buffer_stock_selection
 ):
     assert buffer_stock_selection.routes
-    assert derivative_missing(buffer_stock_elaborated, buffer_stock_selection) == ()
+    assert derivative_missing(buffer_stock_methodized, buffer_stock_selection) == ()
 
 
 # The retirement choice with a pension
 
 
 def test_the_retirement_choice_pension_trellis_holds_forty_six_stage_occurrences(
-    retirement_choice_elaborated,
+    retirement_choice_methodized,
 ):
-    assert len(occurrences(retirement_choice_elaborated)) == 46
+    assert len(occurrences(retirement_choice_methodized)) == 46
 
 
-def test_each_occurrence_of_the_retirement_choice_trellis_but_the_terminal_stage_prints_methods(
-    retirement_choice_elaborated,
+def test_each_retirement_choice_occurrence_prints_methodized(retirement_choice_methodized):
+    stages = occurrences(retirement_choice_methodized)
+    expected = {
+        (h, key): f"Stage({key!r}, methodized)"
+        for h in range(15)
+        for key in ("worker_saving", "ret_choice", "retiree_saving")
+    }
+    expected[0, "terminal"] = "Stage('terminal', methodized)"
+    assert {(h, key): repr(stage) for h, key, stage in stages} == expected
+
+
+def test_only_the_terminal_retirement_choice_occurrence_holds_no_method(
+    retirement_choice_methodized,
 ):
-    printed = versions(retirement_choice_elaborated)
-    assert {
-        printed_version for (h, key), printed_version in printed.items() if key != "terminal"
-    } == {"methods"}
-    assert printed[0, "terminal"] == "symbolic"
+    stages = occurrences(retirement_choice_methodized)
+    assert {(h, key) for h, key, stage in stages if not stage.methodized.methods} == {
+        (0, "terminal")
+    }
 
 
 def test_the_trellis_enters_the_choice_stage_at_the_arrival_perch_that_its_addition_adds(
@@ -881,7 +888,10 @@ def test_the_trellis_enters_the_choice_stage_at_the_arrival_perch_that_its_addit
     # `entry_perch` answers the perch at which a trellis joins a stage to the
     # stage before it: the arrival perch where the stage's header names one,
     # and the decision perch otherwise
-    assert (entry_perch(choice_stage_alone), entry_perch(choice_occurrence)) == ("dcsn", "arvl")
+    assert (entry_perch(choice_stage_alone), entry_perch(choice_occurrence.methodized)) == (
+        "dcsn",
+        "arvl",
+    )
 
 
 def test_the_choice_occurrence_holds_the_backward_arrival_builder_that_the_stage_alone_lacks(
@@ -923,7 +933,9 @@ def test_the_three_routes_into_the_terminal_stage_from_the_choice_and_the_retire
 
 @pytest.mark.parametrize("name", CONS_PORT_FILES)
 def test_every_occurrence_of_a_cons_port_file_is_specified(specified_cons_port, name):
-    assert set(versions(specified_cons_port(name)).values()) == {"specified"}
+    assert {(key, repr(stage)) for _, key, stage in occurrences(specified_cons_port(name))} == {
+        (key, f"Stage({key!r}, settingized)") for key in CONS_PORT_ADDITIONS[name]
+    }
 
 
 @pytest.mark.parametrize("name", CONS_PORT_FILES)
@@ -1025,7 +1037,12 @@ def test_two_selections_of_the_portfolio_stage_stacked_through_a_recipe_are_refu
         encoding="utf-8",
     )
     with pytest.raises(ConstructionError) as refused:
-        elaborate_trellis(load_recipe(cons_port_copy, "spec.stacked.yml"))
+        specify_trellis(
+            load_recipe(cons_port_copy, "spec.stacked.yml"), None, ("calibration", "methods")
+        )
     assert refused.value.rule == "declared-twice" and "methods.reference.bl" in str(refused.value)
     occurrences_named = ", ".join(f"periods[{h}].stages['port']" for h in range(6))
-    assert refused.value.__notes__ == ["Affected stage occurrences: " + occurrences_named]
+    assert refused.value.__notes__ == [
+        "Affected stage occurrences: " + occurrences_named,
+        "Binding kind: methods",
+    ]

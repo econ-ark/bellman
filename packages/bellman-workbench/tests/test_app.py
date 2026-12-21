@@ -4040,10 +4040,10 @@ def test_k_the_list_under_the_error_mark_holds_the_notes_of_the_last_reading_alo
 ):
     """Unit K, Task 13 (usability walkthrough §4 item 15): on a copy of the
     portfolio model whose cons addition names the stage port, the notes of
-    cons.bl's binding stand in the list under the error mark. The trellis's
-    reading, which constructs the same stage with its addition, is refused
-    under the package's rule `metadata-mismatch`, since an addition's first
-    line names the stage it adds to. The list prints that problem once, on
+    cons.bl's binding stand in the list under the error mark. The trellis
+    binds the calibration and refuses the methods under `metadata-mismatch`,
+    since an addition's first line names the stage it adds to.
+    The list prints that problem once, on
     one line that names the six occurrences of `cons` while that reading
     is the last; once a later reading is refused, the later refusal stands
     in the list too, and the line names the stage's own reading alone,
@@ -4068,8 +4068,11 @@ def test_k_the_list_under_the_error_mark_holds_the_notes_of_the_last_reading_alo
     assert any("'port'" in note for note in notes)
     assert set(notes) <= set(listed())
     outcome = app.run_trellis()
-    assert outcome.shown is None and outcome.refusal.rule == "metadata-mismatch"
-    refused = app.folder_relative(model.sentence(outcome.refusal))
+    binding = outcome.shown.binding
+    assert binding.bound == ("calibrate",) and tuple(binding.failed) == ("methodize",)
+    failure = binding.failed["methodize"]
+    assert (failure.operation, failure.rule) == ("methodize", "metadata-mismatch")
+    refused = app.folder_relative(model.sentence(failure))
     assert refused in listed()
     (line,) = [each for each in app.standing_refusals() if each.sentence == refused]
     assert line.occurrences == tuple((h, "cons") for h in range(6))
@@ -4963,10 +4966,9 @@ def test_l_21_the_list_holds_each_refusal_once_and_no_line_of_a_verb_skipped(
 ):
     """Task 21 (defect 17 of the UX simulation; K-D29; A2-D13). On a copy
     of the portfolio model whose cons addition names the stage port, the
-    stage shown's binding of cons.bl and the trellis's reading, which
-    constructs the stage with its addition, both refuse that addition: the
-    list holds that refusal once, and each other refusal once. On a folder
-    of the forms,
+    stage shown and the trellis both refuse the addition at the methods
+    step. The list holds that refusal once, and each other refusal once. On
+    a folder of the forms,
     whose bindings are slots, every verb is skipped: neither the trellis's
     binding nor cons.bl's gives a note, and no line of the list names a
     source, since a slot is a parameter of the load and no refusal."""
@@ -4983,7 +4985,9 @@ def test_l_21_the_list_holds_each_refusal_once_and_no_line_of_a_verb_skipped(
     app.run_loop()
     assert any("'port'" in note for note in app.shown.value.notes)
     outcome = app.run_trellis()
-    assert outcome.shown is None and outcome.refusal.rule == "metadata-mismatch"
+    binding = outcome.shown.binding
+    assert binding.bound == ("calibrate",) and tuple(binding.failed) == ("methodize",)
+    assert binding.failed["methodize"].rule == "metadata-mismatch"
     found = listed()
     assert sum("'port'" in sentence for sentence in found) == 1, found
     assert len(found) == len(set(found))
@@ -5017,7 +5021,7 @@ def test_l_21_a_target_error_of_the_elaboration_is_a_refusal_under_its_own_rule(
     def raising(record):
         raise TargetError("no_such_builder", "cons", TARGET_RULES[0], (), sentence)
 
-    monkeypatch.setattr(model, "MakeStage", raising)
+    monkeypatch.setattr(model, "Stage", raising)
     open_in_app(scratch_folder)
     app.source.value = None
     text = (scratch_folder / CONS).read_text(encoding="utf-8")
@@ -5063,12 +5067,22 @@ def test_a_syntax_error_of_a_methods_file_is_listed_as_a_refusal_of_methodize(
         file.write("@@@ broken\n")
     open_in_app(scratch_folder)
     app.source.value = recipe.Source("recipe", "declaration/spec.yml")
-    app.run_trellis()
+    binding = app.run_trellis().shown.binding
+    assert binding.bound == ("calibrate",) and tuple(binding.failed) == ("methodize",)
     app.open_file(CONS)
     app.run_loop()
     (failure,) = app.shown.value.failures
-    assert failure.operation == "methodize"
-    assert [each.file for each in app.standing_refusals()] == [methods]
+    for diagnostic in (binding.failed["methodize"], failure):
+        assert (diagnostic.operation, diagnostic.rule) == ("methodize", "syntax")
+        assert diagnostic.file == str(scratch_folder / methods) and diagnostic.column == 2
+    listed = app.standing_refusals()
+    assert [(row.file, row.severity) for row in listed] == [
+        (methods, "error"), (PERIOD_FILE, "warning")
+    ]
+    error, warning = listed
+    assert error.line == failure.line and error.occurrences == tuple((h, "cons") for h in range(6))
+    assert warning.category == "connection"
+    assert "no selected pair supplies the arrival coordinate l" in warning.sentence
 
 
 def test_l_21_the_status_line_and_problems_count_the_same_unjoined_fields(open_in_app, tmp_path):

@@ -15,6 +15,7 @@ from typing import NamedTuple
 
 from bellman.display.drawing import Drawing, dot_attributes, dot_head, dot_quoted
 from bellman.factory.connections import trellis_selection
+from bellman.factory.elaboration import at_latest_levels
 from bellman.factory.joins import forward_order, inter_period_joins, period_joins
 from bellman.refusals import FactoryError
 
@@ -49,6 +50,7 @@ def diagram_trellis(trellis, periods=None, selection=None):
     trellis does not hold is refused under `trellis-file-shape`. The joins
     drawn are those of `selection`, the trellis's selection where the
     caller holds one, else selected here once for the drawing."""
+    trellis = at_latest_levels(trellis)
     held = trellis["periods"]
     drawn = chosen_periods(held, periods)
     if selection is None:
@@ -168,6 +170,7 @@ def diagram_period(trellis, h, selection=None):
     index the trellis does not hold is refused under `trellis-file-shape`.
     The joins drawn are those of `selection`, the trellis's selection where
     the caller holds one, else selected here once for the drawing."""
+    trellis = at_latest_levels(trellis)
     held = trellis["periods"]
     refusal = _no_period(held, h, repr(h), f"an index between 0 and {len(held) - 1}")
     if refusal is not None:

@@ -23,12 +23,12 @@ An **initial diagram** records the connections between the blocks of a stage fil
 
 The backward initial diagram records blocks producing values or controls. The forward initial diagram records blocks producing states at a later [perch](../../../wiki/perch.md). Each direction also has a builders graph giving the operations those blocks denote. The two kinds of graph, initial diagrams and builders graphs, each in two directions, are the four graphs that a stage holds. [The builders graphs](03-build.md)
 
-The listings hold the consumption stage under one name, `stage`, by `MakeStage`. Its reads answer the declared **level**, the stage of the stage file alone, until §3 takes the **layering steps** of parameterization and methodization ([The layering steps](09-binding-verbs.md)).
+The listings hold the consumption stage under one name, `stage`, by a [`Stage`](01-the-stage.md#1-making-a-stage). Its reads answer the declared **level**, the stage of the stage file alone, until §3 takes the **layering steps** of parameterization and methodization ([The layering steps](09-binding-verbs.md)).
 
 ```python
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
-stage = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+stage = Stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
 ```
 
 ## 1 The two diagrams

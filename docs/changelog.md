@@ -10,6 +10,34 @@ The one changelog of the project, published as the Changelog page of the documen
 
 ## After the release 0.061
 
+### 2026-12-21 — Stage objects in a trellis
+
+- The class `MakeStage` is named `Stage`. A [`Stage`](Bellman-Sym/API/stage/01-the-stage.md) holds the levels of one stage, and each level is an `ElaboratedStage`. The former name still imports from `bellman.stage`, with a `FutureWarning` naming `Stage` ([The layering steps](Bellman-Sym/API/stage/09-binding-verbs.md), §1.5).
+- Every key of a trellis holds a `Stage`. `elaborate_trellis` makes the level `declared` from the stage file alone, and `methodize_trellis` reads the methods files of a record ([The trellis factory](Bellman-Sym/API/factory/trellis-factory.md), §3).
+- The trellis verbs `calibrate_trellis`, `methodize_trellis` and `configure_trellis` take their steps in that order, each once, as `stage.bind` does.
+- Three calls are refused with a `ValueError`: a trellis verb whose earlier layer is missing, a trellis verb given another source for a layer already bound, and `bind` on a stage held in a trellis. `specify_trellis` refuses kinds that leave out an earlier kind.
+- A sweep over a parameter calls `respecify_trellis(model, before, filled)`, where pages earlier wrote `calibrate_trellis(model, filled)` ([The trellis factory](Bellman-Sym/API/factory/trellis-factory.md), §4.2).
+- `Stage(record)` and `elaborate_trellis` make the declared level from the stage file alone. A stage file may name, in a grid, a method entry or a handler entry, a setting that its methods file declares, and methodization checks the name.
+- Bellman Workbench binds a trellis in the same order. A recipe lacking a parameter value shows as `symbolic`, with each stage as its stage file alone defines it ([Bellman Workbench](overview/07-workbench.md), §7).
+- Matsya's check of a recipe binds the kinds in the order calibration, methods, settings. A recipe that leaves a parameter value to `$fill` is checked and compared on its stage files alone ([The Matsya handlers](matsya/dev-guide/03-matsya-handlers.md), §3).
+
+### 2026-12-21 — Bellman Workbench names a methods file for a chosen method and shows a handler's settings
+
+- A choice in `Methods` can now change the `methods` entry of a recipe, trellis file or period file. For example, choosing `!argmax` in place of `!egm` at `policy` in the natural baseline of `applications/buffer-stock` selects `methods.argmax.bl` and leaves the equations in `methods.egm.bl` intact. Other choices edit a method word, add an entry or leave the files unchanged with a reason under Problems. See [Bellman Workbench](overview/07-workbench.md#2-the-two-panes) §2 and [Edit equations and inputs](workbench/04-edit-equations.md#4-change-parameter-values-and-methods) §4.
+- At the task where a handler is declared, Details and the legend show its arguments after the program, for example `(CubicBool=policy_interpolation)`, and the settings they name with their values, such as `policy_interpolation = 'linear'`. A handler entry without settings prints as before. See [Inspect a model](workbench/03-inspect-a-model.md#3-read-the-equations-and-their-sources) §3.
+- The first column of `Methods` and of the legend’s table is now `Task`. The definition of `Handler` on hover also says “task”. For a graph without a handler, the legend’s table has two columns, `Task` and `Method`. See [Bellman Workbench](overview/07-workbench.md#2-the-two-panes) §2.
+- Bellman Workbench lists the tasks of a stage with `stage.tasks()` and reads the key `task` of a row of `handlers()`, so that neither read gives a `FutureWarning` (`recipe.py` and `model.py` of `bellman_workbench`). See [Methods and tasks](Bellman-Sym/API/stage/07-methods.md#1-the-tasks) §1 and [The builders graphs](Bellman-Sym/API/stage/03-build.md#6-handlers-of-the-graphs) §6.
+
+### 2026-12-20 — The method `!transition_matrix`, a number of paths left to the handler, and the removal of `alternatives`
+
+- The method by which a forward builder carries a measure forward on a grid is named `!transition_matrix`. `!histogram` is its former name: a methods file that writes it still binds, and its binding gives a `FutureWarning` that names `!transition_matrix`. The methods files of the application `cagetti-denardi-2006` write the new name. See [Method types](Bellman-Sym/reference/methods.md#transition-matrix).
+- An entry `!monte_carlo` binds without the keyword `n_paths`, and the numerical handler then chooses the number of paths. An entry may still name the settings of the number of paths and of the seed, `dcsn_to_cntn.method : !monte_carlo(n_paths=n_sim, seed=sim_seed)`.
+- The function `alternatives` of `bellman.stage` is removed, with the section of [Solution methods and their equations](Bellman-Sym/04b-solution-methods.md) that described it. No function takes its place.
+
+### 2026-12-20 — Matsya client 0.13.2 published
+
+- The public repository `econ-ark/matsya` holds the client `bellman-matsya` 0.13.2, in place of 0.12.2. `python -m pip install --force-reinstall git+https://github.com/econ-ark/matsya.git` updates an installed client and its guide. The entries of 21 October, 8 December and 18 December 2026 state what changed.
+
 ### 2026-12-20 — Matsya conversation limits
 
 - Configuration 0.3.43 raises the limits of a question asked in a session. One message may hold 900,000 characters in place of 600,000. One call may use 64,000 output tokens for the reasoning and the answer together, in place of 32,000. All the calls of one turn may use 1,500,000 input tokens and 160,000 output tokens, in place of 600,000 and 60,000. See [Working with Matsya from the command line](matsya/user-guide/02-working-from-the-command-line.md) §1.1.

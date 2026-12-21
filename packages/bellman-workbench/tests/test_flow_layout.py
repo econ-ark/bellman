@@ -52,7 +52,7 @@ from workbench_support import (
 )
 from workbench_support import DURABLES as DURABLES_MODEL
 
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 from bellman_workbench import model, recipe, trellis
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -3000,7 +3000,7 @@ console.log(JSON.stringify({ G: L.G, sizes, paddings, boxes, wires, keys: Object
 # box that reads two wires
 SIGNS_CONS_METHODS = """@methods: cons
 n_c : ℕ :: ["number of candidate levels of consumption"]
-cntn_to_dcsn.method : !vfi
+cntn_to_dcsn.method : !valuemax
 cntn_to_dcsn.handler : "cons-port:consumption_search"
 cntn_to_dcsn.grid : !Cartesian(c=(Γ, n_c))
 cntn_to_dcsn.evaluate.method : !Linear
@@ -3008,7 +3008,7 @@ cntn_to_dcsn.evaluate.method : !Linear
 SIGNS_PORT_METHODS = """@methods: port
 n_Ψ_nodes : ℕ :: ["quadrature nodes of the return shock"]
 n_θ_nodes : ℕ :: ["quadrature nodes of the income shock"]
-[id=policy, policy.method : !time_iteration | policy.handler : "cons-port:share_search"] {
+[id=policy, policy.method : !euler_root | policy.handler : "cons-port:share_search"] {
     ς = solve_{ς}(E_{Ψ,θ}(D_{w}V[>]*(Ψ - R)))       :: [id=euler]
 }
 [id=cntn_to_dcsn
@@ -3058,7 +3058,7 @@ def _signed_graph(name: str) -> tuple[dict, dict]:
     its methods text bound, and the mapping `pieces` of its entries record
     (`model.graph_entries`)."""
     stage_file, calibration, methods = SIGNS_STAGES[name]
-    made = MakeStage(load_stage(str(stage_file)))
+    made = Stage(load_stage(str(stage_file)))
     made.bind(str(calibration))
     made.bind({"text": methods, "origin": "methods.bl"})
     stage = made.methodized

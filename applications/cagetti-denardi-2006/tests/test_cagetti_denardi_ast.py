@@ -327,17 +327,17 @@ def test_additions_type_every_selection_at_file_level():
     # No method adds a line, so each addition is the metadata line, the
     # declarations of its settings and typing lines routed by their paths:
     # the demographic stages take the exact sum over the new abilities, the
-    # sum over the demographic event, a histogram on the asset grid of the
+    # sum over the demographic event, a transition matrix on the asset grid of the
     # arrival builder and the deterministic decision builder; the choice
     # stages the discrete maximum, the identity and the deterministic
     # builder; the worker and the retiree value function iteration on cash
-    # on hand and a histogram on the saving.
+    # on hand and a transition matrix on the saving.
     for name in STAGES:
         check(ADDITIONS[name][0], Metadata("methods", name), f"{name}/methods.bl items[0]")
     demographic = [
         selection(path("dcsn_to_arvl", "E_y_n_θ_n", "method"), word("exact_markov")),
         selection(path("cntn_to_dcsn", "E_s", "method"), word("sum")),
-        selection(path("arvl_to_dcsn", "method"), word("histogram")),
+        selection(path("arvl_to_dcsn", "method"), word("transition_matrix")),
         selection(path("arvl_to_dcsn", "grid"), asset_grid("a")),
         selection(path("dcsn_to_cntn", "method"), word("deterministic")),
     ]
@@ -356,7 +356,7 @@ def test_additions_type_every_selection_at_file_level():
             selection(path("cntn_to_dcsn", "method"), word("valuemax", tol="tol_v")),
             selection(path("cntn_to_dcsn", "grid"), asset_grid("m")),
             selection(path("arvl_to_dcsn", "method"), word("deterministic")),
-            selection(path("dcsn_to_cntn", "method"), word("histogram")),
+            selection(path("dcsn_to_cntn", "method"), word("transition_matrix")),
             selection(path("dcsn_to_cntn", "grid"), asset_grid(saving)),
         ], f"{name}/methods.bl typing lines")
 
@@ -365,7 +365,7 @@ def test_entrepreneur_additions_declare_the_enforcement_settings_and_write_no_en
     # The two entrepreneur stages are refused before any union (the
     # branching block lists controls beside its branches). Their additions
     # type value function iteration on a grid of assets and capital, the
-    # identity and a histogram per branch, declare the two settings of the
+    # identity and a transition matrix per branch, declare the two settings of the
     # iteration on the enforceable capital, k_max and tol_k, and write no
     # entry for that iteration, which has no method word.
     for name, repay, default in (("young_entrepreneur", "a_ye_ea", "a_ye_wk"),

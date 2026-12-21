@@ -22,12 +22,12 @@ topic: [stage-object]
 
 [Parameters](../../../wiki/parameters.md) are the declared constants of the model, such as the risk aversion `ρ`, each declared in the stage file on a set and given a value by parameterization, which binds a [calibration](../../../wiki/calibration.md); change one and the economic problem changes. [Settings](../../../wiki/settings.md) are the numerical choices of the methods, such as the bounds and the count of a grid, each declared in the methods file on a set and given a value by settingization; none of them is an assertion of the model. The two tables are queries: each reads the one place the stage holds what it answers, and neither keeps a copy.
 
-The listings hold the consumption stage under one name, `stage`, by `MakeStage`, and bind it by its three **layering steps**, parameterization in §1, then methodization and settingization in §2. Each step makes a further **level** of the stage, and every read on `stage` answers the level made last ([The layering steps](09-binding-verbs.md)).
+The listings hold the consumption stage under one name, `stage`, by a [`Stage`](01-the-stage.md#1-making-a-stage), and bind it by its three **layering steps**, parameterization in §1, then methodization and settingization in §2. Each step makes a further **level** of the stage, and every read on `stage` answers the latest level ([The layering steps](09-binding-verbs.md)).
 
 ```python
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
-stage = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+stage = Stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
 ```
 
 ## 1 The parameters
@@ -70,10 +70,10 @@ A **derived parameter** is a constant defined from calibrated parameters without
 
 `stage.par` lists derived parameters after the declared ones. Each row gives the definition, declared set, description, and current value. Before parameterization the value is `unbound`. The table evaluates a derived definition when queried; it stores no duplicate value.
 
-The stage's human wealth is a variable sent backward. Its closed-form methods file, `methods.bl` beside the stage file, instead defines the stationary constants `h_lim`, `L_lim`, and `κ` ([The definitions table](08-definitions.md) §3). Those derived parameters appear only on the methodized level made with that methods file. The listing holds the perfect-foresight stage under its own name, `derived`, by `MakeStage`, and binds its parameters:
+The stage's human wealth is a variable sent backward. Its closed-form methods file, `methods.bl` beside the stage file, instead defines the stationary constants `h_lim`, `L_lim`, and `κ` ([The definitions table](08-definitions.md) §3). Those derived parameters appear only on the methodized level made with that methods file. The listing holds the perfect-foresight stage under its own name, `derived`, by a [`Stage`](01-the-stage.md#1-making-a-stage), and binds its parameters:
 
 ```python
-derived = MakeStage(load_stage(
+derived = Stage(load_stage(
     "applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl"))
 print(derived.par)
 derived.bind(
@@ -155,12 +155,12 @@ m_min  Xm   unbound  cntn_to_dcsn.evaluate  !Linear  !Cartesian
 m_max  Xm   unbound  cntn_to_dcsn.evaluate  !Linear  !Cartesian
 ```
 
-A settings source may hold the values of other stages of the application as well, so a stage can be given values that none of its declarations names. Settingization binds such a value, and `stage.settings` lists it after the declared settings, with no set and no task that reads it, which is where a misspelled key shows. The settings of a stage are bound once ([The layering steps](09-binding-verbs.md) §1.2), so the listing makes a second `MakeStage` of the consumption stage, `wider`, and binds as its settings one mapping that holds the settings of two files, those of the consumption stage and those of the portfolio stage, `applications/portfolio-choice/declaration/settings/port.yml`. The table lists the keys of the second file, among them `n_k`, `n_Ψ_nodes` and `n_θ_nodes`, the grid and quadrature sizes of the portfolio stage:
+A settings source may hold the values of other stages of the application as well, so a stage can be given values that none of its declarations names. Settingization binds such a value, and `stage.settings` lists it after the declared settings, with no set and no task that reads it, which is where a misspelled key shows. The settings of a stage are bound once ([The layering steps](09-binding-verbs.md) §1.2), so the listing makes a second `Stage` of the consumption stage, `wider`, and binds as its settings one mapping that holds the settings of two files, those of the consumption stage and those of the portfolio stage, `applications/portfolio-choice/declaration/settings/port.yml`. The table lists the keys of the second file, among them `n_k`, `n_Ψ_nodes` and `n_θ_nodes`, the grid and quadrature sizes of the portfolio stage:
 
 ```python
 from bellman.stage.sources import load_settings
 
-wider = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+wider = Stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
 wider.bind("applications/portfolio-choice/declaration/calibration/portfolio.yml")
 wider.bind("applications/portfolio-choice/declaration/stages/cons/methods.bl")
 wider.bind({

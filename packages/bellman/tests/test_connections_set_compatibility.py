@@ -31,7 +31,7 @@ from trellises import (
 from bellman.factory import connections
 from bellman.factory.connections import select_connections
 from bellman.native.provenance import source_description
-from bellman.trellis import calibrate_trellis, connection_report, load_recipe, specify_trellis
+from bellman.trellis import connection_report, load_recipe, respecify_trellis, specify_trellis
 
 # the files of a model folder of two periods: the later period `p1` holds one
 # occurrence `b1` of the bounded stage, whose state lies in `[a_min, inf)`;
@@ -130,10 +130,11 @@ def bounded_report(bounded_trellis):
 
 @pytest.fixture(scope="module")
 def lowered_report(bounded_folder, bounded_trellis):
-    """The connection report of the bounded trellis calibrated again, with
+    """The connection report of the respecified bounded trellis, with
     `a_min` bound to -1 in the earlier period."""
     lowered = load_recipe(bounded_folder, "spec.yml", b2_fill={"a_min": -1.0})
-    return connection_report(calibrate_trellis(bounded_trellis, lowered))
+    before = load_recipe(bounded_folder, "spec.yml")
+    return connection_report(respecify_trellis(bounded_trellis, before, lowered))
 
 
 @pytest.fixture(scope="module")

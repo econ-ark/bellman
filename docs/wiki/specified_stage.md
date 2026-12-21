@@ -24,7 +24,7 @@ A **specified stage** is a constructed [[stage]] with its parameter values, its 
 
 ## Specification order
 
-A stage takes three **layers** after its stage file is read: the values of its parameters, its numerical methods and the settings that those methods read. A **layering step** binds one layer, by one call `stage.bind(source)`, which reads from the source the layer that the source holds ([The layering steps](../Bellman-Sym/API/stage/09-binding-verbs.md)). For one stage, the examples make the stage by `MakeStage(load_stage(path))`, which elaborates it, and take the three layering steps in their order:
+A stage takes three **layers** after its stage file is read: the values of its parameters, its numerical methods and the settings that those methods read. A **layering step** binds one layer, by one call `stage.bind(source)`, which reads from the source the layer that the source holds ([The layering steps](../Bellman-Sym/API/stage/09-binding-verbs.md)). For one stage, the examples make the stage by [`Stage(load_stage(path))`](../Bellman-Sym/API/stage/01-the-stage.md#1-making-a-stage), which elaborates it, and take the three layering steps in their order:
 
 ```text
 elaboration → parameterization → methodization → settingization

@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections import namedtuple
 
 from bellman.distributions.families import law_tree, numeric_value
+from bellman.factory.elaboration import at_latest_levels
 from bellman.factory.joins import forward_order, inter_period_joins, period_joins
 from bellman.fold.stage_fold import stage_blocks_of
 from bellman.fold.wire_terms import term_nodes
@@ -221,6 +222,7 @@ def forward_record(period, inter_connector=None, *, to=None, address=None, file=
     stage, with the refusal that says why. A builder with a sub-builder, a
     branch or no explicit function is refused with a ValueError that names
     the stage and the builder."""
+    period = at_latest_levels(period)
     named, address = _name_of(period, address), "periods[?]" if address is None else address
     joins = period_joins(period, address, file)
     order = forward_order(period, address, file)

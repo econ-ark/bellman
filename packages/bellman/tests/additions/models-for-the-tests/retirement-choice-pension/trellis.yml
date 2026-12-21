@@ -16,21 +16,21 @@ name: retirement_choice_pension
 periods:
   - stages:
       worker_saving:  {stage: ../../../../../../applications/pension-retirement/declaration/stages/worker_saving/worker_saving.bl,
-                       methods: ../../../../../../applications/pension-retirement/declaration/stages/worker_saving/methods.bl}
-      ret_choice:     {stage: stage/choice.bl, methods: [additions/pension_choice.bl]}
+                       calibration: calibration.yml, methods: ../../../../../../applications/pension-retirement/declaration/stages/worker_saving/methods.bl}
+      ret_choice:     {stage: stage/choice.bl, calibration: calibration.yml, methods: [additions/pension_choice.bl]}
       retiree_saving: {stage: ../../../../../../applications/pension-retirement/declaration/stages/retiree_saving/retiree_saving.bl,
-                       methods: ../../../../../../applications/pension-retirement/declaration/stages/retiree_saving/methods.bl}
+                       calibration: calibration.yml, methods: ../../../../../../applications/pension-retirement/declaration/stages/retiree_saving/methods.bl}
       terminal:       {stage: ../../../../../../applications/pension-retirement/declaration/stages/terminal/terminal.bl,
-                       methods: ../../../../../../applications/pension-retirement/declaration/stages/terminal/methods.bl}
+                       calibration: calibration.yml, methods: ../../../../../../applications/pension-retirement/declaration/stages/terminal/methods.bl}
     connectors:
       - {a_w: y_f_T, p_w: y_p_T, a_r: y_f_T, p_r: y_p_T, y_f_ret: y_f_T, y_p_ret: y_p_T}
       - {y_f: a, y_p: p}
   - stages:
       worker_saving:  {stage: ../../../../../../applications/pension-retirement/declaration/stages/worker_saving/worker_saving.bl,
-                       methods: ../../../../../../applications/pension-retirement/declaration/stages/worker_saving/methods.bl}
-      ret_choice:     {stage: stage/choice.bl, methods: [additions/pension_choice.bl]}
+                       calibration: calibration.yml, methods: ../../../../../../applications/pension-retirement/declaration/stages/worker_saving/methods.bl}
+      ret_choice:     {stage: stage/choice.bl, calibration: calibration.yml, methods: [additions/pension_choice.bl]}
       retiree_saving: {stage: ../../../../../../applications/pension-retirement/declaration/stages/retiree_saving/retiree_saving.bl,
-                       methods: ../../../../../../applications/pension-retirement/declaration/stages/retiree_saving/methods.bl}
+                       calibration: calibration.yml, methods: ../../../../../../applications/pension-retirement/declaration/stages/retiree_saving/methods.bl}
     connectors:
       - {y_f: a, y_p: p}
     repeat: 14

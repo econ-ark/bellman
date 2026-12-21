@@ -10,8 +10,8 @@ files and binding source files changed since the trellis shown before was
 read, the occurrences whose record changed are bound again alone, by
 `respecify_trellis`, and the others are kept as that trellis holds them
 (`bind_changed_stages`). The kinds bound are
-those some record binds; a kind the package refuses is reported and left
-out of the next call, so that the other kinds still bind.
+an initial segment of calibration, methods and settings. A refusal ends
+that segment. A recipe waiting for parameter values stays symbolic.
 The bound trellis is drawn by `to_model_explorer`, restricted to the
 occurrences the view's bar selects, or, where the package refuses that
 selection, to those of the restriction it accepted last for the source.
@@ -47,6 +47,7 @@ import time
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
+from bellman.factory.elaboration import latest_level
 from bellman.factory.model_explorer import BOUNDARY_KINDS, ROUTE_KEY
 from bellman.factory.trellis_drawings import join_label
 from bellman.refusals import FactoryError
@@ -69,7 +70,6 @@ from bellman.trellis import (
     LAYER_ID_ENDING,
     append_to_mapping,
     append_to_sequence,
-    changed_positions,
     connector_entry,
     connection_report,
     Selection,
@@ -371,13 +371,12 @@ def selects(restriction: Restriction | None, h: int, key: str) -> bool:
 
 
 class TrellisBinding(NamedTuple):
-    """The binding of a trellis, as `bind_trellis` answers it: `trellis`, the
-    trellis `specify_trellis` answers with the kinds of every verb that
-    succeeded; `bound`, those verbs, among `calibrate`, `methodize` and
-    `configure`, in that order; `skipped`, the verbs to which no record
-    gives a mapping to bind; and `failed`, each verb the package refused,
-    with the `model.Diagnostic` of its refusal, under the verb as its
-    operation, at the occurrence the package names."""
+    """The trellis at the last level reached and the outcome of each verb.
+    `bound` lists the verbs with a source in the successful initial segment.
+    `skipped` lists verbs with no source to bind. `failed` gives the diagnostic
+    of a refused verb, except calibration when no parameter values were
+    supplied.
+    """
 
     trellis: dict
     bound: tuple
@@ -393,52 +392,50 @@ def _binds_something(kind: str, record: dict) -> bool:
     return bool(record.get(kind))
 
 
+def _binding_prefix(bound):
+    """The verb/kind pairs through the last verb in `bound`, in layering
+    order."""
+    for i in reversed(range(len(_TRELLIS_VERBS))):
+        if _TRELLIS_VERBS[i][0] in bound:
+            return _TRELLIS_VERBS[:i + 1]
+    return ()
+
+
 def bind_trellis(elaborated: dict | None, syntactic: dict) -> TrellisBinding:
-    """The `TrellisBinding` of the syntactic trellis `syntactic`, answered by
-    `specify_trellis(syntactic, elaborated, kinds)`. `elaborated`, a trellis
-    elaborated or bound before, or None, is the `previous` of
-    `specify_trellis`: its occurrences of an unchanged stage text are taken
-    as they stand, so that an occurrence taken from a bound trellis keeps
-    its binding of a kind this call skips or refuses, and is bound again
-    under a kind it binds where the record's mapping of that kind differs
-    from what the occurrence holds. `kinds` are the kinds of binding source
-    some record binds; a verb whose kind no record binds is skipped. A
-    refusal whose notes name a kind, `Binding kind: <kind>`, records that
-    kind's verb as failed, with the `model.Diagnostic` of the refusal under
-    the verb as its operation, at the occurrence the package's note `Stage
-    occurrence: <address>` names, matched against the addresses of the
-    trellis's own positions (`_positions_by_address`), an exception of no class
-    of the package's refusals being
-    the internal failure the conversion logs (`model.diagnostic_of`), in
-    the file of the source read, the recipe or the trellis file the
-    syntactic trellis's provenance names (`_source_file`), which the record
-    and the log entry name where the refusal names no file;
-    `specify_trellis` is then called again with the kinds less that one,
-    so that the other verbs still bind. A refusal that names no kind, a
-    refusal of the elaboration, is raised. The package binds every position
-    under a kind or refuses, so a failed verb binds no occurrence."""
+    """Bind the longest initial segment admitted by the package.
+    Each attempt reuses constructions from `elaborated`. A refused layer and
+    those following it are omitted on the next attempt. A missing calibration
+    with no supplied values leaves the trellis symbolic without a diagnostic.
+    The function raises each refusal of `specify_trellis` whose notes name no
+    kind of the segment, such as a refusal of the trellis file or of the
+    elaboration of a stage file.
+    """
     skipped = _skipped_verbs(syntactic)
-    verbs = [(verb, kind) for verb, kind in _TRELLIS_VERBS if verb not in skipped]
+    verbs = _TRELLIS_VERBS
     failed = {}
-    positions = _positions_by_address(syntactic)
     file = _source_file(syntactic)
     while True:
+        bound = tuple(verb for verb, _ in verbs if verb not in skipped)
+        segment = _binding_prefix(bound)
         try:
-            specified = specify_trellis(syntactic, elaborated, [kind for _, kind in verbs])
+            specified = specify_trellis(syntactic, elaborated, [kind for _, kind in segment])
         except _REFUSALS as refusal:
             notes = getattr(refusal, "__notes__", ())
-            refused = [(verb, kind) for verb, kind in verbs if f"Binding kind: {kind}" in notes]
-            if not refused:
+            for i, (verb, kind) in enumerate(segment):
+                if f"Binding kind: {kind}" in notes:
+                    break
+            else:
                 raise
-            verb, kind = refused[0]
-            position = positions.get(_noted(refusal, "Stage occurrence: "))
-            failed[verb] = model.diagnostic_of(refusal, verb, file)._replace(
-                stage=position[1] if position is not None else None,
-                occurrences=(position,) if position is not None else (),
-            )
-            verbs.remove((verb, kind))
+            if verb != "calibrate" or verb not in skipped:
+                positions = _noted_occurrences(refusal, syntactic)
+                failed[verb] = model.diagnostic_of(refusal, verb, file)._replace(
+                    operation=verb,
+                    stage=positions[0][1] if positions else None,
+                    occurrences=positions,
+                )
+            verbs = segment[:i]
         else:
-            return TrellisBinding(specified, tuple(verb for verb, _ in verbs), skipped, failed)
+            return TrellisBinding(specified, bound, skipped, failed)
 
 
 def _source_file(syntactic: dict) -> str:
@@ -494,30 +491,17 @@ def _skipped_verbs(syntactic: dict) -> tuple:
 def bind_changed_stages(
     binding: TrellisBinding, before: dict, syntactic: dict
 ) -> TrellisBinding | None:
-    """The `TrellisBinding` of the syntactic trellis `syntactic` that
-    `bind_trellis(None, syntactic)` answers, made from `binding`, the one it
-    answered for the syntactic trellis `before`, or that this function
-    answered for it, by binding again the stage occurrences whose record
-    changed alone, each other occurrence kept as `binding` holds it
-    (`respecify_trellis`):
-    a change of one stage's sources, its text, a value, a method or a
-    setting, binds that stage's occurrences and no other. The verbs bound,
-    skipped and failed are those of `binding`, each failed verb with its
-    record. None where the whole binding could answer otherwise, so that
-    the caller binds the whole trellis: where a verb `binding` skips is not
-    skipped for `syntactic`, or the reverse; where the stage occurrence a
-    failed verb's record names is one whose record changed, or stands after one, since the whole binding meets that
-    record first; where the package refuses a verb `binding` bound at an
-    occurrence whose record changed, since the whole binding then binds no
-    occurrence under that verb; and where the package refuses the two
-    syntactic trellises as differing in more than their records, or the
-    trellis of `binding` as bound under other kinds, as when a file was
-    saved while it was read. Any other refusal is raised, as `bind_trellis`
-    raises it: a refusal of the elaboration, which the whole binding raises
-    alike, since an unchanged record raised none before."""
+    """Bind changed records through the last verb of the successful segment.
+    Unchanged occurrences retain their stages. Return None for a fresh binding
+    when the available sources differ, a changed record could alter a previous
+    refusal, or the package refuses the segment or the shape of the trellis.
+    The function raises every other refusal of `respecify_trellis`: one whose
+    notes name no binding kind, apart from a `FactoryError` without notes
+    under a rule of `_FRAME_RULES`.
+    """
     if _skipped_verbs(syntactic) != binding.skipped:
         return None
-    kinds = [kind for verb, kind in _TRELLIS_VERBS if verb in binding.bound]
+    kinds = [kind for _, kind in _binding_prefix(binding.bound)]
     try:
         trellis = respecify_trellis(binding.trellis, before, syntactic, kinds)
     except _REFUSALS as refusal:
@@ -527,13 +511,63 @@ def bind_changed_stages(
         if isinstance(refusal, FactoryError) and refusal.rule in _FRAME_RULES and not notes:
             return None
         raise
+    changed = _positions_bound_anew(binding.trellis, trellis)
     order = [(h, key) for h, period in enumerate(syntactic["periods"]) for key in period["stages"]]
-    first = min(map(order.index, changed_positions(binding.trellis, trellis)), default=len(order))
+    first = min(map(order.index, changed), default=len(order))
     for failure in binding.failed.values():
         position = failure.occurrences[0] if failure.occurrences else None
         if position not in order or order.index(position) >= first:
             return None
+
+    refused = set(binding.failed)
+    if (
+        not binding.bound
+        and "calibrate" in binding.skipped
+        and len(binding.skipped) < len(_TRELLIS_VERBS)
+    ):
+        # A skipped calibration can still prevent the requested methods or
+        # settings.
+        refused.add("calibrate")
+    if refused:
+        # The factory checks shared values across all periods and constructs
+        # methods unions before binding individual stages. A later source can
+        # change the first refusal.
+        through_refusal = _binding_prefix(refused)
+        for h, key in order:
+            prior = binding.trellis["periods"][h]["stages"][key]
+            revised = trellis["periods"][h]["stages"][key]
+            if prior is revised:
+                continue
+            old = before["periods"][h]["stages"][key]
+            new = syntactic["periods"][h]["stages"][key]
+            if (
+                not isinstance(old, dict)
+                or not isinstance(new, dict)
+                or old["stage"] != new["stage"]
+            ):
+                return None
+            # A refusal can name the first invalid entry. The digest omits
+            # mapping order.
+            sources = prior.declared.provenance["sources"]
+            new_sources = revised.declared.provenance["sources"]
+            if any(
+                sources[kind] != new_sources[kind] or repr(old[kind]) != repr(new[kind])
+                for _, kind in through_refusal
+            ):
+                return None
     return TrellisBinding(trellis, binding.bound, binding.skipped, binding.failed)
+
+
+def _positions_bound_anew(before: dict, after: dict) -> list:
+    """The positions `(h, key)` of `after` whose occurrence is not the object
+    that `before` holds there, in the order of `after`."""
+    held = before["periods"]
+    return [
+        (h, key)
+        for h, period in enumerate(after["periods"])
+        for key, stage in period["stages"].items()
+        if h >= len(held) or held[h]["stages"].get(key) is not stage
+    ]
 
 
 # The rules under which `respecify_trellis` refuses arguments that do not
@@ -886,13 +920,14 @@ class TrellisShown:
     `layers` opened per graph, the periods and their
     occurrences; `files`, the SHA-256 of each file the trellis reads, by its
     path, as the reading read it, of the text of an unsaved buffer where the
-    reading took that text; `changed`, the positions `(h, key)` whose
-    occurrence this reading constructed or bound anew against the trellis
-    shown before; `counts`, `periods`, `occurrences` and `shown`, the
-    occurrences the view holds; `seconds`, the time of the whole reading;
-    `number`, the number of the reading that bound the trellis, which a
-    trellis drawn again under another restriction keeps; `buffered`, the
-    revision of each unsaved buffer the reading
+    reading took that text; `changed`, the positions whose occurrence is
+    another object than the trellis shown before holds there; after a
+    reading that binds the whole trellis, every position, since the package
+    then makes every occurrence anew; `counts`, `periods`, `occurrences`
+    and `shown`, the occurrences the view holds; `seconds`, the time of the
+    whole reading; `number`, the number of the reading that bound the
+    trellis, which a trellis drawn again under another restriction keeps;
+    `buffered`, the revision of each unsaved buffer the reading
     took in its file's place, by the file's resolved path, as the syntactic
     trellis's provenance names the paths taken; `texts`,
     the text of each of those buffers by the same key, which the recipe
@@ -1211,6 +1246,13 @@ def _reading_refusal(
 _OCCURRENCE_NOTES = ("Affected stage occurrences: ", "Stage occurrence: ")
 
 
+# A stage key is the quoted string written by repr, including any escaped
+# quotes.
+_NOTED_ADDRESS = re.compile(
+    r"""periods\[\d+\]\.stages\[(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")\]"""
+)
+
+
 def _noted_occurrences(error: BaseException, syntactic: dict) -> tuple:
     """The positions `(h, key)` of the syntactic trellis `syntactic` that
     the first of the factory's occurrence notes `error` carries names
@@ -1222,7 +1264,9 @@ def _noted_occurrences(error: BaseException, syntactic: dict) -> tuple:
     for prefix in _OCCURRENCE_NOTES:
         noted = _noted(error, prefix)
         if noted is not None:
-            return tuple(positions[address] for address in noted.split(", ")
+            if noted in positions:
+                return (positions[noted],)
+            return tuple(positions[address] for address in _NOTED_ADDRESS.findall(noted)
                          if address in positions)
     return ()
 
@@ -1263,11 +1307,8 @@ def show_trellis(
     bound trellis restricted by `restriction` and the
     layers it opens, the periods and their occurrences; the files the
     trellis reads with their digests; and the positions constructed or
-    bound anew. Where a verb that bound `previous` is skipped or refused in
-    this reading, the trellis is bound again without `previous`, whose
-    occurrences taken as they stand would keep that verb's bindings, so that
-    a reading with `previous` answers the trellis a reading without it
-    answers.
+    bound anew. An earlier binding supplies constructions even when the new
+    binding stops at an earlier level.
 
     Where `previous` is of the same source and every file that changed
     since it was read is a stage file or a binding source file, none of the
@@ -1387,10 +1428,6 @@ def show_trellis(
                 binding = read_binding(syntactic) if held is None else None
             if binding is None:
                 binding = bind_trellis(held, syntactic)
-            if held is not None and not set(same.binding.bound) <= set(binding.bound):
-                # the occurrences taken from `previous` keep the bindings of a
-                # verb this reading skips or refuses
-                binding = bind_trellis(None, syntactic)
         except _REFUSALS as error:
             refusal = _reading_refusal(folder, source, error, syntactic, "elaborate")
             if refusal.file:
@@ -1398,7 +1435,7 @@ def show_trellis(
                 files = {**file_digests(named, used), **files}
             seconds = time.perf_counter() - started
             return TrellisOutcome(None, refusal, None, seconds, files, takeable=_names(takeable))
-        changed = changed_positions(held, binding.trellis) if held is not None else []
+        changed = _positions_bound_anew(held, binding.trellis) if held is not None else []
         if bound_alone:
             alone = tuple(dict.fromkeys(key for _, key in changed))
     selected = same.selection if number is not None else trellis_selection(binding.trellis)
@@ -1619,7 +1656,7 @@ def builder_records(shown: TrellisShown) -> dict:
             if match is None or namespace in found:
                 continue
             h, key, name = int(match[1]), match[2], match[3]
-            stage = shown.trellis["periods"][h]["stages"].get(key)
+            stage = latest_level(shown.trellis["periods"][h]["stages"].get(key))
             if stage is None:
                 continue
             if id(stage) not in pairs_of:
@@ -1738,7 +1775,7 @@ def describe_node(shown: TrellisShown, graph: str, node_id: str, stage_views: di
             ports = port_rows(collection, graph, node_id)
         return Subject(kind, node_id, graph, occurrence, position, {}, ports, None, (), display)
     h, key = position
-    stage = shown.trellis["periods"][h]["stages"][key]
+    stage = latest_level(shown.trellis["periods"][h]["stages"][key])
     if occurrence not in stage_views:
         stage_views[occurrence] = model.collection(stage)
     piece = model.piece(stage, graph, inner, stage_views[occurrence])
@@ -1920,7 +1957,7 @@ def _join_lines(shown: TrellisShown, position, joins: list, side: int) -> tuple:
     for (other, key), held in groups.items():
         name = key if other == h else f"periods[{other}]/{key}"
         (hw, kw) = held[0][0]
-        writer = shown.trellis["periods"][hw]["stages"][kw]
+        writer = latest_level(shown.trellis["periods"][hw]["stages"][kw])
         identities = {i.field: str(i) for i in writer.variables() if i.perch == cntn}
         labels = {str(i): label for label, found in branches(writer).items() for i in found}
         held_labels = {labels.get(identities.get(field)) for _, field, _, _ in held}
@@ -2042,7 +2079,7 @@ def occurrence_rows(
         {},
     )
     place = f"periods[{h}]"
-    stage = shown.trellis["periods"][h]["stages"][key]
+    stage = latest_level(shown.trellis["periods"][h]["stages"][key])
     record = shown.syntactic["periods"][h]["stages"][key]
     path = occurrence_file(folder, shown, position)
     rows = [("file", (Line("", (Link(path, path, 1),)),))]
@@ -2088,7 +2125,7 @@ def _set_texts(stage, perch: str) -> dict:
     text for a field declared with none."""
     return {
         identity.field: to_source(sort.domain) if sort.domain is not None else ""
-        for identity, sort in stage.variables().items()
+        for identity, sort in latest_level(stage).variables().items()
         if identity.perch == perch
     }
 
@@ -2654,7 +2691,7 @@ def _stage_labels(shown: TrellisShown, h: int, key: str) -> tuple[str, ...]:
     trellis `shown` holds (`branches`), none for a stage without branches
     or one the package does not read as a stage."""
     try:
-        return tuple(branches(shown.trellis["periods"][h]["stages"][key]))
+        return tuple(branches(latest_level(shown.trellis["periods"][h]["stages"][key])))
     except _REFUSALS:
         return ()
 
@@ -2676,7 +2713,7 @@ def _field_sets(shown: TrellisShown):
     def sets(h: int, key: str, side: str) -> dict:
         if (h, key, side) not in found:
             try:
-                stage = shown.trellis["periods"][h]["stages"][key]
+                stage = latest_level(shown.trellis["periods"][h]["stages"][key])
                 perch = cntn if side == "writing" else entry_perch(stage)
                 found[h, key, side] = _set_texts(stage, perch)
             except _REFUSALS:
@@ -3064,17 +3101,6 @@ def _checked_edit(shown: TrellisShown, gesture: Gesture, texts, expected=(), rel
         selected = trellis_selection(proposed)
     except (OSError, ValueError, KeyError, TypeError) as error:
         return gesture._replace(edits=None, read=None, note=None, sentence=f"Nothing was written. {error}")
-    # The package records the bindings a comparison actually read. If an
-    # earlier binding remains, a refused replacement cannot authorize its use.
-    if "calibrate" in shown.binding.failed:
-        earlier_pairs, earlier_routes = set(shown.selection.pairs), set(shown.selection.routes)
-        affected = (set(selected.pairs) - earlier_pairs) | (set(selected.routes) - earlier_routes)
-        if any(item.basis for item in affected):
-            return gesture._replace(edits=None, read=None, note=None, sentence=(
-                "Nothing was written. This connection depends on retained calibration values, "
-                "but the requested calibration was refused. "
-                + model.sentence(shown.binding.failed["calibrate"])
-            ))
     prior = {(d.rule, d.address, d.message) for d in shown.selection.diagnostics}
     refused = next((d for d in selected.diagnostics
                     if d.rule != "route-incomplete"
@@ -3518,12 +3544,11 @@ def _recipe_of(shown: TrellisShown) -> tuple[Path, Path] | None:
 
 
 def _occurrence_stage(shown: TrellisShown, key: str):
-    """The stage of the first occurrence of the key `key` in the trellis
-    `shown` holds, the elaborated stage version a period's `stages` hold;
+    """The latest level of the first occurrence of `key` in the trellis;
     None for a key no period of it holds."""
     for period in shown.trellis["periods"]:
         if key in period["stages"]:
-            return period["stages"][key]
+            return latest_level(period["stages"][key])
     return None
 
 
@@ -3872,7 +3897,7 @@ def standing_mapping_joins(shown: TrellisShown | None, at, keys, texts) -> bool:
     periods, mappings = trellis["periods"], trellis["inter_connectors"]
     stages = {}
     for key in keys:
-        stage = next((p["stages"][key] for p in periods if key in p["stages"]), None)
+        stage = next((latest_level(p["stages"][key]) for p in periods if key in p["stages"]), None)
         if stage is None:
             return False
         stages[key] = stage
@@ -5483,7 +5508,7 @@ def rename_edit(shown: TrellisShown, event, texts) -> Gesture:
         why = f"{name} is no name of the language. Type a name that begins with a letter."
     elif model.occurrences(before, name):
         why = f"The stage file already writes {name}. Type another name."
-    elif _declared_besides(shown.trellis["periods"][h]["stages"][key], field):
+    elif _declared_besides(latest_level(shown.trellis["periods"][h]["stages"][key]), field):
         why = f"The stage file declares {field} beside the arrival field. Rename it in the text."
     elif not places:
         why = f"The stage file writes {field} nowhere as one word. Rename it in the text."
@@ -5571,7 +5596,7 @@ def _occurrence_entries(shown: TrellisShown, h: int, key: str, texts) -> list[_E
         for pair in shown.selection.pairs
         if (h, key) in ((pair.writing.h, pair.writing.key), (pair.reading.h, pair.reading.key))
     )
-    others = [stage for other, stage in periods[h]["stages"].items() if other != key]
+    others = [latest_level(stage) for other, stage in periods[h]["stages"].items() if other != key]
     places, found = {}, []
     for writer, reader in pairs:
         reading = reader == (h, key)

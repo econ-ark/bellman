@@ -22,6 +22,7 @@ from snapshot.record import parsed_term_text
 from stage_builders import differing_graph_triples, origin_of, without_addresses
 from stage_texts import UNADMITTED_FAMILY_AT_ARRIVAL, corpus_text
 
+import bellman.factory.trellis as trellis_module
 from bellman.factory.trellis import positions
 from bellman.native import hypergraphs
 from bellman.native.identity import Identity
@@ -42,6 +43,7 @@ from bellman.trellis import (
     elaborate_trellis,
     load_trellis,
     methodize_trellis,
+    specify_trellis,
 )
 
 # a calibration of the Epstein-Zin savings stage that leaves out β
@@ -215,6 +217,20 @@ def copies(monkeypatch):
     for name, module in list(sys.modules.items()):
         if name.startswith("bellman") and getattr(module, "copy_native", None) is original:
             monkeypatch.setattr(module, "copy_native", counted)
+    return copied
+
+
+@pytest.fixture
+def level_copies(monkeypatch):
+    """The names of the levels in each occurrence copied by the factory."""
+    copied = []
+    copy_levels = trellis_module.copy_levels
+
+    def counted(levels):
+        copied.append(tuple(levels))
+        return copy_levels(levels)
+
+    monkeypatch.setattr(trellis_module, "copy_levels", counted)
     return copied
 
 
@@ -540,29 +556,40 @@ def test_elaborate_stage_copies_a_stage_once_where_its_record_binds_three_source
     assert copies == ["ElaboratedStage"]
 
 
-def test_elaborate_trellis_given_an_earlier_trellis_copies_each_of_its_occurrences_once(copies):
+def test_elaborate_trellis_given_an_earlier_trellis_copies_each_of_its_occurrences_once(
+    level_copies,
+):
     syntactic = load_trellis(CONS_PORT / "trellis.reference-port-cons.yml")
     specified = configure_trellis(
         methodize_trellis(calibrate_trellis(elaborate_trellis(syntactic), syntactic), syntactic),
         syntactic,
     )
     changed = load_trellis(CONS_PORT / "trellis.reference-port-cons-vfi.yml")
-    copies.clear()
+    level_copies.clear()
     remade = elaborate_trellis(changed, specified)
     # six periods of three stages each
-    assert len(copies) == len(positions(remade)) == 18
-    assert [key for _, key in changed_positions(specified, remade)] == ["cons"] * 6
+    assert len(positions(remade)) == 18 and level_copies == [("declared",)] * 18
+    assert remade == elaborate_trellis(changed)
+    assert changed_positions(specified, remade) == [(p.h, p.key) for p in positions(remade)]
+    revised = specify_trellis(changed, specified)
+    assert [
+        (before.h, before.key)
+        for before, after in zip(positions(specified), positions(revised))
+        if before.stage.methodized.provenance["additions"]
+        != after.stage.methodized.provenance["additions"]
+    ] == [(h, "cons") for h in range(6)]
 
 
 def test_assemble_trellis_copies_each_stage_occurrence_of_the_two_stage_durables_recipe_once(
-    copies,
+    level_copies,
 ):
     # no recipe assembles the trellis of the cons-port application, so the
     # test assembles the durables application's
     assembled = assemble_trellis(DURABLES, DURABLES_RECIPE_WITHOUT_TENURE)
     # fifty periods of the two consumption stages and the terminal period of
     # three stages: 50 * 2 + 3
-    assert len(copies) == len(positions(assembled)) == 103
+    assert len(positions(assembled)) == 103
+    assert level_copies == [("declared", "parameterized", "methodized", "settingized")] * 103
 
 
 @pytest.mark.parametrize(

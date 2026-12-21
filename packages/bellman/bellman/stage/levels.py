@@ -408,7 +408,7 @@ def addition_records(read):
 
 def supplies_addition(source):
     """Whether a methods source names at least one addition, so that the
-    constructor of `MakeStage` applies the operator `methodize` to it; an
+    constructor of `Stage` applies the operator `methodize` to it; an
     empty source binds nothing."""
     return bool(load_additions(source))
 

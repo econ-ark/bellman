@@ -9,7 +9,7 @@ import pytest
 from application_files import BUFFER_STOCK_DECLARATION, ROOT
 
 from bellman.refusals import ConstructionError
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
 DECLARATION = ROOT / BUFFER_STOCK_DECLARATION
 STAGE = DECLARATION / "stages/buffer_stock/buffer_stock.bl"
@@ -34,7 +34,7 @@ VALUES = {"n_ψ_nodes": 7, "n_ξ_nodes": 5, "policy_interpolation": "linear"}
 def bound(entries, values=None):
     """The buffer-stock stage with its parameters and the methods text
     `entries` bound, and with the settings `values` where they are given."""
-    stage = MakeStage(load_stage(str(STAGE)))
+    stage = Stage(load_stage(str(STAGE)))
     stage.bind(str(CALIBRATION))
     stage.bind({"text": entries, "origin": "methods.bl"})
     if values is not None:

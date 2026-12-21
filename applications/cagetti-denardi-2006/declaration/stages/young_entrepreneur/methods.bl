@@ -4,7 +4,7 @@
 # of assets and capital (Appendix B of the paper), the iteration on the
 # largest enforceable capital that imposes the line enforcement of the policy
 # builder, the identity for the measure the arrival builder carries to the
-# decision perch, and a histogram for the measure the decision builder pushes
+# decision perch, and a transition matrix for the measure the decision builder pushes
 # forward through its two branches, on the asset coordinate of each branch.
 # Each grid is a grid entry, one factor per coordinate (D5). No method adds a
 # line, so every selection is a file-level line routed by its path (rule 7).
@@ -27,6 +27,6 @@ tol_k : ℝ₊₊    :: ["tolerance of the iteration on the bound on enforceable
 cntn_to_dcsn.method : !valuemax(tol=tol_v)
 cntn_to_dcsn.grid : !Cartesian(a=(a_min, a_max, n_a), k=(k_min, k_max, n_k))    # no form in §4: orders: [n_a, n_k], bounds: [[a_min, a_max], [0, k_max]], two coordinates by position, none named; a is a state of the decision perch and k a control, neither in the header of cntn_to_dcsn; the YAML's number 0 is the declared setting k_min
 arvl_to_dcsn.method : !identity
-dcsn_to_cntn.method : !histogram    # no form in §4: on: dcsn_to_cntn, method: !histogram, the method slot of a block whose body is two labeled branches
+dcsn_to_cntn.method : !transition_matrix    # no form in §4: on: dcsn_to_cntn, method: !transition_matrix, the method slot of a block whose body is two labeled branches
 dcsn_to_cntn.repay.grid : !Cartesian(a_ye_ea=(a_min, a_max, n_a))    # no form in §4: orders: [n_a], bounds: [[a_min, a_max]], one grid for both branches; the asset coordinate differs by branch, so one grid entry per branch, the label a segment of the path (F12)
 dcsn_to_cntn.default.grid : !Cartesian(a_ye_wk=(a_min, a_max, n_a))    # no form in §4: as the line above

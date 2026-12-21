@@ -57,6 +57,7 @@ from bellman.stage import (
     node_place,
     source_spans,
 )
+from bellman.factory.elaboration import latest_level
 from bellman.factory.file_entries import entry_path
 from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, DECISION, PERCH_MARK, PERCH_WORD
 from bellman_workbench import (
@@ -202,7 +203,7 @@ TERMS = {
     "method": "the numerical method bound within the piece, named by its tag",
     "requires": "the derivatives a bound method of the builder reads that no route supplies",
     "handler": (
-        "the program named at this place or at a builder around it, "
+        "the program named at this task or at a builder around it, "
         "as the methods file writes it"
     ),
     "option": "one option the methods file gives the bound method",
@@ -352,7 +353,7 @@ class Shown:
     `failures`, the `model.Diagnostic` of the layering step the package
     refused in the binding, or none (`recipe.Bound.failures`). Its
     property `places_refusal` is
-    the package's refusal to list the places of the stage, read once."""
+    the package's refusal to list the tasks of the stage, read once."""
 
     path: str
     text: str
@@ -382,11 +383,11 @@ class Shown:
 
     @functools.cached_property
     def places_refusal(self) -> str | None:
-        """The package's refusal to list the places of the stage at which
+        """The package's refusal to list the tasks of the stage at which
         methods are bound (`recipe.places_refusal`), None where it lists
         them. It is read at the first read and kept, since
-        the list under the error mark is read at every render and `places()`
-        took up to 0.3 s on a stage of the applications."""
+        the list under the error mark is read at every render and
+        `stage.tasks()` took up to 0.3 s on a stage of the applications."""
         return recipe.places_refusal(self.stage)
 
 
@@ -2370,7 +2371,7 @@ def open_occurrence(position, block: str | None = None) -> None:
     line = None
     if block:
         h, key = position
-        stage = held.trellis["periods"][h]["stages"][key]
+        stage = latest_level(held.trellis["periods"][h]["stages"][key])
         line = trellis.block_line(model.collection(stage), block)
     if line is not None:
         _open_at(path, line)
@@ -5765,7 +5766,7 @@ def standing_refusals() -> list[Refusal]:
     own notes, the note of a model's `declaration/` opened by
     itself with the model folder its button opens
     (`recipe.model_of_declaration`); the
-    package's refusal to list the places of the stage shown
+    package's refusal to list the tasks of the stage shown
     (`Shown.places_refusal`), with no file or line; the
     classification table's refusal of a change and the value tabs' refusal
     of a write, while each stands (`_standing_table_note`,
@@ -5966,9 +5967,8 @@ def _problem(refusal: Refusal):
     held = refusal.diagnostic
     if held is None:
         return None
-    # An addition's construction check is the same check when methodize
-    # elaborates its union and when a trellis elaborates the union directly.
-    # The trellis records a text that the grammar refuses under `parse`.
+    # A positioned refusal can be reported by a file's parser and by the
+    # methods step that constructs its union. Both identify the same problem.
     operation = (
         "elaborate"
         if held.operation in ("methodize", "parse") and held.rule and held.line is not None
@@ -9409,8 +9409,8 @@ def _panel_write(
 ) -> tuple[str | None, recipe.Written | None]:
     """A write asked in the tab `tab`, Parameters, Settings or Methods, of
     the BellmanType panel for its row `name` of the stage shown `current`
-    in the folder `folder`: refused while the file it
-    changes (`_row_place`) holds unsaved text in the editor; otherwise
+    in the folder `folder`: refused while the file of the row's value or
+    method (`_row_place`) holds unsaved text in the editor; otherwise
     `write(current, key)`, the call of `recipe.write_value` or
     `recipe.write_method` for that stage and the key of its occurrence,
     whose refusal is its sentence and nothing added. A refusal
@@ -9419,9 +9419,10 @@ def _panel_write(
     mark and the row's input or select is marked;
     a write of the same row clears it, so that a write of
     another row typed after it leaves it standing.
-    Answers the file the write changes and, where the file was written,
-    the `Written`, None otherwise; the caller takes the steps after a
-    write (`_after_write`)."""
+    Answers that file and, where a file was written, the `Written`, which
+    names the file written, the source's file for a method that names
+    another methods file (`recipe.write_method`), None otherwise; the
+    caller takes the steps after a write (`_after_write`)."""
     file, line = _row_place(value_tab(current, tab, folder), name)
     if file is not None and _dirty(buffers.value.get(file)):
         sentence = f"{file} holds unsaved text"
@@ -9541,14 +9542,18 @@ def on_value_write(data: dict) -> None:
 
 def on_method_choice(data: dict) -> None:
     """A method chosen in a row of the Methods tab among the words the
-    package admits at its place:
-    its word written by
-    `recipe.write_method` into the addition of the occurrence's list that
-    types the place, or appended to the last addition where none does
-    (`_panel_write`), after which the tab reads its files again
-    (`value_writes`) and the steps after a write are taken (`_after_write`),
-    after which the loop binds the stage again. A choice asked while no
-    stage of the open file is shown is dropped."""
+    package admits at its task, written by `recipe.write_method` for the
+    occurrence of the source the stage is bound as (`_panel_write`): the
+    source's entry that names the methods file bound is rewritten to name
+    the methods file beside the stage file that writes the chosen method,
+    or the word is written into the addition of the occurrence's list that
+    types the task, or appended to the last addition where none does.
+    A choice requiring a change to the source's entry is refused while
+    the file of that entry holds unsaved text (`_dirty_paths`). After a
+    write the tab reads its files again (`value_writes`). `_after_write`
+    updates the buffer of the file written, and the loop binds the stage
+    again.
+    A choice asked while no stage of the open file is shown is dropped."""
     name = data.get("name")
     current = shown.value
     if current is None or current.path != open_path.value:
@@ -9557,14 +9562,23 @@ def on_method_choice(data: dict) -> None:
         "Methods",
         name,
         lambda current, key: recipe.write_method(
-            tab_folder.value, current.record, key, name, data["shown"], data["tag"]
+            tab_folder.value,
+            current.record,
+            key,
+            name,
+            data["shown"],
+            data["tag"],
+            current.source,
+            current.position,
+            frozenset(_dirty_paths()),
+            texts=trellis.texts_of(unsaved_texts()),
         ),
         current,
         tab_folder.value,
     )
     if written is not None:
         value_writes.value = value_writes.value + 1
-        _after_write(file, written)
+        _after_write(written.file or file, written)
 
 
 def go_to_value_place(data: dict) -> None:
@@ -10247,7 +10261,7 @@ DETAILS_TERMS = {"methods": "method"}
 PART_END = "\N{NO-BREAK SPACE}·"
 # The rows of Details whose value is words of the page, the states a stage
 # occurrence's version is bound to, printed in Small and joined as the
-# status line joins them, `methodized, configured`.
+# status line joins them, `calibrated, methodized, configured`.
 WORD_ROWS = {"bound"}
 # The parts of a line of Details that are words of the page among the
 # file's words, which Details prints in Small (`.bl-small`): a route's
@@ -11014,16 +11028,45 @@ def LineLink(
     return item
 
 
-def HandlerText(handler: str, bar: bool = True):
+def _setting(setting: dict):
+    """One setting of an entry, `.bl-setting`, whose hover is its `title`:
+    `.bl-setting-name`, `.bl-setting-eq` and `.bl-setting-value`."""
+    return rv.Html(
+        tag="span",
+        class_="bl-setting",
+        attributes={"title": setting["title"]},
+        children=[
+            rv.Html(tag="span", class_="bl-setting-name", children=[setting["name"]]),
+            rv.Html(tag="span", class_="bl-setting-eq", children=["="]),
+            rv.Html(tag="span", class_="bl-setting-value", children=[setting["value"]]),
+        ],
+    )
+
+
+def _handler_arguments(settings) -> list:
+    """The arguments of a handler in parentheses, as the methods file writes
+    them after its program, `(CubicBool=policy_interpolation)`, in one span
+    `.bl-handler-arguments`, from the list `settings` of its row; none where
+    the list is empty."""
+    if not settings:
+        return []
+    written = ", ".join(f"{held['argument']}={held['name']}" for held in settings)
+    return [rv.Html(tag="span", class_="bl-handler-arguments", children=[f"({written})"])]
+
+
+def HandlerText(handler: str, bar: bool = True, settings=()):
     """One handler, `.bl-handler`: where `bar`, the handler mark
     `.bl-handler-bar`; the text up to the last colon with that colon,
-    `.bl-handler-package`; and the text after it, `.bl-handler-function`. A
-    handler without a colon has an empty first part."""
+    `.bl-handler-package`; the text after it, `.bl-handler-function`; and
+    the arguments that the list `settings` of its row names
+    (`_handler_arguments`). A handler without a colon has an empty first
+    part."""
     package, colon, function = handler.rpartition(":")
     children = [rv.Html(tag="span", class_="bl-handler-bar")] if bar else []
     children += [
         rv.Html(tag="span", class_="bl-handler-package", children=[package + colon]),
         rv.Html(tag="span", class_="bl-handler-function", children=[function]),
+        *_handler_arguments(settings),
     ]
     return rv.Html(tag="span", class_="bl-handler", children=children)
 
@@ -11071,9 +11114,10 @@ def PlaceEntries(entry: dict, title: bool, panel: list, named: bool):
     `Settings` and `Handler`, each where the entry holds its fact. The rows
     `Handler` stand only where `named`, the graph naming a handler: one row
     for each handler computing the place, the word on the first row alone,
-    in one of four forms. `panel` lists the places whose entries the same
-    panel prints; a handler named at one of them prints `named at` and the
-    place alone."""
+    in one of four forms; a handler named at the place itself prints its
+    arguments after its program. `panel` lists the places whose entries the
+    same panel prints; a handler named at one of them prints `named at` and
+    the place alone."""
     children = []
     if title:
         name = entry["place"]
@@ -11103,26 +11147,13 @@ def PlaceEntries(entry: dict, title: bool, panel: list, named: bool):
     if entry["grid"]:
         children.append(_entry_row("grid", [entry["grid"]]))
     if entry["settings"]:
-        settings = [
-            rv.Html(
-                tag="span",
-                class_="bl-setting",
-                attributes={"title": setting["title"]},
-                children=[
-                    rv.Html(tag="span", class_="bl-setting-name", children=[setting["name"]]),
-                    rv.Html(tag="span", class_="bl-setting-eq", children=["="]),
-                    rv.Html(tag="span", class_="bl-setting-value", children=[setting["value"]]),
-                ],
-            )
-            for setting in entry["settings"]
-        ]
-        children.append(_entry_row("settings", settings))
+        children.append(_entry_row("settings", [_setting(held) for held in entry["settings"]]))
     if named:
         for index, held in enumerate(entry["handlers"] or [None]):
             if held is None:
                 value = [rv.Html(tag="span", class_="bl-none-named", children=["none named"])]
             elif held["at"] is None:
-                value = [HandlerText(held["handler"])]
+                value = [HandlerText(held["handler"], settings=held.get("settings"))]
             elif held["at"] in panel:
                 value = [_named_at("named at", held["at"])]
             else:
@@ -11172,18 +11203,20 @@ def PieceEntries(piece_record: dict | None, closed: bool, title_place: str | Non
 
 def LegendPlaces(record: dict):
     """The table of the places of the legend, `.bl-legend-places`: the
-    column titles `Place`, `Method` after the gear and `Handler` after the
+    column titles `Task`, `Method` after the gear and `Handler` after the
     handler mark, each `.bl-legend-places-head`, then one line of cells for
     each place of the record's list `legend`, `.bl-legend-place`,
     `.bl-legend-method` and `.bl-legend-handler`. A place with two handlers
     prints one line for each, its place and its tag on the first alone. A
-    record that names no handler prints no column `Handler`, and a record
-    without a place prints nothing."""
+    handler named at the place itself prints its arguments after its
+    program, then the settings they read. A record that names no handler
+    prints no column `Handler`, in a table of two columns `.bl-two-columns`,
+    and a record without a place prints nothing."""
     if not record["legend"]:
         return None
     named = record["named"]
     cells = [
-        rv.Html(tag="span", class_="bl-legend-places-head", children=["Place"]),
+        rv.Html(tag="span", class_="bl-legend-places-head", children=["Task"]),
         rv.Html(
             tag="span",
             class_="bl-legend-places-head",
@@ -11210,13 +11243,16 @@ def LegendPlaces(record: dict):
             if not named:
                 continue
             if held is None:
-                value = rv.Html(tag="span", class_="bl-none-named", children=["none named"])
+                value = [rv.Html(tag="span", class_="bl-none-named", children=["none named"])]
             elif held["at"] is None:
-                value = HandlerText(held["handler"], bar=False)
+                settings = held.get("settings") or []
+                value = [HandlerText(held["handler"], bar=False, settings=settings)]
+                value += [_setting(setting) for setting in settings]
             else:
-                value = _named_at("named at", held["at"])
-            cells.append(rv.Html(tag="span", class_="bl-legend-handler", children=[value]))
-    return rv.Html(tag="div", class_="bl-legend-places", children=cells)
+                value = [_named_at("named at", held["at"])]
+            cells.append(rv.Html(tag="span", class_="bl-legend-handler", children=value))
+    classes = "bl-legend-places" if named else "bl-legend-places bl-two-columns"
+    return rv.Html(tag="div", class_=classes, children=cells)
 
 
 def piece_rows(stage, piece: model.Piece) -> list[tuple[str, list[str]]]:
@@ -11846,7 +11882,7 @@ def TrellisSubject(subject, links: list):
         head = None
         if piece.kind == "box":
             h, key = subject.position
-            stage = held.trellis["periods"][h]["stages"][key]
+            stage = latest_level(held.trellis["periods"][h]["stages"][key])
             head = box_head(stage, held.collection, subject.graph, subject.node_id, piece)
         path = trellis.occurrence_file(tab_folder.value, held, subject.position)
         PieceView(piece._replace(block=""), head, path)

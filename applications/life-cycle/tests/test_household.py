@@ -185,7 +185,9 @@ def test_household_uses_the_terminal_grid_and_matches_indexed_by_age(configured)
     last = configured["periods"][0]
     stages = last["stages"]
     changed_grid = 1.25 * expected_grid
-    terminal = configure(stages["terminal"], {"settings": {"savings_grid": changed_grid.tolist()}})
+    terminal = configure(
+        stages["terminal"].settingized, {"settings": {"savings_grid": changed_grid.tolist()}}
+    )
     short_trellis = {
         **configured,
         "periods": [{**last, "stages": {**stages, "terminal": terminal}}],

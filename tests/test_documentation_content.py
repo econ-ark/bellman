@@ -51,14 +51,18 @@ OLD_FORMS = {
         (),
     ),
     # `stage.bind(source)` takes each of the three layering steps, and the
-    # levels of a `MakeStage` are `parameterized` and `settingized`; the
+    # levels of a `Stage` are `parameterized` and `settingized`; the
     # former names answer with a warning, and no page or lesson writes one
     "a former layering call or a former level name of a stage": (
         re.compile(
             r"\.(calibrate|methodize|configure)\(|\b(stage|level)\.(calibrate|methodize|configure)\b"
-            r"|\.(calibrated|configured)\b(?!\()|MakeStage\('[\w-]+', (calibrated|configured)\)"
+            r"|\.(calibrated|configured)\b(?!\()|\b(?:Make)?Stage\('[\w-]+', (calibrated|configured)\)"
         ),
         (),
+    ),
+    "the former class name of a stage": (
+        re.compile(r"\bMake" r"Stage\b"),
+        ("docs/Bellman-Sym/API/stage/09-binding-verbs.md",),
     ),
     # the steps are the layering steps: parameterization, methodization and
     # settingization

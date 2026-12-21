@@ -11,6 +11,7 @@ order of a period template; nothing is stored on the dictionary."""
 
 from __future__ import annotations
 
+from bellman.factory.elaboration import at_latest_levels
 from bellman.factory.connections import (
     AUTHORED,
     REFUSING_RULES,
@@ -59,6 +60,7 @@ def checked_selection(
     in place of a stage occurrence is refused under `record-shape`, since a
     record has no fields. A diagnostic whose rule is in `rules` is refused;
     the default applies to a request for a valid dependency order."""
+    periods = at_latest_levels(periods)
     if selection is None:
         for h, period in enumerate(periods, first):
             _records_refused(period["stages"], f"periods[{h}]", file)
@@ -206,6 +208,7 @@ def computable_together(period, address="periods[?]", file=None, selection=None)
     determines no order. The joins are those `period_joins` answers; a
     cycle among them is refused under `period-join-cycle`, the pairs on it
     named."""
+    period = at_latest_levels(period)
     h = _index(address, 0)
     selected = checked_selection([period], [], h, file, selection)
     joins = period_joins(period, address, file, selected)["joins"]
@@ -334,6 +337,7 @@ def unjoined_fields(trellis, selection=None):
     no entry writes, `periods[h].connectors[n]` for the connector of the
     period's list that writes it, and `inter_connectors[h]` for the
     mapping that joins `periods[h + 1]` to it."""
+    trellis = at_latest_levels(trellis)
     periods = trellis["periods"]
     selected = checked_selection(
         periods, trellis["inter_connectors"], 0, None, selection,
@@ -379,6 +383,7 @@ def derivative_missing(trellis, selection=None):
     the reading and nothing else. The connections are selected once for the
     answer (`connections.trellis_selection`), or taken from `selection`
     where the caller holds it for this trellis."""
+    trellis = at_latest_levels(trellis)
     if selection is None:
         selection = trellis_selection(trellis)
     periods = trellis["periods"]

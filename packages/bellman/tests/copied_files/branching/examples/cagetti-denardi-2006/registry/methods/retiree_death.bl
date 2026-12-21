@@ -2,7 +2,7 @@
 # The methods of the stage retiree_death as an addition to retiree_death.bl:
 # the exact sum over the two abilities of an offspring, drawn from the
 # invariant distributions, in the arrival expectation, the sum over survival
-# and death in the decision value, a histogram on the asset grid for the
+# and death in the decision value, a transition matrix on the asset grid for the
 # measure that `arvl_to_dcsn` pushes forward, and the deterministic transition
 # of the forward decision builder `dcsn_to_cntn`, which branches over the
 # shock s. No method adds a line, and the package refuses a block with an
@@ -17,6 +17,6 @@ a_max : Xa     :: ["highest point of the asset grid"]
 
 dcsn_to_arvl.E_y_n_θ_n.method : !exact_markov
 cntn_to_dcsn.E_s.method : !sum
-arvl_to_dcsn.method : !histogram
+arvl_to_dcsn.method : !transition_matrix
 arvl_to_dcsn.grid : !Cartesian(a=(a_min, a_max, n_a))        # the coordinate a of the codomain of arvl_to_dcsn; y and θ take no factor
 dcsn_to_cntn.method : !deterministic        # the method of a block whose body is two branches with labels

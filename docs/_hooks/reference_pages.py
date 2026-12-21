@@ -165,7 +165,6 @@ from bellman.period import (  # noqa: E402
 from bellman.stage import (  # noqa: E402
     LAYER_ID_ENDING,
     admitted_methods,
-    alternatives,
     box_attributes,
     branches,
     card_sections,
@@ -302,7 +301,6 @@ DISTRIBUTIONS = "docs/Bellman-Sym/reference/probability-distributions.md"
 CONS = "applications/portfolio-choice/declaration/stages/cons/cons.bl"
 CALIBRATION = "applications/portfolio-choice/declaration/calibration/portfolio.yml"
 METHODS_FILE = "applications/portfolio-choice/declaration/stages/cons/methods.bl"
-NATURAL_FILE = "applications/buffer-stock/declaration/stages/natural/natural.bl"
 SETTINGS = "applications/portfolio-choice/declaration/settings/cons.yml"
 # the portfolio stage of the site's running example, the second stage file of
 # the corpus; its maximization is marked `!doc`, a line that reads no wire,
@@ -2844,10 +2842,6 @@ FUNCTION_EXAMPLES = {
     "stage.admitted_methods": (
         'admitted_methods(elaborate_stage(record), "arvl_to_dcsn")',
         lambda: admitted_methods(symbolic_cons(), "arvl_to_dcsn"),
-    ),
-    "stage.alternatives": (
-        f'alternatives("{NATURAL_FILE}")',
-        lambda: alternatives(ROOT / NATURAL_FILE),
     ),
     "stage.header_line": (
         'header_line(stage.initial.backward["cntn_to_dcsn"].math)',

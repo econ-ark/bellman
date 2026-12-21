@@ -243,8 +243,10 @@ def test_item_2_one_problem_at_three_occurrences_is_one_row_and_two_problems_are
     refusal of its text, read by the trellis, is one line of the list with
     the three occurrences and the file's line. The terminal discount factor
     outside its set and a bound of the savings grid outside its declared
-    set are two refusals of two bindings: two lines, each under its own
-    verb, at its own occurrence, with source links of its own; every entry
+    set are two refusals: the trellis stops at the terminal calibration
+    and the open consumption stage reaches its settings. The list gives
+    each its own verb, occurrence and source links. The trellis reaches
+    the same settings refusal once the discount factor is corrected. Every entry
     the page's log receives while the trellis binds names the verb and the
     recipe read, and no entry names no file. A trellis
     file writing `periods` twice is one refusal of the source's reading,
@@ -273,7 +275,11 @@ def test_item_2_one_problem_at_three_occurrences_is_one_row_and_two_problems_are
         (scratch_lifecycle / CONS_SETTINGS).write_text(NEGATIVE_BOUND, encoding="utf-8")
         with caplog.at_level(logging.ERROR, logger="bellman_workbench.model"):
             read = app.run_trellis()
-        assert read.shown is not None and set(read.shown.binding.failed) == {"calibrate", "configure"}
+        assert read.shown.binding.bound == () and tuple(read.shown.binding.failed) == ("calibrate",)
+        app.open_file(CONS)
+        app.run_loop()
+        (settings_failure,) = app.shown.value.failures
+        assert settings_failure.operation == "configure"
         # an entry the binding wrote, for an exception of no refusal class the
         # package raised, names the verb and the recipe read, never no file
         recipe_path = (app.tab_folder.value.root / RECIPE_FILE).resolve()
@@ -290,12 +296,19 @@ def test_item_2_one_problem_at_three_occurrences_is_one_row_and_two_problems_are
             CONS_ADDITION, line_of(scratch_lifecycle / CONS_ADDITION, "a_min"))
         assert not set(calibrate.places) & set(configure.places)
 
+        terminal.write_text(TERMINAL_CALIBRATION, encoding="utf-8")
+        later = app.run_trellis().shown.binding
+        assert later.bound == ("calibrate", "methodize") and tuple(later.failed) == ("configure",)
+        assert later.failed["configure"].occurrences == configure.occurrences
+        assert later.failed["configure"].message == settings_failure.message
+
         trellis_file = scratch_lifecycle / "declaration/trellis.yml"
         text = trellis_file.read_text(encoding="utf-8")
         trellis_file.write_text(text + "periods: []\n", encoding="utf-8")
         read = app.run_trellis()
         assert read.shown is None and read.refusal.operation == "read"
-        app.open_file(CONS)
+        # The file watcher requests a fresh binding of the open cons stage.
+        app.rebind.value += 1
         app.run_loop()
         observed = app.shown.value.refusal
         assert (observed.rule, observed.line) == (read.refusal.rule, read.refusal.line)
@@ -418,7 +431,7 @@ def test_item_3_an_internal_failure_a_dependent_finding_and_the_entries_of_a_cyc
     def raising(record):
         raise KeyError("unresolved semantic input 'm' at policy")
 
-    monkeypatch.setattr(model, "MakeStage", raising)
+    monkeypatch.setattr(model, "Stage", raising)
     held = app.buffers.value[CONS]
     with caplog.at_level(logging.ERROR, logger="bellman_workbench.model"):
         app.on_change({"path": CONS, "text": held["text"] + "\n",

@@ -19,15 +19,15 @@ type: user-guide
 
 ## 1 Supplied functions
 
-A stage occurrence is a stage at one position in a [trellis](07-trellis.md). `supply` attaches results only to a stage that holds its three bindings: bind the parameters, the methods and the settings, in that order, before attaching results, since a supplied solution is computed under those bindings. The listing makes the stage by `MakeStage`, the object holding one stage under one name, and takes its three [layering steps](API/stage/09-binding-verbs.md), each by one call of `stage.bind`. Each step keeps a new [level](API/stage/09-binding-verbs.md) of the stage, a new level holds no supplied object, and the results are attached to the settingized level, the level made last ([The layering steps](API/stage/09-binding-verbs.md) §1). The solver can keep its results externally or pass them to the stage.
+A stage occurrence is a stage at one position in a [trellis](07-trellis.md). `supply` attaches results only to a stage that holds its three bindings: bind the parameters, the methods and the settings, in that order, before attaching results, since a supplied solution is computed under those bindings. The listing makes the stage by a [`Stage`](API/stage/01-the-stage.md#1-making-a-stage) and takes its three [layering steps](API/stage/09-binding-verbs.md), each by one call of `stage.bind`. Each step keeps a new [level](API/stage/09-binding-verbs.md) of the stage, a new level holds no supplied object, and the results are attached to the settingized level, the latest level ([The layering steps](API/stage/09-binding-verbs.md) §1). The solver can keep its results externally or pass them to the stage.
 
 The example supplies the continuation value `V[>]` of a consumption stage and its derivative in savings, which the line of the endogenous grid method in the methods file reads as `D_{a}V[>]`. The function takes savings `a` and returns the assumed next-period value. The variable is read at its perch, `stage.cntn["V"]`, and each object is keyed by the reading it fills: `.func` for the function and `.d["a"].func` for its derivative in `a` ([Variables and functions](API/stage/01a-variables-and-functions.md)). The example first checks the full continuation input mapping, which has one variable for this stage and takes the same keys. A check can leave conditions a caller must still establish ([Supplied continuation variables](API/stage/01-the-stage.md#51-supplied-continuation-variables)).
 
 ```python
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
 folder = "applications/portfolio-choice/declaration/"
-stage = MakeStage(load_stage(folder + "stages/cons/cons.bl"))
+stage = Stage(load_stage(folder + "stages/cons/cons.bl"))
 stage.bind(folder + "calibration/portfolio.yml")
 stage.bind(folder + "stages/cons/methods.bl")
 stage.bind(folder + "settings/cons.yml")
@@ -112,7 +112,7 @@ Supply checks that the orientation is `rows` or `columns`, that the variables of
 
 ## 4 Trellis occurrences
 
-A trellis counts periods backward from the last period at index zero. Read the stage with `model["periods"][h]["stages"][key]`, and read its variables at their perches in the same way as at a standalone stage. `assemble_trellis` returns occurrences that hold their three bindings. Supply to a trellis with `supply_trellis`, whose keys are `(period, stage key, reading)`, the reading as `supply` takes it, and read the attached results in the returned trellis. [The trellis factory](API/factory/trellis-factory.md)
+A trellis counts periods backward from the last period at index zero. Read the stage with `model["periods"][h]["stages"][key]`, a [`Stage`](API/stage/01-the-stage.md#1-making-a-stage), and read its variables at their perches in the same way as at a standalone stage. `assemble_trellis` returns occurrences that hold their three bindings. Supply to a trellis with `supply_trellis`, whose keys are `(period, stage key, reading)`, the reading as `supply` takes it, and read the attached results in the returned trellis. [The trellis factory](API/factory/trellis-factory.md)
 
 ```python
 from bellman.trellis import assemble_trellis, supply_trellis
@@ -136,7 +136,7 @@ The trellis operation `discard_trellis(with_results, (0, "cons", cons.cntn["V"].
 
 ## 5 Bindings and copies
 
-A stage holding results has taken its three steps, so that other values are bound on a new `MakeStage`, which holds no supplied object, and the stage holding the results is unchanged. A copy made by `copy.copy` or `copy.deepcopy`, and a stage saved by `pickle`, keep the declaration and the bindings and drop the supplied results, for a `MakeStage` as for one of its levels: a numerical read on either is refused until the results are supplied again. The stage's encoding records the specification and no supplied object. The package holds the supplied objects by reference. Keep the objects and their numerical behavior fixed while attached. `stage.result_record` gives the effective bindings and supplied run metadata. It also identifies unattached continuation inputs and conditions left open by numerical type checks.
+A stage holding results has taken its three steps, so that other values are bound on a new `Stage`, which holds no supplied object, and the stage holding the results is unchanged. A copy made by `copy.copy` or `copy.deepcopy`, and a stage saved by `pickle`, keep the declaration and the bindings and drop the supplied results, for a `Stage` as for one of its levels: a numerical read on either is refused until the results are supplied again. The stage's encoding records the specification and no supplied object. The package holds the supplied objects by reference. Keep the objects and their numerical behavior fixed while attached. `stage.result_record` gives the effective bindings and supplied run metadata. It also identifies unattached continuation inputs and conditions left open by numerical type checks.
 
 Read `stage.cntn.list()` to list the variables of the continuation perch, the attachment status of each function and the shocks drawn before the perch ([Variables and functions](API/stage/01a-variables-and-functions.md) §1). On a standalone stage, `stage.discard(value.func, value.d["a"].func)`, which takes the keys that `supply` takes, releases those two numerical attachments and returns the stage. The function’s mathematical signature stays available at `stage.cntn["V"].func.math`. A discarded result is not supplied again to the same stage, and a fresh occurrence holds a new one. A solver can record its name and version in the run record and supply the numerical object at its variable address.
 
@@ -147,7 +147,7 @@ from copy import copy
 
 from bellman.refusals import ConstructionError
 
-other = MakeStage(load_stage(folder + "stages/cons/cons.bl"))
+other = Stage(load_stage(folder + "stages/cons/cons.bl"))
 other.bind({"ρ": 2.0})
 other.bind(folder + "stages/cons/methods.bl")
 other.bind(folder + "settings/cons.yml")
@@ -171,7 +171,7 @@ The stage `other` holds the new calibration and no supplied object, and the stag
 
 ### 5.1 Second simulation of one policy
 
-The three layering steps come before any result, for the solution and for the simulation together. One methods file types the method of a forward builder beside the methods of the backward builders, and no layer is bound on a stage that holds its three layers. A second simulation of one policy therefore takes a second stage, by one of two routes. Under the same forward method and settings, a copy of the stage holds the bindings and no result, and takes the policy and the new sample. Under other forward settings, a new `MakeStage` of the same stage file is bound with the other settings and takes the same policy object. The listing follows both routes on the portfolio stage, whose forward builder `dcsn_to_cntn` draws `n_sim` paths by Monte Carlo.
+The three layering steps come before any result, for the solution and for the simulation together. One methods file types the method of a forward builder beside the methods of the backward builders, and no layer is bound on a stage that holds its three layers. A second simulation of one policy therefore takes a second stage, by one of two routes. Under the same forward method and settings, a copy of the stage holds the bindings and no result, and takes the policy and the new sample. Under other forward settings, a new `Stage` of the same stage file is bound with the other settings and takes the same policy object. The listing follows both routes on the portfolio stage, whose forward builder `dcsn_to_cntn` draws `n_sim` paths by Monte Carlo.
 
 ```python
 from bellman.stage.sources import load_settings
@@ -182,7 +182,7 @@ def share(k_d):
 def draws(values):
     return PopulationSample(values=values, histories=("first", "second"), time=0, weights=[0.5, 0.5])
 
-port = MakeStage(load_stage(folder + "stages/port/port.bl"))
+port = Stage(load_stage(folder + "stages/port/port.bl"))
 port.bind(folder + "calibration/portfolio.yml")
 port.bind(folder + "stages/port/methods.bl")
 port.bind(folder + "settings/port.yml")
@@ -197,7 +197,7 @@ same.supply(
     record={"run": "second simulation"},
 )
 
-fewer = MakeStage(load_stage(folder + "stages/port/port.bl"))
+fewer = Stage(load_stage(folder + "stages/port/port.bl"))
 fewer.bind(folder + "calibration/portfolio.yml")
 fewer.bind(folder + "stages/port/methods.bl")
 fewer.bind({**load_settings(folder + "settings/port.yml"), "n_sim": 500})
@@ -250,6 +250,6 @@ The table translates calls from earlier interfaces. In it, `value` is the addres
 | `stage.check_inputs({"V[>]": v})` | `stage.check_inputs({value.func: v})` |
 | `supplied(...)` for a separate result container | `stage.supply(...)` on a standalone stage that holds its three bindings, or `supply_trellis(model, ...)` on a trellis. |
 | `TransitionMatrix(..., policy=policy, law=law)` | `TransitionMatrix(...)` without the fields `policy` and `law`. |
-| The methods `calibrate`, `methodize` and `configure` of a stage | `stage.bind(source)`, one call for each of the three layering steps, in the order parameters, methods, settings; `bind` reads the layer from the form of its source. On a `MakeStage` it keeps the next level beside the levels before it, changes no level and returns the `MakeStage`. On an `ElaboratedStage`, `level = level.bind(source)` returns a new stage ([The layering steps](API/stage/09-binding-verbs.md) §1). The earlier methods still run, each with a `FutureWarning` (§1.5 of that page). |
-| The levels `calibrated` and `configured` of a `MakeStage` | `stage.parameterized` and `stage.settingized`. |
-| `stage.declared`, the stage file's builders | On a `MakeStage`, `stage.declared` is the declared level, the stage as declared ([Methodization](04-methodization.md) §5). An `ElaboratedStage` has no such attribute: keep the stage that holds no methods, or construct it again from the stage file, `elaborate_stage(load_stage(path))`. |
+| The methods `calibrate`, `methodize` and `configure` of a stage | `stage.bind(source)`, one call for each of the three layering steps, in the order parameters, methods, settings; `bind` reads the layer from the form of its source. On a `Stage` it keeps the next level beside the levels before it, changes no level and returns the `Stage`. On an `ElaboratedStage`, `level = level.bind(source)` returns a new stage ([The layering steps](API/stage/09-binding-verbs.md) §1). The earlier methods still run, each with a `FutureWarning` (§1.5 of that page). |
+| The levels `calibrated` and `configured` of a `Stage` | `stage.parameterized` and `stage.settingized`. |
+| `stage.declared`, the stage file's builders | On a `Stage`, `stage.declared` is the declared level, the stage as declared ([Methodization](04-methodization.md) §5). An `ElaboratedStage` has no such attribute: keep the stage that holds no methods, or construct it again from the stage file, `elaborate_stage(load_stage(path))`. |

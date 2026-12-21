@@ -33,12 +33,12 @@ topic: [factory]
 > | **Specification factory** | The part of the Bellman factory that merges the sources a recipe names: the registry and the recipe read together, the route of §3, whose recipe is `spec.yml` ([wiki](../wiki/spec_factory.md)). |
 > | **Syntactic trellis** | The model as written, the dictionary of records that `load_trellis` and `load_recipe` return and in which every adjustment is made ([wiki](../wiki/trellis.md)). |
 > | **Record** | The entry of the syntactic trellis at one stage key: the stage's text and origin, its three mappings as data and its provenance. |
-> | **Elaborated trellis** | The same dictionary with an `ElaboratedStage` at every key, symbolic when nothing is bound and specified when every stage occurrence carries its three bindings ([wiki](../wiki/trellis.md)). |
+> | **Elaborated trellis** | The same dictionary with a [`Stage`](API/stage/01-the-stage.md#1-making-a-stage) at every key, symbolic when nothing is bound and specified when every `Stage` holds its four levels ([wiki](../wiki/trellis.md)). |
 > | **Stage occurrence** | One use of a stage file at one position of one period, an object of its own ([Periods](06-period.md) §1). |
 > | **Symbolic** | Said of a stage occurrence, or a trellis, that holds no binding ([wiki](../wiki/symbolic_stage.md)). |
 > | **Specified** | Said of a stage occurrence that holds its calibration, its methods and its settings, bound in that order, or of a trellis whose every stage occurrence does ([wiki](../wiki/specified_stage.md)). |
 > | **Binding** | One of the three mappings once a stage holds it: its [calibration](../wiki/calibration.md), its [methods](../wiki/methodization.md) or its [settings](../wiki/settings.md); the layering step that writes it, with its mapping held fixed, is a **binding map** from stage versions to stage versions ([Appendix G](../bellman-calculus/APPX-G-FUNCTIONAL-PROGRAMMING.md) §7). |
-> | **Trellis verbs** | `calibrate_trellis`, `methodize_trellis` and `configure_trellis`, which bind every stage occurrence of a trellis with the mapping of their kind its record holds; `methodize_trellis` binds nothing and copies, since a record's methods files are read with the stage text when the occurrence is constructed (§6). |
+> | **Trellis verbs** | `calibrate_trellis`, `methodize_trellis` and `configure_trellis`, which take one layering step, in that order, at every stage occurrence of a trellis, each binding the source of its kind that the record holds (§2). |
 > | **Accrete** | To append one period, the one earlier in time, with the inter-period connector that joins it to the period appended before it; the horizon is the number of periods built ([Trellises](07-trellis.md) §6; [wiki](../wiki/accretion-modules.md)). |
 > | **Registry** | The folder the recipe stands in, from which every path the recipe writes is read, and nothing else ([wiki](../wiki/spec_factory.md)). |
 > | **Recipe** | The file `spec.yml` naming the trellis file, each stage's file and, for each stage and each kind, an ordered source list ([wiki](../wiki/spec_factory.md)). |
@@ -54,22 +54,22 @@ The listings on this page use the durables model of Dobrescu and Shanker (2026),
 
 ## 1 The two dictionaries and the stage object
 
-The factory works on two dictionaries of one shape and on one stage class, and it introduces nothing else.
+The factory works on two dictionaries of one shape and on the stage objects at their keys, and it introduces nothing else.
 
-The **syntactic trellis** is the model as written. It is the dictionary `{"periods": [...], "inter_connectors": [...]}`, whose `periods` list holds one dictionary per period, `{"stages": {key: record}, "connectors": [...]}`, and whose `inter_connectors` list holds the connectors that join adjacent periods. At each stage key stands a **record**: the stage's source, its text and its origin, together with the three mappings the stage is to be bound with, held as data. The **calibration** gives a value to each parameter the stage declares, the **settings** give the numerical options that the methods read, and the **methods** are the stage's methods files, the `.bl` additions whose typing entries give each operator of the stage its method, its grid and its handler and whose lines the elaborator reads as the stage file's own ([Methodization](04-methodization.md)), held as their texts and read with the stage text when the occurrence is constructed, so that the variables and builders an addition adds are the occurrence's own; a **binding** is one of these once a stage holds it, the calibration and the settings written by the verbs and the methods read at the construction. The record also carries a provenance naming the files each mapping came from. Every adjustment to a model is made in this dictionary before anything is constructed: a fill of parameter values, a value that differs by period, a replacing selection.
+The **syntactic trellis** is the model as written. It is the dictionary `{"periods": [...], "inter_connectors": [...]}`, whose `periods` list holds one dictionary per period, `{"stages": {key: record}, "connectors": [...]}`, and whose `inter_connectors` list holds the connectors that join adjacent periods. At each stage key stands a **record**: the stage's source, its text and its origin, together with the three mappings the stage is to be bound with, held as data. The **calibration** gives a value to each parameter the stage declares, the **settings** give the numerical options that the methods read, and the **methods** are the stage's methods files, the `.bl` additions whose typing entries give each operator of the stage its method, its grid and its handler and whose lines the elaborator reads as the stage file's own ([Methodization](04-methodization.md)), held as their texts and read with the stage text by `methodize_trellis`, so that the variables and builders an addition adds are the occurrence's own; a **binding** is one of these once a stage holds it, each written by the trellis verb of its kind. The record also carries a provenance naming the files each mapping came from. Every adjustment to a model is made in this dictionary before anything is constructed: a fill of parameter values, a value that differs by period, a replacing selection.
 
 ```text
 {"periods": [{"stages": {key: record, ...}, "connectors": [...]}, ...],
  "inter_connectors": [...]}
 ```
 
-The **elaborated trellis** is the same dictionary with an `ElaboratedStage` at every key in place of the record. It is **symbolic** when no stage occurrence is bound and **specified** when every stage occurrence carries its three bindings. `ElaboratedStage` is the only stage object; a syntactic stage is nothing more than its record. A **stage occurrence** is one use of a stage file at one position of one period, with local variables, methods and settings. A parameter name declared by more than one stage of that period denotes one period parameter, with a reconciled declaration and value ([Periods](06-period.md) §1); each verb of §2 returns a new **version** of a stage occurrence and leaves the earlier version unchanged.
+The **elaborated trellis** is the same dictionary with a [`Stage`](API/stage/01-the-stage.md#1-making-a-stage) at every key in place of the record, each holding the level `declared`. It is **symbolic** when no stage occurrence is bound and **specified** when every `Stage` holds its four levels. A syntactic stage is nothing more than its record. A **stage occurrence** is one use of a stage file at one position of one period, with local variables, methods and settings. A parameter name declared by more than one stage of that period denotes one period parameter, with a reconciled declaration and value ([Periods](06-period.md) §1); each trellis verb of §2 returns a new trellis whose stage occurrences hold one **level** more, and leaves the earlier trellis unchanged.
 
 `periods[0]` is the terminal period and `periods[h]` the period that lies `h` periods before it; `inter_connectors[h]` joins the continuation outputs that leave `periods[h + 1]` to the arrival inputs of `periods[h]` ([Trellises](07-trellis.md) §1.1). The adjuster's stage occurrence of the terminal period is therefore `model["periods"][0]["stages"]["adjuster_cons"]`, a record in the syntactic trellis and a stage in the elaborated one. A drawing of a period or of the trellis is made from the dictionary when it is asked for and stored nowhere (§7).
 
 ## 2 The calls
 
-The factory has five verbs, each with one meaning. To *load* is to read files and return a record or the syntactic trellis. To *elaborate* is to turn a record's source into an `ElaboratedStage` with its [semgraph](../wiki/semgraph.md), the semantic graph that holds its equations: `elaborate_trellis` makes no binding, and `elaborate_stage` binds the sources a record supplies unless it is given `bind=False` ([The stage](API/stage/01-the-stage.md) §1). To *bind* is to `calibrate_trellis`, `methodize_trellis` or `configure_trellis`, the three **trellis verbs**: each reads the mapping of its kind from the syntactic trellis it is given and returns a new version, `methodize_trellis` binding nothing, since the methods files are read at the construction, and copying each stage occurrence whose record names the files it was constructed with (§6). To *accrete* is to append one period. To *assemble* is to run the whole route, from the files with `assemble_trellis` or from a syntactic trellis with `specify_trellis`. Two further calls make drawings, and one counts what a verb changed.
+The factory has five verbs, each with one meaning. To *load* is to read files and return a record or the syntactic trellis. To *elaborate* is to turn a record's source into a stage with its [semgraph](../wiki/semgraph.md), the semantic graph that holds its equations: `elaborate_trellis` places a `Stage` at the level `declared` and makes no binding, and `elaborate_stage` returns one `ElaboratedStage` with the sources a record supplies bound unless it is given `bind=False` ([The stage](API/stage/01-the-stage.md) §1). To *bind* is to `calibrate_trellis`, `methodize_trellis` or `configure_trellis`, the three **trellis verbs**: each reads the source of its kind from the syntactic trellis it is given, takes its layering step at every stage occurrence and returns a new trellis ([The trellis factory](API/factory/trellis-factory.md) §4). To *accrete* is to append one period. To *assemble* is to run the whole route, from the files with `assemble_trellis` or from a syntactic trellis with `specify_trellis`. Two further calls make drawings, and one lists the positions at which two trellises differ.
 
 | Call | Returns | What it reads and does |
 |---|---|---|
@@ -77,16 +77,16 @@ The factory has five verbs, each with one meaning. To *load* is to read files an
 | `bellman.trellis.load_trellis(file, texts=None)` | the syntactic trellis | reads one trellis file whose `periods` list writes each period out, its stages with their three mappings inline or as paths to files, or gives `{template: <period file>, repeat: n}` for a run of equal periods, and whose `inter_connectors` holds one connector per adjacent pair or one connector standing for every pair; reads each stage file for its text and digest ([Trellises](07-trellis.md) §3); `texts` maps a file's resolved path to the text read in its place, for the trellis file and its period files alone |
 | `bellman.trellis.load_recipe(directory, recipe, texts=None, /, **fills)` | the syntactic trellis | reads the recipe, the trellis file and the stage files at the paths it writes, the period templates and every source file the recipe names, each once; expands each `{template, repeat}` entry and repeats a single inter-period connector for each adjacent pair; puts each fill in its slot; merges each source list; writes one record per stage and period with its provenance (§3); `texts`, positional so that no slot can name it, maps a file's resolved path to the text read in its place, for the recipe, the trellis file and the period files alone |
 | `bellman.stage.elaborate_stage(record, *, bind=True)` | an `ElaboratedStage`, symbolic where the record supplies no source | constructs the record's text at its origin, binds the calibration, the methods and the settings the record supplies, in that order, unless given `bind=False`, and reads no file; given a path string, or a dictionary that is not a record, refuses under `record-shape` and says to write `elaborate_stage(load_stage(path))` |
-| `bellman.trellis.elaborate_trellis(syntactic, previous=None)` | the elaborated trellis, each occurrence holding the methods files its record names and no value | constructs each distinct stage text, with the methods files its record names, once and places a full copy at each of its positions; copies a position that already holds a stage; given `previous`, copies from it every position whose record has the same digest and constructs the others, which is how a changed stage file alone is constructed again (§6); derives the joins and the order of each period (§7); binds nothing |
-| `bellman.trellis.calibrate_trellis(elaborated, syntactic)`, `bellman.trellis.methodize_trellis(elaborated, syntactic)`, `bellman.trellis.configure_trellis(elaborated, syntactic)` | a new elaborated trellis | each reads its own kind at each key of the syntactic trellis, `syntactic["periods"][h]["stages"][key]["calibration"]` for `calibrate_trellis`, and binds the stage occurrence at the same key where the mapping differs from what it holds: for calibration in a value at a name the stage declares, the one value the period supplies standing for a parameter two of its stages declare ([The trellis factory](API/factory/trellis-factory.md) §4), for settings in any value; `methodize_trellis` binds nothing, the methods files of a record being read with the stage text when the occurrence is constructed, and copies each stage occurrence whose record names the files it was constructed with, refusing one whose record names others under `record-shape`, the change being a construction made by `elaborate_trellis(syntactic, elaborated)` (§6); a stage occurrence whose mapping is unchanged is copied (§6), as is one at a key where the syntactic trellis itself holds a stage object, a period built by hand |
-| `bellman.trellis.accrete(trellis, period, inter_connector=None, *, file=None)` | the trellis with the period appended | appends a period dictionary at the end of `periods`, the period earlier in time, and writes the inter-period connector that joins it to the period appended before it at `inter_connectors[len(periods) - 2]`; the terminal period, appended first, takes no connector; rewrites no existing record; the period may hold records, stage objects or both; when every stage of the period is an `ElaboratedStage`, derives the period's joins and checks the connector against the outputs and inputs of the two periods it joins, a refusal naming `file`, the trellis file, when one is given ([Trellises](07-trellis.md) §6) |
-| `bellman.trellis.specify_trellis(syntactic, previous=None, kinds=KINDS)` | the specified trellis | returns the trellis that `elaborate_trellis(syntactic, previous)` and the trellis verbs of `kinds` make, `kinds` naming any of `"calibration"`, `"methods"` and `"settings"`, the three kinds of `KINDS`, all three by default, the verbs applied in the order calibrate, methodize, configure whatever order `kinds` writes; constructs each distinct stage text once, or takes its stage occurrences from `previous` as `elaborate_trellis` does, and copies each stage occurrence once, where that route copies it once more for each verb; refuses what that route refuses, a refusal of a binding naming the stage occurrence and the kind in its notes, `Stage occurrence: <address>` and `Binding kind: <kind>` |
-| `bellman.trellis.assemble_trellis(directory, recipe, /, **fills)` | the specified trellis | is `specify_trellis(load_recipe(directory, recipe, **fills))`, which returns the trellis that `load_recipe`, `elaborate_trellis`, `calibrate_trellis`, `methodize_trellis` and `configure_trellis` make, in that order, copying each stage occurrence once |
+| `bellman.trellis.elaborate_trellis(syntactic, previous=None)` | the elaborated trellis, a `Stage` at each key holding the level `declared` | constructs each distinct stage text once, from the stage file alone, and places a full copy at each of its positions; keeps a copy of a position that already holds a stage object; given `previous`, takes from it the construction of each stage text it holds, so that a changed stage file alone is constructed again (§6); derives the joins and the order of each period (§7); binds no layer |
+| `bellman.trellis.calibrate_trellis(elaborated, syntactic)`, `bellman.trellis.methodize_trellis(elaborated, syntactic)`, `bellman.trellis.configure_trellis(elaborated, syntactic)` | a new trellis | each reads its own kind at each key of the syntactic trellis, `syntactic["periods"][h]["stages"][key]["calibration"]` for `calibrate_trellis`, and takes its layering step at the stage occurrence at the same key, the one value the period supplies standing for a parameter or a setting two of its stages declare ([The trellis factory](API/factory/trellis-factory.md) §4); `methodize_trellis` reads the methods files the record names with the stage text; the verbs are called in that order, each once, and a call out of order or a second call with another source is refused; a stage occurrence at a key where the syntactic trellis itself holds a stage object, a period built by hand, is left unchanged |
+| `bellman.trellis.accrete(trellis, period, inter_connector=None, *, file=None)` | the trellis with the period appended | appends a period dictionary at the end of `periods`, the period earlier in time, and writes the inter-period connector that joins it to the period appended before it at `inter_connectors[len(periods) - 2]`; the terminal period, appended first, takes no connector; rewrites no existing record; the period may hold records, stage objects or both; when every stage of the period is a stage object of either class, derives the period's joins and checks the connector against the outputs and inputs of the two periods it joins, a refusal naming `file`, the trellis file, when one is given ([Trellises](07-trellis.md) §6) |
+| `bellman.trellis.specify_trellis(syntactic, previous=None, kinds=KINDS)` | the specified trellis | returns the trellis that `elaborate_trellis(syntactic, previous)` and the trellis verbs of `kinds` make, `kinds` naming an initial segment of `"calibration"`, `"methods"` and `"settings"`, the three kinds of `KINDS`, all three by default; constructs each distinct stage text once, or takes its construction from `previous` as `elaborate_trellis` does; refuses what that route refuses, a refusal of a binding naming the stage occurrence and the kind in its notes, `Stage occurrence: <address>` and `Binding kind: <kind>` |
+| `bellman.trellis.assemble_trellis(directory, recipe, /, **fills)` | the specified trellis | is `specify_trellis(load_recipe(directory, recipe, **fills))`, which returns the trellis that `load_recipe`, `elaborate_trellis`, `calibrate_trellis`, `methodize_trellis` and `configure_trellis` make, in that order |
 | `bellman.period.diagram_period(trellis, h, selection=None)` | a drawing, of the kind a graph's `diagram()` returns | shows the stages of `periods[h]` as boxes joined by their joins (§7), the joins of `selection` where one is given and otherwise those selected once for the drawing; stores nothing |
 | `bellman.trellis.diagram_trellis(trellis, periods=None, selection=None)` | a drawing | shows the periods of an elaborated trellis, all of them or those whose indices `periods` lists, each as `diagram_period` shows it, and every inter-period connector between two of those periods as wires from the continuation outputs that leave `periods[h + 1]` to the arrival inputs of `periods[h]`, labeled with its index and its pairs of names (§7), the joins being those of `selection` where one is given; stores nothing |
-| `bellman.trellis.changed_positions(before, after)` | the list of positions `(h, key)` | the positions whose stage occurrence in `after` is a new version of the one in `before`, read from the provenance of the two trellises; its length is the count of what a verb bound, a copy of a binding among them, since it is a new version of its position (§6) |
+| `bellman.trellis.changed_positions(before, after)` | the list of positions `(h, key)` | the positions at which the latest levels of the two trellises differ, in their provenance or in their written bindings ([The trellis factory](API/factory/trellis-factory.md) §5) |
 
-One stage outside a trellis is bound by `bellman.stage.MakeStage(load_stage(path))` and its three [layering steps](API/stage/09-binding-verbs.md), each one call `stage.bind(source)`: the values of the parameters or the path of their file, an addition or a list of additions, and the settings or the path of their file, in that order. Each step keeps the next [level](API/stage/09-binding-verbs.md) of the stage and changes no level. Each level is an `ElaboratedStage`, whose call `bind` returns a new stage holding one binding more and leaves the stage it is called on unchanged ([The layering steps](API/stage/09-binding-verbs.md) §1.4). `calibrate_trellis` and `configure_trellis` bind once for each distinct pair of a stage occurrence and a mapping, as the step of their kind binds one stage, and copy the result to the other positions of that pair (§6).
+One stage outside a trellis is bound by `bellman.stage.Stage(load_stage(path))` and its three [layering steps](API/stage/09-binding-verbs.md), each one call `stage.bind(source)`: the values of the parameters or the path of their file, an addition or a list of additions, and the settings or the path of their file, in that order ([The stage](API/stage/01-the-stage.md) §1). The trellis verbs take the same steps at every stage occurrence of a trellis.
 
 ## 3 The registry and the recipe
 
@@ -119,7 +119,8 @@ from pathlib import Path
 from bellman.refusals import FactoryError
 from bellman.stage import load_stage
 from bellman.trellis import (assemble_trellis, calibrate_trellis, changed_positions, configure_trellis,
-                             elaborate_trellis, load_recipe, methodize_trellis, specify_trellis)
+                             elaborate_trellis, load_recipe, methodize_trellis, respecify_trellis,
+                             specify_trellis)
 
 registry = "applications/durables/declaration"
 
@@ -154,7 +155,7 @@ A **slot** is a `$name` in a source list, a place for values supplied at the cal
 
 A **fill** is the dictionary bound to a slot, and it takes one of two shapes. A fill keyed by kind, `fill={"calibration": {"β": 0.93}, "settings": {"n_a": 500}}`, is split, each list taking the part of its kind. A flat fill, `fill={"β": 0.93}`, is read against the declarations of the stages whose lists name the slot: a name a receiving stage declares as a parameter goes to the calibration lists, a name a receiving stage's settings files or methods files declare goes to the settings lists, and a flat fill that names both parameters and settings is refused under `fill-mixes-kinds`, since one flat mapping cannot say which name is which. A methods list takes no slot and a fill no methods part: a change of methods is a change of the files a stage's methods list names, in a second recipe beside the first (§3.6), since the files a stage occurrence takes are written in the recipe and nowhere else. A file named in place of the first is a **replacing selection**, and a file named after the first adds its entries to the first file's selection (§5). A fill that is no mapping is refused under `slot-value-not-a-mapping`, a fill with a methods part and a fill key that no receiving stage declares and no `registry` block admits (§3.5) under `fill-names-nothing`, the refusal naming the receiving stages with the names they declare and what may be written (§5).
 
-A fill given to `load_recipe` produces a fresh syntactic trellis from the registry with the fill in its slot; nothing is constructed. The record's provenance marks the slot's entry bound and lists the fill's names the stage took, and the trellis verbs then bind the stage occurrences whose mapping changed and copy the rest (§5). A **sweep** is a family of fills, one expression over them, `[bellman.trellis.calibrate_trellis(model, bellman.trellis.load_recipe(registry, "spec.yml", fill={"β": beta})) for beta in betas]`; an estimation is the same expression inside its criterion function (§6.1).
+A fill given to `load_recipe` produces a fresh syntactic trellis from the registry with the fill in its slot; nothing is constructed. The record's provenance marks the slot's entry bound and lists the fill's names the stage took, and `respecify_trellis` then makes the specified trellis anew from the filled records (§5). A **sweep** is a family of fills, one expression over them, `[bellman.trellis.respecify_trellis(model, before, bellman.trellis.load_recipe(registry, "spec.yml", fill={"β": beta})) for beta in betas]`, where `before` is the syntactic trellis from which `model` was made; an estimation is the same expression inside its criterion function (§6.1).
 
 ### 3.4 Values that differ by period
 
@@ -253,10 +254,10 @@ print(repr(model["periods"][0]["stages"]["adjuster_cons"]))
 ```text
 51 periods; 50 inter-period connectors, of which 50 empty
 periods[0]: ['keeper_cons', 'adjuster_cons', 'bequest']   periods[1]: ['keeper_cons', 'adjuster_cons']
-ElaboratedStage('adjuster_cons', specified)
+Stage('adjuster_cons', settingized)
 ```
 
-The second is one call, which returns the trellis the five calls of the first route make, copying each stage occurrence once. On the whole registry it returns the fifty-one periods; its three latest periods equal, stage occurrence by stage occurrence, the trellis the first route built:
+The second is one call, which returns the trellis the five calls of the first route make. On the whole registry it returns the fifty-one periods; its three latest periods equal, stage occurrence by stage occurrence, the trellis the first route built:
 
 ```python
 model_in_one = assemble_trellis(registry, recipe)
@@ -274,7 +275,7 @@ True
 
 ## 5 Printed results
 
-The names `registry`, `recipe`, `syntactic`, `three`, `elaborated` and `model` are those of §§3 and 4. The record of the adjuster at the terminal period holds the stage's origin, its three merged mappings and its provenance. The settings mapping has thirty-nine entries, of which six are printed. The record's own `methods` list holds the additions the recipe names, each as its text with its origin, since the elaborator reads them with the stage text; the methods are printed here as the methodized stage prints them, by task, with the word, the grid and the handler typed there:
+The names `registry`, `recipe`, `syntactic`, `three`, `elaborated` and `model` are those of §§3 and 4. The record of the adjuster at the terminal period holds the stage's origin, its three merged mappings and its provenance. The settings mapping has thirty-nine entries, of which six are printed. The record's own `methods` list holds the additions the recipe names, each as its text with its origin, since `methodize_trellis` reads them with the stage text; the methods are printed here as the methodized stage prints them, by task, with the word, the grid and the handler typed there:
 
 ```python
 record = syntactic["periods"][0]["stages"]["adjuster_cons"]
@@ -324,7 +325,7 @@ pprint(record["provenance"]["source_lists"])
               {'bound': False, 'names': [], 'slot': 'fill'}]}
 ```
 
-An elaborated stage occurrence holds the methods its record names, since the methods files are read with the stage text, and it declares its parameters and holds no value for them. The `set` column of `par` is filled from the declarations and the `value` column reads `unbound`:
+An elaborated stage occurrence holds the stage as its file declares it: it holds no method, and it declares its parameters and holds no value for them. The `set` column of `par` is filled from the declarations and the `value` column reads `unbound`:
 
 ```python
 adjuster = elaborated["periods"][0]["stages"]["adjuster_cons"]
@@ -333,7 +334,7 @@ print(adjuster.par)
 ```
 
 ```text
-ElaboratedStage('adjuster_cons', methods)
+Stage('adjuster_cons', declared)
 name  set       value    describes
 β     (0, 1)    unbound  discount factor
 α     (0, 1)    unbound  weight of consumption in utility
@@ -343,28 +344,27 @@ name  set       value    describes
 τ     ℝ₊₊       unbound  cost of adjusting housing, per unit of housing bought
 ```
 
-Each trellis verb takes the elaborated trellis and the syntactic trellis and returns a new elaborated trellis. `changed_positions(before, after)` lists the positions whose stage occurrence is a new version, a copy of a binding among them (§6); the others were copied unchanged. On a fresh elaboration no position holds a value, so `calibrate_trellis` and `configure_trellis` each bind all seven stage occurrences of the three periods; `methodize_trellis` binds none, since every occurrence already holds the methods files its record names, and a verb applied again with the same mappings binds none:
+Each trellis verb takes the elaborated trellis and the syntactic trellis and returns a new trellis, in which each `Stage` holds one level more. `changed_positions(before, after)` lists the positions at which two trellises differ ([The trellis factory](API/factory/trellis-factory.md) §5). Each verb takes its step at all seven stage occurrences of the three periods, and a verb applied again with the same sources changes none:
 
 ```python
-def bound_and_copied(before, after):
-    """The count of positions a verb bound and the count it copied."""
-    bound = len(changed_positions(before, after))
-    return f"bound {bound}, copied {sum(len(period['stages']) for period in after['periods']) - bound}"
+def changed(before, after):
+    """The count of positions at which two trellises differ, of the count of positions."""
+    return f"{len(changed_positions(before, after))} of {sum(len(period['stages']) for period in after['periods'])} positions changed"
 
 calibrated = calibrate_trellis(elaborated, three)
 methodized = methodize_trellis(calibrated, three)
 specified = configure_trellis(methodized, three)
 for verb, before, after in (("calibrate_trellis", elaborated, calibrated), ("methodize_trellis", calibrated, methodized),
                             ("configure_trellis", methodized, specified)):
-    print(f"{verb}: {bound_and_copied(before, after)}; the adjuster is now {after['periods'][0]['stages']['adjuster_cons']!r}")
-print("calibrate_trellis again:", bound_and_copied(specified, calibrate_trellis(specified, three)))
+    print(f"{verb}: {changed(before, after)}; the adjuster is now {after['periods'][0]['stages']['adjuster_cons']!r}")
+print("calibrate_trellis again:", changed(specified, calibrate_trellis(specified, three)))
 ```
 
 ```text
-calibrate_trellis: bound 7, copied 0; the adjuster is now ElaboratedStage('adjuster_cons', methodized)
-methodize_trellis: bound 0, copied 7; the adjuster is now ElaboratedStage('adjuster_cons', methodized)
-configure_trellis: bound 7, copied 0; the adjuster is now ElaboratedStage('adjuster_cons', specified)
-calibrate_trellis again: bound 0, copied 7
+calibrate_trellis: 7 of 7 positions changed; the adjuster is now Stage('adjuster_cons', parameterized)
+methodize_trellis: 7 of 7 positions changed; the adjuster is now Stage('adjuster_cons', methodized)
+configure_trellis: 7 of 7 positions changed; the adjuster is now Stage('adjuster_cons', settingized)
+calibrate_trellis again: 0 of 7 positions changed
 ```
 
 After the three trellis verbs, `par` shows each parameter's value, `methods` the method bound at each task, and the bequest of the terminal period, a stage like the others, shows its seven values:
@@ -401,15 +401,13 @@ R_H   ℝ₊₊       1.0     gross return on housing, received when the house i
 δ     [0, 1)    0.0     depreciation rate of housing
 ```
 
-A **fill** is given to `load_recipe`, which returns a fresh syntactic trellis from the registry with the fill in its slot. Applied to the specified trellis with that syntactic trellis as its second argument, `calibrate_trellis` binds again the six stage occurrences that declare β and copies the bequest, which does not; `configure_trellis` binds again the six whose settings changed and copies the bequest, which has no settings list. On all fifty-one periods each verb binds one hundred and two and copies the one bequest. The earlier trellis keeps its values, and in the calibration source list of the new version's provenance the slot's entry is marked bound, with the fill's name that the stage declares in that kind:
+A **fill** is given to `load_recipe`, which returns a fresh syntactic trellis from the registry with the fill in its slot. The specified trellis holds its layers, so the filled trellis is bound by `respecify_trellis(model, three, filled)`, where `three` is the syntactic trellis from which `model` was made. The fill changes the source lists of every record, so the call makes every stage occurrence anew and `changed_positions` names all seven positions; the values change at the six stage occurrences that declare β and `n_a`, and the bequest keeps its values. The earlier trellis keeps its values, and in the calibration source list of the new version's provenance the slot's entry is marked bound, with the fill's name that the stage declares in that kind:
 
 ```python
 filled = latest(load_recipe(registry, recipe, fill={"calibration": {"β": 0.93}, "settings": {"n_a": 500}}), 3)
-recalibrated = calibrate_trellis(model, filled)
-print("calibrate_trellis:", bound_and_copied(model, recalibrated),
-      "; the bequest among the bound:", (0, "bequest") in changed_positions(model, recalibrated))
-model_b = configure_trellis(recalibrated, filled)
-print("configure_trellis:", bound_and_copied(recalibrated, model_b))
+model_b = respecify_trellis(model, three, filled)
+print("respecify_trellis:", changed(model, model_b), "; the bequest's bindings kept:",
+      model_b["periods"][0]["stages"]["bequest"].bindings == model["periods"][0]["stages"]["bequest"].bindings)
 adjuster_b = model_b["periods"][0]["stages"]["adjuster_cons"]
 print("before the fill: β", adjuster.par["β"].value, "  n_a", adjuster.settings["n_a"].value)
 print("after the fill:  β", adjuster_b.par["β"].value, "  n_a", adjuster_b.settings["n_a"].value)
@@ -417,8 +415,7 @@ pprint([dict(entry) for entry in adjuster_b.provenance["source_lists"]["calibrat
 ```
 
 ```text
-calibrate_trellis: bound 6, copied 1 ; the bequest among the bound: False
-configure_trellis: bound 6, copied 1
+respecify_trellis: 7 of 7 positions changed ; the bequest's bindings kept: True
 before the fill: β 0.945   n_a 300
 after the fill:  β 0.93   n_a 500
 [{'path': 'applications/durables/declaration/calibration/durables.yml',
@@ -427,7 +424,7 @@ after the fill:  β 0.93   n_a 500
  {'bound': True, 'names': ('β',), 'slot': 'fill'}]
 ```
 
-A change of methods names other files in a stage's methods list (§3.3). The adjuster's folder holds an alternative addition, `methods.adjuster_method.bl`, the nested method of the paper, which the paper calls value function iteration: [`!valuemax`](reference/methods.md#valuemax), with the routine of the replication code as its handler, on the adjuster's backward decision builder `cntn_to_dcsn`. It replaces `methods.interpolation.bl` in the recipe. The whole builder's handler then covers the value and its derivative. The methods files of a record are read with the stage text when the occurrence is constructed, so the change is a change of construction: `elaborate_trellis(chosen, model)` constructs the adjuster's stage occurrences anew, every period's, and takes the keeper's and the bequest's from the trellis given, and the verbs then bind the values and the settings the records hold; `methodize_trellis` on a trellis whose records name other methods files than its occurrences were constructed with refuses them under `record-shape`, since no verb binds a selection. A second recipe would write `methods: {all: [stages/adjuster_cons/methods.bl, stages/adjuster_cons/methods.adjuster_method.bl]}` in the adjuster's entry; the registry holds none, so the listing makes the same change in the syntactic trellis, where every adjustment is made (§1), by changing the second file in the adjuster's methods list at each period:
+A change of methods names other files in a stage's methods list (§3.3). The adjuster's folder holds an alternative addition, `methods.adjuster_method.bl`, the nested method of the paper, which the paper calls value function iteration: [`!valuemax`](reference/methods.md#valuemax), with the routine of the replication code as its handler, on the adjuster's backward decision builder `cntn_to_dcsn`. It replaces `methods.interpolation.bl` in the recipe. The whole builder's handler then covers the value and its derivative. `methodize_trellis` reads the methods files of a record with the stage text, so the change is a change of the record: `specify_trellis(chosen, model)` takes from `model` the construction of each stage text, constructs the adjuster's stage text with its two methods files, and makes every level anew. `methodize_trellis` given `chosen` refuses the specified trellis, since the adjuster holds its methods and each layer is bound once. A second recipe would write `methods: {all: [stages/adjuster_cons/methods.bl, stages/adjuster_cons/methods.adjuster_method.bl]}` in the adjuster's entry; the registry holds none, so the listing makes the same change in the syntactic trellis, where every adjustment is made (§1), by changing the second file in the adjuster's methods list at each period:
 
 ```python
 from pathlib import Path
@@ -462,19 +459,18 @@ except FactoryError as refusal:
 fill-names-nothing
 ```
 
-A **sweep** is one expression over a family of fills. Each fill gives a syntactic trellis, and `calibrate_trellis` on the specified trellis binds again the stage occurrences whose β changed: six for 0.93 and for 0.96, none for 0.945, the value the calibration file holds. An estimation is the same expression inside its criterion function:
+A **sweep** is one expression over a family of fills. Each fill gives a syntactic trellis, from which `respecify_trellis` makes the specified trellis anew. An estimation is the same expression inside its criterion function:
 
 ```python
 for beta in (0.93, 0.945, 0.96):
-    swept = calibrate_trellis(model, latest(load_recipe(registry, recipe, fill={"calibration": {"β": beta}}), 3))
-    print(f"β = {beta}: {bound_and_copied(model, swept)}; β read back:",
-          swept["periods"][0]["stages"]["adjuster_cons"].par["β"].value)
+    swept = respecify_trellis(model, three, latest(load_recipe(registry, recipe, fill={"calibration": {"β": beta}}), 3))
+    print(f"β = {beta}: β read back:", swept["periods"][0]["stages"]["adjuster_cons"].par["β"].value)
 ```
 
 ```text
-β = 0.93: bound 6, copied 1; β read back: 0.93
-β = 0.945: bound 0, copied 7; β read back: 0.945
-β = 0.96: bound 6, copied 1; β read back: 0.96
+β = 0.93: β read back: 0.93
+β = 0.945: β read back: 0.945
+β = 0.96: β read back: 0.96
 ```
 
 <a id="6-what-a-change-makes-anew"></a>
@@ -483,19 +479,19 @@ for beta in (0.93, 0.945, 0.96):
 
 | The economist changes | Made anew | Kept |
 |---|---|---|
-| a calibration file, or a fill of parameters | by `calibrate_trellis`: the stage occurrences whose calibration in the syntactic trellis changed in a name they declare, and, in the same period, the stage occurrences that declare a changed name too, since the stages of a period share the parameters they declare under one name | the graphs; their methods and settings; every earlier version, and whatever was compiled from it |
-| a settings file, or a fill of settings | by `configure_trellis`: the stage occurrences whose settings changed | the graphs; their calibration and methods |
-| a methods file, or the selection a methods list names | by `elaborate_trellis(syntactic, elaborated)` and the verbs after it, or by `specify_trellis(syntactic, elaborated)`: the stage occurrences whose methods files changed, constructed anew with their stage text, since the additions are read with it, then calibrated and configured with the values and settings their records hold; `methodize_trellis` binds nothing | every other stage occurrence, copied from `elaborated` |
-| a stage file | by `elaborate_trellis(syntactic, elaborated)`: the stage occurrences of that file, the digest in the record detecting the change | every other stage occurrence, copied from `elaborated` |
+| a calibration file, or a fill of parameters | by `respecify_trellis`: the stage occurrences whose records changed, a fill changing every record whose source list names its slot, and, in the same period, the stage occurrences that declare a changed name too, since the stages of a period share the parameters they declare under one name | the graphs; their methods and settings; every earlier version, and whatever was compiled from it |
+| a settings file, or a fill of settings | by `respecify_trellis`: the stage occurrences whose records changed | the graphs; their calibration and methods |
+| a methods file, or the selection a methods list names | by `respecify_trellis`, or by `specify_trellis(syntactic, model)`: the stage occurrences whose methods files changed, their union with the stage text constructed anew | with `respecify_trellis`, every other stage occurrence; with `specify_trellis`, the construction of every other stage text |
+| a stage file | by `respecify_trellis`, or by `specify_trellis(syntactic, model)`: the stage occurrences of that file, the digest in the record detecting the change | with `respecify_trellis`, every other stage occurrence; with `specify_trellis`, the construction of every other stage text |
 | the period template or the trellis file | by `load_recipe`: the shape of the trellis and the positions | the stage occurrences whose record is unchanged |
 
-A fill given to `load_recipe` produces a fresh syntactic trellis from the recipe's source lists and the new fill. An application may also supply calibration by editing an occurrence's record. Apply any such edit to the fresh record before binding it, and record the source in its provenance. Only a changed stage file is constructed again: `elaborate_trellis` given the earlier elaborated trellis as its second argument copies every position whose record kept its digest and constructs the others. As `elaborate_trellis` constructs each distinct stage text once (§2), a verb binds each distinct input once; a changed selection of methods is another construction, which `elaborate_trellis(syntactic, elaborated)` makes at each position of the record (the table above). Where several positions hold versions of one stage file with the same bindings and recorded sources and the syntactic trellis gives them the same mapping, each mapping written with its keys in the same order, since a version prints them in that order, as it gives `keeper_cons` one calibration at every age, the verb binds the first and places at each of the others a copy that records its own position and parent and equals the version the verb would bind there alone; such a copy is a new version of its position, so `changed_positions` names it among the positions bound. Every stage occurrence is its own object; two stage occurrences with equal mappings have equal bindings and graphs and are distinct objects. Within a period, stages that declare the same parameter name share the meaning and value of that parameter, while their variable names remain local. A verb binds a stage occurrence to the version it is given, never to the version of an earlier fill in a chain, and the earlier trellis is untouched. Calibration and configuration change no graph: the semgraphs of a calibrated or configured version equal those of the version it was made from, which `elaborate_trellis` constructed with its methods files, and these two verbs write to the bindings alone. The trellis that a verb returns holds no supplied result, and the trellis given to the verb keeps its results ([Solutions at the perches](11-solutions-at-the-perches.md) §5.1). What a change does to a numerical representation belongs to realization and is not decided here.
+A fill given to `load_recipe` produces a fresh syntactic trellis from the recipe's source lists and the new fill. An application may also supply calibration by editing an occurrence's record. Apply any such edit to the fresh record before binding it, and record the source in its provenance. Only a changed stage text is constructed again: `elaborate_trellis`, `specify_trellis` and `respecify_trellis` take from the trellis given the construction of each stage text, and of each union with methods files, that it holds. Every stage occurrence is its own object; two stage occurrences with equal mappings have equal bindings and graphs and are distinct objects. Within a period, stages that declare the same parameter name share the meaning and value of that parameter, while their variable names remain local. The earlier trellis is untouched. Parameterization and settingization change no graph: the semgraphs of the parameterized level equal those of the declared level, and those of the settingized level equal those of the methodized level. The trellis that a verb returns holds no supplied result, and the trellis given to the verb keeps its results ([Solutions at the perches](11-solutions-at-the-perches.md) §5.1). What a change does to a numerical representation belongs to realization and is not decided here.
 
 ### 6.1 Many draws on many cores
 
-An estimation solves the model once for each draw of its parameters, often on many cores at once. Since calibration changes no graph, the specified trellis is built once, by one of the routes of §4, and each draw binds its values to that trellis with `calibrate_trellis`, as the sweep of §5 does; no stage is constructed, methodized or configured again. A version a verb makes starts with copies of the answers its argument had computed that the graphs determine, among them the table of each stage's wires, so that a drawn trellis holds, without computing them again, the answers the specified trellis holds. On the durables trellis of fifty-one periods and one hundred and fifty-four stage occurrences, measured in one process on an Apple machine, the build takes about 12 s and each draw about 2.5 s, of which 0.4 s is the copying of those answers. Compiling the kernels of a drawn trellis, the functions a solver calls ([A piece](API/stage/05-piece.md) §2), takes about 2 s where nothing but the build and the draws has been asked of the specified trellis, and 0.7 s once the specified trellis has compiled its own kernels, in 2 s, since a drawn version then carries what they read.
+An estimation solves the model once for each draw of its parameters, often on many cores at once. The specified trellis is built once, by one of the routes of §4, and each draw makes it anew from the draw's syntactic trellis with `respecify_trellis`, as the sweep of §5 does; no stage text is constructed again. On the durables trellis of fifty-one periods and one hundred and fifty-four stage occurrences, measured in one process on an Apple machine, the build takes about 2 s and each draw about 2 s.
 
-On one node, the trellis is built in a parent process, which asks it once for what every draw asks, by one draw of its own and, where the solver compiles kernels, by compiling them on the specified trellis, then calls `gc.freeze()` and only then starts its workers by `fork`, the operating system's call that starts a process as a copy of the running one. Each worker holds the parent's trellis and those answers, and builds nothing. On the durables trellis, a worker started after one draw made its draw in 2.1 s and compiled the kernels of its trellis in 1.8 s, and its own memory, apart from what it shares with the parent, grew from 4 MB just after the fork to about 200 MB. `gc.freeze()` sets every object that exists when it is called aside from Python's garbage collector, which otherwise traverses the whole trellis at each full collection: it cut the collector's share of the first draw after the build from about 0.65 s to 0.26 s, and the draw from about 2.5 s to 2.1 s, and it keeps a worker's collections from writing to the memory the worker shares with the parent. The listing runs the pattern on the three periods of §4, with two workers and three draws; it asks for `fork` by name, since not every platform starts a worker that way by default:
+On one node, the trellis is built in a parent process, which asks it once for what every draw asks, by one draw of its own, then calls `gc.freeze()` and only then starts its workers by `fork`, the operating system's call that starts a process as a copy of the running one. Each worker holds the parent's trellis and builds nothing. `gc.freeze()` sets every object that exists when it is called aside from Python's garbage collector, which otherwise traverses the whole trellis at each full collection, and it keeps a worker's collections from writing to the memory the worker shares with the parent. The listing runs the pattern on the three periods of §4, with two workers and three draws; it asks for `fork` by name, since not every platform starts a worker that way by default:
 
 ```python
 import gc
@@ -503,10 +499,10 @@ import multiprocessing
 import pickle
 
 def draw(beta):
-    """One draw of an estimation: the specified trellis bound to the draw's β, as the sweep of §5
-    binds it. A solver would read the drawn trellis here."""
-    drawn = calibrate_trellis(model, latest(load_recipe(registry, recipe, fill={"calibration": {"β": beta}}), 3))
-    return f"β = {beta}: {bound_and_copied(model, drawn)}"
+    """One draw of an estimation: the specified trellis made anew under the draw's β, as the sweep
+    of §5 makes it. A solver would read the drawn trellis here."""
+    drawn = respecify_trellis(model, three, latest(load_recipe(registry, recipe, fill={"calibration": {"β": beta}}), 3))
+    return f"β = {beta}: β read back {drawn['periods'][0]['stages']['adjuster_cons'].par['β'].value}"
 
 def work(betas):
     """One worker's share of the draws. It builds nothing, since it holds the parent's trellis."""
@@ -530,13 +526,13 @@ print("the trellis read back by the standard pickle equals it:", pickle.loads(se
 ```
 
 ```text
-β = 0.93: bound 6, copied 1
-β = 0.95: bound 6, copied 1
-β = 0.96: bound 6, copied 1
+β = 0.93: β read back 0.93
+β = 0.95: β read back 0.95
+β = 0.96: β read back 0.96
 the trellis read back by the standard pickle equals it: True
 ```
 
-Across nodes, the processes of a job that uses MPI, the message-passing standard of cluster computing, are started separately, one per core, and none is a copy of another. One rank, as such a process is called, builds the trellis and sends it to the others, with mpi4py `model = comm.bcast(model if comm.rank == 0 else None, root=0)`, which writes and reads it with Python's standard `pickle`, as the last lines of the listing do ([The stage](API/stage/01-the-stage.md) §5). The durables trellis pickles to 10.7 MB, written in about 0.17 s and read by each rank in about 0.45 s, against about 12 s to build it. A trellis read in this way keeps none of the answers its stage occurrences had computed, so each rank asks it once for them, as the parent does on one node, and calls `gc.freeze()` once it holds the trellis.
+Across nodes, the processes of a job that uses MPI, the message-passing standard of cluster computing, are started separately, one per core, and none is a copy of another. One rank, as such a process is called, builds the trellis and sends it to the others, with mpi4py `model = comm.bcast(model if comm.rank == 0 else None, root=0)`, which writes and reads it with Python's standard `pickle`, as the last lines of the listing do ([The stage](API/stage/01-the-stage.md) §5). The durables trellis pickles to about 20 MB, written in about 0.7 s and read by each rank in about 0.9 s, against about 2 s to build it. A trellis read in this way keeps none of the answers its stage occurrences had computed, so each rank asks it once for them, as the parent does on one node, and calls `gc.freeze()` once it holds the trellis.
 
 <a id="7-the-order-of-a-period-from-its-fields"></a>
 

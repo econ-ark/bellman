@@ -12,6 +12,7 @@ from __future__ import annotations
 import dataclasses
 from contextvars import ContextVar
 from functools import cached_property
+from types import MappingProxyType
 
 from bellman.native.hypergraphs import BellmanHypergraph
 
@@ -89,6 +90,17 @@ class StageVersion:
             for key, answer in kept.items()
             if (key if isinstance(key, str) else key[0]) in CARRIED
         }
+
+    def __copy__(self):
+        """A shallow standalone copy of this level without supplied results."""
+        state = self.__getstate__()
+        provenance = state["provenance"]
+        if provenance._single_in_trellis:
+            entries = {key: value for key, value in provenance.items() if key != "position"}
+            state["provenance"] = type(provenance)(MappingProxyType(entries))
+        copied = object.__new__(type(self))
+        copied.__dict__.update(state)
+        return copied
 
     def __getstate__(self):
         """What the standard pickle writes of a version and `copy.deepcopy`

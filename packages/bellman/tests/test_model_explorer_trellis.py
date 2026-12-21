@@ -23,6 +23,7 @@ from model_explorer_views import (
 )
 from stage_builders import stage_from_text
 
+from bellman.factory.elaboration import at_latest_levels
 from bellman.factory.model_explorer import (
     PAIRING_RULES,
     VIEWER_HEALTH,
@@ -177,10 +178,11 @@ def two_period_lesson_trellis_view(cons_methodized_without_calibration, port):
 def trellis_builds(monkeypatch, bound_port_cons_trellis, port_cons_view):
     """The list of the builds of the view of the cons-port trellis, each as its
     selection, while each such build returns the view already built."""
+    expected = at_latest_levels(bound_port_cons_trellis)
     built = []
 
     def build(graph_builder, trellis, *selection):
-        if trellis is not bound_port_cons_trellis:
+        if trellis != expected:
             return _trellis_collection(graph_builder, trellis, *selection)
         built.append(selection)
         return port_cons_view

@@ -41,17 +41,17 @@ SOURCE_SENTENCE = re.compile(r"source `([^`]+)`, `([^`]+)`, line (\d+); ([^;]+)"
 
 
 # the fragments of the methods page that links name: the anchor of each method
-# type, `egm` to `fues`, the anchors of the four former names `vfi`,
-# `time-iteration`, `max` and `discrete-choice`, which stand at the entries of
-# the rows that replaced them, and the anchors of the first sections, which the
-# page keeps above its headings
+# type, `egm` to `fues`, the anchors of the five former names `vfi`,
+# `time-iteration`, `max`, `discrete-choice` and `histogram`, which stand at
+# the entries of the rows that replaced them, and the anchors of the first
+# sections, which the page keeps above its headings
 PRESERVED_FRAGMENTS = (
     "egm", "valuemax", "vfi", "euler-root", "time-iteration", "explicit", "linear", "pchip",
     "closed-form", "argmax",
     "gauss-hermite", "quadrature", "exact", "exact-markov", "markov", "markov-expectation",
-    "sum", "tauchen", "deterministic", "histogram", "identity", "monte-carlo", "max",
-    "discrete-choice", "golden-section", "scipy-bounded", "root-find", "newton",
-    "analytic-inverse", "fues", "1-reading-the-table", "2-the-table", "3-the-grid",
+    "sum", "tauchen", "deterministic", "transition-matrix", "histogram", "identity",
+    "monte-carlo", "max", "discrete-choice", "golden-section", "scipy-bounded", "root-find",
+    "newton", "analytic-inverse", "fues", "1-reading-the-table", "2-the-table", "3-the-grid",
 )  # fmt: skip
 
 
@@ -74,6 +74,7 @@ EXAMPLES_WITHOUT_SETTINGS = {
     "sum": "example_shocks",
     "deterministic": "cons_savings_iid",
     "identity": "cons_savings_iid",
+    "monte-carlo": "cons_savings_iid",
     "argmax": "cons_savings_iid",
     "scipy-bounded": "cons_savings_iid",
     "root-find": "port",
@@ -92,8 +93,7 @@ EXAMPLES_WITH_A_RESTRICTED_SETTING = {
     "pchip": "port",
     "gauss-hermite": "buffer_stock",
     "tauchen": "tenure",
-    "histogram": "perfect_foresight",
-    "monte-carlo": "cons_savings_iid",
+    "transition-matrix": "perfect_foresight",
     "golden_section": "cons_savings_iid",
     "Cartesian": "cons_savings_iid",
 }

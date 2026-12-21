@@ -119,7 +119,7 @@ def test_survival_builders_select_the_same_law_at_the_supplied_age(pension_trell
     baseline = source["periods"][1]["stages"]["survival"]["calibration"]["p_s"]
     probabilities = list(baseline)
     probabilities[65 - 17], probabilities[66 - 17] = 0.75, 0.6
-    survival = calibrate(survival, {"calibration": {"p_s": probabilities}})
+    survival = calibrate(survival.declared, {"calibration": {"p_s": probabilities}})
 
     for age, probability in [(65.0, 0.75), (66.0, 0.6)]:
         inputs = {

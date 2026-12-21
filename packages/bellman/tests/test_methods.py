@@ -128,7 +128,7 @@ def test_a_tag_written_with_an_underscore_reads_the_row_of_its_hyphenated_tag(wr
     "tag, keywords",
     [
         ("!gauss-hermite", [("n_<shock>", "positive integer", True)]),
-        ("!monte-carlo", [("n_paths", "positive integer", True), ("seed", "seed", False)]),
+        ("!monte-carlo", [("n_paths", "positive integer", False), ("seed", "seed", False)]),
         ("!valuemax", [("tol", "positive real", False), ("n_c", "positive integer", False)]),
     ],
     ids=("gauss-hermite", "monte-carlo", "valuemax"),
@@ -1233,13 +1233,17 @@ def test_a_setting_that_both_node_counts_of_a_quadrature_name_is_read_as_a_node_
             "n_θ",
             id="the-node-count-of-one-shock-of-two",
         ),
-        pytest.param(("dcsn_to_cntn.method : !monte_carlo",), "n_paths", id="the-count-of-paths"),
     ],
 )
 def test_methodize_refuses_an_entry_that_omits_a_keyword_its_row_requires(port, entries, keyword):
     with pytest.raises(ConstructionError, match=f"without the keyword {keyword}") as refused:
         methodize(port, methods_addition("port", *entries))
     assert refused.value.rule == "method-admission"
+
+
+def test_methodize_admits_monte_carlo_without_the_count_of_paths(port):
+    stage = methodize(port, methods_addition("port", "dcsn_to_cntn.method : !monte_carlo"))
+    assert str(stage.methods["dcsn_to_cntn"]) == "!monte_carlo"
 
 
 def test_configure_refuses_an_infinite_minimum_probability_of_tauchen(port):

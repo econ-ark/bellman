@@ -3,7 +3,9 @@ part of the backend named "recipe and bindings", beside `model.py` and
 `trellis.py`, and like them free of Solara; with it, the values of the
 BellmanType panel: the rows of its Parameters, Settings and Methods tabs,
 the place at which a file writes each value or
-types a place, and the writes of a typed value and of a method word.
+types a place, and the writes of a typed value and of a method chosen,
+which names another methods file in the source where one beside the stage
+file writes the method.
 
 A folder's trellis has a source: a recipe in the folder's `declaration/`,
 the folder that holds every file the language reads (the page Model
@@ -15,7 +17,7 @@ stage files and their mappings, which `load_trellis` reads, as
 `applications/cons-port/declaration/trellis.port-cons-vfi.yml` does. The
 source's syntactic trellis holds one record per stage occurrence; a buffer
 of a stage file is elaborated with the origin its occurrence's record
-writes, as a `MakeStage` of the package, and bound as that occurrence by
+writes, as a `Stage` of the package, and bound as that occurrence by
 the layering steps of that object. Every
 file is read by the package's readers; this module composes their answers
 and computes none of its own.
@@ -43,6 +45,7 @@ from bellman.stage import (
     write_typing_entry,
 )
 from bellman.stage.levels import names_additions, supplies_addition
+from bellman.stage.method_table import is_solution_method
 from bellman.stage.sources import names_no_layer
 from bellman.trellis import (
     append_to_mapping,
@@ -101,10 +104,12 @@ __all__ = [
     "settings_tab",
     "methods_tab",
     "write_value",
+    "methods_files_beside",
+    "methods_entry",
     "write_method",
 ]
 
-# each layering step of a `MakeStage`, in the order the steps are taken: the
+# each layering step of a `Stage`, in the order the steps are taken: the
 # kind of binding source it reads, the name of its operator, which names a
 # refusal of the step, and the level it makes
 _VERBS = (
@@ -432,7 +437,7 @@ def uses_of(
 
 class Bound(NamedTuple):
     """A buffer's stage bound as its occurrence: `stage`, the level of the
-    stage's `MakeStage` made last;
+    stage's `Stage` made last;
     `position`, `(h, key)`, and `occurrence`, `periods[h] / <key>`, the head
     the folder region prints, both None where no source binds the file;
     `notes`, the sentences of the binding, which the BellmanType panel
@@ -458,11 +463,11 @@ class Bound(NamedTuple):
 
 def bind_occurrence(levels, found: Found) -> Bound:
     """The bound stage of a buffer as the occurrence the selected recipe
-    binds. `levels` is the `MakeStage` of the buffer at its declared level;
+    binds. `levels` is the `Stage` of the buffer at its declared level;
     a copy of it takes the layering steps of `_VERBS` in order, each by
-    `MakeStage.bind`, with the sources of the occurrence's record in the
+    `Stage.bind`, with the sources of the occurrence's record in the
     form of `_layer_source`, up to the last source that is not empty
-    (`_supplied`), as the constructor of `MakeStage` takes them. The
+    (`_supplied`), as the constructor of `Stage` takes them. The
     settings step takes the record's settings files (`settings_files`), so
     that a refused setting names the place of its key. Where the
     calibration is empty and the stage declares a parameter
@@ -959,17 +964,13 @@ def _names_a_file(entry: Entry) -> bool:
 
 
 def written_name(folder: model.Folder, source: Source, entry: Entry, chosen: str) -> str:
-    """The name a choice writes for the file `chosen`, relative to the
-    folder, at `entry`: its path relative to the directory of the file that
-    writes the entry, from which the package reads that file's paths; in a
-    recipe without its extension, `calibration/portfolio` or
-    `stages/cons/methods` in `declaration/spec.yml`, as a recipe names a
-    source, but with it for the trellis file, a stage file
-    (`_names_a_file`), `trellis.yml`, `stages/tenure/tenure.bl`, and an
-    addition, `stages/cons/methods.bl`, since the package reads a name
-    without its extension as a YAML file; and in a trellis file or a period
-    file with it, `methods/cons.yml`, as `load_trellis` reads it."""
-    base = (folder.root / entry.file).parent
+    """The path of `chosen` as written at `entry`, relative to the folder
+    of the recipe or trellis file. A path in a period file is relative
+    to the trellis file even when the two files are in different folders.
+    A recipe omits the extension of a YAML source, as in
+    `calibration/portfolio`, and keeps the extension of its trellis,
+    stage and methods files. A trellis file keeps every extension."""
+    base = (folder.root / source.path).parent
     name = Path(os.path.relpath(folder.root / chosen, base))
     keeps = source.kind != "recipe" or _names_a_file(entry) or name.suffix == ".bl"
     return (name if keeps else name.with_suffix("")).as_posix()
@@ -979,25 +980,28 @@ class Written(NamedTuple):
     """What a write from the BellmanType panel did:
     `saved`; `text`, the file's text after the call; `digest`, its SHA-256,
     both the empty text where the file cannot be read or nothing was read;
-    and `reason`, one sentence where nothing was written."""
+    `reason`, one sentence where nothing was written; and `file`, the file
+    written, relative to the folder, None where nothing was written."""
 
     saved: bool
     text: str
     digest: str
     reason: str | None
+    file: str | None = None
 
 
 def _save(folder: model.Folder, file: str, current: model.FileText, text: str) -> Written:
     """Writes `text` to the file `file`, relative to the folder, in place
     of `current`, the text read with its digest, by `model.save_file`,
     which writes nothing where the file on disk no longer has that digest;
-    a file that cannot be written is refused in one sentence."""
+    a file that cannot be written is refused in one sentence. The answer of
+    a write names `file`."""
     try:
         result = model.save_file(folder, file, text, current.digest)
     except (OSError, UnicodeDecodeError) as error:
         return Written(False, current.text, current.digest, f"the file cannot be written: {error}")
     if result.saved:
-        return Written(True, text, result.digest, None)
+        return Written(True, text, result.digest, None, file)
     return Written(False, result.text or "", result.digest, result.reason)
 
 
@@ -1233,8 +1237,10 @@ class MethodRow(NamedTuple):
     method word, `handler only` where a handler and no word, else the grid
     as written; `choices`, the method words the package admits at the place
     (`admitted_methods` of `bellman.stage`), none where a choice could not
-    be written into an addition of the occurrence's list (`methods_tab`);
-    and `place`, the
+    be written into an addition of the occurrence's list (`methods_tab`),
+    a choice among them being written by the rule of `write_method`, which
+    may instead name another methods file in the source or refuse the
+    choice; and `place`, the
     entry that types the place in an addition of the occurrence's list, its
     method entry where one is written and else its handler's or its grid's
     (`_entry_place`), None where none is found."""
@@ -1588,9 +1594,11 @@ def methods_tab(folder: model.Folder, stage, record: dict | None, key: str | Non
     nothing the elaboration does not answer: the place,
     the method word typed there, what is bound there (`_bound_word`), the
     words the package admits at the place (`admitted_methods` of
-    `bellman.stage`), among which a choice is written back into the
-    addition of the occurrence's list that types the place, or appended to
-    the last addition where none does (`write_method`), and
+    `bellman.stage`), among which a choice names in the source the methods
+    file beside the stage file that writes the chosen method, or is written
+    back into the addition of the occurrence's list that types the place,
+    or appended to the last addition where none does, or is refused
+    (`write_method`), and
     the line of the entry that types the place, at which the row links the
     addition (`_entry_place`). A row offers a choice only where the choice
     can be written: none where the place carries a method word that no
@@ -1630,13 +1638,13 @@ def methods_tab(folder: model.Folder, stage, record: dict | None, key: str | Non
 
 
 def places_refusal(stage) -> str | None:
-    """The package's refusal to list the places of `stage` at which methods
-    are bound: the sentence of the refusal `stage.places()` raises, nothing
+    """The package's refusal to list the tasks of `stage` at which methods
+    are bound: the sentence of the refusal `stage.tasks()` raises, nothing
     added (`_reason`); None where it lists them. The page lists that
     sentence once under the error mark while the stage is shown
     (`standing_refusals` of app.py), and the Methods tab prints it nowhere."""
     try:
-        stage.places()
+        stage.tasks()
     except _REFUSALS + (NotImplementedError,) as error:
         return _reason(error)
     return None
@@ -1754,6 +1762,85 @@ def write_value(
     return _add(folder, relative(folder, last), mapping, name, value)
 
 
+def methods_files_beside(folder: model.Folder, record: dict) -> list[tuple[str, dict]]:
+    """Each methods file in the folder of the stage file that `record`
+    binds, in name order: pairs of the file's path relative to the folder
+    and its typing entries by the address they type, `policy.method`
+    (`typing_entries` of `bellman.stage`). A `.bl` file whose first line is
+    not `@methods:` (`model.is_addition`) is no methods file, and a file
+    that cannot be read, or that the grammar does not read, is left out."""
+    found = []
+    for path in sorted(Path(record["stage"]["origin"]).parent.glob("*.bl")):
+        try:
+            text = path.read_text(encoding="utf-8")
+            if model.is_addition(text):
+                found.append((relative(folder, path), typing_entries(text, str(path))))
+        except _UNREAD + (ConstructionError,):
+            continue
+    return found
+
+
+def methods_entry(
+    folder: model.Folder, source: Source, position: tuple[int, str], file: str, texts=None
+) -> Entry | None:
+    """The entry of the source `source` that names the methods file `file`,
+    relative to the folder, for the occurrence `position`, `(h, key)`, as
+    `table` answers it: the value `periods[<h>].stages.<key>.methods` of a
+    trellis file, or one item of a list of a recipe,
+    `stages.<key>.methods.all[0]`. None where the source does not read,
+    holds no such stage, or names the file in no entry of its own, as a
+    slot or a list of a trellis file names it. The source is read through
+    the mapping of unsaved texts `texts`, as `table` reads it."""
+    h, key = position
+    try:
+        syntactic = read_source(folder, source, texts)
+    except _REFUSALS:
+        return None
+    wanted = (folder.root / file).resolve()
+    for row in table(folder, source, syntactic, h, texts):
+        if row.key != key:
+            continue
+        for entry in row.cells["methods"].entries:
+            named = (folder.root / source.path).parent / entry.text
+            if not entry.slot and named.resolve() == wanted:
+                return entry
+    return None
+
+
+def _takes_lines(word: str) -> bool:
+    """Whether the method word `word` takes lines of its own, the field
+    `takes_block` of its row of the method table, as `!egm` does; false
+    for the empty word and for a word that no row holds."""
+    return bool(word) and word in method_types and method_types[word].takes_block
+
+
+def _same_method(first: str, second: str) -> bool:
+    """Whether two method words name one method: the same word, or two
+    words that read one row of the method table, as a former name and its
+    revised name do."""
+    if first == second:
+        return True
+    return (
+        first in method_types
+        and second in method_types
+        and method_types[first] is method_types[second]
+    )
+
+
+def _rule_reaches(shown: str, tag: str) -> bool:
+    """Whether cases 2 to 4 of `write_method` reach the choice of `tag` at a
+    row that shows `shown`: where either word takes lines of its own
+    (`_takes_lines`), or where `tag` names a solution method of a builder
+    (`is_solution_method` of `bellman.stage.method_table`, which reads a
+    word without its `!` and holds for `!monte_carlo` too) and `shown`
+    names one or is empty. A choice of an interpolation, a quadrature or a
+    method of a forward builder is otherwise written as a word."""
+    if _takes_lines(tag) or _takes_lines(shown):
+        return True
+    solution = [is_solution_method(word.removeprefix("!")) for word in (tag, shown)]
+    return solution[0] and (not shown or solution[1])
+
+
 def write_method(
     folder: model.Folder,
     record: dict | None,
@@ -1761,25 +1848,57 @@ def write_method(
     target: str,
     shown: str,
     tag: str,
+    source: Source | None = None,
+    position: tuple[int, str] | None = None,
+    unsaved: frozenset = frozenset(),
+    *,
+    texts=None,
 ) -> Written:
-    """Writes the method word `tag`, `!pchip`, one of a row's choices, for
-    the place `target` in the Methods tab, whose row shows its word as
-    `shown`: in the addition of the
-    occurrence's list that types the method of the place, the last first
-    (`_typed_in`), the entry's word replaced, its keyword arguments, its
-    spacing and every other character of the file kept; where no addition
-    types it, the entry `<target>.method : <tag>` appended at file level to
-    the last addition of the list (`write_typing_entry` of
-    `bellman.stage`). The writer parses the text it answers, so that a word
-    the grammar does not read is refused in the package's sentence and
-    nothing is written; whether the place admits the word and whether its
-    keywords are the word's is judged by the package when the loop binds
-    the stage again, the refusal standing under the error mark. A stage
-    shown without a recipe, a list that names no file, a word that no row
-    of the method table holds, an entry whose word is no longer `shown`, an
-    entry whose place in the text the parser does not record and a file
-    that cannot be read are refused in one sentence, as is a file that
-    cannot be written (`_save`)."""
+    """Writes the method `tag`, `!argmax`, one of a row's choices, for the
+    task `target` in the Methods tab, whose row shows its word as `shown`,
+    for the occurrence `position` of the source `source`. The file `F` is
+    the addition of the occurrence's list that types the method of the
+    task, the last first (`_typed_in`), and the files beside the stage
+    file are the methods files of its folder (`methods_files_beside`).
+    Cases 2 to 4 reach a choice only where `_rule_reaches` holds; any
+    other choice is written as in case 5. The first case that holds
+    decides:
+
+    1. `tag` and `shown` name the same method (`_same_method`): the word is
+       written as in case 5.
+    2. Exactly one file beside the stage file, other than `F`, writes `tag`
+       at `<target>.method`: the entry of the source that names `F`
+       (`methods_entry`) is rewritten to name that file (`_rewrite`,
+       `written_name`), at once and with every other character of every
+       file kept; the answer names the file of the entry. The choice is
+       refused where no file of the list writes the entry, where the
+       source names `F` in no entry of its own, and where the file of the
+       entry is among `unsaved`, the paths relative to the folder of the
+       files whose buffers hold unsaved text. `methods_entry` reads the
+       source with the unsaved texts in `texts`, as the stage was bound.
+    3. Two or more such files write `tag`: the choice is refused.
+    4. No such file writes `tag`, and `tag` takes lines of its own
+       (`_takes_lines`), or `shown` does, so that `F` holds its lines, or
+       the files beside the stage file write more than one method at the
+       task: the choice is refused, `tag`'s refusal quoting the package's
+       sentence on the method, the text `meaning` of its row.
+    5. Otherwise the word is written in `F`, the entry's word replaced, its
+       keyword arguments, its spacing and every other character of the
+       file kept; where no addition types it, the entry
+       `<target>.method : <tag>` is appended at file level to the last
+       addition of the list (`write_typing_entry` of `bellman.stage`). The
+       answer names the methods file written.
+
+    The writer of case 5 parses the text it answers, so that a word the
+    grammar does not read is refused in the package's sentence and nothing
+    is written; whether the task admits the word and whether its keywords
+    are the word's is judged by the package when the loop binds the stage
+    again, the refusal standing under the error mark. A stage shown
+    without a recipe, a list that names no file, a word that no row of the
+    method table holds, an entry whose word is no longer `shown`, an entry
+    whose place in the text the parser does not record and a file that
+    cannot be read are refused in one sentence, as is a file that cannot
+    be written (`_save`). A refused choice writes nothing."""
     if record is None:
         return Written(False, "", "", NO_RECIPE)
     last = _last_file(record, "methods")
@@ -1798,6 +1917,74 @@ def write_method(
         if word != shown:
             return Written(False, "", "", f"{file} no longer writes {shown} at {target}.method")
         value = tag + (f"({arguments}" if arguments else "")
+    if not _same_method(shown, tag) and _rule_reaches(shown, tag):
+        # the word each methods file beside the stage file writes at the task
+        writing = [
+            (beside, entries[f"{target}.method"].value.partition("(")[0])
+            for beside, entries in methods_files_beside(folder, record)
+            if f"{target}.method" in entries
+        ]
+        # the file `F` of the occurrence's list, None where none types the
+        # method, and the other files beside the stage file that write `tag`
+        bound = typed[0] if typed is not None else None
+        others = [
+            beside for beside, word in writing if beside != bound and _same_method(word, tag)
+        ]
+        stage_file = Path(record["stage"]["origin"]).name
+        refused = None
+        if len(others) == 1:
+            other = others[0]
+            if typed is None:
+                refused = (
+                    f"{other} writes {tag} at {target}.method, and no methods file of {key} "
+                    f"writes an entry there; name {other} in the methods list of {key}"
+                )
+            else:
+                named = (
+                    None
+                    if source is None or position is None
+                    else methods_entry(folder, source, position, bound, texts=texts)
+                )
+                if named is None:
+                    refused = (
+                        f"the methods list of {key} names {bound} in no entry of its own; "
+                        f"name {other} there"
+                    )
+                elif named.file in unsaved:
+                    refused = f"{named.file} holds unsaved text"
+                else:
+                    chosen = written_name(folder, source, named, other)
+                    return _rewrite(
+                        folder, named.file, named.address, named.text, chosen, _printed_value
+                    )
+        elif others:
+            refused = (
+                f"{', '.join(others)} each write {tag} at {target}.method; "
+                f"name one of them in the methods list of {key}"
+            )
+        elif _takes_lines(tag):
+            refused = (
+                f"{tag} requires lines of its own, and no methods file beside {stage_file} "
+                f"writes {tag} at {target}.method: {method_types[tag].text.meaning}"
+            )
+        elif _takes_lines(shown):
+            refused = (
+                f"no methods file beside {stage_file} writes {tag} at {target}.method, "
+                f"and {bound} holds the lines of {shown}"
+            )
+        else:
+            # each method written at the task once, by its first word
+            words = []
+            for _, word in writing:
+                if not any(_same_method(word, held) for held in words):
+                    words.append(word)
+            if len(words) > 1:
+                refused = (
+                    f"no methods file beside {stage_file} writes {tag} at {target}.method; "
+                    f"the methods files beside it write {', '.join(words)}"
+                )
+        if refused is not None:
+            return Written(False, "", "", refused)
     try:
         current = model.read_file(folder, file)
     except (OSError, UnicodeDecodeError) as error:

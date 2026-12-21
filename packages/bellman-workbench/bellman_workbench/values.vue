@@ -110,7 +110,7 @@ module.exports = {
     // the headings of the columns of the tab shown, each with a capital as
     // the Fields tab's (design pass 6 §3.1; AAS, L-D24)
     columns() {
-      if (this.tab === "Methods") return ["Target", "Method", "Bound"];
+      if (this.tab === "Methods") return ["Task", "Method", "Bound"];
       if (this.tab === "Settings") return ["Setting", "Set", "Value"];
       return ["Parameter", "Set", "Value"];
     },

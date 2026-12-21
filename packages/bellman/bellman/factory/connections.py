@@ -18,6 +18,7 @@ from numbers import Real
 from types import MappingProxyType
 from typing import NamedTuple
 
+from bellman.factory.elaboration import at_latest_levels
 from bellman.fold.block_lines import blocks_in_file_order, header_of, parameter_sets
 from bellman.fold.derived_parameters import derived_order, derived_value
 from bellman.fold.stage_fold import stage_blocks_of
@@ -254,6 +255,7 @@ def select_connections(periods, inter_connectors, calibrations=None, *, first=0)
     is a caller's error, refused with a TypeError. Otherwise refuses
     nothing: what an author wrote that resolves to no pair, and what cannot
     be certified, stands in `diagnostics`."""
+    periods = at_latest_levels(periods)
     uses, domains = _uses(periods, first)
     types = _Types(periods, domains, calibrations, first)
     value_uses = tuple(_value_uses(types))
@@ -2285,6 +2287,7 @@ def held_calibrations(periods, first=0):
     under. This is the effective binding of a specified trellis: each
     occurrence was bound with the one value its period supplies for each
     shared parameter (`period_parameters.period_calibrations`)."""
+    periods = at_latest_levels(periods)
     found = {}
     for h, period in enumerate(periods, first):
         for key, stage in period["stages"].items():
@@ -2300,6 +2303,7 @@ def trellis_selection(trellis):
     whose occurrences are not bound is read symbolically, no comparison
     reading a value. Nothing is stored on the dictionary; a reading that
     takes several answers from one selection passes this one along."""
+    trellis = at_latest_levels(trellis)
     periods = trellis["periods"]
     return select_connections(periods, trellis["inter_connectors"], held_calibrations(periods))
 
@@ -2383,6 +2387,7 @@ def connection_report(trellis, *, periods=None, stages=None, selection=None):
     bindings bound before it, and the report names those digests and no
     requested value. With `selection`, reuse the selection of this exact
     trellis version; restrictions change the reported positions alone."""
+    trellis = at_latest_levels(trellis)
     if selection is None:
         selection = trellis_selection(trellis)
     chosen = _chosen(trellis, periods, stages)

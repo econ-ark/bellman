@@ -93,7 +93,7 @@ For a stage, a kind and a period, the list is the `all` list followed by the ran
 | Mappings | Merge matching keys recursively and add new keys. |
 | Scalars and ordinary lists | The later value replaces the earlier one. |
 
-A later source changes the entries it names and keeps the rest. A methods list is not merged: the `.bl` additions it names are read in that order and unioned with the stage file when the occurrence is constructed, a component typed by two of them refused, so that the whole list is the stage occurrence's selection ([The Bellman factory](../../08-bellman-factory.md) §3.2). The merge resolves data; it does not check that a method suits the equations it is attached to, which is the elaboration's work.
+A later source changes the entries it names and keeps the rest. A methods list is not merged: `methodize_trellis` reads the `.bl` additions that the list names, in that order, with the stage file, a component typed by two of them refused, so that the whole list is the stage occurrence's selection ([The Bellman factory](../../08-bellman-factory.md) §3.2). The merge resolves data; it does not check that a method suits the equations it is attached to, which is the elaboration's work.
 
 ### 2.3 Slots and fills
 
@@ -140,4 +140,4 @@ The syntactic trellis holds no stage, no graph and no solution.
 bellman.trellis.assemble_trellis(directory, recipe, /, **fills)
 ```
 
-`directory` and `recipe` are positional parameters, as they are of `load_recipe`. The call returns the specified trellis that `load_recipe(directory, recipe, **fills)`, `elaborate_trellis`, `calibrate_trellis`, `methodize_trellis` and `configure_trellis` make in this order, each verb given the syntactic trellis of the first call, and copies each stage occurrence once. It refuses whatever any of the five refuses, in the same order. A family of fills is a sweep, `[assemble_trellis(directory, recipe, fill=f) for f in fills]`; an estimation is the same expression inside its criterion function.
+`directory` and `recipe` are positional parameters, as they are of `load_recipe`. The call returns the specified trellis that `load_recipe(directory, recipe, **fills)`, `elaborate_trellis`, `calibrate_trellis`, `methodize_trellis` and `configure_trellis` make in this order, each verb given the syntactic trellis of the first call: a [`Stage`](../stage/01-the-stage.md#1-making-a-stage) with its four levels at each key. It refuses whatever any of the five refuses, in the same order. A family of fills is a sweep, `[assemble_trellis(directory, recipe, fill=f) for f in fills]`; an estimation is the same expression inside its criterion function.

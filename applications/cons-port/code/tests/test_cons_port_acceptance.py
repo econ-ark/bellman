@@ -16,10 +16,9 @@ import pytest
 import yaml
 
 from bellman.period import backward_order, forward_order, period_joins
-from bellman.stage import elaborate_stage, load_stage
+from bellman.stage import Stage, elaborate_stage, load_stage
 from bellman.trellis import (
     accrete,
-    changed_positions,
     inter_period_joins,
     load_trellis,
     specify_trellis,
@@ -77,7 +76,7 @@ def test_item_2_the_reference_structure_is_reproduced(reference_runs, manifest, 
         for h, period in enumerate(model["periods"]):
             assert backward_order(period) == BACKWARD[configuration], (configuration, h)
             for key, stage in period["stages"].items():
-                assert stage.name == key and repr(stage) == f"ElaboratedStage({key!r}, specified)"
+                assert stage.name == key and repr(stage) == f"Stage({key!r}, settingized)"
                 # the consumption stage is the demonstration's since AAS's instruction of 21 October 2026 (SD-33)
                 assert os.path.normpath(stage.provenance["origin"]) == os.path.normpath(stage_file(key))
                 assert h == 0 or stage is not model["periods"][0]["stages"][key]
@@ -283,11 +282,12 @@ def test_item_4_the_reference_quadrature_adds_the_mean_of_the_logarithms_twice(r
 
 
 def test_item_5_a_trellis_accreted_by_hand_equals_the_trellis_its_recipe_writes():
-    stage = {name: elaborate_stage(load_stage(str(stage_file(name))))
+    # each stage a Stage taken through its three layering steps before accrete places it
+    stage = {name: Stage(load_stage(str(stage_file(name))))
              .bind(str(DECLARATION / "calibration" / "portfolio.yml")) for name in ("port", "cons", "disc")}
-    stage["port"] = stage["port"].bind(str(STAGES / "port" / "methods.bl")).bind(str(DECLARATION / "settings" / "port_wide.yml"))
-    stage["cons"] = stage["cons"].bind(str(STAGES / "cons" / "methods.bl")).bind(str(DECLARATION / "settings" / "cons_wide.yml"))
-    stage["disc"] = stage["disc"].bind(str(STAGES / "disc" / "methods.bl")).bind({})
+    stage["port"].bind(str(STAGES / "port" / "methods.bl")).bind(str(DECLARATION / "settings" / "port_wide.yml"))
+    stage["cons"].bind(str(STAGES / "cons" / "methods.bl")).bind(str(DECLARATION / "settings" / "cons_wide.yml"))
+    stage["disc"].bind(str(STAGES / "disc" / "methods.bl")).bind({})
     period = {"stages": stage, "connectors": [{"w": "m"}]}
     by_hand = accrete({"periods": [], "inter_connectors": []}, period)
     for _ in range(5):
@@ -332,11 +332,14 @@ def test_in_cons_then_port_the_discount_stage_scales_the_portfolio_value_by_beta
 
 
 def test_a_method_choice_on_consumption_rebinds_the_six_consumption_occurrences(orders):
-    # a change of selection is another addition named in the trellis file, so the consumption occurrences are
-    # constructed again from their record, and the portfolio and discount occurrences are those of the recipe
+    # a change of selection is another addition named in the trellis file; every occurrence is made anew from its
+    # record, so the consumption occurrences hold other bindings, and the portfolio and discount occurrences hold
+    # the bindings of the recipe's
     choice = load_trellis(str(DECLARATION / "trellis.port-cons-vfi.yml"))
     switched = specify_trellis(choice, orders["port-cons"])
-    assert sorted(changed_positions(orders["port-cons"], switched)) == [(h, "cons") for h in range(6)]
+    rebound = [(h, key) for h, period in enumerate(switched["periods"]) for key, stage in period["stages"].items()
+               if stage.bindings != orders["port-cons"]["periods"][h]["stages"][key].bindings]
+    assert sorted(rebound) == [(h, "cons") for h in range(6)]
     assert "!valuemax" in str(switched["periods"][0]["stages"]["cons"].methods)
     assert "!egm" in str(orders["port-cons"]["periods"][0]["stages"]["cons"].methods)
 

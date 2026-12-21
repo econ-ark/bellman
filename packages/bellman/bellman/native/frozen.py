@@ -106,6 +106,8 @@ def check_frozen_mapping(attribute: str, value) -> None:
 def _key_contains_graph(value, seen=None):
     """Whether a mapping key is a graph or holds one in a mapping, a sequence,
     a set or a frozen record; an object of another type is not inspected."""
+    if type(value) is str:
+        return False
     if isinstance(value, Hypergraph):
         return True
     seen = set() if seen is None else seen

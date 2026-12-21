@@ -222,12 +222,12 @@ Definitions referenced
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
-A **derived parameter**, a constant that a definition without arguments writes from the stage's parameters ([Parameters and settings](06-par-and-settings.md) §1.1), is a record of the kind `derived_parameter`, whose identity is `<stage>:derived:<name>`. Its card prints its definition after `:=` and, on a calibrated version, the value the definition takes at the calibration on the row under it, and `list()` prints the same two rows under the heading `DERIVED PARAMETERS`, after the parameters. The listing holds the perfect-foresight stage under one name, `derived`, by `MakeStage` ([The layering steps](09-binding-verbs.md)), and binds its parameters and then its methods, the addition `methods.bl` beside the stage file, a methods file whose line `κ := 1 - q` defines the marginal propensity to consume κ from the stage's own derived parameter q:
+A **derived parameter**, a constant that a definition without arguments writes from the stage's parameters ([Parameters and settings](06-par-and-settings.md) §1.1), is a record of the kind `derived_parameter`, whose identity is `<stage>:derived:<name>`. Its card prints its definition after `:=` and, on a calibrated version, the value the definition takes at the calibration on the row under it, and `list()` prints the same two rows under the heading `DERIVED PARAMETERS`, after the parameters. The listing holds the perfect-foresight stage under one name, `derived`, by a [`Stage`](01-the-stage.md#1-making-a-stage) ([The layering steps](09-binding-verbs.md)), and binds its parameters and then its methods, the addition `methods.bl` beside the stage file, a methods file whose line `κ := 1 - q` defines the marginal propensity to consume κ from the stage's own derived parameter q:
 
 ```python
-from bellman.stage import MakeStage
+from bellman.stage import Stage
 
-derived = MakeStage(load_stage(
+derived = Stage(load_stage(
     "applications/consumption-perfect-foresight-crra/declaration/stages/perfect_foresight/perfect_foresight.bl"))
 derived.bind(
     "applications/consumption-perfect-foresight-crra/declaration/calibration/perfect_foresight.yml")

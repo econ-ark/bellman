@@ -13,24 +13,24 @@ topic: [stage-object]
 # The layering steps
 
 > [!summary]
-> A stage takes three **layers** after its stage file is read: the values of its parameters, its numerical methods, and the settings that those methods read. One call, `stage.bind(source)`, binds a layer: it reads from the source which layer the source holds, and binds the first layer that the stage does not yet hold. The three **layering steps**, parameterization, methodization and settingization, are taken once each and in that order. `MakeStage(record)` keeps one stage under one name through its four levels, declared, parameterized, methodized and settingized, each an `ElaboratedStage`; other values, methods or settings are bound on a new `MakeStage`. Every listing is printed by the package from `applications/portfolio-choice/declaration/stages/cons/cons.bl`, with the parameter values of `applications/portfolio-choice/declaration/calibration/portfolio.yml`, the methods of `applications/portfolio-choice/declaration/stages/cons/methods.bl`, the addition beside the stage file, and the settings of `applications/portfolio-choice/declaration/settings/cons.yml`; the listing of §2 binds the calibration `{"ρ": 2.0}` on a second `MakeStage`.
+> A stage takes three **layers** after its stage file is read: the values of its parameters, its numerical methods, and the settings that those methods read. One call, `stage.bind(source)`, binds a layer: it reads from the source which layer the source holds, and binds the first layer that the stage does not yet hold. The three **layering steps**, parameterization, methodization and settingization, are taken once each and in that order. A [`Stage`](01-the-stage.md#1-making-a-stage) keeps one stage under one name through its four levels; other values, methods or settings are bound on a new `Stage`. Every listing is printed by the package from `applications/portfolio-choice/declaration/stages/cons/cons.bl`, with the parameter values of `applications/portfolio-choice/declaration/calibration/portfolio.yml`, the methods of `applications/portfolio-choice/declaration/stages/cons/methods.bl`, the addition beside the stage file, and the settings of `applications/portfolio-choice/declaration/settings/cons.yml`; the listing of §2 binds the calibration `{"ρ": 2.0}` on a second `Stage`.
 
 > [!info]- Relationship with other documents
 > **Builds on** — [The stage](01-the-stage.md): the symbolic stage that the steps bind.
 > **Used by** — [Parameters and settings](06-par-and-settings.md) and [Methods and tasks](07-methods.md): the tables that read the bindings.
 > **See also** — [The trellis factory](../factory/trellis-factory.md): the three functions that bind every stage of a trellis; [Solutions at the perches](../../11-solutions-at-the-perches.md): numerical supply and copying.
 
-A **source** is the argument of `bind`, and `bind` reads one layer from it. The parameters and the settings are each given as the path of a YAML file or as a mapping of the same content, and the methods as the path of a `.bl` addition or as a list of additions. **Parameterization** binds a value to every declared parameter. **Methodization** reads the additions with the stage file and gives the methodized stage, which holds the methods their entries type at their tasks. **Settingization** binds the settings those methods read. The order is parameters, methods, settings: the parameter values complete the economic problem before the numerical choices are made, and the settings are read against the methods that name them. `MakeStage` holds the stage through that order: it takes the record that `load_stage` returns and keeps the stage of the stage file alone as its declared **level**.
+A **source** is the argument of `bind`, and `bind` reads one layer from it. The parameters and the settings are each given as the path of a YAML file or as a mapping of the same content, and the methods as the path of a `.bl` addition or as a list of additions. **Parameterization** binds a value to every declared parameter. **Methodization** reads the additions with the stage file and gives the methodized stage, which holds the methods their entries type at their tasks. **Settingization** binds the settings those methods read. The order is parameters, methods, settings: the parameter values complete the economic problem before the numerical choices are made, and the settings are read against the methods that name them. `Stage(record)` takes the record that `load_stage` returns and keeps the stage of the stage file alone as its declared **level**.
 
 ```python
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
-stage = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+stage = Stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
 ```
 
 ## 1 The three steps in order
 
-A **layering step** is one call of `bind`. On a `MakeStage`, the call binds its source to the level made last, keeps the stage that results as the next level, and returns the object, so that one name holds the stage throughout. The short form of the object names the level made last. Each level is read by its name, `stage.declared`, `stage.parameterized`, `stage.methodized` and `stage.settingized`, and every other read, such as `stage.par`, `stage.builder` or `stage.cntn["V"]`, goes to the level made last.
+A **layering step** is one call of `bind`. On a `Stage`, the call binds its source to the latest level, keeps the stage that results as the next level, and returns the object, so that one name holds the stage throughout. The short form of the object names the latest level, and the listing reads each level by its name ([The stage](01-the-stage.md) §1).
 
 ```python
 print(repr(stage))
@@ -45,10 +45,10 @@ print(stage.par["ρ"], "|", stage.declared.par["ρ"])
 ```
 
 ```text
-MakeStage('cons', declared)
-MakeStage('cons', parameterized)
-MakeStage('cons', methodized)
-MakeStage('cons', settingized)
+Stage('cons', declared)
+Stage('cons', parameterized)
+Stage('cons', methodized)
+Stage('cons', settingized)
 ElaboratedStage('cons', symbolic) ElaboratedStage('cons', calibrated) ElaboratedStage('cons', methodized) ElaboratedStage('cons', specified)
 ρ = 6.0 : [1, inf) | ρ : [1, inf), unbound
 ```
@@ -81,14 +81,14 @@ c≻ : !aux @ !cntn
 | a mapping or a YAML file with both sections, or with flat values beside `settings:` | the parameters and the settings |
 | a flat mapping, such as `{"ρ": 2.0}` or `{}` | the parameters and the settings |
 
-A flat mapping names no layer, and a source with both sections holds two. The order of the steps decides what `bind` reads from either: the parameters while the stage does not hold them, and the settings once the stage holds its parameters and its methods. One file with both sections therefore serves both steps. At the settings step a flat mapping that holds the name of a parameter of the stage is refused, since the order alone reads its layer: the settings are then written under a section `settings:`, and other parameter values are bound on a new `MakeStage`.
+A flat mapping names no layer, and a source with both sections holds two. The order of the steps decides what `bind` reads from either: the parameters while the stage does not hold them, and the settings once the stage holds its parameters and its methods. One file with both sections therefore serves both steps. At the settings step a flat mapping that holds the name of a parameter of the stage is refused, since the order alone reads its layer: the settings are then written under a section `settings:`, and other parameter values are bound on a new `Stage`.
 
 ### 1.2 Order of the steps
 
-The three steps are taken in the order parameterization, methodization, settingization, each once, and none is left out: a stage that declares no parameter takes `stage.bind({})`, and a stage with no methods file takes `stage.bind([])`. A source of a later layer is refused until the steps before it are taken. A source of a layer that the stage holds is refused, since a level made is not changed; other values, other methods or other settings are bound on a new `MakeStage`. Each refusal says what to write:
+The three steps are taken in the order parameterization, methodization, settingization, each once, and none is left out: a stage that declares no parameter takes `stage.bind({})`, and a stage with no methods file takes `stage.bind([])`. A source of a later layer is refused until the steps before it are taken. A source of a layer that the stage holds is refused, since a level made is not changed; other values, other methods or other settings are bound on a new `Stage`. On a trellis, `calibrate_trellis`, `methodize_trellis` and `configure_trellis` keep the same order at every position ([The trellis factory](../factory/trellis-factory.md) §4). Each refusal says what to write:
 
 ```python
-unbound = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+unbound = Stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
 try:
     unbound.bind("applications/portfolio-choice/declaration/settings/cons.yml")
 except ValueError as refusal:
@@ -101,14 +101,14 @@ except ValueError as refusal:
 
 ```text
 stage 'cons': the parameters are bound before the settings; write stage.bind(parameters) first
-stage 'cons' holds its parameters, its methods and its settings, and each layer is bound once; write MakeStage(record) to bind another source
+stage 'cons' holds its parameters, its methods and its settings, and each layer is bound once; write Stage(record) to bind another source
 ```
 
 A level not yet made is no attribute of the object, and the refusal of its read names the step that makes it. A supplied result is attached through the same name, `stage.supply(...)`, which returns the object; the result belongs to the settingized level, since `supply` requires the three layers ([Solutions at the perches](../../11-solutions-at-the-perches.md)).
 
 ### 1.3 Sources of a record
 
-A record may hold the three sources itself, the calibration and the settings as mappings and the methods as the texts of its additions, and `MakeStage(record)` then takes the steps of those sources at once: every step up to the last one whose source is not empty, so that a record whose sources are empty, such as the one `load_stage(path)` returns, gives the declared level alone. An addition is read into the record by `load_stage`, given its path beside the stage file's:
+A record may hold the three sources itself, the calibration and the settings as mappings and the methods as the texts of its additions, and `Stage(record)` then takes the steps of those sources at once: every step up to the last one whose source is not empty, so that a record whose sources are empty, such as the one `load_stage(path)` returns, gives the declared level alone. An addition is read into the record by `load_stage`, given its path beside the stage file's:
 
 ```python
 from bellman.stage.sources import load_calibration, load_settings
@@ -117,19 +117,19 @@ record = load_stage("applications/portfolio-choice/declaration/stages/cons/cons.
                     ["applications/portfolio-choice/declaration/stages/cons/methods.bl"])
 record["calibration"] = load_calibration("applications/portfolio-choice/declaration/calibration/portfolio.yml")
 record["settings"] = load_settings("applications/portfolio-choice/declaration/settings/cons.yml")
-in_one_call = MakeStage(record)
+in_one_call = Stage(record)
 print(repr(in_one_call), in_one_call.bindings == stage.bindings)
 ```
 
 ```text
-MakeStage('cons', settingized) True
+Stage('cons', settingized) True
 ```
 
-`elaborate_stage(record)` returns the stage of a record in one call, with every source of the record bound, and the trellis factory builds its stages by it ([The stage](01-the-stage.md) §1).
+`elaborate_stage(record)` returns one `ElaboratedStage` in one call, with every source of the record bound ([The stage](01-the-stage.md) §1).
 
 ### 1.4 Steps on a level
 
-Each level is an `ElaboratedStage` ([The stage](01-the-stage.md)), and that class has the same call: `level.bind(source)` returns a new stage that holds one layer more, and leaves the stage it is called on unchanged. `MakeStage` calls it for its steps. A new stage holds no supplied result, and the stage holding supplied results keeps them. The call follows the same order, and binds the first layer that its stage does not hold: a stage that `elaborate_stage` makes from a record with a methods file and no other source holds its methods, and takes its parameters and then its settings. No layer is bound after the settings. A stage that `elaborate_stage` makes from a record with settings and no calibration, or with settings and no methods file, therefore takes no step; the refusal names `MakeStage(record)`, which binds the sources of a record in order, and the sheet of that stage prints the same call beside a layer it lacks. The listing binds a calibration to the declared level, which stays symbolic:
+Each level is an `ElaboratedStage` ([The stage](01-the-stage.md)), and that class has the same call: `level.bind(source)` returns a new stage that holds one layer more, and leaves the stage it is called on unchanged. `Stage` calls it for its steps. A new stage holds no supplied result, and the stage holding supplied results keeps them. The call follows the same order, and binds the first layer that its stage does not hold: a stage that `elaborate_stage` makes from a record with a methods file and no other source holds its methods, and takes its parameters and then its settings. No layer is bound after the settings. A stage that `elaborate_stage` makes from a record with settings and no calibration, or with settings and no methods file, therefore takes no step; the refusal names `Stage(record)`, which binds the sources of a record in order, and the sheet of that stage prints the same call beside a layer it lacks. The listing binds a calibration to the declared level, which stays symbolic:
 
 ```python
 level = stage.declared.bind({"ρ": 2.0})
@@ -142,9 +142,9 @@ ElaboratedStage('cons', calibrated) ElaboratedStage('cons', symbolic)
 
 ### 1.5 Former names
 
-Each step once had a method of its own: `calibrate` for the parameters, `methodize` for the methods and `configure` for the settings. Two levels of a `MakeStage` had other names, `calibrated` for `parameterized` and `configured` for `settingized`. Code written with those names still runs: each former method takes its step, each former level name answers its level, and every use gives a `FutureWarning` that says what to write. On a level, a former method binds its layer in any order, as it always did, where `bind` keeps the order of the steps. On a `MakeStage`, a former method takes its step where that step comes next, and is refused elsewhere as `bind` refuses a source of its layer. New code writes `bind`. A later release removes the former names.
+`MakeStage` is the former name of the class `Stage`, and the former name answers the same class with a warning. Each step once had a method of its own: `calibrate` for the parameters, `methodize` for the methods and `configure` for the settings. Two levels of a `Stage` had other names, `calibrated` for `parameterized` and `configured` for `settingized`. Code written with those names still runs: each former method takes its step, each former level name answers its level, and every use gives a `FutureWarning` that says what to write. On a level, a former method binds its layer in any order, as it always did, where `bind` keeps the order of the steps. On a `Stage`, a former method takes its step where that step comes next, and is refused elsewhere as `bind` refuses a source of its layer. New code writes `bind`. A later release removes the former names.
 
-Four solution methods have former names as well: `!vfi` for `!valuemax`, `!max` and `!discrete_choice` for `!argmax`, and `!time_iteration` for `!euler_root`. A methods file that writes one still binds: the entry reads the row of the revised name and stays as written, and its binding gives a `FutureWarning` that names the revised name, the position of the entry and the entry to write. A read of the stage warns of nothing. [Method types](../../reference/methods.md) holds each method's entry.
+Four methods have former names as well: `!vfi` for `!valuemax`, `!max` and `!discrete_choice` for `!argmax`, `!time_iteration` for `!euler_root`, and `!histogram` for `!transition_matrix`. A methods file that writes one still binds: the entry reads the row of the revised name and stays as written, and its binding gives a `FutureWarning` that names the revised name, the position of the entry and the entry to write. A read of the stage warns of nothing. [Method types](../../reference/methods.md) holds each method's entry.
 
 ## 2 Parameterization
 
@@ -152,16 +152,16 @@ Parameterization requires a value for every declared parameter, in the set the f
 
 A parameter declared on the functions from a finite integer or label set, `δ : L_J → ℝ`, takes a sequence with one entry per member in the members' order, nested for a product of index sets, or a mapping keyed by those integers or labels. The entries may be real-valued; the integer keys identify the entries and are not their values. The version holds the sequence, and a wrong count, a key the set does not hold or an entry outside the entries' set is refused naming the declaration and the key.
 
-Parameterization then decides every condition of the stage that involves parameters and numbers alone: a condition that holds becomes established, with the values as its evidence, and a condition that fails refuses the calibration. So the calibration `{"ρ": 1.0}` is refused, since the utility `c^(1-ρ)/(1-ρ)` divides by `1 - ρ`, while at `ρ = 2.0` that condition is established, as the listing below shows; a condition that involves a [variable](01a-variables-and-functions.md), a function the file does not declare or an expression that parameterization cannot evaluate stays as the construction left it, and is never turned into a claim of proof. A source may be a mapping as well as a file. The listing binds that value on a second `MakeStage`, made from the record of §1.3 with its calibration replaced:
+Parameterization then decides every condition of the stage that involves parameters and numbers alone: a condition that holds becomes established, with the values as its evidence, and a condition that fails refuses the calibration. So the calibration `{"ρ": 1.0}` is refused, since the utility `c^(1-ρ)/(1-ρ)` divides by `1 - ρ`, while at `ρ = 2.0` that condition is established, as the listing below shows; a condition that involves a [variable](01a-variables-and-functions.md), a function the file does not declare or an expression that parameterization cannot evaluate stays as the construction left it, and is never turned into a claim of proof. A source may be a mapping as well as a file. The listing binds that value on a second `Stage`, made from the record of §1.3 with its calibration replaced:
 
 ```python
-at_rho_2 = MakeStage({**record, "calibration": {"ρ": 2.0}})
+at_rho_2 = Stage({**record, "calibration": {"ρ": 2.0}})
 print(repr(at_rho_2), at_rho_2.par["ρ"])
 print(at_rho_2.obligations())
 ```
 
 ```text
-MakeStage('cons', settingized) ρ = 2.0 : [1, inf)
+Stage('cons', settingized) ρ = 2.0 : [1, inf)
 arithmetic-definedness               ¬(1 − ρ = 0)   [established]
 finite-real-arithmetic               ¬(𝑢(cp) ∈ [∞, ∞] ∧ V≻ ∈ [−∞, −∞])
 aggregation-admissibility            V∼(m_d) ∈ [−∞, ∞)

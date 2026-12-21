@@ -210,6 +210,15 @@ def copy_native(value):
     return result
 
 
+def copy_levels(levels) -> dict:
+    """Copies of one stage's levels preserving the objects they share."""
+    walk = _Copier(copy_frozen=True)
+    copied = {name: walk.copy(level) for name, level in levels.items()}
+    for name, level in levels.items():
+        type(level)._carry(level, copied[name], walk.copy)
+    return copied
+
+
 def is_frozen_native(value):
     """Whether a value and everything in it refuse an ordinary write: an
     immutable DisCoPy object, a scalar, or a tuple, a frozenset, a

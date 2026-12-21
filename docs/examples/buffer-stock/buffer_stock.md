@@ -192,15 +192,15 @@ The methods file also states a derivative line for each value builder, in a bloc
 
 The model's files name no numerical technique, write no grid and declare no setting. How the expectation over the two shocks is taken, where a function is computed and how it is read between those points are the choices of the program that solves the model. The application's Rosetta stone to HARK, `code/hark_rosetta_buffer_stock_theory.py`, solves the model with HARK's own techniques and settings.
 
-The example makes the stage by `MakeStage` and takes its three [layering steps](../../Bellman-Sym/API/stage/09-binding-verbs.md), parameterization, methodization and settingization. Each step keeps a new [level](../../Bellman-Sym/API/stage/09-binding-verbs.md) of the stage and changes no level, and every read on `stage` goes to the settingized level, the level made last. The files declare no setting, so settingization binds the empty mapping. The call to `check_inputs` checks the supplied continuation value and minimum human wealth before any routine computes the policy; each input is keyed by the reading of its representing function at the continuation perch, `stage["V[>]"].func` or `stage["h_min[>]"].func` ([Variables and functions](../../Bellman-Sym/API/stage/01a-variables-and-functions.md) §2).
+The example makes the stage by a [`Stage`](../../Bellman-Sym/API/stage/01-the-stage.md#1-making-a-stage) and takes its three [layering steps](../../Bellman-Sym/API/stage/09-binding-verbs.md), parameterization, methodization and settingization. Each step keeps a new [level](../../Bellman-Sym/API/stage/09-binding-verbs.md) of the stage and changes no level, and every read on `stage` goes to the settingized level, the latest level. The files declare no setting, so settingization binds the empty mapping. The call to `check_inputs` checks the supplied continuation value and minimum human wealth before any routine computes the policy; each input is keyed by the reading of its representing function at the continuation perch, `stage["V[>]"].func` or `stage["h_min[>]"].func` ([Variables and functions](../../Bellman-Sym/API/stage/01a-variables-and-functions.md) §2).
 
 ```python
 from pathlib import Path
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
 application = Path("applications/buffer-stock")
 path = application / "declaration/stages/natural/natural.bl"
-stage = MakeStage(load_stage(path))
+stage = Stage(load_stage(path))
 stage.bind(application / "declaration/calibration/natural.baseline.yml")
 stage.bind(path.with_name("methods.egm.bl"))
 stage.bind({})

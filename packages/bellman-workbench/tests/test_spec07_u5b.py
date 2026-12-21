@@ -22,7 +22,7 @@ RENTER_CONS = "declaration/stages/renter_cons/renter_cons.bl"
 RENTER_SETTINGS = "declaration/settings/renter_cons.yml"
 # words of the catalogue a forward builder admits, as a `.bl` entry writes
 # them
-FORWARD_WORDS = {"!deterministic", "!histogram", "!identity", "!monte_carlo"}
+FORWARD_WORDS = {"!deterministic", "!transition_matrix", "!identity", "!monte_carlo"}
 
 
 def bound(folder: model.Folder, root: Path, source: recipe.Source, path: str, position=None):
@@ -77,7 +77,7 @@ def test_item_2_a_method_chosen_in_the_tab_is_written_into_the_addition(tmp_path
     at the place, in the writer's sheet's form, so that the choice returns
     for additions (decision S7-W3): on the lifecycle registry's consumption
     stage, the row of `arvl_to_dcsn` offers the forward words and links the
-    entry's line; `!histogram` chosen there replaces the word in
+    entry's line; `!transition_matrix` chosen there replaces the word in
     `stages/cons/methods.bl`, every other character kept, and the stage
     bound again carries it. At the discount stage a word chosen for a place
     no entry types is appended at file level, and a word of no row of the
@@ -96,11 +96,16 @@ def test_item_2_a_method_chosen_in_the_tab_is_written_into_the_addition(tmp_path
     assert rows["arvl_to_dcsn"].place == recipe.Place(CONS_ADDITION, "arvl_to_dcsn.method", 45)
     assert (rows["policy"].tag, rows["policy"].bound, "!egm" in rows["policy"].choices) == ("!egm", "!egm", True)
     before = (root / CONS_ADDITION).read_text(encoding="utf-8")
-    written = recipe.write_method(folder, cons.record, "cons", "arvl_to_dcsn", "!deterministic", "!histogram")
+    written = recipe.write_method(
+        folder, cons.record, "cons", "arvl_to_dcsn", "!deterministic", "!transition_matrix"
+    )
     assert written.saved
     after = (root / CONS_ADDITION).read_text(encoding="utf-8")
-    assert after == before.replace("arvl_to_dcsn.method : !deterministic", "arvl_to_dcsn.method : !histogram")
-    assert bound(folder, root, RECIPE, CONS).stage.methods["arvl_to_dcsn"].word == "!histogram"
+    assert after == before.replace(
+        "arvl_to_dcsn.method : !deterministic", "arvl_to_dcsn.method : !transition_matrix"
+    )
+    again = bound(folder, root, RECIPE, CONS)
+    assert again.stage.methods["arvl_to_dcsn"].word == "!transition_matrix"
 
     disc = bound(folder, root, RECIPE, "declaration/stages/disc/disc.bl")
     assert recipe.write_method(folder, disc.record, "disc", "cntn_to_dcsn", "", "!valuemax").saved
@@ -126,7 +131,7 @@ def test_item_2_a_method_chosen_in_the_tab_is_written_into_the_addition(tmp_path
         None,
     )
     refused = recipe.write_method(
-        folder, cons.record, "cons", "arvl_to_dcsn", "!deterministic", "!histogram"
+        folder, cons.record, "cons", "arvl_to_dcsn", "!deterministic", "!transition_matrix"
     )
     assert (refused.saved, refused.reason) == (
         False,

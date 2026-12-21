@@ -58,7 +58,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from bellman.stage import MakeStage, elaborate_stage
+from bellman.stage import Stage, elaborate_stage
 from bellman.stage.representations import supports_equal
 
 FOLDER = Path(__file__).resolve().parents[1]
@@ -87,7 +87,7 @@ def source(path):
 
 def stage_record():
     """The source record of the stage file alone, as `load_stage` returns it,
-    with the origin that `source` gives: the record that `MakeStage` and
+    with the origin that `source` gives: the record that `Stage` and
     `elaborate_stage` take."""
     return {"stage": source(STAGE), "calibration": {}, "settings": {}, "methods": []}
 
@@ -99,14 +99,14 @@ def elaborated():
 
 
 def closed_form_stage(calibration=CALIBRATION):
-    """The stage bound from the folder's files by `MakeStage` and its three
+    """The stage bound from the folder's files by `Stage` and its three
     layering steps, parameterization, methodization and settingization: the
     calibration, the addition `methods.bl`, which types `!explicit` on the
     policy builder and on the two value builders, and an empty settings
     source, since the closed form reads no setting. `calibration` is the
     folder's calibration file unless another source is given, a path or a
     mapping as `bind` reads them."""
-    stage = MakeStage(stage_record())
+    stage = Stage(stage_record())
     stage.bind(calibration)
     stage.bind(source(METHODS))
     stage.bind({"settings": {}})
@@ -114,13 +114,13 @@ def closed_form_stage(calibration=CALIBRATION):
 
 
 def gridded_stage(n_a, a_min, a_max, calibration=CALIBRATION):
-    """The stage bound by `MakeStage` and its three layering steps,
+    """The stage bound by `Stage` and its three layering steps,
     parameterization, methodization and settingization: the calibration of
     `closed_form_stage` unless another source is given, the replacing
     selection `methods.egm.bl`, and the three settings of the grid of
     savings, which the folder holds in no settings file and which are
     supplied here."""
-    stage = MakeStage(stage_record())
+    stage = Stage(stage_record())
     stage.bind(calibration)
     stage.bind(source(GRIDDED_METHODS))
     stage.bind({"settings": {"n_a": n_a, "a_min": a_min, "a_max": a_max}})

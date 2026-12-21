@@ -186,10 +186,10 @@ applications/retirement-choice/declaration/stages/bequest/bequest.bl: Elaborated
 
 `load_recipe` reads the recipe `spec.yml` into twenty periods and
 nineteen inter-period mappings; `elaborate_trellis` places the 61 stage
-occurrences and `calibrate_trellis` calibrates all of them. The stage order
-of a period is the choice stage, then the retiree's and the worker's
-consumption stages, and in the terminal period the bequest.
-`elaborate_trellis` reads each stage's methods file,
+occurrences, each a `Stage`, and `calibrate_trellis` calibrates all of them.
+The stage order of a period is the choice stage, then the retiree's and the
+worker's consumption stages, and in the terminal period the bequest.
+`methodize_trellis` reads each stage's methods file,
 `declaration/stages/<stage>/methods.bl`, with its stage file at every
 occurrence, as an addition to it, and `configure_trellis` binds its settings.
 The stage files state the model alone: the derivative lines of the values and,

@@ -1,21 +1,21 @@
 """The methods files of a model name no grid, no numerical technique and no
-handler, declare no setting and write no argument at a solution method's
-entry: the rule of Amendment 1 of specification 1.7, application by
+handler, declare no setting and write no argument at the method entry of a
+builder: the rule of Amendment 1 of specification 1.7, application by
 application. The applications whose files do not yet follow the rule are
 listed, so that the list shrinks as each is brought to it."""
 
 import pytest
 from application_files import ROOT
 
-from bellman.factory.alternatives import SOLUTION_METHODS
-from bellman.stage.method_rows import FORMER_NAMES
+from bellman.stage import method_types
 from bellman.syntax import terms as T
 from bellman.syntax.lower import ToAst
 from bellman.syntax.parse import build_parser
 from bellman.syntax.typing_entries import typing_entries
 
-# the applications whose methods files hold a solution method's entry and its
-# equations alone, and which hold no file of techniques and no settings file
+# the applications whose methods files hold the method entry of a builder and
+# its equations alone, and which hold no file of techniques and no settings
+# file
 FOLLOWING = (
     "buffer-stock",
     "consumption-savings-iid",
@@ -24,8 +24,8 @@ FOLLOWING = (
 
 
 # the applications whose methods files under `declaration/` still hold a
-# grid, a technique's name, a handler entry, a setting or an argument at a
-# solution method's entry
+# grid, a technique's name, a handler entry, a setting or an argument at the
+# method entry of a builder
 NOT_YET_FOLLOWING = (
     "benhabib-2019",
     "cagetti-denardi-2006",
@@ -54,10 +54,11 @@ def methods_files(application):
     )
 
 
-def solution_method(value):
-    """Whether the value of a `.method` entry names a solution method."""
-    word = value[1:].split("(", 1)[0].replace("_", "-")
-    return value.startswith("!") and FORMER_NAMES.get(word, word) in SOLUTION_METHODS
+def method_of_a_builder(value):
+    """Whether the value of a `.method` entry names a method that the method
+    table admits at a builder."""
+    row = method_types.get(value.split("(", 1)[0])
+    return row is not None and "builder" in row.admits
 
 
 def departures(application):
@@ -79,10 +80,10 @@ def departures(application):
                 found.append(f"{name} writes the grid {address}")
             elif address.endswith(".handler"):
                 found.append(f"{name} writes the handler entry {address}")
-            elif address.endswith(".method") and not solution_method(entry.value):
+            elif address.endswith(".method") and not method_of_a_builder(entry.value):
                 found.append(f"{name} names the technique {entry.value} at {address}")
             elif address.endswith(".method") and "(" in entry.value:
-                found.append(f"{name} writes arguments at the solution method's entry {address}")
+                found.append(f"{name} writes arguments at the method entry {address}")
     return found
 
 

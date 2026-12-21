@@ -122,6 +122,7 @@ from workbench_support import (
 )
 
 import bellman.factory.trellis as factory_trellis
+from bellman.factory.elaboration import levels_of
 from bellman.native.labels import function_name
 from bellman.native.provenance import package_version
 from bellman.stage import LAYER_ID_ENDING, source_spans
@@ -269,25 +270,19 @@ def test_k_the_restriction_s_menu_lists_the_ranges_the_trellis_admits_and_its_ke
     ),
 )
 def test_bind_trellis_reports_the_verbs_applied_skipped_and_refused(pension_folder, tmp_path):
-    """The pension trellis, whose calibration slots no keyword binds and
-    whose recipe names each stage's addition and the settings files of its
-    two saving stages, binds the methods and the settings and names the
-    calibration skipped, which gives no note, since a verb skipped is no
-    refusal (unit L, Task 21; K-D29; decision S7-W2); the lifecycle registry
-    binds all three; a terminal
-    discount factor of 1.5, outside `(0, 1)`, refuses `calibrate_trellis`
-    with the occurrence it names, a refusal of the verb `calibrate` whose
-    message is the package's sentence and nothing added and whose note is
-    that record as `model.sentence` prints it, and the two other verbs
-    still bind."""
+    """The pension waits for calibration, the registry binds all three
+    layers, and a refused terminal calibration leaves every stage declared."""
     syntactic = load_recipe(pension_folder / "declaration", "spec.yml")
     pension = trellis.bind_trellis(elaborate_trellis(syntactic), syntactic)
     assert (pension.bound, pension.skipped, pension.failed) == (
-        ("methodize", "configure"),
+        (),
         ("calibrate",),
         {},
     )
     assert trellis.binding_notes(pension) == []
+    assert {tuple(levels_of(p.stage)) for p in factory_trellis.positions(pension.trellis)} == {
+        ("declared",)
+    }
     registry = lifecycle_registry(tmp_path / "lifecycle") / "declaration"
     syntactic = load_recipe(registry, "spec.yml")
     assert trellis.bind_trellis(elaborate_trellis(syntactic), syntactic).bound == (
@@ -300,19 +295,20 @@ def test_bind_trellis_reports_the_verbs_applied_skipped_and_refused(pension_fold
     )
     syntactic = load_recipe(registry, "spec.yml")
     broken = trellis.bind_trellis(elaborate_trellis(syntactic), syntactic)
-    assert broken.bound == ("methodize", "configure") and list(broken.failed) == ["calibrate"]
+    assert broken.bound == () and list(broken.failed) == ["calibrate"]
+    assert {tuple(levels_of(p.stage)) for p in factory_trellis.positions(broken.trellis)} == {
+        ("declared",)
+    }
     refusal = broken.failed["calibrate"]
-    assert refusal.message.startswith("stage 'disc', parameter 'β' (address '")
     assert refusal.message.endswith(
         "the value 1.5 lies outside the declared set (0, 1); a parameter's value lies in the"
         " set its declaration names; write a value in (0, 1)"
     )
-    assert (refusal.kind, refusal.operation, refusal.occurrences) == (
-        "refusal",
-        "calibrate",
-        ((0, "disc"),),
-    )
+    assert (refusal.operation, refusal.occurrences) == ("calibrate", ((0, "disc"),))
     assert trellis.binding_notes(broken) == [model.sentence(refusal)]
+    assert refusal.message.startswith("stage 'disc', parameter 'β' (address '") and (
+        refusal.kind == "refusal"
+    )
 
 
 def test_show_trellis_reads_elaborates_binds_and_draws_port_cons(consport_folder):
@@ -489,15 +485,12 @@ def test_address_place_answers_no_place_in_a_trellis_file_of_a_shape_the_factory
         assert trellis.address_place(folder, trellis_file, address) is None
 
 
-def test_an_addition_that_types_a_builder_the_stage_lacks_refuses_the_reading(
+def test_an_addition_that_types_a_builder_the_stage_lacks_is_refused_at_methodization(
     scratch_lifecycle,
 ):
-    """An addition that types a builder the discount stage lacks is refused
-    when the occurrence is constructed, since the additions are unioned with
-    the stage text at the construction and no verb binds them (specification
-    0.7, decision S7-F2): the reading of the trellis answers no trellis and
-    the package's refusal, which names the entry, the addition's file and
-    line and the occurrences the addition reaches."""
+    """A missing builder in the discount stage's methods file is refused
+    at methodization. The diagnostic names the entry, file, line and each
+    affected occurrence. The calibrated trellis remains available."""
     methods = scratch_lifecycle / "declaration/stages/disc/methods.bl"
     methods.write_text(
         methods.read_text(encoding="utf-8").replace(
@@ -507,10 +500,14 @@ def test_an_addition_that_types_a_builder_the_stage_lacks_refuses_the_reading(
     )
     folder = model.open_folder(scratch_lifecycle)
     outcome = trellis.show_trellis(folder, RECIPE)
-    assert outcome.shown is None
-    assert "`no_such_builder.method : !deterministic` names `no_such_builder`" in outcome.refusal.message
-    assert outcome.refusal.file == str(methods.resolve())
-    assert outcome.refusal.occurrences == ((0, "disc"), (1, "disc"), (2, "disc"))
+    assert outcome.refusal is None and outcome.shown.binding.bound == ("calibrate",)
+    failure = outcome.shown.binding.failed["methodize"]
+    assert (failure.rule, failure.operation, failure.line, failure.column) == (
+        "name-in-scope", "methodize", 12, 1
+    )
+    assert "`no_such_builder.method : !deterministic` names `no_such_builder`" in failure.message
+    assert failure.file == str(methods.resolve())
+    assert failure.occurrences == ((0, "disc"), (1, "disc"), (2, "disc"))
 
 
 def test_a_reading_with_the_trellis_shown_before_answers_what_a_reading_without_it_answers(
@@ -518,8 +515,8 @@ def test_a_reading_with_the_trellis_shown_before_answers_what_a_reading_without_
 ):
     """The lifecycle registry read once, then read again with that reading
     as `previous` and without it. After the discount stage's addition types
-    a builder the stage lacks, which the construction refuses, the two
-    readings answer the same refusal and no trellis. After a terminal
+    a builder the stage lacks, both readings retain the calibrated trellis
+    and report the same refusal of methodization. After a terminal
     discount factor of 1.5,
     which `calibrate_trellis` refuses, and after the recipe's calibration
     sources are removed, which skips `calibrate`, they answer the same view
@@ -533,7 +530,9 @@ def test_a_reading_with_the_trellis_shown_before_answers_what_a_reading_without_
     methods.write_text(
         written.replace("dcsn_to_cntn.method", "no_such_builder.method"), encoding="utf-8"
     )
-    integer_key = [trellis.show_trellis(folder, RECIPE, previous=held) for held in (first, None)]
+    bad_methods = [
+        trellis.show_trellis(folder, RECIPE, previous=held).shown for held in (first, None)
+    ]
     methods.write_text(written, encoding="utf-8")
     (registry / "declaration/calibration/terminal.yml").write_text(
         TERMINAL_CALIBRATION.replace("0.9", "1.5"), encoding="utf-8"
@@ -546,12 +545,14 @@ def test_a_reading_with_the_trellis_shown_before_answers_what_a_reading_without_
         encoding="utf-8",
     )
     skipped = [trellis.show_trellis(folder, RECIPE, previous=held).shown for held in (first, None)]
-    assert integer_key[0].shown is None and integer_key[1].shown is None
-    assert integer_key[0].refusal == integer_key[1].refusal
-    assert integer_key[1].refusal.occurrences == ((0, "disc"), (1, "disc"), (2, "disc"))
+    assert bad_methods[1].binding.bound == ("calibrate",)
+    assert bad_methods[0].binding.failed == bad_methods[1].binding.failed
+    assert bad_methods[1].binding.failed["methodize"].occurrences == (
+        (0, "disc"), (1, "disc"), (2, "disc")
+    )
     assert list(refused[1].binding.failed) == ["calibrate"]
     assert skipped[1].binding.skipped == ("calibrate",)
-    for again, alone in (refused, skipped):
+    for again, alone in (bad_methods, refused, skipped):
         assert (again.binding.bound, again.binding.skipped, list(again.binding.failed)) == (
             alone.binding.bound,
             alone.binding.skipped,
@@ -1630,7 +1631,7 @@ def test_trellis_load_item_3_a_trellis_of_more_than_six_periods_opens_on_periods
     assert trellis.parse_restriction(found[0][1]).periods == (0, 1, 2)
 
 
-def test_trellis_load_item_4_a_new_restriction_copies_nothing_and_a_save_constructs_one_text(
+def test_a_new_restriction_copies_nothing_and_a_save_constructs_the_changed_file_and_union(
     tmp_path, monkeypatch
 ):
     """Item 4, on a copy of the durables folder: a reading under `periods
@@ -1640,11 +1641,11 @@ def test_trellis_load_item_4_a_new_restriction_copies_nothing_and_a_save_constru
     text is constructed, no occurrence is copied, and it answers in under
     half a second. The same restriction once more answers the second
     reading itself. A comment appended to `keeper_cons.bl` then reads the
-    trellis again: that file's text alone is constructed, once, and the
+    trellis again: that file and its union are each constructed once, and the
     keeper's 51 occurrences alone are bound and copied, the others kept
     (`respecify_trellis`; unit L, Task 20), so that the positions changed
     are the keeper's 51. The constructions and the copies are counted by
-    patching `construct_stage` and `copy_native` in the factory's module,
+    patching `construct_stage` and `copy_levels` in the factory's module,
     as the test
     `test_elaborate_trellis_places_symbolic_copies_orders_by_fields_and_refuses_a_cycle`
     of `packages/bellman/tests/test_trellises.py` counts the constructions."""
@@ -1656,15 +1657,19 @@ def test_trellis_load_item_4_a_new_restriction_copies_nothing_and_a_save_constru
     folder = model.open_folder(durables)
     first = trellis.show_trellis(folder, RECIPE, trellis.parse_restriction("periods 0–2")).shown
     constructions, construct = [], factory_trellis.construct_stage
-    copies, copy = [], factory_trellis.copy_native
+    copies, copy = [], factory_trellis.copy_levels
     monkeypatch.setattr(
         factory_trellis,
         "construct_stage",
-        lambda text, origin, additions=(): constructions.append(origin)
+        lambda text, origin, additions=(): constructions.append(
+            (Path(origin).name, len(additions or ()))
+        )
         or construct(text, origin, additions),
     )
     monkeypatch.setattr(
-        factory_trellis, "copy_native", lambda stage: copies.append(stage.name) or copy(stage)
+        factory_trellis,
+        "copy_levels",
+        lambda levels: copies.append(levels["declared"].name) or copy(levels),
     )
     wider = trellis.parse_restriction("periods 0–10")
     outcome = trellis.show_trellis(folder, RECIPE, wider, first)
@@ -1677,7 +1682,7 @@ def test_trellis_load_item_4_a_new_restriction_copies_nothing_and_a_save_constru
     keeper = durables / "declaration/stages/keeper_cons/keeper_cons.bl"
     keeper.write_text(keeper.read_text(encoding="utf-8") + "\n# a comment\n", encoding="utf-8")
     third = trellis.show_trellis(folder, RECIPE, wider, second).shown
-    assert [Path(origin).name for origin in constructions] == ["keeper_cons.bl"]
+    assert constructions == [("keeper_cons.bl", 0), ("keeper_cons.bl", 1)]
     assert copies == ["keeper_cons"] * 51 and third.alone == ("keeper_cons",)
     assert sorted(third.changed) == [(h, "keeper_cons") for h in range(51)]
 
@@ -1695,6 +1700,7 @@ import json
 import sys
 
 from bellman.factory import graph_records, model_explorer
+from bellman.factory.elaboration import latest_level
 from bellman_workbench import model, recipe, trellis
 
 computed = []
@@ -1728,7 +1734,7 @@ print(
             "computed": len(computed),
             "versions": len(
                 {
-                    model_explorer._version_key(stage)
+                    model_explorer._version_key(latest_level(stage))
                     for period in shown.trellis["periods"][:3]
                     for stage in period["stages"].values()
                 }
@@ -1976,7 +1982,7 @@ def test_l_20_a_change_of_one_stage_s_sources_binds_that_stage_alone(tmp_path):
     calibration.write_text(text[:start] + text[end:], encoding="utf-8")
     folder, source = model.open_folder(folder_path), recipe.Source("recipe", PENSIONS_RECIPE)
     first = trellis.show_trellis(folder, source).shown
-    assert first.alone == () and first.binding.bound == ("methodize",)
+    assert first.alone == () and first.binding.bound == ()
     refusal = first.binding.failed["calibrate"]
     assert refusal.occurrences == ((0, "shocks"),)
     sentence = model.sentence(refusal)
@@ -2841,11 +2847,11 @@ def test_j_a_period_that_writes_no_connectors_list_takes_no_drag(tmp_path):
 
 
 @pytest.mark.complete_set
-def test_a_typed_connector_constructs_no_stage_and_binds_no_occurrence_again(
+def test_a_typed_connector_reuses_every_construction_and_copies_each_occurrence_once(
     tmp_path, specify_calls, monkeypatch
 ):
-    """Spec 0.4 §8 J (1) and §3.1: a connector line constructs no stage and
-    binds no occurrence again, since the trellis is read through
+    """Spec 0.4 §8 J (1) and §3.1: a connector line reuses every construction
+    and copies each occurrence once, since the trellis is read through
     `specify_trellis` with the previous trellis. On the copy
     `durables_without_a` of the corpus's largest trellis, read under the
     restriction it opens with, `periods 0–2`, the drag from `keeper_cons`'s
@@ -2855,8 +2861,9 @@ def test_a_typed_connector_constructs_no_stage_and_binds_no_occurrence_again(
     `previous` calls `specify_trellis` with the kinds the first reading
     gave it, each call given the first reading's trellis; it constructs no
     stage text, the factory's `construct_stage` counted as
-    `test_trellis_load_item_4_a_new_restriction_copies_nothing_and_a_save_constructs_one_text`
-    counts it; and it changes no position, `changed == []`. The two fields
+    `test_a_new_restriction_copies_nothing_and_a_save_constructs_the_changed_file_and_union`
+    counts it; it makes each occurrence anew through the same levels, so
+    that `changed` lists every position, 154 occurrences. The two fields
     dragged are no longer unjoined, and `adjuster_cons`'s `a_nxt_adj`, the
     second branch, stays unjoined. The second branch is then dragged to
     `tenure`'s `a`, which the first drag's entry now reaches: a further
@@ -2884,6 +2891,12 @@ def test_a_typed_connector_constructs_no_stage_and_binds_no_occurrence_again(
         lambda text, origin, additions=(): constructions.append(origin)
         or construct(text, origin, additions),
     )
+    copies, copy_levels = [], factory_trellis.copy_levels
+    monkeypatch.setattr(
+        factory_trellis,
+        "copy_levels",
+        lambda levels: copies.append(tuple(levels)) or copy_levels(levels),
+    )
     given, recorded = [], trellis.specify_trellis
     monkeypatch.setattr(
         trellis,
@@ -2896,7 +2909,8 @@ def test_a_typed_connector_constructs_no_stage_and_binds_no_occurrence_again(
     second = trellis.show_trellis(folder, RECIPE, restriction, first, unsaved=unsaved).shown
     assert specify_calls[called:] == first_calls
     assert [previous is first.trellis for previous in given] == [True] * len(first_calls)
-    assert constructions == [] and second.changed == []
+    assert constructions == [] and len(second.changed) == second.counts["occurrences"] == 154
+    assert copies == [("declared", "parameterized", "methodized", "settingized")] * 154
     unjoined = {
         (port["side"], port["h"], port["key"], port["field"])
         for port in trellis.unjoined_ports(second, trellis.texts_of(unsaved))

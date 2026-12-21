@@ -984,7 +984,7 @@ def test_the_chrome_s_texts_take_the_five_type_steps_and_no_other_size(
             row["printed"] == row["key"][:1].upper() + row["key"][1:] for row in details["rows"]
         ), details["rows"]
         assert details["words"] == {
-            "text": "methodized, configured",
+            "text": "calibrated, methodized, configured",
             "face": "Archivo",
             "size": "11px",
             "weight": "500",

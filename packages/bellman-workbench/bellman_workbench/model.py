@@ -57,7 +57,7 @@ from bellman.stage import (
     PERCH_MARK,
     PRIMITIVE_SETS,
     ROLE_WORD,
-    MakeStage,
+    Stage,
     arvl,
     box_attributes,
     branches,
@@ -1351,7 +1351,7 @@ def rule_entry(rule: str) -> RuleEntry | None:
 
 
 class Elaboration(NamedTuple):
-    """The result of elaborating one buffer: `levels`, the `MakeStage` of
+    """The result of elaborating one buffer: `levels`, the `Stage` of
     the text at its declared level, None when the text is refused, and its
     property `stage`, that declared level; `diagnostics`, the refusals;
     `origin`, the file's path given as the source; `revision`, the number
@@ -1392,7 +1392,7 @@ def _term_counts(text: str, origin: str, diagnostic: Diagnostic) -> dict:
 
 def elaborate_buffer(text: str, origin: str, revision: int = 0) -> Elaboration:
     """The `Elaboration` of `text` with `origin` recorded as its source: the
-    `MakeStage` of `bellman.stage` built from a record that holds the text
+    `Stage` of `bellman.stage` built from a record that holds the text
     and empty calibration, settings and methods sources, and so at its
     declared level. A refusal of the package's classes
     (`is_refusal`) becomes one `Diagnostic` (`diagnostic_of`), a syntax
@@ -1403,7 +1403,7 @@ def elaborate_buffer(text: str, origin: str, revision: int = 0) -> Elaboration:
     diagnostic: `refused_directions` names the refusal."""
     started = time.perf_counter()
     try:
-        levels = MakeStage(
+        levels = Stage(
             {
                 "stage": {"text": text, "origin": origin},
                 "calibration": {},
@@ -1666,6 +1666,13 @@ def graph_entries(stage, graph: dict, direction: str, relative=str) -> dict:
     names a handler. `pieces` holds one record for each drawn piece, by its
     node id. `places` gives, for each place, the node ids of the pieces at
     which it stands. `legend` holds one row for each place.
+
+    A place is a task of the methods file, and its entry keeps the key
+    `place`, which the canvas reads. The settings of an entry are those that
+    its method, its grid and its handler entry read. The row of a handler
+    named at the task itself gains the key `settings` where the handler
+    entry names settings: for each, the program's own name of the argument,
+    `argument`, with the setting's `name`, `value` and `title`.
     """
     empty = {"named": False, "pieces": {}, "places": {}, "legend": []}
     if direction not in _GRAPH_OF_DIRECTION or not graph or not graph.get("nodes"):
@@ -1743,12 +1750,12 @@ def graph_entries(stage, graph: dict, direction: str, relative=str) -> dict:
     names = {node_id: named(node_id) for node_id in handles}
 
     def outside(node_id):
-        """The handler entries that compute the piece `node_id` from a place around it: the rows of the
-        piece's read `handlers()` whose place stands neither at the piece nor at a piece inside it."""
+        """The handler entries that compute the piece `node_id` from a task around it: the rows of the
+        piece's read `handlers()` whose task stands neither at the piece nor at a piece inside it."""
         own = set(at[node_id])
         if node_id.endswith(LAYER_ID_ENDING):
             own.update(address for other in handles if within(other, node_id) for address in at[other])
-        return [(row["place"], row["handler"]) for row in handles[node_id].handlers() if row["place"] not in own]
+        return [(row["task"], row["handler"]) for row in handles[node_id].handlers() if row["task"] not in own]
 
     around = {node_id: [] if names[node_id] else outside(node_id) for node_id in handles}
 
@@ -1777,13 +1784,27 @@ def graph_entries(stage, graph: dict, direction: str, relative=str) -> dict:
 
     configured = stage.settings
 
+    def setting(name):
+        value = _value(configured[name].value)
+        return {"name": name, "value": value, "title": str(configured[name])}
+
     def settings(components):
         read = dict.fromkeys(
-            [*setting_names(components.method), *setting_names(components.grid, declared=configured)]
+            [
+                *setting_names(components.method),
+                *setting_names(components.grid, declared=configured),
+                *components.handler_setting_names.values(),
+            ]
         )
+        return [setting(name) for name in read if name in configured]
+
+    def handler_settings(address):
+        """The settings that the handler entry of the task `address` names,
+        in written order, each with `argument`, the program's own name of
+        the argument that reads it."""
         return [
-            {"name": name, "value": _value(configured[name].value), "title": str(configured[name])}
-            for name in read
+            {"argument": argument, **setting(name)}
+            for argument, name in held[address].handler_setting_names.items()
             if name in configured
         ]
 
@@ -1793,11 +1814,17 @@ def graph_entries(stage, graph: dict, direction: str, relative=str) -> dict:
         return [{"handler": handler, "at": place} for place, handler in (names[node_id] or around[node_id])]
 
     def rows(address, node_id):
-        """The rows `Handler` of the place `address` as it stands at the piece `node_id`."""
+        """The rows `Handler` of the task `address` at the piece `node_id`:
+        the handler named at the task, with the key `settings` where its
+        entry names settings, or else the rows of `computed_by`."""
         handler = held[address].handler
-        if handler is not None:
-            return [{"handler": handler, "at": None}]
-        return computed_by(node_id)
+        if handler is None:
+            return computed_by(node_id)
+        row = {"handler": handler, "at": None}
+        listed = handler_settings(address)
+        if listed:
+            row["settings"] = listed
+        return [row]
 
     def entry(address, node_ids):
         components = held[address]

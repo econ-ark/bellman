@@ -678,6 +678,11 @@ def _is_typing_entry(item):
     return isinstance(item, T.Declare) and is_typing_entry(item.declaration)
 
 
+def file_definition_names(term):
+    """The names defined by file-level items in the union's name table."""
+    return {name for item in term.items for name in _defined_names(item) if isinstance(name, str)}
+
+
 def _defined_names(item):
     """The keys a file-level item defines, by its kind; none for an item that
     defines no name."""

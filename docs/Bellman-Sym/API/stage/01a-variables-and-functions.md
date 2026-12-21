@@ -25,7 +25,7 @@ topic: [stage-object]
 
 A **perch** is a named node of the stage with an associated information set: the arrival, decision and continuation perches are `stage.arvl`, `stage.dcsn` and `stage.cntn` ([Perch](../../../wiki/perch.md)). A variable is read at its perch by its name: `stage.cntn["V"]` reads the value at the continuation perch, and `stage.dcsn["V"]` the value at the decision perch. Both reads give read-only views. A key may also carry the mark of its perch as the stage file writes the name, so that `stage.cntn["V[>]"]` reads the same variable; these pages write the key without the mark. In a stage file `[>]` marks continuation, `[~]` marks decision and `[<]` marks arrival, and `stage.dcsn["m[~]"]` reads the decision state. A mark is a convention of spelling: the perch at which a name is read states where its variable stands.
 
-The examples read the buffer-stock stage with the natural borrowing constraint, `applications/buffer-stock/declaration/stages/natural/natural.bl`, held under one name by `MakeStage` and bound by its three **layering steps** in their order, parameterization, methodization and settingization ([The layering steps](09-binding-verbs.md)). The model's files declare no setting, so settingization binds the empty mapping `{}`. Each step makes a further **level** of the stage. Every read on `stage` answers the settingized level, the level made last, and the declared level, `stage.declared`, stays as it was elaborated.
+The examples read the buffer-stock stage with the natural borrowing constraint, `applications/buffer-stock/declaration/stages/natural/natural.bl`, held under one name by a [`Stage`](01-the-stage.md#1-making-a-stage) and bound by its three **layering steps** in their order, parameterization, methodization and settingization ([The layering steps](09-binding-verbs.md)). The model's files declare no setting, so settingization binds the empty mapping `{}`. Each step makes a further **level** of the stage. Every read on `stage` answers the settingized level, the latest level, and the declared level, `stage.declared`, stays as it was elaborated.
 
 The stage also reads a variable by the name that the stage file writes, mark included, and answers the address that the read at the perch answers: `stage["V[<]"]` equals `stage.arvl["V"]`, and `stage["a"]` reads savings at continuation, which the file writes without a mark. The stage reads every variable by its name with the mark of its own perch as well. Savings stand at continuation, so that `stage["a[>]"]` equals `stage["a"]`, and consumption stands at decision, so that `stage["c[~]"]` equals `stage["c"]`. A name with the mark of another perch is another variable or none: the discounting stage of the portfolio-choice application writes `a` at arrival and `a[>]` at continuation, and each key reads its own variable.
 
@@ -34,10 +34,10 @@ A block may keep a variable unchanged, and the variable then stands at more than
 The stage refuses a key that names no variable: a name with the mark of a perch at which no variable of that name stands, as `stage["c[<]"]`; a name without the mark that the file writes on it at every perch; and a name that the file types for two variables, at arrival and at continuation, and for none at decision. A parameter is refused as well, and is read at `stage.par["β"]`. A shock, which stands at an edge and at no perch, is refused at the stage and at every perch, and is read at the forward builder that draws it, `stage.builder["arvl_to_dcsn"].shocks["ψ"]` ([A builder](04-builder.md) §1). Each refusal of a declared name names the read to write instead:
 
 ```python
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
 folder = "applications/buffer-stock/declaration/"
-stage = MakeStage(load_stage(folder + "stages/natural/natural.bl"))
+stage = Stage(load_stage(folder + "stages/natural/natural.bl"))
 stage.bind(folder + "calibration/natural.baseline.yml")
 stage.bind(folder + "stages/natural/methods.egm.bl")
 stage.bind({})
@@ -53,7 +53,7 @@ for read in (lambda: stage["c[<]"], lambda: stage.arvl["ψ"]):
 ```
 
 ```text
-MakeStage('natural', settingized)
+Stage('natural', settingized)
 ObjectHandle True
 True True
 stage 'natural': 'c[<]' names no variable at arrival; 'c' is read at decision as stage["c"], at continuation as stage["c[>]"]; stage.variables() lists every declared name
@@ -135,7 +135,7 @@ print(stage.cntn["a"].dist.math)
 Where a perch has two state coordinates, the reading `.dist` of each answers its own marginal, and its `.math` states the marginal as a rule on the measure of the perch; the package computes no marginal. The arrival perch of the consumption stage of the portfolio application has the states `m` and `l`, and the listing prints the joint law and the marginal on `l`:
 
 ```python
-portfolio = MakeStage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
+portfolio = Stage(load_stage("applications/portfolio-choice/declaration/stages/cons/cons.bl"))
 print(portfolio.arvl.dist.math)
 print(portfolio.arvl["l"].dist.math)
 ```

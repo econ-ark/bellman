@@ -762,7 +762,7 @@ def parameters_read_at(stage, declared, calibration):
 # --- the checks at binding ---
 
 
-def check_grid_at_binding(stage, place, held, row, record):
+def check_grid_at_binding(stage, place, held, row, record, *, occupied_names=None):
     """The checks of the grid typed at `place`, whose components are `held`,
     its method's row `row` (None for a place with no method word) and its
     typing record `record`, that bind before configuration; each reads the
@@ -788,10 +788,17 @@ def check_grid_at_binding(stage, place, held, row, record):
     for domain in domains:
         for term, coordinates in _point_terms(grid, domain):
             if term.nodes is not None:
-                _check_declared_points(stage, place, record, grid, term, coordinates)
+                _check_declared_points(
+                    stage, place, record, grid, term, coordinates, occupied_names
+                )
 
 
-def grid_expression_operands(stage, place, argument):
+def grid_setting_pending(name, occupied_names):
+    """Whether a later methods file can declare this name as a setting."""
+    return occupied_names is not None and name not in occupied_names
+
+
+def grid_expression_operands(stage, place, argument, *, occupied_names=None):
     """The constant, setting and operand order of a grid expression."""
 
     if place.block is None or not isinstance(argument.value, (T.Add, T.Sub)):
@@ -819,8 +826,13 @@ def grid_expression_operands(stage, place, argument):
         name, side = setting
         written = spelled_with_mark(field)
         sort = listed.get(written)
+        scalar_setting = (
+            scalar(declared[name])
+            if name in declared
+            else grid_setting_pending(name, occupied_names)
+        )
         if (
-            side is None and name in declared and scalar(declared[name])
+            side is None and scalar_setting
             and sort is not None and sort.constant and sort.identity in external
             and scalar(sort.domain)
         ):
@@ -999,7 +1011,7 @@ def _point_terms(grid, domain):
     return ()
 
 
-def _check_declared_points(stage, place, record, grid, term, coordinates):
+def _check_declared_points(stage, place, record, grid, term, coordinates, occupied_names):
     """The declared points of one `!Points` term, a setting or a defined finite
     set, each point with one coordinate for each of `coordinates`."""
     name = term.nodes
@@ -1048,6 +1060,8 @@ def _check_declared_points(stage, place, record, grid, term, coordinates):
             )
         else:
             return
+    elif grid_setting_pending(name, occupied_names):
+        return
     else:
         refuse_at_entry(
             stage,

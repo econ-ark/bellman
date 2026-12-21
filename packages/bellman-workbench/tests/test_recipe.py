@@ -21,6 +21,7 @@ from workbench_support import (
     ROOT,
     TENURE,
     WORKER_SAVING,
+    composition_folder,
     filled,
     pensions_copy,
     repository_copy,
@@ -28,10 +29,12 @@ from workbench_support import (
     unsaved_of,
 )
 
+import bellman.factory.trellis as factory_trellis
+from bellman.factory.elaboration import levels_of
 from bellman.refusals import TARGET_RULES, TargetError
-from bellman.stage import MakeStage, admitted_methods, elaborate_text
+from bellman.stage import Stage, admitted_methods, elaborate_text
 from bellman.trellis import load_recipe
-from bellman_workbench import creation, model, recipe, trellis
+from bellman_workbench import app, creation, model, recipe, trellis
 
 # the recipe of a folder in the one layout, as the source of its trellis
 RECIPE = recipe.Source("recipe", RECIPE_FILE)
@@ -418,7 +421,7 @@ def test_a_methods_source_that_is_no_methods_file_is_refused_at_the_parameterize
 
 
 def test_a_target_the_stage_lacks_is_a_refusal_of_methodize(model_folder, monkeypatch):
-    bind = MakeStage.bind
+    bind = Stage.bind
 
     def lacking(self, source, *, files=None):
         # the methods source of the record is a list, and only its step refuses
@@ -427,7 +430,7 @@ def test_a_target_the_stage_lacks_is_a_refusal_of_methodize(model_folder, monkey
         message = "'no_such_builder' in stage 'cons' names no builder"
         raise TargetError("no_such_builder", "cons", TARGET_RULES[0], (), message)
 
-    monkeypatch.setattr(MakeStage, "bind", lacking)
+    monkeypatch.setattr(Stage, "bind", lacking)
     (failure,) = cons_bound_with(model_folder).failures
     assert (failure.operation, failure.rule) == ("methodize", TARGET_RULES[0])
 
@@ -1210,10 +1213,10 @@ def test_a_refused_methods_entry_binds_no_method_and_a_branching_stage_offers_it
     the pension model the UX simulation's post-doc built, `renter_cons.bl`
     bound as `periods[1] / renter_cons` shows the four places its addition
     types, and the row `arvl_to_dcsn`, a forward builder, offers `!egm` too,
-    since admission is by the kind of the place. `!monte_carlo`, which that
-    builder admits, written there in place of `!deterministic`, is refused
-    when the stage is bound again, since the entry writes no `n_paths`, the
-    keyword its row requires. The branching `tenure_pa.bl` bound as
+    since admission is by the kind of the place. `!closed_form`, which the
+    Evaluation admits, written there in place of `!Linear`, is refused when
+    the stage is bound again, since the Evaluation keeps its grid and a
+    closed form reads none. The branching `tenure_pa.bl` bound as
     `periods[1] / tenure_pa` shows a row for each place its addition types,
     each bound and offering the words the package admits there, and the tab
     says no sentence."""
@@ -1241,11 +1244,12 @@ def test_a_refused_methods_entry_binds_no_method_and_a_branching_stage_offers_it
     assert {"!egm", "!monte_carlo"} <= set(rows["arvl_to_dcsn"].choices)
 
     written = recipe.write_method(
-        folder, renter.record, "renter_cons", "arvl_to_dcsn", "!deterministic", "!monte_carlo"
+        folder, renter.record, "renter_cons", "cntn_to_dcsn.evaluate", "!Linear", "!closed_form"
     )
     assert written.saved
     renter = bound(RENTER_CONS, "renter_cons")
-    assert any("n_paths" in note and "monte_carlo" in note for note in renter.notes)
+    assert [failure.rule for failure in renter.failures] == ["grid-coordinate"]
+    assert any("!closed_form" in note for note in renter.notes)
     tab = recipe.methods_tab(folder, renter.stage, renter.record, "renter_cons")
     assert (tab.rows, tab.file, tab.sentence) == ((), RENTER_CONS_METHODS, None)
 
@@ -1261,3 +1265,178 @@ def test_a_refused_methods_entry_binds_no_method_and_a_branching_stage_offers_it
     for row in tab.rows:
         assert row.choices and row.choices == admitted_methods(tenure.stage, row.target)
 
+
+@pytest.mark.parametrize("case", ["parameter_removed", "period_supplier"])
+def test_show_trellis_retries_an_incomplete_binding_after_a_source_edit(tmp_path, case):
+    path = composition_folder(tmp_path / "composition")
+    stage = path / "S.bl"
+    original = stage.read_text(encoding="utf-8")
+    parameter = "β : (0,1)\n"
+    stage.write_text(
+        original.replace("@stage: relay\n", "@stage: relay\n" + parameter), encoding="utf-8"
+    )
+    (path / "methods.bl").write_text("@methods: relay\n", encoding="utf-8")
+    period = path / "period.yml"
+    text = period.read_text(encoding="utf-8").replace(
+        "stage: S.bl", "stage: S.bl, methods: methods.bl"
+    )
+    if case == "period_supplier":
+        supplier = path / "T.bl"
+        supplier.write_text(supplier.read_text(encoding="utf-8").replace(
+            "@stage: relay\n", "@stage: relay\n" + parameter + "R : ℝ\n",
+        ), encoding="utf-8")
+        text = text.replace("stage: T.bl", "stage: T.bl, calibration: values.yml")
+        (path / "values.yml").write_text("calibration: {R: 1}\n", encoding="utf-8")
+    period.write_text(text, encoding="utf-8")
+    folder = model.open_folder(path)
+    source = recipe.Source("trellis", "trellis.yml")
+    first = trellis.show_trellis(folder, source).shown
+    assert first.binding.bound == ()
+    assert {tuple(levels_of(p.stage)) for p in factory_trellis.positions(first.trellis)} == {
+        ("declared",)
+    }
+    if case == "period_supplier":
+        assert tuple(first.binding.failed) == ("calibrate",)
+        assert first.binding.failed["calibrate"].occurrences == ((0, "S"),)
+        (path / "values.yml").write_text("calibration: {R: 1, β: 0.96}\n", encoding="utf-8")
+        expected = ("calibrate", "methodize")
+    else:
+        assert "calibrate" in first.binding.skipped and not first.binding.failed
+        stage.write_text(original, encoding="utf-8")
+        expected = ("methodize",)
+
+    changed = trellis.show_trellis(folder, source, previous=first).shown
+    fresh = trellis.show_trellis(folder, source).shown
+    assert fresh.binding.bound == expected and not fresh.binding.failed
+    assert {tuple(levels_of(p.stage)) for p in factory_trellis.positions(fresh.trellis)} == {
+        ("declared", "parameterized", "methodized")
+    }
+    assert changed.binding == fresh.binding
+
+
+def _shared_calibration_folder(path, first_period=False):
+    """A shared real r supplied by U; an optional first period lacks β."""
+    composition_folder(path)
+    domain = "(0,1)" if first_period else "ℝ"
+    for key, declaration in (("S", "β : (0,1)"), ("T", f"r : {domain}"), ("U", "r : ℝ")):
+        stage = path / f"{key}.bl"
+        text = stage.read_text(encoding="utf-8")
+        stage.write_text(
+            text.replace("@stage: relay\n", f"@stage: relay\n{declaration}\n"), encoding="utf-8"
+        )
+    receiver_and_supplier = (
+        "  - stages: {T: {stage: T.bl}, U: {stage: U.bl, calibration: values.yml}}\n"
+        "    connectors: []\n"
+    )
+    earlier = "  - stages: {S: {stage: S.bl}}\n    connectors: []\n" if first_period else ""
+    joins = "[{}]" if first_period else "[]"
+    (path / "trellis.yml").write_text(
+        f"!trellis\nperiods:\n{earlier}{receiver_and_supplier}inter_connectors: {joins}\n",
+        encoding="utf-8",
+    )
+    values = path / "values.yml"
+    values.write_text("calibration: {r: true}\n", encoding="utf-8")
+    return model.open_folder(path), recipe.Source("trellis", "trellis.yml"), values
+
+
+def test_changing_a_shared_boolean_to_an_integer_releases_the_calibration(tmp_path):
+    folder, source, values = _shared_calibration_folder(tmp_path / "comparison")
+    before = trellis.show_trellis(folder, source).shown
+    assert before.binding.failed["calibrate"].occurrences == ((0, "T"),)
+    values.write_text("calibration: {r: 1}\n", encoding="utf-8")
+    updated = trellis.show_trellis(folder, source, previous=before).shown
+    fresh = trellis.show_trellis(folder, source).shown
+    assert updated.binding == fresh.binding and updated.binding.failed == {}
+    assert updated.binding.bound == ("calibrate",)
+    for stage in updated.trellis["periods"][0]["stages"].values():
+        value = stage.parameterized.par["r"].value
+        assert type(value) is int and value == 1
+
+
+def test_a_shared_value_outside_its_domain_precedes_an_earlier_missing_calibration(tmp_path):
+    folder, source, values = _shared_calibration_folder(tmp_path / "precedence", first_period=True)
+    before = trellis.show_trellis(folder, source).shown
+    assert before.binding.failed["calibrate"].occurrences == ((0, "S"),)
+    values.write_text("calibration: {r: 1}\n", encoding="utf-8")
+    updated = trellis.show_trellis(folder, source, previous=before).shown
+    fresh = trellis.show_trellis(folder, source).shown
+    refusal = updated.binding.failed["calibrate"]
+    assert refusal == fresh.binding.failed["calibrate"]
+    assert (refusal.rule, refusal.occurrences) == ("period-parameter-agreement", ((1, "U"),))
+    assert "the value 1 of the parameter 'r'" in refusal.message
+    assert "outside the set (0, 1) that T declares it with" in refusal.message
+
+
+@pytest.mark.parametrize(
+    ("kind", "verb"), [("calibration", "calibrate"), ("settings", "configure")]
+)
+def test_a_reordered_shared_mapping_reports_its_first_invalid_key(tmp_path, kind, verb):
+    declaration = "r : {0, 1} ⊂ ℤ → ℝ\n"
+    stage = "@stage: relay\n" + (declaration if kind == "calibration" else "")
+    (tmp_path / "relay.bl").write_text(stage, encoding="utf-8")
+    (tmp_path / "m.bl").write_text("@methods: relay\n" + declaration, encoding="utf-8")
+    methods = ", methods: [m.bl]" if kind == "settings" else ""
+    (tmp_path / "trellis.yml").write_text(
+        "!trellis\nperiods:\n  - stages:\n"
+        f"      receiver: {{stage: relay.bl{methods}}}\n"
+        f"      supplier: {{stage: relay.bl{methods}, {kind}: values.yml}}\n"
+        "    connectors: []\ninter_connectors: []\n",
+        encoding="utf-8",
+    )
+    values = tmp_path / "values.yml"
+    values.write_text(f"{kind}: {{r: {{0: 10, 1: 20, 7: 7, 8: 8}}}}\n", encoding="utf-8")
+    folder = model.open_folder(tmp_path)
+    source = recipe.Source("trellis", "trellis.yml")
+    before = trellis.show_trellis(folder, source).shown
+    assert "the value supplies an entry at the key 7," in before.binding.failed[verb].message
+    values.write_text(f"{kind}: {{r: {{0: 10, 1: 20, 8: 8, 7: 7}}}}\n", encoding="utf-8")
+    updated = trellis.show_trellis(folder, source, previous=before).shown
+    fresh = trellis.show_trellis(folder, source).shown
+    refusal = updated.binding.failed[verb]
+    assert "the value supplies an entry at the key 8," in refusal.message
+    assert refusal.occurrences == ((0, "receiver"),)
+    # Each internal diagnostic records its own entry number in the exception
+    # log.
+    assert refusal._replace(entry=None) == fresh.binding.failed[verb]._replace(entry=None)
+
+
+@pytest.mark.parametrize(
+    ("written", "rewritten", "changed", "alone"),
+    [
+        ("{0: 10, 1: 20}", "{1: 20, 0: 10}", ["receiver", "supplier"], ("receiver", "supplier")),
+        (
+            "{1: 20, 0: 10, 7: 7, 8: 8}",
+            "{1: 20, 0: 10, 8: 8, 7: 7}",
+            ["receiver", "supplier", "independent"],
+            (),
+        ),
+    ],
+    ids=["valid-keys", "invalid-keys"],
+)
+def test_a_reordered_shared_setting_counts_each_occurrence_bound_again(
+    tmp_path, written, rewritten, changed, alone
+):
+    (tmp_path / "relay.bl").write_text("@stage: relay\n", encoding="utf-8")
+    (tmp_path / "m.bl").write_text("@methods: relay\nr : {0, 1} ⊂ ℤ → ℝ\n", encoding="utf-8")
+    (tmp_path / "trellis.yml").write_text(
+        "!trellis\nperiods:\n  - stages:\n"
+        "      receiver: {stage: relay.bl, methods: [m.bl]}\n"
+        "      supplier: {stage: relay.bl, methods: [m.bl], settings: values.yml}\n"
+        "      independent: {stage: relay.bl}\n"
+        "    connectors: []\ninter_connectors: []\n",
+        encoding="utf-8",
+    )
+    values = tmp_path / "values.yml"
+    values.write_text(f"settings: {{r: {written}}}\n", encoding="utf-8")
+    folder, source = model.open_folder(tmp_path), recipe.Source("trellis", "trellis.yml")
+    before = trellis.show_trellis(folder, source).shown
+    values.write_text(f"settings: {{r: {rewritten}}}\n", encoding="utf-8")
+    outcome = trellis.show_trellis(folder, source, previous=before)
+    after = outcome.shown
+    held, stages = before.trellis["periods"][0]["stages"], after.trellis["periods"][0]["stages"]
+    assert after.changed == [(0, key) for key in changed] and after.alone == alone
+    # each occurrence counted is another object, and the others are kept
+    assert [key for key in stages if stages[key] is not held[key]] == changed
+    _, rest = app.trellis_status_parts(outcome, after)
+    count = f" · {len(changed)} occurrences elaborated or bound again"
+    assert count in [text for text, _ in rest]

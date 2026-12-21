@@ -1,5 +1,5 @@
-"""The layering call `bind`, on a `MakeStage` and on a level, and
-`MakeStage`, one stage through its four levels: the layer a call binds, the
+"""The layering call `bind`, on a `Stage` and on a level, and
+`Stage`, one stage through its four levels: the layer a call binds, the
 sources it refuses, the levels kept, the level a read goes to, and the former
 names of the steps and of two levels, which answer with a warning."""
 
@@ -11,10 +11,15 @@ import warnings
 import pytest
 from application_files import ROOT
 
+import bellman.stage
+from bellman.factory import elaboration
+from bellman.factory.elaboration import at_latest_levels, levels_of, stage_of_levels
+from bellman.native.hypergraphs import copy_levels
+from bellman.native.versions import stored
 from bellman.refusals import ConstructionError
 from bellman.stage import (
     ElaboratedStage,
-    MakeStage,
+    Stage,
     elaborate_stage,
     load_stage,
     to_model_explorer,
@@ -47,14 +52,14 @@ METHODS_OF_NO_PARAMETER = str(
     ROOT / "applications/retirement-choice/declaration/stages/bequest/methods.bl"
 )
 ONCE = "and each layer is bound once"
-ANOTHER = "write MakeStage(record) to bind another source"
+ANOTHER = "write Stage(record) to bind another source"
 FIRST = "write stage.bind(parameters) first"
 
 
 def taken(*layers):
-    """A `MakeStage` of the consumption stage of the portfolio application
+    """A `Stage` of the consumption stage of the portfolio application
     with the steps of `layers` taken, each at its file of the application."""
-    stage = MakeStage(load_stage(STAGE_FILE))
+    stage = Stage(load_stage(STAGE_FILE))
     for layer in layers:
         stage.bind(SOURCES[layer])
     return stage
@@ -62,13 +67,13 @@ def taken(*layers):
 
 @pytest.fixture(scope="module")
 def settingized():
-    """The `MakeStage` with its three steps taken, which no test changes."""
+    """The `Stage` with its three steps taken, which no test changes."""
     return taken("parameters", "methods", "settings")
 
 
 def test_the_declared_level_is_the_stage_of_the_stage_text_alone():
     record = load_stage(NO_PARAMETER, [METHODS_OF_NO_PARAMETER])
-    stage = MakeStage(record)
+    stage = Stage(record)
     assert stage.declared == elaborate_stage(record, bind=False)
     assert "additions" not in stage.declared.provenance
 
@@ -76,35 +81,35 @@ def test_the_declared_level_is_the_stage_of_the_stage_text_alone():
 @pytest.mark.parametrize("methods", [{}, []], ids=["empty-mapping", "empty-list"])
 def test_a_record_without_sources_gives_the_declared_level_alone(methods):
     record = {**load_stage(STAGE_FILE), "methods": methods}
-    assert repr(MakeStage(record)) == "MakeStage('cons', declared)"
+    assert repr(Stage(record)) == "Stage('cons', declared)"
 
 
-def test_a_new_make_stage_takes_the_steps_of_the_sources_its_record_holds():
+def test_a_new_stage_takes_the_steps_of_the_sources_its_record_holds():
     record = {**load_stage(STAGE_FILE, [SOURCES["methods"]]), "calibration": {"ρ": 6.0}}
-    stage = MakeStage(record)
-    assert repr(stage) == "MakeStage('cons', methodized)"
+    stage = Stage(record)
+    assert repr(stage) == "Stage('cons', methodized)"
     assert dict(stage.parameterized.bindings.calibration) == {"ρ": 6.0}
 
 
 def test_a_step_before_a_source_of_the_record_takes_its_empty_source():
-    stage = MakeStage(load_stage(NO_PARAMETER, [METHODS_OF_NO_PARAMETER]))
-    assert repr(stage) == "MakeStage('bequest', methodized)"
+    stage = Stage(load_stage(NO_PARAMETER, [METHODS_OF_NO_PARAMETER]))
+    assert repr(stage) == "Stage('bequest', methodized)"
     assert dict(stage.parameterized.bindings.calibration) == {}
 
 
 def test_a_record_with_settings_alone_takes_the_empty_calibration_and_methods_first():
-    stage = MakeStage({**load_stage(NO_PARAMETER), "settings": {"n_m": 8}})
-    assert repr(stage) == "MakeStage('bequest', settingized)"
+    stage = Stage({**load_stage(NO_PARAMETER), "settings": {"n_m": 8}})
+    assert repr(stage) == "Stage('bequest', settingized)"
     assert not stage.methodized.provenance.get("additions")
     assert dict(stage.settingized.bindings.settings) == {"n_m": 8}
 
 
 def test_a_record_with_methods_and_no_value_of_a_parameter_is_refused():
     with pytest.raises(ValueError, match="supplies no value"):
-        MakeStage(load_stage(STAGE_FILE, [SOURCES["methods"]]))
+        Stage(load_stage(STAGE_FILE, [SOURCES["methods"]]))
 
 
-def test_a_new_make_stage_leaves_its_record_unchanged_where_a_step_refuses():
+def test_a_new_stage_leaves_its_record_unchanged_where_a_step_refuses():
     record = {
         **load_stage(STAGE_FILE, [SOURCES["methods"]]),
         "calibration": {"ρ": 6.0},
@@ -112,7 +117,7 @@ def test_a_new_make_stage_leaves_its_record_unchanged_where_a_step_refuses():
     }
     before = copy.deepcopy(record)
     with pytest.raises(ConstructionError, match="supplies no value"):
-        MakeStage(record)
+        Stage(record)
     assert record == before
 
 
@@ -122,7 +127,7 @@ def test_each_level_is_the_stage_that_bind_returns_on_the_level_before(settingiz
     for layer, name in LEVEL_OF.items():
         level = level.bind(SOURCES[layer])
         assert getattr(settingized, name) == level
-    assert repr(settingized) == "MakeStage('cons', settingized)"
+    assert repr(settingized) == "Stage('cons', settingized)"
 
 
 @pytest.mark.parametrize(
@@ -138,12 +143,12 @@ def test_a_read_goes_to_the_level_made_last(layers):
     assert str(stage) == str(latest)
 
 
-def test_a_step_returns_the_make_stage():
+def test_a_step_returns_the_stage():
     stage = taken()
     assert stage.bind(SOURCES["parameters"]) is stage
 
 
-def test_discard_returns_the_make_stage(settingized):
+def test_discard_returns_the_stage(settingized):
     assert settingized.discard() is settingized
 
 
@@ -185,7 +190,7 @@ def test_discard_returns_the_make_stage(settingized):
             ("parameters", "methods"),
             {**SETTINGS, "ρ": 6.0},
             "the settings come next, and the flat mapping holds the parameter 'ρ'; write the "
-            "settings under a section `settings:`, or MakeStage(record) to bind other "
+            "settings under a section `settings:`, or Stage(record) to bind other "
             "parameter values",
         ),
     ],
@@ -209,7 +214,7 @@ def test_bind_refuses_a_source_of_another_layer_and_says_what_to_write(layers, s
 
 def test_a_settings_section_is_bound_as_written_where_a_key_names_a_parameter():
     stage = taken("parameters", "methods").bind({"settings": {**SETTINGS, "ρ": 3.0}})
-    assert repr(stage) == "MakeStage('cons', settingized)"
+    assert repr(stage) == "Stage('cons', settingized)"
     assert stage.par["ρ"].value == CALIBRATION["ρ"]
 
 
@@ -228,25 +233,25 @@ def test_bind_adds_no_layer_to_a_level_holding_its_settings(calibration, methods
     missing = SOURCES["methods"] if calibration else SOURCES["parameters"]
     sentence = (
         f"holds its settings and lacks {lacks}; no layer is bound after the settings; write "
-        "MakeStage(record), which binds the sources of a record in order"
+        "Stage(record), which binds the sources of a record in order"
     )
     with pytest.raises(ValueError, match=re.escape(sentence)):
         level.bind(missing)
 
 
-def test_supply_names_make_stage_for_a_level_holding_its_settings_without_its_methods():
+def test_supply_names_stage_for_a_level_holding_its_settings_without_its_methods():
     record = {**load_stage(STAGE_FILE), "calibration": CALIBRATION, "settings": SETTINGS}
     sentence = (
         "this stage lacks its methods, and no layer is bound after its settings; write "
-        "MakeStage(record)"
+        "Stage(record)"
     )
     with pytest.raises(ConstructionError, match=re.escape(sentence)):
         elaborate_stage(record).supply({})
 
 
-def test_a_level_holding_its_settings_names_make_stage_for_a_layer_it_lacks():
+def test_a_level_holding_its_settings_names_stage_for_a_layer_it_lacks():
     level = elaborate_stage({**load_stage(STAGE_FILE), "calibration": {}, "settings": SETTINGS})
-    call = "stage = MakeStage(record)"
+    call = "stage = Stage(record)"
     sheet = str(level)
     assert sheet.count(f"none   {call}") == 2 and "stage.bind(" not in sheet
     with pytest.raises(AttributeError, match=re.escape(f"and {call} binds its value")):
@@ -294,21 +299,21 @@ def test_bind_refuses_a_source_that_is_no_mapping_path_or_list():
     ids=["a-flat-mapping", "a-mapping-with-both-sections"],
 )
 def test_a_step_takes_an_empty_source_where_the_stage_has_nothing_to_bind(empty):
-    stage = MakeStage(load_stage(NO_PARAMETER))
+    stage = Stage(load_stage(NO_PARAMETER))
     stage.bind(empty).bind([]).bind(empty)
-    assert repr(stage) == "MakeStage('bequest', settingized)"
+    assert repr(stage) == "Stage('bequest', settingized)"
     assert dict(stage.parameterized.bindings.calibration) == {}
     assert stage.settingized == stage.declared.bind(empty).bind([]).bind(empty)
 
 
 def test_a_stage_without_a_parameter_is_told_to_bind_the_empty_parameters_first():
-    stage = MakeStage(load_stage(NO_PARAMETER))
+    stage = Stage(load_stage(NO_PARAMETER))
     with pytest.raises(ValueError, match=re.escape("write stage.bind({}) first")):
         stage.bind(METHODS_OF_NO_PARAMETER)
 
 
 def test_supply_admits_a_stage_bound_with_a_methods_file_that_types_no_method():
-    stage = MakeStage(load_stage(NO_PARAMETER))
+    stage = Stage(load_stage(NO_PARAMETER))
     stage.bind({}).bind(METHODS_OF_NO_PARAMETER).bind({})
     assert list(stage.methods) == []
     assert stage.supply({}) is stage
@@ -325,10 +330,10 @@ def test_a_source_its_operator_refuses_adds_no_level():
     stage = taken()
     with pytest.raises(ValueError, match="outside the declared set"):
         stage.bind({"ρ": 0.5})
-    assert repr(stage) == "MakeStage('cons', declared)"
+    assert repr(stage) == "Stage('cons', declared)"
 
 
-def test_a_setting_refused_by_a_new_make_stage_names_the_place_of_its_key():
+def test_a_setting_refused_by_a_new_stage_names_the_place_of_its_key():
     record = {
         **load_stage(STAGE_FILE, [SOURCES["methods"]]),
         "calibration": CALIBRATION,
@@ -340,14 +345,14 @@ def test_a_setting_refused_by_a_new_make_stage_names_the_place_of_its_key():
         "source_lists": {"settings": [{"path": SOURCES["settings"]}]},
     }
     with pytest.raises(ConstructionError) as refused:
-        MakeStage(record)
+        Stage(record)
     # the role, the file, the line 8 and the column 3 at which the key `n_a`
     # stands under `settings:`
     place = ("rejected setting", SOURCES["settings"], 8, 3)
     assert tuple(refused.value.related[0])[:4] == place
 
 
-def test_no_attribute_of_a_make_stage_is_assigned(settingized):
+def test_no_attribute_of_a_stage_is_assigned(settingized):
     with pytest.raises(AttributeError, match="is not assigned"):
         settingized.parameterized = settingized.declared
 
@@ -401,7 +406,7 @@ def test_a_former_method_of_the_stage_class_is_found_by_its_qualified_name():
     assert pickle.loads(pickle.dumps(ElaboratedStage.calibrate)) is ElaboratedStage.calibrate
 
 
-def test_the_former_methods_of_a_make_stage_take_its_steps_and_warn_at_the_call(settingized):
+def test_the_former_methods_of_a_stage_take_its_steps_and_warn_at_the_call(settingized):
     stage = taken()
     for layer, operator in FORMER_METHOD.items():
         written = f"stage.{operator.__name__}(source)"
@@ -411,7 +416,7 @@ def test_the_former_methods_of_a_make_stage_take_its_steps_and_warn_at_the_call(
     assert stage.settingized == settingized.settingized
 
 
-def test_the_former_methods_of_a_make_stage_take_their_sources_by_name(settingized):
+def test_the_former_methods_of_a_stage_take_their_sources_by_name(settingized):
     stage = taken()
     with pytest.warns(FutureWarning):
         stage.calibrate(calibration_source=SOURCES["parameters"])
@@ -434,9 +439,7 @@ def test_the_former_methods_of_a_make_stage_take_their_sources_by_name(settingiz
     ],
     ids=["a-step-skipped", "two-steps-skipped", "a-step-repeated", "a-step-after-the-settings"],
 )
-def test_a_former_method_of_a_make_stage_is_refused_as_bind_refuses_its_layer(
-    layers, layer, sentence
-):
+def test_a_former_method_of_a_stage_is_refused_as_bind_refuses_its_layer(layers, layer, sentence):
     stage = taken(*layers)
     held = repr(stage)
     with warnings.catch_warnings():
@@ -449,9 +452,7 @@ def test_a_former_method_of_a_make_stage_is_refused_as_bind_refuses_its_layer(
 
 
 @pytest.mark.parametrize("name, present", FORMER_LEVEL.items())
-def test_a_former_level_name_of_a_make_stage_answers_its_level_and_warns(
-    settingized, name, present
-):
+def test_a_former_level_name_of_a_stage_answers_its_level_and_warns(settingized, name, present):
     with pytest.warns(FutureWarning, match=former(f"stage.{name}", f"stage.{present}")) as caught:
         assert getattr(settingized, name) is getattr(settingized, present)
     assert caught[0].filename == __file__
@@ -471,20 +472,99 @@ def test_a_copy_holds_a_copy_of_each_level_and_takes_its_steps_alone():
     other = copy.copy(stage)
     other.bind(SOURCES["methods"])
     assert (repr(stage), repr(other)) == (
-        "MakeStage('cons', parameterized)",
-        "MakeStage('cons', methodized)",
+        "Stage('cons', parameterized)",
+        "Stage('cons', methodized)",
     )
     assert other.parameterized == stage.parameterized
     assert other.parameterized is not stage.parameterized
 
 
-def test_the_model_explorer_reads_a_make_stage_as_the_level_made_last(settingized):
+def test_the_model_explorer_reads_a_stage_as_the_level_made_last(settingized):
     assert to_model_explorer(settingized) == to_model_explorer(settingized.settingized)
 
 
-def test_a_period_takes_a_make_stage_as_the_level_made_last(settingized):
+def test_a_period_takes_a_stage_with_its_levels(settingized):
     period = {"stages": {"cons": settingized}, "connectors": []}
     trellis = accrete({"periods": [], "inter_connectors": []}, period)
     held = trellis["periods"][0]["stages"]["cons"]
-    assert isinstance(held, ElaboratedStage)
-    assert held.bindings == settingized.bindings
+    assert isinstance(held, Stage) and held is not settingized
+    assert list(levels_of(held)) == list(levels_of(settingized))
+    placed = [dict(level.provenance["position"]) for level in levels_of(held).values()]
+    assert placed == [{"h": 0, "key": "cons"}] * 4
+    assert "position" not in settingized.provenance
+
+
+@pytest.mark.parametrize("single", [False, True], ids=["stage", "single-level"])
+def test_bind_is_refused_on_a_stage_that_accrete_placed(single):
+    stage = taken("parameters")
+    occurrence = stage.parameterized if single else stage
+    period = {"stages": {"cons": occurrence}, "connectors": []}
+    trellis = accrete({"periods": [], "inter_connectors": []}, period)
+    sentence = r"stands at periods\[0\]\.stages\['cons'\] of a trellis, where bind takes no step"
+    with pytest.raises(ValueError, match=sentence):
+        trellis["periods"][0]["stages"]["cons"].bind(SOURCES["methods"])
+
+
+def test_bind_on_a_placed_level_holding_its_settings_without_its_methods_names_stage_record():
+    record = {**load_stage(STAGE_FILE), "calibration": CALIBRATION, "settings": SETTINGS}
+    period = {"stages": {"cons": elaborate_stage(record)}, "connectors": []}
+    trellis = accrete({"periods": [], "inter_connectors": []}, period)
+    sentence = (
+        "stage 'cons' holds its settings and lacks its methods; no layer is bound after the "
+        "settings; write Stage(record), which binds the sources of a record in order"
+    )
+    with pytest.raises(ValueError, match=f"^{re.escape(sentence)}$"):
+        trellis["periods"][0]["stages"]["cons"].bind(SOURCES["methods"])
+
+
+def test_stage_and_make_stage_name_one_class():
+    with pytest.warns(FutureWarning, match="MakeStage is a former name"):
+        former = bellman.stage.MakeStage
+    assert former is Stage and elaboration.MakeStage is Stage
+    assert Stage.__name__ == "Stage"
+    assert "MakeStage" not in bellman.stage.__all__
+    assert repr(taken()) == "Stage('cons', declared)"
+
+
+def test_two_stages_holding_equal_levels_are_equal():
+    assert taken("parameters") == taken("parameters")
+    assert taken("parameters") != taken()
+    assert taken() != taken().declared
+
+
+def test_a_stage_has_no_hash():
+    with pytest.raises(TypeError, match="unhashable"):
+        hash(taken())
+
+
+def test_a_stage_made_of_levels_answers_those_levels(settingized):
+    levels = levels_of(settingized)
+    assert list(levels) == ["declared", "parameterized", "methodized", "settingized"]
+    assert stage_of_levels(levels) == settingized
+    with pytest.raises(ValueError, match="methodized"):
+        stage_of_levels({"declared": levels["declared"], "methodized": levels["methodized"]})
+    with pytest.raises(TypeError, match="ElaboratedStage"):
+        levels_of(settingized.declared)
+
+
+def test_at_latest_levels_reads_each_stage_and_leaves_its_argument_unchanged(settingized):
+    period = {"stages": {"cons": settingized}, "connectors": []}
+    trellis = {"periods": [period], "inter_connectors": []}
+    read = at_latest_levels(trellis)
+    assert read["periods"][0]["stages"]["cons"] is settingized.settingized
+    assert read["inter_connectors"] == [] and read["periods"][0]["connectors"] == []
+    assert period["stages"]["cons"] is settingized
+    assert at_latest_levels(settingized) is settingized.settingized
+
+
+def test_copy_levels_keeps_the_sharing_among_the_levels_and_none_with_the_original(settingized):
+    levels = levels_of(settingized)
+    copied = copy_levels(levels)
+    assert copied == levels
+
+    def graphs(held):
+        return [stored(level, "initial") for level in held.values()]
+
+    shared = [left is right for left, right in zip(graphs(copied), graphs(copied)[1:])]
+    assert shared == [True, False, True]
+    assert not any(new is old for new in graphs(copied) for old in graphs(levels))

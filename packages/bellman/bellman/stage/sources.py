@@ -34,6 +34,13 @@ __all__ = [
 # The three layers of a stage, in the order they are bound.
 LAYERS = ("parameters", "methods", "settings")
 
+# The trellis function that binds each layer at every occurrence of a trellis.
+TRELLIS_FUNCTIONS = {
+    "parameters": "calibrate_trellis",
+    "methods": "methodize_trellis",
+    "settings": "configure_trellis",
+}
+
 
 # --- the readers of a source ---
 

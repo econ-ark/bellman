@@ -59,10 +59,10 @@ A handler **covers** its task and everything inside it. A builder's handler comp
 The portfolio stage of cons-port uses both forms: one handler at the expectation of `cntn_to_dcsn`, and one at the whole policy builder. The three layering steps bind parameters, methods and settings in that order; the handler names are already available after methodization:
 
 ```python
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
 base = "applications/cons-port/declaration"
-stage = MakeStage(load_stage(f"{base}/stages/port/port.bl"))
+stage = Stage(load_stage(f"{base}/stages/port/port.bl"))
 stage.bind(f"{base}/calibration/portfolio.yml")
 stage.bind(f"{base}/stages/port/methods.bl")
 print(stage.builder.handlers())

@@ -173,7 +173,7 @@ The stage file states no derivative and no numerical method: the two methods fil
 
 ## 7 Methods and settings
 
-Two methods files stand beside the stage. Each uses the same grammar and names the stage's blocks by their ids ([Methodization](../../Bellman-Sym/04-methodization.md)). A stage binds one of the two files: `methods.egm.bl` is bound in place of `methods.bl` on a new `MakeStage` (§7.3).
+Two methods files stand beside the stage. Each uses the same grammar and names the stage's blocks by their ids ([Methodization](../../Bellman-Sym/04-methodization.md)). A stage binds one of the two files: `methods.egm.bl` is bound in place of `methods.bl` on a new `Stage` (§7.3).
 
 ### 7.1 Closed form
 
@@ -259,13 +259,13 @@ a_max : Xa           :: ["upper bound of the savings grid"]
 
 ### 7.3 Binding the closed form
 
-The listing makes the stage by `MakeStage` and takes its three layering steps in their order: the calibration, the closed-form methods and an empty settings source. Each step keeps a new level of the stage under the one name `stage`, and the declared level, `stage.declared`, stays unchanged. The methods file supplies the stationary constants as well as the explicit expressions:
+The listing makes the stage by a [`Stage`](../../Bellman-Sym/API/stage/01-the-stage.md#1-making-a-stage) and takes its three layering steps in their order: the calibration, the closed-form methods and an empty settings source. Each step keeps a new level of the stage under the one name `stage`, and the declared level, `stage.declared`, stays unchanged. The methods file supplies the stationary constants as well as the explicit expressions:
 
 ```python
-from bellman.stage import MakeStage, load_stage
+from bellman.stage import Stage, load_stage
 
 declaration = "applications/consumption-perfect-foresight-crra/declaration"
-stage = MakeStage(load_stage(f"{declaration}/stages/perfect_foresight/perfect_foresight.bl"))
+stage = Stage(load_stage(f"{declaration}/stages/perfect_foresight/perfect_foresight.bl"))
 stage.bind(f"{declaration}/calibration/perfect_foresight.yml")
 stage.bind(f"{declaration}/stages/perfect_foresight/methods.bl")
 stage.bind({"settings": {}})
@@ -299,7 +299,7 @@ policy                  !explicit
 policy.evaluate         !closed_form   generated from policy.method
 ```
 
-The endogenous grid method is bound in the same way, on a new `MakeStage`, from `methods.egm.bl`, with the three settings of the grid of savings given to settingization as `{"settings": {"n_a": ..., "a_min": ..., "a_max": ...}}`.
+The endogenous grid method is bound in the same way, on a new `Stage`, from `methods.egm.bl`, with the three settings of the grid of savings given to settingization as `{"settings": {"n_a": ..., "a_min": ..., "a_max": ...}}`.
 
 ## 8 Period and trellis
 

@@ -55,7 +55,7 @@ from bellman.factory.connections import (  # noqa: F401, PAIRING_RULES keeps its
     PAIRING_RULES,
     trellis_selection,
 )
-from bellman.factory.elaboration import latest_level
+from bellman.factory.elaboration import at_latest_levels
 from bellman.factory.joins import forward_order, unjoined_fields
 from bellman.factory.trellis import written_bindings
 from bellman.factory.trellis_drawings import chosen_periods, join_label
@@ -352,9 +352,9 @@ def to_model_explorer(
     reach counting them in `sources` (`_with_field_ports`); a stage version
     given it is refused with a TypeError, as one given a selection is.
     `selection` reuses the connections selected for this exact trellis
-    version, including on a restriction-only redraw. A `MakeStage` is read
+    version, including on a restriction-only redraw. A `Stage` is read
     as the level it made last."""
-    stage_or_trellis = latest_level(stage_or_trellis)
+    stage_or_trellis = at_latest_levels(stage_or_trellis)
     if isinstance(stage_or_trellis, Mapping):
         return _trellis_collection(
             graph_builder, stage_or_trellis, periods, stages, unjoined, selection, initial
@@ -2722,6 +2722,7 @@ def unpaired_joins(trellis, direction="backward", *, periods=None, stages=None, 
     pairings. The trellis's connections are selected once for the answer
     (`connections.trellis_selection`), or reused from `selection` when the
     caller holds the result for this exact trellis version."""
+    trellis = at_latest_levels(trellis)
     if selection is None:
         selection = trellis_selection(trellis)
     occurrences, joins, _ = _selection(trellis, periods, stages, selection)
@@ -2946,7 +2947,7 @@ def explore(stage_or_trellis, *, folder=None, open_browser=True, port=VIEWER_POR
     served and the address is None. Where `serve` starts a server, it waits
     for the server to answer, for `SERVER_WAIT_SECONDS` and at most one
     second more, and the call returns as soon as `serve` answers."""
-    stage_or_trellis = latest_level(stage_or_trellis)
+    stage_or_trellis = at_latest_levels(stage_or_trellis)
     target = _default_folder(stage_or_trellis) if folder is None else folder
     collection = to_model_explorer(stage_or_trellis)
     paths = _write_view(collection, target)

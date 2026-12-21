@@ -1,7 +1,7 @@
 {
   "getting-started/01-the-stage": {
     "path": "tutorials/getting-started/01-the-stage.ipynb",
-    "sha256": "ddaa8bec68d04e4a2539a9fad5c71806eb7e891df6162499e9b025b750c46239",
+    "sha256": "3a12e00cb06f95a49c7b9b364630650493040cab9f039b570f40d14d7d1d8820",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -11,7 +11,7 @@
   },
   "getting-started/02-value-functions": {
     "path": "tutorials/getting-started/02-value-functions.ipynb",
-    "sha256": "46d5aae3a12685b6d2647e12671ae2b6dcd72ee8eb4b1058a40d85b68008fae4",
+    "sha256": "6bd313e8d318e2f0552747daadc042c31858f6a53bca69fda6b9db850336e77a",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -24,7 +24,7 @@
   },
   "getting-started/03-distributions": {
     "path": "tutorials/getting-started/03-distributions.ipynb",
-    "sha256": "85c8aeea07344f0d75038005996dc951ac7bf933eb9406b3d551549a7a55a7a5",
+    "sha256": "9ae7807507959ae37a58da4736078e1f9684db1b37277fb57c2510095e6abcf5",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -35,7 +35,7 @@
   },
   "getting-started/04-parameters-methods-and-settings": {
     "path": "tutorials/getting-started/04-parameters-methods-and-settings.ipynb",
-    "sha256": "9589e834700752db4d095cc31a5411d684110b21d9fedccb876fbe6c1c7c1934",
+    "sha256": "429b580655d49d66c681d49e3db8d239e056a2112e2fdf03518b32b28104fda8",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -49,7 +49,7 @@
   },
   "getting-started/05-periods-and-trellises": {
     "path": "tutorials/getting-started/05-periods-and-trellises.ipynb",
-    "sha256": "bd0c473cda924b11bf4cb16017296b726e91cd12d01264956466b9336ac22e5f",
+    "sha256": "8ead3fec2e98f139ac0515ec09ff16ef57006089e476d32c821611d064a1a140",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -73,7 +73,7 @@
   },
   "models/benhabib-2019/the-factory-on-benhabib": {
     "path": "tutorials/models/benhabib-2019/the-factory-on-benhabib.ipynb",
-    "sha256": "9093cb91e31dd65d387a026cc210dfcd0edb4bbe5cffe1a3f5ee32a43b53dc88",
+    "sha256": "a3e3cdaef95b7e1abc8c982d3510092a5bc3a976aa0165393d98a0062f2a015c",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -92,7 +92,7 @@
   },
   "models/cons-port/01-two-stages-two-orders": {
     "path": "tutorials/models/cons-port/01-two-stages-two-orders.ipynb",
-    "sha256": "83ada19d859df25a17e203f938982517afd8263aadc9741dd2c659692c7d270d",
+    "sha256": "dbd11a94be2d2a7a5cdf8b05ff7f3351d0345945d24c855a9b54df636ce3398e",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -105,7 +105,7 @@
   },
   "models/cons-port/02-a-life-cycle-built-backwards": {
     "path": "tutorials/models/cons-port/02-a-life-cycle-built-backwards.ipynb",
-    "sha256": "722084f2dc7d779f33ff2a5d9264277205f6d3e2c0abf5cea1bed9b3d2c8404e",
+    "sha256": "054e0971d79e02ef88be39875986a4fe45b575a7e676787552231b9608ad2b52",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -126,7 +126,7 @@
   },
   "models/cons-port/03-solving-the-two-orders": {
     "path": "tutorials/models/cons-port/03-solving-the-two-orders.ipynb",
-    "sha256": "9fcfb8547c074a04035053d294dff8094c014700b7a2d49f0816ac6df9cf60eb",
+    "sha256": "80610916ebfb97de371c83fb1ce15feb02c480408f4eea757d7acfd783c54ffc",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -152,7 +152,7 @@
   },
   "topics/branching": {
     "path": "tutorials/topics/branching.ipynb",
-    "sha256": "46282eb1ebf7ddf081fd29ee21621a1799af6e265e810c5d2d6fe9239d48b402",
+    "sha256": "34eb6cf536dd7ce57c635546863db1eec1ef37f3335ea89e675d62eee853121f",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -178,7 +178,7 @@
   },
   "topics/expectations": {
     "path": "tutorials/topics/expectations.ipynb",
-    "sha256": "928e504f5bdb73b71028db0e133decd2d3d16a425aa99f64262720cd49ff7c9b",
+    "sha256": "688945d5daecc41c513cede1c83ce0c9a76eec9dd173891b6bd38c2767f52203",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -189,7 +189,7 @@
   },
   "topics/kernels": {
     "path": "tutorials/topics/kernels.ipynb",
-    "sha256": "c82fc717e90d1cd52c3183b2709f65fa4e22cd402fb96702f0bc86d2dbe92c04",
+    "sha256": "54cee13b87f33d57d60803b5922b79531d7feeb3541ad8719880041a41bdb35f",
     "status": "completed",
     "failures": [],
     "inputs": {
@@ -200,7 +200,7 @@
   },
   "topics/the-native-mathematics": {
     "path": "tutorials/topics/the-native-mathematics.ipynb",
-    "sha256": "c8b89b016894b72d22ff51c766c135947b88fbe3f28467eb4b293a4bc3a78b0c",
+    "sha256": "8daae6e892df83608a8a14deb740c6ee702c52d73835f96ee39030e84ee17c14",
     "status": "completed",
     "failures": [],
     "inputs": {

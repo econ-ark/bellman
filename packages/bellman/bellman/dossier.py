@@ -481,7 +481,9 @@ def period_lines(period_file):
     period file is read by `read_yaml_mapping` and its stage keys by
     `template_keys`, as the factory reads a period template; a record is
     written for each key from its stage file, which `_period_stages` reads,
-    and `elaborate_trellis` elaborates a trellis of that one period.
+    and `elaborate_trellis` elaborates a trellis of that one period. The
+    check reads the stage files and the joins of the period, and no methods
+    file.
 
     See `docs/Bellman-Sym/API/index.md` for the
     stage's queries."""
