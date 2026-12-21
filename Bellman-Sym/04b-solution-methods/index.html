@@ -1629,23 +1629,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3 Eligibility">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#31-the-alternatives-of-a-stage" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3.1 The alternatives of a stage
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
         <li class="md-nav__item">
@@ -8235,23 +8218,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3 Eligibility">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#31-the-alternatives-of-a-stage" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3.1 The alternatives of a stage
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
         <li class="md-nav__item">
@@ -8543,53 +8509,6 @@
 </table>
 <p>The stage file of the application declares only the abstract problem, the Bellman statement in its maximization form, and each methods file names its method and declares every further equation and condition that the method requires. The Euler equation therefore stands in <code>methods.euler_root.bl</code>, and marginal utility and the two derivative lines stand in both <code>methods.euler_root.bl</code> and <code>methods.egm.bl</code>, in the same words. One methods file is bound for a builder's method, so each methodized stage holds one copy of these lines. The package reads such a line in either file: a stage file that states a derivative line or an Euler equation itself is read in the same way.</p>
 <p>A stage's folder may hold several methods files, each with the equations of one method, and a recipe names the file that an occurrence of the stage takes (<a href="../04-methodization/">Methodization</a> §6). One stage solved under two of its eligible methods tests the declared equations against each other, since both results approach the same solution as the numerical resources grow.</p>
-<h3 id="31-the-alternatives-of-a-stage">3.1 The alternatives of a stage<a class="headerlink" href="#31-the-alternatives-of-a-stage" title="Permanent link">&para;</a></h3>
-<p>The methods files beside a stage file are the <strong>alternatives</strong> of the stage. A methods file belongs to the stage when it stands in the folder of the stage file and its first line names the stage, as <code>@methods: natural</code> does. The function <code>alternatives</code> reads the stage file and those files, and lists each solution method with the file that names it, the task at which the file names it, and whether the stage is eligible for the method. No list of the alternatives is written anywhere: each methods file already says which stage it adds to and which method it names.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">bellman.stage</span><span class="w"> </span><span class="kn">import</span> <span class="n">alternatives</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">listed</span> <span class="o">=</span> <span class="n">alternatives</span><span class="p">(</span><span class="s2">"applications/buffer-stock/declaration/stages/natural/natural.bl"</span><span class="p">)</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">listed</span><span class="p">)</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">listed</span><span class="o">.</span><span class="n">eligible</span><span class="p">)</span>
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Stage natural: alternatives by method
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>!valuemax               no file                eligible      the stage file declares the maximization at `policy.optimality`
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>!argmax      at policy  methods.argmax.bl      eligible      the stage file declares the maximization at `policy.optimality`
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>!euler_root  at policy  methods.euler_root.bl  eligible      methods.euler_root.bl writes 1 line of the method in the block `policy`; the derivative lines stand at `cntn_to_dcsn.marginal`, `dcsn_to_arvl.marginal`
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>!egm         at policy  methods.egm.bl         eligible      methods.egm.bl writes 3 lines of the method in the block `policy`; the derivative lines stand at `cntn_to_dcsn.marginal`, `dcsn_to_arvl.marginal`
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>!explicit               no file                not eligible  no methods file beside the stage file names the method
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>('!valuemax', '!argmax', '!euler_root', '!egm')
-</code></pre></div>
-<p><code>listed["!egm"].files</code> holds the files that are bound for that method, and <code>listed.additions</code> the methods files of the folder that name no solution method, such as a file of handler entries. The folder of the stage <code>natural</code> holds none, so the listing prints no line for them. An alternative is judged on the stage file and its own file alone.</p>
-<p>The test is of the lines that the files write, since an entry binds without the equations of its method: <code>policy.method : !egm</code> binds with none of the three lines of §2.3, and <code>policy.method : !euler_root</code> binds with no Euler equation. The function binds nothing and refuses no file.</p>
-<p><strong>Table: the lines that make a stage eligible.</strong> A row is one method or one pair of methods.</p>
-<table>
-<thead>
-<tr>
-<th>Method</th>
-<th>The stage is eligible where</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>!valuemax</code>, <code>!argmax</code></td>
-<td>A file declares a maximization, <code>c = argmax_{…}(…)</code></td>
-</tr>
-<tr>
-<td><code>!euler_root</code></td>
-<td>The block of the method holds lines, or the stage file writes the Euler equation, and a file holds a derivative line</td>
-</tr>
-<tr>
-<td><code>!egm</code></td>
-<td>The block of the method holds lines, or the stage file writes the inverted Euler equation, a line <code>c[&gt;] = …</code> that reads a derivative of a value, and a file holds a derivative line</td>
-</tr>
-<tr>
-<td><code>!explicit</code></td>
-<td>The block of the method holds lines</td>
-</tr>
-</tbody>
-</table>
-<p>The test is of the presence of the lines, not of their content: it does not derive the Euler equation from the declared maximization. It reads the files of one stage. The derivative that an Euler equation reads is the derivative of the continuation value, and the stage's own derivative lines state it where the stage is joined to itself, as the buffer-stock stage is. In a period of several stages the stage that follows states it, and the function does not follow the join.</p>
 <h2 id="4-the-condition-of-the-two-methods-that-work-from-the-euler-equation">4 The condition of the two methods that work from the Euler equation<a class="headerlink" href="#4-the-condition-of-the-two-methods-that-work-from-the-euler-equation" title="Permanent link">&para;</a></h2>
 <p>The equations of <code>!euler_root</code> and of <code>!egm</code> give the solution of the declared problem only under a condition, which the package names <code>euler-eligibility</code>:</p>
 <blockquote>
@@ -8637,7 +8556,7 @@
 <li><strong>Admission.</strong> A method typed at a task that its row does not admit is refused (<a href="../04-methodization/">Methodization</a> §2). <code>!valuemax</code> stands at a whole builder, so an entry that types it at the Evaluation that closes a builder is refused.</li>
 <li><strong>A block of formulas under an Euler-based method.</strong> A block that defines every output by an expression and reads no value input is refused under <code>!egm</code> or <code>!euler_root</code>, and the refusal names <code>!explicit</code>.</li>
 <li><strong>The condition.</strong> <code>euler-eligibility</code> is listed and checked by nothing.</li>
-<li><strong>Eligibility.</strong> <code>alternatives</code> reports the methods for which a stage is eligible (§3.1), and no binding refuses an entry whose method's equations are not declared.</li>
+<li><strong>Eligibility.</strong> An entry <code>!egm</code> or <code>!euler_root</code> binds whether or not the equations of its method are declared. An entry <code>!explicit</code> is refused where no methods file writes the lines of its block (<a href="../reference/refusals/#explicit-solution"><code>explicit-solution</code></a>).</li>
 <li><strong>No solution.</strong> The package solves nothing. A handler computes a builder under its method (<a href="../04a-handlers/">Handlers</a>).</li>
 </ul>
 

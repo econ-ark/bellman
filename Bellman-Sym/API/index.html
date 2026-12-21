@@ -8336,15 +8336,8 @@
 <td><a id="bellman-stage-admitted-methods"></a><code>bellman.stage.admitted_methods(stage, address)</code></td>
 <td>The method words of the catalogue, in its order, that a typing entry may name at the task <code>address</code>, each spelled as a <code>.bl</code> entry writes it, <code>!gauss_hermite</code> for the catalogue's <code>gauss-hermite</code>: each method whose row admits the kind of the task, save a function representation at a line not marked <code>!node</code> or at a correspondence; none at the derivative operator.</td>
 <td><code>tuple</code></td>
-<td><code>admitted_methods(elaborate_stage(record), "arvl_to_dcsn")</code>: <code>('!egm', '!valuemax', '!euler_root', '!explicit', '!deterministic', '!histo…</code></td>
+<td><code>admitted_methods(elaborate_stage(record), "arvl_to_dcsn")</code>: <code>('!egm', '!valuemax', '!euler_root', '!explicit', '!deterministic', '!trans…</code></td>
 <td><code>stage/places.py</code>, <code>admitted_methods</code></td>
-</tr>
-<tr>
-<td><a id="bellman-stage-alternatives"></a><code>bellman.stage.alternatives(path)</code></td>
-<td>The alternatives of the stage whose stage file stands at <code>path</code>, an <code>Alternatives</code>: for each solution method of <code>SOLUTION_METHODS</code>, the methods files beside the stage file that name it, each with the task at which it names the method and with the answer whether the stage file with that file declares the equations that the method requires; and the methods files there that name no solution method.</td>
-<td><code>Alternatives</code></td>
-<td><code>alternatives("applications/buffer-stock/declaration/stages/natural/natural.bl")</code>: <code>Alternatives('natural', eligible=('!valuemax', '!argmax', '!euler_root', '!…</code></td>
-<td><code>factory/alternatives.py</code>, <code>alternatives</code></td>
 </tr>
 <tr>
 <td><a id="bellman-stage-typing-entries"></a><code>bellman.stage.typing_entries(text)</code></td>
@@ -8635,77 +8628,77 @@
 </tr>
 <tr>
 <td><a id="bellman-trellis-elaborate-trellis"></a><code>bellman.trellis.elaborate_trellis(syntactic)</code></td>
-<td>The elaborated trellis of a syntactic trellis, no calibration and no settings bound.</td>
+<td>The elaborated trellis of a syntactic trellis: a <code>Stage</code> at each key, holding the level <code>declared</code>, and the connections selected.</td>
 <td><code>dict</code></td>
 <td><code>elaborate_trellis(syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
 <td><code>factory/trellis.py</code>, <code>elaborate_trellis</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-accrete"></a><code>bellman.trellis.accrete(trellis, period)</code></td>
-<td>The trellis with <code>period</code> appended at the end of <code>periods</code>, the period earlier in time, and <code>inter_connector</code>, the mapping from its continuation variables to the arrival variables of the period appended before it, written at <code>inter_connectors[len(periods) - 2]</code>, the entry that joins the appended period to the one before it, <code>{}</code> when none is given.</td>
+<td>The trellis with a copy of <code>period</code> appended at the end of <code>periods</code>, the period earlier in time, and <code>inter_connector</code> written at <code>inter_connectors[len(periods) - 2]</code>, <code>{}</code> when none is given.</td>
 <td><code>dict</code></td>
-<td><code>accrete({"periods": [], "inter_connectors": []}, periods[0])</code>: <code>{'periods': [{'connectors': [{'w': 'm'}], 'stages': {'port': ElaboratedStag…</code></td>
+<td><code>accrete({"periods": [], "inter_connectors": []}, periods[0])</code>: <code>{'periods': [{'connectors': [{'w': 'm'}], 'stages': {'port': Stage('port', …</code></td>
 <td><code>factory/trellis.py</code>, <code>accrete</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-changed-positions"></a><code>bellman.trellis.changed_positions(before, after)</code></td>
-<td>The positions <code>(h, key)</code> whose stage occurrence in <code>after</code> is a new version of the one in <code>before</code>, or stands at a position <code>before</code> lacks.</td>
+<td>The list of positions <code>(h, key)</code> of <code>after</code> at which the two trellises differ: those that <code>before</code> lacks, and those whose latest level differs from the latest level in <code>before</code> in its provenance or in its written bindings.</td>
 <td><code>list</code></td>
 <td><code>changed_positions(elaborated, calibrate_trellis(elaborated, syntactic))</code>: <code>[(0, 'port'), (0, 'cons'), (0, 'disc'), (1, 'port'), (1, 'cons'), (1, 'disc…</code></td>
 <td><code>factory/trellis.py</code>, <code>changed_positions</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-calibrate-trellis"></a><code>bellman.trellis.calibrate_trellis(elaborated, syntactic)</code></td>
-<td>A new elaborated trellis, each stage occurrence calibrated with <code>syntactic["periods"][h]["stages"][key]["calibration"]</code>, the one value its period supplies standing for each parameter its stage shares with another stage of the period (<code>period_calibrations</code>), where that mapping differs, in the parameters the stage occurrence declares, from the calibration it holds, and copied otherwise.</td>
+<td>A new trellis with each record's parameters bound on its declared <code>Stage</code>.</td>
 <td><code>dict</code></td>
 <td><code>calibrate_trellis(elaborated, syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
 <td><code>factory/trellis.py</code>, <code>calibrate_trellis</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-methodize-trellis"></a><code>bellman.trellis.methodize_trellis(elaborated, syntactic)</code></td>
-<td>A new elaborated trellis, each stage occurrence holding the additions its record names under <code>methods</code>, which were read with its text when it was constructed (<code>elaborate_trellis</code>), so that the verb binds nothing and copies each position once; a record whose additions differ from those the occurrence holds is refused under <code>record-shape</code>, since a changed selection is constructed again by <code>elaborate_trellis(syntactic, elaborated)</code> before it is bound.</td>
+<td>A new trellis with the methods of each record bound on its parameterized <code>Stage</code>.</td>
 <td><code>dict</code></td>
 <td><code>methodize_trellis(calibrate_trellis(elaborated, syntactic), syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
 <td><code>factory/trellis.py</code>, <code>methodize_trellis</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-configure-trellis"></a><code>bellman.trellis.configure_trellis(elaborated, syntactic)</code></td>
-<td>A new elaborated trellis, each stage occurrence configured with the <code>settings</code> mapping at its key, the one value its period supplies standing for each setting its stage shares with another stage of the period (<code>period_settings</code>), where that mapping differs from the settings it holds, and copied otherwise.</td>
+<td>A new trellis with each record's settings bound on its methodized <code>Stage</code>.</td>
 <td><code>dict</code></td>
 <td><code>configure_trellis(methodize_trellis(calibrate_trellis(elaborated, syntactic), syntactic), syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
 <td><code>factory/trellis.py</code>, <code>configure_trellis</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-specify-trellis"></a><code>bellman.trellis.specify_trellis(syntactic)</code></td>
-<td>The specified trellis of a syntactic trellis: the trellis that <code>elaborate_trellis(syntactic, previous)</code> and the trellis verbs of <code>kinds</code> make, the verbs applied in the order calibrate, methodize, configure whatever order <code>kinds</code> writes, all three by default.</td>
+<td>The specified trellis of a syntactic trellis: the trellis that <code>elaborate_trellis(syntactic, previous)</code> and the trellis verbs of <code>kinds</code> make, <code>kinds</code> an initial segment of the kinds, all three by default.</td>
 <td><code>dict</code></td>
 <td><code>specify_trellis(syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
 <td><code>factory/trellis.py</code>, <code>specify_trellis</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-supply-trellis"></a><code>bellman.trellis.supply_trellis(trellis)</code></td>
-<td>The trellis with the objects of the mapping <code>objects</code> attached to private occurrences.</td>
+<td>The trellis with the objects of the mapping <code>objects</code> attached to a private copy of the latest level of each <code>Stage</code> named.</td>
 <td><code>dict</code></td>
 <td><code>supply_trellis(model, {(0, "cons", cons.cntn["V"].func): abs})</code>: <code>{'registry': {}, 'provenance': {'recipe': {'path': 'applications/cons-port/…</code></td>
 <td><code>factory/trellis.py</code>, <code>supply_trellis</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-discard-trellis"></a><code>bellman.trellis.discard_trellis(trellis)</code></td>
-<td>The trellis with the objects that <code>keys</code> name discarded on private occurrences, each key <code>(period, stage key, reading)</code> as <code>supply_trellis</code> takes it.</td>
+<td>The trellis with the objects that <code>keys</code> name discarded on a private copy of the latest level of each <code>Stage</code> named.</td>
 <td><code>dict</code></td>
 <td><code>discard_trellis(with_results, (0, "cons", cons.cntn["V"].func))</code>: <code>{'registry': {}, 'provenance': {'recipe': {'path': 'applications/cons-port/…</code></td>
 <td><code>factory/trellis.py</code>, <code>discard_trellis</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-respecify-trellis"></a><code>bellman.trellis.respecify_trellis(specified, before, syntactic)</code></td>
-<td>The trellis <code>specify_trellis(syntactic, None, kinds)</code> answers, made from the trellis <code>specified</code> by binding again the positions whose record changed alone.</td>
+<td>The trellis that <code>specify_trellis(syntactic, kinds=kinds)</code> returns, made from <code>specified</code> by making anew the stage occurrences whose records changed.</td>
 <td><code>dict</code></td>
 <td><code>respecify_trellis(specify_trellis(syntactic), syntactic, syntactic)</code>: <code>{'provenance': {'trellis': {'path': 'applications/cons-port/declaration/tre…</code></td>
 <td><code>factory/trellis.py</code>, <code>respecify_trellis</code></td>
 </tr>
 <tr>
 <td><a id="bellman-trellis-assemble-trellis"></a><code>bellman.trellis.assemble_trellis(directory, recipe)</code></td>
-<td>The specified trellis of a registry and a recipe, <code>specify_trellis(load_recipe(directory, recipe, **fills))</code>: the trellis the calls <code>load_recipe</code>, <code>elaborate_trellis</code>, <code>calibrate_trellis</code>, <code>methodize_trellis</code>, <code>configure_trellis</code> make, in that order, each stage occurrence copied once.</td>
+<td>The specified trellis of a registry and a recipe, <code>specify_trellis(load_recipe(directory, recipe, **fills))</code>: the trellis the calls <code>load_recipe</code>, <code>elaborate_trellis</code>, <code>calibrate_trellis</code>, <code>methodize_trellis</code>, <code>configure_trellis</code> make, in that order: a <code>Stage</code> with its four levels at each key.</td>
 <td><code>dict</code></td>
 <td><code>assemble_trellis("applications/durables/declaration", "spec.two-stages.yml")</code>: <code>{'registry': {}, 'provenance': {'recipe': {'path': 'applications/durables/d…</code></td>
 <td><code>factory/trellis.py</code>, <code>assemble_trellis</code></td>
@@ -8819,7 +8812,7 @@
 <td><a id="bellman-trellis-wire-counts"></a><code>bellman.trellis.wire_counts(collection)</code></td>
 <td>The wires of each builders graph of the view <code>collection</code>, <code>backward</code> and <code>forward</code>, as distinct wire identities: the distinct ports the graph's edges leave from, so that a wire two boxes read counts once, 20 for <code>cons.bl</code> over the two graphs; a refused graph counts none.</td>
 <td><code>dict</code></td>
-<td><code>wire_counts(to_model_explorer(elaborated))</code>: <code>{'backward': 133, 'forward': 31}</code></td>
+<td><code>wire_counts(to_model_explorer(elaborated))</code>: <code>{'backward': 127, 'forward': 31}</code></td>
 <td><code>factory/model_explorer.py</code>, <code>wire_counts</code></td>
 </tr>
 <tr>

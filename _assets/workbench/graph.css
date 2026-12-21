@@ -3262,6 +3262,11 @@ span.bl-class-field {
   line-height: 20px;
   white-space: nowrap;
 }
+/* A table whose graph names no handler has no column `Handler`: two
+   columns, so that each line of cells starts under `Task`. */
+.bl-legend-places.bl-two-columns {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
 .bl-legend-places-head {
   display: flex;
   align-items: center;
@@ -3279,6 +3284,11 @@ span.bl-class-field {
 .bl-legend-handler .bl-named-at-word,
 .bl-legend-handler .bl-none-named {
   line-height: 20px;
+}
+/* The settings that a handler's arguments read stand 12 px after the
+   arguments, 4 px apart. */
+.bl-legend-handler .bl-handler + .bl-setting {
+  margin-left: 12px;
 }
 /* The entry `Handler's boxes`: a cover line of 12 px, 3 px before the
    swatch of a primitive operator, on one ground 20 px wide; its words in
@@ -3676,6 +3686,12 @@ details[open] > .bl-fold-summary > .bl-closed-twistie {
 .bl-handler-function {
   font: var(--bl-t-code-small-name);
   color: var(--bl-ink-1);
+}
+/* The arguments of a handler in parentheses, as the methods file writes
+   them after the program: 4 px after the program, in ink-2. */
+.bl-handler-arguments {
+  margin-left: 4px;
+  color: var(--bl-ink-2);
 }
 /* The entries of a place, in the popover and in Details: the place's name
    in Code name and ink-1, a link without an underline at rest; then rows

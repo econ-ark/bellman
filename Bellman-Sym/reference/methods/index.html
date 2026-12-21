@@ -3004,10 +3004,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#217-histogram" class="md-nav__link">
+  <a href="#217-transition-matrix" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.17 !histogram
+        2.17 !transition-matrix
       
     </span>
   </a>
@@ -8585,10 +8585,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#217-histogram" class="md-nav__link">
+  <a href="#217-transition-matrix" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.17 !histogram
+        2.17 !transition-matrix
       
     </span>
   </a>
@@ -8906,7 +8906,7 @@
 </tr>
 <tr>
 <td>a whole builder</td>
-<td><a href="#egm"><code>!egm</code></a>, <a href="#valuemax"><code>!valuemax</code></a>, <a href="#euler-root"><code>!euler-root</code></a>, <a href="#explicit"><code>!explicit</code></a>, <a href="#deterministic"><code>!deterministic</code></a>, <a href="#histogram"><code>!histogram</code></a>, <a href="#identity"><code>!identity</code></a>, <a href="#monte-carlo"><code>!monte-carlo</code></a>, <a href="#argmax"><code>!argmax</code></a></td>
+<td><a href="#egm"><code>!egm</code></a>, <a href="#valuemax"><code>!valuemax</code></a>, <a href="#euler-root"><code>!euler-root</code></a>, <a href="#explicit"><code>!explicit</code></a>, <a href="#deterministic"><code>!deterministic</code></a>, <a href="#transition-matrix"><code>!transition-matrix</code></a>, <a href="#identity"><code>!identity</code></a>, <a href="#monte-carlo"><code>!monte-carlo</code></a>, <a href="#argmax"><code>!argmax</code></a></td>
 </tr>
 </tbody>
 </table>
@@ -9216,21 +9216,21 @@
 </code></pre></div>
 <p>The measure of the arrival states is pushed forward through the law of motion to the decision states.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at a whole builder. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; related entries <a href="#histogram"><code>!histogram</code></a> and <a href="#monte-carlo"><code>!monte-carlo</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 572; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"deterministic"</code>.</p>
-<p><a id="histogram"></a></p>
-<h3 id="217-histogram">2.17 <code>!histogram</code><a class="headerlink" href="#217-histogram" title="Permanent link">&para;</a></h3>
-<p>The method represents a measure by its masses on a grid of the states of the forward builder's output perch.</p>
-<p><strong>Declaration.</strong> <code>&lt;task&gt;.method : !histogram</code>, at a whole builder.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; related entries <a href="#transition-matrix"><code>!transition-matrix</code></a> and <a href="#monte-carlo"><code>!monte-carlo</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 572; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"deterministic"</code>.</p>
+<p><a id="transition-matrix"></a></p>
+<h3 id="217-transition-matrix">2.17 <code>!transition-matrix</code><a class="headerlink" href="#217-transition-matrix" title="Permanent link">&para;</a></h3>
+<p><a id="histogram"></a>The method pushes a measure forward through a forward builder by a transition matrix, the discretization of the builder's law of motion on a grid of the states of its output perch.</p>
+<p><strong>Declaration.</strong> <code>&lt;task&gt;.method : !transition_matrix</code>, at a whole builder.</p>
 <p><strong>Type parameters.</strong> <code>X</code> is inferred from the attachment site. It is the set of states on which the method's grid lies; the task and the method's row determine it. A type parameter is no source keyword.</p>
 <p><strong>Arguments.</strong> No registered arguments; unlisted keywords are retained for the numerical handler.</p>
-<p><strong>Compatibility.</strong> Its grid lies on the states of the perch at which the function the task holds stands; the grid constructors its task admits are <a href="#cartesian"><code>!Cartesian</code></a>, <a href="#points"><code>!Points</code></a> and <a href="#fibred"><code>!Fibred</code></a>. The method stands at a builder; its grid lies on the states of the builder's output perch, or takes the default product over them.</p>
+<p><strong>Compatibility.</strong> Its grid lies on the states of the perch at which the function the task holds stands; the grid constructors its task admits are <a href="#cartesian"><code>!Cartesian</code></a>, <a href="#points"><code>!Points</code></a> and <a href="#fibred"><code>!Fibred</code></a>. The method is written at a forward builder, and the package admits the word at every builder. Its grid lies on the states of the builder's output perch, written by the builder's grid entry or taken as the default product over those states. A methods file may still write the former name <code>!histogram</code>, which reads this row; its binding then warns and names <code>!transition_matrix</code>.</p>
 <p><strong>Example.</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>arvl_to_dcsn.method : !histogram
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>arvl_to_dcsn.method : !transition_matrix
 <a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>arvl_to_dcsn.grid : !Cartesian(m=(m_min, m_max, n_m))
 </code></pre></div>
-<p>The measure of the decision states is kept as masses on <code>n_m</code> evenly spaced points from <code>m_min</code> to <code>m_max</code>.</p>
+<p>The measure of the arrival states is pushed forward to the decision states by a transition matrix on <code>n_m</code> evenly spaced points from <code>m_min</code> to <code>m_max</code>.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at a whole builder. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#5-the-grid-as-the-discretized-domain">formal definition</a>; related entries <a href="#deterministic"><code>!deterministic</code></a> and <a href="#monte-carlo"><code>!monte-carlo</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 592; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"histogram"</code>.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#5-the-grid-as-the-discretized-domain">formal definition</a>; related entries <a href="#deterministic"><code>!deterministic</code></a> and <a href="#monte-carlo"><code>!monte-carlo</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 592; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"transition-matrix"</code>.</p>
 <p><a id="identity"></a></p>
 <h3 id="218-identity">2.18 <code>!identity</code><a class="headerlink" href="#218-identity" title="Permanent link">&para;</a></h3>
 <p>The method <code>!identity</code> computes a forward measure and names no further numerical rule; the word is distinct from the identity label of an unassigned component.</p>
@@ -9243,7 +9243,7 @@
 </code></pre></div>
 <p>The forward builder's measure is computed by the method <code>!identity</code>.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at a whole builder. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; related entries <a href="#deterministic"><code>!deterministic</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 620; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"identity"</code>.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; related entries <a href="#deterministic"><code>!deterministic</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 625; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"identity"</code>.</p>
 <p><a id="monte-carlo"></a></p>
 <h3 id="219-monte-carlo">2.19 <code>!monte-carlo</code><a class="headerlink" href="#219-monte-carlo" title="Permanent link">&para;</a></h3>
 <p>In the Monte Carlo method, random draws approximate an expectation, or simulate the forward outcomes of a builder.</p>
@@ -9264,7 +9264,7 @@
 <tr>
 <td><code>n_paths</code></td>
 <td>positive integer</td>
-<td>Required: an entry that leaves it out is refused.</td>
+<td>Optional: when it is left out, the numerical handler chooses.</td>
 <td>none</td>
 <td>The number of simulated draws or paths.</td>
 </tr>
@@ -9278,13 +9278,13 @@
 </tbody>
 </table>
 <p>A keyword the record does not list is retained for the numerical handler.</p>
-<p><strong>Compatibility.</strong> It reads no grid. The method stands at a builder or an expectation and takes no grid. It requires <code>n_paths</code>; the values of its keywords are checked at settingization.</p>
+<p><strong>Compatibility.</strong> It reads no grid. The method stands at a builder or an expectation and takes no grid. An entry may write the word alone, and the numerical handler then chooses the number of paths. An entry may also name the settings of the number of paths and of the seed, <code>dcsn_to_cntn.method : !monte_carlo(n_paths=n_sim, seed=sim_seed)</code>; the values of its keywords are checked at settingization.</p>
 <p><strong>Example.</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>dcsn_to_cntn.method : !monte_carlo(n_paths=n_paths)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>dcsn_to_cntn.method : !monte_carlo
 </code></pre></div>
-<p>The forward builder's measure is simulated by <code>n_paths</code> random paths.</p>
+<p>The forward builder's measure is simulated by random paths.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at a whole builder and an occurrence of the operator <code>E</code>. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#primitive-operators">E.3 §4 Constituent operations</a>; related entries <a href="#deterministic"><code>!deterministic</code></a> and <a href="#gauss-hermite"><code>!gauss-hermite</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 640; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"monte-carlo"</code>.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#primitive-operators">E.3 §4 Constituent operations</a>; related entries <a href="#deterministic"><code>!deterministic</code></a>, <a href="#transition-matrix"><code>!transition-matrix</code></a> and <a href="#gauss-hermite"><code>!gauss-hermite</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 645; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"monte-carlo"</code>.</p>
 <p><a id="argmax"></a></p>
 <h3 id="220-argmax">2.20 <code>!argmax</code><a class="headerlink" href="#220-argmax" title="Permanent link">&para;</a></h3>
 <p><a id="max"></a><a id="discrete-choice"></a>The policy is the maximizing control of the declared objective, a choice among a finite set of alternatives included. The method names no search rule.</p>
@@ -9297,7 +9297,7 @@
 </code></pre></div>
 <p>The policy is the maximizing control the handler selects.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at a whole builder and an occurrence of the operator <code>argmax</code>. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#primitive-operators">E.3 §4 Constituent operations</a>; related entries <a href="#golden-section"><code>!golden_section</code></a> and <a href="#valuemax"><code>!valuemax</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 676; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"argmax"</code>.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#primitive-operators">E.3 §4 Constituent operations</a>; related entries <a href="#golden-section"><code>!golden_section</code></a> and <a href="#valuemax"><code>!valuemax</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 681; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"argmax"</code>.</p>
 <p><a id="golden-section"></a></p>
 <h3 id="221-golden_section">2.21 <code>!golden_section</code><a class="headerlink" href="#221-golden_section" title="Permanent link">&para;</a></h3>
 <p>The method is golden-section search for a scalar maximum on an interval.</p>
@@ -9331,7 +9331,7 @@
 </code></pre></div>
 <p>The maximization over the control narrows its interval by <code>n_sections</code> golden-section steps.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at an occurrence of the operator <code>argmax</code>. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#primitive-operators">E.3 §4 Constituent operations</a>; related entries <a href="#scipy-bounded"><code>!scipy-bounded</code></a> and <a href="#argmax"><code>!argmax</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 697; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"golden_section"</code>.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#primitive-operators">E.3 §4 Constituent operations</a>; related entries <a href="#scipy-bounded"><code>!scipy-bounded</code></a> and <a href="#argmax"><code>!argmax</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 702; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"golden_section"</code>.</p>
 <p><a id="scipy-bounded"></a></p>
 <h3 id="222-scipy-bounded">2.22 <code>!scipy-bounded</code><a class="headerlink" href="#222-scipy-bounded" title="Permanent link">&para;</a></h3>
 <p>The method is a bounded scalar search for a maximum within finite bounds, as SciPy's bounded <code>minimize_scalar</code> performs it.</p>
@@ -9344,7 +9344,7 @@
 </code></pre></div>
 <p>The maximization over the control is a bounded scalar search between the bounds of its feasible set.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at an occurrence of the operator <code>argmax</code>. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#primitive-operators">E.3 §4 Constituent operations</a>; related entries <a href="#golden-section"><code>!golden_section</code></a> and <a href="#argmax"><code>!argmax</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 723; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"scipy-bounded"</code>.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#primitive-operators">E.3 §4 Constituent operations</a>; related entries <a href="#golden-section"><code>!golden_section</code></a> and <a href="#argmax"><code>!argmax</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 728; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"scipy-bounded"</code>.</p>
 <p><a id="root-find"></a></p>
 <h3 id="223-root-find">2.23 <code>!root-find</code><a class="headerlink" href="#223-root-find" title="Permanent link">&para;</a></h3>
 <p>The method finds a root of the residual equations a <code>solve</code> or a first-order condition writes, at each point of a grid of the output perch's states, and names no particular algorithm.</p>
@@ -9357,7 +9357,7 @@
 </code></pre></div>
 <p>The residual equations of the policy's <code>solve</code> are solved by a root finder at each point of the default grid.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at an occurrence of the operator <code>solve</code> and an occurrence of the operator <code>argmax</code>. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#implicit-and-auxiliary-operators">E.3 §7 Implicit and auxiliary operations</a>; related entries <a href="#newton"><code>!newton</code></a> and <a href="#euler-root"><code>!euler-root</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 744; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"root-find"</code>.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#implicit-and-auxiliary-operators">E.3 §7 Implicit and auxiliary operations</a>; related entries <a href="#newton"><code>!newton</code></a> and <a href="#euler-root"><code>!euler-root</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 749; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"root-find"</code>.</p>
 <p><a id="newton"></a></p>
 <h3 id="224-newton">2.24 <code>!newton</code><a class="headerlink" href="#224-newton" title="Permanent link">&para;</a></h3>
 <p>In Newton's method, the residual equations of a <code>solve</code> are solved by successive local linear approximations.</p>
@@ -9370,7 +9370,7 @@
 </code></pre></div>
 <p>The residual equations of the policy's <code>solve</code> are solved by Newton's method.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at an occurrence of the operator <code>solve</code>. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#implicit-and-auxiliary-operators">E.3 §7 Implicit and auxiliary operations</a>; related entries <a href="#root-find"><code>!root-find</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 769; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"newton"</code>.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#implicit-and-auxiliary-operators">E.3 §7 Implicit and auxiliary operations</a>; related entries <a href="#root-find"><code>!root-find</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 774; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"newton"</code>.</p>
 <p><a id="analytic-inverse"></a></p>
 <h3 id="225-analytic-inverse">2.25 <code>!analytic-inverse</code><a class="headerlink" href="#225-analytic-inverse" title="Permanent link">&para;</a></h3>
 <p>The method uses an analytic inverse to solve a defining equation at a <code>!node</code> line, a declared function or a <code>solve</code>.</p>
@@ -9383,7 +9383,7 @@
 </code></pre></div>
 <p>The inverse of the marginal utility, declared as <code>Inv(𝑑𝑢)</code>, is evaluated by its analytic inverse.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at a line marked <code>!node</code>, a defined function and an occurrence of the operator <code>solve</code>. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#implicit-and-auxiliary-operators">E.3 §7 Implicit and auxiliary operations</a>; related entries <a href="#newton"><code>!newton</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 787; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"analytic-inverse"</code>.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#implicit-and-auxiliary-operators">E.3 §7 Implicit and auxiliary operations</a>; related entries <a href="#newton"><code>!newton</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 792; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"analytic-inverse"</code>.</p>
 <p><a id="fues"></a></p>
 <h3 id="226-fues">2.26 <code>!FUES</code><a class="headerlink" href="#226-fues" title="Permanent link">&para;</a></h3>
 <p>In the fast upper-envelope scan, competing policy candidates are scanned to construct their upper value envelope.</p>
@@ -9396,7 +9396,7 @@
 </code></pre></div>
 <p>The upper envelope of the policy's candidates is constructed by the fast upper-envelope scan.</p>
 <p><strong>Availability.</strong> Admission: a row of the method table, admitted at a line marked <code>!node</code> and an occurrence of the operator <code>upper_env</code>. Numerical implementation: No numerical implementation is identified: the package solves nothing, and the handler a methods file names realizes the method.</p>
-<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#branching-operators">E.3 §6 Branch values and envelopes</a>; related entries <a href="#egm"><code>!egm</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 809; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"FUES"</code>.</p>
+<p><strong>Links.</strong> <a href="../../../bellman-calculus/06-Methods/#4-the-method-as-a-type-over-the-kind-of-operator">formal definition</a>; denotes <a href="../../../bellman-calculus/catalogues/operators/#branching-operators">E.3 §6 Branch values and envelopes</a>; related entries <a href="#egm"><code>!egm</code></a>; source <code>stage/method_rows.py</code>, <code>ROWS_AFTER</code>, line 814; public link unavailable until an exported revision holds the definition; read from <code>stage/method_table.py</code>, <code>METHOD_TYPES</code>, <code>"FUES"</code>.</p>
 <h2 id="3-the-grid">3 The grid<a class="headerlink" href="#3-the-grid" title="Permanent link">&para;</a></h2>
 <p>A method that reads a grid takes it from the grid entry of its task, <code>&lt;task&gt;.grid : !Cartesian(…)</code>, a typing beside the method's. The language admits these grid constructors:</p>
 <table>
@@ -9451,7 +9451,7 @@
 <p><a id="cartesian"></a></p>
 <h3 id="31-cartesian">3.1 <code>!Cartesian</code><a class="headerlink" href="#31-cartesian" title="Permanent link">&para;</a></h3>
 <p>The product of one finite node set per coordinate of the task, holding every combination of the coordinates' nodes.</p>
-<p><strong>Declaration.</strong> <code>&lt;task&gt;.grid : !Cartesian(&lt;coordinate&gt;=&lt;factor form&gt;, …)</code>; at the grid of <a href="#egm"><code>!egm</code></a>, <a href="#valuemax"><code>!valuemax</code></a>, <a href="#euler-root"><code>!euler-root</code></a>, <a href="#linear"><code>!Linear</code></a>, <a href="#pchip"><code>!pchip</code></a>, <a href="#histogram"><code>!histogram</code></a> and <a href="#root-find"><code>!root-find</code></a>, and at a task whose entries name no method word, for its handler. Each factor names a coordinate of the task, a control of the stage for a feasible-control factor or a shock for an expectation factor. The predicate words of <code>require</code> are written last.</p>
+<p><strong>Declaration.</strong> <code>&lt;task&gt;.grid : !Cartesian(&lt;coordinate&gt;=&lt;factor form&gt;, …)</code>; at the grid of <a href="#egm"><code>!egm</code></a>, <a href="#valuemax"><code>!valuemax</code></a>, <a href="#euler-root"><code>!euler-root</code></a>, <a href="#linear"><code>!Linear</code></a>, <a href="#pchip"><code>!pchip</code></a>, <a href="#transition-matrix"><code>!transition-matrix</code></a> and <a href="#root-find"><code>!root-find</code></a>, and at a task whose entries name no method word, for its handler. Each factor names a coordinate of the task, a control of the stage for a feasible-control factor or a shock for an expectation factor. The predicate words of <code>require</code> are written last.</p>
 <p><strong>Type parameters.</strong> <code>X</code> is inferred from the attachment site. It is the domain of the grid, whose coordinates are those of the function the task holds, in their declared order, or the continuation states for !egm. A type parameter is no source keyword.</p>
 <p><strong>Arguments.</strong></p>
 <table>
@@ -9523,7 +9523,7 @@
 <p><a id="points"></a></p>
 <h3 id="32-points">3.2 <code>!Points</code><a class="headerlink" href="#32-points" title="Permanent link">&para;</a></h3>
 <p>The finite support of declared points of the task's domain, each point given in the domain's declared coordinate order; !Points alone is the empty grid.</p>
-<p><strong>Declaration.</strong> <code>&lt;task&gt;.grid : !Points(nodes=&lt;declared points&gt;)</code><br><code>&lt;task&gt;.grid : !Points</code>; at the grid of <a href="#egm"><code>!egm</code></a>, <a href="#valuemax"><code>!valuemax</code></a>, <a href="#euler-root"><code>!euler-root</code></a>, <a href="#linear"><code>!Linear</code></a>, <a href="#pchip"><code>!pchip</code></a>, <a href="#histogram"><code>!histogram</code></a> and <a href="#root-find"><code>!root-find</code></a>, and at a task whose entries name no method word, for its handler. The points lie in the domain of the task, in its declared coordinate order. The predicate words of <code>require</code> are written last.</p>
+<p><strong>Declaration.</strong> <code>&lt;task&gt;.grid : !Points(nodes=&lt;declared points&gt;)</code><br><code>&lt;task&gt;.grid : !Points</code>; at the grid of <a href="#egm"><code>!egm</code></a>, <a href="#valuemax"><code>!valuemax</code></a>, <a href="#euler-root"><code>!euler-root</code></a>, <a href="#linear"><code>!Linear</code></a>, <a href="#pchip"><code>!pchip</code></a>, <a href="#transition-matrix"><code>!transition-matrix</code></a> and <a href="#root-find"><code>!root-find</code></a>, and at a task whose entries name no method word, for its handler. The points lie in the domain of the task, in its declared coordinate order. The predicate words of <code>require</code> are written last.</p>
 <p><strong>Type parameters.</strong> <code>X</code> is inferred from the attachment site. It is the domain of the grid, whose coordinates are those of the function the task holds, in their declared order, or the continuation states for !egm. A type parameter is no source keyword.</p>
 <p><strong>Arguments.</strong></p>
 <table>
@@ -9563,7 +9563,7 @@
 <p><a id="fibred"></a></p>
 <h3 id="33-fibred">3.3 <code>!Fibred</code><a class="headerlink" href="#33-fibred" title="Permanent link">&para;</a></h3>
 <p>Each state of a finite base paired with the finite feasible grid of the control at that state: a grid of feasible pairs of states and controls.</p>
-<p><strong>Declaration.</strong> <code>&lt;task&gt;.grid : !Fibred(base=&lt;!Points or !Cartesian term&gt;, fibre=!Cartesian(&lt;control&gt;=(&lt;feasible set&gt;, &lt;count&gt;), …))</code>; at the grid of <a href="#valuemax"><code>!valuemax</code></a>, <a href="#euler-root"><code>!euler-root</code></a>, <a href="#linear"><code>!Linear</code></a>, <a href="#pchip"><code>!pchip</code></a>, <a href="#histogram"><code>!histogram</code></a> and <a href="#root-find"><code>!root-find</code></a>, and at a task whose entries name no method word, for its handler. The domain of the occurrence is the product of the base's states and the fibre's controls; a task of any other coordinate domain refuses. The predicate words of <code>require</code> are written last.</p>
+<p><strong>Declaration.</strong> <code>&lt;task&gt;.grid : !Fibred(base=&lt;!Points or !Cartesian term&gt;, fibre=!Cartesian(&lt;control&gt;=(&lt;feasible set&gt;, &lt;count&gt;), …))</code>; at the grid of <a href="#valuemax"><code>!valuemax</code></a>, <a href="#euler-root"><code>!euler-root</code></a>, <a href="#linear"><code>!Linear</code></a>, <a href="#pchip"><code>!pchip</code></a>, <a href="#transition-matrix"><code>!transition-matrix</code></a> and <a href="#root-find"><code>!root-find</code></a>, and at a task whose entries name no method word, for its handler. The domain of the occurrence is the product of the base's states and the fibre's controls; a task of any other coordinate domain refuses. The predicate words of <code>require</code> are written last.</p>
 <p><strong>Type parameters.</strong> <code>X</code> is inferred from the attachment site. It is the set of states of the occurrence, on which the base lies. <code>C</code> is inferred from the attachment site. It is the declared set of the fibre's control; the grid lies in the graph of the control's feasible set, a subset of X × C. A type parameter is no source keyword.</p>
 <p><strong>Arguments.</strong></p>
 <table>
