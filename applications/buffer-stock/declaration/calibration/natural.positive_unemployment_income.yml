@@ -3,7 +3,7 @@
 # mass in the permanent shock. The period is a year, and no one dies (ℒ = 1).
 # Each shock is a lognormal that is truncated on both sides, at three standard deviations of its log before
 # truncation, with a standard deviation of its log of 0.1 after truncation and a mean of one. The four numbers of a
-# shock are its location, its scale and its two bounds, as the stage file's TruncatedLogNormal takes them.
+# shock are its location, its scale and its two bounds, as the stage file's truncated lognormal takes them.
 calibration:
   β: 0.96
   ℒ: 1.0

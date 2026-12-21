@@ -38,6 +38,10 @@ The one changelog of the project, published as the Changelog page of the documen
 
 - The public repository `econ-ark/matsya` holds the client `bellman-matsya` 0.13.2, in place of 0.12.2. `python -m pip install --force-reinstall git+https://github.com/econ-ark/matsya.git` updates an installed client and its guide. The entries of 21 October, 8 December and 18 December 2026 state what changed.
 
+### 2026-12-20 — Buffer stock's shock distributions in the ontology's spelling
+
+- The two stage files of `applications/buffer-stock`, `artificial.bl` and `natural.bl`, write the permanent shock as `Truncated(LogNormal(μ_ψ, s_ψ), ψ_min, ψ_max)` and the transitory shock as `Mixture((p_zero, PointMass(ξ_u)), (1 - p_zero, Truncated(LogNormal(μ_ξ, s_θ), ξ_emp_min, ξ_emp_max)))`, the spellings of the working group's ontology of probability distributions, in place of `TruncatedLogNormal(…)` and of a parameter as a component of a mixture. The distributions are the same, and the package reads the former spellings as before. The pages that quote these lines, the homepage's model and the recorded digests of the two files follow.
+
 ### 2026-12-20 — Matsya conversation limits
 
 - Configuration 0.3.43 raises the limits of a question asked in a session. One message may hold 900,000 characters in place of 600,000. One call may use 64,000 output tokens for the reasoning and the answer together, in place of 32,000. All the calls of one turn may use 1,500,000 input tokens and 160,000 output tokens, in place of 600,000 and 60,000. See [Working with Matsya from the command line](matsya/user-guide/02-working-from-the-command-line.md) §1.1.

@@ -31,9 +31,9 @@ p_zero : (0,1)       :: ["probability ℘ of the unemployment event, positive"]
 ξ_emp_max : ℝ₊₊ := θ_max*ξ_scale      :: ["the upper bound of ξ's employed component"]
 
 ψ : ℝ₊₊
-ψ ~ TruncatedLogNormal(μ_ψ, s_ψ, ψ_min, ψ_max)   :: ["permanent shock, E[ψ] = 1"]
+ψ ~ Truncated(LogNormal(μ_ψ, s_ψ), ψ_min, ψ_max)   :: ["permanent shock, E[ψ] = 1"]
 ξ : ℝ₊
-ξ ~ Mixture((p_zero, ξ_u), (1 - p_zero, TruncatedLogNormal(μ_ξ, s_θ, ξ_emp_min, ξ_emp_max)))   :: ["transitory income, E[ξ] = 1: ξ_u when unemployed, with probability p_zero, else θ(1 − ℘ξ_u)/(1 − ℘); independent of ψ"]
+ξ ~ Mixture((p_zero, PointMass(ξ_u)), (1 - p_zero, Truncated(LogNormal(μ_ξ, s_θ), ξ_emp_min, ξ_emp_max)))   :: ["transitory income, E[ξ] = 1: ξ_u when unemployed, with probability p_zero, else θ(1 − ℘ξ_u)/(1 − ℘); independent of ψ"]
 
 𝑢(c : ℝ₊₊) := c^(1-ϱ)/(1-ϱ)       :: [id=util]
 𝒞(x : Xm) := (0, x + h_min[>])   :: [id=feasible, "consumption below resources plus h_min[>]: a > −h_min[>]"]

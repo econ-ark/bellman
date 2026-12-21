@@ -290,8 +290,8 @@
       "artificial:derived:ξ_emp_min": "4b08f28cb9cbaed6",
       "artificial:derived:ξ_scale": "97bb71e0e31d1ec3",
       "artificial:derived:ξ_u_sup": "9c4b448bcfe5442f",
-      "artificial:distribution:ξ": "844f73520024dcdf",
-      "artificial:distribution:ψ": "cf028e24fdcd3523",
+      "artificial:distribution:ξ": "4395aeeebebb8037",
+      "artificial:distribution:ψ": "5b051d9ecb319f60",
       "artificial:function:𝑢": "987dd7dfaaa9ddc6",
       "artificial:g:arvl_to_dcsn": "03d6f39987148655",
       "artificial:g:dcsn_to_cntn": "d57b842059e2b605",
@@ -323,7 +323,7 @@
       "backward dcsn_to_arvl / Evaluation": "b0a6a9ba5e297214",
       "backward dcsn_to_arvl / Pullback": "aff2645e63930621",
       "backward dcsn_to_arvl / value:Aggregation:1": "e820cd29d5494bf6",
-      "backward dcsn_to_arvl / value:Expectation:1": "2bf021d4b2ed38e7",
+      "backward dcsn_to_arvl / value:Expectation:1": "29eb7de439f18f79",
       "backward policy": "054d2f93ae3fcf10",
       "backward policy / Evaluation": "7e8963625a4f5abf",
       "backward policy / Pullback": "a1b09c5530a37810",
@@ -334,8 +334,8 @@
       "dcsn_to_cntn.savings": "0ae0968bc282b0ca",
       "forward arvl_to_dcsn": "69f6e6d551e25c77",
       "forward arvl_to_dcsn / Pushforward": "1938c8bb82577871",
-      "forward arvl_to_dcsn / ShockDraw:ξ": "eb4dab5ef38dcdf6",
-      "forward arvl_to_dcsn / ShockDraw:ψ": "b052641b038508cf",
+      "forward arvl_to_dcsn / ShockDraw:ξ": "be8186b02f7d7dc5",
+      "forward arvl_to_dcsn / ShockDraw:ψ": "8627dbcbbe280d68",
       "forward dcsn_to_cntn": "6c08dd7fed4a452b",
       "forward dcsn_to_cntn / Pushforward": "6c505442cc657cde",
       "initial backward cntn_to_dcsn": "c64aaf92c4af8dc4",
@@ -344,10 +344,10 @@
       "initial forward arvl_to_dcsn": "898c88dc59e4be26",
       "initial forward dcsn_to_cntn": "4e5fa66210e89f5d",
       "policy.optimality": "62ec24a72ca2ee45",
-      "stage": "371cfd0e64d1c63a"
+      "stage": "02659a12d3cc3ce9"
     },
     "own text": "895ca63c1592685d",
-    "text": "6032e2449533f6ee"
+    "text": "2cab36872eaf464a"
   },
   "buffer-stock/natural.bl": {
     "cards": {
@@ -361,7 +361,7 @@
       "backward dcsn_to_arvl / Evaluation": "685265b1a01bc46a",
       "backward dcsn_to_arvl / Pullback": "a2fa5f21215ff900",
       "backward dcsn_to_arvl / value:Aggregation:1": "2d7c3ea4f911aa4d",
-      "backward dcsn_to_arvl / value:Expectation:1": "3faf68cafcd0b302",
+      "backward dcsn_to_arvl / value:Expectation:1": "34f6f873dfb60df8",
       "backward policy": "c2dfec185f6bbd70",
       "backward policy / Evaluation": "e816ae51bfdeac79",
       "backward policy / Pullback": "4c66bb6d89ae0313",
@@ -374,8 +374,8 @@
       "dcsn_to_cntn.savings": "51976ae2558fdd8d",
       "forward arvl_to_dcsn": "54830482dc4b82fa",
       "forward arvl_to_dcsn / Pushforward": "3a6958696f734f86",
-      "forward arvl_to_dcsn / ShockDraw:ξ": "c9422acd1ef4d8cf",
-      "forward arvl_to_dcsn / ShockDraw:ψ": "f7dbc6d568353fab",
+      "forward arvl_to_dcsn / ShockDraw:ξ": "4333f09dbd1ab3c0",
+      "forward arvl_to_dcsn / ShockDraw:ψ": "13e828b7860e0857",
       "forward dcsn_to_cntn": "c496651e9bdfe792",
       "forward dcsn_to_cntn / Pushforward": "cdc26401e38fd44e",
       "initial backward cntn_to_dcsn": "3deee2013c0a2ba3",
@@ -391,8 +391,8 @@
       "natural:derived:ξ_emp_min": "32a27db9f9cf2202",
       "natural:derived:ξ_scale": "5b17c469ae93de9a",
       "natural:derived:ξ_u_sup": "fb66cf4df668d2d7",
-      "natural:distribution:ξ": "251919693ea0bd15",
-      "natural:distribution:ψ": "98a19cf96b564e9a",
+      "natural:distribution:ξ": "730d353e550d6451",
+      "natural:distribution:ψ": "3ddd9fe524714ad5",
       "natural:function:𝑢": "a3f20db8526d2aee",
       "natural:function:𝒞": "ecbfe264b5db2f6e",
       "natural:g:arvl_to_dcsn": "3e290b76ee2680f1",
@@ -415,10 +415,10 @@
       "natural:set:Xa": "7bb2b46726f64ff4",
       "natural:set:Xm": "ab5a979ec420a7f2",
       "policy.optimality": "35d2cd57a16c08f8",
-      "stage": "4f27f0883eee08da"
+      "stage": "51a2c1b2475a3bac"
     },
     "own text": "98073c21c7fbd7d4",
-    "text": "4cfc9605a4f5f595"
+    "text": "995b4f9b67e4a88f"
   },
   "buffer-stock/tractable.bl": {
     "cards": {

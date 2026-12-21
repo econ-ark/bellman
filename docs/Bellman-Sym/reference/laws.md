@@ -88,7 +88,7 @@ The forward builder that draws the shock answers the written form as nested node
 Each node is a triple.
 
 - The first entry is a name: a family, an operation, `exp` or `Mixture`.
-- The second entry gives each argument as the package prints it. The line `ψ ~ TruncatedLogNormal(μ_ψ, s_ψ, ψ_min, ψ_max)` of `natural.bl` gives the node `Truncated`, whose arguments print as `LogNormal(μ_ψ, s_ψ)`, `ψ_min` and `ψ_max`.
+- The second entry gives each argument as the package prints it. The line `ψ ~ Truncated(LogNormal(μ_ψ, s_ψ), ψ_min, ψ_max)` of `natural.bl` gives the node `Truncated`, whose arguments print as `LogNormal(μ_ψ, s_ψ)`, `ψ_min` and `ψ_max`.
 - The third entry gives, for each argument, its number, or its node where the argument is a distribution. For a component of a mixture it gives the pair of the number of the weight and the node of the component.
 
 A number is `None` where the argument is not arithmetic on numbers and on parameters that have values. A parameter before the parameters are bound, an argument that reads a state or a shock, and a call of a function such as `exp(-0.005)` each give `None`. For `ψ ~ Truncated(LogNormal(0, 0.1), ψ_min, ψ_max)` the read gives `('Truncated', ('LogNormal(0, 0.1)', 'ψ_min', 'ψ_max'), (('LogNormal', ('0', '0.1'), (0.0, 0.1)), None, None))` on a stage whose parameters are not bound.

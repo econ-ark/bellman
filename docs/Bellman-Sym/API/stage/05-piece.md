@@ -194,7 +194,7 @@ print(G.python)
 
 ```text
 (V_cntn, h_min_cntn, m, c, β, L, ρ, ξ_u)
-# bellman kernel of natural, cntn_to_dcsn:Aggregation; natural.bl sha256 7f88cbea55a1a37d6be6630e8777ea9cf3cf8e8ae00080d5c6e56a0c13f2bdfc; bellman 0.1.7
+# bellman kernel of natural, cntn_to_dcsn:Aggregation; natural.bl sha256 6120727760b6c8362dfbbe9fbf695f1ebdf60ab22d1aa1f358b4d1af9f8d4e82; bellman 0.1.7
 # 𝐺 of cntn_to_dcsn: 𝐺≻(V≻, h_min≻, m, c) = (𝑢(c) + β*ℒ*V≻, ξ_u + h_min≻)
 # outputs (V∼, h_min∼); unused m; V∼ reads V≻, c; h_min∼ reads h_min≻
 # parameters: β ∈ ℝ₊₊; ℒ ∈ (0, 1]; ϱ ∈ (1, inf); ξ_u ∈ ℝ₊ @ [0, ξ_u_sup)

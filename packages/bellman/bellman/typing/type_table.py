@@ -75,7 +75,7 @@ OBJECTS = (
         name="shock",
         denotes=(
             "A random variable whose distribution the file states on a line of its own, "
-            "`ψ ~ TruncatedLogNormal(μ_ψ, s_ψ, ψ_min, ψ_max)`; it belongs to no perch."
+            "`ψ ~ Truncated(LogNormal(μ_ψ, s_ψ), ψ_min, ψ_max)`; it belongs to no perch."
         ),
         line="ψ : ℝ₊₊",
         file=_NATURAL,

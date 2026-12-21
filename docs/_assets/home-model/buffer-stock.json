@@ -2268,7 +2268,7 @@
               },
               {
                 "key": "kernel 1",
-                "value": "distribution of (ψ, ξ): ψ ~ TruncatedLogNormal(μ_ψ, s_ψ, ψ_min, ψ_max) · ξ ~ Mixture((p_zero, ξ_u), (1 − p_zero, TruncatedLogNormal(μ_ξ, s_θ, ξ_emp_min, ξ_emp_max)))"
+                "value": "distribution of (ψ, ξ): ψ ~ Truncated(LogNormal(μ_ψ, s_ψ), ψ_min, ψ_max) · ξ ~ Mixture((p_zero, PointMass(ξ_u)), (1 − p_zero, Truncated(LogNormal(μ_ξ, s_θ), ξ_emp_min, ξ_emp_max)))"
               },
               {
                 "key": "kernel 2",
@@ -3211,7 +3211,7 @@
               },
               {
                 "key": "kernel 1",
-                "value": "distribution of ψ: ψ ~ TruncatedLogNormal(μ_ψ, s_ψ, ψ_min, ψ_max)"
+                "value": "distribution of ψ: ψ ~ Truncated(LogNormal(μ_ψ, s_ψ), ψ_min, ψ_max)"
               },
               {
                 "key": "kernel 2",
@@ -3307,7 +3307,7 @@
               },
               {
                 "key": "kernel 1",
-                "value": "distribution of ξ: ξ ~ Mixture((p_zero, ξ_u), (1 − p_zero, TruncatedLogNormal(μ_ξ, s_θ, ξ_emp_min, ξ_emp_max)))"
+                "value": "distribution of ξ: ξ ~ Mixture((p_zero, PointMass(ξ_u)), (1 − p_zero, Truncated(LogNormal(μ_ξ, s_θ), ξ_emp_min, ξ_emp_max)))"
               },
               {
                 "key": "kernel 2",
@@ -3743,5 +3743,5 @@
     }
   },
   "source_path": "applications/buffer-stock/declaration/stages/natural/natural.bl",
-  "source_sha256": "7f88cbea55a1a37d6be6630e8777ea9cf3cf8e8ae00080d5c6e56a0c13f2bdfc"
+  "source_sha256": "6120727760b6c8362dfbbe9fbf695f1ebdf60ab22d1aa1f358b4d1af9f8d4e82"
 }

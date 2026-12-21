@@ -19,7 +19,7 @@ module takes as joined to itself by `{a: k}`. HARK computes the value
 function only when asked to (`vFuncBool=True`). The class refuses parameters
 outside the paper's model, and this module lets that refusal stand.
 
-Shocks. The stage declares each as `TruncatedLogNormal(μ, s, lower, upper)`:
+Shocks. The stage declares each as `Truncated(LogNormal(μ, s), lower, upper)`:
 the distribution of exp(μ + s·Z), for Z a standard normal conditioned on
 log lower ≤ μ + s·Z ≤ log upper. HARK takes the same distribution by other
 numbers: the standard deviation of the log after the truncation, and the two
@@ -146,7 +146,7 @@ def _values(model):
 def declared_shock(stage, draw):
     """The distribution of `draw`, "ψ" or "θ", as the stage declares it and
     as HARK takes it. `stated` holds the four arguments of the stage's
-    `TruncatedLogNormal` at the calibration: the mean and the standard
+    truncated lognormal at the calibration: the mean and the standard
     deviation of the normal, and the lower and upper bound of the draw.
     `below` and `above` are the bounds of the log in standard deviations of
     the normal from its mean, and `deviation` is the standard deviation of
